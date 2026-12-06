@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect";
+import { Effect, Layer, References } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientError, type HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { redactText } from "@shivaedev/errors/sensitive.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
@@ -17,6 +17,8 @@ export function otlpHttpClient(timeout = 10_000) {
 		Effect.gen(function* () {
 			const client = yield* HttpClient.HttpClient;
 			const sensitive = yield* RedactionPolicy;
+			// The tracer silences its exporter's own warning, so this one logs at the level the application chose.
+			const minimumLogLevel = yield* References.MinimumLogLevel;
 			let warned = false;
 			function warnOnce(diagnostic: Effect.Effect<Record<string, unknown>>) {
 				return Effect.suspend(() => {
@@ -24,7 +26,12 @@ export function otlpHttpClient(timeout = 10_000) {
 						return Effect.void;
 					}
 					warned = true;
-					return Effect.flatMap(diagnostic, (annotations) => Effect.logWarning("OTLP trace export failed").pipe(Effect.annotateLogs(annotations)));
+					return Effect.flatMap(diagnostic, (annotations) =>
+						Effect.logWarning("OTLP trace export failed").pipe(
+							Effect.annotateLogs(annotations),
+							Effect.provideService(References.MinimumLogLevel, minimumLogLevel),
+						),
+					);
 				});
 			}
 			function recordStatus(response: HttpClientResponse.HttpClientResponse) {

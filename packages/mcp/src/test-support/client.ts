@@ -1,7 +1,8 @@
 import { Effect, Schema } from "effect";
-import { McpClient, McpClientError, McpProtocol, McpSchema } from "effect/ai";
+import { McpClient, McpClientError, McpProtocol } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
 import { type Engine, named, path } from "#test/host.ts";
+import { toolAnswer } from "#test/toolAnswer.ts";
 import { AdminAnswer } from "#test/tools.ts";
 
 const REFUSALS = new Map([
@@ -78,11 +79,7 @@ export function clientVerbs(engine: Engine, tell: (line: string) => void) {
 	function call(name: string, tool: string, args: Record<string, unknown> = {}) {
 		return Effect.suspend(() => {
 			tell(`${name}'s client calls ${tool}`);
-			return connection(engine, name).callTool({
-				arguments: args,
-				schema: Schema.Union([Schema.String, AdminAnswer]),
-				tool: new McpSchema.Tool({ inputSchema: { type: "object" }, name: tool }),
-			});
+			return toolAnswer(connection(engine, name), tool, Schema.Union([Schema.String, AdminAnswer]), args);
 		}).pipe(
 			Effect.map((answer) => ({
 				answered: typeof answer === "string" ? named(engine, answer) : { ...answer, caller: named(engine, answer.caller) },

@@ -66,7 +66,9 @@ export function serviceCatalog(program: ts.Program, checker: ts.TypeChecker, pac
 		if (!initializerState && /(?:^|\/)test-support\//u.test(source.fileName)) {
 			continue;
 		}
-		if (!source.fileName.includes("/node_modules/") || prefixes.some((prefix) => source.fileName.includes(`/${prefix}`))) {
+		const installed = source.fileName.replaceAll("\\", "/").split("/node_modules/");
+		const dependency = installed.at(-1) ?? "";
+		if (installed.length === 1 || prefixes.some((prefix) => dependency.startsWith(prefix))) {
 			discover(source);
 		}
 	}

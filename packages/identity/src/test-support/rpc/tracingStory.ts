@@ -21,6 +21,7 @@ const cancelRequest = Effect.fnUntraced(function* () {
 			client: new Rpc.ServerClient(1),
 			headers: Headers.empty,
 			payload: { password: "cancelled-secret" },
+			remoteParentSpan: undefined,
 			requestId: RpcMessage.RequestId(1),
 			rpc: Rpc.make("Cancelled"),
 		}),

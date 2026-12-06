@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Context, Effect, Layer, Schema } from "effect";
+import { Config, ConfigProvider, Context, Effect, Layer, References, Schema } from "effect";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { redactingDiagnostics } from "#adapters/redactingDiagnostics.ts";
 import { traceDiagnostics } from "#adapters/traceDiagnostics.ts";
@@ -71,6 +71,8 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			shutdownTimeout: Math.min(exportTimeout, requestTimeout),
 			url: endpoint.toString(),
 		}).pipe(
+			// Effect 4.2 warns with the unredacted cause whenever an export fails; otlpHttpClient already warns once, redacted.
+			Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
 			Layer.provide(
 				safeOtlpSerialization.pipe(Layer.provide(protocol === "http/protobuf" ? OtlpSerialization.layerProtobuf : OtlpSerialization.layerJson)),
 			),
