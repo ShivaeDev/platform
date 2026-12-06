@@ -6,6 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { call, connect, tool } from "#test/requests/client.ts";
 import { startServer } from "#test/requests/startServer.ts";
 import { CallerAnswer, requestTools } from "#test/requests/tools.ts";
+import { toolAnswer } from "#test/toolAnswer.ts";
 
 const start = Effect.fnUntraced(function* () {
 	const directory = yield* Effect.acquireRelease(
@@ -50,7 +51,7 @@ export const requestsStory = storyKit({
 			},
 			readResource: () => {
 				story.tell("alice calls readResource again without waiting");
-				return engine.clients.alice.callTool({ arguments: { wait: false }, schema: Schema.String, tool: tool("readResource") });
+				return toolAnswer(engine.clients.alice, "readResource", Schema.String, { wait: false });
 			},
 			resourceReleased: () => Deferred.await(engine.released),
 			resourceState: () => Effect.map(Deferred.await(engine.acquired), (handle) => (handle.fd === -1 ? "closed" : "open")),
@@ -68,9 +69,7 @@ export const requestsStory = storyKit({
 			startResourceCall: () =>
 				Effect.gen(function* () {
 					story.tell("alice calls readResource and waits with an open file");
-					pending = yield* engine.clients.alice
-						.callTool({ arguments: { wait: true }, schema: Schema.String, tool: tool("readResource") })
-						.pipe(Effect.forkScoped);
+					pending = yield* toolAnswer(engine.clients.alice, "readResource", Schema.String, { wait: true }).pipe(Effect.forkScoped);
 					yield* Deferred.await(engine.acquired);
 				}),
 			toolsOn: (server: "first" | "second") =>
