@@ -7,9 +7,11 @@ export function scriptedProcess(result: string | Error) {
 	}
 	const stdout = text(result instanceof Error ? "" : result);
 	const stderr = text(result instanceof Error ? result.message : "");
+	const code = ChildProcessSpawner.ExitCode(result instanceof Error ? 1 : 0);
 	return ChildProcessSpawner.makeHandle({
 		all: Stream.concat(stdout, stderr),
-		exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(result instanceof Error ? 1 : 0)),
+		exitCode: Effect.succeed(code),
+		exitStatus: Effect.succeed({ _tag: "Exited", code } as const),
 		getInputFd: () => Sink.drain,
 		getOutputFd: () => Stream.empty,
 		isRunning: Effect.succeed(false),

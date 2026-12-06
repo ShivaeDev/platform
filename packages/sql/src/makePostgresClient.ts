@@ -1,11 +1,14 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import * as PgConnection from "@effect/sql-pg/PgConnection";
 import * as PgPool from "@effect/sql-pg/PgPool";
-import { Effect, Predicate, Stream } from "effect";
+import { Context, Effect, Predicate, Stream } from "effect";
 import { SqlClient, type SqlConnection, Statement } from "effect/sql";
 import { SqlError, UnknownError } from "effect/sql/SqlError";
 
 const json = Statement.custom<PgClient.PgCustom>("PgJson");
+
+// SqlClient keeps a transaction's connection as a plain SqlConnection, so the PostgreSQL connection behind it is found here.
+const pgConnections = new WeakMap<SqlConnection.Connection, PgConnection.PgConnection>();
 
 export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* (config: PgClient.PgClientConfig) {
 	const pool = yield* PgPool.PgPool;
@@ -30,6 +33,20 @@ export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* 
 		),
 		transformRows: config.transformResultNames === undefined ? undefined : Statement.defaultTransforms(config.transformResultNames).array,
 	});
+	function queryTextValues(sql: string, params?: readonly unknown[]) {
+		return Effect.withFiber((fiber) => {
+			const transaction = Context.getOrUndefined(fiber.context, client.transactionService);
+			if (transaction === undefined) {
+				return pool.use((connection) => connection.queryTextValues(sql, params));
+			}
+			return Effect.flatMap(SqlClient.activeTransactionConnection(transaction), (connection) => {
+				const pg = pgConnections.get(connection);
+				return pg === undefined
+					? Effect.die(new Error("The transaction connection is not a PostgreSQL connection"))
+					: pg.queryTextValues(sql, params);
+			});
+		});
+	}
 	return Object.assign(client, {
 		[PgClient.TypeId]: PgClient.TypeId,
 		config,
@@ -42,6 +59,7 @@ export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* 
 		notify: (channel: string, payload: string) =>
 			pool.use((connection) => connection.query("SELECT pg_notify($1, $2)", [channel, payload])).pipe(Effect.asVoid),
 		poolStats: pool.stats,
+		queryTextValues,
 	}) satisfies PgClient.PgClient;
 });
 
@@ -51,7 +69,7 @@ const postgresConnection = Effect.gen(function* () {
 		const rows = Effect.map(connection.query(sql, params, prepare), (result) => result.rows);
 		return transformRows === undefined ? rows : Effect.map(rows, transformRows);
 	}
-	return {
+	const sqlConnection = {
 		execute,
 		executeRaw: (sql, params) => connection.query(sql, params),
 		executeStream: (sql, params, transformRows) => {
@@ -62,6 +80,8 @@ const postgresConnection = Effect.gen(function* () {
 		executeValues: (sql, params) => connection.queryValues(sql, params),
 		executeValuesUnprepared: (sql, params) => connection.queryValues(sql, params, false),
 	} satisfies SqlConnection.Connection;
+	pgConnections.set(sqlConnection, connection);
+	return sqlConnection;
 });
 
 function commitResult(result: unknown) {
