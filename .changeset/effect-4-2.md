@@ -1,11 +1,16 @@
 ---
 "@shivaedev/platform": minor
+"@shivaedev/quality": patch
 "@shivaedev/sql": minor
 ---
 
 ### Added
 
 - `@shivaedev/sql`: `PgClient.queryTextValues` reads rows as PostgreSQL's text output, and inside a transaction it runs on the transaction's connection.
+
+### Fixed
+
+- `@shivaedev/quality`: `effect/service-parameters` no longer reads services from every installed library when the repository's folder carries its package's name. It counted the `Context.Reference` values of those libraries as services, so with Effect 4.2 a parameter holding a `Duration` was reported.
 
 ### Breaking
 
