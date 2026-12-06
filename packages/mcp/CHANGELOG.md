@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.15 - 2026-12-06
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.1 to 0.7.2.
+- Update `@shivaedev/errors` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/identity` from 0.44.4 to 0.44.5.
+
 ## 0.10.14 - 2026-11-22
 
 ### Changed

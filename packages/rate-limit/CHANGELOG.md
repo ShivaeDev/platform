@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.4 - 2026-12-06
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/sql` from 0.56.0 to 0.57.0.
+
 ## 0.8.3 - 2026-11-22
 
 ### Changed
