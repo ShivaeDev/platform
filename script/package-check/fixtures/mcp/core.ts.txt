@@ -38,9 +38,8 @@ try {
         headers: { "x-app-key": "app-secret" }, protocol: McpProtocol.v2026_07_28, url: "https://app.test/mcp",
       })),
     );
-    return yield* client.callTool({
-      schema: Schema.String, tool: new McpSchema.Tool({ name: "caller", inputSchema: { type: "object" } }),
-    });
+    const result = yield* client.callTool({ tool: new McpSchema.Tool({ name: "caller", inputSchema: { type: "object" } }) });
+    return result.content.map((block) => (block.type === "text" ? block.text : "")).join("");
   }).pipe(
     Effect.provide(FetchHttpClient.layer),
     Effect.provideService(FetchHttpClient.Fetch, (input, init) => app.handler(new Request(input, init))),
