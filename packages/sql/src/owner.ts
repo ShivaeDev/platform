@@ -19,14 +19,14 @@ export const declaredOwner = Effect.fnUntraced(function* (table: string, fields:
 		return undefined;
 	}
 	if (marked.length > 1) {
-		return yield* new OwnerFieldError({ fields: marked.map(([name]) => name), reason: "several", tableName: table });
+		return yield* Effect.die(new OwnerFieldError({ fields: marked.map(([name]) => name), reason: "several", tableName: table }));
 	}
 	const [field, fieldSchema] = first;
 	if (serverOnlyStored(fieldSchema) !== undefined) {
-		return yield* new OwnerFieldError({ fields: [field], reason: "server-only", tableName: table });
+		return yield* Effect.die(new OwnerFieldError({ fields: [field], reason: "server-only", tableName: table }));
 	}
 	if (isEncrypted(fieldSchema)) {
-		return yield* new OwnerFieldError({ fields: [field], reason: "encrypted", tableName: table });
+		return yield* Effect.die(new OwnerFieldError({ fields: [field], reason: "encrypted", tableName: table }));
 	}
 	return field;
 });

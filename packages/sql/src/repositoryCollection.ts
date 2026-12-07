@@ -29,6 +29,8 @@ export function resolveRepositoryOptions<TOptions extends RepositoryTable & { re
 	return { ...options, idColumn: options.idColumn ?? "id", spanPrefix: options.spanPrefix ?? tableName, tableName };
 }
 
+// A model and options that disagree are the application's bug, which no caller can act on, so building a repository dies with
+// these errors rather than failing with them, and no operation that builds one carries them in its error channel.
 export class BucketRegistrationError extends Data.TaggedError("BucketRegistrationError")<{
 	readonly tableName: string;
 	readonly collectionName: string | undefined;
@@ -83,8 +85,6 @@ export class OwnerFieldError extends Data.TaggedError("OwnerFieldError")<{
 	}
 }
 
-export type RepositoryBuildError = BucketRegistrationError | EncryptedKeyError | OwnerFieldError | ServerOnlyKeyError;
-
 export const validateRepositoryCollection = Effect.fnUntraced(function* (
 	fields: Schema.Struct.Fields,
 	options: { readonly tableName: string; readonly collection?: RepositoryCollection },
@@ -115,7 +115,7 @@ export const validateRepositoryCollection = Effect.fnUntraced(function* (
 	) {
 		return;
 	}
-	return yield* Effect.fail(
+	return yield* Effect.die(
 		new BucketRegistrationError({
 			collectionFields,
 			collectionName: options.collection?.name,

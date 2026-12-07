@@ -108,7 +108,7 @@ for (const role of ["the ID column", "a bucket", "a tuple bucket column"] as con
 		[],
 		function* ({ register }) {
 			expect(yield* register(role)).toBe(
-				'ServerOnlyKeyError: Repository for refused_credentials: server-only fields ["digest"] cannot be an ID column or a bucket, because their values would be announced as change keys; key the table by another column',
+				'dies with ServerOnlyKeyError: Repository for refused_credentials: server-only fields ["digest"] cannot be an ID column or a bucket, because their values would be announced as change keys; key the table by another column',
 			);
 		},
 	);

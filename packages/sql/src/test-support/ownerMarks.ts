@@ -13,8 +13,8 @@ import { makeOrderedChildren } from "#makeOrderedChildren.ts";
 import { owner } from "#owner.ts";
 import { collectRepositoryModels, RepositoryModels } from "#RepositoryModels.ts";
 import { makeRepository } from "#repository.ts";
-import type { RepositoryBuildError } from "#repositoryCollection.ts";
 import { serverOnly } from "#serverOnly.ts";
+import { buildOutcome } from "#test/buildOutcome.ts";
 
 class Note extends Model.Class<Note>("OwnedNote")({
 	authorId: owner(bucket(Schema.String)),
@@ -87,7 +87,7 @@ export type Built =
 	| "notes owned by their author bucket"
 	| "unowned note tags";
 
-const repositories: Record<Built, () => Effect.Effect<unknown, RepositoryBuildError | ColumnKeyError, SqlClient.SqlClient | ColumnKey>> = {
+const repositories: Record<Built, () => Effect.Effect<unknown, ColumnKeyError, SqlClient.SqlClient | ColumnKey>> = {
 	"checklist steps through makeOrderedChildren": () =>
 		makeOrderedChildren(Step, { parentColumn: "checklistId", parentTable: "checklists", positionColumn: "position", tableName: "checklist_steps" }),
 	"co-authored notes with two owner fields": () => makeRepository(CoAuthored, { tableName: "co_authored_notes" }),
@@ -119,7 +119,7 @@ export const ownerMarks = storyKit({
 		build: (repository: Built) =>
 			Effect.suspend(() => {
 				story.tell(`the repository of ${repository} is built on the collecting Layer`);
-				return repositories[repository]().pipe(Effect.match({ onFailure: (error) => `${error._tag}: ${error.message}`, onSuccess: () => "built" }));
+				return buildOutcome(repositories[repository](), "built");
 			}),
 		owned: () =>
 			Effect.gen(function* () {

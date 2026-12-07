@@ -8,7 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { COLUMN_KEY_CONFIG, ColumnKey, type ColumnKeyError } from "#ColumnKey.ts";
 import { encrypted } from "#encrypted.ts";
 import { makeRepository } from "#repository.ts";
-import type { RepositoryBuildError } from "#repositoryCollection.ts";
+import { buildOutcome } from "#test/buildOutcome.ts";
 import { onPostgres } from "#test/engines.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
@@ -31,7 +31,7 @@ class BucketedConnection extends Model.Class<BucketedConnection>("BucketedConnec
 
 export type EncryptedRole = "a bucket" | "a conflict column" | "a tuple bucket column" | "the ID column";
 
-const refusals: Record<EncryptedRole, () => Effect.Effect<unknown, RepositoryBuildError | ColumnKeyError, SqlClient.SqlClient | ColumnKey>> = {
+const refusals: Record<EncryptedRole, () => Effect.Effect<unknown, ColumnKeyError, SqlClient.SqlClient | ColumnKey>> = {
 	"a bucket": () => makeRepository(BucketedConnection, { collection: collection("refused_connections", Schema.Number, { token: Schema.String }) }),
 	"a conflict column": () => makeRepository(Connection, { conflictColumns: ["token"], tableName: "refused_connections" }),
 	"a tuple bucket column": () =>
@@ -128,9 +128,7 @@ export const encryptedTokens = storyKit({
 			buildRepository: () =>
 				Effect.suspend(() => {
 					story.tell("the connections repository is built, as a host builds it when it starts");
-					return withKey(engine, connectionRepository(table)).pipe(
-						Effect.match({ onFailure: (error) => `${error._tag}: ${error.message}`, onSuccess: () => "built" }),
-					);
+					return buildOutcome(withKey(engine, connectionRepository(table)), "built");
 				}),
 			configuredValue: () => Effect.sync(() => engine.configured ?? "nothing"),
 			connect: (owner: string, token: string) =>
@@ -158,9 +156,7 @@ export const encryptedTokens = storyKit({
 			register: (role: EncryptedRole) =>
 				Effect.suspend(() => {
 					story.tell(`a repository is built with the encrypted token as ${role}`);
-					return withKey(engine, refusals[role]()).pipe(
-						Effect.match({ onFailure: (error) => `${error._tag}: ${error.message}`, onSuccess: () => "built" }),
-					);
+					return buildOutcome(withKey(engine, refusals[role]()), "built");
 				}),
 			storedToken: (owner: string) =>
 				Effect.gen(function* () {
