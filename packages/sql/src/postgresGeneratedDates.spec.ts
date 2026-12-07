@@ -55,3 +55,45 @@ stampedNotes.it(
 		]);
 	},
 );
+
+stampedNotes.it(
+	"an upsert that inserts without its generated dates stores createdAt and updatedAt at the clock's time",
+	[],
+	function* ({ clockAt, note, upsertNote }) {
+		yield* clockAt(MARCH);
+		const returned = yield* upsertNote("Groceries", "milk", ["body", "updatedAt"]);
+
+		yield* outcomes([
+			["returned upsert", () => Effect.succeed(returned), { body: "milk", createdAt: MARCH, inserted: true, title: "Groceries", updatedAt: MARCH }],
+			["stored note", () => note(1), { body: "milk", createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
+		]);
+	},
+);
+
+stampedNotes.it(
+	"an upsert whose conflict update lists updatedAt sets it to the clock's time and keeps createdAt",
+	[noteStored("Groceries", MARCH)],
+	function* ({ clockAt, note, upsertNote }) {
+		yield* clockAt(APRIL);
+		const returned = yield* upsertNote("Groceries", "milk", ["body", "updatedAt"]);
+
+		yield* outcomes([
+			["returned upsert", () => Effect.succeed(returned), { body: "milk", createdAt: MARCH, inserted: false, title: "Groceries", updatedAt: APRIL }],
+			["stored note", () => note(1), { body: "milk", createdAt: MARCH, title: "Groceries", updatedAt: APRIL }],
+		]);
+	},
+);
+
+stampedNotes.it(
+	"an upsert whose conflict update leaves out updatedAt keeps the stored updatedAt and createdAt",
+	[noteStored("Groceries", MARCH)],
+	function* ({ clockAt, note, upsertNote }) {
+		yield* clockAt(APRIL);
+		const returned = yield* upsertNote("Groceries", "milk", ["body"]);
+
+		yield* outcomes([
+			["returned upsert", () => Effect.succeed(returned), { body: "milk", createdAt: MARCH, inserted: false, title: "Groceries", updatedAt: MARCH }],
+			["stored note", () => note(1), { body: "milk", createdAt: MARCH, title: "Groceries", updatedAt: MARCH }],
+		]);
+	},
+);

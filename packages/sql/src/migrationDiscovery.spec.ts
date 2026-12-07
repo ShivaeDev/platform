@@ -63,7 +63,7 @@ discoveredMigrations.it(
 );
 
 discoveredMigrations.it(
-	"a .ts and a .sql migration sharing an id fail the run as duplicates naming both files, and nothing is applied",
+	"a .ts and a .sql migration sharing an id fail the run as duplicates naming both files and how to separate them, and nothing is applied",
 	[],
 	function* ({ addMigration, addScript, labelTableExists, migrate, runs }) {
 		yield* addMigration("0001_create_labels.ts", "create table folder_labels (label text primary key)");
@@ -76,7 +76,31 @@ discoveredMigrations.it(
 			[
 				"runs",
 				() => runs(),
-				["failed with duplicate migrations: Migrations in <directory>/migrations share an id: 1: 0001_create_labels.sql, 0001_create_labels.ts"],
+				[
+					"failed with duplicate migrations: Migrations in <directory>/migrations share an id: 0001_create_labels.sql and 0001_create_labels.ts. A .sql file here runs as its own migration; move a .sql that a .ts migration reads out of this folder, or delete the .ts",
+				],
+			],
+		]);
+	},
+);
+
+discoveredMigrations.it(
+	"two .ts migrations sharing an id fail the run as duplicates naming both files and asking for a new number, and nothing is applied",
+	[],
+	function* ({ addMigration, labelTableExists, migrate, runs }) {
+		yield* addMigration("0001_create_labels.ts", "create table folder_labels (label text primary key)");
+		yield* addMigration("0001_seed_labels.ts", "insert into folder_labels (label) values ('Seeded')");
+
+		yield* migrate();
+
+		yield* outcomes([
+			["label table exists", () => labelTableExists(), false],
+			[
+				"runs",
+				() => runs(),
+				[
+					"failed with duplicate migrations: Migrations in <directory>/migrations share an id: 0001_create_labels.ts and 0001_seed_labels.ts. Give each migration its own number",
+				],
 			],
 		]);
 	},
