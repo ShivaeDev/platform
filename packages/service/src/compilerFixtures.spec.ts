@@ -61,6 +61,11 @@ const rejections: ReadonlyArray<readonly [definition: string, fixture: InvalidFi
 	["an overloaded function marked as a generic method", "genericMarkerOverloaded", "GenericOrStructurallyOverloadedMethodsAreUnsupported"],
 	["a caller reading the private state from the service", "privateState", "Property 'secret' does not exist"],
 	["a replacement Layer that leaves out the service's second method", "fake", "Property 'second' is missing"],
+	[
+		"a tool handler that provides the service's Layer without its requirement among the tool's dependencies",
+		"toolMissingRequirement",
+		"Type 'Declared' is not assignable to type 'Unrelated'",
+	],
 ];
 
 for (const [definition, fixture, reason] of rejections) {

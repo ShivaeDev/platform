@@ -4,6 +4,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
+import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { keepLoaderQuery } from "#adapters/queryHandoff.ts";
 import { recheckUnauthorized } from "#adapters/sessionRecheck.ts";
 
@@ -14,6 +15,7 @@ export async function loadQuery<A, E>(
 ): Promise<A> {
 	const { signal } = abortController;
 	const handoff = keepLoaderQuery(registry, atom, signal);
+	let handedOver = false;
 	try {
 		const result = await Effect.runPromise(
 			Effect.result(AtomRegistry.getResult(registry, atom, { suspendOnWaiting: registry.get(querySignals(atom)).retained !== true })),
@@ -21,12 +23,19 @@ export async function loadQuery<A, E>(
 		);
 		if (result._tag === "Failure") {
 			await recheckUnauthorized(registry, result.failure);
+			// The route's failure screen holds a query that failed transiently, so its live retry keeps running until the screen mounts.
+			if (isTransientFailure(result.failure)) {
+				handoff.handOver();
+				handedOver = true;
+			}
 			throw result.failure;
 		}
 		handoff.handOver();
 		return result.success;
 	} catch (error) {
-		handoff.release();
+		if (!handedOver) {
+			handoff.release();
+		}
 		if (signal.aborted) {
 			const canceled = new Error("Query loading canceled", { cause: error });
 			canceled.name = "AbortError";

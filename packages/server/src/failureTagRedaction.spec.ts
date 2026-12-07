@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { sensitiveFailureTag } from "#test/app-host/sensitiveFailureTag.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const source of ["schema", "host"] as const) {
 	host.it(

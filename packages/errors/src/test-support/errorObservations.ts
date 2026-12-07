@@ -27,7 +27,7 @@ export function observe(exit: Exit.Exit<string, unknown> | undefined) {
 		answer: rejection ?? "cancelled",
 		cancelled: Cause.hasInterrupts(exit.cause),
 		retainedFaults: Cause.isCause(original) ? original.reasons.flatMap(fault) : [],
-		wire: Schema.is(Rejection)(rejection) ? JSON.parse(JSON.stringify(rejection)) : undefined,
+		wire: Schema.is(Rejection)(rejection) ? Schema.encodeSync(Rejection)(rejection) : undefined,
 	};
 }
 

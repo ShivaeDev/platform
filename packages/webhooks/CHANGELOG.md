@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1 - 2026-12-07
+
+### Changed
+
+- `webhookReceiptRetention` throws a schema error when `batchSize` is not a positive integer, instead of accepting a size that deletes nothing or fails in PostgreSQL.
+
 ## 0.14.0 - 2026-12-07
 
 ### Added

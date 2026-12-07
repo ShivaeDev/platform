@@ -54,6 +54,8 @@ export const githubInstallations = storyKit({
 	verbs: ({ installations, provider, scoped }, story) => {
 		provider.server.narrate(story.tell);
 		return {
+			exchangeStatuses: () =>
+				Effect.sync(() => provider.server.requests.filter(({ path }) => path.endsWith("/access_tokens")).map(({ status }) => status)),
 			minutesPass: (minutes: number) => {
 				story.tell(`${minutes} minutes pass`);
 				return TestClock.adjust(`${minutes} minutes`);

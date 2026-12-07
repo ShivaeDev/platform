@@ -2,6 +2,7 @@ import { DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { GitHubTransportError } from "#errors.ts";
+import { exchangeTimeout } from "#exchangeTimeout.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { manualRedirects } from "#manualRedirects.ts";
 import { failRateLimited, type RateLimits } from "#rateLimits.ts";
@@ -22,7 +23,10 @@ export function authenticatedRequest(rates: RateLimits) {
 		}
 		function send(current: Option.Option<Redacted.Redacted<string>>) {
 			const sent = client.execute(withCredential(input, current));
-			return (mode === "manual" ? manualRedirects(sent) : sent).pipe(Effect.mapError((cause) => new GitHubTransportError({ path }, { cause })));
+			return (mode === "manual" ? manualRedirects(sent) : sent).pipe(
+				Effect.mapError((cause) => new GitHubTransportError({ path }, { cause })),
+				exchangeTimeout(() => new GitHubTransportError({ path })),
+			);
 		}
 		const credential = yield* accessToken;
 		let response = yield* send(credential);

@@ -1,7 +1,8 @@
 import { type ChildProcess, type ForkOptions, fork } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Option, type Redacted, Schema } from "effect";
+import { Effect, Option, type Redacted, Schema } from "effect";
+import { HostProcessError } from "#host/ProcessError.ts";
 
 export interface HostProcessOptions {
 	readonly args?: readonly string[];
@@ -22,7 +23,14 @@ export function forkHost(options: HostProcessOptions, databaseUrl?: string) {
 	return fork(typeof options.module === "string" ? options.module : fileURLToPath(options.module), [...(options.args ?? [])], settings);
 }
 
-export function receiveHostMessage<A>(child: ChildProcess, schema: Schema.Codec<A>, signal: AbortSignal, action?: () => void) {
+export function receiveHostMessage<A>(child: ChildProcess, schema: Schema.Codec<A>, operation: "launch" | "signal" | "readout", action?: () => void) {
+	return Effect.tryPromise({
+		catch: (cause) => new HostProcessError({ cause, operation }),
+		try: (signal) => nextMessage(child, schema, signal, action),
+	});
+}
+
+function nextMessage<A>(child: ChildProcess, schema: Schema.Codec<A>, signal: AbortSignal, action?: () => void) {
 	return new Promise<A>((resolve, reject) => {
 		function cleanup() {
 			child.off("message", message);
@@ -66,16 +74,25 @@ export function receiveHostMessage<A>(child: ChildProcess, schema: Schema.Codec<
 }
 
 export function stopHost(child: ChildProcess) {
-	if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) {
-		return Promise.resolve();
-	}
-	return new Promise<void>((resolve) => {
-		child.once("exit", () => resolve());
-		child.kill("SIGKILL");
+	return Effect.promise(() => {
+		if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) {
+			return Promise.resolve();
+		}
+		return new Promise<void>((resolve) => {
+			child.once("exit", () => resolve());
+			child.kill("SIGKILL");
+		});
 	});
 }
 
-export function sendHostMessage(message: unknown) {
+export function sendHostMessage(message: unknown, operation: "launch" | "signal" | "readout") {
+	return Effect.tryPromise({
+		catch: (cause) => new HostProcessError({ cause, operation }),
+		try: () => sent(message),
+	});
+}
+
+function sent(message: unknown) {
 	return new Promise<void>((resolve, reject) => {
 		if (process.send === undefined) {
 			reject(new Error("Host process needs a parent IPC channel"));
@@ -86,37 +103,46 @@ export function sendHostMessage(message: unknown) {
 }
 
 export function sendHostReady(url: string) {
-	return sendHostMessage({ pid: process.pid, type: "host-ready", url });
+	return sendHostMessage({ pid: process.pid, type: "host-ready", url }, "launch");
 }
 
-export function waitForHostStart(signal: AbortSignal) {
-	return new Promise<void>((resolve, reject) => {
-		function cleanup() {
-			process.off("SIGUSR2", start);
-			signal.removeEventListener("abort", aborted);
-		}
-		function failed(cause: unknown) {
-			cleanup();
-			reject(cause);
-		}
-		function start() {
-			cleanup();
-			resolve();
-		}
-		function aborted() {
-			failed(signal.reason);
-		}
-		process.once("SIGUSR2", start);
-		signal.addEventListener("abort", aborted, { once: true });
-		if (signal.aborted) {
-			aborted();
-		} else {
-			void sendHostMessage({ type: "host-prepared" }).catch(failed);
-		}
+export function waitForSignal(delivered: NodeJS.Signals, announcement: unknown) {
+	return Effect.tryPromise({
+		catch: (cause) => new HostProcessError({ cause, operation: "launch" }),
+		try: (signal) =>
+			new Promise<void>((resolve, reject) => {
+				function cleanup() {
+					process.off(delivered, received);
+					signal.removeEventListener("abort", aborted);
+				}
+				function failed(cause: unknown) {
+					cleanup();
+					reject(cause);
+				}
+				function received() {
+					cleanup();
+					resolve();
+				}
+				function aborted() {
+					failed(signal.reason);
+				}
+				process.once(delivered, received);
+				signal.addEventListener("abort", aborted, { once: true });
+				if (signal.aborted) {
+					aborted();
+				} else {
+					void sent(announcement).catch(failed);
+				}
+			}),
 	});
 }
 
-export async function hostResponse(url: string, path: string, signal: AbortSignal) {
-	const response = await fetch(new URL(path, url), { redirect: "manual", signal });
-	return { body: await response.text(), headers: Object.fromEntries(response.headers), status: response.status };
+export function hostResponse(url: string, path: string) {
+	return Effect.tryPromise({
+		catch: (cause) => new HostProcessError({ cause, operation: "request" }),
+		try: async (signal) => {
+			const response = await fetch(new URL(path, url), { redirect: "manual", signal });
+			return { body: await response.text(), headers: Object.fromEntries(response.headers), status: response.status };
+		},
+	});
 }

@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 import { MigrationStartedAt } from "#MigrationStartedAt.ts";
 import type { SchemaComponent } from "#SchemaComponent.ts";
 
-export const readPostgresRelease = Effect.fn("EffectSql.readPostgresRelease")(function* (table = "effect_sql_migrations") {
+export const readPostgresRelease = Effect.fn("Sql.readPostgresRelease")(function* (table = "effect_sql_migrations") {
 	const sql = yield* SqlClient.SqlClient;
 	const name = `${table}_release`;
 	const identifier = sql`${sql(name)}`.compile()[0];

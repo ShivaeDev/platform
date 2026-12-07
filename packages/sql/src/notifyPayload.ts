@@ -17,7 +17,7 @@ export function notificationError(message: string, cause: unknown = message) {
 	return new SqlError({ reason: new UnknownError({ cause, message, operation: "notify" }) });
 }
 
-export const encodeKeys = Effect.fn("PostgresChanges.encodeKeys")(function* (keys: readonly unknown[]) {
+export const encodeKeys = Effect.fnUntraced(function* (keys: readonly unknown[]) {
 	const valid = yield* Schema.decodeUnknownEffect(NotificationKeys)(keys).pipe(
 		Effect.mapError((cause) => notificationError("PostgreSQL invalidation keys must be strings or finite numbers", cause)),
 	);

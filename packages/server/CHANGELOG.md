@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.49.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.7 to 0.30.8.
+- Update `@shivaedev/http` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/identity` from 0.45.2 to 0.45.3.
+- Update `@shivaedev/sql` from 0.58.0 to 0.59.0.
+
 ## 0.49.0 - 2026-12-07
 
 ### Added

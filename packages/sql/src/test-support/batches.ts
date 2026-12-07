@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
@@ -54,9 +54,8 @@ function printed({ amount, label, note, source }: BatchReading) {
 	return { amount, label, note, source };
 }
 
-function parsed<A>(json: string): A {
-	return JSON.parse(json);
-}
+// The story feeds JSON that breaks the declared input types on purpose, to prove the engine rejects it at runtime.
+const forged = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
 
 function readingVerbs({ audit, calls, plain, readings, records: outcomes, sql, table }: ReadingEngine, tell: (line: string) => void) {
 	function keep<A, E, R>(effect: Effect.Effect<A, E, R>, print: (value: A) => unknown) {
@@ -64,7 +63,7 @@ function readingVerbs({ audit, calls, plain, readings, records: outcomes, sql, t
 	}
 	function write(kind: BatchWrite, rows: readonly ReadingInput[], updateColumns: readonly ReadingColumn[] = ["amount"]) {
 		if (kind === "upsertMany") {
-			const columns = parsed<readonly ["amount"]>(JSON.stringify(updateColumns));
+			const columns = forged(JSON.stringify(updateColumns));
 			return keep(readings.upsertMany(rows, { updateColumns: columns }), (results) =>
 				results.map(({ inserted, row }) => ({ inserted, ...printed(row) })),
 			);
@@ -93,7 +92,7 @@ function readingVerbs({ audit, calls, plain, readings, records: outcomes, sql, t
 		writeRowMissingFields: () =>
 			Effect.suspend(() => {
 				tell("insertMany writes a reading that has only a source");
-				return keep(plain.insertMany(parsed<ReadingInput[]>('[{"source":"missing-fields"}]')), (rows) => rows.map(printed));
+				return keep(plain.insertMany(forged('[{"source":"missing-fields"}]')), (rows) => rows.map(printed));
 			}),
 	};
 }

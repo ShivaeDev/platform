@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.1 - 2026-12-07
+
+### Changed
+
+- The screen driver's `navigatedAway(destination)` also accepts a same-site path such as `/sign-in`, resolved against the page's URL, so a story waits for a redirect made outside React, such as Better Auth assigning `location.href`.
+
+### Fixed
+
+- a `domPage` counts only requests to the page's own origin as pending. Server work in a DOM story shares the global fetch, so a job's request to a held fake provider no longer keeps the page's `settle()` waiting.
+
 ## 0.53.0 - 2026-12-07
 
 ### Breaking
