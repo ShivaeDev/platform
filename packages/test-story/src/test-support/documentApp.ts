@@ -76,9 +76,11 @@ export const documentApp = storyKit({
 			heading: () => Effect.sync(() => document.querySelector("h1")?.textContent ?? "no heading"),
 			hostSawCookies: () => Effect.promise(async () => Schema.decodeUnknownSync(Echo)(await (await fetch("/echo")).json()).cookie ?? "no cookies"),
 			loadsPage: () =>
-				Effect.promise(async () => {
-					page.body = await (await domNavigate("https://provider.test/page")).text();
-				}),
+				Effect.flatMap(domNavigate("https://provider.test/page"), (response) =>
+					Effect.promise(async () => {
+						page.body = await response.text();
+					}),
+				),
 			location: () => Effect.sync(() => window.location.href),
 			pageBody: () => Effect.sync(() => page.body),
 			postsThroughRedirect: (status: number, body: string) =>

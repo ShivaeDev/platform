@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import * as Effect from "effect/Effect";
 import { unrouted } from "#server/errors.ts";
 
 interface DispatchOptions {
@@ -75,25 +76,28 @@ function installDispatchers() {
 	return restore;
 }
 
-export async function installOutbound(routes: Readonly<Record<string, string>>, strict = true) {
-	const registration: Registration = {
-		origins: new Map(Object.entries(routes).map(([hostname, target]) => [hostname, new URL(target).origin])),
-		strict,
-	};
+export function installOutbound(routes: Readonly<Record<string, string>>, strict = true) {
 	// A data URL initializes Node's bundled Undici without sending an HTTP request.
-	await fetch("data:,");
-	if (restoreDispatchers === undefined) {
-		restoreDispatchers = installDispatchers();
-	}
-	registrations.add(registration);
-	return () => {
-		registrations.delete(registration);
-		if (registrations.size === 0) {
-			restoreDispatchers?.();
-			restoreDispatchers = undefined;
-		}
-		if (registration.refused !== undefined) {
-			throw registration.refused;
-		}
-	};
+	return Effect.promise(() => fetch("data:,")).pipe(
+		Effect.map(() => {
+			const registration: Registration = {
+				origins: new Map(Object.entries(routes).map(([hostname, target]) => [hostname, new URL(target).origin])),
+				strict,
+			};
+			if (restoreDispatchers === undefined) {
+				restoreDispatchers = installDispatchers();
+			}
+			registrations.add(registration);
+			return () => {
+				registrations.delete(registration);
+				if (registrations.size === 0) {
+					restoreDispatchers?.();
+					restoreDispatchers = undefined;
+				}
+				if (registration.refused !== undefined) {
+					throw registration.refused;
+				}
+			};
+		}),
+	);
 }
