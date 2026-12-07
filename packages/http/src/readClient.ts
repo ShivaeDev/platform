@@ -4,6 +4,8 @@ import { CircuitBreaker } from "effect/persistence";
 import { readBoundedJson } from "#body.ts";
 import { InvalidBodyLimit, isRemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { filterStatus } from "#filterStatus.ts";
+import { RequestKey } from "#RequestKey.ts";
+import { readOutcome } from "#readOutcome.ts";
 
 export class ReadClientError extends Schema.TaggedError<ReadClientError>()("ReadClientError", {
 	bodyExcerpt: Schema.optionalKey(Schema.String),
@@ -36,23 +38,6 @@ function readFailure(error: unknown, source: string): ReadClientError {
 	return new ReadClientError({ reason, source });
 }
 
-// Mirrors HttpClient.circuitBreakerClassifier for a read that already ended as a ReadClientError, so a timeout of
-// the whole read, including its body, counts against the source.
-function readOutcome<A>(exit: Exit.Exit<A, ReadClientError>): CircuitBreaker.Outcome {
-	if (Exit.isSuccess(exit)) {
-		return CircuitBreaker.success;
-	}
-	const error = Exit.findErrorOption(exit);
-	if (Option.isNone(error)) {
-		return CircuitBreaker.ignored;
-	}
-	const { reason, status } = error.value;
-	if (reason === "timeout" || reason === "transport" || [408, 500, 502, 503, 504].includes(status ?? 0)) {
-		return CircuitBreaker.failure();
-	}
-	return reason === "status" && status !== 429 ? CircuitBreaker.success : CircuitBreaker.ignored;
-}
-
 function rejection(error: CircuitBreaker.CircuitBreakerError, source: string): ReadClientError {
 	return new ReadClientError({ reason: error.reason._tag === "CircuitBreakerStoreError" ? "circuit-store" : "circuit-open", source });
 }
@@ -64,11 +49,24 @@ interface ClientOptions<TSchema extends Schema.Constraint> {
 	readonly timeout: Duration.Input;
 }
 
-// Without both cache options, every get reaches the outside API.
-export type ReadClientOptions<TSchema extends Schema.Constraint> = ClientOptions<TSchema> &
-	({ readonly capacity: number; readonly timeToLive: Duration.Input } | { readonly capacity?: undefined; readonly timeToLive?: undefined });
+// Without both cache options, every call reaches the outside API.
+type CacheOptions =
+	| { readonly capacity: number; readonly timeToLive: Duration.Input }
+	| { readonly capacity?: undefined; readonly timeToLive?: undefined };
 
-export const makeReadClient = Effect.fnUntraced(function* <TSchema extends Schema.Constraint>(options: ReadClientOptions<TSchema>) {
+export type ReadClientOptions<TSchema extends Schema.Constraint> = ClientOptions<TSchema> & CacheOptions & { readonly notFound?: "none" | undefined };
+
+// R holds the services the payload schema needs to decode: none for a plain Struct.
+export interface ReadClient<A, R = never> {
+	readonly get: (url: string) => Effect.Effect<A, ReadClientError, R>;
+	readonly query: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<A, ReadClientError, R>;
+	readonly send: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<A, ReadClientError, R>;
+}
+
+const build = Effect.fnUntraced(function* <TSchema extends Schema.Constraint, TAnswer>(
+	options: ClientOptions<TSchema> & CacheOptions,
+	answer: <E, R>(read: Effect.Effect<TSchema["Type"], E, R>) => Effect.Effect<TAnswer, E, R>,
+) {
 	const client = filterStatus(yield* HttpClient.HttpClient);
 	const breaker = yield* Effect.serviceOption(CircuitBreaker.CircuitBreaker);
 	function exchange(request: HttpClientRequest.HttpClientRequest) {
@@ -84,6 +82,7 @@ export const makeReadClient = Effect.fnUntraced(function* <TSchema extends Schem
 			const response = yield* client.execute(request);
 			return yield* readBoundedJson(response, options.bodyLimit, options.schema);
 		}).pipe(
+			answer,
 			Effect.mapError((error) => readFailure(error, options.source)),
 			Effect.timeoutOrElse({
 				duration: options.timeout,
@@ -92,7 +91,7 @@ export const makeReadClient = Effect.fnUntraced(function* <TSchema extends Schem
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),
 		);
 	}
-	function guarded(request: HttpClientRequest.HttpClientRequest) {
+	function send(request: HttpClientRequest.HttpClientRequest) {
 		if (Option.isNone(breaker)) {
 			return exchange(request);
 		}
@@ -102,12 +101,43 @@ export const makeReadClient = Effect.fnUntraced(function* <TSchema extends Schem
 		);
 	}
 	if (options.capacity === undefined) {
-		return { get: (url: string) => guarded(HttpClientRequest.get(url)), send: guarded };
+		return { get: (url: string) => send(HttpClientRequest.get(url)), query: send, send } satisfies ReadClient<TAnswer, TSchema["DecodingServices"]>;
 	}
 	const { timeToLive } = options;
-	const cache = yield* Cache.makeWith((url: string) => guarded(HttpClientRequest.get(url)), {
+	const cache = yield* Cache.makeWith((key: RequestKey) => send(key.request), {
 		capacity: options.capacity,
 		timeToLive: (exit) => (Exit.isSuccess(exit) ? timeToLive : 0),
 	});
-	return { get: (url: string) => Cache.get(cache, url), send: guarded };
+	function query(request: HttpClientRequest.HttpClientRequest) {
+		return ["Empty", "Uint8Array"].includes(request.body._tag) ? Cache.get(cache, new RequestKey(request)) : send(request);
+	}
+	return { get: (url: string) => query(HttpClientRequest.get(url)), query, send } satisfies ReadClient<TAnswer, TSchema["DecodingServices"]>;
 });
+
+function absentWhenNotFound<A, E, R>(read: Effect.Effect<A, E, R>): Effect.Effect<Option.Option<A>, E, R> {
+	return read.pipe(
+		Effect.map(Option.some),
+		Effect.catchIf(
+			(error) => isRemoteStatusError(error) && error._tag === "RemoteNotFound",
+			() => Effect.succeed(Option.none()),
+		),
+	);
+}
+
+type Built<A, TSchema extends Schema.Constraint> = Effect.Effect<
+	ReadClient<A, TSchema["DecodingServices"]>,
+	never,
+	HttpClient.HttpClient | TSchema["DecodingServices"]
+>;
+
+export function makeReadClient<TSchema extends Schema.Constraint>(
+	options: ReadClientOptions<TSchema> & { readonly notFound: "none" },
+): Built<Option.Option<TSchema["Type"]>, TSchema>;
+export function makeReadClient<TSchema extends Schema.Constraint>(
+	options: ReadClientOptions<TSchema> & { readonly notFound?: undefined },
+): Built<TSchema["Type"], TSchema>;
+export function makeReadClient<TSchema extends Schema.Constraint>(
+	options: ReadClientOptions<TSchema>,
+): Built<TSchema["Type"], TSchema> | Built<Option.Option<TSchema["Type"]>, TSchema> {
+	return options.notFound === "none" ? build<TSchema, Option.Option<TSchema["Type"]>>(options, absentWhenNotFound) : build(options, (read) => read);
+}

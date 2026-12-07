@@ -33,7 +33,7 @@ Everything here wraps a native `HttpClient`, `HttpClientResponse` or `HttpServer
 
 ### Calling outside APIs
 
-For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient` from the Effect environment. Keep the returned client in the source's service so its cache survives between calls:
+For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as in the circuit breaker example below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
 
 ```ts
 import { Effect, Schema } from "effect";
@@ -53,11 +53,20 @@ const makeFoodSource = Effect.gen(function* () {
 });
 ```
 
-`get(url)` checks the status with `filterStatus` and decodes through `readBoundedJson`. The timeout covers the request and body read, including decoding. The cache is bounded by `capacity` entries, keys by the complete URL, evicts the least recently read entry, and keeps only successful decoded values for `timeToLive`. A failed read is fetched again on the next call.
+`get(url)` checks the status with `filterStatus` and decodes through `readBoundedJson`. The timeout covers the request and body read, including decoding. The cache is bounded by `capacity` entries, evicts the least recently read entry, and keeps only successful decoded values for `timeToLive`. A failed read is fetched again on the next call.
+
+`query(request)` reads through the same cache for any native `HttpClientRequest`, such as a search that takes its criteria as a POST body. Use it only for requests the API treats as reads. The cache key is everything the outside API sees: the method, URL, query parameters, headers and body, so `get(url)` is `query(HttpClientRequest.get(url))`. A request whose body is a stream, raw value or form data cannot be compared and is sent uncached.
+
+```ts
+const search = (criteria: { readonly query: string; readonly pageSize: number }) =>
+	HttpClientRequest.post("https://api.example/foods/search").pipe(HttpClientRequest.bodyJson(criteria), Effect.orDie, Effect.flatMap(client.query));
+```
+
+Set `notFound: "none"` when an HTTP 404 means the thing does not exist, such as an unknown barcode. Every call then succeeds with an `Option`: `Option.none()` for a 404 and `Option.some(value)` otherwise. A 404 is an answer, so the cache keeps it for `timeToLive` and the circuit breaker counts it as a success. Without the option a 404 fails with reason `status`.
 
 ### Calls that must not be cached
 
-Leave out `capacity` and `timeToLive` for an API whose answers must not be reused, such as a provider's measurements or account state. Every `get` then reaches the outside API. `send(request)` takes any native `HttpClientRequest`, such as a token refresh or a write, and is never cached, also on a client built with cache options:
+Leave out `capacity` and `timeToLive` for an API whose answers must not be reused, such as a provider's measurements or account state. Every `get` and `query` then reaches the outside API. `send(request)` takes any native `HttpClientRequest`, such as a token refresh or a write, and is never cached, also on a client built with cache options:
 
 ```ts
 import { Effect, Schema } from "effect";

@@ -35,6 +35,7 @@ export const createClientEngine = Effect.fnUntraced(function* () {
 			head: { method: "HEAD", path: "/body", reply: () => ({ headers: { "content-length": "1000" } }) },
 			page: { path: "/pages/:page", reply: ({ params }) => replies.pageRedirect ?? pageReply(params.page) },
 			paper: { path: "/paper", reply: () => ({ chunks: ["paper"] }) },
+			search: { method: "POST", path: "/search", reply: () => replies.body },
 			token: { method: "POST", path: "/oauth2/token", reply: () => replies.body },
 		},
 	});
