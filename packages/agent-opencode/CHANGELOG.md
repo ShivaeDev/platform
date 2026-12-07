@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.8 - 2026-12-07
+
+### Changed
+
+- traced operations are named `AgentOpencode.makeOpencodeServer`, `AgentOpencode.openOpencodeSession` and `AgentOpencode.listOpencodeModels` instead of `OpenCode.*`; update trace filters that match the old names.
+
 ## 0.6.7 - 2026-12-07
 
 ### Fixed
