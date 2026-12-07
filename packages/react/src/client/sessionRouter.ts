@@ -16,6 +16,7 @@ import { type ComponentType, createElement, type ErrorInfo, Fragment, type React
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
+import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes, marketingLocation } from "#client/marketingRoutes.ts";
@@ -110,6 +111,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	const root = sessionRoot({ hidden, notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
 	const routes = connection.routes(root);
 	refuseGuardedMarketing(routes);
+	refuseSharedPaths(routes);
 	const router = createRouter({
 		context: {
 			adminPages: connection.adminPages,
