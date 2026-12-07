@@ -20,8 +20,8 @@ export function registerSessionRecheck(registry: AtomRegistry.AtomRegistry, rech
 	};
 }
 
-export async function recheckUnauthorized(registry: AtomRegistry.AtomRegistry, error: unknown): Promise<void> {
+export function recheckUnauthorized(registry: AtomRegistry.AtomRegistry, error: unknown): void {
 	if (firstUnauthorized(error)) {
-		await rechecks.get(registry)?.();
+		rechecks.get(registry)?.();
 	}
 }

@@ -18,7 +18,7 @@ ruleStory.it(
 );
 
 ruleStory.it(
-	"effect/adapter-bridges accepts adapters/ modules with a Promise, a library Promise seen only by the typed half, a Node builtin, a captured context, a bare …Unsafe call, a hidden cast, a timer and a browser I/O global, and reports none of them",
+	"effect/adapter-bridges accepts adapters/ modules with a Promise, a library Promise seen only by the typed half, a call to another adapter's Promise, a Node builtin, a captured context, a bare …Unsafe call, a hidden cast, a timer and a browser I/O global, and reports none of them",
 	[qualityInstalled(), effectResolves(), repositoryHas(...bridgingAdapters)],
 	function* ({ gate, gateReports }) {
 		yield* gate();
