@@ -28,11 +28,11 @@ const ISOLATED: readonly (readonly [string, string | undefined])[] = [["CLAUDE_C
 
 const RUN_SET_VARIABLES: ReadonlySet<string> = new Set(["CI", "CLAUDE_CODE_REMOTE"]);
 
-async function isolateGit(): Promise<() => void> {
+async function isolateGit(variables: Readonly<Record<string, string>>): Promise<() => void> {
 	const { vi } = await import("vitest");
 	const previous = ISOLATED.map(([name]) => [name, Option.getOrUndefined(Effect.runSync(Config.option(Config.String(name))))] as const);
 	for (const [name, value] of ISOLATED) {
-		vi.stubEnv(name, value);
+		vi.stubEnv(name, name in qualityGitEnvironment && name in variables ? variables[name] : value);
 	}
 	return () => {
 		for (const [name, value] of previous) {
@@ -82,7 +82,7 @@ export function capturing(output: Output): Console.Console {
 	};
 }
 
-// Runs the executable's program in this process, which imports each config path once: after a command rewrites the config, spawn `quality`. The host's CI and cloud session variables would choose the rule set, so only the given variables do.
+// Runs the executable's program in this process, which imports each config path once: after a command rewrites the config, spawn `quality`. The host's CI and cloud session variables would choose the rule set, so only the given variables do; Quality's git children read the process environment, so a given git variable, such as GIT_CONFIG_GLOBAL, replaces the isolated one there.
 export function runQualityWith(root: string, variables: Readonly<Record<string, string>>, ...args: readonly string[]): Effect.Effect<Run> {
 	return Effect.scoped(
 		Effect.gen(function* () {
@@ -93,7 +93,10 @@ export function runQualityWith(root: string, variables: Readonly<Record<string, 
 				ConfigProvider.fromEnv({ env: { ...variables, "HEAVY_PROCESS_LOCK": isolatedEnvironment(root).HEAVY_PROCESS_LOCK } }),
 				ConfigProvider.make((path) => (RUN_SET_VARIABLES.has(path.join("_")) ? Effect.succeed(undefined) : host.load(path))),
 			);
-			yield* Effect.acquireRelease(Effect.promise(isolateGit), (restore) => Effect.sync(restore));
+			yield* Effect.acquireRelease(
+				Effect.promise(() => isolateGit(variables)),
+				(restore) => Effect.sync(restore),
+			);
 			const exit = yield* explained(command).pipe(
 				Effect.provideService(ConfigProvider.ConfigProvider, environment),
 				Effect.provideService(Console.Console, capturing(output)),

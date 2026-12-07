@@ -29,6 +29,12 @@ export const appServerAt = Effect.fnUntraced(function* (prefix: string) {
 				app: { guard: appRequest, path: "/app", reply: () => ({ body: { id: Number(APP_ID), slug: "widgets-app" } }) },
 				artifactRedirect: { ...archive.routes.artifactRedirect, guard: installationToken },
 				installation: { guard: appRequest, path: "/repos/acme/widgets/installation", reply: () => ({ body: { id: 7 } }) },
+				// An observation point for stories only: it reports the scope GitHub would enforce for the presented token.
+				installationScope: {
+					guard: installationToken,
+					path: "/installation/scope",
+					reply: (request) => ({ body: { scope: access.scopeOf(request) ?? "no live token" } }),
+				},
 				installations: {
 					guard: appRequest,
 					path: "/app/installations",

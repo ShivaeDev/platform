@@ -5,6 +5,8 @@ import { SessionUser } from "#identity.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
 import { confirmPassword } from "#server/better-auth/confirmPassword.ts";
 import { eraseAccount } from "#server/better-auth/eraseAccount.ts";
+import { guardSelfDeletion } from "#server/better-auth/guardSelfDeletion.ts";
+import { lockUserRoles } from "#server/better-auth/lockUserRoles.ts";
 
 export const deleteAccount = Effect.fn("Identity.deleteAccount")(function* (password: Redacted.Redacted<string>) {
 	const user = yield* SessionUser;
@@ -12,5 +14,9 @@ export const deleteAccount = Effect.fn("Identity.deleteAccount")(function* (pass
 	// Better Auth's own budget for its password-checked routes such as /change-email, kept per person rather than per address.
 	yield* rateLimit({ key: `identity.account.delete:${user.id}`, per: 3, window: "10 seconds" });
 	yield* confirmPassword(auth.options, password);
-	yield* eraseAccount(user).pipe(transact());
+	yield* Effect.gen(function* () {
+		yield* lockUserRoles;
+		yield* guardSelfDeletion(user.id);
+		yield* eraseAccount(user);
+	}).pipe(transact());
 });

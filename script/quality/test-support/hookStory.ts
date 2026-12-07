@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, constants, existsSync, readFileSync, realpathSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Effect } from "effect";
-import { qualityArgs } from "@shivaedev/quality/testing/adapters/cli.ts";
+import { runQualityWith } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { isolatedEnvironment } from "@shivaedev/quality/testing/adapters/git.ts";
 import { hookPath } from "@shivaedev/quality/testing/adapters/hookPath.ts";
 import { checksLog, hookMode, hookRepository, logs, withScripts, writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
@@ -51,7 +51,11 @@ export const hookStory = storyKit({
 						owner: { execute: Boolean(mode & constants.S_IXUSR), read: Boolean(mode & constants.S_IRUSR), write: Boolean(mode & constants.S_IWUSR) },
 					};
 				},
-				run: (...args: string[]) => run("node", qualityArgs(["hooks", ...args]), join(repository.root, repository.folder)),
+				// The program runs in this process, as the package's own stories run it, because a spawned CLI loads all of Quality again for each command; the commit still runs the installed hook as its own process.
+				run: (...args: string[]) => {
+					story.tell(`quality hooks ${args.join(" ")}`);
+					return runQualityWith(join(repository.root, repository.folder), { "GIT_CONFIG_GLOBAL": globalConfig }, "hooks", ...args);
+				},
 				writeGlobal: (name: string, script: string) => {
 					const path = run("git", ["config", "--global", "--type=path", "--get", "core.hooksPath"]).stdout.trim();
 					writes(resolve(repository.root, path), name, script);

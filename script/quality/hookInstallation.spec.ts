@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { hookStory } from "#quality/test-support/hookStory.ts";
 
-hookStory.it("installs an executable pre-commit hook that runs the checked-out worktree's quality", [], ({ git, hooks }) => {
-	expect(hooks.run("install")).toStrictEqual({
+hookStory.it("installs an executable pre-commit hook that runs the checked-out worktree's quality", [], function* ({ git, hooks }) {
+	expect(yield* hooks.run("install")).toStrictEqual({
 		status: 0,
 		stderr: "",
 		stdout: `quality: installed the pre-commit hook at ${hooks.path()}; each commit runs \`node_modules/.bin/quality hooks pre-commit\`.\nquality: set repository-local core.hooksPath to ${hooks.directory()}.\nquality: no executable global pre-commit hook to chain.\n`,

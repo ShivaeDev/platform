@@ -8,6 +8,11 @@ export const removedCredential = Effect.fnUntraced(function* (userId: string) {
 	yield* sql`delete from account where "userId" = ${userId}`;
 });
 
+export const promotedToAdmin = Effect.fnUntraced(function* (userId: string) {
+	const sql = yield* SqlClient.SqlClient;
+	yield* sql`update "user" set role = 'admin' where id = ${userId}`;
+});
+
 export const storedVerification = Effect.fnUntraced(function* (identifier: string, value: string) {
 	const sql = yield* SqlClient.SqlClient;
 	const now = new Date("2026-11-04T12:00:00Z");
