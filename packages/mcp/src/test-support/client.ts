@@ -2,8 +2,8 @@ import { Effect, Schema } from "effect";
 import { McpClient, McpClientError, McpProtocol } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
 import { type Engine, named, path } from "#test/host.ts";
-import { toolAnswer } from "#test/toolAnswer.ts";
-import { AdminAnswer } from "#test/tools.ts";
+import { tool as toolNamed } from "#test/requests/client.ts";
+import { AdminAnswer, UserAnswer } from "#test/tools.ts";
 
 const REFUSALS = new Map([
 	[401, "unauthorized"],
@@ -79,10 +79,10 @@ export function clientVerbs(engine: Engine, tell: (line: string) => void) {
 	function call(name: string, tool: string, args: Record<string, unknown> = {}) {
 		return Effect.suspend(() => {
 			tell(`${name}'s client calls ${tool}`);
-			return toolAnswer(connection(engine, name), tool, Schema.Union([Schema.String, AdminAnswer]), args);
+			return connection(engine, name).callTool({ arguments: args, schema: Schema.Union([AdminAnswer, UserAnswer]), tool: toolNamed(tool) });
 		}).pipe(
 			Effect.map((answer) => ({
-				answered: typeof answer === "string" ? named(engine, answer) : { ...answer, caller: named(engine, answer.caller) },
+				answered: "received" in answer ? { ...answer, caller: named(engine, answer.caller) } : named(engine, answer.caller),
 			})),
 			Effect.catch((error) => callFailure(engine, tool, error)),
 		);

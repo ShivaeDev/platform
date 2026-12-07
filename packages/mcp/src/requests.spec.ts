@@ -89,3 +89,18 @@ requestsStory.it(
 requestsStory.it("one mcpRoutes value built into two hosts starts both and each lists its tool", [], function* ({ reusedRoutesTools }) {
 	expect(yield* reusedRoutesTools()).toEqual([["search"], ["search"]]);
 });
+
+requestsStory.it(
+	"a struct success advertises an output schema that alice's client decodes, while a plain string success answers text the schema cannot read",
+	[],
+	function* ({ greetingAnswer }) {
+		yield* outcomes([
+			["struct success", () => greetingAnswer("greeting"), { advertises: "an output schema", answer: "hello" }],
+			[
+				"plain string success",
+				() => greetingAnswer("plainGreeting"),
+				{ advertises: "no output schema", answer: "MCP structured result validation failed" },
+			],
+		]);
+	},
+);

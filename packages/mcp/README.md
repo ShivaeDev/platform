@@ -34,35 +34,38 @@ import { Identity } from "@shivaedev/identity/identity.ts";
 
 const ManageTools = permission("admin.tools");
 const Roles = roleSet(role("user", []), role("admin", [ManageTools.any]));
+const Caller = Schema.Struct({ id: Schema.String });
 const UserTools = Toolkit.make(
 	Tool.make("whoami", {
-		success: Schema.String,
+		success: Caller,
 		dependencies: [Identity],
 	}),
 );
 const AdminTools = Toolkit.make(
 	Tool.make("adminIdentity", {
-		success: Schema.String,
+		success: Caller,
 		dependencies: [Identity],
 	}),
 );
 const userTools = McpServer.toolkit(UserTools).pipe(
 	Layer.provide(
 		UserTools.toLayer({
-			whoami: () => Effect.map(Identity, ({ id }) => id),
+			whoami: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 const adminTools = McpServer.toolkit(AdminTools).pipe(
 	Layer.provide(
 		AdminTools.toLayer({
-			adminIdentity: () => Effect.map(Identity, ({ id }) => id),
+			adminIdentity: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 ```
 
 Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
+
+Give a tool a `Schema.Struct` success, even for one string. Effect then advertises its `outputSchema` and answers with `structuredContent`, which a client decodes with `callTool({ schema, tool })`. A plain `Schema.String` success answers one text block with no output schema and no `structuredContent`, so the client's schema cannot read it.
 
 ### Run a local stdio server
 
