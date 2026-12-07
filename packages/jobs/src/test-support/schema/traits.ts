@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, Redacted, type Schema } from "effect";
+import { Context, Effect, Layer, Redacted, type Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { getRollbackPlans, PgBoss } from "pg-boss";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
@@ -24,7 +24,7 @@ export const installedTemplate = schemaKit.trait(
 			}),
 		);
 		state.services = yield* Context.get(template, PostgresTestDatabase).isolated;
-		state.engine = engineFor(state.services, yield* Clock.currentTimeMillis);
+		state.engine = yield* engineFor(state.services);
 	},
 );
 

@@ -403,9 +403,9 @@ function Password() {
 }
 ```
 
-A field whose schema is `Schema.Redacted` keeps a `Redacted` value in the form's state and submission, so `values`, `field(name)` and the submit handler never hold the plain secret. `useField` binds it as the plain value instead: `value` is the unwrapped input and `onChange` wraps what it receives with `Redacted.make`, keeping the schema's `label`. Only a field that is itself `Schema.Redacted` binds this way. `useFieldAt` binds a nested Redacted field, such as `["vault", "pin"]`, the same way. Schema reports an invalid Redacted field as `Expected a valid value` rather than the inner schema's message, because a Redacted failure does not describe its hidden value.
+A field whose schema is `Schema.Redacted` keeps a `Redacted` value in the form's state and submission, so `values`, `field(name)` and the submit handler never hold the plain secret. `useField` binds it as the plain value instead: `value` is the unwrapped input and `onChange` wraps what it receives with `Redacted.make`, keeping the schema's `label`. Only a field that is itself `Schema.Redacted`, or an optional one such as `Schema.optional(Schema.Redacted(Schema.String))`, binds this way; an unset optional field shows `undefined`. `useFieldAt` binds a nested Redacted field, such as `["vault", "pin"]`, the same way. Schema reports an invalid Redacted field as `Expected a valid value` rather than the inner schema's message, because a Redacted failure does not describe its hidden value.
 
-A persisted draft leaves every Redacted field out, including one nested in a struct such as `vault.pin`, so a stored draft never holds a secret or its `"<redacted>"` placeholder. Restoring that draft restores the other fields and puts each Redacted field back at its value in `initialValues`.
+A persisted draft leaves every Redacted field out, including an optional one and one nested in a struct such as `vault.pin`, also under `Schema.NullOr`, so a stored draft never holds a secret or its `"<redacted>"` placeholder. Restoring that draft restores the other fields and puts each Redacted field back at its value in `initialValues`, leaving an optional one unset when `initialValues` has none.
 
 ### API
 

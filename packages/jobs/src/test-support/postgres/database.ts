@@ -2,6 +2,7 @@ import { Clock } from "effect";
 import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { connectionVerbs } from "#test/postgres/connections.ts";
 import { controllerVerbs } from "#test/postgres/controller.ts";
@@ -25,7 +26,7 @@ export const database = storyKit({
 	clock: "test",
 	*create() {
 		const { url } = yield* PostgresTestDatabase;
-		return databaseEngine(url, yield* SqlClient.SqlClient, yield* Clock.currentTimeMillis);
+		return databaseEngine(url, yield* SqlClient.SqlClient, yield* Clock.currentTimeMillis, yield* spanRecorder);
 	},
 	inspect: (engine) => ({ logs: engine.logs, startups: [...engine.startups], timeline: engine.timeline }),
 	layer: postgresLayer,

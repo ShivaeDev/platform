@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/events",
-	"version": "0.4.23",
+	"version": "0.5.0",
 	"description": "Durable event history and rebuildable SQL projections for Effect applications",
 	"keywords": [
 		"effect"

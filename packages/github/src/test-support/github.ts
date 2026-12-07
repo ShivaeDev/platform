@@ -41,7 +41,7 @@ function credentialOf(authorization: string | undefined) {
 export const github = storyKit({
 	*create() {
 		const repository = yield* fakeRepository;
-		const recording = telemetry();
+		const recording = yield* telemetry;
 		const layer = GitHub.layer.pipe(
 			Layer.provide(
 				Layer.mergeAll(
@@ -220,7 +220,7 @@ export const github = storyKit({
 						},
 					});
 				}),
-			spanNames: () => Effect.sync(() => recording.spans.map(({ name }) => name)),
+			spanNames: recording.names,
 			timePasses: (duration: Duration.Input) =>
 				Effect.suspend(() => {
 					story.tell(`${duration} pass`);

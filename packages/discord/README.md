@@ -30,6 +30,12 @@ import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
 const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(Layer.succeed(DiscordToken)(Redacted.make("bot-token"))));
 ```
 
+To read the token from configuration instead, provide `DiscordToken.fromEnv`. It reads `DISCORD_TOKEN` through Effect Config as a redacted value. When the variable is missing or empty, building the Layer fails with `Config.ConfigError` naming `DISCORD_TOKEN`, before the bot sends any request:
+
+```ts
+const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.fromEnv));
+```
+
 The composed REST Layer provides `DiscordRest` from `rest/service.ts` and its `DiscordRestLimits` dependency. Its registration chooses their lifetime: share one build for a bot, or build a fresh Layer for independent pacing state. Operations yield the HTTP client, token, config and limits from the environment; REST initializer state owns only a semaphore, and the limits service owns the bucket maps and reset times.
 
 `request(method, path, schema, body?, options?)` reads the service and decodes the result. `DiscordRest.request(method, path, body?, options?)` returns decoded JSON as `unknown`; a 204 response returns `undefined`. Paths start with `/` and are relative to Discord's API v10 base. Request bodies use native HTTP JSON encoding, and response reads use `@shivaedev/http` with a 1 MiB limit that `options.maxBodyBytes` replaces for one call; a larger answer fails with `ResponseBodyTooLarge`.

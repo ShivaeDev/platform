@@ -15,3 +15,17 @@ recordedSpans.it("spans traced after the recorder's scope closes stay out of its
 
 	expect(yield* names()).toStrictEqual(["during the story"]);
 });
+
+recordedSpans.it(
+	"waiting for a span's end returns once that span ends",
+	[],
+	function* ({ slowWorkFinishes, startsSlowWork, waitForSpanEnd, waitOutcome, waitStatus }) {
+		yield* startsSlowWork("slow work");
+		yield* waitForSpanEnd("slow work");
+		expect(yield* waitStatus()).toBe("still waiting");
+
+		yield* slowWorkFinishes();
+
+		expect(yield* waitOutcome()).toBe("returned");
+	},
+);

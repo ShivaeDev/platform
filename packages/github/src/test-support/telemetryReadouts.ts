@@ -1,6 +1,7 @@
+import type { Effect } from "effect";
 import type { telemetry } from "#test/telemetry.ts";
 
-type Recording = ReturnType<typeof telemetry>;
+type Recording = Effect.Success<typeof telemetry>;
 export type Place = "failures" | "logs" | "spans" | "span events";
 
 export function rateLimitLogs(recording: Recording) {
