@@ -4,6 +4,7 @@ import type { Rpc } from "effect/rpc";
 import { nodeHttpServer } from "#adapters/nodeHttpServer.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";
 import { browserTraceRoute } from "#browserTraceRoute.ts";
+import { HostClientAddress } from "#HostClientAddress.ts";
 import { healthRoute } from "#healthRoute.ts";
 import { hostApplicationRoutes } from "#hostApplicationRoutes.ts";
 import { hostAssets } from "#hostAssets.ts";
@@ -79,23 +80,17 @@ export function servedHost<
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const transport = yield* hostTransport(options);
-			const { bodySize, host, trustedProxy } = transport;
+			const { bodySize, client, host, trustedProxy } = transport;
 			const routes = options.group === undefined ? Layer.empty : hostRpcRoutes(options, transport, sensitive);
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
 			const sessions = Layer.mergeAll(Layer.empty, ...(options.sessions === undefined ? [] : [options.sessions]));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
-			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, trustedProxy);
-			const browserTraces = options.browserTraces === true ? browserTraceRoute(trustedProxy) : Layer.empty;
-			const httpRoutes = Layer.mergeAll(
-				routes,
-				healthRoute,
-				browserErrorRoute(trustedProxy, options.browserErrors),
-				browserTraces,
-				assets,
-				applicationRoutes,
-			).pipe(
+			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, client);
+			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;
+			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.browserErrors), browserTraces, assets, applicationRoutes).pipe(
 				Layer.provide(options.group === undefined ? Layer.empty : nativeClientOrigins(trustedProxy, "rpc", options.rpcPath)),
 				Layer.provide(nativeClientOrigins(trustedProxy, "auth")),
+				Layer.provide(Layer.succeed(HostClientAddress, client)),
 			);
 			return Layer.unwrap(
 				HttpRouter.toHttpEffect(httpRoutes).pipe(
