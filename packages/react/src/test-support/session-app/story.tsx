@@ -132,6 +132,7 @@ type Routing = keyof typeof ROUTINGS;
 
 const SITES = {
 	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
+	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
 	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
 	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule] },
