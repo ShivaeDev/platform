@@ -61,7 +61,7 @@ export function resourceScreenKit({ name }: ResourceNames) {
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const screen = storyKit({
@@ -71,7 +71,7 @@ export const screen = storyKit({
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
 	layer: postgres,
 	name: "${name} screen",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => uiScreenVerbs(engine, story.tell),
 });
