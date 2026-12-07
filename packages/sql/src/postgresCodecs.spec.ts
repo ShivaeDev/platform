@@ -10,7 +10,7 @@ codecs.it(
 	function* ({ insertPayment, payment: storedPayment }) {
 		yield* insertPayment();
 
-		expect(yield* storedPayment()).toEqual({
+		expect(yield* storedPayment()).toStrictEqual({
 			amount: PRECISE_AMOUNT,
 			createdAt: "a database-generated date",
 			dueOn: "2026-09-30",
@@ -30,7 +30,7 @@ codecs.it(
 
 		const found = yield* paymentsMatching({ amount: payment.amount, note: null });
 
-		expect(found).toEqual([{ amount: PRECISE_AMOUNT, sequence: BEYOND_NUMBER }]);
+		expect(found).toStrictEqual([{ amount: PRECISE_AMOUNT, sequence: BEYOND_NUMBER }]);
 	},
 );
 
@@ -59,7 +59,7 @@ codecs.it(
 
 		const found = yield* paymentsMatching({ sequence: payment.sequence });
 
-		expect(found).toEqual([{ amount: PRECISE_AMOUNT, sequence: BEYOND_NUMBER }]);
+		expect(found).toStrictEqual([{ amount: PRECISE_AMOUNT, sequence: BEYOND_NUMBER }]);
 	},
 );
 

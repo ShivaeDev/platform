@@ -11,7 +11,7 @@ runtime.it(
 	function* ({ start, workerOptions }) {
 		yield* start("app", [worker(defineQueue({ name: "default", schema: Schema.Struct({}) }), "succeeds")]);
 
-		expect(yield* workerOptions()).toEqual([{ name: "default", options: { batchSize: 10, burstWhenBatchFull: true, includeMetadata: true } }]);
+		expect(yield* workerOptions()).toStrictEqual([{ name: "default", options: { batchSize: 10, burstWhenBatchFull: true, includeMetadata: true } }]);
 	},
 );
 
@@ -31,6 +31,6 @@ for (const registration of [
 	runtime.it(`a ${registration.kind}'s explicit worker options reach pg-boss with job metadata forced on`, [], function* ({ start, workerOptions }) {
 		yield* start("app", [registration.worker]);
 
-		expect(yield* workerOptions()).toEqual([{ name: "custom", options: { ...configured, includeMetadata: true } }]);
+		expect(yield* workerOptions()).toStrictEqual([{ name: "custom", options: { ...configured, includeMetadata: true } }]);
 	});
 }

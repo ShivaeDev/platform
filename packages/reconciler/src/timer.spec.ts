@@ -10,7 +10,7 @@ reconciliation.it("removing a due time cancels the armed timer", [], function* (
 	yield* settled("tasks");
 	yield* advance("1 day");
 
-	expect(yield* queries("tasks")).toEqual([["initial"], ["initial"], ["initial"]]);
+	expect(yield* queries("tasks")).toStrictEqual([["initial"], ["initial"], ["initial"]]);
 });
 
 reconciliation.it("a new due time replaces the previous timer", [], function* ({ start, dueIn, settled, advance, queries }) {
@@ -21,9 +21,9 @@ reconciliation.it("a new due time replaces the previous timer", [], function* ({
 	yield* dueIn(2000);
 	yield* settled("tasks");
 	yield* advance("1 second");
-	expect(yield* queries("tasks")).toEqual([["initial"], ["initial"], ["initial"]]);
+	expect(yield* queries("tasks")).toStrictEqual([["initial"], ["initial"], ["initial"]]);
 	yield* advance("1 second");
 	yield* settled("tasks");
 
-	expect(yield* queries("tasks")).toEqual([["initial"], ["initial"], ["initial"], ["initial"]]);
+	expect(yield* queries("tasks")).toStrictEqual([["initial"], ["initial"], ["initial"], ["initial"]]);
 });

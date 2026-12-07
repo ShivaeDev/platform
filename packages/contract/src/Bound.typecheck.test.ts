@@ -8,7 +8,7 @@ import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { expectTypeOf } from "vitest";
 import type { Bound } from "#Bound.ts";
 import type { MissingReadPolicy } from "#readPolicyErrors.ts";
-import type { NoteMissing, Notes } from "#test/notes.ts";
+import type { Notes } from "#test/notes.ts";
 import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
 type Rpcs = RpcGroup.Rpcs<typeof Notes>;
@@ -25,7 +25,7 @@ type Used<TTag extends Rpcs["_tag"]> = ReturnType<
 type Called<TTag extends Rpcs["_tag"]> = ReturnType<typeof flat<TTag>>;
 
 type WithSubscription<T extends Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>> = Atom.Atom<
-	AsyncResult.AsyncResult<Atom.Success<T>, Atom.Failure<T> | NoteMissing | MissingReadPolicy | WebSocketRequired>
+	AsyncResult.AsyncResult<Atom.Success<T>, Atom.Failure<T> | MissingReadPolicy | WebSocketRequired>
 >;
 expectTypeOf(api.get.query).returns.toEqualTypeOf<WithSubscription<ReturnType<typeof client.query<"notes.get">>>>();
 expectTypeOf(api.list.query).returns.toEqualTypeOf<WithSubscription<ReturnType<typeof client.query<"notes.list">>>>();

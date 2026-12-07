@@ -14,7 +14,7 @@ for (const key of ["dependencies", "devDependencies", "optionalDependencies", "p
 		function* ({ check }) {
 			const findings = yield* check(catalogOnly);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "package.json",
 					message: expect.stringContaining("bypasses the catalog"),
@@ -35,7 +35,7 @@ for (const key of ["dependencies", "devDependencies", "optionalDependencies", "p
 		function* ({ check }) {
 			const findings = yield* check(catalogOnly);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -66,7 +66,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(catalogOnly);
 
-		expect(findings.map((finding) => finding.file)).toEqual(["package.json", "examples/app/package.json"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["package.json", "examples/app/package.json"]);
 	},
 );
 
@@ -96,6 +96,6 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(catalogOnly);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

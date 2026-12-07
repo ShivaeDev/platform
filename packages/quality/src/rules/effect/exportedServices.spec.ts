@@ -102,7 +102,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings.map(({ file, message }) => ({ file, message }))).toEqual(
+		expect(findings.map(({ file, message }) => ({ file, message }))).toStrictEqual(
 			SERVICE_FORMS.map(({ parameter }, index) => ({ file: `src/service-${String(index).padStart(2, "0")}.ts`, message: carries(parameter) })),
 		);
 	},

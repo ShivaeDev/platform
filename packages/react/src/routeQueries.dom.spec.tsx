@@ -6,7 +6,7 @@ import { firstNoteShown, loaderFailed, pageTwoRequested, retryRequested, routeRe
 
 for (const initial of ["/notes/first", "/notes/first?page=invalid", "/notes/first?page=0"]) {
 	routes.it(`opening ${initial} requests the validated default page 1`, [routeRequested(initial)], function* ({ requests }) {
-		expect(yield* requests()).toEqual(["first page 1"]);
+		expect(yield* requests()).toStrictEqual(["first page 1"]);
 	});
 
 	routes.it(
@@ -63,7 +63,7 @@ routes.it(
 routes.it("changing the page requests the query with the new page", [firstNoteShown("First page")], function* ({ changePage, requests }) {
 	yield* changePage(2);
 
-	expect(yield* requests()).toEqual(["first page 1", "first page 2"]);
+	expect(yield* requests()).toStrictEqual(["first page 1", "first page 2"]);
 });
 
 routes.it("the changed page's answer is the query's shown text", [pageTwoRequested()], function* ({ answer, queryText }) {

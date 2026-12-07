@@ -16,7 +16,7 @@ queries.it(
 
 		yield* deleteSamples({ id: { in: [1, 2, 3] }, values: [10] });
 
-		expect(yield* samples()).toEqual([
+		expect(yield* samples()).toStrictEqual([
 			{ id: 2, values: [20] },
 			{ id: 4, values: [10] },
 		]);
@@ -48,7 +48,7 @@ queries.it(
 
 		yield* deletePayments({ amount: { in: [amount("9007199254740993.123456789012"), amount("42.125")] } });
 
-		expect(yield* findPayments({ select: ["amount"] })).toEqual([{ amount: "decimal 99.5" }]);
+		expect(yield* findPayments({ select: ["amount"] })).toStrictEqual([{ amount: "decimal 99.5" }]);
 	},
 );
 
@@ -89,7 +89,7 @@ queries.it(
 
 		yield* deleteLedgerEntries({ account: "a" });
 
-		expect(yield* ledgerEntries()).toEqual([{ account: "b", amount: "30", sequence: 1n }]);
+		expect(yield* ledgerEntries()).toStrictEqual([{ account: "b", amount: "30", sequence: 1n }]);
 	},
 );
 

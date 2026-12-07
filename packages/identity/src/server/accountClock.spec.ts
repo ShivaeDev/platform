@@ -26,7 +26,7 @@ for (const [day, start, end] of [
 	preferences.it(`alice's 04:00 range for ${day} spans the correct UTC boundaries`, [newYork], function* ({ range }) {
 		const result = yield* range(day);
 
-		expect(result).toEqual({ end, start });
+		expect(result).toStrictEqual({ end, start });
 	});
 }
 
@@ -94,7 +94,7 @@ preferences.it(
 	function* ({ days }) {
 		const result = yield* days("2026-03-09T07:30:00Z");
 
-		expect(result).toEqual({ alice: "2026-03-08", bob: "2026-03-09" });
+		expect(result).toStrictEqual({ alice: "2026-03-08", bob: "2026-03-09" });
 	},
 );
 

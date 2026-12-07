@@ -36,7 +36,7 @@ for (const [kit, mode] of hosts) {
 			`${label} records ${started.join(", ")} in that order during startup`,
 			[preflight(mode, deferred), environment({ "APP_ID": "valid-app" })],
 			function* ({ serviceLifecycle }) {
-				expect(yield* serviceLifecycle()).toEqual(started);
+				expect(yield* serviceLifecycle()).toStrictEqual(started);
 			},
 		);
 
@@ -55,11 +55,11 @@ for (const [kit, mode] of hosts) {
 			`closing ${label} releases the preflight's services`,
 			[preflight(mode, deferred), environment({ "APP_ID": "valid-app" })],
 			function* ({ close, serviceLifecycle }) {
-				expect(yield* serviceLifecycle()).toEqual(started);
+				expect(yield* serviceLifecycle()).toStrictEqual(started);
 
 				yield* close();
 
-				expect(yield* serviceLifecycle()).toEqual([...started, "released"]);
+				expect(yield* serviceLifecycle()).toStrictEqual([...started, "released"]);
 			},
 		);
 	}

@@ -11,7 +11,7 @@ for (const held of ["services", "handlers", "routes"] as const) {
 
 			yield* constructionFinishes();
 
-			expect(yield* firstResponse()).toEqual({ body: "Ready", status: HttpStatus.fromLiteral("OK") });
+			expect(yield* firstResponse()).toStrictEqual({ body: "Ready", status: HttpStatus.fromLiteral("OK") });
 		},
 	);
 }

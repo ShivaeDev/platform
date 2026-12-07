@@ -7,6 +7,6 @@ publicConfigStory.it(
 	function* ({ installLink, open }) {
 		yield* open();
 
-		expect(yield* installLink()).toEqual({ href: "https://example.com/install", text: "Install application" });
+		expect(yield* installLink()).toStrictEqual({ href: "https://example.com/install", text: "Install application" });
 	},
 );

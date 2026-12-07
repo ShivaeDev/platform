@@ -2,16 +2,17 @@ import { type FileHandle, open } from "node:fs/promises";
 import { Deferred, Effect, Layer, Queue, Ref, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { Identity, SessionUser, SessionUserSchema } from "@shivaedev/identity/identity.ts";
+import { Answer } from "#test/Answer.ts";
 
 const Caller = Schema.Struct({ identity: Schema.String, user: SessionUserSchema });
 export const CallerAnswer = Schema.Struct({ after: Caller, before: Caller });
 const Tools = Toolkit.make(
-	Tool.make("whoami", { dependencies: [Identity], success: Schema.String }),
+	Tool.make("whoami", { dependencies: [Identity], success: Answer }),
 	Tool.make("caller", { dependencies: [Identity, SessionUser], success: CallerAnswer }),
-	Tool.make("readResource", { parameters: Schema.Struct({ wait: Schema.Boolean }), success: Schema.String }),
-	Tool.make("firstOnly", { success: Schema.String }),
+	Tool.make("readResource", { parameters: Schema.Struct({ wait: Schema.Boolean }), success: Answer }),
+	Tool.make("firstOnly", { success: Answer }),
 );
-const OtherTools = Toolkit.make(Tool.make("secondOnly", { success: Schema.String }));
+const OtherTools = Toolkit.make(Tool.make("secondOnly", { success: Answer }));
 
 const caller = Effect.gen(function* () {
 	return { identity: (yield* Identity).id, user: yield* SessionUser };
@@ -34,7 +35,7 @@ export const requestTools = Effect.fnUntraced(function* (file: string) {
 						yield* Deferred.await(resume);
 						return { after: yield* caller, before };
 					}),
-				firstOnly: () => Effect.succeed("first server"),
+				firstOnly: () => Effect.succeed({ text: "first server" }),
 				readResource: ({ wait }) =>
 					Effect.gen(function* () {
 						const handle = yield* Effect.acquireRelease(
@@ -45,12 +46,14 @@ export const requestTools = Effect.fnUntraced(function* (file: string) {
 							yield* Deferred.succeed(acquired, handle);
 							yield* Effect.never;
 						}
-						return yield* Effect.promise(() => handle.readFile("utf8"));
+						return { text: yield* Effect.promise(() => handle.readFile("utf8")) };
 					}).pipe(Effect.scoped),
-				whoami: () => Effect.map(Identity, ({ id }) => id),
+				whoami: () => Effect.map(Identity, ({ id }) => ({ text: id })),
 			}),
 		),
 	);
-	const otherTools = McpServer.toolkit(OtherTools).pipe(Layer.provide(OtherTools.toLayer({ secondOnly: () => Effect.succeed("second server") })));
+	const otherTools = McpServer.toolkit(OtherTools).pipe(
+		Layer.provide(OtherTools.toLayer({ secondOnly: () => Effect.succeed({ text: "second server" }) })),
+	);
 	return { acquired, builds, entered, otherTools, released, resume, tools };
 });

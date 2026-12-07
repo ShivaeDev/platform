@@ -16,7 +16,7 @@ for (const [source, wire, code] of [
 		const failure = yield* Effect.flip(signIn());
 
 		expect(failure).toMatchObject({ _tag: "AuthFailure", cause: { code: wire }, code });
-		expect(yield* storedSessions()).toEqual([]);
+		expect(yield* storedSessions()).toStrictEqual([]);
 	});
 }
 
@@ -73,5 +73,5 @@ authRefusalsStory.it("an admitted sign-in returns Better Auth's data and creates
 	const data = yield* signIn();
 
 	expect(data).toMatchObject({ user: { email: "alice@example.test" } });
-	expect(yield* storedSessions()).toEqual(["alice@example.test"]);
+	expect(yield* storedSessions()).toStrictEqual(["alice@example.test"]);
 });

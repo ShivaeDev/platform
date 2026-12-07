@@ -14,7 +14,7 @@ runtime.it(
 	function* ({ answered, ask }) {
 		yield* ask("app", "look up job-42", (jobs) => jobs.getJob(Control, "job-42"));
 
-		expect(yield* answered()).toEqual({ ...stored("control", "job-42", { id: "42" }), data: { id: 42 }, signal: expect.any(AbortSignal) });
+		expect(yield* answered()).toStrictEqual({ ...stored("control", "job-42", { id: "42" }), data: { id: 42 }, signal: expect.any(AbortSignal) });
 	},
 );
 
@@ -41,7 +41,7 @@ for (const state of ["active", "completed", "cancelled", "created"] as const) {
 		function* ({ ask, clientCalls }) {
 			yield* ask("app", "retry job-1", (jobs) => jobs.retry(Control, "job-1"));
 
-			expect(yield* clientCalls()).toEqual(["start"]);
+			expect(yield* clientCalls()).toStrictEqual(["start"]);
 		},
 	);
 }
@@ -49,7 +49,7 @@ for (const state of ["active", "completed", "cancelled", "created"] as const) {
 runtime.it("retrying an unknown job id changes nothing", [running("app")], function* ({ ask, clientCalls }) {
 	yield* ask("app", "retry a missing job", (jobs) => jobs.retry(Control, "missing"));
 
-	expect(yield* clientCalls()).toEqual(["start"]);
+	expect(yield* clientCalls()).toStrictEqual(["start"]);
 });
 
 const capabilityless = clientFrom(() => scriptedClient({}), "the custom pg-boss client offers no job lookup, retry, update or database access");

@@ -1,15 +1,16 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Deferred, Effect, Fiber, Queue, Ref, Schema } from "effect";
+import { Deferred, Effect, Fiber, Queue, Ref } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
-import { call, connect, textOf, tool } from "#test/requests/client.ts";
+import { Answer } from "#test/Answer.ts";
+import { call, connect, tool } from "#test/requests/client.ts";
 import { confirmTools } from "#test/requests/confirmTools.ts";
 import { audiencesSharing, type Registration, search } from "#test/requests/duplicates.ts";
+import { greetings } from "#test/requests/greetings.ts";
 import { endpointRoutes, serveRoutes, startServer } from "#test/requests/startServer.ts";
 import { CallerAnswer, requestTools } from "#test/requests/tools.ts";
-import { toolAnswer } from "#test/toolAnswer.ts";
 
 const start = Effect.fnUntraced(function* () {
 	const directory = yield* Effect.acquireRelease(
@@ -19,12 +20,18 @@ const start = Effect.fnUntraced(function* () {
 	const file = join(directory, "resource.txt");
 	yield* Effect.promise(() => writeFile(file, "resource contents"));
 	const tools = yield* requestTools(file);
-	const host = yield* startServer({ confirm: [{ tools: confirmTools }], first: [{ tools: tools.tools }], second: [{ tools: tools.otherTools }] });
+	const host = yield* startServer({
+		confirm: [{ tools: confirmTools }],
+		first: [{ tools: tools.tools }],
+		greetings: [{ tools: greetings }],
+		second: [{ tools: tools.otherTools }],
+	});
 	const first = `${host}/first`;
 	const second = `${host}/second`;
 	const clients = {
 		alice: yield* connect(first, "alice"),
 		bob: yield* connect(first, "bob"),
+		greetings: yield* connect(`${host}/greetings`, "alice"),
 		second: yield* connect(second, "alice"),
 	};
 	const elicits = { elicitation: { form: {} } };
@@ -77,8 +84,14 @@ export const requestsStory = storyKit({
 					return Effect.die(`${owner} has not been asked to confirm`);
 				}
 				const inputResponses = { confirm: { action: "accept", content: {} } } as const;
-				const answer = engine.confirming[name].callTool({ arguments: { note: "ignored" }, inputResponses, requestState, tool: tool("deleteNote") });
-				return Effect.map(answer, textOf);
+				const answer = engine.confirming[name].callTool({
+					arguments: { note: "ignored" },
+					inputResponses,
+					requestState,
+					schema: Answer,
+					tool: tool("deleteNote"),
+				});
+				return Effect.map(answer, ({ text }) => text);
 			},
 			endpointStartFor: (registration: Registration) => {
 				story.tell(`an endpoint starts whose two audiences both register the same ${registration}`);
@@ -87,9 +100,23 @@ export const requestsStory = storyKit({
 					Effect.catchDefect((defect) => Effect.succeed(defect instanceof DuplicateRegistration ? defect.message : `failed: ${String(defect)}`)),
 				);
 			},
+			greetingAnswer: (name: "greeting" | "plainGreeting") =>
+				Effect.gen(function* () {
+					story.tell(`alice lists the tools and calls ${name} with the Answer schema`);
+					const listed = yield* engine.clients.greetings.listTools();
+					const advertised =
+						listed.find((listedTool) => listedTool.name === name)?.outputSchema === undefined ? "no output schema" : "an output schema";
+					const answer = yield* engine.clients.greetings.callTool({ schema: Answer, tool: tool(name) }).pipe(
+						Effect.map(({ text }) => text),
+						Effect.catchReason("McpClientError", "ValidationError", ({ description }) => Effect.succeed(description)),
+					);
+					return { advertises: advertised, answer };
+				}),
 			readResource: () => {
 				story.tell("alice calls readResource again without waiting");
-				return toolAnswer(engine.clients.alice, "readResource", Schema.String, { wait: false });
+				return engine.clients.alice
+					.callTool({ arguments: { wait: false }, schema: Answer, tool: tool("readResource") })
+					.pipe(Effect.map(({ text }) => text));
 			},
 			resourceReleased: () => Deferred.await(engine.released),
 			resourceState: () => Effect.map(Deferred.await(engine.acquired), (handle) => (handle.fd === -1 ? "closed" : "open")),
@@ -118,7 +145,9 @@ export const requestsStory = storyKit({
 			startResourceCall: () =>
 				Effect.gen(function* () {
 					story.tell("alice calls readResource and waits with an open file");
-					pending = yield* toolAnswer(engine.clients.alice, "readResource", Schema.String, { wait: true }).pipe(Effect.forkScoped);
+					pending = yield* engine.clients.alice
+						.callTool({ arguments: { wait: true }, schema: Answer, tool: tool("readResource") })
+						.pipe(Effect.forkScoped);
 					yield* Deferred.await(engine.acquired);
 				}),
 			toolsOn: (server: "first" | "second") =>

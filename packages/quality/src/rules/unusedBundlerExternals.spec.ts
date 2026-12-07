@@ -31,6 +31,6 @@ build({ external: EXTERNALS.filter((name) => name !== "electron"), input: "src/m
 	function* ({ check }) {
 		const findings = yield* check(unusedCode);
 
-		expect(findings).toEqual([expect.objectContaining({ file: "package.json", subject: "dependencies:abandoned-sdk" })]);
+		expect(findings).toStrictEqual([expect.objectContaining({ file: "package.json", subject: "dependencies:abandoned-sdk" })]);
 	},
 );

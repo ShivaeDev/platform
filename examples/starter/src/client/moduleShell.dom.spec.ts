@@ -78,7 +78,7 @@ screens.it(
 	[fullScreenShellScreen("/workout", "/")],
 	function* ({ clickControl, controlTexts, heading, settle, shown }) {
 		yield* settle();
-		expect(yield* controlTexts("[role=status]")).toEqual([]);
+		expect(yield* controlTexts("[role=status]")).toStrictEqual([]);
 
 		yield* clickControl("a");
 		yield* settle();

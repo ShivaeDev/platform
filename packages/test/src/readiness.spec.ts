@@ -27,7 +27,7 @@ readiness.it(
 readiness.it("without an interval, eventually waits 10 ms between attempts", [readyOnAttempt(3)], function* ({ attemptTimes, waitsUntilReady }) {
 	yield* waitsUntilReady();
 
-	expect(yield* attemptTimes()).toEqual([0, 10, 20]);
+	expect(yield* attemptTimes()).toStrictEqual([0, 10, 20]);
 });
 
 readiness.it(
@@ -37,7 +37,7 @@ readiness.it(
 		yield* waitsUntilReady();
 
 		expect(yield* shortestWait()).toBeGreaterThanOrEqual(9);
-		expect(yield* attemptTimes()).toEqual([0, 10, 20]);
+		expect(yield* attemptTimes()).toStrictEqual([0, 10, 20]);
 	},
 );
 

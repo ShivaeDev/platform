@@ -17,8 +17,8 @@ for (const kind of ["query", "command", "stream"] as const) {
 		it(`declaring a ${kind} named ${name} keeps its RPC alongside the built-in changes stream`, () => {
 			const declared = contract("notes", operationsFor(kind, name));
 
-			expect([...declared.application.requests.keys()]).toEqual([`notes.${name}`]);
-			expect([...declared.requests.keys()]).toEqual([`notes.${name}`, "notes.$changes"]);
+			expect([...declared.application.requests.keys()]).toStrictEqual([`notes.${name}`]);
+			expect([...declared.requests.keys()]).toStrictEqual([`notes.${name}`, "notes.$changes"]);
 		});
 	}
 }

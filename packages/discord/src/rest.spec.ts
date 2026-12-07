@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { bucketExhausted, continuouslyLimited, discord, rateLimited } from "#test/story.ts";
+import { bucketExhausted, continuouslyLimited, discord, rateLimited, silentMessage, stalledMessageBody } from "#test/story.ts";
 
 discord.it(
 	"bot requests create and edit messages that subsequent history reads observe",
@@ -31,12 +31,12 @@ discord.it(
 	function* ({ history, rateLimitIntervalPasses, requests, startMessage, waitForRateLimit }) {
 		yield* startMessage("after the limit");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ status }) => status)).toEqual([429]);
+		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429]);
 
 		const created = yield* rateLimitIntervalPasses();
 
 		expect(created.content).toBe("after the limit");
-		expect(yield* history()).toEqual([created]);
+		expect(yield* history()).toStrictEqual([created]);
 	},
 );
 
@@ -47,7 +47,7 @@ discord.it(
 		yield* createMessage("earlier");
 		yield* startMessage("after reset");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ body }) => body)).toEqual(['{"content":"earlier"}']);
+		expect((yield* requests()).map(({ body }) => body)).toStrictEqual(['{"content":"earlier"}']);
 
 		const created = yield* rateLimitIntervalPasses();
 
@@ -57,11 +57,11 @@ discord.it(
 
 discord.it("a successful empty delete response removes the message from history", [], function* ({ createMessage, history, removeMessage }) {
 	const created = yield* createMessage("remove me");
-	expect(yield* history()).toEqual([created]);
+	expect(yield* history()).toStrictEqual([created]);
 
 	yield* removeMessage(created.id);
 
-	expect(yield* history()).toEqual([]);
+	expect(yield* history()).toStrictEqual([]);
 });
 
 discord.it(
@@ -75,12 +75,12 @@ discord.it(
 
 		const failure = yield* finalRetryIntervalPasses();
 
-		expect(failure).toEqual({ retryAfter: 2 });
-		expect((yield* requests()).map(({ status }) => status)).toEqual([429, 429, 429, 429]);
+		expect(failure).toStrictEqual({ retryAfter: 2 });
+		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429, 429, 429, 429]);
 
 		yield* startMessage("another channel", "222");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ path }) => path)).toEqual(new Array(4).fill("/channels/111/messages"));
+		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(Array.from({ length: 4 }, () => "/channels/111/messages"));
 
 		const created = yield* rateLimitIntervalPasses();
 
@@ -125,5 +125,32 @@ discord.it(
 
 		const created = yield* createMessage("after cancellation", "222");
 		expect(created).toMatchObject({ channelId: "222", content: "after cancellation" });
+	},
+);
+
+discord.it(
+	"a message Discord never answers fails as a transport error after ten seconds and frees the bot for the next one",
+	[silentMessage],
+	function* ({ createMessage, requestTimeoutPasses, startMessage }) {
+		yield* startMessage("stuck");
+		expect(yield* requestTimeoutPasses()).toBe("DiscordTransportError");
+
+		const next = yield* createMessage("after the silence");
+
+		expect(next.content).toBe("after the silence");
+	},
+);
+
+discord.it(
+	"a message whose body Discord never sends fails as a transport error after ten seconds and frees the bot for the next one",
+	[stalledMessageBody],
+	function* ({ createMessage, releaseDiscord, requestTimeoutPasses, startMessage }) {
+		yield* startMessage("stuck");
+		expect(yield* requestTimeoutPasses()).toBe("DiscordTransportError");
+		yield* releaseDiscord();
+
+		const next = yield* createMessage("after the stall");
+
+		expect(next.content).toBe("after the stall");
 	},
 );

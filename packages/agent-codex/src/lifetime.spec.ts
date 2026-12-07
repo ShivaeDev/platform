@@ -5,7 +5,7 @@ codex.it("Codex census and the shared backend use one app-server process", [], f
 	yield* start();
 	yield* census();
 
-	expect(yield* processEvents()).toEqual(["started"]);
+	expect(yield* processEvents()).toStrictEqual(["started"]);
 });
 
 codex.it(
@@ -15,10 +15,10 @@ codex.it(
 		yield* start();
 		yield* closeSession();
 
-		expect(yield* processEvents()).toEqual(["started"]);
+		expect(yield* processEvents()).toStrictEqual(["started"]);
 
 		yield* closeAdapter();
 
-		expect(yield* processEvents()).toEqual(["started", "stopped"]);
+		expect(yield* processEvents()).toStrictEqual(["started", "stopped"]);
 	},
 );

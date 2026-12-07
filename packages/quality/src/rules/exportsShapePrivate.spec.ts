@@ -16,7 +16,7 @@ for (const file of ["package.json", LIBRARY_MANIFEST]) {
 			function* ({ check }) {
 				const findings = yield* check(manifestsExportsShape);
 
-				expect(findings).toEqual([]);
+				expect(findings).toStrictEqual([]);
 			},
 		);
 	}
@@ -28,7 +28,7 @@ for (const file of ["package.json", LIBRARY_MANIFEST]) {
 			function* ({ check }) {
 				const findings = yield* check(manifestsExportsShape);
 
-				expect(findings).toEqual([
+				expect(findings).toStrictEqual([
 					{ file, message: exportsShapeMessage('Export "./*.ts" does not preserve the module\'s file path.'), subject: "./*.ts" },
 				]);
 			},
@@ -49,7 +49,7 @@ for (const [name, exports, subject, reason] of INVALID_PRIVATE_EXPORTS) {
 		function* ({ check }) {
 			const findings = yield* check(manifestsExportsShape);
 
-			expect(findings).toEqual([{ file: LIBRARY_MANIFEST, message: expect.stringContaining(reason), subject }]);
+			expect(findings).toStrictEqual([{ file: LIBRARY_MANIFEST, message: expect.stringContaining(reason), subject }]);
 			expect(findings[0]?.message).toContain('source "./src/*.ts", types "./dist/*.d.ts" and default "./dist/*.js"');
 			expect(findings[0]?.message).toContain(
 				'For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*" to preserve both .ts and .tsx extensions, is also accepted.',

@@ -14,7 +14,7 @@ app.it(
 
 		yield* workerCountsQueuedNotes();
 
-		expect(yield* notesOf("alice").open(note)).toEqual({ ...edited, version: 2, wordCount: 3 });
+		expect(yield* notesOf("alice").open(note)).toStrictEqual({ ...edited, version: 2, wordCount: 3 });
 	},
 	15_000,
 );
@@ -26,11 +26,11 @@ app.it(
 		const note = yield* notesOf("alice").create("Three new words");
 		yield* workerCountsQueuedNotes();
 		const counted = yield* notesOf("alice").open(note);
-		expect(counted).toEqual({ ...note, version: 1, wordCount: 3 });
+		expect(counted).toStrictEqual({ ...note, version: 1, wordCount: 3 });
 
 		const edited = yield* notesOf("alice").edit(counted, "Four brand new words");
 
-		expect(edited).toEqual({ ...counted, title: "Four brand new words", version: 2, wordCount: null });
+		expect(edited).toStrictEqual({ ...counted, title: "Four brand new words", version: 2, wordCount: null });
 	},
 	15_000,
 );
@@ -59,11 +59,11 @@ app.it(
 		const note = yield* notesOf("alice").create("Deleted before counting");
 		yield* notesOf("alice").delete(note);
 		const remaining = yield* notesOf("alice").create("Count these words");
-		expect(yield* notesOf("alice").list()).toEqual([remaining]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([remaining]);
 
 		yield* workerCountsQueuedNotes();
 
-		expect(yield* notesOf("alice").list()).toEqual([{ ...remaining, version: 1, wordCount: 3 }]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([{ ...remaining, version: 1, wordCount: 3 }]);
 	},
 	15_000,
 );

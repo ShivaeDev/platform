@@ -11,7 +11,7 @@ queryStories.it(
 	function* ({ changePayload, shown }) {
 		yield* changePayload("second");
 
-		expect(yield* shown()).toEqual({ data: "First payload", failure: "none", status: "refreshing" });
+		expect(yield* shown()).toStrictEqual({ data: "First payload", failure: "none", status: "refreshing" });
 	},
 );
 
@@ -21,7 +21,7 @@ queryStories.it(
 	function* ({ fail, shown }) {
 		yield* fail("second", "New payload unavailable");
 
-		expect(yield* shown()).toEqual({ data: "First payload", failure: "Unavailable: New payload unavailable", status: "settled" });
+		expect(yield* shown()).toStrictEqual({ data: "First payload", failure: "Unavailable: New payload unavailable", status: "settled" });
 	},
 );
 
@@ -29,7 +29,7 @@ queryStories.it(
 	"with keepPreviousData, a payload change during a refresh interrupts the refresh's read and keeps the last answer on screen",
 	[keptPayloadRefreshing()],
 	function* ({ changePayload, interruptedReads, shown }) {
-		expect(yield* interruptedReads()).toEqual([]);
+		expect(yield* interruptedReads()).toStrictEqual([]);
 
 		yield* changePayload("third");
 
@@ -47,7 +47,7 @@ queryStories.it(
 		yield* answer("third", "Third payload");
 		yield* answer("refresh", "Stale payload");
 
-		expect(yield* shown()).toEqual({ data: "Third payload", failure: "none", status: "settled" });
+		expect(yield* shown()).toStrictEqual({ data: "Third payload", failure: "none", status: "settled" });
 	},
 );
 
@@ -60,14 +60,14 @@ for (const options of [{}, { keepPreviousData: false }]) {
 		function* ({ changePayload, shown }) {
 			yield* changePayload("second");
 
-			expect(yield* shown()).toEqual({ data: "none", failure: "none", status: "loading" });
+			expect(yield* shown()).toStrictEqual({ data: "none", failure: "none", status: "loading" });
 		},
 	);
 
 	queryStories.it(`${retention}, a new payload that fails leaves no answer on screen`, [payloadChanging(options)], function* ({ fail, shown }) {
 		yield* fail("second", "Offline");
 
-		expect(yield* shown()).toEqual({ data: "none", failure: "Unavailable: Offline", status: "settled" });
+		expect(yield* shown()).toStrictEqual({ data: "none", failure: "Unavailable: Offline", status: "settled" });
 	});
 }
 
@@ -77,7 +77,7 @@ queryStories.it(
 	function* ({ moveToAnotherRegistry, shown }) {
 		yield* moveToAnotherRegistry();
 
-		expect(yield* shown()).toEqual({ data: "none", failure: "none", status: "loading" });
+		expect(yield* shown()).toStrictEqual({ data: "none", failure: "none", status: "loading" });
 	},
 );
 
@@ -89,7 +89,7 @@ queryStories.it(
 
 		yield* changePayload("second", { keepPreviousData: false });
 
-		expect(yield* shown()).toEqual({ data: "none", failure: "none", status: "loading" });
+		expect(yield* shown()).toStrictEqual({ data: "none", failure: "none", status: "loading" });
 	},
 );
 
@@ -101,6 +101,6 @@ queryStories.it(
 
 		yield* refresh();
 
-		expect(yield* shown()).toEqual({ data: "Second payload", failure: "none", status: "refreshing" });
+		expect(yield* shown()).toStrictEqual({ data: "Second payload", failure: "none", status: "refreshing" });
 	},
 );

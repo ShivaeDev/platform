@@ -17,7 +17,7 @@ for (const { catalog, privatePackage } of [
 				function* ({ check, findings }) {
 					yield* check(manifestsDependencyPins);
 
-					expect(yield* findings()).toEqual([
+					expect(yield* findings()).toStrictEqual([
 						{
 							file: "package.json",
 							message: expect.stringContaining('replace "file:" and "link:" with npm versions or workspace/catalog references'),
@@ -38,7 +38,7 @@ for (const section of ["dependencies", "devDependencies", "peerDependencies", "o
 			function* ({ check }) {
 				const findings = yield* check(manifestsDependencyPins);
 
-				expect(findings).toEqual([]);
+				expect(findings).toStrictEqual([]);
 			},
 		);
 	}
@@ -46,7 +46,7 @@ for (const section of ["dependencies", "devDependencies", "peerDependencies", "o
 		ruleStory.it(`dependency pins reports ${version} in ${section}`, [repositoryHas(dependencyManifest(section, version))], function* ({ check }) {
 			const findings = yield* check(manifestsDependencyPins);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "package.json",
 					message: `${section} entry "effect: ${version}" must pin an exact npm version, including for npm aliases. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.`,
@@ -67,7 +67,7 @@ for (const [named, version] of [
 		function* ({ check }) {
 			const findings = yield* check(manifestsDependencyPins);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 	ruleStory.it(
@@ -76,7 +76,7 @@ for (const [named, version] of [
 		function* ({ check }) {
 			const findings = yield* check(manifestsDependencyPins);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "pnpm-workspace.yaml",
 					line: named ? 3 : 2,
@@ -94,7 +94,7 @@ for (const version of ["4.0.6", "catalog:missing"]) {
 		function* ({ check }) {
 			const findings = yield* check(manifestsDependencyPins);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "package.json",
 					message: `dependencies entry "effect: ${version}" must use "catalog:" (or a named catalog) with an entry for this dependency in pnpm-workspace.yaml. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.`,
@@ -111,7 +111,7 @@ ruleStory.it(
 	function* ({ check, messages }) {
 		yield* check(manifestsDependencyPins);
 
-		expect(yield* messages()).toEqual([
+		expect(yield* messages()).toStrictEqual([
 			'dependencies entry "effect: catalog:" must use "catalog:" (or a named catalog) with an entry for this dependency in pnpm-workspace.yaml. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.',
 		]);
 	},
@@ -124,7 +124,7 @@ for (const content of ["catalog: { effect: ^4.0.6 }", "catalogs:\n  runtime: { e
 		function* ({ check, messages }) {
 			yield* check(manifestsDependencyPins);
 
-			expect(yield* messages()).toEqual([expect.stringMatching(/(?:indented block mapping|not an exact version)/u)]);
+			expect(yield* messages()).toStrictEqual([expect.stringMatching(/(?:indented block mapping|not an exact version)/u)]);
 		},
 	);
 }
@@ -140,7 +140,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(manifestsDependencyPins);
 
-		expect(yield* locations()).toEqual(["packages/app/package.json"]);
+		expect(yield* locations()).toStrictEqual(["packages/app/package.json"]);
 	},
 );
 
@@ -150,7 +150,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(manifestsDependencyPins, undefined, "packages/app");
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -160,7 +160,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(manifestsDependencyPins, undefined, "packages/app");
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "../../pnpm-workspace.yaml",
 				line: 2,
@@ -182,7 +182,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(manifestsDependencyPins, undefined, "packages/app");
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -197,6 +197,6 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(manifestsDependencyPins);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

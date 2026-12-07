@@ -33,7 +33,7 @@ host.it(
 	function* ({ callRpc, reportedErrorField }) {
 		yield* callRpc("errorField", { field: "cause", kind: "failure", value: "private-inner-cause" });
 
-		expect(yield* reportedErrorField("message")).toEqual(["an Error whose message is public detail"]);
+		expect(yield* reportedErrorField("message")).toStrictEqual(["an Error whose message is public detail"]);
 	},
 );
 

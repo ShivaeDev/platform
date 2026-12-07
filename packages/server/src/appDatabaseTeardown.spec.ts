@@ -6,7 +6,7 @@ poolTeardown.it(
 	"closing the application database ends its query and listener connections without waiting for PostgreSQL to acknowledge the disconnects, then leaves none open",
 	[],
 	function* ({ backendQueries, closeProgress, openConnections, postgresEndsEveryBackend, theDatabaseCloses }) {
-		expect(yield* backendQueries()).toEqual([expect.stringMatching(/^LISTEN /u), "select 1"]);
+		expect(yield* backendQueries()).toStrictEqual([expect.stringMatching(/^LISTEN /u), "select 1"]);
 		yield* theDatabaseCloses();
 		yield* postgresEndsEveryBackend();
 

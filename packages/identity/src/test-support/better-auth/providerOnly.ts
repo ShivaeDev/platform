@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
-import { signedInUser, storedProviderAccounts } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { storedProviderAccounts } from "@shivaedev/test-kits/identity/adapters/providerAccounts.ts";
 import { fakeOauthProvider } from "@shivaedev/test-kits/identity/oauth.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";

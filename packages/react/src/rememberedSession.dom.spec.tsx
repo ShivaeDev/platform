@@ -121,7 +121,7 @@ rememberedSessions.it(
 
 		const stored = yield* remembered();
 		expect(stored).not.toContain("secret-token");
-		expect(JSON.parse(stored ?? "null")).toEqual({
+		expect(JSON.parse(stored ?? "null")).toStrictEqual({
 			session: { expiresAt: new Date(2 * rememberedFor).toISOString(), id: "alice-session" },
 			user: { id: "alice", permissions: [{ name: "notes.read", strength: "any" }] },
 		});
@@ -153,6 +153,6 @@ rememberedSessions.it(
 
 		yield* launches();
 
-		expect(yield* storedResults()).toEqual([]);
+		expect(yield* storedResults()).toStrictEqual([]);
 	},
 );

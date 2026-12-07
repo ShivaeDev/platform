@@ -6,7 +6,7 @@ bigintStory.it(
 	"queries for bigint ids 1, 1 and 2 share one live subscription per record, each naming its bigint id",
 	[watching(1n, 1n, 2n)],
 	function* ({ subscriptions }) {
-		expect(yield* subscriptions()).toEqual(["get by bigint id 1", "get by bigint id 2"]);
+		expect(yield* subscriptions()).toStrictEqual(["get by bigint id 1", "get by bigint id 2"]);
 	},
 );
 

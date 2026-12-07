@@ -6,7 +6,7 @@ import { app, malformedSourceNote, signedIn, sourceNoteMissing } from "#modules/
 import { refusal } from "#test-support/answers.ts";
 
 app.it("alice imports a source note's title into her notes over outbound HTTP", [signedIn("alice")], function* ({ notesOf, sourceRequests }) {
-	expect(yield* notesOf("alice").list()).toEqual([]);
+	expect(yield* notesOf("alice").list()).toStrictEqual([]);
 
 	const imported = yield* notesOf("alice").import(7);
 
@@ -24,7 +24,7 @@ const sourceFaults = [
 
 for (const [fault, trait, refused] of sourceFaults) {
 	app.it(`when the source API ${fault}, alice's import answers "${refused}" and saves no note`, [trait, signedIn("alice")], function* ({ notesOf }) {
-		expect(yield* notesOf("alice").list()).toEqual([]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([]);
 
 		const answered = yield* refusal(notesOf("alice").import(7));
 

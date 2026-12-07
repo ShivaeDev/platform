@@ -19,7 +19,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(specHelpers);
-		expect(findings.map((finding) => finding.line)).toEqual([1, 2, 3, 4, 5]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 2, 3, 4, 5]);
 		expect(findings[0]?.message).toContain("story kit's verbs");
 	},
 );
@@ -37,7 +37,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(specHelpers)).toEqual([]);
+		expect(yield* check(specHelpers)).toStrictEqual([]);
 	},
 );
 
@@ -52,7 +52,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(noExpect);
-		expect(findings.map((finding) => finding.line)).toEqual([2, 3, 4, 5]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([2, 3, 4, 5]);
 		expect(findings[0]?.message).toContain("put the expectation in the spec");
 	},
 );
@@ -69,7 +69,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(noExpect)).toEqual([]);
+		expect(yield* check(noExpect)).toStrictEqual([]);
 	},
 );
 
@@ -86,7 +86,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(namedValues);
-		expect(findings.map((finding) => finding.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 		expect(findings[0]?.message).toContain("Assert the observed items");
 	},
 );
@@ -117,7 +117,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(namedValues);
-		expect(findings.map((finding) => finding.line)).toEqual([2, 4, 7, 9, 10]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([2, 4, 7, 9, 10]);
 		expect(findings[0]?.message).toContain("Assert the observed items");
 	},
 );
@@ -138,7 +138,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(namedValues)).toEqual([]);
+		expect(yield* check(namedValues)).toStrictEqual([]);
 	},
 );
 
@@ -155,7 +155,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(noLimitImports);
-		expect(findings.map((finding) => finding.line)).toEqual([1, 3, 3]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 3, 3]);
 		expect(findings[0]?.message).toContain("observed behavior");
 	},
 );
@@ -172,6 +172,6 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(noLimitImports)).toEqual([]);
+		expect(yield* check(noLimitImports)).toStrictEqual([]);
 	},
 );

@@ -14,7 +14,7 @@ roleAdoption.it(
 	"existing alice and bob adopt the default member role without a backfill",
 	[beforeRoles, existingUsers],
 	function* ({ migrateRoles, roleColumn, sessionRole, storedRoles }) {
-		expect(yield* roleColumn()).toEqual([]);
+		expect(yield* roleColumn()).toStrictEqual([]);
 
 		yield* migrateRoles();
 
@@ -43,7 +43,7 @@ for (const [schema, database] of [
 		function* ({ migrateRoles, signUp }) {
 			yield* migrateRoles();
 
-			expect(yield* signUp("alice")).toEqual({ role: "member", status: 200 });
+			expect(yield* signUp("alice")).toStrictEqual({ role: "member", status: 200 });
 		},
 	);
 }
@@ -71,8 +71,8 @@ roleAdoption.it(
 
 		const upgraded = yield* roleColumn();
 		const fresh = yield* freshRoleColumn();
-		expect(upgraded).toEqual([{ default: "'member'::text", nullable: "NO", type: "text" }]);
-		expect(fresh).toEqual(upgraded);
+		expect(upgraded).toStrictEqual([{ default: "'member'::text", nullable: "NO", type: "text" }]);
+		expect(fresh).toStrictEqual(upgraded);
 	},
 );
 
@@ -82,14 +82,14 @@ roleAdoption.it(
 	function* ({ assignAdmin, migrateRoles, removeRole, storedRoles }) {
 		yield* assignAdmin("bob");
 		yield* removeRole("alice");
-		expect(yield* storedRoles()).toEqual([
+		expect(yield* storedRoles()).toStrictEqual([
 			{ email: "alice@roles.test", role: null },
 			{ email: "bob@roles.test", role: "admin" },
 		]);
 
 		yield* migrateRoles();
 
-		expect(yield* storedRoles()).toEqual([
+		expect(yield* storedRoles()).toStrictEqual([
 			{ email: "alice@roles.test", role: "member" },
 			{ email: "bob@roles.test", role: "admin" },
 		]);

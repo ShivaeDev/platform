@@ -28,7 +28,7 @@ claude.it(
 claude.it("a provider result reporting aborted streaming is observed as interrupted", [], function* ({ start, frame, inspect }) {
 	yield* start();
 	yield* frame(result(0, "aborted_streaming"));
-	expect(yield* inspect()).toEqual({ state: "interrupted", type: "known" });
+	expect(yield* inspect()).toStrictEqual({ state: "interrupted", type: "known" });
 });
 claude.it("thinking and MCP tool calls retain provider names and raw payloads", [], function* ({ start, frame, transcript }) {
 	yield* start();
@@ -44,7 +44,7 @@ claude.it("thinking and MCP tool calls retain provider names and raw payloads", 
 		},
 	});
 	const events = (yield* transcript()).events;
-	expect(events).toEqual(
+	expect(events).toStrictEqual(
 		expect.arrayContaining([
 			expect.objectContaining({ text: "Plan", type: "thinking" }),
 			expect.objectContaining({
@@ -97,5 +97,5 @@ claude.it("a terminal provider result completes the run without transcript gaps"
 		],
 	]);
 	const events = (yield* transcript()).events;
-	expect(events.filter((event) => event.type === "gap")).toEqual([]);
+	expect(events.filter((event) => event.type === "gap")).toStrictEqual([]);
 });

@@ -9,7 +9,7 @@ for (const target of ["AGENTS.md", "./AGENTS.md"]) {
 		function* ({ check }) {
 			const findings = yield* check(agentLinks);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -20,7 +20,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(agentLinks);
 
-		expect(findings).toEqual([{ file: "docs/AGENTS.md", message: "Run `ln -s AGENTS.md CLAUDE.md` beside AGENTS.md." }]);
+		expect(findings).toStrictEqual([{ file: "docs/AGENTS.md", message: "Run `ln -s AGENTS.md CLAUDE.md` beside AGENTS.md." }]);
 	},
 );
 
@@ -30,7 +30,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(agentLinks);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -40,7 +40,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(agentLinks);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{ file: "CLAUDE.md", message: "Replace CLAUDE.md with a symlink to the AGENTS.md file beside it, and keep the instructions in AGENTS.md." },
 		]);
 	},
@@ -53,7 +53,7 @@ for (const target of ["missing.md", "../AGENTS.md", "AGENTS.md"]) {
 		function* ({ check, locations }) {
 			yield* check(agentLinks);
 
-			expect(yield* locations()).toEqual(["docs/CLAUDE.md", "AGENTS.md"]);
+			expect(yield* locations()).toStrictEqual(["docs/CLAUDE.md", "AGENTS.md"]);
 		},
 	);
 }

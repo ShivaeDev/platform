@@ -65,8 +65,8 @@ export function expectNoReactWarnings() {
 		onTestFinished(() => {
 			Effect.runSync(Scope.close(scope, Exit.void));
 			const { consoleErrors, caughtErrors } = capture.read();
-			expect(consoleErrors).toEqual([]);
-			expect(caughtErrors, "Unexpected caught React errors").toEqual([]);
+			expect(consoleErrors).toStrictEqual([]);
+			expect(caughtErrors, "Unexpected caught React errors").toStrictEqual([]);
 			expect(
 				expectations.every(({ caught }) => caught),
 				"Expected caught React error did not occur",

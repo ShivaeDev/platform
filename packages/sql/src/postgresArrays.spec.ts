@@ -17,7 +17,7 @@ codecs.it("insert stores an empty array as a typed empty int4[] and reads it bac
 codecs.it("insert round-trips the int4 extremes", [], function* ({ insertSample, sample }) {
 	yield* insertSample(1, INT4_EXTREMES);
 
-	expect(yield* sample(1)).toEqual({ id: 1, values: INT4_EXTREMES });
+	expect(yield* sample(1)).toStrictEqual({ id: 1, values: INT4_EXTREMES });
 });
 
 codecs.it(
@@ -31,7 +31,7 @@ codecs.it(
 	function* ({ samplesWithValues }) {
 		const found = yield* samplesWithValues([]);
 
-		expect(found).toEqual([{ id: 2, values: [] }]);
+		expect(found).toStrictEqual([{ id: 2, values: [] }]);
 	},
 );
 
@@ -45,7 +45,7 @@ for (const [write, from, to] of [
 		function* (verbs) {
 			yield* verbs[write](1, to);
 
-			expect(yield* verbs.sample(1)).toEqual({ id: 1, values: to });
+			expect(yield* verbs.sample(1)).toStrictEqual({ id: 1, values: to });
 		},
 	);
 }

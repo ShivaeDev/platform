@@ -52,7 +52,7 @@ warningScreen.it("an undeclared caught error is recorded without being printed",
 
 	yield* openFailedScreen(failure);
 
-	expect(yield* warnings()).toEqual({ caughtErrors: [failure], consoleErrors: [] });
+	expect(yield* warnings()).toStrictEqual({ caughtErrors: [failure], consoleErrors: [] });
 });
 
 warningScreen.it("a caught error that does not match its declaration is recorded", [], function* ({ expectCaughtError, openFailedScreen, warnings }) {
@@ -63,7 +63,7 @@ warningScreen.it("a caught error that does not match its declaration is recorded
 		expectCaughtError((error) => error instanceof RangeError),
 	);
 
-	expect(yield* warnings()).toEqual({ caughtErrors: [failure], consoleErrors: [] });
+	expect(yield* warnings()).toStrictEqual({ caughtErrors: [failure], consoleErrors: [] });
 });
 
 warningScreen.it.fails("a story that fails after rendering a warning still restores console.error", [], function* ({ openWarningScreen }) {

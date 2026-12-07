@@ -33,7 +33,7 @@ for (const { expected, name, orderBy } of listOrders) {
 
 		const sorted = yield* findLines({ orderBy, select: ["id"] });
 
-		expect(sorted).toEqual(expected);
+		expect(sorted).toStrictEqual(expected);
 	});
 }
 
@@ -52,7 +52,7 @@ queries.it(
 			select: ["id"],
 		});
 
-		expect(firstThree).toEqual([{ id: 4 }, { id: 2 }, { id: 3 }]);
+		expect(firstThree).toStrictEqual([{ id: 4 }, { id: 2 }, { id: 3 }]);
 	},
 );
 
@@ -70,7 +70,7 @@ for (const { name, orderBy } of singleOrders) {
 
 		const sorted = yield* findLines({ orderBy, select: ["id"] });
 
-		expect(sorted).toEqual([{ id: 2 }, { id: 1 }]);
+		expect(sorted).toStrictEqual([{ id: 2 }, { id: 1 }]);
 	});
 }
 

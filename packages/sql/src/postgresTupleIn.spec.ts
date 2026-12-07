@@ -21,7 +21,7 @@ queries.it(
 			),
 		});
 
-		expect(found).toEqual([{ sourceKey: 1 }]);
+		expect(found).toStrictEqual([{ sourceKey: 1 }]);
 	},
 );
 
@@ -44,7 +44,7 @@ queries.it(
 			}),
 		});
 
-		expect(found).toEqual([{ note: "matching" }]);
+		expect(found).toStrictEqual([{ note: "matching" }]);
 	},
 );
 
@@ -81,7 +81,7 @@ queries.it(
 			},
 		});
 
-		expect(found).toEqual([
+		expect(found).toStrictEqual([
 			{ a: "one", b: 1, kind: "X" },
 			{ a: "two", b: 2, kind: "X" },
 		]);
@@ -108,7 +108,7 @@ queries.it(
 			},
 		});
 
-		expect(copied).toEqual([expect.objectContaining({ amount: 20, copiedKey: 2, name: "second" })]);
+		expect(copied).toStrictEqual([expect.objectContaining({ amount: 20, copiedKey: 2, name: "second" })]);
 	},
 );
 

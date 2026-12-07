@@ -7,7 +7,7 @@ hostChangesStory.it(
 	function* ({ subscribe, subscriptionAfterAnotherRequest }) {
 		yield* subscribe();
 
-		expect(yield* subscriptionAfterAnotherRequest()).toEqual({ hints: [], state: "open" });
+		expect(yield* subscriptionAfterAnotherRequest()).toStrictEqual({ hints: [], state: "open" });
 	},
 );
 
@@ -28,5 +28,5 @@ customHandlerStory.it(
 );
 
 hostChangesStory.it("a host without a changes service sends the query result on its subscription", [], function* ({ firstResult }) {
-	expect(yield* firstResult()).toEqual({ _tag: "Result", query: "greet", queryIndex: 0, value: "Hello, Ada" });
+	expect(yield* firstResult()).toStrictEqual({ _tag: "Result", query: "greet", queryIndex: 0, value: "Hello, Ada" });
 });

@@ -13,7 +13,7 @@ export function adminPath(path: string): boolean {
 }
 
 export function composition(path: string): boolean {
-	return /(?:^|\/)(?:registration|modules)\.[cm]?[jt]sx?$/u.test(path);
+	return /(?:^|\/)(?:registration|modules?)\.[cm]?[jt]sx?$/u.test(path);
 }
 
 function adminCall(node: ts.CallExpression, bindings: AdminBindings): boolean {

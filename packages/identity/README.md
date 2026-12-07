@@ -1171,7 +1171,7 @@ const { user, headers, cookies } = yield* signedInUser(mounted.auth, {
 });
 ```
 
-`signedInUser` takes any Better Auth instance, including the host's own, which needs no `testUtils()` plugin. It saves the supplied user fields, creates each optional `providerAccounts` entry through Better Auth's internal adapter, then mints a session without OAuth or password hashing. The mounted session-create hooks run, including the application's role seed's `onSignIn`; create the provider accounts in the precondition so the real role seed can find them. Omit `role` to use the app's default role and let its role seed assign grants. The accounts carry no tokens or password. Omitting `providerAccounts` creates only the user and session.
+`signedInUser` takes any Better Auth instance, including the host's own, which needs no `testUtils()` plugin. It saves the supplied user fields, creates each optional `providerAccounts` entry through Better Auth's internal adapter, then mints a session without OAuth or password hashing. The mounted session-create hooks run, including the application's role seed's `onSignIn`; create the provider accounts in the precondition so the real role seed can find them. Omit `role` to use the app's default role and let its role seed assign grants. An entry may also carry `accessToken`, `refreshToken`, `idToken`, their expiry dates and `scopes`; tokens are encrypted as Better Auth's OAuth callback stores them when the auth options set `account.encryptOAuthTokens`, so `auth.api.getAccessToken` returns them. An entry never carries a password. Omitting `providerAccounts` creates only the user and session.
 
 The Effect returns Better Auth's login result: the user, session, signed request headers, browser cookies and token. Send `headers` to the real host, or pass `cookies` to test-story's `seedCookies` in a DOM story after setting its host location with `domFetch`. Minting uses the story's Effect Clock. If the story also calls Better Auth's auth endpoints, start its TestClock at the present because those endpoints still check the provider's wall clock. The starter's app and cookie story kits select that default; stories can still pass an explicit `clock`. Keep a real sign-in story for each sign-in flow; feature stories start from the minted precondition.
 
@@ -1179,12 +1179,13 @@ The Effect returns Better Auth's login result: the user, session, signed request
 
 Call `yield* signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` to mint a fresh session for an existing user after a long story clock jump. It returns the same login shape as `signedInUser` and sets expiry from the caller’s Effect Clock and the configured session lifetime. Replace the visitor’s request headers or seed the returned browser cookies.
 
-Run `yield* storedProviderAccounts(auth, userId)` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
+Run `yield* storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
 
 ```ts
 import { expect } from "vitest";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
-import { signedInUser, storedProviderAccounts } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { storedProviderAccounts } from "@shivaedev/test-kits/identity/adapters/providerAccounts.ts";
 
 const member = app.trait("account", "a member starts signed in with GitHub", function* ({ auth }) {
 	const { cookies } = yield* signedInUser(auth, {
@@ -1198,7 +1199,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
 	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
-	expect(accounts).toEqual([
+	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",
 			accountId: "123",

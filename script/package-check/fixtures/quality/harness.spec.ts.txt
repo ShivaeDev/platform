@@ -25,7 +25,7 @@ ruleStory.it(
 	function* ({ check, findings, gate, gateOutcome, gateReport, writes }) {
 		yield* check(draftRule, { word: "draft" }, "src");
 
-		expect(yield* findings()).toEqual([{ file: "title.ts", line: 2, message: "Replace draft before merging." }]);
+		expect(yield* findings()).toStrictEqual([{ file: "title.ts", line: 2, message: "Replace draft before merging." }]);
 
 		yield* gate();
 

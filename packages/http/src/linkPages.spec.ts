@@ -20,7 +20,7 @@ for (const transport of ["fetch", "node"] as const) {
 }
 
 httpClient.it("reading every page returns paper, ink and pens", [threeLinkedPages], function* ({ readEveryPage }) {
-	expect(yield* readEveryPage()).toEqual(["paper", "ink", "pens"]);
+	expect(yield* readEveryPage()).toStrictEqual(["paper", "ink", "pens"]);
 });
 
 httpClient.it(
@@ -29,16 +29,16 @@ httpClient.it(
 	function* ({ readEveryPage, requests }) {
 		yield* readEveryPage();
 
-		expect(yield* requests()).toEqual(["GET /pages/1?token=private", "GET /pages/2?cursor=two", "GET /pages/3"]);
+		expect(yield* requests()).toStrictEqual(["GET /pages/1?token=private", "GET /pages/2?cursor=two", "GET /pages/3"]);
 	},
 );
 
 httpClient.it("taking only the first page sends only page 1's request", [threeLinkedPages], function* ({ readFirstPage, requests }) {
-	expect(yield* requests()).toEqual([]);
+	expect(yield* requests()).toStrictEqual([]);
 
 	yield* readFirstPage();
 
-	expect(yield* requests()).toEqual(["GET /pages/1?token=private"]);
+	expect(yield* requests()).toStrictEqual(["GET /pages/1?token=private"]);
 });
 
 httpClient.it(
@@ -52,5 +52,5 @@ httpClient.it(
 httpClient.it("a next link to another origin is never requested", [pageOneLinksToAnotherOrigin], function* ({ otherOriginRequests, readEveryPage }) {
 	yield* readEveryPage();
 
-	expect(yield* otherOriginRequests()).toEqual([]);
+	expect(yield* otherOriginRequests()).toStrictEqual([]);
 });

@@ -42,7 +42,7 @@ for (const { env, timeout } of [
 		function* ({ exportDeadlineNearlyPasses, exportDeadlinePasses, exportWarnings, firstExportArrives }) {
 			yield* firstExportArrives();
 			yield* exportDeadlineNearlyPasses(timeout);
-			expect(yield* exportWarnings()).toEqual([]);
+			expect(yield* exportWarnings()).toStrictEqual([]);
 
 			yield* exportDeadlinePasses();
 

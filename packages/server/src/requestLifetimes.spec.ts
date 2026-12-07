@@ -31,8 +31,8 @@ for (const transport of ["http", "websocket"] as const) {
 		const first = yield* alice.read();
 		const next = yield* alice.read();
 
-		expect(first.map(({ cached }) => cached.computation)).toEqual([1, 1]);
-		expect(next.map(({ cached }) => cached.computation)).toEqual([2, 2]);
+		expect(first.map(({ cached }) => cached.computation)).toStrictEqual([1, 1]);
+		expect(next.map(({ cached }) => cached.computation)).toStrictEqual([2, 2]);
 	});
 
 	requestStory.it(`${transport} calls reuse one global Layer across requests`, [], function* ({ connect, builds }) {
@@ -41,9 +41,9 @@ for (const transport of ["http", "websocket"] as const) {
 		const first = yield* alice.read();
 		const next = yield* alice.read();
 
-		expect(first.map(({ cached }) => cached.build)).toEqual([1, 1]);
-		expect(next.map(({ cached }) => cached.build)).toEqual([1, 1]);
-		expect(yield* builds()).toEqual({ global: 1 });
+		expect(first.map(({ cached }) => cached.build)).toStrictEqual([1, 1]);
+		expect(next.map(({ cached }) => cached.build)).toStrictEqual([1, 1]);
+		expect(yield* builds()).toStrictEqual({ global: 1 });
 	});
 }
 

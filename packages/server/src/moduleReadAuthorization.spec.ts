@@ -122,6 +122,6 @@ readPolicyHost.it(
 		yield* revokeSession("alice");
 		yield* publish();
 
-		expect(yield* subscriptionOutcome("alice")).toEqual({ ending: "failed with unauthorized", hints: ["result"] });
+		expect(yield* subscriptionOutcome("alice")).toStrictEqual({ ending: "failed with unauthorized", hints: ["result"] });
 	},
 );

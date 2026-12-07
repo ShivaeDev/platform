@@ -109,7 +109,7 @@ for (const { claim, expected, read } of cases) {
 	readKeys.it(`${claim} before it sends its statement, on a table with no rows`, [], function* ({ read: perform }) {
 		const log = yield* perform(read);
 
-		expect(log).toEqual([`listens on ${expected}`, SENDS]);
+		expect(log).toStrictEqual([`listens on ${expected}`, SENDS]);
 	});
 }
 
@@ -138,7 +138,7 @@ for (const { key, refusal } of refusals) {
 		function* ({ read }) {
 			const log = yield* read({ call: "readSqlBySlug", key });
 
-			expect(log).toEqual([`refuses: ${refusal}`]);
+			expect(log).toStrictEqual([`refuses: ${refusal}`]);
 		},
 	);
 }

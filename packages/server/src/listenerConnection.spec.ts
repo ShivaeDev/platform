@@ -29,7 +29,7 @@ for (const [source, setting] of [
 
 			yield* heartbeatDeadlinePasses();
 
-			expect(yield* startupOutcome()).toEqual({
+			expect(yield* startupOutcome()).toStrictEqual({
 				failure: "listener unavailable",
 				message: expect.stringContaining(`Set ${setting} to a direct or session-mode connection`),
 				setting,

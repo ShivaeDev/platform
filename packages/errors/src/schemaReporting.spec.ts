@@ -9,7 +9,7 @@ for (const kind of ["failure", "defect"] as const) {
 			yield* submitAges(['alice private note "quoted"\\trail\nconfidential second line', { note: "alice other private note" }], kind);
 
 			const reports = yield* recordedReports();
-			expect(reports).toEqual([
+			expect(reports).toStrictEqual([
 				expect.objectContaining({
 					message: 'Expected number, got <redacted>\n  at ["profile"]["ages"][0]\nExpected number, got <redacted>\n  at ["profile"]["ages"][1]',
 				}),

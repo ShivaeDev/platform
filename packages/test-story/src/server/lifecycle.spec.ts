@@ -14,7 +14,7 @@ for (const [ending, name] of [
 		function* ({ lifetime: lifetimeOf, runStory }) {
 			yield* runStory("lifetimeStories", name);
 
-			expect(yield* lifetimeOf()).toEqual(RESOURCE_LIFETIME);
+			expect(yield* lifetimeOf()).toStrictEqual(RESOURCE_LIFETIME);
 		},
 	);
 }

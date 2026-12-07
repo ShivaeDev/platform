@@ -4,7 +4,7 @@ import { pageHost } from "#test/pageHost.ts";
 
 for (const path of ["/admin/workspaces", "/admin/workspaces/studio", "/admin/workspaces/studio?tab=members", "/admin/workspaces/"]) {
 	pageHost.it(`a role holding only workspaces.read loads ${path}`, [], function* ({ openDocument }) {
-		expect(yield* openDocument(path, "workspace-reader")).toEqual({ body: `<main>Workspaces: ${path}</main>`, status: 200 });
+		expect(yield* openDocument(path, "workspace-reader")).toStrictEqual({ body: `<main>Workspaces: ${path}</main>`, status: 200 });
 	});
 	for (const role of ["viewer", "auditor", undefined] as const) {
 		pageHost.it(`${role ?? "a visitor"} is refused the document ${path}`, [], function* ({ openDocument }) {

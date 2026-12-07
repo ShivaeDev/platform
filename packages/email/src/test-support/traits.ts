@@ -36,3 +36,8 @@ export const rejected = email.trait("provider", "Resend rejects every attempt an
 export const development = email.trait("provider", "the worker uses the development log mailer", (engine) => {
 	engine.useLog = true;
 });
+
+export const production = email.trait("provider", "the worker runs the development log mailer with NODE_ENV=production", (engine) => {
+	engine.useLog = true;
+	engine.nodeEnvironment = "production";
+});

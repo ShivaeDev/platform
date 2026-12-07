@@ -13,7 +13,7 @@ requestsStory.it(
 
 		for (const name of ["alice", "bob"] as const) {
 			const caller = { identity: name, user: { email: `${name}@mcp.test`, emailVerified: true, id: name, name, role: "user" } };
-			expect(yield* callerAnswer(name)).toEqual({ after: caller, before: caller });
+			expect(yield* callerAnswer(name)).toStrictEqual({ after: caller, before: caller });
 		}
 	},
 );
@@ -87,7 +87,7 @@ requestsStory.it(
 );
 
 requestsStory.it("one mcpRoutes value built into two hosts starts both and each lists its tool", [], function* ({ reusedRoutesTools }) {
-	expect(yield* reusedRoutesTools()).toEqual([["search"], ["search"]]);
+	expect(yield* reusedRoutesTools()).toStrictEqual([["search"], ["search"]]);
 });
 
 requestsStory.it(
@@ -99,6 +99,21 @@ requestsStory.it(
 		yield* outcomes([
 			["alice confirms her own request", () => confirmsWithStateOf("alice", "alice"), "alice deleted note-1"],
 			["bob replays alice's request state", () => confirmsWithStateOf("bob", "alice"), "bob deleted note-1"],
+		]);
+	},
+);
+
+requestsStory.it(
+	"a struct success advertises an output schema that alice's client decodes, while a plain string success answers text the schema cannot read",
+	[],
+	function* ({ greetingAnswer }) {
+		yield* outcomes([
+			["struct success", () => greetingAnswer("greeting"), { advertises: "an output schema", answer: "hello" }],
+			[
+				"plain string success",
+				() => greetingAnswer("plainGreeting"),
+				{ advertises: "no output schema", answer: "MCP structured result validation failed" },
+			],
 		]);
 	},
 );

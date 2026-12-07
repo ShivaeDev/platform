@@ -10,7 +10,7 @@ for (const status of [408, 500, 502, 503, 504]) {
 		`two HTTP ${status} answers in a row open tmdb's circuit, so the third search fails as circuit-open without an outside request`,
 		[outsideReply({ name: "private body" }, status)],
 		function* ({ read, searches }) {
-			expect([yield* read("tmdb"), yield* read("tmdb")]).toEqual([`tmdb: status ${status}`, `tmdb: status ${status}`]);
+			expect([yield* read("tmdb"), yield* read("tmdb")]).toStrictEqual([`tmdb: status ${status}`, `tmdb: status ${status}`]);
 
 			const third = yield* read("tmdb");
 

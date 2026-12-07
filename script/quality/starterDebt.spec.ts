@@ -11,11 +11,11 @@ ruleKit.it(
 		),
 	],
 	function* ({ check, writes }) {
-		expect(yield* check(starterBaseline)).toEqual([]);
+		expect(yield* check(starterBaseline)).toStrictEqual([]);
 
 		yield* writes({ content: '{"path":"src/old.ts","rule":"effect/boundary","count":1}\n', path: "examples/starter/quality-baseline.jsonl" });
 
-		expect(yield* check(starterBaseline)).toEqual([
+		expect(yield* check(starterBaseline)).toStrictEqual([
 			{
 				file: "quality-baseline.jsonl",
 				message: "Keep starter entries equal to examples/starter/quality-baseline.jsonl, with the examples/starter/ prefix.",

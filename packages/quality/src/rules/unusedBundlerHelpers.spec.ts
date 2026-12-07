@@ -73,7 +73,7 @@ ${script}`
 		function* ({ check }) {
 			const findings = yield* check(unusedCode);
 
-			expect(findings).toEqual([expect.objectContaining({ file: "src/abandoned.ts", subject: "files:src/abandoned.ts" })]);
+			expect(findings).toStrictEqual([expect.objectContaining({ file: "src/abandoned.ts", subject: "files:src/abandoned.ts" })]);
 		},
 	);
 }
@@ -119,7 +119,7 @@ export const watchAll = (root: string) => watch(configs(root));`,
 	function* ({ check }) {
 		const findings = yield* check(unusedCode);
 
-		expect(findings).toEqual([expect.objectContaining({ file: "src/abandoned.ts", subject: "files:src/abandoned.ts" })]);
+		expect(findings).toStrictEqual([expect.objectContaining({ file: "src/abandoned.ts", subject: "files:src/abandoned.ts" })]);
 	},
 );
 
@@ -165,6 +165,8 @@ export const bundleMainAndPreload = (root: string) => Effect.promise(() => Promi
 	function* ({ check }) {
 		const findings = yield* check(unusedCode);
 
-		expect(findings).toEqual([expect.objectContaining({ file: "apps/desktop/src/abandoned.ts", subject: "files:apps/desktop/src/abandoned.ts" })]);
+		expect(findings).toStrictEqual([
+			expect.objectContaining({ file: "apps/desktop/src/abandoned.ts", subject: "files:apps/desktop/src/abandoned.ts" }),
+		]);
 	},
 );

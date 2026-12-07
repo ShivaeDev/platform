@@ -34,10 +34,10 @@ export const assetDocument = storyKit({
 		heading: () => Effect.sync(() => document.querySelector("h1")?.textContent ?? "no heading"),
 		loadsPage: () => {
 			story.tell("navigate to the page with an external stylesheet and module script and wait for its document tasks");
-			return Effect.promise(async () => {
-				await domNavigate("https://provider.test/page");
-				await window.happyDOM.waitUntilComplete();
-			});
+			return Effect.andThen(
+				domNavigate("https://provider.test/page"),
+				Effect.promise(() => window.happyDOM.waitUntilComplete()),
+			);
 		},
 		loggedErrors: () => Effect.sync(() => errors.mock.calls.flat().map(String)),
 		receivedRequests: () => Effect.sync(() => [...requests]),

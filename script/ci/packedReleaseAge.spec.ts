@@ -8,7 +8,7 @@ for (const path of ["consumer", "starter"] as const) {
 		function* ({ install, resolved }) {
 			yield* install(path);
 
-			expect(JSON.parse(yield* resolved())).toEqual({ fresh: "1.0.2", mature: "1.0.1", parent: "1.1.0" });
+			expect(JSON.parse(yield* resolved())).toStrictEqual({ fresh: "1.0.2", mature: "1.0.1", parent: "1.1.0" });
 		},
 	);
 }

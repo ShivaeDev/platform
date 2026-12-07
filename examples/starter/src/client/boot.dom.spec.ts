@@ -17,11 +17,11 @@ for (const [visit, given, appearance] of visits) {
 		given,
 		function* ({ bundleRuns, documentMarks, pageLoads }) {
 			yield* pageLoads();
-			expect(yield* documentMarks()).toEqual(['lang="en"', `class="${appearance}"`]);
+			expect(yield* documentMarks()).toStrictEqual(['lang="en"', `class="${appearance}"`]);
 
 			yield* bundleRuns();
 
-			expect(yield* documentMarks()).toEqual(['lang="en"', `class="${appearance}"`]);
+			expect(yield* documentMarks()).toStrictEqual(['lang="en"', `class="${appearance}"`]);
 		},
 	);
 }

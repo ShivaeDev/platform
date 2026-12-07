@@ -28,6 +28,6 @@ ruleStory.it(
 	function* ({ check, messages }) {
 		yield* check(serviceParameters);
 
-		expect(yield* messages()).toEqual([carries("input")]);
+		expect(yield* messages()).toStrictEqual([carries("input")]);
 	},
 );

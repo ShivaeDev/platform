@@ -31,7 +31,7 @@ describe("admin's matcher and react's root guard", () => {
 			expect({
 				admin: matchAdminRoute(routes, pathname)?.title ?? "none",
 				react: matchAdminPage(pages, pathname)?.route.title ?? "none",
-			}).toEqual({ admin: page, react: page });
+			}).toStrictEqual({ admin: page, react: page });
 		});
 	}
 });

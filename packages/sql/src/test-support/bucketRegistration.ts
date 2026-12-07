@@ -4,6 +4,7 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
+import { buildOutcome } from "#test/buildOutcome.ts";
 import { onPostgres } from "#test/engines.ts";
 
 const schemas = {
@@ -35,13 +36,11 @@ export const bucketRegistration = storyKit({
 					id: Schema.Number,
 					value: schemas[kind].annotate({ "@shivaedev/changes/bucket": true }),
 				}) {}
-				engine.result = yield* makeRepository(Row, {
-					collection: collection("bucket_registration", Schema.Number, { value: Schema.String }),
-				}).pipe(
-					Effect.match({
-						onFailure: (error) => `${error._tag}: ${error.message}`,
-						onSuccess: () => "registered",
+				engine.result = yield* buildOutcome(
+					makeRepository(Row, {
+						collection: collection("bucket_registration", Schema.Number, { value: Schema.String }),
 					}),
+					"registered",
 				);
 			}),
 		registerCollection: (declared: Declared) =>
@@ -52,14 +51,9 @@ export const bucketRegistration = storyKit({
 					ownerId: bucket(Schema.String),
 				}) {}
 				const declaration = declarations[declared];
-				engine.result = yield* makeRepository(
-					Row,
-					declaration === undefined ? { tableName: "bucket_registration" } : { collection: declaration },
-				).pipe(
-					Effect.match({
-						onFailure: (error) => `${error._tag}: ${error.message}`,
-						onSuccess: () => "registered",
-					}),
+				engine.result = yield* buildOutcome(
+					makeRepository(Row, declaration === undefined ? { tableName: "bucket_registration" } : { collection: declaration }),
+					"registered",
 				);
 			}),
 		registerTuple: (column: "missing" | "flag") =>
@@ -70,13 +64,11 @@ export const bucketRegistration = storyKit({
 					id: Schema.Number,
 					owner: Schema.String,
 				}) {}
-				engine.result = yield* makeRepository(Row, {
-					collection: collection("bucket_registration", Schema.Number, {}, { ownerTuple: ["owner", column] }),
-				}).pipe(
-					Effect.match({
-						onFailure: (error) => `${error._tag}: ${error.message}`,
-						onSuccess: () => "registered",
+				engine.result = yield* buildOutcome(
+					makeRepository(Row, {
+						collection: collection("bucket_registration", Schema.Number, {}, { ownerTuple: ["owner", column] }),
 					}),
+					"registered",
 				);
 			}),
 		registration: () => Effect.sync(() => engine.result),

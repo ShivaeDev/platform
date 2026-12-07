@@ -8,7 +8,7 @@ for (const shape of ["missing", "invalid", "missingContainer", "missingTransform
 		function* ({ define }) {
 			const definition = yield* define(shape);
 
-			expect(definition).toEqual({
+			expect(definition).toStrictEqual({
 				field: "Save.error[0].amount",
 				message: 'Sensitive field "Save.error[0].amount" needs a schema-compatible mask; supply a redactionMask annotation on its wire schema.',
 				refused: "invalid redaction mask",

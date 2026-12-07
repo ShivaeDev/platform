@@ -1,6 +1,7 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
-import { development, rejected, unavailableTwice } from "#test/traits.ts";
+import { development, production, rejected, unavailableTwice } from "#test/traits.ts";
 
 for (const kind of ["Confirm", "Reset"] as const) {
 	email.it(
@@ -9,13 +10,13 @@ for (const kind of ["Confirm", "Reset"] as const) {
 		function* ({ enqueue, startWorker, nextEmail, untilIdle, delivered }) {
 			const url = "https://app.test/confirm?token=secret-link";
 			const id = yield* enqueue(kind, url);
-			expect(yield* delivered()).toEqual([]);
+			expect(yield* delivered()).toStrictEqual([]);
 
 			yield* startWorker();
 			const received = yield* nextEmail();
 			yield* untilIdle();
 
-			expect(received).toEqual({
+			expect(received).toStrictEqual({
 				from: "App <app@example.test>",
 				html: `<a href="${url}">${kind}</a>`,
 				idempotencyKey: id,
@@ -23,7 +24,7 @@ for (const kind of ["Confirm", "Reset"] as const) {
 				text: `${kind}: ${url}`,
 				to: "alice@example.test",
 			});
-			expect(yield* delivered()).toEqual([received]);
+			expect(yield* delivered()).toStrictEqual([received]);
 		},
 	);
 }
@@ -57,7 +58,7 @@ email.it(
 		yield* untilIdle();
 
 		expect(received.idempotencyKey).toBe(id);
-		expect(yield* providerRequests()).toEqual([
+		expect(yield* providerRequests()).toStrictEqual([
 			{ idempotencyKey: id, status: 500 },
 			{ idempotencyKey: id, status: 500 },
 			{ idempotencyKey: id, status: 200 },
@@ -87,18 +88,40 @@ email.it(
 );
 
 email.it(
-	"the development worker writes the rendered message instead of sending it",
+	"the development worker writes the rendered message with its openable link to the terminal instead of sending it",
 	[development],
-	function* ({ enqueue, startWorker, untilIdle, logs, delivered }) {
+	function* ({ enqueue, startWorker, untilIdle, logs, terminal, delivered }) {
 		const id = yield* enqueue("Reset", "https://app.test/reset?token=development-link");
 
 		yield* startWorker();
 		yield* untilIdle();
 
-		const written = yield* logs();
-		expect(written).toContain("Reset your account");
-		expect(written).toContain("https://app.test/reset?token=<redacted>");
-		expect(written).toContain(id);
-		expect(yield* delivered()).toEqual([]);
+		yield* outcomes([
+			[
+				"terminal",
+				terminal,
+				expect.stringMatching(
+					new RegExp(`${id}[\\s\\S]*Subject: Reset your account[\\s\\S]*Reset: https://app\\.test/reset\\?token=development-link`, "u"),
+				),
+			],
+			["logs", logs, expect.not.stringContaining("development-link")],
+			["delivered", delivered, []],
+		]);
+	},
+);
+
+email.it(
+	"the log mailer under NODE_ENV=production writes only the redacted log record",
+	[production],
+	function* ({ enqueue, startWorker, untilIdle, logs, terminal }) {
+		yield* enqueue("Reset", "https://app.test/reset?token=production-link");
+
+		yield* startWorker();
+		yield* untilIdle();
+
+		yield* outcomes([
+			["logs", logs, expect.stringMatching(/Reset your account.*https:\/\/app\.test\/reset\?token=<redacted>/u)],
+			["terminal", terminal, expect.not.stringContaining("production-link")],
+		]);
 	},
 );

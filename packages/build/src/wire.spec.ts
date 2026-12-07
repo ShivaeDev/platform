@@ -80,7 +80,7 @@ generator.it(
 	"the browser's contract names the notes module's queries and commands and carries their payloads, but none of their reads or invalidates",
 	[notesProject(), generatedOnce()],
 	function* ({ generatedFile }) {
-		expect(browserContractOf(yield* generatedFile(NOTES))).toEqual([
+		expect(browserContractOf(yield* generatedFile(NOTES))).toStrictEqual([
 			"export const Notes = clientContract({",
 			'\tcommands: ["create", "pin", "remove", "rename"],',
 			"\tmiddleware: NotesCaller,",

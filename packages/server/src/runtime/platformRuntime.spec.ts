@@ -6,12 +6,12 @@ host.it(
 	"repeated runPromise calls reuse the application layer built at startup",
 	[runtimeApplication],
 	function* ({ runtimeLifecycle, runtimeValue }) {
-		expect(yield* runtimeLifecycle()).toEqual(["acquired"]);
+		expect(yield* runtimeLifecycle()).toStrictEqual(["acquired"]);
 
 		yield* runtimeValue();
 		yield* runtimeValue();
 
-		expect(yield* runtimeLifecycle()).toEqual(["acquired"]);
+		expect(yield* runtimeLifecycle()).toStrictEqual(["acquired"]);
 	},
 );
 
@@ -24,35 +24,39 @@ host.it("runPromiseExit succeeds with the application layer's value", [runtimeAp
 });
 
 host.it("closing the host disposes the application layer", [runtimeApplication], function* ({ close, runtimeLifecycle }) {
-	expect(yield* runtimeLifecycle()).toEqual(["acquired"]);
+	expect(yield* runtimeLifecycle()).toStrictEqual(["acquired"]);
 
 	yield* close();
 
-	expect(yield* runtimeLifecycle()).toEqual(["acquired", "disposed"]);
+	expect(yield* runtimeLifecycle()).toStrictEqual(["acquired", "disposed"]);
 });
 
 host.it("closing the host a second time leaves the application layer disposed once", [runtimeApplication], function* ({ close, runtimeLifecycle }) {
 	yield* close();
-	expect(yield* runtimeLifecycle()).toEqual(["acquired", "disposed"]);
+	expect(yield* runtimeLifecycle()).toStrictEqual(["acquired", "disposed"]);
 
 	yield* close();
 
-	expect(yield* runtimeLifecycle()).toEqual(["acquired", "disposed"]);
-});
-
-host.it("runWithServices carries its override across an awaited promise into runPromise", [runtimeApplication], function* ({ runtimeValue }) {
-	expect(yield* runtimeValue("request")).toBe("request");
+	expect(yield* runtimeLifecycle()).toStrictEqual(["acquired", "disposed"]);
 });
 
 host.it(
-	"nested runWithServices overrides replace outer values inside and restore them afterwards",
+	"withCurrentServices carries the caller's service across an awaited promise into runPromise",
+	[runtimeApplication],
+	function* ({ runtimeValue }) {
+		expect(yield* runtimeValue("request")).toBe("request");
+	},
+);
+
+host.it(
+	"a nested withCurrentServices call inherits the outer services, overrides its own inside and restores the outer ones afterwards",
 	[runtimeApplication],
 	function* ({ nestedRuntimeServices }) {
-		expect(yield* nestedRuntimeServices()).toEqual({
+		expect(yield* nestedRuntimeServices()).toStrictEqual({
 			after: ["outer", "outer-other"],
 			base: ["base", "base-other"],
 			before: ["outer", "outer-other"],
-			inner: ["inner", "base-other"],
+			inner: ["inner", "outer-other"],
 		});
 	},
 );
@@ -69,7 +73,7 @@ host.it(
 	"a disposed development runtime is rebuilt fresh, cached under its key, kept when the old one is disposed again and released on disposal",
 	[runtimeApplication],
 	function* ({ recreatedDevelopmentRuntime }) {
-		expect(yield* recreatedDevelopmentRuntime()).toEqual({
+		expect(yield* recreatedDevelopmentRuntime()).toStrictEqual({
 			"after disposing the cached runtime": "a fresh runtime",
 			"application layer": {
 				"after disposal": ["acquired", "disposed", "acquired", "disposed"],
@@ -87,13 +91,16 @@ for (const [failure, read] of [
 	["an application layer's build failure", "runtimeLayerFailure"],
 ] as const) {
 	host.it(`runPromise rejects and runPromiseExit fails with ${failure} itself`, [runtimeApplication], function* (verbs) {
-		expect(yield* verbs[read]()).toEqual({ runPromise: "rejected with the original failure", runPromiseExit: "failed with the original failure" });
+		expect(yield* verbs[read]()).toStrictEqual({
+			runPromise: "rejected with the original failure",
+			runPromiseExit: "failed with the original failure",
+		});
 	});
 }
 
 for (const run of ["runPromise", "runPromiseExit"] as const) {
 	host.it(`aborting ${run} interrupts its effect and runs its finalizer once`, [runtimeApplication], function* ({ abortedRun }) {
-		expect(yield* abortedRun(run)).toEqual({ ending: "interrupted", finalizer: "ran once after the abort" });
+		expect(yield* abortedRun(run)).toStrictEqual({ ending: "interrupted", finalizer: "ran once after the abort" });
 	});
 }
 

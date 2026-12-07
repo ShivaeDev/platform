@@ -13,10 +13,10 @@ for (const [mismatch, keys, name, fields] of [
 	collectionStory.it(`repository registration refuses a ${mismatch} and names the declarations that disagree`, [], function* ({ register }) {
 		const answer = yield* register(keys);
 
-		expect(answer).toEqual({
+		expect(answer).toStrictEqual({
 			collection: name,
 			collectionFields: fields,
-			error: "BucketRegistrationError",
+			died: "BucketRegistrationError",
 			modelFields: ["tenant"],
 			table: "workspaces",
 		});

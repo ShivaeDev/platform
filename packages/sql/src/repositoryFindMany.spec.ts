@@ -48,7 +48,7 @@ for (const invoices of invoiceKits) {
 			function* ({ findLines }) {
 				const found = yield* findLines(query);
 
-				expect(found).toEqual(expected);
+				expect(found).toStrictEqual(expected);
 			},
 		);
 	}

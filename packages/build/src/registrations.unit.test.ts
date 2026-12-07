@@ -24,7 +24,7 @@ it("finds an exported registration written satisfies AppModule, also under a ren
 		found(
 			`${IMPORTED}import type { AppModule as Registered } from "@shivaedev/server/AppModule.ts";\nexport const tags = { module: Tags, services } satisfies AppModule;\nexport const notes = ({ module: Notes, services } satisfies Registered);\n`,
 		),
-	).toEqual({ refusals: [], registrations: ["tags", "notes"] });
+	).toStrictEqual({ refusals: [], registrations: ["tags", "notes"] });
 });
 
 it("skips a registration that is not exported, one written satisfies another type and one whose AppModule comes from elsewhere", () => {
@@ -32,13 +32,13 @@ it("skips a registration that is not exported, one written satisfies another typ
 		found(
 			`${IMPORTED}import type { AppModule as Local } from "#server/types.ts";\nconst hidden = { module: Hidden, services } satisfies AppModule;\nexport const admin = { module: Admin, services } satisfies AdminRegistration;\nexport const local = { module: Local, services } satisfies Local;\nexport const helper = { module: "not a registration" };\n`,
 		),
-	).toEqual({ refusals: [], registrations: [] });
+	).toStrictEqual({ refusals: [], registrations: [] });
 });
 
 it("refuses an exported registration typed as AppModule or cast to it, naming the fix", () => {
 	expect(
 		found(`${IMPORTED}export const tags: AppModule = { module: Tags, services };\nexport const notes = { module: Notes, services } as AppModule;\n`),
-	).toEqual({
+	).toStrictEqual({
 		refusals: [
 			"tags is typed as AppModule, which leaves it out of the server's module list and loses its module's services; write `satisfies AppModule` after its object instead",
 			"notes is typed as AppModule, which leaves it out of the server's module list and loses its module's services; write `satisfies AppModule` after its object instead",
@@ -56,7 +56,7 @@ it("refuses an exported object naming a module, by reference or through a call, 
 		found(
 			"export const tags = { module: Tags, services: TagsRepository.layer };\nexport const notes = { migrations, module: Modules.Notes };\nexport const drafts = { module: served(Drafts), services };\n",
 		),
-	).toEqual({
+	).toStrictEqual({
 		refusals: [notSatisfied("tags"), notSatisfied("notes"), notSatisfied("drafts")],
 		registrations: [],
 	});
@@ -66,7 +66,7 @@ it("refuses an exported object naming only a module in server code, and leaves t
 	expect([
 		found("export const notes = { module: Notes };\n", "src/server/notes.ts"),
 		found("export const notesScreen = { module: Notes };\n", "src/screens/notes.ts"),
-	]).toEqual([
+	]).toStrictEqual([
 		{ refusals: [notSatisfied("notes")], registrations: [] },
 		{ refusals: [], registrations: [] },
 	]);
@@ -77,7 +77,7 @@ it("finds a registration that serves only admin pages, queues or workers when it
 		found(
 			`${IMPORTED}export const usage = { admin: Usage.admin } satisfies AppModule;\nexport const reminders = { queues: [Reminders], workers };\n`,
 		),
-	).toEqual({ refusals: [], registrations: ["usage"] });
+	).toStrictEqual({ refusals: [], registrations: ["usage"] });
 });
 
 it("finds a registration exported through a separate export list under its exported name, and one typed through a namespace import", () => {
@@ -85,24 +85,26 @@ it("finds a registration exported through a separate export list under its expor
 		found(
 			'import type * as Server from "@shivaedev/server/AppModule.ts";\nconst tags = { module: Tags, services } satisfies Server.AppModule;\nconst notes = { module: Notes, services } satisfies Server.AppModule;\nexport { tags, notes as notesRegistration };\n',
 		),
-	).toEqual({ refusals: [], registrations: ["tags", "notesRegistration"] });
+	).toStrictEqual({ refusals: [], registrations: ["tags", "notesRegistration"] });
 });
 
 it("refuses a group and handlers registration without satisfies AppModule", () => {
-	expect(found('export const drafts = { group: Drafts, handlers, name: "drafts", services };\n')).toEqual({
+	expect(found('export const drafts = { group: Drafts, handlers, name: "drafts", services };\n')).toStrictEqual({
 		refusals: [notSatisfied("drafts")],
 		registrations: [],
 	});
 });
 
 it("refuses an exported object in server code that carries only a registration part without satisfies AppModule, naming the part", () => {
-	expect(found("export const usage = { admin: Usage.admin };\nexport const reminders = { queues, workers };\n", "src/server/usage.ts")).toEqual({
-		refusals: [
-			"usage carries admin, a part of a registration, but is not written `satisfies AppModule`, so the server's module list leaves it out; write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts, or, when it is no registration, rename its admin key or stop exporting it",
-			"reminders carries queues, a part of a registration, but is not written `satisfies AppModule`, so the server's module list leaves it out; write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts, or, when it is no registration, rename its queues key or stop exporting it",
-		],
-		registrations: [],
-	});
+	expect(found("export const usage = { admin: Usage.admin };\nexport const reminders = { queues, workers };\n", "src/server/usage.ts")).toStrictEqual(
+		{
+			refusals: [
+				"usage carries admin, a part of a registration, but is not written `satisfies AppModule`, so the server's module list leaves it out; write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts, or, when it is no registration, rename its admin key or stop exporting it",
+				"reminders carries queues, a part of a registration, but is not written `satisfies AppModule`, so the server's module list leaves it out; write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts, or, when it is no registration, rename its queues key or stop exporting it",
+			],
+			registrations: [],
+		},
+	);
 });
 
 it("reads the parts every form of AppModule may carry from its declaration, through local interfaces, intersections and parentheses", () => {
@@ -115,14 +117,14 @@ it("reads the parts every form of AppModule may carry from its declaration, thro
 		"\t| (ModuleParts & Named & { readonly group?: never; readonly module?: never; readonly workers?: ModuleLayer });",
 	].join("\n");
 
-	expect(registrationParts(parsed(declaration, "AppModule.d.ts"))).toEqual(["admin", "schedules"]);
+	expect(registrationParts(parsed(declaration, "AppModule.d.ts"))).toStrictEqual(["admin", "schedules"]);
 });
 
 it("reads every property of an AppModule declared as an interface as a part, and none from a declaration without AppModule", () => {
 	expect([
 		registrationParts(parsed("export interface AppModule {\n\treadonly group: Group;\n\treadonly queues?: Queue[];\n}\n", "AppModule.d.ts")),
 		registrationParts(parsed("export interface ModuleParts {\n\treadonly queues?: Queue[];\n}\n", "AppModule.d.ts")),
-	]).toEqual([["group", "queues"], []]);
+	]).toStrictEqual([["group", "queues"], []]);
 });
 
 const UNFOUND =
@@ -134,7 +136,7 @@ for (const [shape, text] of [
 	["a default export", `${IMPORTED}export default { module: Tags, services } satisfies AppModule;\n`],
 ] as const) {
 	it(`refuses a module's server/registration.ts that exports ${shape} and no registration the list finds`, () => {
-		expect(found(text, MODULE_REGISTRATION)).toEqual({ refusals: [UNFOUND], registrations: [] });
+		expect(found(text, MODULE_REGISTRATION)).toStrictEqual({ refusals: [UNFOUND], registrations: [] });
 	});
 }
 
@@ -142,7 +144,7 @@ it("leaves a registration file outside a module folder, such as the foundation's
 	expect([
 		found("export function serverRegistration() {\n\treturn {};\n}\n", "src/server/registration.ts"),
 		found("const unused = 1;\n", MODULE_REGISTRATION),
-	]).toEqual([
+	]).toStrictEqual([
 		{ refusals: [], registrations: [] },
 		{ refusals: [], registrations: [] },
 	]);
@@ -154,7 +156,7 @@ it("orders registrations by their file's path, keeping a file's own order", () =
 			{ file: "/app/src/modules/tags/server/registration.ts", refusals: [], registrations: ["tags"] },
 			{ file: "/app/src/modules/notes/server/registration.ts", refusals: [], registrations: ["notes", "noteArchive"] },
 		]),
-	).toEqual([
+	).toStrictEqual([
 		{ file: "/app/src/modules/notes/server/registration.ts", name: "notes" },
 		{ file: "/app/src/modules/notes/server/registration.ts", name: "noteArchive" },
 		{ file: "/app/src/modules/tags/server/registration.ts", name: "tags" },
@@ -169,5 +171,5 @@ it("never takes a registration from a test file or a kit", () => {
 			"src/server/host.spec.ts",
 			"src/client/App.dom.test.tsx",
 		].map(mayRegister),
-	).toEqual([true, false, false, false]);
+	).toStrictEqual([true, false, false, false]);
 });

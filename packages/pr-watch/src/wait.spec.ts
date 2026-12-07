@@ -169,7 +169,7 @@ watch.it(
 
 		yield* timePasses("1 minute");
 
-		expect(yield* requestLog()).toEqual([
+		expect(yield* requestLog()).toStrictEqual([
 			"00:00:00 GET /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/ 200",
 			"00:00:00 GET /repos/acme/project/pulls/1 200",
 			"00:00:00 GET /repos/acme/project/commits/sha1/check-runs?per_page=100&filter=latest 200",
@@ -185,7 +185,7 @@ watch.it(
 watch.it("a second wait prints dequeued when queued PR 1 left the queue after the first wait timed out", [openPr(1), inQueue(1)], function* (story) {
 	yield* story.startWait(1, "--timeout", "60");
 	yield* story.timePasses("1 minute");
-	expect(yield* story.waitPrinted()).toEqual([{ head: "sha1", number: 1, pending: "merge queue", result: "timeout" }]);
+	expect(yield* story.waitPrinted()).toStrictEqual([{ head: "sha1", number: 1, pending: "merge queue", result: "timeout" }]);
 	yield* story.leavesQueue(1);
 
 	yield* story.startWait(1);

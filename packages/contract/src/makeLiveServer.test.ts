@@ -49,7 +49,7 @@ liveHints.it(
 	function* ({ heard, invalidate }) {
 		yield* invalidate(invalidationKeys([notes.item(1), notes.item(3)]));
 
-		expect(yield* heard("the watcher")).toEqual(["changed notes 1"]);
+		expect(yield* heard("the watcher")).toStrictEqual(["changed notes 1"]);
 	},
 );
 
@@ -59,7 +59,7 @@ liveHints.it(
 	function* ({ heard, resync }) {
 		yield* resync();
 
-		expect(yield* heard("the watcher")).toEqual(["resync"]);
+		expect(yield* heard("the watcher")).toStrictEqual(["resync"]);
 	},
 );
 
@@ -69,6 +69,6 @@ liveHints.it(
 	function* ({ heard, invalidate }) {
 		yield* invalidate(invalidationKeys([notes.item(1)]));
 
-		expect(yield* heard("the watcher")).toEqual(["changed notes 1"]);
+		expect(yield* heard("the watcher")).toStrictEqual(["changed notes 1"]);
 	},
 );

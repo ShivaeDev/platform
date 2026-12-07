@@ -55,7 +55,7 @@ for (const [route, status] of [
 host.it("an application route logs its CORS preflight once", [loggedApplicationRoutes], function* ({ diagnosticLogs, preflight }) {
 	yield* preflight("/items/private-path-value", "POST");
 
-	expect(yield* diagnosticLogs("HTTP request")).toEqual([
+	expect(yield* diagnosticLogs("HTTP request")).toStrictEqual([
 		{
 			"http.duration": expect.any(Number),
 			"http.method": "OPTIONS",
@@ -72,7 +72,7 @@ host.it(
 	function* ({ diagnosticLogs, requestSlowRoute }) {
 		yield* requestSlowRoute();
 
-		expect(yield* diagnosticLogs("HTTP request")).toEqual([
+		expect(yield* diagnosticLogs("HTTP request")).toStrictEqual([
 			{
 				"http.duration": 25,
 				"http.method": "GET",

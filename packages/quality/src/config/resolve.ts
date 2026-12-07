@@ -43,9 +43,9 @@ function activeRule(rule: RegisteredRule, configured: Extract<Configured, { read
 }
 
 function activate(rule: RegisteredRule, setting: Setting | undefined): Effect.Effect<Decoded<ActiveRule>> {
-	return Effect.tryPromise({ catch: messageOf, try: () => configureRegistered(rule, optionsOf(setting)) }).pipe(
+	return configureRegistered(rule, optionsOf(setting)).pipe(
 		Effect.match({
-			onFailure: (failure): Decoded<ActiveRule> => ({ _tag: "Invalid", issues: [`rules.${rule.id}.options: validation threw: ${failure}`] }),
+			onFailure: (cause): Decoded<ActiveRule> => ({ _tag: "Invalid", issues: [`rules.${rule.id}.options: validation threw: ${messageOf(cause)}`] }),
 			onSuccess: (configured): Decoded<ActiveRule> =>
 				configured._tag === "Invalid"
 					? { _tag: "Invalid", issues: configured.issues.map((issue) => `rules.${rule.id}.options: ${issue}`) }

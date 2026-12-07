@@ -4,8 +4,8 @@ import { SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
-import type { RepositoryBuildError } from "#repositoryCollection.ts";
 import { serverOnly } from "#serverOnly.ts";
+import { buildOutcome } from "#test/buildOutcome.ts";
 import { onPostgres } from "#test/engines.ts";
 import { attempt } from "#test/outcome.ts";
 import { RecordedLogs } from "#test/RecordedLogs.ts";
@@ -62,7 +62,7 @@ function owners(rows: readonly { readonly owner: string }[]) {
 	return rows.map(({ owner }) => owner).sort();
 }
 
-const refusals: Record<ServerOnlyRole, () => Effect.Effect<unknown, RepositoryBuildError, SqlClient.SqlClient>> = {
+const refusals: Record<ServerOnlyRole, () => Effect.Effect<unknown, never, SqlClient.SqlClient>> = {
 	"a bucket": () =>
 		makeRepository(BucketedCredential, {
 			collection: collection("refused_credentials", Schema.Number, { digest: Schema.String }),
@@ -115,7 +115,7 @@ export const serverOnlyCredentials = storyKit({
 			register: (role: ServerOnlyRole) =>
 				Effect.suspend(() => {
 					story.tell(`a repository is built with the server-only digest as ${role}`);
-					return refusals[role]().pipe(Effect.match({ onFailure: (error) => `${error._tag}: ${error.message}`, onSuccess: () => "built" }));
+					return buildOutcome(refusals[role](), "built");
 				}),
 			reissueIgnoringTaken: (owner: string, digest: string) =>
 				Effect.suspend(() => {

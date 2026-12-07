@@ -18,7 +18,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(queueSql);
-		expect(findings.map((finding) => finding.file)).toEqual(["src/jobs.spec.ts", "src/jobs.ts", "src/test-support/jobs.ts", "src/purge.sql"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["src/jobs.spec.ts", "src/jobs.ts", "src/test-support/jobs.ts", "src/purge.sql"]);
 		expect(findings[0]?.message).toContain("no queue-purge API by design");
 	},
 );
@@ -33,7 +33,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(queueSql)).toEqual([]);
+		expect(yield* check(queueSql)).toStrictEqual([]);
 	},
 );
 
@@ -42,7 +42,7 @@ ruleKit.it(
 	[repositoryHas(authStorage.file, { content: sqlInputs.queueInterpolation, path: "src/jobs.ts" })],
 	function* ({ check }) {
 		const findings = yield* check(queueSql);
-		expect(findings.map((finding) => finding.line)).toEqual([1, 1, 2]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 1, 2]);
 	},
 );
 
@@ -59,7 +59,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(authSql, { owners: authStorage.owners });
-		expect(findings.map((finding) => finding.file)).toEqual([
+		expect(findings.map((finding) => finding.file)).toStrictEqual([
 			"src/test-support/users.ts",
 			"src/users.spec.ts",
 			"src/users.ts",
@@ -89,7 +89,7 @@ ruleKit.it(
 					{ glob: "platform/migrations/**", reason: "The auth implementation and its migrations own auth storage." },
 				],
 			}),
-		).toEqual([]);
+		).toStrictEqual([]);
 	},
 );
 
@@ -109,7 +109,7 @@ ruleKit.it(
 		const findings = yield* check(authSql, {
 			owners: [...authStorage.owners, { glob: "platform/auth/**", reason: "This adapter implements auth storage." }],
 		});
-		expect(findings.map((finding) => finding.line)).toEqual([1, 1]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 1]);
 	},
 );
 
@@ -124,6 +124,6 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(authSql, { owners: authStorage.owners });
-		expect(findings.map((finding) => finding.line)).toEqual([1, 1, 1, 1, 1]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 1, 1, 1, 1]);
 	},
 );

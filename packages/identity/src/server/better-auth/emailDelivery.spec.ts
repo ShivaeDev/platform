@@ -43,7 +43,7 @@ for (const [kind, path] of [
 		function* ({ request, messages }) {
 			const responses = yield* Effect.all([request(kind), request(kind, "alice", "second")], { concurrency: "unbounded" });
 
-			expect(responses).toEqual([HttpStatus.fromLiteral("OK"), HttpStatus.fromLiteral("OK")]);
+			expect(responses).toStrictEqual([HttpStatus.fromLiteral("OK"), HttpStatus.fromLiteral("OK")]);
 
 			expect(yield* messages(kind)).toMatchObject([{ _tag: kind }]);
 		},
@@ -110,12 +110,12 @@ emails.it(
 	function* ({ deliveryAvailable, request, messages, expireWindows }) {
 		yield* deliveryAvailable(false);
 		yield* request("ResetPassword");
-		expect(yield* messages("ResetPassword")).toEqual([]);
+		expect(yield* messages("ResetPassword")).toStrictEqual([]);
 		yield* deliveryAvailable(true);
 
 		yield* request("ResetPassword");
 
-		expect(yield* messages("ResetPassword")).toEqual([]);
+		expect(yield* messages("ResetPassword")).toStrictEqual([]);
 		yield* expireWindows();
 		yield* request("ResetPassword");
 		expect(yield* messages("ResetPassword")).toMatchObject([{ _tag: "ResetPassword" }]);
@@ -130,7 +130,7 @@ emails.it(
 
 		yield* request("ResetPassword");
 
-		expect(yield* messages("ResetPassword")).toEqual([]);
+		expect(yield* messages("ResetPassword")).toStrictEqual([]);
 		yield* finishDelivery();
 		expect(yield* messages("ResetPassword")).toMatchObject([{ _tag: "ResetPassword" }]);
 	},

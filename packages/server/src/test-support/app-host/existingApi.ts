@@ -14,7 +14,7 @@ const routes = HttpRouter.add("*", "/rpc", () =>
 		const body = request.method === "POST" ? yield* readBoundedBody() : undefined;
 		const web = yield* HttpServerRequest.toWeb(request);
 		const handle = yield* ExistingApi;
-		const response = yield* Effect.promise(() => handle(body === undefined ? web : new Request(web, { body })));
+		const response = yield* Effect.promise(() => handle(body === undefined ? web : new Request(web, { body, method: web.method })));
 		return HttpServerResponse.fromWeb(response);
 	}),
 );

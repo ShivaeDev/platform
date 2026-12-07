@@ -19,7 +19,7 @@ ownedData.it(
 	"the coverage check reports the cascading owner_id of a table without an owned model, but not its nulling editor_id, and passes once the table's model marks its owner",
 	[exportedTables, forgottenTable],
 	function* ({ check, gainsRepository }) {
-		expect(yield* check()).toEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
+		expect(yield* check()).toStrictEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
 
 		yield* gainsRepository("forgotten");
 
@@ -53,7 +53,7 @@ ownedData.it(
 	"the coverage check reports a column pointing at an owned table's owner column until its own model marks it as owner",
 	[exportedTables, reviewedSettings],
 	function* ({ check, gainsRepository }) {
-		expect(yield* check()).toEqual([{ column: "reviewer_id", schema: "public", table: "reviews" }]);
+		expect(yield* check()).toStrictEqual([{ column: "reviewer_id", schema: "public", table: "reviews" }]);
 
 		yield* gainsRepository("reviews");
 
@@ -64,7 +64,7 @@ ownedData.it(
 ownedData.it("the coverage check names a table in another schema", [exportedTables, archivedNotes], function* ({ check }) {
 	const coverage = yield* check();
 
-	expect(coverage).toEqual([{ column: "user_id", schema: "archive", table: "notes" }]);
+	expect(coverage).toStrictEqual([{ column: "user_id", schema: "archive", table: "notes" }]);
 });
 
 ownedData.it(
@@ -73,6 +73,6 @@ ownedData.it(
 	function* ({ check }) {
 		const coverage = yield* check();
 
-		expect(coverage).toEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
+		expect(coverage).toStrictEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
 	},
 );

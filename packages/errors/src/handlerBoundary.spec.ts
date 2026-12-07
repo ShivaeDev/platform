@@ -13,7 +13,7 @@ for (const method of ["Read", "ForkRead", "Follow", "ForkFollow"] as const) {
 	handlerBoundary.it(`${method} keeps its successful response`, [], function* ({ call }) {
 		const answer = yield* call(method, "success");
 
-		expect(answer).toEqual({ received: ["a note"] });
+		expect(answer).toStrictEqual({ received: ["a note"] });
 	});
 	handlerBoundary.it(`${method} keeps a declared rejection`, [], function* ({ call }) {
 		const answer = yield* call(method, "declared");

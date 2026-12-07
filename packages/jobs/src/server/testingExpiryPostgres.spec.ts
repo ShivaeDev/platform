@@ -19,7 +19,7 @@ database.it(
 	"an attempt stuck past the controller's expiry is interrupted and its retry completes",
 	[running("app", [worker(Stuck, "hangs", "succeeds")], { controller: "test retries" }), expiringAfterOneSecond],
 	function* ({ enqueue, interruptions, job, timePasses, untilAttempts, untilJob, pollNow }) {
-		expect(yield* interruptions(Stuck)).toEqual([]);
+		expect(yield* interruptions(Stuck)).toStrictEqual([]);
 
 		yield* enqueue("app", Stuck, { id: 7 }, { as: "job" });
 		yield* pollNow("app", Stuck);
@@ -39,7 +39,7 @@ database.it(
 	"an attempt stuck through every retry is dead-lettered with pg-boss's handler timeout",
 	[running("app", [worker(Stuck, "hangs")], { controller: "test retries" }), expiringAfterOneSecond],
 	function* ({ deadLettered, enqueue, interruptions, job, timePasses, untilAttempts, untilDeadLettered, pollNow }) {
-		expect(yield* deadLettered(Stuck)).toEqual([]);
+		expect(yield* deadLettered(Stuck)).toStrictEqual([]);
 
 		yield* enqueue("app", Stuck, { id: 8 }, { as: "job", retryLimit: 1 });
 		yield* pollNow("app", Stuck);

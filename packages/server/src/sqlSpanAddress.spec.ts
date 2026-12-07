@@ -11,7 +11,7 @@ for (const source of ["authority", "parameters"] as const) {
 		function* ({ queryThroughHost, referenceConnection }) {
 			const reference = yield* referenceConnection();
 
-			expect(yield* queryThroughHost()).toEqual({ rows: reference, url: "redacted" });
+			expect(yield* queryThroughHost()).toStrictEqual({ rows: reference, url: "redacted" });
 		},
 	);
 
@@ -23,7 +23,7 @@ for (const source of ["authority", "parameters"] as const) {
 
 			yield* queryThroughHost();
 
-			expect(yield* sqlSpanDestination()).toEqual({ address: "127.0.0.1", port });
+			expect(yield* sqlSpanDestination()).toStrictEqual({ address: "127.0.0.1", port });
 		},
 	);
 

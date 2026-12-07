@@ -3,7 +3,7 @@ import { exceptionStory } from "#test/exceptionStory.ts";
 
 const REASON = "Compile-time proof that the types reject the value.";
 exceptionStory.it("is empty when it is missing", [], function* ({ decodeRegistry }) {
-	expect(yield* decodeRegistry(undefined)).toEqual({ _tag: "Valid", value: [] });
+	expect(yield* decodeRegistry(undefined)).toStrictEqual({ _tag: "Valid", value: [] });
 });
 
 for (const [label, text] of [

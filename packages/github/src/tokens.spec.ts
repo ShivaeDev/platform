@@ -14,7 +14,7 @@ for (const [variables, sent] of [
 		function* ({ credentialsSent, readWithEnvironment }) {
 			yield* readWithEnvironment(variables);
 
-			expect(yield* credentialsSent()).toEqual([sent]);
+			expect(yield* credentialsSent()).toStrictEqual([sent]);
 		},
 	);
 }
@@ -52,7 +52,7 @@ github.it(
 github.it("a read GitHub answers 401 for the configured token is not retried", [tokenRejected], function* ({ readPull, requests }) {
 	yield* readPull();
 
-	expect(yield* requests()).toEqual(["GET /repos/acme/widgets/pulls/1 401"]);
+	expect(yield* requests()).toStrictEqual(["GET /repos/acme/widgets/pulls/1 401"]);
 });
 
 for (const [variables, credential] of [
@@ -63,7 +63,7 @@ for (const [variables, credential] of [
 	github.it(`the CLI token provider sends ${credential} to GitHub`, [], function* ({ credentialsSent, readWithCliToken }) {
 		yield* readWithCliToken("cli-token", variables);
 
-		expect(yield* credentialsSent()).toEqual([credential]);
+		expect(yield* credentialsSent()).toStrictEqual([credential]);
 	});
 }
 
@@ -101,6 +101,6 @@ github.it(
 	function* ({ failureCauseStorage, readPull }) {
 		yield* readPull();
 
-		expect(yield* failureCauseStorage()).toEqual([{ enumerable: false, failure: "GitHubTransportError", hasCause: true }]);
+		expect(yield* failureCauseStorage()).toStrictEqual([{ enumerable: false, failure: "GitHubTransportError", hasCause: true }]);
 	},
 );

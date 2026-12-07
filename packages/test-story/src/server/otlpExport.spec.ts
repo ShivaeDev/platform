@@ -16,14 +16,14 @@ for (const [format, contentType] of [
 		yield* tracesFailure();
 		yield* shutsDown();
 
-		expect(yield* exportedSpanNames()).toEqual(["child", "failed", "parent"]);
+		expect(yield* exportedSpanNames()).toStrictEqual(["child", "failed", "parent"]);
 	});
 
 	app.it(`keeps the ids the application traced on a ${format} span`, [], function* ({ exportedSpanIds, tracesWork, shutsDown, tracedIds }) {
 		yield* tracesWork();
 		yield* shutsDown();
 
-		expect(yield* exportedSpanIds("child")).toEqual(yield* tracedIds());
+		expect(yield* exportedSpanIds("child")).toStrictEqual(yield* tracedIds());
 	});
 
 	app.it(`decodes a ${format} span's attributes, events, links, kind, resource and status`, [], function* ({ exportedSpan, tracesWork, shutsDown }) {
@@ -64,7 +64,7 @@ for (const [format, contentType] of [
 		yield* tracesFailure();
 		yield* shutsDown();
 
-		expect(yield* exportRequests()).toEqual(Array.from({ length: 3 }, () => `/v1/traces as ${contentType} with token "collector secret"`));
+		expect(yield* exportRequests()).toStrictEqual(Array.from({ length: 3 }, () => `/v1/traces as ${contentType} with token "collector secret"`));
 	});
 
 	app.it(`keeps the raw bytes of each ${format} export`, [], function* ({ exportsCarrying, tracesWork, tracesFailure, shutsDown }) {
@@ -105,7 +105,7 @@ lifecycle.it("records every request it receives, refused ones included, and keep
 
 	yield* sends("/v1/traces", "application/json", EMPTY);
 
-	expect(yield* received()).toEqual([
+	expect(yield* received()).toStrictEqual([
 		"/v1/traces as application/x-protobuf: <0a ff>",
 		"/wrong as application/json: {}",
 		"/v1/traces as application/json: {}",

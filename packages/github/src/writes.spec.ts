@@ -6,7 +6,7 @@ const MEASURING = { summary: "Measuring", title: "Coverage" };
 const MEASURED = { summary: "90% covered", text: "All targets measured", title: "Coverage" };
 
 github.it("creating a queued Coverage check for a head SHA returns it with no conclusion and no report link", [], function* ({ createCheck }) {
-	expect(yield* createCheck({ headSha: HEAD, name: "Coverage", status: "queued" })).toEqual({
+	expect(yield* createCheck({ headSha: HEAD, name: "Coverage", status: "queued" })).toStrictEqual({
 		conclusion: null,
 		detailsUrl: null,
 		headSha: HEAD,

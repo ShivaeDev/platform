@@ -85,7 +85,7 @@ releasePullRequest.it(
 		]);
 		const after = yield* readGitHub();
 		expect(after.body).toBe(before.body);
-		expect(after.requests.slice(before.requests.length).map((request) => request.endpoint)).toEqual(["graphql"]);
+		expect(after.requests.slice(before.requests.length).map((request) => request.endpoint)).toStrictEqual(["graphql"]);
 	},
 );
 

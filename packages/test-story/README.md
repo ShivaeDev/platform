@@ -268,13 +268,13 @@ const app = storyKit({
 app.it("starts each request in a root span of its own", [], function* ({ sendsRequest, serverSpans }) {
 	yield* sendsRequest();
 
-	expect(yield* serverSpans()).toEqual(["a root span, ended"]);
+	expect(yield* serverSpans()).toStrictEqual(["a root span, ended"]);
 });
 
 app.it("continues the trace context a request's headers carry", [], function* ({ sendsRequest, serverSpans }) {
 	yield* sendsRequest({ traceparent: "00-1234567890abcdef1234567890abcdef-1234567890abcdef-01" });
 
-	expect(yield* serverSpans()).toEqual(["under external span 1234567890abcdef in trace 1234567890abcdef1234567890abcdef, ended"]);
+	expect(yield* serverSpans()).toStrictEqual(["under external span 1234567890abcdef in trace 1234567890abcdef1234567890abcdef, ended"]);
 });
 ```
 
@@ -563,7 +563,7 @@ bakery.it("tells each step into the story", [ovenIsLit()], function* ({ baker, o
 	baker.kneads(2);
 	yield* oven.bakesEverything();
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the oven is lit",
 		"the baker kneads 2 balls of dough",
 		"1m a loaf comes out of the oven",
@@ -971,7 +971,7 @@ yield* seedCookies(cookies);
 
 #### Social sign-in through an outbound provider
 
-Happy-dom's detached window records a location change without loading the next document. `domNavigate(url = window.location.href)` from `@shivaedev/test-story/server/adapters/domNavigate.ts` performs that load: it follows HTTP redirects through the document transport, keeps cookies for each destination, sets the final location, writes the returned HTML and returns the happy-dom response. Call it after the sign-in client has set the provider location, and before checking the returned page. An unrouted external redirect fails with its hostname.
+Happy-dom's detached window records a location change without loading the next document. `domNavigate(url?)` from `@shivaedev/test-story/server/adapters/domNavigate.ts` returns an Effect that performs that load for `url`, or for the location the window has when the Effect runs: it follows HTTP redirects through the document transport, keeps cookies for each destination, sets the final location, writes the returned HTML and succeeds with the happy-dom response. Yield it after the sign-in client has set the provider location, and before checking the returned page. An unrouted external redirect fails with its hostname.
 
 The server package's [social application kit](https://github.com/ShivaeDev/platform/blob/main/packages/server/src/test-support/better-auth/socialApp.ts) runs a fixture Better Auth host on real PostgreSQL with a fake GitHub provider. Its `create` hook acquires the provider and uses scoped `routeOutbound` routing for both `github.com` and `api.github.com`. The fake's authorize endpoint returns the application's callback URL with the received state and a test code. The real callback exchanges that code and fetches the user against the fake, creates the account and session in PostgreSQL, and redirects to the signed-in page.
 

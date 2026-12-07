@@ -12,7 +12,7 @@ Use the models' `.fields` schemas for the read result, including their storage c
 
 ## Own the query in the dashboard module
 
-Each cross-table read is an `Effect.fn("Dashboard.<read>")` export in its own file of the dashboard module's server code, as the [reported pull-request read](../../packages/sql/src/test-support/cross-table/dashboard/listReports.ts) is. It yields the native `SqlClient`, which the repositories use too, and a `DashboardConfig` service that names the tables as application configuration. No service wraps the reads: the module's operations yield them.
+Each cross-table read is an `Effect.fn("Dashboard.<read>")` export in its own file of the dashboard module's server code, as the [reported pull-request read](../../packages/sql/src/test-support/cross-table/dashboard/listReports.ts) is. It yields the native `SqlClient`, which the repositories use too, and a `DashboardConfig` service that names the tables as application configuration. The module's operations yield these reads directly; the linked fixture gathers them in a service only so its story kit can call them.
 
 The [result schemas](../../packages/sql/src/test-support/cross-table/dashboard/rows.ts) compose the models' fields:
 
