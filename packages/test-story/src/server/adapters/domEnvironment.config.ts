@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import * as Effect from "effect/Effect";
 import { GlobalWindow } from "happy-dom";
 import WindowBrowserContext from "happy-dom/lib/window/WindowBrowserContext.js";
 import { type Environment, populateGlobal } from "vitest/runtime";
@@ -14,7 +15,7 @@ const domEnvironment: Environment = {
 		const native = Object.fromEntries(
 			["fetch", "AbortController", "AbortSignal", "Headers", "Request", "Response"].map((name) => [name, Reflect.get(global, name)]),
 		);
-		const restoreOutbound = await installOutbound({}, true);
+		const restoreOutbound = await Effect.runPromise(installOutbound({}, true));
 		const win = new GlobalWindow({
 			...happyDOM,
 			console: global.console,

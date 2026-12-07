@@ -17,10 +17,14 @@ export function readRuntimeValue(state: HostState, override?: string, fromContex
 	}
 	return override === undefined
 		? value()
-		: runtime.runWithServices(Context.make(RuntimeValue, override), async () => {
-				await Promise.resolve();
-				return value();
-			});
+		: Effect.runPromise(
+				runtime
+					.withCurrentServices(async () => {
+						await Promise.resolve();
+						return value();
+					})
+					.pipe(Effect.provideService(RuntimeValue, override)),
+			);
 }
 export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 	function response(path: string) {
@@ -44,7 +48,7 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 			return response("/runtime/development");
 		},
 		nestedRuntimeServices: () => {
-			tell("runWithServices nests an inner override inside an outer one");
+			tell("withCurrentServices runs inside another and overrides one of the outer services");
 			return response("/runtime/nested").pipe(Effect.map((body) => JSON.parse(body)));
 		},
 		productionRuntimes: () => {
@@ -76,7 +80,7 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 		},
 		runtimeValue: (override?: string, fromContext = false) => {
 			tell(
-				`runPromise reads the application value${override === undefined ? "" : ` inside runWithServices(${override})`}${fromContext ? " through contextEffect" : ""}`,
+				`runPromise reads the application value${override === undefined ? "" : ` inside withCurrentServices with ${override}`}${fromContext ? " through contextEffect" : ""}`,
 			);
 			const params = new URLSearchParams({ context: String(fromContext), ...(override === undefined ? {} : { override }) });
 			return response(`/runtime/value?${params}`);

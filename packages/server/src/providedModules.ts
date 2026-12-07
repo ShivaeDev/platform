@@ -2,6 +2,7 @@ import type { Layer } from "effect";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
 import type { AppModule } from "#AppModule.ts";
 import type { appDatabase } from "#appDatabase.ts";
+import type { ApplicationServices } from "#applicationServices.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
 import type { hostHttpServices } from "#hostHttpServices.ts";
 
@@ -9,7 +10,7 @@ export interface OperationServicesNotProvided<TModule extends string, TOperation
 	readonly missingServices: TMissing;
 	readonly module: TModule;
 	readonly operation: TOperation;
-	readonly problem: "run or readPolicy uses services that no registration's services, ports or requestServices provide and the host does not provide";
+	readonly problem: "run or readPolicy uses services that no registration's services, ports, requestServices or applicationServices provide and the host does not provide";
 }
 
 type HostServices =
@@ -17,8 +18,10 @@ type HostServices =
 	| Layer.Success<typeof hostCrypto>
 	| Layer.Success<typeof hostHttpServices>;
 type Field<TModule, TKey extends PropertyKey> = TModule extends unknown ? (TKey extends keyof TModule ? TModule[TKey] : never) : never;
+type Declared<TDeclaration> = TDeclaration extends ApplicationServices<infer TServices> ? TServices : never;
 type Provided<TModules extends readonly AppModule[]> =
 	| Layer.Success<Extract<Field<TModules[number], "services" | "ports" | "requestServices">, Layer.Any>>
+	| Declared<Field<TModules[number], "applicationServices">>
 	| HostServices;
 type Unprovided<TDefined extends AnyModule, TProvided> = {
 	readonly [TOperation in keyof TDefined["~requires"]]: [Exclude<TDefined["~requires"][TOperation], TProvided>] extends [never]

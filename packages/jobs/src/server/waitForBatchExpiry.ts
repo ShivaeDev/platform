@@ -1,5 +1,6 @@
 import { Clock, Effect, Schedule } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
+import { findJob } from "#server/adapters/findJob.ts";
 import { type PgBossError, toPgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 
@@ -16,15 +17,11 @@ export function waitForBatchExpiry(
 	deadline: number,
 ): Effect.Effect<void, PgBossError> {
 	return Effect.gen(function* () {
-		const findJobs = client.findJobs?.bind(client);
-		if (findJobs === undefined) {
-			return yield* Effect.fail(new TypeError("This pg-boss client does not support reading interrupted claims"));
-		}
 		// Aborting the signal precedes pg-boss's failure write; returning early would complete this claim.
 		const poll = Effect.forEach(
 			jobs,
 			(job) =>
-				Effect.tryPromise({ catch: (error) => error, try: () => findJobs(name, { id: job.id }) }).pipe(
+				findJob(client, name, job.id).pipe(
 					Effect.map(([current]) => current?.state !== "active" || current.retryCount !== job.retryCount),
 					Effect.repeat({ schedule: claimPolls, until: (ended) => ended }),
 				),

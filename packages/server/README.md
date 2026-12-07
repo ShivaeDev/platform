@@ -143,14 +143,14 @@ const modules = yield* appModules([notes, tasks], {
 
 A defined module's generated handlers check each query's read policy with the module's services. Hand-written handlers would move that check to the host's read-policy guard, in the handlers' own context, so a defined module would have two paths. `AppModule` refuses a defined module as `group` at compile time, and the host refuses to start when any query of a defined module is served by another handler: it fails with `HandWrittenModuleHandlers` from `@shivaedev/server/HandWrittenModuleHandlers.ts`, whose `module`, `queries` and `message` name the module, each affected query and the `module:` registration to use instead. Fakes in this repository's own stories opt out through `replacedModuleHandlers` in the package's test support, which is not published.
 
-`appModules` refuses a registration list in which a defined module's operation yields a service that no registration's `services`, `ports` or `requestServices` provide and the host does not provide, as it provides the SQL client, `Reactivity`, the `effect/crypto` services and `ColumnKey`. The second line of the compiler's message names the module, the operation and each missing service:
+`appModules` refuses a registration list in which a defined module's operation yields a service that no registration's `services`, `ports`, `requestServices` or `applicationServices` provide and the host does not provide, as it provides the SQL client, `Reactivity`, the `effect/crypto` services and `ColumnKey`. The second line of the compiler's message names the module, the operation and each missing service:
 
-```
+```text
 src/test-support/compiler-fixtures/unprovidedService.ts(26,12): error TS2345: Argument of type '[{ module: Module<"imports", readonly [ServedCommand<"importTitle", Struct<{ id: Number; }>, String, Flat<Automatic>, Effect<string, never, NoteSource>>] & readonly ModuleOperation[], ModuleRequirements<...>, never, undefined, undefined>; services: Layer<...>; }]' is not assignable to parameter of type 'readonly [{ module: Module<"imports", readonly [ServedCommand<"importTitle", Struct<{ id: Number; }>, String, Flat<Automatic>, Effect<string, never, NoteSource>>] & readonly ModuleOperation[], ModuleRequirements<...>, never, undefined, undefined>; services: Layer<...>; }] & { ...; } & OperationServicesNotProvided<...>'.
   Type '[{ module: Module<"imports", readonly [ServedCommand<"importTitle", Struct<{ id: Number; }>, String, Flat<Automatic>, Effect<string, never, NoteSource>>] & readonly ModuleOperation[], ModuleRequirements<...>, never, undefined, undefined>; services: Layer<...>; }]' is not assignable to type 'OperationServicesNotProvided<"imports", "importTitle", NoteSource>'.
 ```
 
-A service may come from another registration in the same list. The `replacements` Layer only overrides default ports, so a service that only the replacements provide is refused too: give it a default in a registration's `ports`. A service the application provides around the host instead belongs in a registration. The check reads each module's services from its registration's own type, so it refuses a registration typed as `AppModule`, returned by a helper typed that way, or whose `module` is typed as `RegisteredModule`: that type has lost the services the module's handlers need. A `group` plus `handlers` registration typed as `AppModule` is refused too, because its type is the same. Declare the registration with `satisfies AppModule` instead.
+A service may come from another registration in the same list. The `replacements` Layer only overrides default ports, so a service that only the replacements provide is refused too: give it a default in a registration's `ports`. A service the application provides around the host instead belongs in a registration. A service the host's deferred `application` builds, such as one that needs the auth `betterAuthMount` returns, exists only after `appModules` runs: name it in a registration's `applicationServices` with `applicationServices<Grants>()` from `@shivaedev/server/applicationServices.ts`, as in `{ module: ConnectedApps, applicationServices: applicationServices<Grants>() } satisfies AppModule`, and provide it in the `services` Layer that `application` returns. The declaration names services by type alone and only lets `appModules` count them. The module's handlers still require it, so the host's Layer requires it, and the application cannot launch the host, until those `services` provide it. The check reads each module's services from its registration's own type, so it refuses a registration typed as `AppModule`, returned by a helper typed that way, or whose `module` is typed as `RegisteredModule`: that type has lost the services the module's handlers need. A `group` plus `handlers` registration typed as `AppModule` is refused too, because its type is the same. Declare the registration with `satisfies AppModule` instead.
 
 `appModules` returns an Effect that rejects duplicate queue names before building any host. `DuplicateModuleQueue` from `@shivaedev/server/DuplicateModuleQueue.ts` identifies `queue`, `firstModule` and `secondModule`, naming a defined module by its own name, and `firstAdminPage` and `secondAdminPage`, the first admin page id of a registration without a name. Its message names a registration without a name by that page, or else says it has no name and to give it one. Repeating a name within one registration also fails. It combines the native RPC groups, handler Layers, the migration loaders and schema components of the modules that declare `migrations`, skipping the rest. It includes each admin registration's group and handlers and exposes their merged registry as `modules.admin`. Migration numbers belong to one application-wide sequence. Existing hosts can continue to supply their groups, handlers, services and migrations directly.
 
@@ -494,26 +494,32 @@ Use Effect's HTTP client with the status, pagination and bounded body helpers of
 
 ### Promise callers: one application runtime
 
-Build the application Layer once. `runWithServices` supplies an invocation's overrides to subsequent calls on the same runtime, across Promise awaits:
+Build the application Layer once. `withCurrentServices(evaluate)` returns an Effect that runs a Promise callback with the calling fiber's services, so the callback's own `runPromise` calls on the same runtime see them across awaits:
 
 ```ts
-import { Context, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { makePlatformRuntime } from "@shivaedev/server/adapters/makePlatformRuntime.ts";
 
 class Greeting extends Context.Service<Greeting, string>()("app/Greeting") {}
 
 const runtime = makePlatformRuntime(Layer.succeed(Greeting, "application"));
 const base = await runtime.runPromise(Greeting);
-const request = await runtime.runWithServices(Context.make(Greeting, "request"), async () => {
-	await Promise.resolve();
-	return runtime.runPromise(Greeting);
-});
+const request = await Effect.runPromise(
+	runtime
+		.withCurrentServices(async () => {
+			await Promise.resolve();
+			return runtime.runPromise(Greeting);
+		})
+		.pipe(Effect.provideService(Greeting, "request")),
+);
 await runtime.dispose();
 ```
 
 `base` is `"application"` and `request` is `"request"`. The application's resource Layer is acquired once across calls. An explicit `developmentCacheKey` shares a runtime between calls with that key during development. Each key belongs to one application runtime definition.
 
-A nested `runWithServices` call replaces the outer invocation's overrides for its callback. Merge the contexts explicitly when the nested call must retain those overrides.
+Promise code that holds a `Context` runs the handoff with `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`.
+
+A nested `withCurrentServices` call runs with the whole environment of its own fiber. Started through the runtime's `runPromise`, that environment already holds the outer call's services, so the inner callback inherits them and sees only its own overrides replaced; the outer services return once it ends.
 
 ### Node subscriptions: combine cancellation and clean up
 
@@ -627,6 +633,7 @@ Import the module that defines the name; there is no package-root entry. Paths b
 | `RedactionPolicy.ts`                                                                     | `RedactionPolicy`: provide the app's diagnostic key predicate derived by errors.                                                                                                                                                            |
 | `adapters/redactingDiagnostics.ts`, `redactingTracer.ts`, `redactingRpcSerialization.ts` | `redactingDiagnostics(sensitive)`, `redactingTracer(sensitive)`, `redactingRpcSerialization(sensitive)`: compose native diagnostic and NDJSON boundaries. `redactingRpcSerialization` reads `RpcSerialization` from the Effect environment. |
 | `migrationsIn.ts`                                                                        | `migrationsIn(directory)`: an `AppModule` `migrations` value that loads the `migrations` folder in `directory` under Node.                                                                                                                  |
+| `applicationServices.ts`                                                                 | `applicationServices<Services>()`: name in an `AppModule` the services the host's deferred `application` provides.                                                                                                                          |
 | `adapters/makePlatformRuntime.ts`                                                        | `makePlatformRuntime(layer, { developmentCacheKey? })`.                                                                                                                                                                                     |
 | `subscriptionSignal.ts`                                                                  | `nodeSubscriptionSignal({ nodeRequest?, request?, signals? })`, returning `{ signal, dispose }`.                                                                                                                                            |
 | `servedGroup.ts`, `servedHandlers.ts`                                                    | `servedGroup(group, websocket)`, `servedHandlers(group, handlers, buildVersion?)`: the served group, guards and handlers `appHost` composes, for a native RPC host.                                                                         |

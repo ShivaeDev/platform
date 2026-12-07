@@ -69,7 +69,7 @@ export function fakeHttpControls(tell: (line: string) => void, now: () => number
 				const [response, { request }] = found;
 				tell(`fake HTTP ${selection.label} fault ${fault.kind}`);
 				if (fault.kind === "status") {
-					yield* Effect.promise(() => fakeHttpSend(response, typeof fault.reply === "function" ? fault.reply(request, now()) : fault.reply));
+					yield* fakeHttpSend(response, typeof fault.reply === "function" ? fault.reply(request, now()) : fault.reply);
 				} else {
 					response.destroy();
 				}

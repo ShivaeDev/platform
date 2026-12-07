@@ -1,13 +1,14 @@
 import { Effect, Layer, Schema } from "effect";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
 import { Identity } from "@shivaedev/identity/identity.ts";
+import { Answer } from "#test/Answer.ts";
 
 const ConfirmTools = Toolkit.make(
 	Tool.make("deleteNote", {
 		dependencies: [Identity, McpSchema.McpRequestContext],
 		failure: McpSchema.InputRequired,
 		parameters: Schema.Struct({ note: Schema.String }),
-		success: Schema.String,
+		success: Answer,
 	}),
 );
 
@@ -26,7 +27,7 @@ const deleteNote = Effect.fnUntraced(function* ({ note }: { readonly note: strin
 	if (requestState === undefined || inputResponses?.confirm?.action !== "accept") {
 		return yield* Effect.fail(askToDelete(note));
 	}
-	return `${id} deleted ${requestState}`;
+	return { text: `${id} deleted ${requestState}` };
 });
 
 export const confirmTools = McpServer.toolkit(ConfirmTools).pipe(Layer.provide(ConfirmTools.toLayer({ deleteNote })));

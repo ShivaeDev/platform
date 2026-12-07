@@ -1,19 +1,18 @@
 import { type FileHandle, open, writeFile } from "node:fs/promises";
 import { Context, Deferred, Effect, Layer, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
+import { Answer } from "#test/Answer.ts";
 
 export class ResourceFile extends Context.Service<ResourceFile, string>()("@shivaedev/mcp/test/ResourceFile") {}
-
-export const ResourceAnswer = Schema.Struct({ text: Schema.String });
 
 export function resourceFile(file: string) {
 	return McpServer.middleware<{ provides: ResourceFile }>()((effect) => Effect.provideService(effect, ResourceFile, file));
 }
 
 const Tools = Toolkit.make(
-	Tool.make("readResource", { dependencies: [ResourceFile], success: ResourceAnswer }),
-	Tool.make("holdResource", { dependencies: [ResourceFile], success: ResourceAnswer }),
-	Tool.make("resourceState", { parameters: Schema.Struct({ released: Schema.Boolean }), success: ResourceAnswer }),
+	Tool.make("readResource", { dependencies: [ResourceFile], success: Answer }),
+	Tool.make("holdResource", { dependencies: [ResourceFile], success: Answer }),
+	Tool.make("resourceState", { parameters: Schema.Struct({ released: Schema.Boolean }), success: Answer }),
 );
 
 const readResource = Effect.gen(function* () {
