@@ -495,6 +495,23 @@ The masking primitives, `redact`, `redactWire`, `redactRecord`, `redactText`, `r
 
 For a native RPC server composed without `appHost`, `requestTracingLayer({ sensitive })` from `@shivaedev/identity/server/tracing.ts` accepts a key predicate; `isSensitiveKey` from `@shivaedev/errors/sensitive.ts` supplies the default credential rules. `redactingErrorReporter(reporter, sensitive?)` from `@shivaedev/errors/redactCause.ts` wraps an Effect error reporter and passes it redacted failure and defect causes while preserving reporting hints such as severity and redacted attributes.
 
+### Fetch API routes
+
+A library that answers a Web `Request` with a `Response` mounts as a native route through `fetchRoute` from `@shivaedev/server/fetchRoute.ts`:
+
+```ts
+import { HttpRouter } from "effect/http";
+import { fetchRoute } from "@shivaedev/server/fetchRoute.ts";
+
+const webhooks = HttpRouter.add(
+	"POST",
+	"/hooks/*",
+	fetchRoute((request, client) => handleWebhook(request, client.address)),
+);
+```
+
+The handler receives the Fetch `Request` and the `ClientAddress` that `@shivaedev/identity` resolves for it. Inside `appHost`'s `routes`, the request body is bounded by the host's `maxBodySize` and answers 413 beyond it, and the client address follows the host's `trustedProxy`: an untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers are removed before the handler sees the request, and a trusted proxy's `x-forwarded-for` yields the rightmost untrusted hop as a `forwarded` address. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
+
 ### Calling outside APIs
 
 Use Effect's HTTP client with the status, pagination and bounded body helpers of [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme).

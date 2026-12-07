@@ -84,7 +84,7 @@ export function servedHost<
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
 			const sessions = Layer.mergeAll(Layer.empty, ...(options.sessions === undefined ? [] : [options.sessions]));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
-			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize);
+			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, trustedProxy);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute(trustedProxy) : Layer.empty;
 			const httpRoutes = Layer.mergeAll(
 				routes,
