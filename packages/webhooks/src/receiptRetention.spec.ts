@@ -13,11 +13,11 @@ inbox.it(
 	"the retention schedule deletes every receipt older than 30 days in batches of two and keeps the younger one",
 	[agedReceipts],
 	function* ({ retentionRuns, storedReceipts }) {
-		expect(yield* storedReceipts()).toEqual(["old-1", "old-2", "old-3", "recent-1"].map((delivery) => ({ ...ping, delivery })));
+		expect(yield* storedReceipts()).toStrictEqual(["old-1", "old-2", "old-3", "recent-1"].map((delivery) => ({ ...ping, delivery })));
 
 		yield* retentionRuns();
 
-		expect(yield* storedReceipts()).toEqual([{ ...ping, delivery: "recent-1" }]);
+		expect(yield* storedReceipts()).toStrictEqual([{ ...ping, delivery: "recent-1" }]);
 	},
 );
 
@@ -33,7 +33,7 @@ inbox.it(
 	function* ({ retentionRuns, storedReceipts }) {
 		yield* retentionRuns();
 
-		expect(yield* storedReceipts()).toEqual([{ ...ping, delivery: "recent-1" }]);
+		expect(yield* storedReceipts()).toStrictEqual([{ ...ping, delivery: "recent-1" }]);
 	},
 );
 
@@ -50,5 +50,5 @@ inbox.it(
 );
 
 inbox.it("the retention schedule is registered as webhook-receipts-retention, daily at 04:23 UTC", [], function* ({ registeredSchedules }) {
-	expect(yield* registeredSchedules()).toEqual([{ cron: "23 4 * * *", name: "webhook-receipts-retention", timezone: "UTC" }]);
+	expect(yield* registeredSchedules()).toStrictEqual([{ cron: "23 4 * * *", name: "webhook-receipts-retention", timezone: "UTC" }]);
 });
