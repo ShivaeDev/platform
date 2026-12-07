@@ -3,8 +3,8 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { Deferred, Effect } from "effect";
 import { act } from "react";
 import type { RootOptions } from "react-dom/client";
-import { type ClientActivity, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { type AppConnection, clientApp } from "@shivaedev/react/client/app.ts";
+import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { browserReads } from "@shivaedev/test-story/server/browserReads.ts";
@@ -33,13 +33,12 @@ export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
 		url,
 		webSocketConstructor: layerWebSocketConstructor,
 	});
-	const activities: ClientActivity[] = [];
-	const surface: ScreenSurface = { activities, transport: host.fetch.pending, view: undefined };
 	const connected = Deferred.makeUnsafe<AppConnection>();
-	const app = recordedApp(clientApp(modules, { protocol: observed.protocol, url }), (made) => {
-		activities.splice(0, activities.length, clientActivity(made));
-		Deferred.doneUnsafe(connected, Effect.succeed(made));
-	});
+	const watched = yield* connectionActivity(
+		recordedApp(clientApp(modules, { protocol: observed.protocol, url }), (made) => Deferred.doneUnsafe(connected, Effect.succeed(made))),
+	);
+	const app = watched.app;
+	const surface: ScreenSurface = { activity: watched.activity, transport: host.fetch.pending, view: undefined };
 	const view = yield* acquireScreen(surface, options.renderOptions);
 	const history = createMemoryHistory({ initialEntries: [options.route] });
 	function pending() {
