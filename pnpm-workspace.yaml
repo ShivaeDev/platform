@@ -60,7 +60,6 @@ catalog:
   better-auth: 1.7.29
   pg-boss: 12.38.2
   typescript: 7.0.2
-  yaml: 2.9.1
   vitest: 5.1.0
   "@vitest/coverage-v8": 5.1.0
 

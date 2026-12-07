@@ -316,9 +316,6 @@ catalogs:
     vitest:
       specifier: 5.1.0
       version: 5.1.0
-    yaml:
-      specifier: 2.9.1
-      version: 2.9.1
 
 overrides:
   '@effect/platform-node-shared': 4.2.0
@@ -1988,9 +1985,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(happy-dom@21.0.4(patch_hash=dc0b222e3d5e9b87e514afd158e172ebaae0b5577abd0b518518940b0801cad7))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      yaml:
-        specifier: 'catalog:'
-        version: 2.9.1
 
   packages/sql:
     dependencies:
