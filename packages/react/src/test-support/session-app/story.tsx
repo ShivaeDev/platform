@@ -30,14 +30,17 @@ import {
 	signedInHomeModule,
 	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
+import { recordHeadings } from "#test/session-app/recordHeadings.ts";
 import { NotFound } from "#test/session-app/screens.tsx";
 
 interface State {
 	readonly backend: SessionBackend;
 	readonly caught: string[];
+	check?: () => void;
 	checks: number;
 	readonly clock: Clock.Clock;
 	connection?: AppConnection;
+	readonly deletionAnswer: PromiseWithResolvers<"deleted" | "refused">;
 	readonly headings: string[];
 	history?: RouterHistory | "browser";
 	signedOut: boolean;
@@ -87,21 +90,23 @@ export const sessionApps = storyKit(
 			caught: [],
 			checks: 0,
 			clock,
+			deletionAnswer: Promise.withResolvers(),
 			headings: [],
 			signedOut: false,
 			signOutResponse: Promise.withResolvers<void>(),
 			visits: [],
 		}),
 		(state, screen) => ({
+			askToDeleteAccount: () => settled(state, screen, () => driver(state, screen).click({ name: "Delete account", role: "button" })),
 			caughtByApp: () => Effect.sync(() => [...state.caught]),
 			clock: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Clock"]')?.textContent ?? "no clock"),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
 			countReads: () => Effect.sync(() => state.backend.countReads),
-			deleteAccount: () =>
+			deletionAnswers: (answer: "deleted" | "refused") =>
 				settled(state, screen, () =>
-					Effect.suspend(() => {
-						state.signedOut = true;
-						return driver(state, screen).click({ name: "Delete account", role: "button" });
+					screen.act(`the delete request answers ${answer}`, () => {
+						state.signedOut ||= answer === "deleted";
+						state.deletionAnswer.resolve(answer);
 					}),
 				),
 			diary: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Diary"]')?.textContent ?? "no diary"),
@@ -119,6 +124,13 @@ export const sessionApps = storyKit(
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
+			sessionCheckFindsItEnded: () =>
+				settled(state, screen, () =>
+					screen.act("the server has ended the session, and a session check finds it gone", () => {
+						state.signedOut = true;
+						state.check?.();
+					}),
+				),
 			sessionChecks: () => Effect.sync(() => state.checks),
 			shelled: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]") !== null),
 			shellHeading: () => Effect.sync(() => opened(state).container.querySelector("[data-shell] h1")?.textContent ?? "no heading in the shell"),
@@ -234,9 +246,15 @@ export function openedAt(
 			<Host
 				answer={() => (state.signedOut || options.checkAnswers !== undefined ? null : VIEWERS.alice)}
 				app={recorded}
+				checks={(check) => {
+					state.check = check;
+				}}
 				countCheck={() => {
 					state.checks += 1;
 				}}
+				deleteAccount={Effect.promise(() => state.deletionAnswer.promise).pipe(
+					Effect.flatMap((answer) => (answer === "refused" ? Effect.fail("The password is incorrect.") : Effect.void)),
+				)}
 				history={state.history === "browser" ? undefined : state.history}
 				home={site.home}
 				initial={viewer === undefined ? null : VIEWERS[viewer]}
@@ -258,22 +276,7 @@ export function openedAt(
 		}
 		state.view = yield* open;
 		yield* driver(state, screen).settle();
-		const container = state.view.container;
-		yield* Effect.acquireRelease(
-			Effect.sync(() => {
-				function record() {
-					const shown = container.querySelector("h1")?.textContent ?? "no heading";
-					if (state.headings.at(-1) !== shown) {
-						state.headings.push(shown);
-					}
-				}
-				record();
-				const observer = new MutationObserver(record);
-				observer.observe(container, { characterData: true, childList: true, subtree: true });
-				return observer;
-			}),
-			(observer) => Effect.sync(() => observer.disconnect()),
-		);
+		yield* recordHeadings(state.view.container, state.headings);
 		const history = state.history;
 		if (history === "browser") {
 			return;

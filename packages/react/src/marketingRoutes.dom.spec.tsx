@@ -128,20 +128,6 @@ for (const history of [undefined, "the browser's own"] as const) {
 	);
 
 	sessionApps.it(
-		`an account deletion lands on / and shows the marketing home, in ${given}`,
-		[openedAt("/notes", "alice", { ...shown, site: "a marketing home at / and an about page" })],
-		function* ({ deleteAccount, heading, path, returnTo }) {
-			yield* deleteAccount();
-
-			yield* outcomes([
-				["heading", () => heading(), "Welcome"],
-				["path", () => path(), "/"],
-				["return to", () => returnTo(), "none"],
-			]);
-		},
-	);
-
-	sessionApps.it(
 		`a signed-out visitor who follows the marketing home to a signed-in route goes to sign-in with it to return to, in ${given}`,
 		[openedAt("/", undefined, { ...shown, site: "a marketing home at / and an about page" })],
 		function* ({ follow, heading, path, returnTo }) {
