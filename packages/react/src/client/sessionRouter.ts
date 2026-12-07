@@ -8,18 +8,27 @@ import {
 	type SearchParser,
 	type SearchSerializer,
 	useRouter,
+	useRouterState,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type ComponentType, createElement, type ErrorInfo, Fragment, type ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
+import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
+import { claimsHome, homeRoutes, marketing } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
+
+declare module "@tanstack/react-router" {
+	interface StaticDataRouteOption {
+		readonly marketing?: true;
+	}
+}
 
 export interface SessionRouting extends SessionRootOptions {
 	readonly forbidden?: ReactNode;
@@ -41,15 +50,6 @@ export interface SessionRouterOptions<TRoute extends AnyRoute> extends SessionRo
 }
 
 export const SIGN_IN = "/sign-in";
-
-function childrenOf(route: AnyRoute): readonly AnyRoute[] {
-	return Array.isArray(route.children) ? route.children : [];
-}
-
-// A pathless layout route passes its children's paths through, so they claim / as well.
-function claimsHome(routes: readonly AnyRoute[]): boolean {
-	return routes.some((route) => ("path" in route.options ? route.options.path === "/" : claimsHome(childrenOf(route))));
-}
 
 function PassThrough({ children }: { readonly children: ReactNode }): ReactNode {
 	return createElement(Fragment, null, children);
@@ -73,7 +73,16 @@ function SessionShell(props: { readonly children: ReactNode }) {
 		session: () => undefined,
 		shell: PassThrough,
 	};
-	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, createElement(shell, null, props.children));
+	// The first render has no matches until its load finishes, so it reads the routes the location will match, and a prerendered page hydrates without the shell.
+	const bare = useRouterState({
+		router,
+		select: (state) =>
+			state.matches.length > 0
+				? state.matches.some((match) => match.staticData.marketing === true)
+				: router.getMatchedRoutes(state.location.pathname)[0].some(marketing),
+	});
+	const page = bare ? props.children : createElement(shell, null, props.children);
+	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
 	return createElement(PermissionBoundary, { children, fallback: forbidden, session: session() });
 }
 
@@ -96,6 +105,8 @@ export function sessionRouter<TRoute extends AnyRoute>({
 }: SessionRouterOptions<TRoute>) {
 	const root = sessionRoot({ hidden, notFound });
 	const routes = connection.routes(root);
+	refuseGuardedMarketing(routes);
+	const signedIn = session() !== null && session() !== undefined;
 	const router = createRouter({
 		context: {
 			adminPages: connection.adminPages,
@@ -115,8 +126,11 @@ export function sessionRouter<TRoute extends AnyRoute>({
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
 		routeTree: root.addChildren([
-			...routes,
-			...(home === undefined || claimsHome(routes) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
+			...homeRoutes(
+				routes,
+				(others) => (home === undefined || claimsHome(others) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
+				signedIn,
+			),
 		]),
 	});
 	shells.set(router, { forbidden, loadFailure, session, shell });

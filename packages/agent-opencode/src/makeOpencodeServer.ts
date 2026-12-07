@@ -44,7 +44,7 @@ export const makeOpencodeServer = Effect.fn("OpenCode.makeOpencodeServer")(funct
 	const native = yield* HttpClient.HttpClient;
 	const client = filterStatus(native);
 	const frames = yield* PubSub.unbounded<unknown>();
-	const exited = yield* Deferred.make<void>();
+	const exited = yield* Deferred.make<void, ReadFailure>();
 	const ready = yield* Deferred.make<void, ReadFailure>();
 	const buffer = openSseBuffer(() => undefined);
 	const listen = client.get(new URL("/global/event", url).href).pipe(
@@ -54,8 +54,10 @@ export const makeOpencodeServer = Effect.fn("OpenCode.makeOpencodeServer")(funct
 				Effect.andThen(
 					response.stream.pipe(
 						Stream.decodeText,
-						Stream.flatMap((text) => Stream.fromIterable(buffer.take(text))),
+						Stream.mapEffect(buffer.take),
+						Stream.flatMap((taken) => Stream.fromIterable(taken)),
 						Stream.runForEach((frame) => PubSub.publish(frames, frame)),
+						Effect.catchTag("ProtocolFailure", (failure) => Deferred.fail(exited, failure)),
 					),
 				),
 			),

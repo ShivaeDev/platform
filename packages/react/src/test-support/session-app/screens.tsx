@@ -3,7 +3,7 @@ import { Option } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import type { ReactElement, ReactNode } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import { useSignOut } from "#client/adapters/useSignOut.ts";
+import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import type { Diary } from "#test/session-app/backend.ts";
@@ -23,17 +23,48 @@ export function SignIn(): ReactElement {
 	);
 }
 
-// Home is open to signed-out visitors too, so no route policy sends a visitor who signs out here anywhere else.
-export function Home({ signIn, signOut }: { readonly signIn: string; readonly signOut: Atom.AtomResultFn<void, void> }): ReactElement {
-	const signOutState = useSignOut(signOut, { signIn });
+export function SignOutButton({ signOut }: { readonly signOut: Atom.AtomResultFn<void, void> }): ReactElement {
+	const signOutState = useSignOut(signOut);
+	return (
+		<button onClick={signOutState.dispatch} type="button">
+			Sign out
+		</button>
+	);
+}
+
+// The auth owner has already deleted the account, so leaving the session asks for the check that finds it gone.
+export function DeleteAccountButton(): ReactElement {
+	const leave = useLeaveSession();
+	const recheck = useSessionRecheck();
+	function handleDelete() {
+		leave();
+		recheck();
+	}
+	return (
+		<button onClick={handleDelete} type="button">
+			Delete account
+		</button>
+	);
+}
+
+export function Home({ signOut }: { readonly signOut: Atom.AtomResultFn<void, void> }): ReactElement {
 	return (
 		<main>
 			<h1>Home</h1>
 			<Link to="/notes">Notes</Link>
-			<button onClick={signOutState.dispatch} type="button">
-				Sign out
-			</button>
+			<SignOutButton signOut={signOut} />
 		</main>
+	);
+}
+
+// A marketing page brings its own layout, so a page that shows the app's shell gives itself away.
+export function MarketingPage({ title }: { readonly title: string }): ReactElement {
+	return (
+		<div data-marketing="">
+			<h1>{title}</h1>
+			<Link to="/about">About</Link>
+			<Link to="/notes">Notes</Link>
+		</div>
 	);
 }
 

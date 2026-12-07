@@ -18,5 +18,10 @@ if (Result.isFailure(installed)) {
 	if (!missingCommand(installed.failure)) {
 		throw installed.failure;
 	}
-	process.stderr.write(`Skipping app-owned PostgreSQL stories: host PostgreSQL binaries are not installed (${installed.failure.command}).\n`);
+	if (Effect.runSync(Config.String("CI").pipe(Config.withDefault("")))) {
+		throw new Error(`CI requires host PostgreSQL binaries (missing ${installed.failure.command}); skipped stories prove nothing.`);
+	}
+	process.stderr.write(
+		`Skipping stories that start their own PostgreSQL: host PostgreSQL binaries are not installed (${installed.failure.command}).\n`,
+	);
 }
