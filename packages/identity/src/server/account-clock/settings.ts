@@ -12,4 +12,5 @@ export const LogicalDay = Schema.String.check(
 );
 
 export const AccountDayStart = Context.Reference<number>("@shivaedev/identity/AccountDayStart", { defaultValue: () => 0 });
+export const MAX_WINDOW_DAYS = 366;
 export const DayStart = Schema.Int.check(Schema.isBetween({ maximum: 1439, minimum: 0 }));
