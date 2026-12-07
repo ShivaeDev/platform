@@ -15,7 +15,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceFolders);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -25,7 +25,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceFolders);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/services/mail",
 				message: "Give this service folder a service.ts that exports its defineService declaration. Keep operations in focused sibling files.",
@@ -41,7 +41,7 @@ for (const exported of ['export type { Name } from "./name.ts";', 'export { type
 		function* ({ check }) {
 			const findings = yield* check(serviceFolders);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -59,7 +59,7 @@ for (const [name, code] of [
 	ruleStory.it(`service folders reports ${name}`, [repositoryHas(serviceFolderFile(code))], function* ({ check }) {
 		const findings = yield* check(serviceFolders);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/services/mail/service.ts",
 				line: 1,
@@ -76,7 +76,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(serviceFolders);
 
-		expect(yield* locations()).toEqual([]);
+		expect(yield* locations()).toStrictEqual([]);
 	},
 );
 
@@ -86,7 +86,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceFolders);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/mail",
 				message: "Give this service folder a service.ts that exports its defineService declaration. Keep operations in focused sibling files.",
@@ -106,7 +106,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceFolders);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/mail/Other.ts",
 				message:

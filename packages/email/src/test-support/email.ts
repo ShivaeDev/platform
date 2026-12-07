@@ -1,5 +1,6 @@
-import { Clock, Effect, Layer, Logger, Option, Redacted } from "effect";
+import { Clock, ConfigProvider, Effect, Layer, Logger, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
+import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { emailLink, inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
@@ -30,6 +31,7 @@ export const email = storyKit({
 			id: "",
 			logs,
 			mail,
+			nodeEnvironment: "development",
 			producerContext,
 			testing: makePgBossTesting({ clock }),
 			useLog: false,
@@ -82,6 +84,7 @@ export const email = storyKit({
 						Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
 						Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
 						Layer.provide(Logger.layer([Logger.make(({ message }) => engine.logs.push(message))])),
+						Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "NODE_ENV": engine.nodeEnvironment }))),
 					),
 				);
 			}),
@@ -94,6 +97,7 @@ export const email = storyKit({
 					secondsUntilRetry: (job.startAfter.getTime() - (yield* Clock.currentTimeMillis)) / 1000,
 				};
 			}),
+		terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
 		untilIdle: () => engine.testing.waitForIdle,
 	}),
 });

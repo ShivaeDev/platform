@@ -19,7 +19,7 @@ for (const { failure, logged } of [
 		function* ({ logged: logLines, untilIdle }) {
 			yield* untilIdle("app");
 
-			expect(yield* logLines("app")).toEqual([
+			expect(yield* logLines("app")).toStrictEqual([
 				{ level: "Info", message: "Worker ready to take jobs" },
 				{ level: "Error", message: logged },
 				{ level: "Error", message: "Job attempt failed" },

@@ -7,11 +7,11 @@ sharedDrafts.it("a delayed initial read cannot replace a newer observed draft", 
 	yield* holdRead();
 	yield* open("second");
 	yield* type("first", "name", "Newer answer");
-	expect(yield* shown("second")).toEqual({ name: "Newer answer", quantity: "300" });
+	expect(yield* shown("second")).toStrictEqual({ name: "Newer answer", quantity: "300" });
 
 	yield* finishRead();
 
-	expect(yield* shown("second")).toEqual({ name: "Newer answer", quantity: "300" });
+	expect(yield* shown("second")).toStrictEqual({ name: "Newer answer", quantity: "300" });
 });
 
 sharedDrafts.it(
@@ -27,7 +27,7 @@ sharedDrafts.it(
 		yield* finishWrite();
 
 		yield* open("second");
-		expect(yield* shown("second")).toEqual({ name: "Paper", quantity: "300" });
+		expect(yield* shown("second")).toStrictEqual({ name: "Paper", quantity: "300" });
 	},
 );
 
@@ -40,7 +40,7 @@ sharedDrafts.it("signing out drops the session's newer draft from the other edit
 	yield* signOut();
 
 	yield* open("second");
-	expect(yield* shown("second")).toEqual({ name: "Paper", quantity: "300" });
+	expect(yield* shown("second")).toStrictEqual({ name: "Paper", quantity: "300" });
 });
 
 for (const laterLocalEdit of [false, true]) {
@@ -57,12 +57,12 @@ for (const laterLocalEdit of [false, true]) {
 			}
 			yield* type("second", "name", "Newer shared answer");
 			yield* type("second", "quantity", "350");
-			expect(yield* shown("second")).toEqual({ name: "Newer shared answer", quantity: "350" });
+			expect(yield* shown("second")).toStrictEqual({ name: "Newer shared answer", quantity: "350" });
 
 			yield* finishSave();
 
 			yield* open("second");
-			expect(yield* shown("second")).toEqual({ name: "Newer shared answer", quantity: "350" });
+			expect(yield* shown("second")).toStrictEqual({ name: "Newer shared answer", quantity: "350" });
 		},
 	);
 }

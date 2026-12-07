@@ -21,7 +21,7 @@ application.it(
 	"packing the starter uses catalog references backed by its exact published framework pins and leaves no workspace range",
 	[],
 	function* ({ pack, packedFrameworkPins, packedRanges, packedWorkspaceRanges, starterPublishedVersions, starterRanges }) {
-		expect(yield* starterRanges(WORKSPACE_PIECES)).toEqual(Object.fromEntries(WORKSPACE_PIECES.map((name) => [name, "workspace:*"])));
+		expect(yield* starterRanges(WORKSPACE_PIECES)).toStrictEqual(Object.fromEntries(WORKSPACE_PIECES.map((name) => [name, "workspace:*"])));
 		const published = yield* starterPublishedVersions(WORKSPACE_PIECES);
 
 		yield* pack();
@@ -47,7 +47,7 @@ application.it("packing the starter preserves its declared Quality ownership fac
 
 	yield* pack();
 
-	expect((yield* packedManifest()).quality).toEqual(ownership);
+	expect((yield* packedManifest()).quality).toStrictEqual(ownership);
 });
 
 for (const name of ["dev", "migrate"]) {

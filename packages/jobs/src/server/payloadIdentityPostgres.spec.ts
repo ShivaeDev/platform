@@ -33,7 +33,7 @@ database.it(
 		yield* start("worker", [worker(Revisions, "succeeds")]);
 		yield* untilIdle("worker");
 
-		expect(yield* handled(Revisions)).toEqual([first]);
+		expect(yield* handled(Revisions)).toStrictEqual([first]);
 	},
 );
 

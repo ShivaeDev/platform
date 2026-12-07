@@ -24,7 +24,7 @@ describe("evaluate", () => {
 	it("applies the registry before the baseline, which then holds a loose entry", () => {
 		const registry = [{ file: "src/big.ts", reason: "Generated upstream.", rule: "structure/max-lines" }];
 		const outcome = evaluate([long("src/big.ts", 151)], registry, [{ count: 1, file: "src/big.ts", rule: "structure/max-lines" }], known);
-		expect({ loose: outcome.looseBaseline.map((loose) => loose.problem), registered: outcome.registered }).toEqual({
+		expect({ loose: outcome.looseBaseline.map((loose) => loose.problem), registered: outcome.registered }).toStrictEqual({
 			loose: ["has no violations left"],
 			registered: 1,
 		});
@@ -38,13 +38,13 @@ describe("evaluate", () => {
 			[{ count: 2, file: "src/b.ts", rule: "local/deep" }],
 			skipped,
 		);
-		expect({ loose: outcome.looseBaseline, stale: [...outcome.staleBaseline, ...outcome.staleRegistry] }).toEqual({ loose: [], stale: [] });
+		expect({ loose: outcome.looseBaseline, stale: [...outcome.staleBaseline, ...outcome.staleRegistry] }).toStrictEqual({ loose: [], stale: [] });
 	});
 
 	it("still refuses an exception for a skipped rule that takes no exceptions", () => {
 		const skipped = levels({ "local/deep": "error" }, { skipped: ["local/deep"], unregistrable: ["local/deep"] });
 		const outcome = evaluate([], [{ file: "src/a.ts", reason: "Kept for a reason.", rule: "local/deep" }], [], skipped);
-		expect(outcome.staleRegistry.map(({ problem }) => problem)).toEqual([expect.stringContaining("takes no exceptions")]);
+		expect(outcome.staleRegistry.map(({ problem }) => problem)).toStrictEqual([expect.stringContaining("takes no exceptions")]);
 	});
 
 	it("judges a halved rule's baseline entries only by the findings its fast half can report", () => {
@@ -66,6 +66,6 @@ describe("evaluate", () => {
 			loose: outcome.looseBaseline,
 			regressions: outcome.regressions.map(({ entry }) => entry.file),
 			stale: [...outcome.staleBaseline, ...outcome.staleRegistry],
-		}).toEqual({ loose: [], regressions: ["src/more.ts"], stale: [] });
+		}).toStrictEqual({ loose: [], regressions: ["src/more.ts"], stale: [] });
 	});
 });

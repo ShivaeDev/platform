@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
+import { Context, type DateTime, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue, type JobRegistration, type RegistrationRequirements } from "#server/definition.ts";
@@ -42,6 +42,17 @@ void program;
 
 // @ts-expect-error A singleton queue must declare its key.
 defineQueue({ name: "missing-key", queue: { policy: "singleton" }, schema: PullRequestJob });
+// @ts-expect-error A key_strict_fifo queue must declare its key, because pg-boss rejects its jobs without one.
+defineQueue({ name: "missing-fifo-key", queue: { policy: "key_strict_fifo" }, schema: PullRequestJob });
+defineQueue({ key: ["pullRequestId"], name: "fifo", queue: { policy: "key_strict_fifo" }, schema: PullRequestJob });
+for (const policy of ["short", "stately", "exclusive"] as const) {
+	defineQueue({ key: ["pullRequestId"], name: "keyed", queue: { policy }, schema: PullRequestJob });
+	defineQueue({ name: "queue-wide", queue: { policy }, schema: PullRequestJob });
+}
+// @ts-expect-error A standard queue has no key, since pg-boss keys its jobs only for throttling.
+defineQueue({ key: ["pullRequestId"], name: "standard-key", queue: { policy: "standard" }, schema: PullRequestJob });
+// @ts-expect-error A queue without a policy is standard and has no key.
+defineQueue({ key: ["pullRequestId"], name: "default-key", schema: PullRequestJob });
 // @ts-expect-error Queue policies reject typos.
 defineQueue({ name: "typo", queue: { policy: "singelton" }, schema: PullRequestJob });
 // @ts-expect-error Keys name payload parts instead of using callbacks.
@@ -129,6 +140,23 @@ const identityProgram = Effect.gen(function* () {
 	yield* jobs.enqueue(Both, payload, options);
 });
 void identityProgram;
+
+const Stately = defineQueue({ key: ["tenant"], name: "stately", queue: { policy: "stately" }, schema: Payload });
+const StatelyQueueWide = defineQueue({ name: "stately-queue-wide", queue: { policy: "stately" }, schema: Payload });
+const statelyProgram = Effect.gen(function* () {
+	const jobs = yield* IdentityJobs;
+	yield* jobs.enqueue(Stately, payload, { priority: 1 });
+	// @ts-expect-error A stately queue with a key owns its singleton key.
+	yield* jobs.enqueue(Stately, payload, { singletonKey: "override" });
+	yield* jobs.enqueue(StatelyQueueWide, payload, { singletonKey: "manual" });
+});
+void statelyProgram;
+
+const Instants = Schema.Struct({ account: Schema.String, turnedOnAt: Schema.DateTimeUtc, zonedAt: Schema.DateTimeZoned });
+defineQueue({ id: ["account", "turnedOnAt", "zonedAt"], key: ["turnedOnAt"], name: "instants", queue: { policy: "exclusive" }, schema: Instants });
+expectTypeOf<typeof Instants.Type.turnedOnAt>().toEqualTypeOf<DateTime.Utc>();
+// @ts-expect-error A JavaScript Date is not an identity part; decode it to a DateTime.
+defineQueue({ id: ["at"], name: "dates", schema: Schema.Struct({ at: Schema.Date }) });
 
 // @ts-expect-error Parts name fields in the decoded schema, without widening it.
 defineQueue({ id: ["missing"], name: "missing", schema: Payload });

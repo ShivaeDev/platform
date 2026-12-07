@@ -1,4 +1,5 @@
-import { Data, Effect } from "effect";
+import { Data, Effect, Ref } from "effect";
+import { type Cookies, HttpClient, HttpClientRequest } from "effect/http";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -15,26 +16,30 @@ type List = "sessions" | "users";
 
 class AuthCallRefused extends Data.TaggedError("AuthCallRefused")<{ readonly message: string }> {}
 
-const authCall = Effect.fnUntraced(function* (engine: Engine, person: string, path: string, body: object) {
-	const response = yield* Effect.promise(() =>
-		fetch(`${engine.baseUrl}/api/auth/${path}`, {
-			body: JSON.stringify(body),
-			headers: { "content-type": "application/json", cookie: engine.cookies.get(person) ?? "", origin: engine.baseUrl },
-			method: "POST",
-		}),
-	);
-	const text = yield* Effect.promise(() => response.text());
-	if (!response.ok) {
-		return yield* new AuthCallRefused({ message: `Better Auth answered ${path} with HTTP ${response.status}: ${text}` });
+function cookiesOf(engine: Engine, person: string) {
+	const known = engine.cookies.get(person);
+	if (known !== undefined) {
+		return known;
 	}
-	const cookie = response.headers
-		.getSetCookie()
-		.map((value) => value.split(";")[0])
-		.join("; ");
-	if (cookie !== "") {
-		engine.cookies.set(person, cookie);
-	}
-});
+	const cookies = Ref.makeUnsafe<readonly Cookies.Cookie[]>([]);
+	engine.cookies.set(person, cookies);
+	return cookies;
+}
+
+const authCall = Effect.fnUntraced(
+	function* (engine: Engine, person: string, path: string, body: object) {
+		const response = yield* HttpClientRequest.post(`${engine.baseUrl}/api/auth/${path}`).pipe(
+			HttpClientRequest.setHeader("origin", engine.baseUrl),
+			HttpClientRequest.bodyJsonUnsafe(body),
+			HttpClient.withCookiesRef(engine.http, cookiesOf(engine, person)).execute,
+		);
+		const text = yield* response.text;
+		if (response.status < 200 || response.status >= 300) {
+			return yield* new AuthCallRefused({ message: `Better Auth answered ${path} with HTTP ${response.status}: ${text}` });
+		}
+	},
+	Effect.catchTag("HttpClientError", Effect.die),
+);
 
 function credentials(person: string) {
 	return { email: `${person}@app.test`, password: `${person}-auth-writes-password` };

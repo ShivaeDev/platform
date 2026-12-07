@@ -14,12 +14,12 @@ writeKeys.it(
 		yield* watch("cash entry", [item]);
 		yield* watch("next cash entry", [ledger.item(compositeId(["cash", sequence + 1n]))]);
 		yield* watch("bank entry", [ledger.item(compositeId(["bank", sequence]))]);
-		expect(refreshed()).toEqual([]);
+		expect(refreshed()).toStrictEqual([]);
 
 		yield* insertEntry("cash", sequence);
 
-		expect(yield* publishedKeys()).toEqual(invalidationKeys([ledger.list, item]));
-		expect(refreshed()).toEqual(["cash entry"]);
+		expect(yield* publishedKeys()).toStrictEqual(invalidationKeys([ledger.list, item]));
+		expect(refreshed()).toStrictEqual(["cash entry"]);
 	},
 );
 
@@ -32,14 +32,14 @@ writeKeys.it(
 		const id = compositeId(["cash", sequence]);
 		const ledger = collection(tableName, Schema.String);
 		yield* watch("cash entry", [ledger.item(id)]);
-		expect(refreshed()).toEqual([]);
+		expect(refreshed()).toStrictEqual([]);
 
 		yield* insertEntry("cash", sequence);
 
-		expect(refreshed()).toEqual(["cash entry"]);
+		expect(refreshed()).toStrictEqual(["cash entry"]);
 
 		yield* invalidateEntry(id);
 
-		expect(refreshed()).toEqual(["cash entry", "cash entry"]);
+		expect(refreshed()).toStrictEqual(["cash entry", "cash entry"]);
 	},
 );

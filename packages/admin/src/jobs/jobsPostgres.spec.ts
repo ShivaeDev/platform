@@ -5,14 +5,14 @@ import { invalidMailFails, jobsStory, mailFails, privateWaits, signedInAs, signe
 const admin = signedInAs("admin");
 
 jobsStory.it("an admin sees mail 42 counted as the one failed mail job", [admin, mailFails(42)], function* ({ counts }) {
-	expect(yield* counts("mail")).toEqual({ activeCount: 0, failedCount: 1, queuedCount: 0, totalCount: 1 });
+	expect(yield* counts("mail")).toStrictEqual({ activeCount: 0, failedCount: 1, queuedCount: 0, totalCount: 1 });
 });
 
 jobsStory.it(
 	"health lists only the page's queues and leaves the private queue's waiting job out of the totals",
 	[admin, mailFails(42), syncWaits, privateWaits, statisticsRefreshed],
 	function* ({ health }) {
-		expect(yield* health()).toEqual({
+		expect(yield* health()).toStrictEqual({
 			activeTotal: 0,
 			deadLetteredTotal: 1,
 			failedTotal: 1,
@@ -31,7 +31,7 @@ jobsStory.it(
 	"the failed mail list shows mail 42 on its first attempt with its payload and the worker's rejection, as the last page",
 	[admin, mailFails(42)],
 	function* ({ failedJobs }) {
-		expect(yield* failedJobs("mail")).toEqual({
+		expect(yield* failedJobs("mail")).toStrictEqual({
 			jobs: [{ attempt: 1, job: "mail 42", output: "the worker rejected 42", payload: { id: 42 }, queue: "mail", state: "failed" }],
 			next: "last page",
 		});
@@ -44,8 +44,8 @@ jobsStory.it(
 	function* ({ detail, failedEntry }) {
 		const entry = yield* failedEntry("mail 42");
 
-		expect(yield* detail("mail 42")).toEqual(entry);
-		expect(entry.output).toEqual({ _tag: "WorkerRejected", message: "the worker rejected 42: password=<redacted>" });
+		expect(yield* detail("mail 42")).toStrictEqual(entry);
+		expect(entry.output).toStrictEqual({ _tag: "WorkerRejected", message: "the worker rejected 42: password=<redacted>" });
 	},
 );
 
@@ -53,7 +53,7 @@ jobsStory.it(
 	"the dead-letter copy of mail 42 waits unstarted in mail-dlq with mail 42's payload, naming mail as its source queue, mail 42 and its rejection",
 	[admin, mailFails(42)],
 	function* ({ deadLettered }) {
-		expect(yield* deadLettered("mail")).toEqual({
+		expect(yield* deadLettered("mail")).toStrictEqual({
 			copies: [
 				{
 					copy: "the dead-letter copy of mail 42",
@@ -71,7 +71,7 @@ jobsStory.it(
 );
 
 jobsStory.it("the waiting sync job's detail decodes its sync payload and counts no attempt yet", [admin, syncWaits], function* ({ job }) {
-	expect(yield* job("the waiting sync job", "sync")).toEqual({
+	expect(yield* job("the waiting sync job", "sync")).toStrictEqual({
 		attempt: 0,
 		job: "the waiting sync job",
 		output: "no output",
@@ -95,7 +95,7 @@ jobsStory.it(
 	"failed mail jobs come newest first, two to a page: mail 3 and mail 2, then mail 1",
 	[admin, mailFails(1, 2, 3)],
 	function* ({ failedPages }) {
-		expect(yield* failedPages("mail", 2)).toEqual([["mail 3", "mail 2"], ["mail 1"]]);
+		expect(yield* failedPages("mail", 2)).toStrictEqual([["mail 3", "mail 2"], ["mail 1"]]);
 	},
 );
 
@@ -103,7 +103,7 @@ jobsStory.it(
 	"paging two at a time through dead-lettered mail jobs shows the copies of mail 1, 2 and 3 once each",
 	[admin, mailFails(1, 2, 3)],
 	function* ({ deadLetteredPaging }) {
-		expect(yield* deadLetteredPaging("mail", 2)).toEqual({ copiesOf: ["mail 1", "mail 2", "mail 3"], pageSizes: [2, 1] });
+		expect(yield* deadLetteredPaging("mail", 2)).toStrictEqual({ copiesOf: ["mail 1", "mail 2", "mail 3"], pageSizes: [2, 1] });
 	},
 );
 

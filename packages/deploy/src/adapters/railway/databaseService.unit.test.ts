@@ -61,11 +61,11 @@ it.each([
 		database,
 	);
 
-	expect(app.variables?.DATABASE_URL).toEqual({
+	expect(app.variables?.DATABASE_URL).toStrictEqual({
 		type: "literal",
 		value: "application",
 	});
-	expect(overridden.variables?.DATABASE_URL).toEqual({
+	expect(overridden.variables?.DATABASE_URL).toStrictEqual({
 		type: "literal",
 		value: "",
 	});

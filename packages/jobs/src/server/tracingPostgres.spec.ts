@@ -18,12 +18,12 @@ database.it(
 	"enqueue traces storage while a job outside a caller span runs under a root job span with its job attributes and step",
 	[enqueuedEarlier(Traced, { id: 42 }, { as: "job 42" })],
 	function* ({ spans, start, untilJob }) {
-		expect((yield* spans()).map(({ name }) => name)).toEqual(["PgBossOperations.enqueue"]);
+		expect((yield* spans()).map(({ name }) => name)).toStrictEqual(["PgBossOperations.enqueue"]);
 
 		yield* start("worker", [worker(Traced, { next: "succeeds", step: "Tracing.step" })]);
 		yield* untilJob("job 42", "completed");
 
-		expect(yield* spans()).toEqual([
+		expect(yield* spans()).toStrictEqual([
 			expect.objectContaining({ name: "PgBossOperations.enqueue", outcome: "succeeded", parent: "no parent", trace: "trace 1" }),
 			{
 				attributes: expect.objectContaining(firstAttempt),
@@ -43,12 +43,12 @@ database.it(
 	"enqueue traces storage under its request and the job links to that request after its producer has stopped",
 	[enqueuedEarlier(Traced, { id: 42 }, { as: "job 42", underSpan: "request" })],
 	function* ({ spans, start, untilJob }) {
-		expect((yield* spans()).map(({ name }) => name)).toEqual(["request", "PgBossOperations.enqueue"]);
+		expect((yield* spans()).map(({ name }) => name)).toStrictEqual(["request", "PgBossOperations.enqueue"]);
 
 		yield* start("worker", [worker(Traced, "succeeds")]);
 		yield* untilJob("job 42", "completed");
 
-		expect((yield* spans()).map(({ links, name, parent, trace }) => ({ links, name, parent, trace }))).toEqual([
+		expect((yield* spans()).map(({ links, name, parent, trace }) => ({ links, name, parent, trace }))).toStrictEqual([
 			{ links: [], name: "request", parent: "no parent", trace: "trace 1" },
 			{ links: [], name: "PgBossOperations.enqueue", parent: "request", trace: "trace 1" },
 			{ links: ["request"], name: "tracing", parent: "no parent", trace: "trace 2" },
@@ -67,7 +67,7 @@ database.it(
 			(yield* spans())
 				.filter(({ name }) => name === "tracing")
 				.map(({ attributes, links, outcome, trace }) => ({ attempt: attributes["job.attempt"], links, outcome, trace })),
-		).toEqual([
+		).toStrictEqual([
 			{ attempt: 1, links: ["request"], outcome: "failed with Retry this job", trace: "trace 2" },
 			{ attempt: 2, links: ["request"], outcome: "succeeded", trace: "trace 3" },
 		]);
@@ -83,6 +83,6 @@ database.it(
 		yield* start("worker", [worker(Traced, { logs: "Handled traced job" })], { startsUnderLogAnnotations: { worker: "traced-worker" } });
 		yield* untilJob("job 42", "completed");
 
-		expect(yield* logContext("Handled traced job")).toEqual({ annotations: { worker: "traced-worker" }, span: "the tracing span" });
+		expect(yield* logContext("Handled traced job")).toStrictEqual({ annotations: { worker: "traced-worker" }, span: "the tracing span" });
 	},
 );

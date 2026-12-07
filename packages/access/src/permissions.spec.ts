@@ -28,7 +28,7 @@ accessStory.it(
 	"a refused grant tells alice she lacks permission and names roles.assign only in its cause",
 	[signedIn("reader")],
 	function* ({ refusalOf }) {
-		expect(yield* refusalOf(AssignRoles)).toEqual(["You do not have permission to do this.", "roles.assign"]);
+		expect(yield* refusalOf(AssignRoles)).toStrictEqual(["You do not have permission to do this.", "roles.assign"]);
 	},
 );
 

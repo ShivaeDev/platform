@@ -20,7 +20,7 @@ function borrowed(store: StoreShape) { return store.read(); }`,
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([
+		expect(yield* check(serviceParameters)).toStrictEqual([
 			expect.objectContaining({ message: expect.stringContaining("Parameter store carries a service.") }),
 		]);
 	},

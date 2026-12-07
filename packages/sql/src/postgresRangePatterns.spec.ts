@@ -15,7 +15,7 @@ for (const { expected, name, where } of bounds) {
 
 		const found = yield* findSamples({ orderBy: { direction: "asc", field: "id" }, select: ["id"], where });
 
-		expect(found).toEqual(expected);
+		expect(found).toStrictEqual(expected);
 	});
 }
 
@@ -33,7 +33,7 @@ queries.it(
 			where: { "settled_at": { gte: new Date("2026-10-24T14:00:00-10:00"), lt: new Date("2026-10-26T00:00:00Z") } },
 		});
 
-		expect(found).toEqual([{ "settled_at": settled[0] }, { "settled_at": settled[1] }]);
+		expect(found).toStrictEqual([{ "settled_at": settled[0] }, { "settled_at": settled[1] }]);
 	},
 );
 
@@ -45,7 +45,7 @@ queries.it(
 
 		const found = yield* findUtcPayments({ select: ["settled_at"], where: { "settled_at": { gt: DateTime.makeUnsafe("2026-10-25T12:00:00Z") } } });
 
-		expect(found).toEqual([{ "settled_at": "2026-10-26T00:00:00.000Z" }]);
+		expect(found).toStrictEqual([{ "settled_at": "2026-10-26T00:00:00.000Z" }]);
 	},
 );
 
@@ -69,7 +69,7 @@ queries.it(
 			},
 		});
 
-		expect(found).toEqual([{ sequence: 9007199254740993n }, { sequence: 9007199254740994n }]);
+		expect(found).toStrictEqual([{ sequence: 9007199254740993n }, { sequence: 9007199254740994n }]);
 	},
 );
 
@@ -84,7 +84,7 @@ queries.it(
 			where: { "due_on": "2026-09-30", note: { gte: "Run", like: "Run__", lt: "S" }, sequence: { in: [9007199254740993n] } },
 		});
 
-		expect(found).toEqual([{ note: "Run_a" }]);
+		expect(found).toStrictEqual([{ note: "Run_a" }]);
 	},
 );
 
@@ -96,7 +96,7 @@ queries.it(
 
 		const found = yield* findPayments({ select: ["note"], where: { note: { like: "Run_' OR true --" } } });
 
-		expect(found).toEqual([{ note: "Run_' OR true --" }]);
+		expect(found).toStrictEqual([{ note: "Run_' OR true --" }]);
 	},
 );
 
@@ -109,7 +109,7 @@ queries.it(
 			where: { amount: { gte: 20, lt: 40 }, displayName: { like: "sec%" } },
 		});
 
-		expect(copied).toEqual([expect.objectContaining({ amount: 20, copiedKey: 2, name: "second" })]);
+		expect(copied).toStrictEqual([expect.objectContaining({ amount: 20, copiedKey: 2, name: "second" })]);
 	},
 );
 

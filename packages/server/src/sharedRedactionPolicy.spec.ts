@@ -19,7 +19,7 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 				"url.query": ["code=<redacted>", "state=<redacted>"],
 				visible: "public diagnostic",
 			};
-			expect(yield* diagnosticSinks("database diagnostics")).toEqual({ log: masked, report: masked, span: masked });
+			expect(yield* diagnosticSinks("database diagnostics")).toStrictEqual({ log: masked, report: masked, span: masked });
 		},
 	);
 }

@@ -9,6 +9,6 @@ app.it(
 		yield* notesOf("alice").create("A budgeted note");
 		yield* signsOut("alice");
 
-		expect(yield* spentBudgets()).toEqual(["notes.create", "auth mount"]);
+		expect(yield* spentBudgets()).toStrictEqual(["notes.create", "auth mount"]);
 	},
 );

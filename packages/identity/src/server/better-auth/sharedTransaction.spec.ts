@@ -9,7 +9,7 @@ for (const [outcome, title] of [
 	["auth rollback", "a rolled-back auth transaction leaves the application transaction usable and alice absent"],
 ] as const) {
 	authTransactions.it(title, [], function* ({ createUser, storedUsers }) {
-		expect(yield* storedUsers()).toEqual([]);
+		expect(yield* storedUsers()).toStrictEqual([]);
 
 		const created = yield* createUser(outcome);
 

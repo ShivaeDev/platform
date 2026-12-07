@@ -15,7 +15,7 @@ foreignMigrations.it(
 	function* ({ session, start }) {
 		yield* start();
 
-		expect(yield* session("alice")).toEqual({ status: 200, user: { email: "alice@foreign.test", name: "alice" } });
+		expect(yield* session("alice")).toStrictEqual({ status: 200, user: { email: "alice@foreign.test", name: "alice" } });
 	},
 );
 
@@ -36,7 +36,10 @@ foreignMigrations.it(
 	function* ({ start }) {
 		const startup = yield* start();
 
-		expect(startup).toEqual({ missing: ["column User.emailVerified"], reason: "Auth schema needs a new migration:\ncolumn User.emailVerified" });
+		expect(startup).toStrictEqual({
+			missing: ["column User.emailVerified"],
+			reason: "Auth schema needs a new migration:\ncolumn User.emailVerified",
+		});
 	},
 );
 

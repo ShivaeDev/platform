@@ -9,7 +9,7 @@ for (const submit of ["Save", "Atom submit"]) {
 		yield* type("name", "Later edit");
 		yield* finish();
 
-		expect(yield* shown()).toEqual({ dirty: true, values: { name: "Later edit", note: "Initial note" } });
+		expect(yield* shown()).toStrictEqual({ dirty: true, values: { name: "Later edit", note: "Initial note" } });
 	});
 }
 
@@ -20,7 +20,7 @@ lateSaves.it("reverting after a late save restores the normalized saved baseline
 	yield* finish();
 	yield* click("Revert");
 
-	expect(yield* shown()).toEqual({ dirty: false, values: { name: "SUBMITTED", note: "Initial note" } });
+	expect(yield* shown()).toStrictEqual({ dirty: false, values: { name: "SUBMITTED", note: "Initial note" } });
 });
 
 lateSaves.it(
@@ -32,7 +32,7 @@ lateSaves.it(
 		yield* type("note", "Later note");
 		yield* finish();
 
-		expect(yield* shown()).toEqual({ dirty: true, values: { name: "SUBMITTED", note: "Later note" } });
+		expect(yield* shown()).toStrictEqual({ dirty: true, values: { name: "SUBMITTED", note: "Later note" } });
 	},
 );
 
@@ -42,11 +42,11 @@ lateSaves.it("a late save keeps the newer refresh baseline", [openForm("editor")
 	yield* click("Refresh");
 	yield* type("name", "Later edit");
 	yield* finish();
-	expect(yield* shown()).toEqual({ dirty: true, values: { name: "Later edit", note: "Remote note" } });
+	expect(yield* shown()).toStrictEqual({ dirty: true, values: { name: "Later edit", note: "Remote note" } });
 
 	yield* click("Revert");
 
-	expect(yield* shown()).toEqual({ dirty: false, values: { name: "Remote", note: "Remote note" } });
+	expect(yield* shown()).toStrictEqual({ dirty: false, values: { name: "Remote", note: "Remote note" } });
 });
 
 lateSaves.it("a create keeps an optional key removed during its save", [openForm("create")], function* ({ click, finish, noteKey, shown, type }) {
@@ -71,7 +71,7 @@ lateSaves.it(
 		yield* type("name", "Remote");
 		yield* finish();
 
-		expect(yield* shown()).toEqual({ dirty: false, values: { name: "Remote", note: "Remote note" } });
+		expect(yield* shown()).toStrictEqual({ dirty: false, values: { name: "Remote", note: "Remote note" } });
 	},
 );
 

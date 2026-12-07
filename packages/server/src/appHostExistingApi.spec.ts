@@ -13,7 +13,7 @@ host.it(
 
 		yield* close();
 
-		expect(yield* serviceLifecycle()).toEqual(["acquired", "released"]);
+		expect(yield* serviceLifecycle()).toStrictEqual(["acquired", "released"]);
 	},
 );
 

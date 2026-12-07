@@ -45,8 +45,8 @@ export const hardening = storyKit({
 					const cookie = headers.get("cookie") ?? "";
 					const signed = cookie
 						.split(";")
-						.find((part) => part.trim().startsWith("better-auth.session_token="))
-						?.trim()
+						.find((part) => part.trimStart().startsWith("better-auth.session_token="))
+						?.trimStart()
 						.slice("better-auth.session_token=".length);
 					headers.delete("cookie");
 					headers.set("authorization", `Bearer ${decodeURIComponent(signed ?? "")}`);

@@ -120,7 +120,7 @@ for (const [when, traits, stored] of [
 		function* ({ answers, queryAs }) {
 			yield* queryAs("bob", 1);
 
-			expect(yield* answers()).toEqual(["rejected as Missing"]);
+			expect(yield* answers()).toStrictEqual(["rejected as Missing"]);
 		},
 		TIMEOUT,
 	);

@@ -84,7 +84,7 @@ definedModulesHost.it(
 	function* ({ createNote, readUsage }) {
 		yield* createNote("Groceries");
 
-		expect(yield* readUsage()).toEqual(["Groceries"]);
+		expect(yield* readUsage()).toStrictEqual(["Groceries"]);
 	},
 );
 

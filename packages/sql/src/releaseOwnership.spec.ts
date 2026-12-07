@@ -21,7 +21,7 @@ migrationRuns.it(
 	function* ({ migrate, releaseMarker }) {
 		yield* migrate(["1_record_first"], { release: "second" });
 
-		expect(yield* releaseMarker()).toEqual({ columnType: "timestamp with time zone", recordedDuringTheRuns: true, release: "second", rows: 1 });
+		expect(yield* releaseMarker()).toStrictEqual({ columnType: "timestamp with time zone", recordedDuringTheRuns: true, release: "second", rows: 1 });
 	},
 );
 
@@ -31,7 +31,7 @@ migrationRuns.it(
 	function* ({ pendingWork }) {
 		const pending = yield* pendingWork(["1_record_first"], { release: "second" });
 
-		expect(pending).toEqual({ components: [{ detail: "Expected release second; recorded first", name: "database release" }], migrations: [] });
+		expect(pending).toStrictEqual({ components: [{ detail: "Expected release second; recorded first", name: "database release" }], migrations: [] });
 	},
 );
 

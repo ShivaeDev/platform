@@ -10,12 +10,12 @@ changes.it(
 		const transaction = yield* driverOpens();
 		yield* transaction.record(change("ada"));
 		yield* transaction.commit();
-		expect(yield* published()).toEqual([["ada:orders"]]);
+		expect(yield* published()).toStrictEqual([["ada:orders"]]);
 
 		yield* transaction.commit();
 		yield* transaction.rollBack();
 
-		expect(yield* published()).toEqual([["ada:orders"]]);
+		expect(yield* published()).toStrictEqual([["ada:orders"]]);
 	},
 );
 
@@ -26,7 +26,7 @@ changes.it("a driver that commits ada's transaction after rolling it back publis
 
 	yield* transaction.commit();
 
-	expect(yield* published()).toEqual([]);
+	expect(yield* published()).toStrictEqual([]);
 });
 
 for (const work of ["record bob's change", "open a transaction for bob's order"] as const) {
@@ -35,7 +35,7 @@ for (const work of ["record bob's change", "open a transaction for bob's order"]
 		[],
 		function* ({ saveOrderLeavingStraggler, stragglerResumes, stragglerEnding, committedRows, published }) {
 			yield* saveOrderLeavingStraggler("ada", work);
-			expect(yield* published()).toEqual([["ada:orders"]]);
+			expect(yield* published()).toStrictEqual([["ada:orders"]]);
 
 			yield* stragglerResumes();
 

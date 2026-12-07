@@ -39,7 +39,7 @@ export const applicationAuthTransactions = storyKit({
 		announcedLists: () => Effect.sync(() => engine.announced.filter((key) => typeof key === "string" && !key.includes(":"))),
 		refreshAlice: () => {
 			story.tell("alice's session refreshes while another tab signs her out");
-			engine.announced.splice(0);
+			engine.announced.length = 0;
 			return Effect.tryPromise(() => engine.startup.auth.api.getSession({ asResponse: true, headers: new Headers({ cookie: engine.cookie }) })).pipe(
 				Effect.map((response) => ({
 					cookie: response.headers.getSetCookie().some((cookie) => /session_token=;.*Max-Age=0/u.test(cookie)) ? "cleared" : "kept",

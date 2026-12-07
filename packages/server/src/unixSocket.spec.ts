@@ -22,13 +22,13 @@ unixHost.it("the live query delivers the saved result over a Unix socket", [], f
 	expect(yield* nextResult()).toBe("Saved through Unix RPC");
 });
 unixHost.it("the published Unix socket has mode 0600", [], function* ({ socketFile }) {
-	expect(yield* socketFile()).toEqual({ mode: 0o600, type: "Socket" });
+	expect(yield* socketFile()).toStrictEqual({ mode: 0o600, type: "Socket" });
 });
 unixHost.it("startup replaces a crashed process's stale socket and answers RPC", [stale], function* ({ read }) {
 	expect(yield* read()).toBe("Original");
 });
 unixHost.it("shutdown removes the Unix socket file", [], function* ({ close, socketFile }) {
-	expect(yield* socketFile()).toEqual({ mode: 0o600, type: "Socket" });
+	expect(yield* socketFile()).toStrictEqual({ mode: 0o600, type: "Socket" });
 
 	yield* close();
 

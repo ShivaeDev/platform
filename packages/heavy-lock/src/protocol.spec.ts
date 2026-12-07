@@ -15,7 +15,7 @@ for (const startedAtMs of ["last", "first"] as const) {
 }
 
 lockStory.it("reading the reference file gives back the reference holder", [referenceLock("the reference pid")], function* ({ protocol }) {
-	expect(yield* protocol.recordedHolder()).toEqual(protocol.referenceHolder);
+	expect(yield* protocol.recordedHolder()).toStrictEqual(protocol.referenceHolder);
 });
 
 lockStory.it(

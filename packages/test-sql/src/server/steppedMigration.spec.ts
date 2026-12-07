@@ -8,11 +8,11 @@ app.it(
 	"after the steps migrated to the first migration, migrating to the latest applies the other two",
 	[oldSchema],
 	function* ({ appliedMigrations, backfill }) {
-		expect(yield* appliedMigrations()).toEqual([1]);
+		expect(yield* appliedMigrations()).toStrictEqual([1]);
 
 		yield* backfill();
 
-		expect(yield* appliedMigrations()).toEqual([1, 2, 3]);
+		expect(yield* appliedMigrations()).toStrictEqual([1, 2, 3]);
 	},
 );
 
@@ -28,7 +28,7 @@ app.it(
 	"migrating back behind an applied migration fails as a bad state and leaves the applied migrations as they were",
 	[migratedTo("2_backfill_emails")],
 	function* ({ appliedMigrations, migrateTo, migration }) {
-		expect(yield* appliedMigrations()).toEqual([1, 2]);
+		expect(yield* appliedMigrations()).toStrictEqual([1, 2]);
 
 		yield* migrateTo("1_create_contacts");
 

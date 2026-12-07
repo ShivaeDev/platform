@@ -34,17 +34,11 @@ export function socialSignInVerbs(engine: SocialEngine, story: Story<SocialEngin
 			}),
 		aliceSignsInWithGitHub: () => {
 			story.tell("Alice signs in with GitHub and the browser follows GitHub's redirect back");
-			return Effect.andThen(
-				start("github"),
-				Effect.promise(() => domNavigate()),
-			);
+			return Effect.andThen(start("github"), domNavigate());
 		},
 		aliceSignsInWithOidc: () => {
 			story.tell("Alice signs in through OIDC discovery and returns to the app");
-			return Effect.andThen(
-				start("oidc"),
-				Effect.promise(() => domNavigate()),
-			);
+			return Effect.andThen(start("oidc"), domNavigate());
 		},
 		aliceStartsGitHubSignIn: () => {
 			story.tell("Alice starts GitHub sign-in");
@@ -60,7 +54,7 @@ export function socialSignInVerbs(engine: SocialEngine, story: Story<SocialEngin
 		},
 		returnToApp: () => {
 			story.tell("Alice returns to the app with the provider's callback");
-			return Effect.promise(() => domNavigate(callback));
+			return domNavigate(callback);
 		},
 		signInError: () => Effect.sync(() => new URL(window.location.href).searchParams.get("error")),
 	};

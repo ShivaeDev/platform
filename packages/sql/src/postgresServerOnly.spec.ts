@@ -20,7 +20,7 @@ serverOnlyCredentials.it(
 	"an update rewrites the stored digest and returns the new one as a Redacted",
 	[credentialsIssued({ alice: "digest-a" })],
 	function* ({ credential, rotate, storedDigests }) {
-		expect(yield* storedDigests()).toEqual([["alice", "digest-a"]]);
+		expect(yield* storedDigests()).toStrictEqual([["alice", "digest-a"]]);
 
 		const returned = yield* rotate("alice", "digest-b");
 
@@ -36,7 +36,7 @@ serverOnlyCredentials.it(
 	"a projection that selects only the server-only digest reads it as a Redacted",
 	[credentialsIssued({ alice: "digest-a" })],
 	function* ({ projected }) {
-		expect(yield* projected("alice")).toEqual([{ opened: "digest-a", printed: "<redacted>" }]);
+		expect(yield* projected("alice")).toStrictEqual([{ opened: "digest-a", printed: "<redacted>" }]);
 	},
 );
 
@@ -82,7 +82,7 @@ serverOnlyCredentials.it(
 	"the newest credential per owner reads the server-only digest as a Redacted",
 	[credentialsIssued({ alice: "digest-a", bob: "digest-b" })],
 	function* ({ latestPerOwner }) {
-		expect(yield* latestPerOwner()).toEqual([
+		expect(yield* latestPerOwner()).toStrictEqual([
 			{ digest: { opened: "digest-a", printed: "<redacted>" }, owner: "alice" },
 			{ digest: { opened: "digest-b", printed: "<redacted>" }, owner: "bob" },
 		]);

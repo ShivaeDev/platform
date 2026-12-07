@@ -7,7 +7,7 @@ for (const [title, name, role, tools] of [
 	["ada's client, connected as an admin, discovers whoami, adminOnly and refuse", "ada", "admin", ["whoami", "adminOnly", "refuse"]],
 ] as const) {
 	mcp.it(title, [connectedAs(name, role)], function* ({ listTools }) {
-		expect(yield* listTools(name)).toEqual(tools);
+		expect(yield* listTools(name)).toStrictEqual(tools);
 	});
 }
 
@@ -17,25 +17,25 @@ mcp.it(
 	function* ({ call }) {
 		yield* call("ada", "whoami");
 
-		expect(yield* call("alice", "whoami")).toEqual({ answered: "alice" });
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
 	},
 );
 
 mcp.it("adminOnly names ada as the caller and receives her nested arguments unchanged", [connectedAs("ada", "admin")], function* ({ call }) {
 	const request = { count: 2, flags: [true, false], message: 'Hello, "ada"\nWelcome' };
 
-	expect(yield* call("ada", "adminOnly", { request })).toEqual({ answered: { caller: "ada", received: request } });
+	expect(yield* call("ada", "adminOnly", { request })).toStrictEqual({ answered: { caller: "ada", received: request } });
 });
 
 mcp.it("alice's client calling the hidden adminOnly by name is refused as not found", [connectedAs("alice", "user")], function* ({ call }) {
-	expect(yield* call("alice", "adminOnly")).toEqual({ refused: "tool not found", tool: "adminOnly" });
+	expect(yield* call("alice", "adminOnly")).toStrictEqual({ refused: "tool not found", tool: "adminOnly" });
 });
 
 mcp.it(
 	"refuse's typed failure reaches ada's client as an error result saying Application refused",
 	[connectedAs("ada", "admin")],
 	function* ({ call }) {
-		expect(yield* call("ada", "refuse")).toEqual({ failed: "Application refused" });
+		expect(yield* call("ada", "refuse")).toStrictEqual({ failed: "Application refused" });
 	},
 );
 
@@ -43,11 +43,11 @@ mcp.it(
 	"once ada steps down to user, her connected client discovers only whoami",
 	[connectedAs("ada", "admin")],
 	function* ({ listTools, stepsDown }) {
-		expect(yield* listTools("ada")).toEqual(["whoami", "adminOnly", "refuse"]);
+		expect(yield* listTools("ada")).toStrictEqual(["whoami", "adminOnly", "refuse"]);
 
 		yield* stepsDown("ada");
 
-		expect(yield* listTools("ada")).toEqual(["whoami"]);
+		expect(yield* listTools("ada")).toStrictEqual(["whoami"]);
 	},
 );
 
@@ -55,11 +55,11 @@ mcp.it(
 	"once ada steps down to user, her connected client's adminOnly call is refused as not found",
 	[connectedAs("ada", "admin")],
 	function* ({ call, stepsDown }) {
-		expect(yield* call("ada", "adminOnly")).toEqual({ answered: { caller: "ada", received: { count: 0, flags: [], message: "" } } });
+		expect(yield* call("ada", "adminOnly")).toStrictEqual({ answered: { caller: "ada", received: { count: 0, flags: [], message: "" } } });
 
 		yield* stepsDown("ada");
 
-		expect(yield* call("ada", "adminOnly")).toEqual({ refused: "tool not found", tool: "adminOnly" });
+		expect(yield* call("ada", "adminOnly")).toStrictEqual({ refused: "tool not found", tool: "adminOnly" });
 	},
 );
 
@@ -67,7 +67,7 @@ mcp.it(
 	"once ada removes alice's account, alice's connected client is refused as unauthorized",
 	[connectedAs("alice", "user"), connectedAs("ada", "admin")],
 	function* ({ listTools, removesAccount }) {
-		expect(yield* listTools("alice")).toEqual(["whoami"]);
+		expect(yield* listTools("alice")).toStrictEqual(["whoami"]);
 
 		yield* removesAccount("ada", "alice");
 
@@ -81,7 +81,7 @@ mcp.it(
 	function* ({ callsWithInvalidArguments }) {
 		const failure = yield* callsWithInvalidArguments("ada");
 
-		expect(failure).toEqual({
+		expect(failure).toStrictEqual({
 			clientFailure:
 				'MCP tool reported an error: Invalid parameters for tool \'adminOnly\': Expected "Infinity" | "-Infinity" | "NaN"\n  at ["request"]["count"]',
 		});

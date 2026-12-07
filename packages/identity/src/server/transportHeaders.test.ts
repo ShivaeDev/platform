@@ -29,7 +29,7 @@ sessions.it(
 );
 
 transport.it("outside any HTTP request, an RPC message's own headers are the transport headers", [], function* ({ transportHeaders }) {
-	expect(yield* transportHeaders({ authorization: "Bearer rpc", origin: "https://rpc.example" })).toEqual({
+	expect(yield* transportHeaders({ authorization: "Bearer rpc", origin: "https://rpc.example" })).toStrictEqual({
 		authorization: "Bearer rpc",
 		origin: "https://rpc.example",
 	});
@@ -41,7 +41,7 @@ transport.it("inside an HTTP request, only the request's headers are the transpo
 			{ authorization: "Bearer rpc", origin: "https://rpc.example", "x-rpc-only": "ignored" },
 			{ origin: "https://http.example" },
 		),
-	).toEqual({
+	).toStrictEqual({
 		origin: "https://http.example",
 	});
 });

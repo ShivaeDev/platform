@@ -13,7 +13,7 @@ changes.it(
 		yield* main.inTransaction(function* () {
 			yield* main.write("ada's order", change("ada"));
 			yield* billing.inTransaction(billing.write("bob's invoice", change("bob", "invoices")));
-			expect(yield* published()).toEqual([["bob:invoices"]]);
+			expect(yield* published()).toStrictEqual([["bob:invoices"]]);
 			yield* rollback();
 		});
 
@@ -37,7 +37,7 @@ changes.it(
 				yield* main.write("ada's order", change("ada"));
 				yield* billing.inTransaction(billing.write("bob's invoice", change("bob", "invoices")));
 			});
-			expect(yield* published()).toEqual([["ada:orders"]]);
+			expect(yield* published()).toStrictEqual([["ada:orders"]]);
 			yield* rollback();
 		});
 
@@ -61,7 +61,7 @@ changes.it(
 				yield* main.write("ada's order", change("ada"));
 				yield* billing.write("bob's invoice", change("bob", "invoices"));
 			});
-			expect(yield* published()).toEqual([["ada:orders"]]);
+			expect(yield* published()).toStrictEqual([["ada:orders"]]);
 			yield* rollback();
 		});
 

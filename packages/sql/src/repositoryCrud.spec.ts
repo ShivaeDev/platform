@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { InvoiceLine } from "#test/invoiceModels.ts";
 import { invoiceKits, linesExist } from "#test/invoices.ts";
 
 for (const invoices of invoiceKits) {
@@ -22,7 +23,7 @@ for (const invoices of invoiceKits) {
 			[linesExist(invoices, { Consulting: { amount: 52 }, Hosting: { amount: 57, note: "annual" } })],
 			function* (verbs) {
 				const { line } = verbs;
-				expect(yield* line("Consulting")).toEqual({ amount: 52, id: 1, name: "Consulting", note: null });
+				expect(yield* line("Consulting")).toStrictEqual(new InvoiceLine({ amount: 52, id: 1, name: "Consulting", note: null }));
 
 				yield* verbs[write]("Consulting", { amount: 55, name: "Onsite consulting" });
 
@@ -40,7 +41,7 @@ for (const invoices of invoiceKits) {
 		function* ({ deleteLine, lineNames }) {
 			yield* deleteLine("Consulting");
 
-			expect(yield* lineNames()).toEqual(["Hosting"]);
+			expect(yield* lineNames()).toStrictEqual(["Hosting"]);
 		},
 	);
 
@@ -49,11 +50,11 @@ for (const invoices of invoiceKits) {
 		[linesExist(invoices, { Consulting: { amount: 52 } })],
 		function* ({ deleteLine, lineNames }) {
 			yield* deleteLine("Consulting");
-			expect(yield* lineNames()).toEqual([]);
+			expect(yield* lineNames()).toStrictEqual([]);
 
 			yield* deleteLine("Consulting");
 
-			expect(yield* lineNames()).toEqual([]);
+			expect(yield* lineNames()).toStrictEqual([]);
 		},
 	);
 
@@ -63,10 +64,10 @@ for (const invoices of invoiceKits) {
 		function* ({ inFailingTransaction, insertLine, lineNames }) {
 			yield* inFailingTransaction(function* () {
 				yield* insertLine("Rollback", { amount: 1 });
-				expect(yield* lineNames()).toEqual(["Consulting", "Rollback"]);
+				expect(yield* lineNames()).toStrictEqual(["Consulting", "Rollback"]);
 			});
 
-			expect(yield* lineNames()).toEqual(["Consulting"]);
+			expect(yield* lineNames()).toStrictEqual(["Consulting"]);
 		},
 	);
 

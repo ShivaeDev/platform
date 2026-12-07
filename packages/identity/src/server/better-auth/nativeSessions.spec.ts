@@ -10,15 +10,15 @@ const UNAUTHORIZED = "failed with unauthorized";
 const mixed = { bearer: "alice", cookie: "bob" };
 
 nativeSessions.it("Alice's bearer reads her linked GitHub account", [alice], function* ({ providerAccounts }) {
-	expect(yield* providerAccounts({ bearer: "alice" })).toEqual([{ accountId: "alice-github", providerId: "github" }]);
+	expect(yield* providerAccounts({ bearer: "alice" })).toStrictEqual([{ accountId: "alice-github", providerId: "github" }]);
 });
 
 nativeSessions.it("with Alice's bearer and Bob's cookie, the provider-account read belongs to Bob", [both], function* ({ providerAccounts }) {
-	expect(yield* providerAccounts(mixed)).toEqual([{ accountId: "bob-github", providerId: "github" }]);
+	expect(yield* providerAccounts(mixed)).toStrictEqual([{ accountId: "bob-github", providerId: "github" }]);
 });
 
 nativeSessions.it("a revoked Bob cookie cannot use Alice's bearer to read provider accounts", [both], function* ({ providerAccounts, signsOut }) {
-	expect(yield* providerAccounts(mixed)).toEqual([{ accountId: "bob-github", providerId: "github" }]);
+	expect(yield* providerAccounts(mixed)).toStrictEqual([{ accountId: "bob-github", providerId: "github" }]);
 
 	yield* signsOut(mixed);
 
@@ -82,7 +82,7 @@ nativeSessions.it(
 	"Alice's browser sign-in sets an HttpOnly session cookie and exposes no bearer credential or token",
 	[passwordAccount("alice")],
 	function* ({ browserSignsIn }) {
-		expect(yield* browserSignsIn("alice")).toEqual({
+		expect(yield* browserSignsIn("alice")).toStrictEqual({
 			bearerCredential: "none",
 			cookie: "HttpOnly session cookie",
 			exposedHeaders: "no auth token",

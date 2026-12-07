@@ -7,7 +7,7 @@ policyServerStory.it(
 	function* ({ start }) {
 		const answer = yield* start();
 
-		expect(answer).toEqual({
+		expect(answer).toStrictEqual({
 			error: "MissingReadPolicies",
 			message: "Declare a readPolicy on queries: archive.list, notes.get, notes.list",
 			queries: ["archive.list", "notes.get", "notes.list"],

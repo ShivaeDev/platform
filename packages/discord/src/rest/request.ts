@@ -11,6 +11,8 @@ import { DiscordRestLimits } from "#rest-limits/service.ts";
 import { isEmpty, isRateLimited } from "#restStatus.ts";
 import { routeKey } from "#routeKey.ts";
 
+// Discord answers in well under a second, so an exchange still open after ten has hung and must give the REST lock back.
+const EXCHANGE_TIMEOUT = "10 seconds";
 const Limited = Schema.Struct({ global: Schema.optional(Schema.Boolean), retryAfter: Schema.Number }).pipe(
 	Schema.encodeKeys({ retryAfter: "retry_after" }),
 );
@@ -29,9 +31,7 @@ export function request(lock: Effect.Success<typeof initialize>) {
 			if (body !== undefined) {
 				input = yield* HttpClientRequest.bodyJson(input, body);
 			}
-			// Each retry first waits in the limits service for the reset that the refused attempt recorded.
-			return yield* Effect.gen(function* () {
-				yield* rates.wait(route, major);
+			const exchange = Effect.gen(function* () {
 				const response = yield* client.execute(input);
 				yield* rates.observe(route, major, response.headers);
 				if (isRateLimited(response.status)) {
@@ -41,7 +41,11 @@ export function request(lock: Effect.Success<typeof initialize>) {
 				}
 				yield* checkStatus(response);
 				return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, 1024 * 1024, Schema.Unknown);
-			}).pipe(Effect.scoped, Effect.retry({ times: 3, while: (error) => error._tag === "DiscordRateLimited" }));
+			}).pipe(Effect.timeoutOrElse({ duration: EXCHANGE_TIMEOUT, orElse: () => Effect.fail(new DiscordTransportError({})) }), Effect.scoped);
+			// Each retry first waits in the limits service for the reset that the refused attempt recorded.
+			return yield* rates
+				.wait(route, major)
+				.pipe(Effect.andThen(exchange), Effect.retry({ times: 3, while: (error) => error._tag === "DiscordRateLimited" }));
 		},
 		lock.withPermit,
 		Effect.catchTag("HttpClientError", () => Effect.fail(new DiscordTransportError({}))),

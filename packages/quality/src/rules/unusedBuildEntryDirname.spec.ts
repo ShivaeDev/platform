@@ -47,7 +47,7 @@ for (const [tool, invocation, dependencies] of tools) {
 			function* ({ check }) {
 				const findings = yield* check(unusedCode);
 
-				expect(findings).toEqual([expect.objectContaining({ file: "src/abandoned.ts", subject: "files:src/abandoned.ts" })]);
+				expect(findings).toStrictEqual([expect.objectContaining({ file: "src/abandoned.ts", subject: "files:src/abandoned.ts" })]);
 			},
 		);
 	}

@@ -83,7 +83,7 @@ timersStory.it(
 
 		yield* timePasses(1000);
 
-		expect(yield* selectionEvents()).toEqual([]);
+		expect(yield* selectionEvents()).toStrictEqual([]);
 	},
 );
 

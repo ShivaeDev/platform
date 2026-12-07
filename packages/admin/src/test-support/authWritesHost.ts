@@ -1,5 +1,5 @@
-import { ConfigProvider, Context, Effect, Layer, Option } from "effect";
-import { HttpServer } from "effect/http";
+import { ConfigProvider, Context, Effect, Layer, Option, type Ref } from "effect";
+import { type Cookies, FetchHttpClient, HttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Migrator } from "effect/sql";
@@ -87,7 +87,8 @@ export const authWritesHost = Effect.gen(function* () {
 	);
 	return {
 		baseUrl,
-		cookies: new Map<string, string>(),
+		cookies: new Map<string, Ref.Ref<readonly Cookies.Cookie[]>>(),
+		http: yield* Effect.provide(HttpClient.HttpClient, FetchHttpClient.layer),
 		registry,
 		sessions: transport.api.sessions.list.query({ limit: 20 }),
 		transport,

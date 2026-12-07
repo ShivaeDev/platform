@@ -108,6 +108,6 @@ host.it(
 	function* ({ close, exportMentions }) {
 		yield* close();
 
-		expect(yield* exportMentions("Listening on", "effect.log")).toEqual(["Listening on", "effect.log"]);
+		expect(yield* exportMentions("Listening on", "effect.log")).toStrictEqual(["Listening on", "effect.log"]);
 	},
 );

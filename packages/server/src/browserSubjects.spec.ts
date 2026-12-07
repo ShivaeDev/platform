@@ -95,7 +95,7 @@ subjectStory.it(
 	"a page hydrating a server render keeps bob's and carol's titles apart under one serialization key",
 	titles,
 	function* ({ hydratedTitles }) {
-		expect(yield* hydratedTitles("manager", ["bob", "carol"])).toEqual({ bob: "bob: Bob's title", carol: "carol: Carol's title" });
+		expect(yield* hydratedTitles("manager", ["bob", "carol"])).toStrictEqual({ bob: "bob: Bob's title", carol: "carol: Carol's title" });
 	},
 );
 
@@ -103,7 +103,7 @@ subjectStory.it(
 	"after the manager closes bob's view, carol's new view starts loading while reopening bob's shows bob's retained title",
 	titles,
 	function* ({ browserLeavesAndOpens }) {
-		expect(yield* browserLeavesAndOpens("manager", "bob", "carol")).toEqual({
+		expect(yield* browserLeavesAndOpens("manager", "bob", "carol")).toStrictEqual({
 			"bob again": "bob: Bob's title while loading",
 			"carol first": "loading",
 		});

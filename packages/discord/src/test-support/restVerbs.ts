@@ -1,6 +1,7 @@
 import type { Context } from "effect";
 import { Effect, Fiber, Schema, type Scope } from "effect";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
+import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import { request } from "#request.ts";
@@ -13,6 +14,7 @@ const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String
 type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	context: Context.Context<Context.Service.Identifier<typeof DiscordRest> | Context.Service.Identifier<typeof DiscordGateway>>;
 	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
+	silence: { hold?: FakeHttpHold };
 };
 
 export function restVerbs(engine: Engine, tell: (line: string) => void) {
@@ -49,6 +51,7 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 			tell("two seconds pass before Discord accepts the next request");
 			return pending === undefined ? Effect.die("Start a message before advancing its retry clock") : passes("2 seconds", Fiber.join(pending));
 		},
+		releaseDiscord: () => (engine.silence.hold === undefined ? Effect.die("Silence Discord first") : engine.silence.hold.release),
 		removeMessage: (id: string) => request("DELETE", `/channels/111/messages/${id}`, Schema.Void).pipe(Effect.provide(engine.context)),
 		requests: () =>
 			Effect.sync(() =>
@@ -60,6 +63,15 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					status,
 				})),
 			),
+		requestTimeoutPasses: () =>
+			Effect.gen(function* () {
+				if (pending === undefined || engine.silence.hold === undefined) {
+					return yield* Effect.die("Silence Discord and start a message first");
+				}
+				yield* engine.silence.hold.waiting;
+				tell("ten seconds pass without an answer from Discord");
+				return yield* passes("10 seconds", Fiber.join(pending).pipe(Effect.catchTag("DiscordTransportError", (error) => Effect.succeed(error._tag))));
+			}),
 		retryIntervalPasses: () => passes("2 seconds", untilTimer("2 seconds")),
 		startMessage: (content: string, channel?: string) =>
 			Effect.gen(function* () {

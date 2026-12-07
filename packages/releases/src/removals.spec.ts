@@ -70,7 +70,7 @@ workspace.it(
 	"plan still releases when the removed package has no dependents",
 	[removalDeclared("@test/dev", CORE), removed("@test/dev")],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual([
+		expect(yield* plan()).toStrictEqual([
 			"@test/api: 0.5.0 -> 0.5.1 (patch)",
 			`${CORE}: 0.2.3 -> 0.3.0 (minor)`,
 			"@test/optional: 1.0.0 -> 1.0.1 (patch)",
@@ -83,7 +83,7 @@ workspace.it(
 	"plan ignores development-only and private dependencies on the removed package",
 	[retireCore, dependencyRemoved("@test/api", CORE), removed(CORE)],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual([
+		expect(yield* plan()).toStrictEqual([
 			"@test/api: 0.5.0 -> 0.6.0 (minor)",
 			"@test/optional: 1.0.0 -> 1.0.1 (patch)",
 			"@test/peer: 1.0.0 -> 1.0.1 (patch)",

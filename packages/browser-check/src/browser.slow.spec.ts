@@ -42,7 +42,7 @@ for (const [name, args, result, captures] of [
 ] as const) {
 	browser.it(`${name} leaves only its own screenshots after a longer run in the same folder`, [], function* ({ checks, outcome, screenshots }) {
 		yield* checks("--page", "/", "--page", "/notes");
-		expect(yield* screenshots()).toEqual(["1.png: a PNG image", "2.png: a PNG image"]);
+		expect(yield* screenshots()).toStrictEqual(["1.png: a PNG image", "2.png: a PNG image"]);
 
 		yield* checks(...args);
 

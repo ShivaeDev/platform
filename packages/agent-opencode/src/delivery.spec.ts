@@ -63,7 +63,7 @@ openCode.it("resume reads an existing session before delivering input", [], func
 openCode.it("models expose provider-qualified names and effort variants", [], function* ({ models }) {
 	const choices = yield* models();
 
-	expect(choices).toEqual([{ efforts: ["careful"], id: "acme/fast", isDefault: true, name: "Fast" }]);
+	expect(choices).toStrictEqual([{ efforts: ["careful"], id: "acme/fast", isDefault: true, name: "Fast" }]);
 });
 
 openCode.it("reconciliation reads an acknowledged receipt and leaves absent evidence uncertain", [], function* ({ start, reconcile }) {

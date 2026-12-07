@@ -39,7 +39,7 @@ archives.it("private addons remain covered by packed consumers before a release 
 });
 
 archives.it("leaves Claude Code plugin folders out of the npm archives", [privateAddon, claudePlugin], function* ({ packages }) {
-	expect((yield* packages()).map(({ manifest }) => manifest.name)).toEqual(["@example/addon"]);
+	expect((yield* packages()).map(({ manifest }) => manifest.name)).toStrictEqual(["@example/addon"]);
 });
 
 archives.it("checks mapped executables without importing them as library entries", [executableExport], function* ({ check, consumerEntries }) {
@@ -61,13 +61,13 @@ archives.it(
 );
 
 archives.it("keeps exact shared exports out of blocked consumer entries", [sharedExport], function* ({ consumerEntries }) {
-	expect(yield* consumerEntries()).toEqual([
+	expect(yield* consumerEntries()).toStrictEqual([
 		{ blocked: ["board/browser/responses/form.ts"], exported: [{ json: false, specifier: "board/browser/responses/schema.ts" }] },
 	]);
 });
 
 archives.it("checks an exact blocked entry when the defining module has a public alias", [aliasedExport], function* ({ consumerEntries }) {
-	expect(yield* consumerEntries()).toEqual([{ blocked: ["router/loadQuery.ts"], exported: [{ json: false, specifier: "router/router.ts" }] }]);
+	expect(yield* consumerEntries()).toStrictEqual([{ blocked: ["router/loadQuery.ts"], exported: [{ json: false, specifier: "router/router.ts" }] }]);
 });
 
 archives.it("enumerates modules and build targets through their selected export pattern", [selectedPattern], function* ({ check, consumerEntries }) {

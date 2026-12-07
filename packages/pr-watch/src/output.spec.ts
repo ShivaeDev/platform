@@ -22,7 +22,7 @@ watch.it(
 
 		yield* restart();
 
-		expect(yield* printed()).toEqual(["stopped: interrupted", "PR 1 merged"]);
+		expect(yield* printed()).toStrictEqual(["stopped: interrupted", "PR 1 merged"]);
 	},
 );
 
@@ -41,7 +41,7 @@ watch.it(
 
 		yield* restart();
 
-		expect(yield* printed()).toEqual(["PR 1 merged", "stopped: completed"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "stopped: completed"]);
 	},
 );
 
@@ -53,7 +53,7 @@ watch.it(
 
 		yield* runOnce();
 
-		expect(yield* programOutcome()).toEqual(["WatchError: Output stream failed"]);
+		expect(yield* programOutcome()).toStrictEqual(["WatchError: Output stream failed"]);
 	},
 );
 
@@ -66,7 +66,7 @@ watch.it(
 
 		yield* runOnce();
 
-		expect(yield* programOutcome()).toEqual(["WatchError: PermissionDenied: FileSystem.read", "WatchError: Output stream failed"]);
+		expect(yield* programOutcome()).toStrictEqual(["WatchError: PermissionDenied: FileSystem.read", "WatchError: Output stream failed"]);
 	},
 );
 
@@ -87,6 +87,6 @@ watch.it(
 
 		yield* restart();
 
-		expect(yield* printed()).toEqual(["error", "stopped: failed", "PR 1 merged"]);
+		expect(yield* printed()).toStrictEqual(["error", "stopped: failed", "PR 1 merged"]);
 	},
 );

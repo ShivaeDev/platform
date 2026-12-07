@@ -1,22 +1,25 @@
-import { Deferred, Effect, Fiber, Layer, Logger, References, Schema, Tracer } from "effect";
-import { HttpClient } from "effect/http";
+import { DateTime, Deferred, Effect, Fiber, Layer, Logger, Option, References, Schema, Tracer } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { optionalField } from "#optionalField.ts";
-import { makeReadClient } from "#readClient.ts";
+import { makeReadClient, type ReadClientError } from "#readClient.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
 
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
-// The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb and tmdb-unshared
-// are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
+// The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb, tmdb-unshared and
+// withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
+// Withings is built without cache options, so none of its calls are cached. Barcodes are built apart from SOURCES with their
+// own breaker because they answer an HTTP 404 as an unknown product.
 const SOURCES = [
 	["food", 64],
 	["usda", 64],
 	["misconfigured", -1],
 	["tmdb", 64],
 	["tmdb-unshared", 64],
+	["withings", 64],
 ] as const;
 type Source = (typeof SOURCES)[number][0];
 
@@ -64,15 +67,39 @@ export const readApis = storyKit({
 				}),
 			),
 		);
-		const breakers: Partial<Record<Source, CircuitBreaker.CircuitBreaker>> = { tmdb: breaker, "tmdb-unshared": unsharedBreaker };
+		const withingsBreaker = yield* CircuitBreaker.make({ openDuration: "30 seconds", tripPolicy: CircuitBreaker.consecutive(2) }).pipe(
+			Effect.provide(CircuitBreaker.layerStoreMemory()),
+		);
+		const breakers: Partial<Record<Source, CircuitBreaker.CircuitBreaker>> = {
+			tmdb: breaker,
+			"tmdb-unshared": unsharedBreaker,
+			withings: withingsBreaker,
+		};
 		const clients = yield* Effect.forEach(SOURCES, ([source, bodyLimit]) => {
-			const build = makeReadClient({ bodyLimit, capacity: 2, schema: Food, source, timeout: "5 seconds", timeToLive: "1 minute" }).pipe(
+			const cache = source === "withings" ? {} : ({ capacity: 2, timeToLive: "1 minute" } as const);
+			const build = makeReadClient({ bodyLimit, schema: Food, source, timeout: "5 seconds", ...cache }).pipe(
 				Effect.provideService(HttpClient.HttpClient, engine.rawClient()),
 				Effect.provide(recording),
 			);
 			const guard = breakers[source];
 			return guard === undefined ? build : build.pipe(Effect.provideService(CircuitBreaker.CircuitBreaker, guard));
 		});
+		const barcodeBreaker = yield* CircuitBreaker.make({ openDuration: "30 seconds", tripPolicy: CircuitBreaker.consecutive(2) }).pipe(
+			Effect.provide(CircuitBreaker.layerStoreMemory()),
+		);
+		const barcodes = yield* makeReadClient({
+			bodyLimit: 64,
+			capacity: 2,
+			notFound: "none",
+			schema: Food,
+			source: "barcodes",
+			timeout: "5 seconds",
+			timeToLive: "1 minute",
+		}).pipe(
+			Effect.provideService(HttpClient.HttpClient, engine.rawClient()),
+			Effect.provideService(CircuitBreaker.CircuitBreaker, barcodeBreaker),
+			Effect.provide(recording),
+		);
 		const pending: {
 			answer?: typeof Food.Type | string;
 			excerpt?: string | undefined;
@@ -80,23 +107,25 @@ export const readApis = storyKit({
 			phase?: "headers" | "body";
 			read?: Fiber.Fiber<typeof Food.Type | string>;
 		} = {};
-		return { ...engine, clients, logs, pending, spans };
+		return { ...engine, barcodes, clients, logs, pending, recording, spans };
 	},
 	name: "outside read APIs",
 	stages: ["routes"],
-	verbs: ({ clients, lifecycle, logs, pending, remote, replies, spans }, story) => {
+	verbs: ({ barcodes, clients, lifecycle, logs, pending, recording, remote, replies, spans }, story) => {
 		remote.narrate(story.tell);
-		function read(source: Source = "food", query = "private search") {
-			story.tell(`${source} searches for ${query}`);
-			const client = clients[SOURCES.findIndex(([name]) => name === source)];
-			if (client === undefined) {
-				return Effect.die("No read client was built");
-			}
-			return client.get(`${remote.url}/body?q=${encodeURIComponent(query)}`).pipe(
+		function clientOf(source: Source) {
+			return clients[SOURCES.findIndex(([name]) => name === source)];
+		}
+		// A cached client logs in the context it was built in, an uncached one in its caller's; both record here.
+		function settled(call: Effect.Effect<typeof Food.Type, ReadClientError>) {
+			return call.pipe(
+				Effect.provide(recording),
 				Effect.catchTag("ReadClientError", (error) =>
 					Effect.sync(() => {
 						pending.excerpt = error.bodyExcerpt;
-						return `${error.source}: ${error.reason}${error.status === undefined ? "" : ` ${error.status}`}`;
+						const status = error.status === undefined ? "" : ` ${error.status}`;
+						const until = error.retryAfter === undefined ? "" : ` until ${DateTime.formatIso(error.retryAfter)}`;
+						return `${error.source}: ${error.reason}${status}${until}`;
 					}),
 				),
 				Effect.tap((answer) =>
@@ -105,6 +134,11 @@ export const readApis = storyKit({
 					}),
 				),
 			);
+		}
+		function read(source: Source = "food", query = "private search") {
+			story.tell(`${source} searches for ${query}`);
+			const client = clientOf(source);
+			return client === undefined ? Effect.die("No read client was built") : settled(client.get(`${remote.url}/body?q=${encodeURIComponent(query)}`));
 		}
 		return {
 			answer: () => Effect.sync(() => pending.answer),
@@ -124,6 +158,13 @@ export const readApis = storyKit({
 				});
 			},
 			read,
+			readsBarcode: (code: string) => {
+				story.tell(`the client looks up barcode ${code}`);
+				return barcodes.get(`${remote.url}/body?q=${code}`).pipe(
+					Effect.map(Option.match({ onNone: () => "unknown product", onSome: ({ name }) => name })),
+					Effect.catchTag("ReadClientError", (error) => Effect.succeed(`${error.source}: ${error.reason}`)),
+				);
+			},
 			readTimesOut: (source: Source) =>
 				Effect.gen(function* () {
 					const reading = yield* read(source).pipe(Effect.forkScoped);
@@ -134,8 +175,35 @@ export const readApis = storyKit({
 			recordedLogs: () => Effect.sync(() => logs),
 			recordedLogText: () => Effect.sync(() => JSON.stringify(logs)),
 			recordedSpans: () => Effect.sync(() => spans.map(({ attributes }) => Object.fromEntries(attributes))),
+			refreshesToken: (source: Source = "withings") => {
+				story.tell(`${source} refreshes its access token with a form POST`);
+				const client = clientOf(source);
+				const request = HttpClientRequest.post(`${remote.url}/oauth2/token`).pipe(
+					HttpClientRequest.bodyUrlParams({ "grant_type": "refresh_token", "refresh_token": "private-refresh" }),
+				);
+				return client === undefined ? Effect.die("No read client was built") : settled(client.send(request));
+			},
 			remoteUrl: () => Effect.succeed(remote.url),
-			searches: () => Effect.sync(() => remote.requests.map(({ query }) => query.get("q"))),
+			searchCriteria: () =>
+				Effect.sync(() =>
+					remote.requests
+						.filter(({ path }) => path === "/search")
+						.map(({ body, headers }) => `${headers["accept-language"] ?? "none"} ${body.toString()}`),
+				),
+			searches: () => Effect.sync(() => remote.requests.filter(({ method }) => method === "GET").map(({ query }) => query.get("q"))),
+			searchesByCriteria: (source: Source, criteria: unknown, language?: string) => {
+				story.tell(`${source} searches by POST with criteria ${JSON.stringify(criteria)}${language === undefined ? "" : ` in ${language}`}`);
+				const client = clientOf(source);
+				if (client === undefined) {
+					return Effect.die("No read client was built");
+				}
+				return HttpClientRequest.post(`${remote.url}/search`).pipe(
+					HttpClientRequest.bodyJson(criteria),
+					Effect.map((request) => (language === undefined ? request : HttpClientRequest.setHeader(request, "Accept-Language", language))),
+					Effect.orDie,
+					Effect.flatMap((request) => settled(client.query(request))),
+				);
+			},
 			startRead: () => {
 				story.tell("the client starts a read the remote has withheld");
 				return Effect.gen(function* () {
@@ -154,13 +222,16 @@ export const readApis = storyKit({
 				story.tell("the one-minute success cache lifetime passes");
 				return passes("1 minute", Effect.void);
 			},
+			tokenRequests: () =>
+				Effect.sync(() => remote.requests.filter(({ path }) => path === "/oauth2/token").map(({ body, method }) => `${method} ${body.toString()}`)),
 		};
 	},
 });
 
-export function outsideReply(body: unknown, status = 200) {
-	return readApis.trait("routes", `the outside API answers with HTTP ${status} and ${JSON.stringify(body)}`, ({ replies }) => {
-		replies.body = { body, status };
+export function outsideReply(body: unknown, status = 200, headers?: Readonly<Record<string, string>>) {
+	const named = headers === undefined ? "" : ` and headers ${JSON.stringify(headers)}`;
+	return readApis.trait("routes", `the outside API answers with HTTP ${status} and ${JSON.stringify(body)}${named}`, ({ replies }) => {
+		replies.body = headers === undefined ? { body, status } : { body, headers, status };
 	});
 }
 

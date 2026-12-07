@@ -39,7 +39,7 @@ export const borrowed = (scope: Scope.Scope) => scope;`,
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({ file: "src/inventory/read.ts", line: 7 }),
 			expect.objectContaining({ file: "src/inventory/read.ts", line: 9 }),
 			expect.objectContaining({ file: "src/inventory/read.ts", line: 5 }),

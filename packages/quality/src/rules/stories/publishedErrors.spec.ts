@@ -16,7 +16,7 @@ for (const [imports, errorClass] of [
 		function* ({ check }) {
 			const findings = yield* check(storyEngine);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -39,7 +39,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(storyEngine);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -55,7 +55,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(storyEngine);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({ file: "src/delivery.spec.ts", line: 4, message: expect.stringContaining("Calls a production constructor") }),
 		]);
 	},

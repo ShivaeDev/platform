@@ -17,7 +17,7 @@ for (const [autoMerge, given] of [
 
 			yield* poll();
 
-			expect(yield* printed()).toEqual(["PR 1 queued"]);
+			expect(yield* printed()).toStrictEqual(["PR 1 queued"]);
 		},
 	);
 }
@@ -30,7 +30,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 queued"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 queued"]);
 	},
 );
 
@@ -40,7 +40,7 @@ watch.it(
 	function* ({ poll, printed }) {
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 conflict", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 conflict", "PR 1 stuck"]);
 	},
 );
 
@@ -50,7 +50,7 @@ watch.it(
 	function* ({ confirmations, poll }) {
 		yield* poll();
 
-		expect(yield* confirmations()).toEqual([]);
+		expect(yield* confirmations()).toStrictEqual([]);
 	},
 );
 
@@ -82,7 +82,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 dequeued", "PR 1 auto-merge-off"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 dequeued", "PR 1 auto-merge-off"]);
 	},
 );
 
@@ -94,7 +94,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* confirmations()).toEqual(["/graphql for acme/project PR 1"]);
+		expect(yield* confirmations()).toStrictEqual(["/graphql for acme/project PR 1"]);
 	},
 );
 
@@ -106,7 +106,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* confirmations()).toEqual(["/api/graphql for acme/project PR 1"]);
+		expect(yield* confirmations()).toStrictEqual(["/api/graphql for acme/project PR 1"]);
 	},
 );
 
@@ -122,7 +122,7 @@ for (const [reason, printed] of [
 
 			yield* poll();
 
-			expect(yield* dequeueReasons()).toEqual([printed]);
+			expect(yield* dequeueReasons()).toStrictEqual([printed]);
 		},
 	);
 }

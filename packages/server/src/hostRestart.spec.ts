@@ -7,11 +7,11 @@ restartStory.it(
 	"after the host restarts, each of twelve live tabs reruns both mounted queries on the replacement host",
 	[],
 	function* ({ queriesAnsweredByCurrentHost, restart }) {
-		expect(yield* queriesAnsweredByCurrentHost()).toEqual(bothQueriesInEveryTab);
+		expect(yield* queriesAnsweredByCurrentHost()).toStrictEqual(bothQueriesInEveryTab);
 
 		yield* restart();
 
-		expect(yield* queriesAnsweredByCurrentHost()).toEqual(bothQueriesInEveryTab);
+		expect(yield* queriesAnsweredByCurrentHost()).toStrictEqual(bothQueriesInEveryTab);
 	},
 );
 

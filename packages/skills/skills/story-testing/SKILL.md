@@ -44,7 +44,7 @@ export function noteStored(title: string) {
 notes.it("the notes response includes the stored title", [noteStored("Shopping")], function* ({ get }) {
 	const response = yield* get("/notes");
 
-	expect(response).toEqual({ status: 200, body: [{ title: "Shopping" }] });
+	expect(response).toStrictEqual({ status: 200, body: [{ title: "Shopping" }] });
 });
 ```
 

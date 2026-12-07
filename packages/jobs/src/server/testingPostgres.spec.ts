@@ -20,11 +20,11 @@ for (const underSpan of [undefined, "sender"]) {
 		`the testing controller reads a job ${underSpan === undefined ? "sent plainly" : "sent under a span"} decoded through its queue schema`,
 		[running("app", [Checked], { controller: "test retries" })],
 		function* ({ controllerJobs, enqueue }) {
-			expect(yield* controllerJobs("app", Checked)).toEqual([]);
+			expect(yield* controllerJobs("app", Checked)).toStrictEqual([]);
 
 			yield* enqueue("app", Checked, { id: 42 }, { as: "job", ...(underSpan === undefined ? {} : { underSpan }) });
 
-			expect(yield* controllerJobs("app", Checked)).toEqual([{ data: { id: 42 }, job: "job", state: "created" }]);
+			expect(yield* controllerJobs("app", Checked)).toStrictEqual([{ data: { id: 42 }, job: "job", state: "created" }]);
 		},
 	);
 }
@@ -33,11 +33,11 @@ database.it(
 	"the testing controller rejects stored data its readout schema cannot decode",
 	[running("app", [Checked], { controller: "test retries" }), enqueued(Checked, { id: 42 }, { as: "job" })],
 	function* ({ controllerJobs }) {
-		expect(yield* controllerJobs("app", Checked)).toEqual([{ data: { id: 42 }, job: "job", state: "created" }]);
+		expect(yield* controllerJobs("app", Checked)).toStrictEqual([{ data: { id: 42 }, job: "job", state: "created" }]);
 
 		const incompatible = defineQueue({ name: Checked.name, schema: Schema.Struct({ id: Schema.Number }) });
 
-		expect(yield* controllerJobs("app", incompatible)).toEqual(expect.stringMatching(/^decode checked payload failed with /u));
+		expect(yield* controllerJobs("app", incompatible)).toStrictEqual(expect.stringMatching(/^decode checked payload failed with /u));
 	},
 );
 
@@ -54,7 +54,7 @@ for (const { answer, queue } of [
 		`a failed next send for the checked queue answers a send to ${queue.name} with ${answer}`,
 		failingNextChecked,
 		function* ({ answered, enqueue, storedStates }) {
-			expect(yield* storedStates(queue.name)).toEqual({});
+			expect(yield* storedStates(queue.name)).toStrictEqual({});
 
 			yield* enqueue("app", queue, { id: 1 }, { as: "job" });
 
@@ -67,7 +67,7 @@ database.it(
 	"a failed next send is used up by the one send it fails",
 	[...failingNextChecked, sent(Checked, { id: 1 }, { as: "job 1" })],
 	function* ({ answered, enqueue, storedPayloads }) {
-		expect(yield* storedPayloads(Checked)).toEqual([]);
+		expect(yield* storedPayloads(Checked)).toStrictEqual([]);
 
 		yield* enqueue("app", Checked, { id: 2 }, { as: "job 2" });
 
@@ -88,7 +88,7 @@ for (const { controller, stored } of [
 		`a controller with ${controller} stores a send's retry settings as ${stored.retryDelay} second delays`,
 		[running("app", [Checked], { controller })],
 		function* ({ enqueue, job, storedStates }) {
-			expect(yield* storedStates("checked")).toEqual({});
+			expect(yield* storedStates("checked")).toStrictEqual({});
 
 			yield* enqueue("app", Checked, { id: 8 }, { as: "job", ...retrySettings });
 
@@ -106,7 +106,7 @@ database.it(
 	"a job the controller expires on its third claim fails with pg-boss's timeout without running a third time",
 	expiringOnThird,
 	function* ({ attempts, deadLettered, enqueue, job, untilDeadLettered, pollNow }) {
-		expect(yield* attempts(Checked)).toEqual([]);
+		expect(yield* attempts(Checked)).toStrictEqual([]);
 
 		yield* enqueue("app", Checked, { id: 7 }, { as: "job" });
 		yield* pollNow("app", Checked);
@@ -127,7 +127,7 @@ database.it(
 		controlled((testing) => testing.expireAfter(Checked, 3), "expire the third checked attempt"),
 	],
 	function* ({ attempts, enqueue, job, untilJob, pollNow }) {
-		expect(yield* attempts(Checked)).toEqual([]);
+		expect(yield* attempts(Checked)).toStrictEqual([]);
 
 		yield* enqueue("app", Checked, { id: 9 }, { as: "job" });
 		yield* pollNow("app", Checked);

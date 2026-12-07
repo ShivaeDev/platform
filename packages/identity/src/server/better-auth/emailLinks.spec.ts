@@ -11,7 +11,7 @@ emailLinks.it(
 
 		const response = yield* followEmail("verification");
 
-		expect(response).toEqual({ body: "", location: callback, status: HttpStatus.fromLiteral("Found") });
+		expect(response).toStrictEqual({ body: "", location: callback, status: HttpStatus.fromLiteral("Found") });
 	},
 );
 
@@ -23,7 +23,7 @@ emailLinks.it(
 
 		const response = yield* followEmail("reset");
 
-		expect(response).toEqual({
+		expect(response).toStrictEqual({
 			body: "",
 			location: expect.stringMatching(/^http:\/\/localhost:3000\/new-password\?from=email&token=[^&]+$/u),
 			status: HttpStatus.fromLiteral("Found"),

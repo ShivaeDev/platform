@@ -16,7 +16,7 @@ for (const [floor, bump, next] of [
 		`plan bumps ${CORE} from the higher of manifest 0.2.3 and floor ${floor} to ${next} for ${bump}`,
 		[versionFloors({ [CORE]: floor }), changeset("fix", { [CORE]: bump }, "### Fixed\n\n- A fix.\n")],
 		function* ({ planJson }) {
-			expect(yield* planJson()).toEqual(
+			expect(yield* planJson()).toStrictEqual(
 				expect.objectContaining({ releases: expect.arrayContaining([{ bump, directory: "packages/core", from: "0.2.3", name: CORE, to: next }]) }),
 			);
 		},
@@ -24,7 +24,7 @@ for (const [floor, bump, next] of [
 }
 
 workspace.it("plan bumps an automatic dependent above its floor", [pending(), versionFloors({ "@test/api": "0.35.9" })], function* ({ planJson }) {
-	expect(yield* planJson()).toEqual(
+	expect(yield* planJson()).toStrictEqual(
 		expect.objectContaining({
 			releases: expect.arrayContaining([{ bump: "patch", directory: "packages/api", from: "0.5.0", name: "@test/api", to: "0.35.10" }]),
 		}),
@@ -32,7 +32,7 @@ workspace.it("plan bumps an automatic dependent above its floor", [pending(), ve
 });
 
 workspace.it("a floor alone does not request a release", [versionFloors({ [CORE]: "0.47.9" })], function* ({ plan }) {
-	expect(yield* plan()).toEqual(["No pending releases."]);
+	expect(yield* plan()).toStrictEqual(["No pending releases."]);
 });
 
 workspace.it(

@@ -31,11 +31,11 @@ fetchRedirects.it("a same-origin redirect also stops fetch pagination", [], func
 	const result = yield* readPages("/local-redirect");
 
 	expect(result).toBe("redirect refused");
-	expect(yield* remoteRequests()).toEqual([{ path: "/local-redirect", secret: "private-key" }]);
+	expect(yield* remoteRequests()).toStrictEqual([{ path: "/local-redirect", secret: "private-key" }]);
 });
 
 fetchRedirects.it("pagination preserves default fetch headers", [], function* ({ defaultHeaders, readPages }) {
 	yield* readPages("/last");
 
-	expect(yield* defaultHeaders()).toEqual(["kept"]);
+	expect(yield* defaultHeaders()).toStrictEqual(["kept"]);
 });

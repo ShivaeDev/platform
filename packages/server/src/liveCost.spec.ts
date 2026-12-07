@@ -8,7 +8,7 @@ for (const queries of [1, 8]) {
 		`one shared-bucket write refreshes all ${12 * queries} queries across twelve sockets within the session and read budgets`,
 		[viewers(12, queries)],
 		function* ({ cost, edit, initialResults, recordBaseline, results }) {
-			expect(initialResults()).toEqual(Array.from({ length: 12 }, () => Array.from({ length: queries }, () => "Original")));
+			expect(initialResults()).toStrictEqual(Array.from({ length: 12 }, () => Array.from({ length: queries }, () => "Original")));
 			yield* recordBaseline();
 
 			yield* edit("Changed");

@@ -12,7 +12,7 @@ for (const file of ["package.json", LIBRARY_MANIFEST]) {
 			function* ({ check }) {
 				const findings = yield* check(manifestsExportsShape);
 
-				expect(findings).toEqual([]);
+				expect(findings).toStrictEqual([]);
 			},
 		);
 	}
@@ -25,7 +25,7 @@ for (const target of ["../other/test/*", "./test/../../other/test/*", "./src/oth
 		function* ({ check }) {
 			const findings = yield* check(manifestsExportsShape);
 
-			expect(findings).toEqual([{ file: LIBRARY_MANIFEST, message: expect.stringContaining('Import "#test/*" must map'), subject: "#test/*" }]);
+			expect(findings).toStrictEqual([{ file: LIBRARY_MANIFEST, message: expect.stringContaining('Import "#test/*" must map'), subject: "#test/*" }]);
 		},
 	);
 }
@@ -40,7 +40,7 @@ for (const fields of [
 		function* ({ check }) {
 			const findings = yield* check(manifestsExportsShape);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: LIBRARY_MANIFEST,
 					message: expect.stringContaining(fields.imports["#test/*"] === undefined ? 'Export "./*" does not preserve' : 'Import "#test/*" must map'),

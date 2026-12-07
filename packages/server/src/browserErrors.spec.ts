@@ -93,7 +93,7 @@ host.it(
 		yield* close();
 
 		expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
-		expect(yield* browserReportSpans()).toEqual([
+		expect(yield* browserReportSpans()).toStrictEqual([
 			expect.objectContaining({ attributes: expect.not.objectContaining({ "user.id": expect.anything() }) }),
 		]);
 	},
@@ -129,7 +129,7 @@ host.it(
 		yield* close();
 
 		expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
-		expect(yield* browserReportSpans()).toEqual([
+		expect(yield* browserReportSpans()).toStrictEqual([
 			expect.objectContaining({ attributes: expect.not.objectContaining({ "user.id": expect.anything() }) }),
 		]);
 	},

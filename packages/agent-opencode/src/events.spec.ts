@@ -8,7 +8,7 @@ openCode.it("events stay scoped to their session", [], function* ({ start, emit,
 	yield* emit("session-1", "alice.event", { value: "alice" });
 	yield* emit("session-1", "story.barrier");
 	const received = yield* events("alice");
-	expect(received.map((event) => event.raw?.kind)).toEqual(["POST /session", "alice.event", "story.barrier"]);
+	expect(received.map((event) => event.raw?.kind)).toStrictEqual(["POST /session", "alice.event", "story.barrier"]);
 });
 openCode.it("settled parts retain their author and are emitted only once", [], function* ({ start, emit, events }) {
 	yield* start("alice", "first");
@@ -56,7 +56,7 @@ for (const [error, state] of [
 		yield* emit("session-1", "story.barrier");
 		const received = yield* events("alice");
 		expect(received.filter((event) => event.type === "execution")).toMatchObject([{ state: "running" }, { state }]);
-		expect(yield* inspect("alice")).toEqual({ state, type: "known" });
+		expect(yield* inspect("alice")).toStrictEqual({ state, type: "known" });
 	});
 }
 openCode.it("tool transitions reach consumers once with arguments and results", [], function* ({ start, emit, events }) {
@@ -90,7 +90,7 @@ openCode.it("unreported model and cost stay absent from usage", [], function* ({
 	yield* emit("session-1", "story.barrier");
 	const received = yield* events("alice");
 
-	expect(received.filter((event) => event.type === "usage" || event.type === "cost")).toEqual([
+	expect(received.filter((event) => event.type === "usage" || event.type === "cost")).toStrictEqual([
 		{ inputTokens: 12, outputTokens: 3, raw: expect.anything(), scope: "delta", type: "usage", unit: "turn" },
 	]);
 });

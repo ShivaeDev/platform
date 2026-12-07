@@ -10,7 +10,7 @@ workspace.it(
 	function* ({ apply, hookRecord }) {
 		yield* apply();
 
-		expect(yield* hookRecord()).toEqual([
+		expect(yield* hookRecord()).toStrictEqual([
 			"planned @test/api 0.5.1",
 			`planned ${CORE} 0.3.0`,
 			"planned @test/optional 1.0.1",
@@ -25,7 +25,7 @@ workspace.it(
 	function* ({ apply, hookRecord }) {
 		yield* apply();
 
-		expect(yield* hookRecord()).toEqual([`first saw ${CORE} at 0.3.0`, `second saw ${CORE} at 0.3.0`]);
+		expect(yield* hookRecord()).toStrictEqual([`first saw ${CORE} at 0.3.0`, `second saw ${CORE} at 0.3.0`]);
 	},
 );
 

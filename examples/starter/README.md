@@ -99,11 +99,11 @@ import { expect } from "vitest";
 import { app, signedIn } from "#modules/notes/test-support/application.ts";
 
 app.it("alice's saved note appears in her list", [signedIn("alice")], function* ({ notesOf }) {
-	expect(yield* notesOf("alice").list()).toEqual([]);
+	expect(yield* notesOf("alice").list()).toStrictEqual([]);
 
 	const saved = yield* notesOf("alice").create("First note");
 
-	expect(yield* notesOf("alice").list()).toEqual([saved]);
+	expect(yield* notesOf("alice").list()).toStrictEqual([saved]);
 });
 ```
 

@@ -10,9 +10,9 @@ changes.it(
 	function* ({ startPromiseDriver, finishPromiseCommit, record, published, promiseEnding }) {
 		yield* startPromiseDriver(function* () {
 			yield* record(change("ada"));
-			expect(yield* published()).toEqual([]);
+			expect(yield* published()).toStrictEqual([]);
 		});
-		expect(yield* published()).toEqual([]);
+		expect(yield* published()).toStrictEqual([]);
 
 		yield* finishPromiseCommit();
 
@@ -28,7 +28,7 @@ changes.it(
 	[promiseCommitWaits()],
 	function* ({ startPromiseDriver, rejectPromiseCommit, record, published, promiseEnding }) {
 		yield* startPromiseDriver(record(change("ada")));
-		expect(yield* published()).toEqual([]);
+		expect(yield* published()).toStrictEqual([]);
 
 		yield* rejectPromiseCommit();
 
@@ -51,7 +51,7 @@ changes.it(
 			}),
 		);
 
-		expect(yield* callbackNotes()).toEqual(["body: ada's request", "hook: ada's request", "sink: ada's request"]);
+		expect(yield* callbackNotes()).toStrictEqual(["body: ada's request", "hook: ada's request", "sink: ada's request"]);
 	},
 );
 

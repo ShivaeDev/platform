@@ -35,7 +35,7 @@ for (const [kind, keys, refreshed] of cases) {
 			yield* inTransaction(function* () {
 				yield* saveOrder(1);
 				yield* announce(keys);
-				expect(yield* announced()).toEqual([]);
+				expect(yield* announced()).toStrictEqual([]);
 			});
 
 			yield* outcomes([
@@ -89,5 +89,5 @@ transactions.it(
 transactions.it("typed keys outside a transaction refresh matching subscribers immediately", [watching], function* ({ announce, announced }) {
 	yield* announce([orders.item(1), orders.bucket.owner("alice")]);
 
-	expect((yield* announced()).toSorted(Order.String)).toEqual(["all orders", "order 1", "Alice's orders"].toSorted(Order.String));
+	expect((yield* announced()).toSorted(Order.String)).toStrictEqual(["all orders", "order 1", "Alice's orders"].toSorted(Order.String));
 });

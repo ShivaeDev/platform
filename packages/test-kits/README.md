@@ -10,7 +10,10 @@ Keep the application's engine running and give its local story kit the precondit
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
-const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", { role: "owner" });
+const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", {
+	providerAccounts: [{ providerId: "github", accountId: "1001", accessToken: "alice-token", scopes: ["repo"] }],
+	role: "owner",
+});
 const response = yield* client.get("/notes", { headers: alice.headers });
 ```
 
@@ -26,7 +29,11 @@ Import `inbox`, `emailLink` and the `ReceivedEmail` type from `@shivaedev/test-k
 
 ### Signed-in identities
 
-Import `mintUser`, `storyAuth`, `AUTH_TEST_SECRET`, `signedInUser`, `signInAgain`, `passwordUser` and `storedProviderAccounts` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts`. `mintUser(declaration, host, name, { role })` takes the application's auth declaration from identity's `defineAuth` and the story host's `{ origin, secureCookies? }`, and returns `name@app.test` signed in with that role or the declaration's default role. It mounts the declaration for the test with Better Auth's `testUtils()` plugin, the host's origin and cookie choice, and the declaration's `secret` or `AUTH_TEST_SECRET`, so the host runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`. `storyAuth(declaration, host)` returns that test-only Better Auth instance for the helpers below. The others use Better Auth's adapter without requiring its test plugin. `signedInUser(auth, fields)` returns the user, session, headers, cookies and token. Optional `providerAccounts` attach provider identities. `signInAgain(auth, userId)` renews the same user's session on the caller's Effect Clock. `passwordUser` accepts either `password` or `passwordHash`; use an existing hash when password hashing is only a precondition. `storedProviderAccounts` reports credential-presence booleans without returning credential values.
+Import `mintUser`, `storyAuth`, `AUTH_TEST_SECRET`, `signedInUser`, `signInAgain` and `passwordUser` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts`, and `storedProviderAccounts` and the `ProviderAccount` type from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts`. `mintUser(declaration, host, name, { role, providerAccounts })` takes the application's auth declaration from identity's `defineAuth` and the story host's `{ origin, secureCookies? }`, and returns `name@app.test` signed in with that role or the declaration's default role, linked to each provider account it is given. It mounts the declaration for the test with Better Auth's `testUtils()` plugin, the host's origin and cookie choice, and the declaration's `secret` or `AUTH_TEST_SECRET`, so the host runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`. `storyAuth(declaration, host)` returns that test-only Better Auth instance for the helpers below. The others use Better Auth's adapter without requiring its test plugin. `signedInUser(auth, fields)` returns the user, session, headers, cookies and token. Optional `providerAccounts` link provider accounts as `{ providerId, accountId, accessToken?, refreshToken?, idToken?, accessTokenExpiresAt?, refreshTokenExpiresAt?, scopes? }`. Tokens are stored the way Better Auth's OAuth callback stores them, encrypted when the declaration sets `account.encryptOAuthTokens`, so `AuthenticatedUserWithProviderAccounts` admits the minted user and Better Auth's `getAccessToken` returns the token and scopes without a real sign-in. `signInAgain(auth, userId)` renews the same user's session on the caller's Effect Clock. `passwordUser` accepts either `password` or `passwordHash`; use an existing hash when password hashing is only a precondition. `storedProviderAccounts` reports credential-presence booleans without returning credential values.
+
+### Encrypted columns
+
+Import `COLUMN_ENCRYPTION_TEST_KEY` and `columnKeyTestLayer` from `@shivaedev/test-kits/sql/columnKeyTestLayer.ts`. Provide `columnKeyTestLayer` wherever a story writes or reads `@shivaedev/sql`'s `encrypted(...)` columns: it supplies `ColumnKey`, `Aead` and `SecureRandom`, reading the key through `ColumnKey.fromConfig` as a deployed process does. Start the story host with `COLUMN_ENCRYPTION_KEY` set to `COLUMN_ENCRYPTION_TEST_KEY`, so values the story seals open in the host and the other way round. A host started with any other key refuses them.
 
 ### Social sign-in
 
@@ -65,6 +72,10 @@ const github = yield* fakeGitHubApp({
 ```
 
 `routes` uses test-story's named fake HTTP routes for REST reads and writes and GraphQL POSTs. `installationToken` admits issued tokens, `installationOf(request)` returns their installation ID, and `appRequest` checks an App JWT. Routes own their paths; `prefix` changes the token exchange path for Enterprise API bases. Supply `credentials` from `githubAppCredentials()` in `@shivaedev/test-kits/github/adapters/credentials.ts` when several fixtures need the same App key.
+
+Every installation is installed by default. List `installations` to install only those IDs: a token exchange for any other installation fails with 404 and GitHub's `{ "message": "Not Found" }` body, which the real client reports as `GitHubAppError` with `status: 404` and `detail: "Not Found"`. Installations in `suspended` count as installed, and their exchanges fail with 403 and `This installation has been suspended`. `suspend(installationId)` and `unsuspend(installationId)` change that during a story; a client retries the exchange after its suspension is lifted. Issued tokens carry an `expires_at` one hour after the acquiring Effect Clock's current time; set `tokenLifetime` to an Effect duration to change it, and advance the story clock to drive the client's refresh, which happens five minutes before expiry.
+
+`state.tokenRequests` reads every App-signed token exchange in order as `{ installationId, outcome, permissions?, repositories?, repositoryIds? }`. `outcome` is `"issued"`, `"not found"` or `"suspended"`, and the scope fields hold exactly what the request body asked for, so a story can assert the permissions and repositories its application requested.
 
 `server.requests` records method, path, headers and raw body; `server.scriptFault`, `hold` and the other fake HTTP controls drive rate limits and delayed or refused exchanges. Return rate-limit headers on routes or script a 403/429 reply with `retry-after` to exercise the real client's typed rate-limit handling. The kit does not simulate a GitHub database or interpret GraphQL queries: route replies describe the outside provider's data.
 

@@ -9,6 +9,7 @@ import {
 	providedDependency,
 	sourceImports,
 	unusedRepository,
+	unusedSubpathImport,
 } from "#quality/test-support/unusedRepository.ts";
 
 unusedRepository.it(
@@ -114,3 +115,15 @@ unusedRepository.it(
 		expect(result.stdout).not.toContain("Unused file. Remove it or reach it from a declared entry point: packages/app/dist/");
 	},
 );
+
+unusedRepository.it("reports a package import alias that nothing imports", [unusedSubpathImport], function* ({ cli }) {
+	const result = yield* cli("lint");
+	const exitCode = result.status;
+	expect(exitCode).toBe(1);
+	expect(result.stdout).toContain(
+		"Unused subpath import. Remove the `#` entry from the package manifest's imports or import a module through it: #forgotten.tsx",
+	);
+	expect(result.stdout).not.toContain(
+		"Unused subpath import. Remove the `#` entry from the package manifest's imports or import a module through it: #aliased.tsx",
+	);
+});

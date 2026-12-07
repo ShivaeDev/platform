@@ -1,7 +1,29 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Layer } from "effect";
 import { Cause, Config, Context, Effect, Exit, ManagedRuntime } from "effect";
-import type { PlatformRuntime, PlatformRuntimeOptions } from "#platformRuntime.ts";
+export interface PlatformRuntimeOptions {
+	readonly developmentCacheKey?: string | symbol;
+}
+export interface PlatformRuntime<TServices, TBuildError> {
+	readonly contextEffect: Effect.Effect<Context.Context<TServices>, TBuildError>;
+	readonly currentServices: () => Context.Context<never> | undefined;
+	readonly dispose: () => Promise<void>;
+	readonly runPromise: <A, E, TRequirements extends TServices>(
+		effect: Effect.Effect<A, E, TRequirements>,
+		options?: {
+			readonly signal?: AbortSignal;
+		},
+	) => Promise<A>;
+	readonly runPromiseExit: <A, E, TRequirements extends TServices>(
+		effect: Effect.Effect<A, E, TRequirements>,
+		options?: {
+			readonly signal?: AbortSignal;
+		},
+	) => Promise<Exit.Exit<A, E | TBuildError>>;
+	readonly withCurrentServices: <TValue>(evaluate: () => PromiseLike<TValue> | TValue) => Effect.Effect<TValue, Cause.UnknownError>;
+}
+export type PlatformRuntimeServices<TRuntime> = TRuntime extends PlatformRuntime<infer TServices, infer _TBuildError> ? TServices : never;
+export type PlatformRuntimeBuildError<TRuntime> = TRuntime extends PlatformRuntime<infer _TServices, infer TBuildError> ? TBuildError : never;
 
 const RuntimeCacheKey = Symbol.for("@shivaedev/server/runtime-cache");
 const sharedCache: unknown = Reflect.get(globalThis, RuntimeCacheKey);
@@ -43,7 +65,8 @@ function make<TServices, TBuildError>(layer: Layer.Layer<TServices, TBuildError>
 			throw Cause.squash(exit.cause);
 		},
 		runPromiseExit,
-		runWithServices: (context, evaluate) => services.run(context, evaluate),
+		withCurrentServices: (evaluate) =>
+			Effect.flatMap(Effect.context<never>(), (context) => Effect.tryPromise(() => services.run(context, async () => evaluate()))),
 	};
 	return runtime;
 }

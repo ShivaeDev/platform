@@ -1,8 +1,15 @@
 import { Cause, type Duration, Effect, Option, Predicate, Queue, Schedule } from "effect";
+import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 
 export function retriesLive<E>(failure: Cause.Cause<E>): boolean {
 	const error = Cause.findErrorOption(failure);
-	return Option.isNone(error) || Predicate.isTagged(error.value, "RpcClientError");
+	return Option.isNone(error) || Predicate.isTagged(error.value, "RpcClientError") || isTransientFailure(error.value);
+}
+
+// A declared failure is the server's answer, so the query shows it even while a transient one is asked again.
+export function shownAsFailed<E>(failure: Option.Option<Cause.Cause<E>>, retry: boolean): boolean {
+	const error = Option.flatMap(failure, Cause.findErrorOption);
+	return !retry || Option.exists(error, (value) => !Predicate.isTagged(value, "RpcClientError"));
 }
 
 export function liveRetry<E, R>(

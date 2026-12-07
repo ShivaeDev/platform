@@ -13,7 +13,7 @@ for (const path of ["apps/desktop/script/adapters/renderer-tooling.ts", "apps/de
 		`service parameters accepts a foreign server constructed and passed in ${path}`,
 		[repository.has(...adapterServiceFiles.map((file) => (file.path.endsWith("renderer-tooling.ts") ? { ...file, path } : file)))],
 		function* ({ check }) {
-			expect(yield* check(serviceParameters)).toEqual([]);
+			expect(yield* check(serviceParameters)).toStrictEqual([]);
 		},
 	);
 }
@@ -31,7 +31,7 @@ ruleCases.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([]);
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
 	},
 );
 
@@ -50,7 +50,7 @@ ruleCases.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([
+		expect(yield* check(serviceParameters)).toStrictEqual([
 			expect.objectContaining({ message: expect.stringContaining("Parameter server carries a service.") }),
 		]);
 	},
@@ -68,7 +68,7 @@ export const borrowed = Effect.gen(function* () { yield* close(yield* RendererSe
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([
+		expect(yield* check(serviceParameters)).toStrictEqual([
 			expect.objectContaining({ message: expect.stringContaining("Parameter server carries a service.") }),
 		]);
 	},
@@ -88,7 +88,7 @@ ruleCases.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([]);
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
 	},
 );
 
@@ -97,7 +97,7 @@ for (const path of ["src/runtime.ts", "src/adapters/runtime.ts"]) {
 		`service parameters rejects non-exported runtime service plumbing in ${path}`,
 		[repository.has(serviceModule(path, "function local(store: StoreShape) { return store.read(); }"))],
 		function* ({ check }) {
-			expect(yield* check(serviceParameters)).toEqual([expect.objectContaining({ file: path })]);
+			expect(yield* check(serviceParameters)).toStrictEqual([expect.objectContaining({ file: path })]);
 		},
 	);
 }
@@ -111,7 +111,7 @@ ruleCases.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([expect.objectContaining({ file: "src/runtime.ts" })]);
+		expect(yield* check(serviceParameters)).toStrictEqual([expect.objectContaining({ file: "src/runtime.ts" })]);
 	},
 );
 
@@ -119,7 +119,7 @@ ruleCases.it(
 	"service parameters accepts story-kit engine callbacks beside a rejected runtime helper",
 	[repository.case(serviceKitResolves(), repositoryHas(...serviceKitFiles))],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([
+		expect(yield* check(serviceParameters)).toStrictEqual([
 			expect.objectContaining({ file: "src/application-story.ts", message: expect.stringContaining("Parameter store carries a service.") }),
 			expect.objectContaining({ file: "src/application-story.ts", message: expect.stringContaining("Parameter store carries a service.") }),
 		]);

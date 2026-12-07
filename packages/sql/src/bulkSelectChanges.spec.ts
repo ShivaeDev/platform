@@ -9,11 +9,11 @@ for (const operation of ["insertFromSelect", "insertFromSelectOrIgnore"] as cons
 		[feedListens(), hasTable("copies")],
 		function* ({ copySources, insertSources, publishedKeys }) {
 			yield* insertSources(1001);
-			expect(yield* publishedKeys()).toEqual(keysOf("sources", SOURCES));
+			expect(yield* publishedKeys()).toStrictEqual(keysOf("sources", SOURCES));
 
 			yield* copySources(operation);
 
-			expect(yield* publishedKeys()).toEqual([...keysOf("sources", SOURCES), ...keysOf("copies", idsFrom(1, 1001))]);
+			expect(yield* publishedKeys()).toStrictEqual([...keysOf("sources", SOURCES), ...keysOf("copies", idsFrom(1, 1001))]);
 		},
 	);
 }
@@ -23,10 +23,10 @@ changeFeed.it(
 	[feedListens(), hasTable("rows")],
 	function* ({ deleteParentlessRows, insertRows, publishedKeys }) {
 		yield* insertRows(SOURCES);
-		expect(yield* publishedKeys()).toEqual(keysOf("rows", SOURCES));
+		expect(yield* publishedKeys()).toStrictEqual(keysOf("rows", SOURCES));
 
 		yield* deleteParentlessRows();
 
-		expect(yield* publishedKeys()).toEqual([...keysOf("rows", SOURCES), ...keysOf("rows", SOURCES)]);
+		expect(yield* publishedKeys()).toStrictEqual([...keysOf("rows", SOURCES), ...keysOf("rows", SOURCES)]);
 	},
 );

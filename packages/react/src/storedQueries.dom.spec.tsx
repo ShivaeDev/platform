@@ -20,7 +20,7 @@ recentQueries.it(
 
 		yield* answer("Alice's fresh note");
 
-		expect(yield* shown()).toEqual({ stale: false, title: "Alice's fresh note" });
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Alice's fresh note" });
 	},
 );
 
@@ -30,11 +30,11 @@ recentQueries.it(
 	function* ({ answer, openRoute, shown }) {
 		yield* openRoute();
 
-		expect(yield* shown()).toEqual({ stale: true, title: "Alice's stored note" });
+		expect(yield* shown()).toStrictEqual({ stale: true, title: "Alice's stored note" });
 
 		yield* answer("Alice's fresh note");
 
-		expect(yield* shown()).toEqual({ stale: false, title: "Alice's fresh note" });
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Alice's fresh note" });
 	},
 );
 
@@ -45,11 +45,11 @@ recentQueries.it(
 		yield* open();
 		yield* answer("Alice's note");
 
-		expect(yield* stored()).toEqual({});
+		expect(yield* stored()).toStrictEqual({});
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toEqual({ alice: ["Alice's note"] });
+		expect(yield* stored()).toStrictEqual({ alice: ["Alice's note"] });
 	},
 );
 
@@ -62,7 +62,7 @@ recentQueries.it(
 
 		yield* pageHides();
 
-		expect(yield* stored()).toEqual({ alice: ["Alice's note"] });
+		expect(yield* stored()).toStrictEqual({ alice: ["Alice's note"] });
 	},
 );
 
@@ -78,7 +78,7 @@ recentQueries.it(
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toEqual({ alice: ["Note two", "Note three"] });
+		expect(yield* stored()).toStrictEqual({ alice: ["Note two", "Note three"] });
 	},
 );
 
@@ -94,7 +94,7 @@ recentQueries.it(
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toEqual({ alice: ["Note two"] });
+		expect(yield* stored()).toStrictEqual({ alice: ["Note two"] });
 	},
 );
 
@@ -107,7 +107,7 @@ recentQueries.it(
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toEqual({});
+		expect(yield* stored()).toStrictEqual({});
 	},
 );
 
@@ -121,7 +121,7 @@ for (const refusal of ["NotFound", "QueryReadDenied"] as const) {
 
 			yield* writeWindowPasses();
 
-			expect(yield* stored()).toEqual({ alice: ["Note two"] });
+			expect(yield* stored()).toStrictEqual({ alice: ["Note two"] });
 		},
 	);
 }
@@ -132,18 +132,18 @@ recentQueries.it(
 	function* ({ open, shown, stored, writeWindowPasses }) {
 		yield* open("one");
 
-		expect(yield* shown()).toEqual({ stale: false, title: "Loading" });
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toEqual({ alice: ["Note two"] });
+		expect(yield* stored()).toStrictEqual({ alice: ["Note two"] });
 	},
 );
 
 recentQueries.it("signing out wipes the stored notes", [storedOnDevice(["alice", "one", "Alice's note"]), signedIn], function* ({ session, stored }) {
 	yield* session(undefined);
 
-	expect(yield* stored()).toEqual({});
+	expect(yield* stored()).toStrictEqual({});
 });
 
 recentQueries.it(
@@ -164,6 +164,6 @@ recentQueries.it(
 	"a launch whose session check answers signed out wipes the stored notes",
 	[storedOnDevice(["alice", "one", "Alice's note"]), signedOutAnswer],
 	function* ({ stored }) {
-		expect(yield* stored()).toEqual({});
+		expect(yield* stored()).toStrictEqual({});
 	},
 );

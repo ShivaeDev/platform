@@ -41,7 +41,7 @@ httpClient.it(
 	"a POST the remote answers with HTTP 201 returns its status, header and body",
 	[remoteAnswers(HttpStatus.fromLiteral("Created"))],
 	function* ({ post }) {
-		expect(yield* post()).toEqual({ body: { item: "paper" }, requestId: "remote-1", status: HttpStatus.fromLiteral("Created") });
+		expect(yield* post()).toStrictEqual({ body: { item: "paper" }, requestId: "remote-1", status: HttpStatus.fromLiteral("Created") });
 	},
 );
 
