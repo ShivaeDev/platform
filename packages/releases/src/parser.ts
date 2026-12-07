@@ -1,4 +1,6 @@
 import { Result, Schema } from "effect";
+import type { EncodingError } from "effect/encoding/EncodingError";
+import * as Yaml from "effect/encoding/Yaml";
 import { ChangesetError } from "#error.ts";
 import { Bump, type Source } from "#model.ts";
 import { packageAttribution } from "#packageAttribution.ts";
@@ -6,16 +8,6 @@ import { type Entry, parseBody } from "#sections.ts";
 export interface Changeset extends Source {
 	readonly entries: readonly (Entry & { readonly package: string })[];
 	readonly packages: Readonly<Record<string, Bump>>;
-}
-function scalar(value: string) {
-	return Result.gen(function* () {
-		if (value.startsWith('"')) {
-			return yield* Schema.decodeUnknownResult(Schema.fromJsonString(Schema.String))(value).pipe(
-				Result.mapError((cause) => new ChangesetError({ cause, message: cause.message })),
-			);
-		}
-		return value.startsWith("'") && value.endsWith("'") ? value.slice(1, -1).replaceAll("''", "'") : value;
-	});
 }
 export function parseChangeset(source: Source) {
 	return Result.gen(function* () {
@@ -57,41 +49,42 @@ function attributeEntry(file: string, entry: Entry, packages: readonly string[])
 	return Result.succeed({ ...entry, package: name, text });
 }
 
+const isFrontmatter = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+const isBump = Schema.is(Bump);
+
 function parseHeader(file: string, header: string) {
 	return Result.gen(function* () {
-		const packages: Record<string, Bump> = {};
-		for (const line of header.split("\n")) {
-			if (line.trim() === "" || line.trimStart().startsWith("#")) {
-				continue;
-			}
-			const { name, bump } = yield* parseMapping(file, line, packages);
-			packages[name] = bump;
+		const frontmatter = yield* Yaml.parse(header).pipe(Result.mapError((cause) => yamlRefusal(file, cause)));
+		if (frontmatter !== null && !isFrontmatter(frontmatter)) {
+			return yield* Result.fail(new ChangesetError({ message: `${file}: ${mappingRepair}` }));
 		}
-		if (Object.keys(packages).length === 0) {
+		const mappings = Object.entries(frontmatter ?? {});
+		if (mappings.length === 0) {
 			return yield* Result.fail(new ChangesetError({ message: `${file}: name at least one package and its explicit bump in frontmatter.` }));
 		}
-		return packages;
+		const packages = yield* Result.all(mappings.map(([name, bump]) => packageBump(file, name, bump)));
+		return Object.fromEntries(packages);
 	});
 }
 
-function parseMapping(file: string, line: string, packages: Readonly<Record<string, Bump>>) {
-	return Result.gen(function* () {
-		const mapping = /^\s*(?<name>"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s:'"{}[\],#]+)\s*:\s*(?<bump>"[^"]*"|'[^']*'|[^\s#]+)\s*(?:#.*)?$/u.exec(line);
-		if (mapping === null) {
-			return yield* Result.fail(
-				new ChangesetError({
-					message: `${file}: use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`,
-				}),
-			);
-		}
-		const name = yield* scalar(mapping.groups?.name ?? "");
-		const bump = yield* scalar(mapping.groups?.bump ?? "");
-		if (name === "" || Object.hasOwn(packages, name)) {
-			return yield* Result.fail(new ChangesetError({ message: `${file}: name each package once in frontmatter.` }));
-		}
-		if (!Schema.is(Bump)(bump)) {
-			return yield* Result.fail(new ChangesetError({ message: `${file}: ${name} needs an explicit patch, minor or major bump.` }));
-		}
-		return { bump, name };
+const mappingRepair = `use one YAML package: bump mapping per line, for example '"@scope/pkg": minor'.`;
+
+// Effect's YAML parser reports a repeated key only through its message, so the duplicate refusal matches that text.
+function yamlRefusal(file: string, cause: EncodingError) {
+	return new ChangesetError({
+		cause,
+		message: cause.message.startsWith("Duplicate key ")
+			? `${file}: name each package once in frontmatter.`
+			: `${file}: fix the frontmatter YAML (${cause.message}); ${mappingRepair}`,
 	});
+}
+
+function packageBump(file: string, name: string, bump: unknown) {
+	if (name === "") {
+		return Result.fail(new ChangesetError({ message: `${file}: name each package once in frontmatter.` }));
+	}
+	if (!isBump(bump)) {
+		return Result.fail(new ChangesetError({ message: `${file}: ${name} needs an explicit patch, minor or major bump.` }));
+	}
+	return Result.succeed([name, bump] as const);
 }

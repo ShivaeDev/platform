@@ -3,6 +3,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { passwordUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import type { Host } from "#test/native-sessions/host.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
+import { refusalWords } from "#test/refusalWords.ts";
 import { socketUpgrade } from "#test/socketUpgrade.ts";
 
 const SHELL_EMAIL = "shell@example.test";
@@ -11,7 +12,7 @@ function signInWords(status: number, body: string) {
 	if (status === HttpStatus.fromLiteral("OK")) {
 		return "signed in";
 	}
-	return status === HttpStatus.fromLiteral("Forbidden") ? `forbidden: ${body}` : `unexpected answer ${status} ${body}`;
+	return status === HttpStatus.fromLiteral("Forbidden") ? `forbidden: ${refusalWords(body)}` : `unexpected answer ${status} ${body}`;
 }
 
 export function admissionVerbs(host: Host, tell: (line: string) => void) {

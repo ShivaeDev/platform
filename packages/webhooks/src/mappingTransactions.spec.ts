@@ -31,7 +31,7 @@ inbox.it(
 		yield* deliver("a delivery whose mapping enters issue 42 in the ledger and then refuses it");
 
 		yield* outcomes([
-			["answer", () => answer(), "503 Service Unavailable"],
+			["answer", () => answer(), "503 Service Unavailable problem"],
 			["error logs", () => errorLogs(), [expect.objectContaining({ annotations: expect.objectContaining({ errorTag: "LedgerEntryRefused" }) })]],
 			["handled jobs", () => handledJobs(), []],
 			["stored ledger entries", () => storedLedgerEntries(), []],

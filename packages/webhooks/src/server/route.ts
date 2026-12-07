@@ -1,8 +1,10 @@
 import { Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
 import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
 import { diagnosticError } from "#server/diagnostics.ts";
@@ -23,12 +25,12 @@ type RouteLayer<TJobs, R> = Layer.Layer<never, Config.ConfigError, HttpRouter.Ht
 function webhookBody() {
 	return readBoundedBody().pipe(
 		Effect.map((body) => new Uint8Array(body)),
-		Effect.catchTag("RequestBodyTooLarge", () => Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("PayloadTooLarge") }))),
+		Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
 	);
 }
 
 function receiptFailure(error: unknown) {
-	const response = HttpServerResponse.empty({ status: HttpStatus.fromLiteral("ServiceUnavailable") });
+	const response = ProblemDetails.toResponse(problemDetails(new ServiceUnavailable({ message: "Webhook receipt failed" })));
 	const diagnostic = diagnosticError(error);
 	const cause = Cause.fail(diagnostic);
 	const responseCause = Cause.map(cause, (failure) =>
@@ -61,7 +63,7 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 					const source = Object.hasOwn(options.sources, name) ? options.sources[name] : undefined;
 					const key = keys.get(name);
 					if (source === undefined || key === undefined) {
-						return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NotFound") });
+						return ProblemDetails.toResponse(problemDetails(new NotFound({ message: "Unknown webhook source" })));
 					}
 					const body = yield* webhookBody();
 					if (HttpServerResponse.isHttpServerResponse(body)) {

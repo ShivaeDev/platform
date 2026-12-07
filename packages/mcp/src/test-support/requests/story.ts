@@ -1,10 +1,12 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Deferred, Effect, Fiber, Queue, Schema } from "effect";
+import { Deferred, Effect, Fiber, Queue, Ref, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { DuplicateRegistration } from "#DuplicateRegistration.ts";
 import { call, connect, tool } from "#test/requests/client.ts";
-import { startServer } from "#test/requests/startServer.ts";
+import { audiencesSharing, type Registration, search } from "#test/requests/duplicates.ts";
+import { endpointRoutes, serveRoutes, startServer } from "#test/requests/startServer.ts";
 import { CallerAnswer, requestTools } from "#test/requests/tools.ts";
 import { toolAnswer } from "#test/toolAnswer.ts";
 
@@ -16,8 +18,9 @@ const start = Effect.fnUntraced(function* () {
 	const file = join(directory, "resource.txt");
 	yield* Effect.promise(() => writeFile(file, "resource contents"));
 	const tools = yield* requestTools(file);
-	const first = yield* startServer(tools.tools);
-	const second = yield* startServer(tools.otherTools);
+	const host = yield* startServer({ first: [{ tools: tools.tools }], second: [{ tools: tools.otherTools }] });
+	const first = `${host}/first`;
+	const second = `${host}/second`;
 	const clients = {
 		alice: yield* connect(first, "alice"),
 		bob: yield* connect(first, "bob"),
@@ -41,6 +44,7 @@ export const requestsStory = storyKit({
 				story.tell("alice aborts the in-flight call");
 				return pending === undefined ? Effect.die("Resource call has not started") : Fiber.interrupt(pending);
 			},
+			builds: () => Effect.map(Ref.get(engine.builds), (count) => (count === 1 ? "built once" : `built ${count} times`)),
 			callerAnswer: (name: Person) => {
 				const fiber = calls.get(name);
 				return fiber === undefined ? Effect.die("Caller has not started") : Fiber.join(fiber);
@@ -48,6 +52,13 @@ export const requestsStory = storyKit({
 			callOn: (server: "first" | "second", name: string) => {
 				story.tell(`alice calls ${name} on the ${server} server`);
 				return call(server === "first" ? engine.clients.alice : engine.clients.second, name);
+			},
+			endpointStartFor: (registration: Registration) => {
+				story.tell(`an endpoint starts whose two audiences both register the same ${registration}`);
+				return startServer({ mcp: audiencesSharing(registration) }).pipe(
+					Effect.as("started"),
+					Effect.catchDefect((defect) => Effect.succeed(defect instanceof DuplicateRegistration ? defect.message : `failed: ${String(defect)}`)),
+				);
 			},
 			readResource: () => {
 				story.tell("alice calls readResource again without waiting");
@@ -59,6 +70,17 @@ export const requestsStory = storyKit({
 				story.tell("both waiting handlers resume");
 				return Deferred.succeed(engine.resume, undefined);
 			},
+			reusedRoutesTools: () =>
+				Effect.gen(function* () {
+					story.tell("one mcpRoutes value is built into two hosts and alice lists the tools on each");
+					const routes = endpointRoutes("mcp", [{ tools: search("everyone") }]);
+					const hosts = [yield* serveRoutes(routes), yield* serveRoutes(routes)];
+					return yield* Effect.forEach(hosts, (host) =>
+						Effect.flatMap(connect(`${host}/mcp`, "alice"), (client) => Effect.map(client.listTools(), (tools) => tools.map(({ name }) => name))),
+					);
+				}).pipe(
+					Effect.catchDefect((defect) => Effect.succeed(defect instanceof DuplicateRegistration ? defect.message : `failed: ${String(defect)}`)),
+				),
 			startCaller: (name: Person) =>
 				Effect.gen(function* () {
 					story.tell(`${name} calls caller and waits inside its handler`);

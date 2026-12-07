@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 - 2026-12-07
+
+### Breaking
+
+- The `vite` peer moves from 8.3.8 to 8.4.0. Install `vite@8.4.0`.
+
 ## 0.13.0 - 2026-12-07
 
 ### Changed

@@ -71,10 +71,10 @@ inbox.it(
 );
 
 const failures: ReadonlyArray<readonly [Delivery, string, string]> = [
-	["a delivery whose mapping copies its title into an error", "PayloadRejected", "503 Service Unavailable"],
-	["a delivery whose mapping fails with its title", "Unknown", "503 Service Unavailable"],
+	["a delivery whose mapping copies its title into an error", "PayloadRejected", "503 Service Unavailable problem"],
+	["a delivery whose mapping fails with its title", "Unknown", "503 Service Unavailable problem"],
 	["a delivery whose mapping dies with its title", "Unknown", "500 Internal Server Error"],
-	["an issue delivery whose number is a string", "", "400 Bad Request"],
+	["an issue delivery whose number is a string", "", "400 Bad Request problem: The delivery payload did not decode"],
 ];
 
 for (const [delivery, tag, expectedAnswer] of failures) {

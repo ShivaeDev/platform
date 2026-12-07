@@ -33,6 +33,7 @@ export type Answer =
 	| "ReportMoved"
 	| "ServiceUnavailable"
 	| "TooManyRequests"
+	| "a server defect"
 	| "the report";
 
 // A client-side read, such as one the app derives in the browser, can die or fail without a tag, which no server answer does.
@@ -57,6 +58,8 @@ type ReportFailure =
 
 function answer(backend: ReportBackend, next: Answer): Effect.Effect<{ readonly title: string }, ReportFailure> {
 	switch (next) {
+		case "a server defect":
+			return Effect.die(new Error("Report store password rejected"));
 		case "AuthUnavailable":
 			return Effect.fail(new AuthUnavailable({ message: "Sign-in is unavailable right now" }));
 		case "Conflict":

@@ -53,6 +53,16 @@ codex.it("steering addresses the expected turn and preserves the client message 
 	]);
 });
 
+codex.it("steering without its own id sends a client message id drawn from SecureRandom", [], function* ({ start, steerWithoutId, requests }) {
+	yield* start();
+
+	yield* steerWithoutId();
+
+	expect((yield* requests()).filter((frame) => frame.method === "turn/steer")).toMatchObject([
+		{ params: { clientUserMessageId: "30db7efd-387a-497c-940b-3a28b7249f7e" } },
+	]);
+});
+
 codex.it("a stale steering receipt cannot target a later turn", [], function* ({ start, queue, finish, join, steer, requests }) {
 	yield* start();
 	const pending = yield* queue();

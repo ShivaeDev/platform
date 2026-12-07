@@ -30,7 +30,7 @@ for (const test of [
 			yield* outcomes([
 				["the next test", () => outcome("the test after a cleanup that never finishes"), "passed"],
 				["the stuck test", () => outcome(test), `failed: Test timed out in 25ms. / Test scope "${test}" did not close within 5000ms.`],
-				["reported error names", () => errorNames(test), ["Error", "TestScopeCloseTimeout"]],
+				["reported error names", () => errorNames(test), ["TestTimeoutError", "TestScopeCloseTimeout"]],
 				["unhandled errors", () => unhandledErrors(), []],
 			]);
 		},

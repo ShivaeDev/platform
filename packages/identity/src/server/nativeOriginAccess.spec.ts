@@ -40,7 +40,7 @@ for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 
 for (const origin of ["https://attacker.example", "capacitor://localhost.evil", "https://localhost:444", "null"]) {
 	origins.it(`${origin} is refused at sign-in and receives no credential`, [], function* ({ signIn }) {
-		expect(yield* signIn(origin)).toStrictEqual({ answer: "forbidden: Local same-origin requests only", credential: "none" });
+		expect(yield* signIn(origin)).toStrictEqual({ answer: "forbidden: Local same-origin requests only (problem)", credential: "none" });
 	});
 
 	origins.it(`${origin} is refused at the RPC socket upgrade`, [], function* ({ socketUpgrade }) {
@@ -62,7 +62,7 @@ for (const origin of ["https://attacker.example", "capacitor://localhost.evil", 
 
 		yield* outcomes([
 			["cors", () => lastCors(), { allowOrigin: "none", credentials: "not allowed", exposed: "none", vary: "none" }],
-			["session", () => Effect.succeed(session), "forbidden: Local same-origin requests only"],
+			["session", () => Effect.succeed(session), "forbidden: Local same-origin requests only (problem)"],
 		]);
 	});
 }

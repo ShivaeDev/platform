@@ -1,4 +1,5 @@
 import { Deferred, Effect, Layer, Option, Ref, Schema, Stream } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { Backend, type ConfiguredBackend } from "@shivaedev/agent/backend.ts";
 import { ProtocolFailure, Rejected, UnknownAcceptance } from "@shivaedev/agent/failures.ts";
 import type { BackendReference, Receipt, StartRequest } from "@shivaedev/agent/run.ts";
@@ -13,8 +14,9 @@ function protocol(message: string) {
 }
 export const makeClaudeBackend = Effect.fn("ClaudeCode.makeClaudeBackend")(function* (
 	options: ClaudeOptions = {},
-): Effect.fn.Return<ConfiguredBackend, never, ClaudeProvider> {
+): Effect.fn.Return<ConfiguredBackend, never, ClaudeProvider | SecureRandom.SecureRandom> {
 	const peer = yield* ClaudeProvider;
+	const random = yield* SecureRandom.SecureRandom;
 	const runs = new Map<string, RunState>();
 	function lookup(receipt: Receipt) {
 		return Effect.suspend(() => {
@@ -39,6 +41,7 @@ export const makeClaudeBackend = Effect.fn("ClaudeCode.makeClaudeBackend")(funct
 		}
 		const session = yield* openSession(request, options, Option.getOrUndefined(effort), resume?.value).pipe(
 			Effect.provideService(ClaudeProvider, peer),
+			Effect.provideService(SecureRandom.SecureRandom, random),
 			Effect.mapError((error) => new UnknownAcceptance({ backend: "claude-code", message: error.message, operationId: request.operationId })),
 		);
 		const run = yield* makeRunState(request.operationId, session);

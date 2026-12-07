@@ -16,7 +16,7 @@ for (const [policy, traits] of [
 }
 
 host.it("a host without migrations answers health as service unavailable", [lifecycleServices], function* ({ health }) {
-	expect(yield* health()).toMatchObject({ body: "", status: HttpStatus.fromLiteral("ServiceUnavailable") });
+	expect(yield* health()).toMatchObject({ contentType: "application/problem+json", status: HttpStatus.fromLiteral("ServiceUnavailable") });
 });
 
 host.it("a host without migrations provides neither SQL nor a live server", [lifecycleServices], function* ({ provided }) {

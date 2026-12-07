@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Cause, Clock, ConfigProvider, Effect, Exit, Fiber, Layer, Logger, Option, Scope, Tracer } from "effect";
+import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -46,7 +47,7 @@ export const localTraces = storyKit({
 	stages: [],
 	verbs: ({ nativeSpans, nativeTracer, path, warnings, writer }, story) => {
 		function recorderLayer(automatic: boolean, mode: string, clock: Clock.Clock) {
-			const recorder: Layer.Layer<never, unknown> = automatic
+			const recorder: Layer.Layer<never, unknown, SecureRandom.SecureRandom> = automatic
 				? otlpTracing
 				: localTracing({ clock, flushInterval: 1000, indexedAttributes: ["orderId", "password"], path, retainedRuns: 2 });
 			const provider = ConfigProvider.fromEnv({

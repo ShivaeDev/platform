@@ -35,7 +35,7 @@ requestsStory.it(
 	},
 );
 
-requestsStory.it("two servers discover and dispatch only their own tools", [], function* ({ toolsOn, callOn }) {
+requestsStory.it("two servers on one host discover and dispatch only their own tools", [], function* ({ toolsOn, callOn }) {
 	yield* outcomes([
 		["first server discovery", () => toolsOn("first"), ["whoami", "caller", "readResource", "firstOnly"]],
 		["second server discovery", () => toolsOn("second"), ["secondOnly"]],
@@ -50,4 +50,42 @@ requestsStory.it("a custom SessionPolicy authenticates alice at the core MCP rou
 	const answer = yield* callOn("first", "whoami");
 
 	expect(answer).toBe("alice");
+});
+
+requestsStory.it(
+	"alice's and bob's calls reuse the toolkit Layer the endpoint built when it started",
+	[],
+	function* ({ callOn, startCaller, resumeCallers, callerAnswer, builds }) {
+		yield* callOn("first", "whoami");
+		yield* startCaller("bob");
+		yield* resumeCallers();
+		yield* callerAnswer("bob");
+
+		expect(yield* builds()).toBe("built once");
+	},
+);
+
+requestsStory.it(
+	"an endpoint whose two audiences register the same tool, prompt, resource or resource template refuses to start and names both audiences",
+	[],
+	function* ({ endpointStartFor }) {
+		yield* outcomes(
+			(
+				[
+					["tool", "search"],
+					["prompt", "summary"],
+					["resource", "story://handbook"],
+					["resource template", "story://notes/{param0}"],
+				] as const
+			).map(([registration, name]) => [
+				`duplicate ${registration}`,
+				() => endpointStartFor(registration),
+				`MCP ${registration} ${name} is registered by both audience 1 (every signed-in caller) and audience 2 (admin.tools any); give it a name unique across the endpoint's audiences`,
+			]),
+		);
+	},
+);
+
+requestsStory.it("one mcpRoutes value built into two hosts starts both and each lists its tool", [], function* ({ reusedRoutesTools }) {
+	expect(yield* reusedRoutesTools()).toStrictEqual([["search"], ["search"]]);
 });
