@@ -48,7 +48,7 @@ export function teardownVerbs(engine: DatabaseEngine, tell: Tell) {
 		},
 		untilDisconnectsHeld: () => {
 			tell("wait until the disconnect gate holds every acknowledgement from PostgreSQL");
-			return Effect.promise(() => gateOf(engine).allHeld).pipe(Effect.timeout("20 seconds"));
+			return Effect.suspend(() => gateOf(engine).allHeld).pipe(Effect.timeout("20 seconds"));
 		},
 		untilPgBossStopsWorking: () => {
 			tell("wait until pg-boss is asked to stop working");
