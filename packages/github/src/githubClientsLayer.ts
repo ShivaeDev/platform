@@ -5,6 +5,8 @@ import { GitHubAppCredentials } from "#GitHubAppCredentials.ts";
 import { GitHubClients } from "#GitHubClients.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
+import type { InstallationScope } from "#githubApp.ts";
+import { type InstallationKey, installationKey } from "#installationKey.ts";
 
 // An application graph that also builds GitHub.layer memoizes it, so a shared node would reuse that client and its token for every installation.
 export const githubClientsLayer = Layer.effect(GitHubClients)(
@@ -20,13 +22,24 @@ export const githubClientsLayer = Layer.effect(GitHubClients)(
 		);
 		const clients = yield* Cache.make({
 			capacity: 100,
-			lookup: (installationId: number) =>
-				Layer.build(Layer.fresh(GitHub.layer).pipe(Layer.provide(appTokens({ ...credentials, installationId })), Layer.provide(environment))).pipe(
+			lookup: ({ id, scope }: InstallationKey) =>
+				Layer.build(
+					Layer.fresh(GitHub.layer).pipe(
+						Layer.provide(appTokens({ ...credentials, installationId: id, ...(scope === undefined ? {} : { scope }) })),
+						Layer.provide(environment),
+					),
+				).pipe(
 					Effect.scoped,
 					Effect.map((context) => Context.get(context, GitHub)),
 				),
 			timeToLive: "30 minutes",
 		});
-		return { app, installation: (id: number) => Cache.get(clients, id).pipe(Effect.tap((client) => Cache.set(clients, id, client))) };
+		return {
+			app,
+			installation: (id: number, scope?: InstallationScope) => {
+				const key = installationKey(id, scope);
+				return Cache.get(clients, key).pipe(Effect.tap((client) => Cache.set(clients, key, client)));
+			},
+		};
 	}),
 );
