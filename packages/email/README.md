@@ -50,7 +50,7 @@ const worker = Confirmation.workerLayer.pipe(Layer.provide(resendMailerLayer()))
 const developmentWorker = Confirmation.workerLayer.pipe(Layer.provide(Mailer.layer));
 ```
 
-`Mailer` from `@shivaedev/email/server/log-mailer/service.ts` is a service defined through `@shivaedev/service`. Its `send(email, idempotencyKey)` method reports typed `MailerError` or native jobs `RetryAt` failures. Its default implementation owns no initializer state and declares no dependencies; the development send operation is traced as `Mailer.send`. `resendMailerLayer()` reads `RESEND_API_KEY` with `Config.Redacted`; its options accept an already redacted `apiKey` for scoped configuration. The Resend SDK bridge stays in the adapter, and consumers provide one mailer Layer. `Mailer.layer` writes the rendered message and key to the development log instead of sending it. The jobs redactor masks sensitive URL parameters in worker logs.
+`Mailer` from `@shivaedev/email/server/log-mailer/service.ts` is a service defined through `@shivaedev/service`. Its `send(email, idempotencyKey)` method reports typed `MailerError` or native jobs `RetryAt` failures. Its default implementation owns no initializer state and declares no dependencies; the development send operation is traced as `Mailer.send`. `resendMailerLayer()` reads `RESEND_API_KEY` with `Config.Redacted`; its options accept an already redacted `apiKey` for scoped configuration. The Resend SDK bridge stays in the adapter, and consumers provide one mailer Layer. `Mailer.layer` writes the message instead of sending it. Outside `NODE_ENV=production` it prints the sender, recipient, subject, idempotency key and text body through Effect's `Console`, which log redaction does not touch, so a developer can open the confirm or reset link from the terminal. Under `NODE_ENV=production` it writes an `Email` log record instead, and the jobs worker and host redactors mask the link's query values in it.
 
 The email worker sends its job id as Resend's idempotency key on every attempt. Ordinary failures retry with the jobs engine's exponential backoff. A Resend 429 uses `Retry-After` seconds or HTTP date as a native timed deferral without consuming an ordinary retry; a missing or invalid header uses a short timed fallback. `MailerError` keeps the provider response redacted and uses a fixed message in recorded failures.
 
@@ -98,7 +98,7 @@ Each auth message becomes one job, addressed to the new address for `ConfirmNewA
 
 ### Choose the mailer by environment
 
-`mailerLayer()` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share. With `NODE_ENV=production` it requires `EMAIL_FROM` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`; a missing variable fails the worker's startup with a configuration error naming it. In any other environment it is the development log `Mailer`.
+`mailerLayer()` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share. With `NODE_ENV=production` it requires `EMAIL_FROM` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`; a missing variable fails the worker's startup with a configuration error naming it. In any other environment it is the development `Mailer`, which prints each message to the terminal.
 
 ### Read email in stories
 
