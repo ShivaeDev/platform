@@ -74,15 +74,19 @@ for (const event of ["online", "visibilitychange"] as const) {
 }
 
 reconnectSessions.it(
-	"sign-out unmounts the signed-in tree until its session refetch answers, so sign-in runs no stale account query",
+	"a pending sign-out keeps alice's account mounted and busy, then unmounts it until its session refetch answers, so sign-in runs no stale account query",
 	[],
 	function* (story) {
 		expect(yield* story.shown()).toContain("Alice's account");
 
 		yield* story.signOut();
 
-		expect(yield* story.shown()).toBe("");
+		yield* outcomes([
+			["account while pending", story.shown, expect.stringContaining("Alice's account")],
+			["busy trigger", story.signOutBusy, true],
+		]);
 		yield* story.signOutAnswers();
+		expect(yield* story.shown()).toBe("");
 		yield* story.visitSignIn();
 		expect(yield* story.shown()).toBe("");
 		yield* story.releaseSessionRead();
@@ -95,15 +99,17 @@ reconnectSessions.it(
 	},
 );
 
-reconnectSessions.it("a refused sign-out releases the hold, restores alice's account and clears sign-out intent", [], function* (story) {
+reconnectSessions.it("a refused sign-out leaves alice's account in place without reloading it and clears sign-out intent", [], function* (story) {
+	const reads = yield* story.accountReads();
 	yield* story.signOut();
-	expect(yield* story.shown()).toBe("");
 
 	yield* story.signOutRefused();
 	yield* story.waitForLive();
 
 	yield* outcomes([
-		["restored account", story.shown, expect.stringContaining("Alice's account")],
+		["account", story.shown, expect.stringContaining("Alice's account")],
+		["account reads", story.accountReads, reads],
+		["busy trigger", story.signOutBusy, false],
 		["route intent", story.signOutIntent, "ordinary visit"],
 	]);
 });
