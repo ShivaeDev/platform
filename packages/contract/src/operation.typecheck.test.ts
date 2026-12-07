@@ -53,3 +53,19 @@ const Lookup = query("lookup", { readPolicy: () => Effect.succeed(true), reads: 
 expectTypeOf(Lookup.transient).toEqualTypeOf<readonly "NoteMissing"[] | undefined>();
 // @ts-expect-error A query names only its own rejections as transient.
 query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["Undeclared"] });
+
+query("lookup", {
+	reads: () => [],
+	*run() {
+		return yield* Effect.fail(new NoteMissing({ id: 1 }));
+	},
+	transient: ["NoteMissing"],
+});
+query("lookup", {
+	reads: () => [],
+	*run() {
+		return yield* Effect.fail(new NoteMissing({ id: 1 }));
+	},
+	// @ts-expect-error A query written with run names only what its run or policy raises as transient.
+	transient: ["Undeclared"],
+});

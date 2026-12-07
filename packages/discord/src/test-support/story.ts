@@ -95,6 +95,14 @@ export const silentMessage = discord.trait("provider", "Discord receives the nex
 	silence.hold = yield* server.hold("create", { once: true });
 });
 
+export const silentInteractionCallback = discord.trait(
+	"provider",
+	"Discord receives the next interaction answer but never answers it",
+	function* ({ server, silence }) {
+		silence.hold = yield* server.hold("interactionCallback", { once: true });
+	},
+);
+
 export const stalledMessageBody = discord.trait(
 	"provider",
 	"Discord sends the message's headers but never its body",

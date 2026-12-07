@@ -1,7 +1,7 @@
 // An application's notes module: its operations cover every wire form, a field rejection, a twin rejection class, a stale
-// versioned write, a query whose policy reads the store, a query that declares no keys, a command that declares its key in
-// its own file and a type declared globally in the project's declaration file. Paths are relative to the project; the kit
-// writes package.json and tsconfig.json.
+// versioned write, a query whose policy reads the store, a query that declares no keys and lists a rejection a second read
+// can change as transient, a command that declares its key in its own file and a type declared globally in the project's
+// declaration file. Paths are relative to the project; the kit writes package.json and tsconfig.json.
 export const NOTES_PROJECT: Readonly<Record<string, string>> = {
 	"src/modules/notes/archive.ts": `import { Schema } from "effect";
 
@@ -83,6 +83,7 @@ export const notes = collection("notes", Schema.Number);
 export const NoteFields = Schema.Struct({ title: Schema.String });
 export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", fieldRejection(NoteFields)) {}
 export class NoteMissing extends Schema.TaggedError<NoteMissing>()("NoteMissing", { message: Schema.String }) {}
+export class NotesSyncing extends Schema.TaggedError<NotesSyncing>()("NotesSyncing", { message: Schema.String }) {}
 export class NoteCard extends Schema.Class<NoteCard>("NoteCard")({ id: Schema.Number, title: Schema.String }) {}
 export class NotesCaller extends RpcMiddleware.Service<NotesCaller>()("fixture/NotesCaller") {}
 `,
@@ -122,13 +123,18 @@ export const Pin = command("pin", {
 });
 `,
 	"src/modules/notes/recent.ts": `import { query } from "@shivaedev/contract/operation.ts";
+import { NotesSyncing } from "#modules/notes/model.ts";
 import { NotesStore } from "#modules/notes/store.ts";
 
 export const Recent = query("recent", {
 	*run() {
 		const rows = yield* (yield* NotesStore).rows;
+		if (rows.length === 0) {
+			return yield* new NotesSyncing({ message: "The notes are still syncing" });
+		}
 		return rows.slice(0, 3).map((row) => row.title);
 	},
+	transient: ["NotesSyncing"],
 });
 `,
 	"src/modules/notes/remove.ts": `import { Schema } from "effect";

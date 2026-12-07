@@ -13,6 +13,7 @@ export interface PlannedOperation {
 	readonly payload: Copied | undefined;
 	readonly rejections: readonly (readonly [string, Codegen.Import])[];
 	readonly success: WireForm | undefined;
+	readonly transient: readonly string[];
 }
 
 export interface PlannedModule {
@@ -91,7 +92,9 @@ export function emit(planned: PlannedModule): string {
 			});
 			const listed = rejections.length === 0 ? "{}" : Codegen.code`{ ${Codegen.join(rejections, ", ")} }`;
 			const success = operation.success === undefined ? undefined : formCode(operation.success, file, operation.classes);
-			return Codegen.code`\t${Codegen.propertyKey(operation.name)}: { rejections: ${listed}, success: ${success} },\n`;
+			const transient =
+				operation.transient.length === 0 ? "" : Codegen.code`, transient: [${operation.transient.map((tag) => Codegen.literal(tag)).join(", ")}]`;
+			return Codegen.code`\t${Codegen.propertyKey(operation.name)}: { rejections: ${listed}, success: ${success}${transient} },\n`;
 		});
 		const payloads = operations.flatMap((operation) =>
 			operation.payload === undefined ? [] : [Codegen.code`\t\t${Codegen.propertyKey(operation.name)}: ${copied(operation.payload)},\n`],
