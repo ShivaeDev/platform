@@ -36,6 +36,7 @@
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",
 		"@effect/platform-node": "catalog:",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/create-app": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",

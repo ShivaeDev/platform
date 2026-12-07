@@ -1,7 +1,7 @@
 import { Effect, FileSystem } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { GitError, ReleaseError } from "#error.ts";
 import { git } from "#git.ts";
-import { runCommand } from "#runCommand.ts";
 
 export const historyBase = Effect.fn("Releases.historyBase")(function* (root: string, reference?: string) {
 	const fs = yield* FileSystem.FileSystem;
@@ -10,7 +10,7 @@ export const historyBase = Effect.fn("Releases.historyBase")(function* (root: st
 	let cause: unknown;
 	let target = reference ?? "origin/main or main";
 	for (const candidate of reference === undefined ? ["origin/main", "main"] : [reference]) {
-		const resolved = yield* runCommand(root, "git", ["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`]);
+		const resolved = yield* runCommand("git", ["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`], { cwd: root });
 		if (resolved.exitCode === 1) {
 			cause = resolved;
 			continue;
@@ -18,7 +18,7 @@ export const historyBase = Effect.fn("Releases.historyBase")(function* (root: st
 		if (resolved.exitCode !== 0) {
 			return yield* new GitError({ cause: resolved, message: resolved.stderr.trim() });
 		}
-		const result = yield* runCommand(root, "git", ["merge-base", resolved.stdout.trim(), ...heads]);
+		const result = yield* runCommand("git", ["merge-base", resolved.stdout.trim(), ...heads], { cwd: root });
 		if (result.exitCode === 0) {
 			return result.stdout.trim();
 		}

@@ -43,7 +43,7 @@ export function forwardingPath(file: string): string {
 
 export const globalHooksPath = Effect.fn("Hooks.globalHooksPath")(function* (cwd: string) {
 	const global = yield* run(cwd, ["config", "--global", "--includes", "--type=path", "--get", "core.hooksPath"]);
-	if (global.code !== 0 && global.code !== 1) {
+	if (global.exitCode !== 0 && global.exitCode !== 1) {
 		return yield* new SetupFailure({ message: `cannot read global core.hooksPath: ${global.stderr.trim()}` });
 	}
 	return global.stdout.trim();

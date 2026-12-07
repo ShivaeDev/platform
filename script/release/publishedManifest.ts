@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { PackageManifest } from "@shivaedev/releases/model.ts";
-import { runCommand } from "@shivaedev/releases/runCommand.ts";
 
 const MissingVersion = Schema.fromJsonString(
 	Schema.Struct({
@@ -10,7 +10,7 @@ const MissingVersion = Schema.fromJsonString(
 );
 
 export const publishedManifest = Effect.fn("Release.publishedManifest")(function* (root: string, name: string, version: string) {
-	const result = yield* runCommand(root, "pnpm", ["view", `${name}@${version}`, "--json"]);
+	const result = yield* runCommand("pnpm", ["view", `${name}@${version}`, "--json"], { cwd: root });
 	if (result.exitCode !== 0) {
 		if (Option.isSome(Schema.decodeUnknownOption(MissingVersion)(result.stdout))) {
 			return undefined;

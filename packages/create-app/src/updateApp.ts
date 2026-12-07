@@ -1,9 +1,9 @@
 import { join, relative, resolve } from "node:path";
 import { Console, Effect, FileSystem, Schema } from "effect";
+import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
-import { checkedProcess, runProcess } from "#runProcess.ts";
 import { starterPatch } from "#starterPatch.ts";
 import { appTemplate } from "#template.ts";
 import { updateChecks } from "#updateChecks.ts";
@@ -15,18 +15,21 @@ const applyPatch = Effect.fn("CreateApp.applyPatch")(function* (
 ) {
 	const prefix = relative(repository, target);
 	if (!patch.empty) {
-		const result = yield* runProcess(repository, "git", ["apply", "--3way", ...(prefix ? [`--directory=${prefix}`] : []), patch.path]);
-		if (result.code !== 0) {
-			const conflicts = (yield* checkedProcess(target, "git", ["diff", "--name-only", "--diff-filter=U", "--", "."])).trim();
+		const result = yield* runCommand("git", ["apply", "--3way", ...(prefix ? [`--directory=${prefix}`] : []), patch.path], { cwd: repository });
+		if (result.exitCode !== 0) {
+			const conflicts = (yield* commandOutput("git", ["diff", "--name-only", "--diff-filter=U", "--", "."], { cwd: target })).trim();
 			if (!conflicts) {
 				return yield* new CreateAppError({ message: result.stderr.trim() });
 			}
 		}
 	}
 	if (patch.conflicts.length > 0) {
-		yield* checkedProcess(repository, "git", ["update-index", "-z", "--index-info"], patch.conflicts.map((conflict) => conflict.indexInfo).join(""));
+		yield* commandOutput("git", ["update-index", "-z", "--index-info"], {
+			cwd: repository,
+			input: patch.conflicts.map((conflict) => conflict.indexInfo).join(""),
+		});
 	}
-	if ((yield* checkedProcess(target, "git", ["diff", "--cached", "--name-only", "--", "."])).trim() === "") {
+	if ((yield* commandOutput("git", ["diff", "--cached", "--name-only", "--", "."], { cwd: target })).trim() === "") {
 		return yield* new CreateAppError({ message: "The starter delta applied no changes. The generation record is unchanged." });
 	}
 });
@@ -36,8 +39,8 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const target = resolve(folder);
-			const repository = (yield* checkedProcess(target, "git", ["rev-parse", "--show-toplevel"])).trim();
-			if ((yield* checkedProcess(target, "git", ["status", "--porcelain", "--", "."])).trim() !== "") {
+			const repository = (yield* commandOutput("git", ["rev-parse", "--show-toplevel"], { cwd: target })).trim();
+			if ((yield* commandOutput("git", ["status", "--porcelain", "--", "."], { cwd: target })).trim() !== "") {
 				return yield* new CreateAppError({ message: "Refusing to update a dirty working tree. Commit or stash your changes first." });
 			}
 			const generation = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Generation))(
