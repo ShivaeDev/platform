@@ -53,6 +53,18 @@ export const openCode = storyKit({
 						);
 			},
 			emit: engine.peer.emit,
+			emitOfSize: (session: string, type: string, mebibytes: number) => {
+				story.tell(`the peer sends ${session} a ${type} event padded to ${mebibytes} MiB`);
+				return engine.peer.emit(session, type, { padding: "x".repeat(mebibytes * 1024 * 1024) });
+			},
+			eventStream: (name: string) =>
+				engine.agent.events(receipt(name)).pipe(
+					Stream.takeUntil((event) => event.raw?.kind === "story.barrier"),
+					Stream.map((event) => event.raw?.kind ?? event.type),
+					Stream.runCollect,
+					Effect.map((kinds) => ({ kinds, outcome: "delivered" })),
+					Effect.catchTag("ProtocolFailure", (error) => Effect.succeed({ message: error.message, outcome: "protocol failure" })),
+				),
 			events: (name: string) =>
 				engine.agent.events(receipt(name)).pipe(
 					Stream.takeUntil((event) => event.raw?.kind === "story.barrier"),
