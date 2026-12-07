@@ -64,6 +64,19 @@ const search = (criteria: { readonly query: string; readonly pageSize: number })
 
 Set `notFound: "none"` when an HTTP 404 means the thing does not exist, such as an unknown barcode. Every call then succeeds with an `Option`: `Option.none()` for a 404 and `Option.some(value)` otherwise. A 404 is an answer, so the cache keeps it for `timeToLive` and the circuit breaker counts it as a success. Without the option a 404 fails with reason `status`.
 
+Set `errorSchema` when the API explains a failure in a JSON body the caller must act on, such as an OAuth token endpoint answering HTTP 400 with `{"error":"invalid_grant"}`. A status failure then carries `errorBody`, typed by the schema, when the failure's `bodyExcerpt` decodes through it. Decoding reads only that excerpt, so `errorBody` holds no more than the bounded, redacted excerpt does: a body cut at its limit does not decode, and secrets such as a `refresh_token` value read `<redacted>`. Decode only the fields you need.
+
+```ts
+const OauthError = Schema.Struct({ error: Schema.String });
+
+const tokens = yield* makeReadClient({ source: "whoop", schema: Token, errorSchema: OauthError, timeout: "5 seconds", bodyLimit: 64 * 1024 });
+const refreshed = yield* tokens.send(request).pipe(
+	Effect.catchTag("ReadClientError", (failure) =>
+		Effect.fail(failure.errorBody?.error === "invalid_grant" ? new GrantRevoked() : new ProviderUnavailable()),
+	),
+);
+```
+
 ### Calls that must not be cached
 
 Leave out `capacity` and `timeToLive` for an API whose answers must not be reused, such as a provider's measurements or account state. Every `get` and `query` then reaches the outside API. `send(request)` takes any native `HttpClientRequest`, such as a token refresh or a write, and is never cached, also on a client built with cache options:
@@ -90,7 +103,7 @@ const refreshToken = Effect.fn(function* (refreshToken: string) {
 
 Both paths share everything else: the status check, the bounded JSON read, the timeout, the `ReadClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A timed-out `send` may still have reached the API, so retry a write only when the API makes it idempotent. A cached client's request log and spans use the context it was built in; an uncached call's use its caller's.
 
-Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
 
 ### Guarding a flaky outside API with a circuit breaker
 
