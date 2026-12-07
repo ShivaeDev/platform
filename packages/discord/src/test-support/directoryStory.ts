@@ -18,7 +18,8 @@ export const directoryStory = storyKit({
 	*create() {
 		const fake = yield* fakeDiscord();
 		const context = yield* Layer.build(
-			Layer.mergeAll(restLayer, DiscordGateway.layer).pipe(
+			DiscordGateway.layer.pipe(
+				Layer.provideMerge(restLayer),
 				Layer.provide(
 					Layer.mergeAll(
 						FetchHttpClient.layer,

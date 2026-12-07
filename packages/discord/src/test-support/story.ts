@@ -26,11 +26,16 @@ export const discord = storyKit({
 		);
 		const dependencies = Layer.merge(tokenless, Layer.succeed(DiscordToken)(Redacted.make("story-discord-token")));
 		const recording = spanRecorder();
-		const context = yield* Layer.build(Layer.mergeAll(restLayer, DiscordGateway.layer, recording.layer).pipe(Layer.provide(dependencies)));
+		const context = yield* Layer.build(
+			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(restLayer)), recording.layer).pipe(Layer.provide(dependencies)),
+		);
 		const independentRest = Layer.build(Layer.fresh(restLayer.pipe(Layer.provide(dependencies)))).pipe(
 			Effect.map((built) => Context.get(built, DiscordRest)),
 		);
 		const silence: { hold?: FakeHttpHold } = {};
+		// Pinning Effect's random draw at the middle of its range makes a jittered backoff wait exactly its base delay.
+		const jitter = { draw: 0.5 };
+		const logs: { annotations: Record<string, unknown>; message: unknown }[] = [];
 		function restFromEnvironment(variables: Record<string, string>) {
 			return Layer.build(
 				Layer.fresh(
@@ -47,6 +52,8 @@ export const discord = storyKit({
 			events,
 			gatewayClient: Context.get(context, DiscordGateway),
 			independentRest,
+			jitter,
+			logs,
 			recording,
 			restFromEnvironment,
 			silence,
@@ -114,6 +121,19 @@ export const invalidMessage = discord.trait(
 		}),
 );
 
+export const lowestJitter = discord.trait("provider", "Effect's random source draws its lowest value", ({ jitter }) =>
+	Effect.sync(() => {
+		jitter.draw = 0;
+	}),
+);
+
+export const sessionStartsUsedUp = discord.trait("provider", "Discord reports no session starts left until 45 seconds from now", ({ server }) =>
+	server.scriptFault("gatewayBot", {
+		kind: "status",
+		reply: { body: { "session_start_limit": { "max_concurrency": 1, remaining: 0, "reset_after": 45_000, total: 1000 } } },
+	}),
+);
+
 export const droppedMessage = discord.trait("provider", "Discord drops the connection of the next message", ({ server }) =>
 	server.scriptFault("create", { kind: "drop" }),
 );
@@ -124,6 +144,10 @@ export const unavailableTwice = discord.trait("provider", "Discord answers the n
 	yield* server.scriptFault("list", unavailable);
 	yield* server.scriptFault("list", unavailable);
 });
+
+export const sessionStartsUnreadable = discord.trait("provider", "Discord answers every session start limit read with 503", ({ server }) =>
+	server.scriptFault("gatewayBot", unavailable, { repeat: true }),
+);
 
 export const unavailableOnce = discord.trait("provider", "Discord answers the next message with 503", ({ server }) =>
 	server.scriptFault("create", unavailable),
