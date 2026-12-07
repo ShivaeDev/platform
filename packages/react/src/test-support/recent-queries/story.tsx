@@ -203,9 +203,7 @@ export const checkPending = recentQueries.trait(
 	"screen",
 	"the app launches before the session check answers",
 	({ controls, device, host, retention, view, warmIds }) =>
-		Effect.promise(() =>
-			view.render(
-				<App checking client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />,
-			),
+		view.render(
+			<App checking client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />,
 		),
 );
