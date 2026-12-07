@@ -5,7 +5,8 @@ import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { sessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import { RouterProvider } from "@shivaedev/react/RouterProvider.ts";
-import { emailLink, inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { inbox, type ReceivedEmail } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -94,16 +95,11 @@ export const authEmailApp = storyKit({
 			deliveredEmails: () =>
 				testing.waitForIdle.pipe(
 					Effect.andThen(mail.emails()),
-					Effect.map((emails) =>
-						emails.map((email) => {
-							const link = new URL(emailLink(email));
-							return `${email.subject} for ${email.to} at ${link.origin}${link.pathname}`;
-						}),
-					),
+					Effect.flatMap((emails) => Effect.forEach(emails, describeDelivery)),
 				),
 			followsConfirmationLink: () =>
 				Effect.gen(function* () {
-					const link = new URL(emailLink(yield* mail.nextEmail));
+					const link = new URL(yield* emailLink(yield* mail.nextEmail));
 					return yield* Effect.promise(async () => {
 						story.tell("alice follows the link in her confirmation email");
 						const response = await fetch(`${host.baseUrl}${link.pathname}${link.search}`, { redirect: "manual" });
@@ -120,7 +116,7 @@ export const authEmailApp = storyKit({
 			opensResetLink: () =>
 				Effect.gen(function* () {
 					story.tell("alice opens the link in her password reset email");
-					const link = new URL(emailLink(yield* mail.nextEmail));
+					const link = new URL(yield* emailLink(yield* mail.nextEmail));
 					const view = yield* acquireScreen(surface);
 					const router = sessionRouter({
 						...routing,
@@ -153,3 +149,10 @@ export const authEmailApp = storyKit({
 		};
 	},
 });
+
+function describeDelivery(email: ReceivedEmail) {
+	return Effect.map(emailLink(email), (address) => {
+		const link = new URL(address);
+		return `${email.subject} for ${email.to} at ${link.origin}${link.pathname}`;
+	});
+}
