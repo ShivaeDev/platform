@@ -1,4 +1,4 @@
-import type { Effect, Scope } from "effect";
+import { Effect, type Scope } from "effect";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import type { Due, Reconciler } from "#Reconciler.ts";
@@ -13,12 +13,20 @@ export interface Options<TValue, TReadError, TReadServices, TActError, TActServi
 	readonly read: Effect.Effect<TValue, TReadError, TReadServices>;
 }
 
-export function run<TValue, TReadError, TReadServices, TActError, TActServices, TRecordError = never, TRecordServices = never>(
+export const run = Effect.fn("Reconciler.run")(function* <
+	TValue,
+	TReadError,
+	TReadServices,
+	TActError,
+	TActServices,
+	TRecordError = never,
+	TRecordServices = never,
+>(
 	options: Options<TValue, TReadError, TReadServices, TActError, TActServices, TRecordError, TRecordServices>,
-): Effect.Effect<
+): Effect.fn.Return<
 	Reconciler<TReadError | TActError | TRecordError>,
 	never,
 	TReadServices | TActServices | TRecordServices | Reactivity.Reactivity | Scope.Scope
 > {
-	return supervise((pending) => watch<TValue, TReadError | TActError, TReadServices | TActServices>(options, pending), options);
-}
+	return yield* supervise((pending) => watch<TValue, TReadError | TActError, TReadServices | TActServices>(options, pending), options);
+});

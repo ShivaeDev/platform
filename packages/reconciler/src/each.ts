@@ -12,14 +12,23 @@ export interface EachOptions<TRow, TKey, TReadError, TReadServices, TActError, T
 	readonly key: (row: TRow) => TKey;
 }
 
-export function each<TRow, TKey, TReadError, TReadServices, TActError, TActServices, TRecordError = never, TRecordServices = never>(
+export const each = Effect.fn("Reconciler.each")(function* <
+	TRow,
+	TKey,
+	TReadError,
+	TReadServices,
+	TActError,
+	TActServices,
+	TRecordError = never,
+	TRecordServices = never,
+>(
 	options: EachOptions<TRow, TKey, TReadError, TReadServices, TActError, TActServices, TRecordError, TRecordServices>,
-): Effect.Effect<
+): Effect.fn.Return<
 	Reconciler<TReadError | TActError | TRecordError>,
 	never,
 	TReadServices | TActServices | TRecordServices | Reactivity.Reactivity | Scope.Scope
 > {
-	return supervise(
+	return yield* supervise(
 		(pending) =>
 			Effect.gen(function* () {
 				const claims = new Map<TKey, { fiber?: Fiber.Fiber<unknown, TActError> }>();
@@ -33,4 +42,4 @@ export function each<TRow, TKey, TReadError, TReadServices, TActError, TActServi
 			}),
 		options,
 	);
-}
+});
