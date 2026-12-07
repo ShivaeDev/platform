@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { createElement, type ReactNode } from "react";
 import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "#server/screenDriver.ts";
@@ -10,10 +9,7 @@ export const textScreen = storyKit({
 	clock: "test",
 	*create() {
 		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(createElement("main"))),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(createElement("main"));
 		return { view };
 	},
 	inspect: ({ view }) => ({ screen: view.container.innerHTML }),
@@ -23,9 +19,7 @@ export const textScreen = storyKit({
 });
 
 function showing(...content: readonly ReactNode[]) {
-	return textScreen.trait("screen", "the screen shows the readout", ({ view }) =>
-		Effect.promise(() => view.render(createElement("main", null, ...content))),
-	);
+	return textScreen.trait("screen", "the screen shows the readout", ({ view }) => view.render(createElement("main", null, ...content)));
 }
 
 export const card = showing(

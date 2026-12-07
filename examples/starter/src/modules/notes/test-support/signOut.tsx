@@ -62,7 +62,7 @@ export const signOut = storyKit({
 			root: () => screenView(engine).container,
 			tell: story.tell,
 		});
-		const becomeAnonymous = Effect.promise(() => {
+		const becomeAnonymous = Effect.suspend(() => {
 			story.tell("the session owner replaces alice's session with an anonymous one");
 			return engine.render(false);
 		});
@@ -94,7 +94,5 @@ export const signOut = storyKit({
 });
 
 export function signedInNotes() {
-	return signOut.trait("screen", "alice opens the notes route and the app holds her sign-out response", (engine) =>
-		Effect.promise(() => engine.render(true)),
-	);
+	return signOut.trait("screen", "alice opens the notes route and the app holds her sign-out response", (engine) => engine.render(true));
 }

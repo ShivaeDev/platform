@@ -26,10 +26,7 @@ export const openScreens = Effect.fn("Orders.openScreens")(function* (
 		createElement("div", { "data-editor": key, key }, createElement(Editor, { client: views, id: orderId(engine, alias) })),
 	);
 	const orderList = list === undefined ? null : createElement(OrderList, { client: views, renameId: orderId(engine, list) });
-	const root = yield* Effect.acquireRelease(
-		Effect.promise(() => render(createElement(Fragment, null, orderList, ...panels))),
-		(view) => Effect.promise(view.unmount),
-	);
+	const root = yield* render(createElement(Fragment, null, orderList, ...panels));
 	const queries = Object.values(editors).map((alias) => views.api.get.query({ id: orderId(engine, alias) }));
 	const sync = screenSync(views.connection, root.registry);
 	const driver = screenDriver({

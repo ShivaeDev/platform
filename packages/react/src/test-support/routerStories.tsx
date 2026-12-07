@@ -2,7 +2,6 @@ import { RegistryContext } from "@effect/atom-react";
 import { RouterProvider } from "@tanstack/react-router";
 import { Deferred, Effect, Equal } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -162,14 +161,10 @@ function* openRoute(
 	state.root = root;
 	const router = routerApp(registry, state.client, initial, viewerPage, refusals);
 	state.router = router;
-	yield* Effect.promise(() =>
-		act(() =>
-			root.render(
-				<RegistryContext.Provider value={registry}>
-					<RouterProvider router={router} />
-				</RegistryContext.Provider>,
-			),
-		),
+	yield* root.render(
+		<RegistryContext.Provider value={registry}>
+			<RouterProvider router={router} />
+		</RegistryContext.Provider>,
 	);
 	if (wait === "settled") {
 		yield* settle(state, screen);

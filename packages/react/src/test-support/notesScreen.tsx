@@ -60,10 +60,7 @@ export const notesScreen = storyKit({
 				),
 			);
 		}
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(createElement(NotesView))),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(createElement(NotesView));
 		const pending = yield* screenPending().pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
 		return { activity: clientActivity(connection), pending, view };
 	},
