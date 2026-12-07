@@ -2,13 +2,13 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { signOutIsReady, signOuts } from "#test/signOutStories.tsx";
 
-signOuts.it("a successful sign-out navigates to sign-in", [signOutIsReady()], function* ({ clickSignOut, destinations, signOutSucceeds }) {
+signOuts.it("a successful sign-out navigates to the home page", [signOutIsReady()], function* ({ clickSignOut, destinations, signOutSucceeds }) {
 	yield* clickSignOut();
 	expect(yield* destinations()).toStrictEqual([]);
 
 	yield* signOutSucceeds();
 
-	expect(yield* destinations()).toStrictEqual(["/sign-in"]);
+	expect(yield* destinations()).toStrictEqual(["/"]);
 });
 
 signOuts.it(
@@ -34,7 +34,7 @@ signOuts.it(
 		yield* signOutSucceeds();
 
 		yield* outcomes([
-			["navigation destinations", () => destinations(), ["/sign-in"]],
+			["navigation destinations", () => destinations(), ["/"]],
 			["sign-out requests", () => requests(), ["sign-out"]],
 		]);
 	},

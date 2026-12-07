@@ -62,7 +62,7 @@ export function NotesScreen({
 }
 
 function SignOut({ action }: { readonly action: AuthActions["signOut"] }) {
-	const state = useSignOut(action, { signIn: "/sign-in" });
+	const state = useSignOut(action);
 	const failure = AsyncResult.error(state.result);
 	const signOutFailure = !state.pending && Option.isSome(failure) && <p role="alert">Could not sign out. Try again.</p>;
 	return (

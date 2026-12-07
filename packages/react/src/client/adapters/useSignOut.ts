@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { Effect, Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useContext, useEffect, useMemo } from "react";
+import { useCallback, useContext, useEffect, useMemo } from "react";
 import { useAction } from "#client/resultState.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 
@@ -13,8 +13,19 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>, options: { readonly signIn: string }) {
+// A session that ends another way, such as an account deletion, marks its location as a sign-out does, so the signed-out app lands it on / with nothing to return to.
+export function useLeaveSession(): () => void {
 	const router = useRouter({ warn: false });
+	return useCallback(() => {
+		if (router) {
+			router.history.replace(router.history.location.href, { ...router.history.location.state, __platformSignOut: true });
+		}
+	}, [router]);
+}
+
+export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>) {
+	const router = useRouter({ warn: false });
+	const leave = useLeaveSession();
 	const local = useContext(RegistryContext);
 	const registry = useContext(SignOutRegistryContext) ?? local;
 	const source = useMemo(
@@ -36,13 +47,13 @@ export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>, options:
 		}
 		function completed() {
 			if (router) {
-				void router.navigate({ replace: true, state: { __platformSignOut: true }, to: options.signIn });
+				void router.navigate({ replace: true, state: { __platformSignOut: true }, to: "/" });
 			}
 		}
 		return Atom.fn<void>()(() =>
 			AtomRegistry.getResult(registry, action, { suspendOnWaiting: true }).pipe(Effect.match({ onFailure: failed, onSuccess: completed })),
 		);
-	}, [registry, action, router, options.signIn]);
+	}, [registry, action, router]);
 	useAtomMount(followUp);
 	useEffect(() => () => local.set(followUp, Atom.Interrupt), [local, followUp]);
 	const state = useAction(source);
@@ -57,9 +68,7 @@ export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>, options:
 			if (registry.get(action).waiting || local.get(followUp).waiting) {
 				return;
 			}
-			if (router) {
-				router.history.replace(router.history.location.href, { ...router.history.location.state, __platformSignOut: true });
-			}
+			leave();
 			state.dispatch(undefined);
 			local.set(followUp, undefined);
 		},

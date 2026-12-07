@@ -15,7 +15,7 @@ type Client = ReturnType<typeof connect>;
 function Account({ client, auth, page, errors }: { client: Client; auth: Auth; page: string; errors: string[] }) {
 	const query = useQuery(client.get.query({ page }));
 	const status = useAtomValue(client[LiveConnection].status);
-	const signOut = useSignOut(auth.signOut, { signIn: "/sign-in" });
+	const signOut = useSignOut(auth.signOut);
 	useLayoutEffect(() => {
 		if (Option.isSome(query.cause)) {
 			errors.push("Account query failed");

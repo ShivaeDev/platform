@@ -141,17 +141,16 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"signing out on a route open to signed-out visitors lands on sign-in once, with nothing to return to",
-	[openedAt("/", "alice")],
-	function* ({ heading, returnTo, signOut, signOutSucceeds, visits }) {
+	"signing out lands on the home page once, which an app open to signed-out visitors shows them",
+	[openedAt("/notes", "alice")],
+	function* ({ heading, signOut, signOutSucceeds, visits }) {
 		yield* signOut();
 
 		yield* signOutSucceeds();
 
 		yield* outcomes([
-			["heading", () => heading(), "Sign in"],
-			["visits", () => visits(), ["/sign-in"]],
-			["return to", () => returnTo(), "none"],
+			["heading", () => heading(), "Home"],
+			["visits", () => visits(), ["/"]],
 		]);
 	},
 );
@@ -177,37 +176,6 @@ sessionApps.it(
 		yield* outcomes([
 			["heading", () => heading(), "Notes for alice"],
 			["location", () => location(), "/notes?tab=recent"],
-		]);
-	},
-);
-
-sessionApps.it(
-	"signing out lands on the app's own sign-in path",
-	[openedAt("/", "alice", { routing: "a sign-in page at /login" })],
-	function* ({ path, signOut, signOutSucceeds, visits }) {
-		yield* signOut();
-
-		yield* signOutSucceeds();
-
-		yield* outcomes([
-			["path", () => path(), "/login"],
-			["visits", () => visits(), ["/login"]],
-		]);
-	},
-);
-
-sessionApps.it(
-	"an app given no history lands a sign-out on its own sign-in path in the browser's history",
-	[openedAt("/", "alice", { history: "the browser's own", routing: "a sign-in page at /login" })],
-	function* ({ heading, path, returnTo, signOut, signOutSucceeds }) {
-		yield* signOut();
-
-		yield* signOutSucceeds();
-
-		yield* outcomes([
-			["heading", () => heading(), "Sign in"],
-			["path", () => path(), "/login"],
-			["return to", () => returnTo(), "none"],
 		]);
 	},
 );
