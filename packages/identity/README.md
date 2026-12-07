@@ -1179,10 +1179,9 @@ The Effect returns Better Auth's login result: the user, session, signed request
 
 Call `yield* signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` to mint a fresh session for an existing user after a long story clock jump. It returns the same login shape as `signedInUser` and sets expiry from the caller’s Effect Clock and the configured session lifetime. Replace the visitor’s request headers or seed the returned browser cookies.
 
-Use `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
+Run `yield* storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
 
 ```ts
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -1199,7 +1198,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
-	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
+	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
 	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",

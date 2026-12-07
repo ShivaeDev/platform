@@ -71,12 +71,18 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 			poolSizes: testPoolSizes,
 			replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
 		});
-		const env = engine.traces === undefined ? {} : { "OTEL_BSP_SCHEDULE_DELAY": "100", "OTEL_EXPORTER_OTLP_ENDPOINT": engine.traces.url };
+		const env = engine.traces === undefined ? {} : { "OTEL_EXPORTER_OTLP_ENDPOINT": engine.traces.url };
 		const scope = yield* Scope.fork(yield* Scope.Scope);
-		yield* Layer.buildWithScope(worker.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))), scope);
-		engine.worker = { jobs, stop: Scope.close(scope, Exit.void) };
+		const context = yield* Layer.buildWithScope(worker.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))), scope);
+		engine.worker = { context, jobs, stop: Scope.close(scope, Exit.void) };
 		return engine.worker;
 	});
+	function runningWorker() {
+		if (engine.worker === undefined) {
+			throw new Error("The word-count worker has not started; call workerStarts() first");
+		}
+		return engine.worker;
+	}
 	function traces() {
 		if (engine.traces === undefined) {
 			throw new Error("The worker exports no traces; give the story workerExportsTraces()");
@@ -175,16 +181,17 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 			const { jobs } = yield* startWorker();
 			yield* jobs.waitForIdle;
 		}),
+		workerFlushesTraces: () => {
+			story.tell("the running word-count worker flushes its traces to the collector");
+			return traces().flushHost.pipe(Effect.provideContext(runningWorker().context));
+		},
 		workerStarts: Effect.fn("AppStory.workerStarts")(function* () {
 			story.tell("the word-count worker starts");
 			yield* startWorker();
 		}),
 		workerStops: () => {
-			story.tell("the word-count worker stops and flushes its traces");
-			if (engine.worker === undefined) {
-				throw new Error("The word-count worker has not started");
-			}
-			return engine.worker.stop;
+			story.tell("the word-count worker stops");
+			return runningWorker().stop;
 		},
 	};
 }

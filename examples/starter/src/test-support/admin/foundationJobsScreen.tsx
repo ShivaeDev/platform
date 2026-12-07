@@ -1,7 +1,7 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { DateTime, Effect } from "effect";
 import { JobsView } from "@shivaedev/admin/client/JobsView.ts";
-import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -27,7 +27,7 @@ export const foundationJobsScreen = storyKit({
 				webSocketConstructor: layerWebSocketConstructor,
 			},
 		);
-		const surface: ScreenSurface = { activities: [clientActivity(client)], view: undefined };
+		const surface: ScreenSurface = { activity: (settled) => activityScreenSignal(clientActivity(client), settled), view: undefined };
 		return { client, surface };
 	},
 	inspect: ({ surface }) => ({ text: surface.view?.container.textContent }),

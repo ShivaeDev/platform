@@ -1,6 +1,4 @@
 import { createServer } from "node:net";
-import { Layer } from "effect";
-import { otlpTracing } from "#otlpTracing.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
 import { host } from "#test/app-host/story.ts";
 import { otlpReceiver } from "#test/otlpReceiver.ts";
@@ -63,10 +61,4 @@ export function collector(options: CollectorOptions = {}) {
 			}
 		}),
 	);
-}
-export function flushable() {
-	return host.trait("configured", "the exporter can flush between host requests", (state) => {
-		const build = state.build;
-		state.build = () => Layer.merge(build(state), otlpTracing);
-	});
 }

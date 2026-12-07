@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkedDiagnostics } from "#test/app-host/checkedDiagnostics.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const masked = { contact: "<redacted>", visible: "public detail" };
 

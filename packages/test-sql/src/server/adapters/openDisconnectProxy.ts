@@ -1,5 +1,5 @@
 import { createConnection, createServer, type Socket } from "node:net";
-import { Effect } from "effect";
+import { Effect, Latch } from "effect";
 import { notificationFilter } from "#server/adapters/notificationFilter.ts";
 import type { DisconnectProxyOptions } from "#server/disconnectProxy.ts";
 
@@ -16,9 +16,9 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 	const sockets = new Set<Socket>();
 	const clients = new Set<Socket>();
 	const pending = new Set<Socket>();
-	const disconnecting = Promise.withResolvers<void>();
-	const allHeld = Promise.withResolvers<void>();
-	const dropped = Promise.withResolvers<void>();
+	const disconnecting = Latch.makeUnsafe(false);
+	const allHeld = Latch.makeUnsafe(false);
+	const dropped = Latch.makeUnsafe(false);
 	let held = options.holdDisconnects === true;
 	let reachable = true;
 	let responsive = true;
@@ -51,7 +51,7 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 			});
 		}
 		client.pipe(upstream, { end: false });
-		const incoming = options.dropNotifications === true ? upstream.pipe(notificationFilter(dropped.resolve)) : upstream;
+		const incoming = options.dropNotifications === true ? upstream.pipe(notificationFilter(() => dropped.openUnsafe())) : upstream;
 		incoming.pipe(client, { end: false });
 		client.on("end", () => {
 			clients.delete(client);
@@ -60,9 +60,9 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 		client.on("close", () => clients.delete(client));
 		upstream.on("end", () => {
 			pending.add(client);
-			disconnecting.resolve();
+			disconnecting.openUnsafe();
 			if (pending.size === upstreams) {
-				allHeld.resolve();
+				allHeld.openUnsafe();
 			}
 			if (!held) {
 				client.end();
@@ -89,7 +89,7 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 		target.searchParams.set("sslmode", "disable");
 	}
 	return {
-		allHeld: allHeld.promise,
+		allHeld: allHeld.await,
 		close: Effect.promise(() => {
 			disconnect();
 			return new Promise<void>((resolve) => {
@@ -97,8 +97,8 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 			});
 		}),
 		disconnect,
-		disconnecting: disconnecting.promise,
-		dropped: dropped.promise,
+		disconnecting: disconnecting.await,
+		dropped: dropped.await,
 		openClients: () => clients.size,
 		release,
 		setReachable: (value: boolean) => {

@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { encodedFailures } from "#test/app-host/encodedFailures.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const renamed = { wireTag: "Rejected", wireValue: "<redacted>", wireVisible: "<redacted>" };
 const diagnostic = { control: "public control", sealed: "<redacted>", visible: "public detail", wireValue: "<redacted>" };

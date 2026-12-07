@@ -1,25 +1,11 @@
 import { Effect } from "effect";
 import { HttpServer } from "effect/http";
-import { sendHostMessage, sendHostReady, waitForHostStart } from "#host/adapters/process.ts";
-import { HostProcessError } from "#host/ProcessError.ts";
+import { sendHostMessage, sendHostReady, waitForSignal } from "#host/adapters/process.ts";
 
-export const awaitHostStart = Effect.tryPromise({
-	catch: (cause) => new HostProcessError({ cause, operation: "launch" }),
-	try: waitForHostStart,
-});
+export const awaitHostStart = waitForSignal("SIGUSR2", { type: "host-prepared" });
 
-export const reportHostReady = HttpServer.HttpServer.pipe(
-	Effect.flatMap((server) =>
-		Effect.tryPromise({
-			catch: (cause) => new HostProcessError({ cause, operation: "launch" }),
-			try: () => sendHostReady(HttpServer.formatAddress(server.address)),
-		}),
-	),
-);
+export const reportHostReady = HttpServer.HttpServer.pipe(Effect.flatMap((server) => sendHostReady(HttpServer.formatAddress(server.address))));
 
 export function acknowledgeHostSignal(signal: NodeJS.Signals) {
-	return Effect.tryPromise({
-		catch: (cause) => new HostProcessError({ cause, operation: "signal" }),
-		try: () => sendHostMessage({ signal, type: "host-signal" }),
-	});
+	return sendHostMessage({ signal, type: "host-signal" }, "signal");
 }

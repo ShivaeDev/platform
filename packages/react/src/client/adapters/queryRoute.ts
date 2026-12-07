@@ -20,6 +20,11 @@ interface QueryRouteContext {
 	readonly registry: AtomRegistry.AtomRegistry;
 }
 
+export interface RouteQuery {
+	readonly atom: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
+	readonly registry: AtomRegistry.AtomRegistry;
+}
+
 export type QueryRouteOptions<E> = { readonly redirects?: QueryRouteRedirects } & QueryFailuresOption<E>;
 
 // Options are required while the query can fail with a rejection the app declared, so the route names what it shows, and the handlers
@@ -50,12 +55,12 @@ function useLoadedQuery<TParams, TSearch, A, E, TContext>(
 	return { loaded, query: query({ context, params, search: loaderDeps }) };
 }
 
-function refreshMatch<TParams, TSearch, A, E, TContext extends QueryRouteContext>(
+function matchQuery<TParams, TSearch, A, E, TContext extends QueryRouteContext>(
 	query: (route: QueryRouteInput<TParams, TSearch, TContext>) => Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 	match: AnyRouteMatch,
-): void {
+): RouteQuery {
 	const { context, params, loaderDeps }: { context: TContext; params: TParams; loaderDeps: TSearch } = match;
-	context.registry.refresh(query({ context, params, search: loaderDeps }));
+	return { atom: query({ context, params, search: loaderDeps }), registry: context.registry };
 }
 
 export function queryRoute<TParams extends object, TSearch extends object, A, E, TContext extends QueryRouteContext = QueryRouteContext>(
@@ -79,13 +84,17 @@ export function queryRoute<TParams extends object, TSearch extends object, A, E,
 		},
 		loaderDeps: ({ search }: { readonly search: TSearch }) => search,
 		// Spread into the route's options, so the router's default failure screen can word this route's rejections and rerun its own query.
+		matchQuery: (match: AnyRouteMatch) => matchQuery(query, match),
 		queryFailures,
-		refreshQuery: (match: AnyRouteMatch) => refreshMatch(query, match),
 		useLoaded: (): RouteRow<A, E> => ({ ...useLoadedQuery(query), queryFailures }),
 		useQuery: (queryOptions: { readonly keepPreviousData?: boolean } = {}): LoadedQueryState<A, E> => {
 			const { loaded, query: atom } = useLoadedQuery(query);
 			return useLoadedQueryState(atom, loaded, { failures: queryFailures, keepPreviousData: queryOptions.keepPreviousData });
 		},
-		useRetry: () => useQueryRetry((match) => refreshMatch(query, match)),
+		useRetry: () =>
+			useQueryRetry((match) => {
+				const { atom, registry } = matchQuery(query, match);
+				registry.refresh(atom);
+			}),
 	};
 }

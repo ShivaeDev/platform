@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { abortableRpc } from "#test/app-host/abortableRpc.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { postgresHost as cancellation } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 cancellation.it(
 	"the browser aborting a held transaction interrupts its handler, rolls back its row and frees the only pool connection",

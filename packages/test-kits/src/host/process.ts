@@ -10,48 +10,31 @@ export const hostProcess = Effect.fn("HostProcess.hostProcess")(function* <E = n
 	const databaseUrl = options.databaseUrl === undefined ? undefined : Redacted.value(options.databaseUrl);
 	const child = yield* Effect.acquireRelease(
 		Effect.try({ catch: (cause) => new HostProcessError({ cause, operation: "launch" }), try: () => forkHost(options, databaseUrl) }),
-		(acquired) => Effect.promise(() => stopHost(acquired)),
+		stopHost,
 	);
-	const read = collectHostReadouts(child);
+	const readouts = collectHostReadouts(child);
 	if (options.beforeStart !== undefined) {
-		yield* Effect.tryPromise({
-			catch: (cause) => new HostProcessError({ cause, operation: "launch" }),
-			try: (signal) => receiveHostMessage(child, HostPrepared, signal),
-		});
+		yield* receiveHostMessage(child, HostPrepared, "launch");
 		yield* options.beforeStart;
 	}
-	const { pid, url } = yield* Effect.tryPromise({
-		catch: (cause) => new HostProcessError({ cause, operation: "launch" }),
-		try: (signal) => receiveHostMessage(child, HostReady, signal, options.beforeStart === undefined ? undefined : () => child.kill("SIGUSR2")),
-	});
-	function response(path: string) {
-		return Effect.tryPromise({
-			catch: (cause) => new HostProcessError({ cause, operation: "request" }),
-			try: (signal) => hostResponse(url, path, signal),
-		});
-	}
-	function readouts() {
-		return Effect.tryPromise({
-			catch: (cause) => new HostProcessError({ cause, operation: "readout" }),
-			try: read,
-		});
-	}
+	const { pid, url } = yield* receiveHostMessage(
+		child,
+		HostReady,
+		"launch",
+		options.beforeStart === undefined ? undefined : () => child.kill("SIGUSR2"),
+	);
 	return {
-		activeWork: () => readouts().pipe(Effect.map((state) => state.activeWork)),
-		finalizers: () => readouts().pipe(Effect.map((state) => state.finalizers)),
-		headers: (path: string) => response(path).pipe(Effect.map((answer) => answer.headers)),
-		health: () => response("/health"),
+		activeWork: () => readouts.pipe(Effect.map((state) => state.activeWork)),
+		finalizers: () => readouts.pipe(Effect.map((state) => state.finalizers)),
+		headers: (path: string) => hostResponse(url, path).pipe(Effect.map((answer) => answer.headers)),
+		health: () => hostResponse(url, "/health"),
 		pid,
-		shutdownDuration: () => readouts().pipe(Effect.map((state) => state.shutdownDuration)),
+		shutdownDuration: () => readouts.pipe(Effect.map((state) => state.shutdownDuration)),
 		signal: (delivered: NodeJS.Signals) =>
-			Effect.tryPromise({
-				catch: (cause) => new HostProcessError({ cause, operation: "signal" }),
-				try: (signal) =>
-					receiveHostMessage(child, HostSignal.pipe(Schema.check(Schema.makeFilter((ack) => ack.signal === delivered))), signal, () => {
-						child.kill(delivered);
-					}),
+			receiveHostMessage(child, HostSignal.pipe(Schema.check(Schema.makeFilter((ack) => ack.signal === delivered))), "signal", () => {
+				child.kill(delivered);
 			}).pipe(Effect.asVoid),
-		stop: () => Effect.promise(() => stopHost(child)),
+		stop: () => stopHost(child),
 		url,
 	};
 });
