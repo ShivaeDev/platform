@@ -60,6 +60,15 @@ export const liveRetryStory = storyKit({
 				yield* Deferred.fail(engine.state.dropped, disconnected);
 				yield* engine.waitForConnection("reconnecting");
 			}),
+		refresh: () =>
+			Effect.sync(() => {
+				story.tell("the query is refreshed, as Retry on its failure does");
+				const seen: string[] = [];
+				const stop = engine.registry.subscribe(engine.subscription.status, (status) => seen.push(status.connection));
+				engine.registry.refresh(engine.subscription.connection);
+				stop();
+				return seen;
+			}),
 		restore: () =>
 			Effect.gen(function* () {
 				story.tell("the server and transport become available again");
