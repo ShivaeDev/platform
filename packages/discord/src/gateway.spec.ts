@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { FRESH_CLOSE, RESUMABLE_CLOSE } from "#gatewayProtocol.ts";
-import { discord, lowestJitter, sessionStartsUsedUp } from "#test/story.ts";
+import { discord, lowestJitter, sessionStartsUnreadable, sessionStartsUsedUp } from "#test/story.ts";
 
 const IDENTIFY = 2;
 
@@ -235,5 +235,20 @@ discord.it(
 		const ready = yield* sessionStartResetPasses();
 
 		expect(ready.type).toBe("READY");
+	},
+);
+
+discord.it(
+	"a bot that cannot read its session start limit warns and identifies anyway",
+	[sessionStartsUnreadable],
+	function* ({ loggedWarnings, sessionStartRetriesPass, startConnecting }) {
+		yield* startConnecting();
+
+		const ready = yield* sessionStartRetriesPass();
+
+		expect({ type: ready.type, warnings: yield* loggedWarnings() }).toStrictEqual({
+			type: "READY",
+			warnings: [{ cause: "RemoteHttpError", message: "Discord's session start limit could not be read; identifying anyway" }],
+		});
 	},
 );

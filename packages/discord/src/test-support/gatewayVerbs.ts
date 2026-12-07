@@ -65,6 +65,12 @@ export function gatewayVerbs(
 			Effect.sync(() =>
 				engine.logs.filter(({ message }) => String(message).includes("reconnecting")).map(({ annotations }) => annotations.closeCode),
 			),
+		loggedWarnings: () =>
+			Effect.sync(() =>
+				engine.logs
+					.filter(({ message }) => String(message).includes("session start"))
+					.map(({ annotations, message }) => ({ cause: annotations.cause, message: String(message) })),
+			),
 		malformedFrame: () => engine.gateway.malformedFrame(),
 		nextEvent: () => nextEvent,
 		outboundFrames: () => Effect.sync(() => engine.gateway.frames),
@@ -89,6 +95,16 @@ export function gatewayVerbs(
 		sessionStartResetPasses: () => {
 			tell("Discord's session start limit resets");
 			return passes("45 seconds", nextEvent);
+		},
+		sessionStartRetriesPass: () => {
+			tell("the bot retries the session start limit read three times");
+			return Effect.forEach(
+				["500 millis", "1 second", "2 seconds"] as const,
+				(wait) => untilTimer(wait).pipe(Effect.andThen(TestClock.adjust(wait))),
+				{
+					discard: true,
+				},
+			).pipe(Effect.andThen(nextEvent));
 		},
 		sessionStartWaitBegins: () => untilTimer("45 seconds"),
 		socketDestinations: () => Effect.sync(() => [...engine.gateway.urls]),

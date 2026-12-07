@@ -17,6 +17,7 @@ const GatewayBot = Schema.Struct({
 	sessionStartLimit: Schema.Struct({ remaining: Schema.Number, resetAfter: Schema.Number }).pipe(Schema.encodeKeys({ resetAfter: "reset_after" })),
 }).pipe(Schema.encodeKeys({ sessionStartLimit: "session_start_limit" }));
 
+// Discord enforces the session start limit itself, so a failed read must not keep the bot offline.
 const awaitSessionStart = Effect.gen(function* () {
 	const { sessionStartLimit } = yield* request("GET", "/gateway/bot", GatewayBot);
 	if (sessionStartLimit.remaining === 0) {
@@ -25,7 +26,11 @@ const awaitSessionStart = Effect.gen(function* () {
 		);
 		yield* Effect.sleep(Duration.millis(sessionStartLimit.resetAfter));
 	}
-});
+}).pipe(
+	Effect.catch((error) =>
+		Effect.logWarning("Discord's session start limit could not be read; identifying anyway").pipe(Effect.annotateLogs("cause", error._tag)),
+	),
+);
 
 export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: GatewayDispatch) => Effect.Effect<void>) {
 	const config = yield* DiscordConfig;

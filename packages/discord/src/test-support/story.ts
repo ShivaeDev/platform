@@ -145,6 +145,10 @@ export const unavailableTwice = discord.trait("provider", "Discord answers the n
 	yield* server.scriptFault("list", unavailable);
 });
 
+export const sessionStartsUnreadable = discord.trait("provider", "Discord answers every session start limit read with 503", ({ server }) =>
+	server.scriptFault("gatewayBot", unavailable, { repeat: true }),
+);
+
 export const unavailableOnce = discord.trait("provider", "Discord answers the next message with 503", ({ server }) =>
 	server.scriptFault("create", unavailable),
 );

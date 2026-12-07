@@ -9,7 +9,7 @@
 
 ### Added
 
-- `@shivaedev/discord`: before each fresh identify the gateway reads `session_start_limit` from `GET /gateway/bot` and waits for its reset when no starts remain.
+- `@shivaedev/discord`: before each fresh identify the gateway reads `session_start_limit` from `GET /gateway/bot` and waits for its reset when no starts remain; a failed read logs a warning and identifies anyway.
 - `@shivaedev/test-kits`: the fake Discord answers `GET /gateway/bot`, records the close codes the client sends as `gateway.closeCodes` and, like Discord, ends the session on a client close with 1000 or 1001, and `gateway.unreachable(count)` refuses the next connections.
 
 ### Changed
