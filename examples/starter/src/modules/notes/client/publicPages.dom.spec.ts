@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { marketingSite, openedAt } from "#test-support/marketingSite.tsx";
+import { marketingSite, openedAt } from "#modules/notes/test-support/marketingSite.tsx";
 
 const HOME = "[Placeholder] Your app";
 
