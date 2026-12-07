@@ -35,7 +35,7 @@ requestsStory.it(
 	},
 );
 
-requestsStory.it("two servers discover and dispatch only their own tools", [], function* ({ toolsOn, callOn }) {
+requestsStory.it("two servers on one host discover and dispatch only their own tools", [], function* ({ toolsOn, callOn }) {
 	yield* outcomes([
 		["first server discovery", () => toolsOn("first"), ["whoami", "caller", "readResource", "firstOnly"]],
 		["second server discovery", () => toolsOn("second"), ["secondOnly"]],
@@ -51,3 +51,16 @@ requestsStory.it("a custom SessionPolicy authenticates alice at the core MCP rou
 
 	expect(answer).toBe("alice");
 });
+
+requestsStory.it(
+	"alice's and bob's calls reuse the toolkit Layer the endpoint built when it started",
+	[],
+	function* ({ callOn, startCaller, resumeCallers, callerAnswer, builds }) {
+		yield* callOn("first", "whoami");
+		yield* startCaller("bob");
+		yield* resumeCallers();
+		yield* callerAnswer("bob");
+
+		expect(yield* builds()).toBe("built once");
+	},
+);

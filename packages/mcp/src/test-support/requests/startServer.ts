@@ -19,22 +19,25 @@ const sessions = Layer.succeed(SessionPolicy, {
 	},
 });
 
-export const startServer = Effect.fnUntraced(function* <E, R>(tools: Layer.Layer<never, E, R>) {
+// Every endpoint shares one host and so one memo map, where a memoized MCP registry would leak tools between them.
+export const startServer = Effect.fnUntraced(function* <E, R>(endpoints: Readonly<Record<string, Layer.Layer<never, E, R>>>) {
+	const routes = Object.entries(endpoints).map(([name, tools]) =>
+		mcpRoutes({
+			audiences: [{ tools }],
+			name: "Request story",
+			path: `/${name}`,
+			resourceMetadataUrl: "https://mcp.story.test/resource",
+			version: "1",
+		}),
+	);
 	const context = yield* Layer.build(
-		HttpRouter.serve(
-			mcpRoutes({
-				audiences: [{ tools }],
-				name: "Request story",
-				path: "/mcp",
-				resourceMetadataUrl: "https://mcp.story.test/resource",
-				version: "1",
-			}).pipe(HttpRouter.provideRequest(sessions)),
-			{ disableLogger: true },
-		).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))),
+		HttpRouter.serve(Layer.mergeAll(Layer.empty, ...routes).pipe(HttpRouter.provideRequest(sessions)), { disableLogger: true }).pipe(
+			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
+		),
 	);
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provide(context));
 	if (!NetAddress.isInetAddress(address)) {
 		return yield* Effect.die("Expected a TCP server");
 	}
-	return `http://127.0.0.1:${address.port}/mcp`;
+	return `http://127.0.0.1:${address.port}`;
 });

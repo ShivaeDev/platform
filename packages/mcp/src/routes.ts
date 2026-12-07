@@ -1,11 +1,12 @@
-import { Effect, type Layer } from "effect";
+import { Effect, Layer } from "effect";
+import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
+import { hasPermission } from "@shivaedev/identity/permission.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
-import { requestServer } from "#requestServer.ts";
 
 export interface Audience<E = never, R = never> {
 	readonly permission?: Permission;
@@ -32,17 +33,34 @@ function rejection(error: AuthUnavailable | Forbidden | Unauthorized, metadataUr
 	});
 }
 
+function registrations<E, R>({ permission, tools }: Audience<E, R>) {
+	if (permission === undefined) {
+		return tools;
+	}
+	const permitted = McpServer.visibility(() => Effect.map(SessionUser, (user) => hasPermission(user, permission)));
+	return tools.pipe(Layer.provide(permitted.layer));
+}
+
 export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
-	const server = requestServer(options);
 	return HttpRouter.use((router) =>
-		router.add("*", options.path, (request) =>
-			Effect.all([Identity, SessionUser]).pipe(
-				withSessionUser(request.headers, request.url),
-				Effect.matchEffect({
-					onFailure: (error) => Effect.succeed(rejection(error, options.resourceMetadataUrl)),
-					onSuccess: ([identity, user]) => server.pipe(Effect.provideService(Identity, identity), Effect.provideService(SessionUser, user)),
+		Effect.gen(function* () {
+			// The endpoint gets its own router and memo map, so another endpoint on the same host never shares its MCP registry.
+			const endpoint = yield* HttpRouter.toHttpEffect(
+				McpServer.layerHttpRequestScoped({
+					...options,
+					protocols: [McpProtocol.v2026_07_28],
+					registrations: Layer.mergeAll(Layer.empty, ...options.audiences.map(registrations)),
 				}),
-			),
-		),
+			);
+			yield* router.add("*", options.path, (request) =>
+				Effect.all([Identity, SessionUser]).pipe(
+					withSessionUser(request.headers, request.url),
+					Effect.matchEffect({
+						onFailure: (error) => Effect.succeed(rejection(error, options.resourceMetadataUrl)),
+						onSuccess: ([identity, user]) => endpoint.pipe(Effect.provideService(Identity, identity), Effect.provideService(SessionUser, user)),
+					}),
+				),
+			);
+		}),
 	);
 }

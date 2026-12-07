@@ -65,8 +65,8 @@ const definition = {
 			exitStatus: () => engine.child.exitCode.pipe(Effect.map((code) => (Number(code) === 130 ? "interrupted" : `exited ${code}`))),
 			httpDefinitions: () =>
 				Effect.gen(function* () {
-					const url = yield* startServer(resourceTools.pipe(Layer.provide(resourceFile(engine.file).layer)));
-					const client = yield* connect(url, "alice");
+					const host = yield* startServer({ mcp: resourceTools.pipe(Layer.provide(resourceFile(engine.file).layer)) });
+					const client = yield* connect(`${host}/mcp`, "alice");
 					return yield* client.listTools();
 				}),
 			readResource: () => {
