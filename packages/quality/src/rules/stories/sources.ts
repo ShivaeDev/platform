@@ -40,10 +40,11 @@ export const storyWaitSources = Effect.fn("Stories.storyWaitSources")(function* 
 	const queue = [...reached];
 	for (const file of queue) {
 		for (const edge of edges.get(file) ?? []) {
-			if (edge.to.kind === "file" && !reached.has(edge.to.path)) {
-				reached.add(edge.to.path);
-				queue.push(edge.to.path);
+			if (!(edge.to.kind === "file" && !reached.has(edge.to.path))) {
+				continue;
 			}
+			reached.add(edge.to.path);
+			queue.push(edge.to.path);
 		}
 	}
 	return inputs.sources.filter((file) => stories.includes(file) || (isTestSupport(file.path) && reached.has(file.path)));

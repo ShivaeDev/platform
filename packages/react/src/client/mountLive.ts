@@ -18,17 +18,18 @@ export const mountLive = Effect.fn("Live.mountLive")(function* (client: unknown)
 	const found = new Set<unknown>();
 	for (const value of liveBindings(client)) {
 		const live = value[LiveConnection];
-		if (Predicate.hasProperty(live, "connection") && Atom.isAtom(live.connection) && !found.has(live.connection)) {
-			found.add(live.connection);
-			releases.push(
-				registry.subscribe(
-					Atom.map(live.status, (status) => status.failure),
-					(failure) => recheckFailure(failure),
-					{ immediate: true },
-				),
-			);
-			releases.push(registry.mount(live.connection));
+		if (!(Predicate.hasProperty(live, "connection") && Atom.isAtom(live.connection) && !found.has(live.connection))) {
+			continue;
 		}
+		found.add(live.connection);
+		releases.push(
+			registry.subscribe(
+				Atom.map(live.status, (status) => status.failure),
+				(failure) => recheckFailure(failure),
+				{ immediate: true },
+			),
+		);
+		releases.push(registry.mount(live.connection));
 	}
 	return (): void => {
 		for (const release of releases) {

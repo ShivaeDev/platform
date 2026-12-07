@@ -1,5 +1,5 @@
 import { Effect, Queue } from "effect";
-import { clientId } from "#adapters/clientId.ts";
+import { SecureRandom } from "effect/crypto";
 
 export interface FollowedStream {
 	armedAt: number | undefined;
@@ -17,7 +17,7 @@ interface Wait {
 // The record is mutable state that commands and streams drive synchronously, so building it is a side effect.
 export const makeReflection = Effect.flatMap(Queue.sliding<void>(1), (catchUps) =>
 	Effect.sync(() => {
-		const client = clientId();
+		const client = SecureRandom.uuidV4Unsafe();
 		let issued = 0;
 		const streams = new Set<FollowedStream>();
 		const flights = new Map<number, Set<FollowedStream>>();

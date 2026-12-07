@@ -94,18 +94,19 @@ async function graphOf(
 	const entries: string[] = [];
 	for (const id of context.getModuleIds()) {
 		const info = context.getModuleInfo(id);
-		if (info !== null) {
-			if (info.isEntry) {
-				entries.push(id);
-			}
-			const bare = id.startsWith(BROWSER_EXTERNAL) ? id.slice(BROWSER_EXTERNAL.length) : id;
-			modules.set(id, {
-				builtin: isBuiltin(bare),
-				fromOperation: await namesFromOperation(context, info, operation, root),
-				imports: [...info.importedIds, ...info.dynamicallyImportedIds],
-				oldFormFolders: foldersHolding(id, root, oldFormFolders),
-			});
+		if (info === null) {
+			continue;
 		}
+		if (info.isEntry) {
+			entries.push(id);
+		}
+		const bare = id.startsWith(BROWSER_EXTERNAL) ? id.slice(BROWSER_EXTERNAL.length) : id;
+		modules.set(id, {
+			builtin: isBuiltin(bare),
+			fromOperation: await namesFromOperation(context, info, operation, root),
+			imports: [...info.importedIds, ...info.dynamicallyImportedIds],
+			oldFormFolders: foldersHolding(id, root, oldFormFolders),
+		});
 	}
 	return { entries, modules };
 }

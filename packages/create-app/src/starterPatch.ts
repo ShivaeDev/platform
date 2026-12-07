@@ -30,16 +30,18 @@ export const starterPatch = Effect.fn("CreateApp.starterPatch")(function* (
 	const retained: Template[number][] = [];
 	for (const entry of base) {
 		const hash = (yield* checkedProcess(target, "git", ["hash-object", "-w", "--", join(repository, entry.path)])).trim();
-		if (!incoming.some((file) => file.path === entry.path)) {
-			const ours = yield* checkedProcess(target, "git", ["--literal-pathspecs", "ls-files", "--stage", "--full-name", "-z", "--", entry.path]);
-			if (!ours.startsWith(`100644 ${hash} 0\t`)) {
-				const indexedPath = ours.slice(ours.indexOf("\t") + 1, -1);
-				const indexInfo = [`0 ${hash}\t${indexedPath}\0`, `100644 ${hash} 1\t${indexedPath}\0`, ours.replace(" 0\t", " 2\t")].join("");
-				conflicts.push({ indexInfo, path: entry.path });
-				// Git apply rejects these deletions before applying any of the delta.
-				retained.push(entry);
-			}
+		if (incoming.some((file) => file.path === entry.path)) {
+			continue;
 		}
+		const ours = yield* checkedProcess(target, "git", ["--literal-pathspecs", "ls-files", "--stage", "--full-name", "-z", "--", entry.path]);
+		if (ours.startsWith(`100644 ${hash} 0\t`)) {
+			continue;
+		}
+		const indexedPath = ours.slice(ours.indexOf("\t") + 1, -1);
+		const indexInfo = [`0 ${hash}\t${indexedPath}\0`, `100644 ${hash} 1\t${indexedPath}\0`, ours.replace(" 0\t", " 2\t")].join("");
+		conflicts.push({ indexInfo, path: entry.path });
+		// Git apply rejects these deletions before applying any of the delta.
+		retained.push(entry);
 	}
 	for (const path of yield* fs.readDirectory(repository)) {
 		if (path !== ".git") {

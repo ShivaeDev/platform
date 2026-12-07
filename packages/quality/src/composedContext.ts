@@ -40,11 +40,12 @@ function layerProvision(checker: ts.TypeChecker, node: ts.Node): boolean {
 function fullyProvided(checker: ts.TypeChecker, value: ts.Node): boolean {
 	let provided = false;
 	for (let ancestor: ts.Node | undefined = value.parent; ancestor !== undefined; ancestor = ancestor.parent) {
-		if (ts.isCallExpression(ancestor)) {
-			provided ||= layerProvision(checker, ancestor) || ancestor.arguments.some((argument) => layerProvision(checker, argument));
-			if (provided && closedEffect(checker, ancestor)) {
-				return true;
-			}
+		if (!ts.isCallExpression(ancestor)) {
+			continue;
+		}
+		provided ||= layerProvision(checker, ancestor) || ancestor.arguments.some((argument) => layerProvision(checker, argument));
+		if (provided && closedEffect(checker, ancestor)) {
+			return true;
 		}
 	}
 	return false;

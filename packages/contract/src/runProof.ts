@@ -12,9 +12,7 @@ export type ServicesOf<TYielded> = [TYielded] extends [never] ? never : [TYielde
 // Run answers a stale versioned write with Conflict, so its callers and its wire see that rejection.
 export type RunEffect<TYielded, A> = [A] extends [unknown] ? Effect.Effect<A, Answered<ErrorOf<TYielded>>, ServicesOf<TYielded>> : never;
 
-export interface ClassRejections {
-	readonly [tag: string]: TaggedRejection;
-}
+export type ClassRejections = Readonly<Record<string, TaggedRejection>>;
 
 export interface Automatic {
 	readonly InternalServerError: typeof InternalServerError;

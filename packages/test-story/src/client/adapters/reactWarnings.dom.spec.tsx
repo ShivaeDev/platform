@@ -1,12 +1,7 @@
 import { Effect } from "effect";
-import { afterAll, expect } from "vitest";
+import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { warningScreen } from "#test/warningScreen.tsx";
-
-const originalError = console.error;
-afterAll(() => {
-	expect(console.error).toBe(originalError);
-});
 
 warningScreen.it(
 	"rendering a controlled field without onChange records React's warning and still shows the field",

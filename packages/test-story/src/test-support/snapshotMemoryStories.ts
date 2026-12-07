@@ -7,7 +7,7 @@ snapshotMemory.it("collects a snapshot while its told line remains in the runnin
 
 	yield* collectGarbage();
 
-	expect(snapshot.deref() === undefined).toBe(true);
+	expect(snapshot.deref()).toBe(undefined);
 	expect(story.lines).toEqual(["read a 16777216 byte snapshot"]);
 });
 

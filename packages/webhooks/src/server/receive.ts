@@ -1,7 +1,10 @@
 import { Effect, Option, type Redacted, Result } from "effect";
 import { HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import { SqlClient } from "effect/sql";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { BadRequest, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { privateFailures } from "#server/diagnostics.ts";
 import { enqueueWebhookJobs, type WebhookSource } from "#server/registration.ts";
@@ -16,11 +19,11 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 ) {
 	const verified = yield* source.strategy.verify(body, headers, key).pipe(Effect.result);
 	if (Result.isFailure(verified)) {
-		return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Unauthorized") });
+		return ProblemDetails.toResponse(problemDetails(new Unauthorized({ message: "The delivery signature did not verify" })));
 	}
 	const { id, event } = source.strategy.delivery(headers);
 	if (!(id && event)) {
-		return HttpServerResponse.text("Invalid delivery", { status: HttpStatus.fromLiteral("BadRequest") });
+		return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "Invalid delivery" })));
 	}
 	const definition = Object.hasOwn(source.events, event) ? source.events[event] : undefined;
 	const sql = yield* SqlClient.SqlClient;
@@ -45,7 +48,7 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 		transact(),
 		Effect.catchIf(
 			(error) => error._tag === "WebhookPayloadError",
-			() => Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("BadRequest") })),
+			() => Effect.succeed(ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The delivery payload did not decode" })))),
 		),
 		privateFailures,
 	);

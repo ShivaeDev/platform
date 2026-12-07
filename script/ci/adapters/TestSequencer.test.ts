@@ -33,7 +33,7 @@ for (const measured of [false, true]) {
 					expect(group).toEqual(yield* sequence(count, index, true));
 					groups.push(group);
 				}
-				expect(groups.flat().sort()).toEqual(names);
+				expect(groups.flat().sort((left, right) => left.localeCompare(right))).toEqual(names);
 				if (measured && count === 2) {
 					expect(groups).toEqual([
 						["fixture:heavy:heavy.test.ts"],

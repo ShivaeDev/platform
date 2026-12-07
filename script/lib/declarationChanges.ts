@@ -3,7 +3,7 @@ import type { Source } from "@shivaedev/releases/model.ts";
 
 export const declarationFields = ["dependencies", "optionalDependencies", "peerDependencies"] as const;
 
-export type Declarations = { readonly [TField in (typeof declarationFields)[number]]?: Readonly<Record<string, string>> | undefined };
+export type Declarations = Readonly<Partial<Record<(typeof declarationFields)[number], Readonly<Record<string, string>> | undefined>>>;
 
 export function declarationChanges(published: Declarations, current: Declarations): readonly string[] {
 	return declarationFields.flatMap((field) => {
