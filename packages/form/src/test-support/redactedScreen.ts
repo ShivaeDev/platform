@@ -11,7 +11,7 @@ import { useFieldAt } from "#useFieldAt.ts";
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 expectNoReactWarnings();
 
-type Secret = "password" | "token" | "vault.pin";
+type Secret = "password" | "recovery" | "token" | "vault.pin";
 
 function revealed(value: unknown) {
 	return Redacted.isRedacted(value) ? { label: value.label ?? null, redacted: String(value), value: Redacted.value(value) } : { plain: value };
@@ -21,12 +21,19 @@ function makeSecrets() {
 	return form(
 		Schema.Struct({
 			password: Schema.Redacted(Schema.NonEmptyString),
+			recovery: Schema.optional(Schema.Redacted(Schema.String)),
 			token: Schema.Redacted(Schema.String, { label: "token" }),
 			vault: Schema.Struct({ pin: Schema.Redacted(Schema.String) }),
 		}),
 		{
 			initialValues: { password: Redacted.make(""), token: Redacted.make("", { label: "token" }), vault: { pin: Redacted.make("") } },
-			onSubmit: (values) => Effect.succeed({ password: revealed(values.password), pin: revealed(values.vault.pin), token: revealed(values.token) }),
+			onSubmit: (values) =>
+				Effect.succeed({
+					password: revealed(values.password),
+					pin: revealed(values.vault.pin),
+					token: revealed(values.token),
+					...(values.recovery === undefined ? {} : { recovery: revealed(values.recovery) }),
+				}),
 		},
 	);
 }
@@ -35,13 +42,14 @@ type Secrets = ReturnType<typeof makeSecrets>;
 
 function SecretScreen({ model }: { readonly model: Secrets }) {
 	const password = useField(model, "password");
+	const recovery = useField(model, "recovery");
 	const token = useField(model, "token");
 	const pin = useFieldAt(model, ["vault", "pin"]);
 	const submit = useSubmit(model);
 	return createElement(
 		"div",
 		null,
-		...[password, token, pin].map((field) =>
+		...[password, recovery, token, pin].map((field) =>
 			createElement(
 				"div",
 				{ key: field.name },
@@ -54,7 +62,7 @@ function SecretScreen({ model }: { readonly model: Secrets }) {
 						onBlur: field.onBlur,
 						onChange: (event: { readonly target: { readonly value: string } }) => field.onChange(event.target.value),
 						type: "text",
-						value: field.value,
+						value: field.value ?? "",
 					}),
 				),
 				createElement("span", { "data-error": field.name, role: "alert" }, field.error),
