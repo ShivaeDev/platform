@@ -1,24 +1,26 @@
 import { expect } from "@effect/vitest";
 import { Effect, Redacted } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { secrets, sentPasswords } from "#test/drafts.ts";
+import { secrets, secretsInitial, sentSecrets } from "#test/drafts.ts";
 
 secrets.it(
-	"a reopened draft restores the name but leaves the Redacted password at its initial value, and the save never sends the stored placeholder",
+	"a reopened draft restores plain edits but leaves top-level and nested Redacted fields at their initial values, and the save never sends the stored placeholder",
 	[secrets.draftsStored()],
-	function* ({ enter, passwordHeld, reopen, serverReceived, shown, storedDraft, submit }) {
+	function* ({ enter, reopen, secretsHeld, serverReceived, shown, storedDraft, submit }) {
 		yield* enter("name", "Second");
 		yield* enter("password", Redacted.make("hunter2"));
+		yield* enter("vault", { label: "Office", pin: Redacted.make("4321") });
 
-		expect(yield* storedDraft()).toStrictEqual({ name: "Second" });
+		expect(yield* storedDraft()).toStrictEqual({ name: "Second", vault: { label: "Office" } });
 
-		yield* reopen({ name: "First", password: Redacted.make("") });
+		yield* reopen(secretsInitial);
 		yield* submit();
 
 		yield* outcomes([
 			["shown name", () => shown("name"), "Second"],
-			["held password", () => passwordHeld(), ""],
-			["submitted passwords", () => serverReceived().pipe(Effect.map(sentPasswords)), [""]],
+			["shown vault label", () => shown("vault").pipe(Effect.map((vault) => vault.label)), "Office"],
+			["held secrets", () => secretsHeld(), { password: "", pin: "" }],
+			["submitted secrets", () => serverReceived().pipe(Effect.map(sentSecrets)), [{ password: "", pin: "" }]],
 		]);
 	},
 );

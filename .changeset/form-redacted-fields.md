@@ -12,4 +12,4 @@
 
 ### Fixed
 
-- A form with a top-level `Schema.Redacted` field persists its draft again: the draft leaves Redacted fields out, and restoring it leaves them at their `initialValues`. Before, the field's `"<redacted>"` placeholder made every draft of that form fail to store.
+- A form with a `Schema.Redacted` field persists its draft again: the draft leaves every Redacted field out, nested ones included, and restoring it puts them back at their `initialValues`. Before, the field's `"<redacted>"` placeholder made every draft of that form fail to store.
