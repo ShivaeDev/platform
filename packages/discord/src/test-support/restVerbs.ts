@@ -46,6 +46,8 @@ function failureSeen({ bodyExcerpt, message, url }: RemoteNotFound) {
 	return { bodyExcerpt, message, path: new URL(url).pathname };
 }
 
+type Interaction = Effect.Success<ReturnType<Engine["interact"]>>;
+
 export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	function history() {
 		return request("GET", "/channels/111/messages", Schema.Array(Message)).pipe(Effect.provide(engine.context));
@@ -53,10 +55,19 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	function send(content: string, channel = "111") {
 		return request("POST", `/channels/${channel}/messages`, Message, { content }).pipe(Effect.provide(engine.context));
 	}
+	function answer(interaction: Interaction, content: string) {
+		return request("POST", `/interactions/${interaction.id}/${interaction.token}/callback`, Schema.Unknown, { data: { content }, type: 4 }).pipe(
+			Effect.provide(engine.context),
+		);
+	}
 	let pending: Fiber.Fiber<Effect.Success<ReturnType<typeof send>>, Effect.Error<ReturnType<typeof send>>> | undefined;
 	let queued: typeof pending;
 	let reading: Fiber.Fiber<Effect.Success<ReturnType<typeof history>>, Effect.Error<ReturnType<typeof history>>> | undefined;
 	return {
+		answerInteraction: (interaction: Interaction, content: string) => {
+			tell("the bot answers an interaction");
+			return answer(interaction, content);
+		},
 		answerUnknownInteraction: (token: string) => {
 			tell("the bot answers an interaction Discord does not know");
 			return request("POST", `/interactions/5/${token}/callback`, Schema.Unknown, { type: 4 }).pipe(
@@ -112,6 +123,8 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 		createUndeliveredMessage: (content: string) =>
 			send(content).pipe(Effect.catchTag("DiscordTransportError", ({ cause }) => Effect.succeed({ cause: cause?.kind }))),
 		credentialsSent: () => Effect.sync(() => engine.server.requests.map(({ headers }) => headers.authorization)),
+		discordHoldsInteractionAnswer: () =>
+			engine.silence.hold === undefined ? Effect.die("Silence Discord's interaction callbacks first") : engine.silence.hold.waiting,
 		discordHoldsMessage: () => (engine.silence.hold === undefined ? Effect.die("Silence Discord first") : engine.silence.hold.waiting),
 		editMessage: (id: string, content: string) =>
 			request("PATCH", `/channels/111/messages/${id}`, Message, { content }).pipe(Effect.provide(engine.context)),
@@ -138,6 +151,10 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				Effect.provide(engine.context),
 				Effect.catchTag("ResponseBodyTooLarge", ({ limit }) => Effect.succeed({ tooLarge: limit })),
 			),
+		interactionArrives: () => {
+			tell("a member invokes one of the bot's commands");
+			return engine.interact({ channel: "111", user: engine.bot.id });
+		},
 		rateLimitIntervalPasses: () => {
 			tell("two seconds pass before Discord accepts the next request");
 			return pending === undefined ? Effect.die("Start a message before advancing its retry clock") : passes("2 seconds", Fiber.join(pending));
@@ -164,6 +181,11 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				return yield* passes("10 seconds", Fiber.join(pending).pipe(Effect.catchTag("DiscordTransportError", (error) => Effect.succeed(error._tag))));
 			}),
 		retryIntervalPasses: () => passes("2 seconds", untilTimer("2 seconds")),
+		startInteractionAnswer: (interaction: Interaction, content: string) =>
+			Effect.gen(function* () {
+				tell("the bot starts answering an interaction");
+				yield* answer(interaction, content).pipe(Effect.forkScoped);
+			}),
 		startMessage: (content: string, channel?: string) =>
 			Effect.gen(function* () {
 				tell("the bot starts sending a message");
