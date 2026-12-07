@@ -1,10 +1,11 @@
 import { DateTime, Effect, Redacted, Schema } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 import type { HttpMethod } from "effect/http/HttpMethod";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
 import { RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
+import { DiscordErrorBody } from "#DiscordErrorBody.ts";
 import { DiscordToken } from "#DiscordToken.ts";
 import { DiscordTransportError } from "#errors.ts";
 import type { initialize } from "#rest/initialize.ts";
@@ -14,13 +15,19 @@ import { routeKey } from "#routeKey.ts";
 
 // Discord answers in well under a second, so an exchange still open after ten has hung and must give the REST lock back.
 const EXCHANGE_TIMEOUT = "10 seconds";
+const NESTED_ERRORS_EXCERPT_BYTES = 16 * 1024;
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 const Limited = Schema.Struct({ global: Schema.optional(Schema.Boolean), retryAfter: Schema.Number }).pipe(
 	Schema.encodeKeys({ retryAfter: "retry_after" }),
 );
 
+export interface RequestOptions {
+	readonly maxBodyBytes?: number | undefined;
+}
+
 export function request(lock: Effect.Success<typeof initialize>) {
 	return Effect.fn("DiscordRest.request")(
-		function* (method: HttpMethod, path: string, body?: unknown) {
+		function* (method: HttpMethod, path: string, body?: unknown, options: RequestOptions = {}) {
 			const client = HttpClient.withScope(yield* HttpClient.HttpClient);
 			const token = yield* DiscordToken;
 			const config = yield* DiscordConfig;
@@ -46,8 +53,10 @@ export function request(lock: Effect.Success<typeof initialize>) {
 						url: `${url.origin}${url.pathname}`,
 					});
 				}
-				yield* checkStatus(response);
-				return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, 1024 * 1024, Schema.Unknown);
+				yield* checkStatus(response, { errorSchema: DiscordErrorBody, excerptBytes: NESTED_ERRORS_EXCERPT_BYTES });
+				return isEmpty(response.status)
+					? undefined
+					: yield* readBoundedJson(response, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES, Schema.Unknown);
 			}).pipe(Effect.timeoutOrElse({ duration: EXCHANGE_TIMEOUT, orElse: () => Effect.fail(new DiscordTransportError({})) }), Effect.scoped);
 			// Each retry first waits in the limits service for the reset that the refused attempt recorded.
 			return yield* rates
@@ -55,6 +64,8 @@ export function request(lock: Effect.Success<typeof initialize>) {
 				.pipe(Effect.andThen(exchange), Effect.retry({ times: 3, while: (error) => error._tag === "RemoteRateLimited" }));
 		},
 		lock.withPermit,
-		Effect.catchTag("HttpClientError", () => Effect.fail(new DiscordTransportError({}))),
+		Effect.catchTag("HttpClientError", (error) =>
+			Effect.fail(new DiscordTransportError({ cause: HttpClientError.HttpClientErrorSchema.fromHttpClientError(error) })),
+		),
 	);
 }

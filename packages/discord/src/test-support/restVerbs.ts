@@ -4,6 +4,7 @@ import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { DiscordErrorBody } from "#DiscordErrorBody.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import { request } from "#request.ts";
 import { DiscordRest } from "#rest/service.ts";
@@ -42,6 +43,17 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					return yield* request("POST", "/channels/111/messages", Message, { content }).pipe(Effect.provideService(DiscordRest, rest));
 				}),
 			),
+		createRejectedMessage: (content: string) =>
+			send(content).pipe(
+				Effect.andThen(Effect.die("Discord accepted a message the story expected it to reject")),
+				Effect.catchTag("RemoteHttpError", ({ errorBody, status }) =>
+					Schema.is(DiscordErrorBody)(errorBody)
+						? Effect.succeed({ code: errorBody.code, fields: Object.keys(errorBody.errors ?? {}), message: errorBody.message, status })
+						: Effect.die(`Discord's rejection did not decode as DiscordErrorBody: ${String(errorBody)}`),
+				),
+			),
+		createUndeliveredMessage: (content: string) =>
+			send(content).pipe(Effect.catchTag("DiscordTransportError", ({ cause }) => Effect.succeed({ cause: cause?.kind }))),
 		editMessage: (id: string, content: string) =>
 			request("PATCH", `/channels/111/messages/${id}`, Message, { content }).pipe(Effect.provide(engine.context)),
 		editMissingMessage: () =>
@@ -54,6 +66,11 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				? Effect.die("Start a message first")
 				: passes("2 seconds", Fiber.join(pending).pipe(Effect.catchTag("RemoteRateLimited", (limited) => Effect.succeed(rateLimitSeen(limited))))),
 		history: () => request("GET", "/channels/111/messages", Schema.Array(Message)).pipe(Effect.provide(engine.context)),
+		historyWithin: (maxBodyBytes: number) =>
+			request("GET", "/channels/111/messages", Schema.Array(Message), undefined, { maxBodyBytes }).pipe(
+				Effect.provide(engine.context),
+				Effect.catchTag("ResponseBodyTooLarge", ({ limit }) => Effect.succeed({ tooLarge: limit })),
+			),
 		rateLimitIntervalPasses: () => {
 			tell("two seconds pass before Discord accepts the next request");
 			return pending === undefined ? Effect.die("Start a message before advancing its retry clock") : passes("2 seconds", Fiber.join(pending));

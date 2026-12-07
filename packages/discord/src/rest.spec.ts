@@ -1,6 +1,16 @@
+import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { bucketExhausted, continuouslyLimited, discord, rateLimited, silentMessage, stalledMessageBody } from "#test/story.ts";
+import {
+	bucketExhausted,
+	continuouslyLimited,
+	discord,
+	droppedMessage,
+	invalidMessage,
+	rateLimited,
+	silentMessage,
+	stalledMessageBody,
+} from "#test/story.ts";
 
 discord.it(
 	"bot requests create and edit messages that subsequent history reads observe",
@@ -154,3 +164,25 @@ discord.it(
 		expect(next.content).toBe("after the stall");
 	},
 );
+
+discord.it("a rejected message carries Discord's whole error tree as a typed body", [invalidMessage], function* ({ createRejectedMessage }) {
+	expect(yield* createRejectedMessage("too long")).toStrictEqual({
+		code: 50_035,
+		fields: expect.arrayContaining(["embeds.0", "embeds.39"]),
+		message: "Invalid Form Body",
+		status: HttpStatus.fromLiteral("BadRequest"),
+	});
+});
+
+discord.it("a dropped connection fails with the transport error that caused it", [droppedMessage], function* ({ createUndeliveredMessage }) {
+	expect(yield* createUndeliveredMessage("hello")).toStrictEqual({ cause: "TransportError" });
+});
+
+discord.it("a call's body limit refuses a larger answer", [], function* ({ createMessage, historyWithin }) {
+	yield* createMessage("hello");
+
+	yield* outcomes([
+		["history within 16 bytes", () => historyWithin(16), { tooLarge: 16 }],
+		["history within a kilobyte", () => historyWithin(1024), [{ channelId: "111", content: "hello" }]],
+	]);
+});

@@ -69,3 +69,25 @@ export const stalledMessageBody = discord.trait(
 		silence.hold = yield* server.stall("create");
 	},
 );
+
+// Discord reports per-field failures as a nested tree; this one outgrows the shared 2 KiB excerpt.
+const fieldErrors = Object.fromEntries(
+	Array.from({ length: 40 }, (_, index) => [
+		`embeds.${index}`,
+		{ description: { _errors: [{ code: "BASE_TYPE_MAX_LENGTH", message: "Must be 4096 or fewer in length." }] } },
+	]),
+);
+
+export const invalidMessage = discord.trait(
+	"provider",
+	"Discord rejects the next message with a field error for each of its 40 embeds",
+	({ server }) =>
+		server.scriptFault("create", {
+			kind: "status",
+			reply: { body: { code: 50_035, errors: fieldErrors, message: "Invalid Form Body" }, status: 400 },
+		}),
+);
+
+export const droppedMessage = discord.trait("provider", "Discord drops the connection of the next message", ({ server }) =>
+	server.scriptFault("create", { kind: "drop" }),
+);
