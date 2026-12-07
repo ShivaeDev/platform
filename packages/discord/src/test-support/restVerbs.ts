@@ -1,6 +1,6 @@
 import type { Context } from "effect";
 import { type Config, DateTime, Effect, Fiber, Schema, type Scope } from "effect";
-import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
+import type { RemoteNotFound, RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -29,6 +29,10 @@ function rateLimitSeen({ method, retryAfter, status, url }: RemoteRateLimited) {
 	};
 }
 
+function failureSeen({ bodyExcerpt, message, url }: RemoteNotFound) {
+	return { bodyExcerpt, message, path: new URL(url).pathname };
+}
+
 export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	function send(content: string, channel = "111") {
 		return request("POST", `/channels/${channel}/messages`, Message, { content }).pipe(Effect.provide(engine.context));
@@ -36,6 +40,14 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	let pending: Fiber.Fiber<Effect.Success<ReturnType<typeof send>>, Effect.Error<ReturnType<typeof send>>> | undefined;
 	let queued: typeof pending;
 	return {
+		answerUnknownInteraction: (token: string) => {
+			tell("the bot answers an interaction Discord does not know");
+			return request("POST", `/interactions/5/${token}/callback`, Schema.Unknown, { type: 4 }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord accepted a call the story expected it to refuse")),
+				Effect.catchTag("RemoteNotFound", (error) => Effect.succeed(failureSeen(error))),
+			);
+		},
 		cancelMessage: () => (pending === undefined ? Effect.die("Start a message first") : Fiber.interrupt(pending)),
 		cancelQueuedMessage: () => {
 			tell("the bot gives up on the waiting message");
@@ -78,6 +90,14 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				Effect.provide(engine.context),
 				Effect.catchTag("RemoteNotFound", () => Effect.succeed("message not found")),
 			),
+		executeUnknownWebhook: (token: string) => {
+			tell("the bot executes a webhook Discord does not know");
+			return request("POST", `/webhooks/42/${token}?wait=true`, Schema.Unknown, { content: "hello" }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord accepted a call the story expected it to refuse")),
+				Effect.catchTag("RemoteNotFound", (error) => Effect.succeed(failureSeen(error))),
+			);
+		},
 		finalRetryIntervalPasses: () =>
 			pending === undefined
 				? Effect.die("Start a message first")

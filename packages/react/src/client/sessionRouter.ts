@@ -5,6 +5,7 @@ import {
 	createRouter,
 	type RouteComponent,
 	type RouterHistory,
+	rootRouteId,
 	type SearchParser,
 	type SearchSerializer,
 	useRouter,
@@ -18,9 +19,10 @@ import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.
 import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes, marketingLocation } from "#client/marketingRoutes.ts";
-import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
+import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
+import { type ShellBrand, ShellQueryProvider } from "#client/shellQuery.ts";
 import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
@@ -42,9 +44,9 @@ export interface SessionRouting extends SessionRootOptions {
 	readonly stringifySearch?: SearchSerializer;
 }
 
-export interface SessionRouterOptions<TRoute extends AnyRoute> extends SessionRouting {
+export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends ShellQuery = ShellQuery> extends SessionRouting {
 	readonly auth: RegisteredAuth;
-	readonly connection: AppConnection<TRoute>;
+	readonly connection: AppConnection<TRoute, TShell>;
 	readonly history?: RouterHistory | undefined;
 	readonly registry: AtomRegistry.AtomRegistry;
 	readonly session?: (() => RegisteredSession | null | undefined) | undefined;
@@ -79,15 +81,15 @@ function SessionShell(props: { readonly children: ReactNode }) {
 		router,
 		select: (state) =>
 			state.matches.length > 0
-				? state.matches.some((match) => match.staticData.marketing === true)
+				? state.matches.some((match) => match.staticData.marketing === true || (match.routeId === rootRouteId && match.status === "error"))
 				: marketingLocation(router, state.location.pathname),
 	});
-	const page = bare ? props.children : createElement(shell, null, props.children);
+	const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell, null, props.children));
 	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
 	return createElement(PermissionBoundary, { children, fallback: forbidden, session: session() });
 }
 
-export function sessionRouter<TRoute extends AnyRoute>({
+export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
 	auth,
 	connection,
 	forbidden = createElement(Forbidden, { to: "/" }),
@@ -103,11 +105,11 @@ export function sessionRouter<TRoute extends AnyRoute>({
 	shell = PassThrough,
 	signIn = SIGN_IN,
 	stringifySearch,
-}: SessionRouterOptions<TRoute>) {
-	const root = sessionRoot({ hidden, notFound });
+}: SessionRouterOptions<TRoute, TShell>) {
+	const signedIn = session() !== null && session() !== undefined;
+	const root = sessionRoot({ hidden, modules: connection.modules, notFound, signedIn });
 	const routes = connection.routes(root);
 	refuseGuardedMarketing(routes);
-	const signedIn = session() !== null && session() !== undefined;
 	const router = createRouter({
 		context: {
 			adminPages: connection.adminPages,
@@ -135,7 +137,9 @@ export function sessionRouter<TRoute extends AnyRoute>({
 		]),
 	});
 	shells.set(router, { forbidden, loadFailure, session, shell });
-	return router;
+	const branded: typeof router & ShellBrand<TShell> = router;
+	return branded;
 }
 
-export type SessionRouter<TApp extends ClientApp> = ReturnType<typeof sessionRouter<TApp extends ClientApp<infer TRoute> ? TRoute : never>>;
+export type SessionRouter<TApp extends ClientApp> =
+	TApp extends ClientApp<infer TRoute, infer TShell> ? ReturnType<typeof sessionRouter<TRoute, TShell>> : never;

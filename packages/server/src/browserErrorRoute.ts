@@ -54,7 +54,7 @@ const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions,
 	return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Accepted") });
 });
 
-export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOptions = {}) {
+export function browserErrorRoute(options: BrowserErrorOptions = {}) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			const policy = yield* Effect.serviceOption(SessionPolicy);
@@ -76,7 +76,7 @@ export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOp
 				);
 			});
 
-			const admission = yield* browserAdmission("errors", trustedProxy, 20);
+			const admission = yield* browserAdmission("errors", 20);
 			yield* router.add(
 				"POST",
 				"/_platform/errors",

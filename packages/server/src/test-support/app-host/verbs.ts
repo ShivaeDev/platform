@@ -7,6 +7,7 @@ import { browserErrorReadouts } from "#test/app-host/browserErrorReadouts.ts";
 import { clientAbortVerbs } from "#test/app-host/clientAbortVerbs.ts";
 import { connectionSecurity, serverOffersTls } from "#test/app-host/connectionSecurity.ts";
 import { databaseVerbs } from "#test/app-host/databaseVerbs.ts";
+import { fetchRouteVerbs } from "#test/app-host/fetchRouteVerbs.ts";
 import { fieldScopeVerbs } from "#test/app-host/fieldScopeVerbs.ts";
 import { close, hasService } from "#test/app-host/lifecycle.ts";
 import { receiveMaskedFailure } from "#test/app-host/maskedFailureApi.ts";
@@ -51,6 +52,7 @@ export function hostVerbs(state: HostState, story: { tell: (line: string) => voi
 			return receiveMaskedFailure(state.url, interrupt, "stream");
 		},
 		...clientAbortVerbs(state, story.tell),
+		...fetchRouteVerbs(state, story.tell),
 		...databaseVerbs(state, story.tell),
 		...fieldScopeVerbs(state, story.tell),
 		...runtimeVerbs(state, story.tell),

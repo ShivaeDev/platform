@@ -3,6 +3,7 @@ import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
+import { GitHub } from "#github/service.ts";
 import type { InstallationScope } from "#githubApp.ts";
 import { githubApp } from "#githubApp.ts";
 import { read } from "#read.ts";
@@ -40,6 +41,15 @@ export const manyInstallations = storyKit({
 					}
 					return tally;
 				}),
+			readBesideAppClient: (installationId: number) => {
+				story.tell(`an application graph that also provides the App's own GitHub client reads installation ${installationId}'s repositories`);
+				const app = githubApp({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) });
+				const graph = Layer.merge(app, GitHub.layer.pipe(Layer.provide(app))).pipe(
+					Layer.provide(FetchHttpClient.layer),
+					Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
+				);
+				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(graph)));
+			},
 			readRepositories: (installationId: number) => {
 				story.tell(`installation ${installationId} reads its repositories`);
 				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(context)));

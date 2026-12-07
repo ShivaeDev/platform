@@ -383,7 +383,7 @@ For existing Railway services, enable manual tracing per service and environment
 
 `appHost` mounts `POST /_platform/errors`. Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component to forward uncaught browser errors and unhandled rejections, including before sign-in. The route accepts `{ kind: "error" | "unhandledrejection", message, stack?, url }`, returns 202, and reports through the server redaction and `ErrorReporter` pipeline at Error severity. Quoted literals in browser messages and stacks are masked before reporting; diagnostic text and stack frames remain readable. It accepts at most 20 reports per minute per client IP per process, returning 429 afterwards. Railway's `x-real-ip` is used only from a configured trusted proxy; otherwise the socket peer identifies the client. Foreign origins return 403. Invalid JSON or reports over 16 KiB return 400. Every refusal the host answers outside RPC, here and on the browser trace route, the RPC and auth preflights and `/health`, carries an RFC 9457 `application/problem+json` body built by `problemDetails` from `@shivaedev/errors/problemDetails.ts`: a request rejection states its reason in `detail`, and a server failure such as a session-provider outage carries no detail. Limits reset with the process and are independent across replicas.
 
-Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. All three options default to false, preserving reports before sign-in without session lookups or an extra log line. `browserErrorRoute(trustedProxy?, options?)` accepts the same options when composed directly.
+Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. All three options default to false, preserving reports before sign-in without session lookups or an extra log line. `browserErrorRoute(options?)` accepts the same options when composed directly; provide `HostClientAddress` from `@shivaedev/server/HostClientAddress.ts` with `{ trustedProxy, clientIpHeader }` to give it the host's proxy trust.
 
 Set `browserTraces: true` on `appHost` to export browser spans through the host's own origin, so the browser bundle needs neither the collector's credentials nor a cross-origin collector. The host then mounts `POST /_platform/otlp/v1/traces` and forwards each export with Effect's `OtlpProxy` to the trace endpoint and `OTEL_EXPORTER_OTLP_HEADERS` the server's own export uses. `OtlpProxy` forwards bodies unchanged, so the host first decodes the export as OTLP JSON, masks sensitive attributes and URL credentials in resource, span, event and link attributes and the span status message with `RedactionPolicy`, and forwards only the fields it decoded. A protobuf export is refused with 415 because the host would forward it unread, a body that is not an OTLP trace request with 400, and a body over 512 KiB with 413. Without an OTLP endpoint the route still applies the same origin and rate checks, then answers 204 and drops the export, so a browser tracer needs no switch for environments that do not export. In the browser, add `browserTracing` from `@shivaedev/react/client/adapters/browserTracing.ts`, which exports to the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names.
 
@@ -507,6 +507,23 @@ For native RPC serialization, `yield* schemaSensitiveKeys(group, extraKeys)` fro
 The masking primitives, `redact`, `redactWire`, `redactRecord`, `redactText`, `redactUrl`, `redactCause`, `schemaSensitiveKeys` and `isSensitiveKey`, live in [`@shivaedev/errors`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#readme).
 
 For a native RPC server composed without `appHost`, `requestTracingLayer({ sensitive })` from `@shivaedev/identity/server/tracing.ts` accepts a key predicate; `isSensitiveKey` from `@shivaedev/errors/sensitive.ts` supplies the default credential rules. `redactingErrorReporter(reporter, sensitive?)` from `@shivaedev/errors/redactCause.ts` wraps an Effect error reporter and passes it redacted failure and defect causes while preserving reporting hints such as severity and redacted attributes.
+
+### Fetch API routes
+
+A library that answers a Web `Request` with a `Response` mounts as a native route through `fetchRoute` from `@shivaedev/server/fetchRoute.ts`:
+
+```ts
+import { HttpRouter } from "effect/http";
+import { fetchRoute } from "@shivaedev/server/fetchRoute.ts";
+
+const webhooks = HttpRouter.add(
+	"POST",
+	"/hooks/*",
+	fetchRoute((request, client) => handleWebhook(request, client.address)),
+);
+```
+
+The handler receives the Fetch `Request` and the `ClientAddress` that `@shivaedev/identity` resolves for it. Inside `appHost`'s `routes`, the request body is bounded by the host's `maxBodySize` and answers 413 beyond it, and the client address follows the host's `trustedProxy` and `AUTH_CLIENT_IP_HEADER`, the same settings Better Auth's client IP uses: an untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and a trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost untrusted hop as a `forwarded` address. Browser error and trace reports are rate limited per client address resolved the same way. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
 
 ### Calling outside APIs
 

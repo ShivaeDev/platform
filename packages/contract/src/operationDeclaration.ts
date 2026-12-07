@@ -22,6 +22,8 @@ export type QueryDeclaration<
 	CollectionReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R> & {
 		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 		readonly serverReads?: QueryServerReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R>;
+		// The rejections a second read can change, such as an outside service the server could not reach, so the client reads again on its own.
+		readonly transient?: readonly NoInfer<keyof TSpecs & string>[];
 	};
 
 export type CommandDeclaration<

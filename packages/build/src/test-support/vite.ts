@@ -8,8 +8,7 @@ import { emptyProject, generatedOncePerFile, vitestRun, writeFiles } from "#test
 import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
 import { operationImportPages } from "#test/operationImportPages.ts";
-import { REFUSED_BRANDS } from "#test/refusedBrands.ts";
-import { REFUSING_PROJECT } from "#test/refusingProject.ts";
+import { refusedFiles } from "#test/refusedFiles.ts";
 import { VITE_PROJECT } from "#test/viteProject.ts";
 import { appConfigBuild, type DevServer, viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
@@ -280,9 +279,7 @@ export function refusedModule() {
 	return vite.trait("project", "the project also has the refused module, whose operations the wire cannot carry exactly", (engine) =>
 		writeFiles(
 			engine.root,
-			Object.fromEntries(
-				Object.entries({ ...MISPLACED_MODULES, ...REFUSED_BRANDS, ...REFUSING_PROJECT }).filter(([file]) => file.startsWith("src/")),
-			),
+			Object.fromEntries(Object.entries({ ...MISPLACED_MODULES, ...refusedFiles }).filter(([file]) => file.startsWith("src/"))),
 		),
 	);
 }
