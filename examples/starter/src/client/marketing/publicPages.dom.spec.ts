@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { marketingSite, openedAt } from "#modules/notes/test-support/marketingSite.tsx";
+import { marketingSite, openedAt } from "#test-support/marketingSite.tsx";
 
 const HOME = "[Placeholder] Your app";
 
@@ -18,12 +18,12 @@ for (const history of ["its own history", "the browser's history"] as const) {
 	);
 
 	marketingSite.it(
-		`alice at / sees her notes in the app's shell, in ${history}`,
+		`alice at / sees the app's own home in its shell, in ${history}`,
 		[openedAt("/", "alice", history)],
 		function* ({ heading, layout, settle }) {
 			yield* settle();
 			yield* outcomes([
-				["page", heading, "Notes"],
+				["page", heading, "Your app"],
 				["layout", layout, "the app's shell"],
 			]);
 		},
@@ -44,14 +44,14 @@ for (const history of ["its own history", "the browser's history"] as const) {
 	}
 
 	marketingSite.it(
-		`a signed-out visitor to a note goes to sign-in with the note to return to, in ${history}`,
-		[openedAt("/notes/1", undefined, history)],
+		`a signed-out visitor to the account page goes to sign-in with it to return to, in ${history}`,
+		[openedAt("/account", undefined, history)],
 		function* ({ heading, path, returnTo, settle }) {
 			yield* settle();
 			yield* outcomes([
 				["page", heading, "Sign in"],
 				["path", path, "/sign-in"],
-				["return to", returnTo, "/notes/1"],
+				["return to", returnTo, "/account"],
 			]);
 		},
 	);
