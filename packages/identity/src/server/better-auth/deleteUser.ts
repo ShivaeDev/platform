@@ -4,7 +4,7 @@ import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
-import { guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
+import { assignerRoles, guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
 import { lockUserRoles } from "#server/better-auth/lockUserRoles.ts";
 import { tables } from "#server/better-auth/tables.ts";
 
@@ -27,7 +27,7 @@ export const deleteUser = Effect.fn("Identity.deleteUser")(function* <TRole exte
 		if (Option.isNone(target)) {
 			return yield* new NotFound({ message: "This user no longer exists." });
 		}
-		yield* guardLastAssigner(auth, userId, target.value.role);
+		yield* guardLastAssigner(auth.options, assignerRoles(auth.roles), userId, target.value.role);
 		yield* deletion.erase(target.value).pipe(Effect.catchTag("SchemaError", () => Effect.fail(unavailable())));
 	}).pipe(transact({ onSqlError: unavailable }));
 });
