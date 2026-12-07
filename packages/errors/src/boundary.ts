@@ -1,4 +1,5 @@
 import { Cause, Effect, ErrorReporter, Predicate, Schema } from "effect";
+import { BoundaryWording } from "#BoundaryWording.ts";
 import { infrastructureRejection } from "#infrastructure.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { isSensitiveKey, redactText } from "#sensitive.ts";
@@ -65,33 +66,40 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 }
 export interface RpcBoundaryOptions<E> {
 	readonly message?: string;
-	readonly unavailable?: string;
 	readonly unexpected: (message: string) => E;
 }
 export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema, options: RpcBoundaryOptions<TSchema["Type"]>) {
 	const declared = Schema.is(schema);
-	const unavailable = options.unavailable === undefined ? undefined : redactText(options.unavailable, isSensitiveKey);
 	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"], R> =>
 		Effect.catchCause(self, (cause) => {
 			if (Cause.hasInterruptsOnly(cause)) {
 				return Effect.failCause(Cause.fromReasons(cause.reasons.filter(Cause.isInterruptReason)));
 			}
-			const expected = declaredCause(cause, declared, unavailable);
-			if (expected !== undefined) {
-				// Retryable failures are not bugs, so they skip the error reporter, but an operator still needs to see them.
-				const warned =
-					expected.infrastructure.length === 0
-						? Effect.void
-						: Effect.logWarning("RPC infrastructure failure", redactDiagnosticCause(Cause.fromReasons(expected.infrastructure)));
-				return warned.pipe(Effect.andThen(Effect.failCause(expected.cause)));
-			}
-			const rejection = options.unexpected(redactText(options.message ?? "Internal server error", isSensitiveKey));
-			Object.defineProperties(rejection, {
-				cause: { configurable: true, enumerable: false, value: cause },
-				[ErrorReporter.ignore]: { configurable: true, enumerable: false, value: true },
-			});
-			return reportUnexpected(cause).pipe(
-				Effect.andThen(Effect.failCause(Cause.fromReasons([...Cause.fail(rejection).reasons, ...cause.reasons.filter(Cause.isInterruptReason)]))),
-			);
+			return Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording.unavailable, options));
 		});
+}
+
+function boundaryAnswer<E>(
+	cause: Cause.Cause<unknown>,
+	declared: (value: unknown) => value is E,
+	unavailable: string | undefined,
+	options: RpcBoundaryOptions<E>,
+) {
+	const expected = declaredCause(cause, declared, unavailable === undefined ? undefined : redactText(unavailable, isSensitiveKey));
+	if (expected !== undefined) {
+		// Retryable failures are not bugs, so they skip the error reporter, but an operator still needs to see them.
+		const warned =
+			expected.infrastructure.length === 0
+				? Effect.void
+				: Effect.logWarning("RPC infrastructure failure", redactDiagnosticCause(Cause.fromReasons(expected.infrastructure)));
+		return warned.pipe(Effect.andThen(Effect.failCause(expected.cause)));
+	}
+	const rejection = options.unexpected(redactText(options.message ?? "Internal server error", isSensitiveKey));
+	Object.defineProperties(rejection, {
+		cause: { configurable: true, enumerable: false, value: cause },
+		[ErrorReporter.ignore]: { configurable: true, enumerable: false, value: true },
+	});
+	return reportUnexpected(cause).pipe(
+		Effect.andThen(Effect.failCause(Cause.fromReasons([...Cause.fail(rejection).reasons, ...cause.reasons.filter(Cause.isInterruptReason)]))),
+	);
 }

@@ -25,7 +25,6 @@ export interface OperationShape {
 	readonly reject: object;
 	readonly rejections: RejectionSpecs;
 	readonly success: Schema.Top;
-	readonly unavailable?: string;
 }
 
 export interface QueryShape<E = unknown, R = unknown> extends OperationShape {

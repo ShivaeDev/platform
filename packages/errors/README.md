@@ -92,18 +92,16 @@ A failure that states `isRetryable`, as Effect's `SqlError` does, comes from inf
 
 `rpcBoundary` applies this to failures the RPC does not declare. When the RPC's error schema holds `ServiceUnavailable`, a retryable failure answers it without an unexpected report, and the boundary logs an `RPC infrastructure failure` warning with the diagnostic-redacted cause so an operator still sees it; any other undeclared failure, retryable ones included when `ServiceUnavailable` is not declared, answers the unexpected rejection and is reported. A declared failure passes through unchanged, whether it states `isRetryable` or not.
 
-That `ServiceUnavailable` carries the generic `The service is unavailable. Try again later.` unless the boundary's `unavailable` option words it for the application. The wording is the application's own text, never the failure's, so the cause stays off the wire; credential-shaped strings in it are redacted like `message`. `message` words only the unexpected rejection:
+That `ServiceUnavailable` carries the generic `The service is unavailable. Try again later.` unless the application words its outages in `BoundaryWording` from `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither. Every boundary reads `unavailable` from its environment when it answers, so the application words its outages once and no boundary takes its own. The wording is the application's own text, never the failure's, so the cause stays off the wire; credential-shaped strings in it are redacted like `message`. A served application gets it from the server's `appModules(modules, { wording })`; a hand-written handler Layer provides it itself. The boundary's `message` option words only the unexpected rejection:
 
 ```ts
 const Rejection = Schema.Union([Conflict, ServiceUnavailable, InternalServerError]);
 const expose = rpcBoundary(Rejection, {
 	message: "Notes hit an unexpected problem.",
-	unavailable: "Notes couldn't save just now. Try again in a minute.",
 	unexpected: (message) => new InternalServerError({ message }),
 });
+const wording = Layer.succeed(BoundaryWording, { unavailable: "Notes couldn't save just now. Try again in a minute." });
 ```
-
-A host that builds boundaries for the application, as the server does for defined modules, reads the wording from `BoundaryWording` in `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither, so the application words its outages once rather than per boundary.
 
 Apply boundary options to an entire handler registration with `rpcBoundaryHandlers(group, options, handlers)`:
 

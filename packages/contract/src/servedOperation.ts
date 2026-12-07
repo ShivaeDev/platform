@@ -41,7 +41,6 @@ export interface ServedCommand<
 interface RunFields<TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> {
 	readonly payload?: TPayload;
 	readonly run?: RunBody<PayloadSchema<TPayload>["Type"], TYielded, TReturn>;
-	readonly unavailable?: string;
 }
 
 // A run required where its types are inferred makes TypeScript report a declaration without run against default type
@@ -118,7 +117,6 @@ export interface LooseQuery extends Loose {
 	readonly run?: RunGenerator;
 	readonly serverReads?: QueryServerReads<unknown, unknown, unknown>;
 	readonly transient?: readonly string[];
-	readonly unavailable?: string;
 }
 
 type Invalidates = (payload: unknown, result: unknown, viewer?: Option.Option<Viewer>) => readonly Key[];
@@ -129,7 +127,6 @@ export type LooseCommand =
 			readonly invalidates?: (payload: unknown, viewer?: Option.Option<Viewer>) => readonly Key[];
 			readonly payload?: Schema.Top | Schema.Struct.Fields;
 			readonly run: RunGenerator;
-			readonly unavailable?: string;
 	  };
 
 export function withAutomatic(declaration: LooseQuery | LooseCommand): Loose {
