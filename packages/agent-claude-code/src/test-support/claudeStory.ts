@@ -1,10 +1,11 @@
 import { resolve } from "node:path";
 import type { SDKMessage, SessionKey, SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
-import { Cause, Effect, Exit, Fiber, Queue, Scope, Stream, Tracer } from "effect";
+import { Cause, Effect, Exit, Fiber, Queue, Scope, Stream } from "effect";
 import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { type Agent, Backend } from "@shivaedev/agent/backend.ts";
 import type { Transcript } from "@shivaedev/agent/events.ts";
 import type { Receipt } from "@shivaedev/agent/run.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ClaudeProvider } from "#ClaudeProvider.ts";
 import { makeClaudeBackend } from "#claudeCode.ts";
@@ -157,20 +158,17 @@ export const claude = storyKit({
 					Effect.catchTag("Rejected", (error) => Effect.succeed({ outcome: "rejected", reason: error.message })),
 				),
 			repairSpans: () =>
-				Effect.gen(function* () {
-					story.tell("the application runs a traced Claude session to its end");
-					const names: string[] = [];
-					const tracer = Tracer.make({
-						span: (span) => {
-							names.push(span.name);
-							return new Tracer.NativeSpan(span);
-						},
-					});
-					yield* start().pipe(Effect.withTracer(tracer));
-					yield* Queue.end(engine.peer.frames);
-					yield* Stream.runDrain(agent().events(receipt()));
-					return names;
-				}),
+				Effect.scoped(
+					Effect.gen(function* () {
+						story.tell("the application runs a traced Claude session to its end");
+						const recorder = yield* spanRecorder;
+						yield* start().pipe(Effect.withTracer(recorder.tracer));
+						yield* Queue.end(engine.peer.frames);
+						yield* Stream.runDrain(agent().events(receipt()));
+						yield* recorder.whenSpanEnds((span) => span.name === "ClaudeCode.repairSession");
+						return yield* recorder.names();
+					}),
+				),
 			requests: () =>
 				Effect.sync(() =>
 					engine.peer.requests.map((request) => ({
