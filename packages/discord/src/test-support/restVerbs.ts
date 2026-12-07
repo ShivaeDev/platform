@@ -1,5 +1,5 @@
 import type { Context } from "effect";
-import { DateTime, Effect, Fiber, Schema, type Scope } from "effect";
+import { type Config, DateTime, Effect, Fiber, Schema, type Scope } from "effect";
 import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -15,6 +15,7 @@ const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String
 type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	context: Context.Context<Context.Service.Identifier<typeof DiscordRest> | Context.Service.Identifier<typeof DiscordGateway>>;
 	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
+	restFromEnvironment: (variables: Record<string, string>) => Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
 	silence: { hold?: FakeHttpHold };
 };
 
@@ -32,8 +33,13 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 		return request("POST", `/channels/${channel}/messages`, Message, { content }).pipe(Effect.provide(engine.context));
 	}
 	let pending: Fiber.Fiber<Effect.Success<ReturnType<typeof send>>, Effect.Error<ReturnType<typeof send>>> | undefined;
+	let queued: typeof pending;
 	return {
 		cancelMessage: () => (pending === undefined ? Effect.die("Start a message first") : Fiber.interrupt(pending)),
+		cancelQueuedMessage: () => {
+			tell("the bot gives up on the waiting message");
+			return queued === undefined ? Effect.die("Queue a message first") : Fiber.interrupt(queued);
+		},
 		createMessage: (content: string, channel?: string) => send(content, channel),
 		createMessageWithIndependentClient: (content: string) =>
 			Effect.scoped(
@@ -42,6 +48,17 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					return yield* request("POST", "/channels/111/messages", Message, { content }).pipe(Effect.provideService(DiscordRest, rest));
 				}),
 			),
+		createMessageWithTokenFrom: (variables: Record<string, string>) =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const rest = yield* engine.restFromEnvironment(variables);
+					const created = yield* request("POST", "/channels/111/messages", Message, { content: "from the environment" }).pipe(
+						Effect.provideService(DiscordRest, rest),
+					);
+					return created.content;
+				}),
+			).pipe(Effect.catchTag("ConfigError", (error) => Effect.succeed(`not configured: ${error.message}`))),
+		credentialsSent: () => Effect.sync(() => engine.server.requests.map(({ headers }) => headers.authorization)),
 		editMessage: (id: string, content: string) =>
 			request("PATCH", `/channels/111/messages/${id}`, Message, { content }).pipe(Effect.provide(engine.context)),
 		editMissingMessage: () =>
@@ -84,6 +101,13 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell("the bot starts sending a message");
 				pending = yield* send(content, channel).pipe(Effect.forkScoped);
+			}),
+		startQueuedMessage: (content: string, channel?: string) =>
+			Effect.gen(function* () {
+				tell("the bot starts another message that waits for the one in flight");
+				queued = yield* send(content, channel).pipe(Effect.forkScoped);
+				// Let the new call run until it blocks on the bot's REST serialization.
+				yield* Effect.yieldNow;
 			}),
 		waitForRateLimit: () => untilTimer("2 seconds"),
 	};

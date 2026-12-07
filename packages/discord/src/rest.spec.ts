@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bucketExhausted, continuouslyLimited, discord, rateLimited, silentMessage, stalledMessageBody } from "#test/story.ts";
@@ -154,3 +155,60 @@ discord.it(
 		expect(next.content).toBe("after the stall");
 	},
 );
+
+discord.it(
+	"interrupting a message that waits behind another frees its turn for the next message",
+	[silentMessage],
+	function* ({ cancelQueuedMessage, createMessage, releaseDiscord, requests, startMessage, startQueuedMessage }) {
+		yield* startMessage("in flight");
+		yield* startQueuedMessage("never sent", "222");
+
+		yield* cancelQueuedMessage();
+		yield* releaseDiscord();
+		const next = yield* createMessage("after the cancellation", "222");
+
+		expect(next.content).toBe("after the cancellation");
+		expect((yield* requests()).map(({ body }) => JSON.parse(body).content)).toStrictEqual(["in flight", "after the cancellation"]);
+	},
+);
+
+discord.it("sending a message traces the request through the bot's REST pacing", [], function* ({ createMessage, spanPaths }) {
+	yield* createMessage("traced");
+
+	expect(yield* spanPaths()).toStrictEqual([
+		"Discord.request",
+		"Discord.request > DiscordRest.request",
+		"Discord.request > DiscordRest.request > DiscordRestLimits.wait",
+		"Discord.request > DiscordRest.request > POST",
+		"Discord.request > DiscordRest.request > DiscordRestLimits.observe",
+	]);
+});
+
+discord.it(
+	"a bot whose token comes from DISCORD_TOKEN sends it as its Bot credential",
+	[],
+	function* ({ createMessageWithTokenFrom, credentialsSent }) {
+		const message = yield* createMessageWithTokenFrom({ "DISCORD_TOKEN": "story-discord-token" });
+
+		yield* outcomes([
+			["message", () => Effect.succeed(message), "from the environment"],
+			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
+		]);
+	},
+);
+
+for (const [variables, setting] of [
+	[{}, "missing"],
+	[{ "DISCORD_TOKEN": "" }, "empty"],
+] as const) {
+	discord.it(
+		`a bot built from an environment with DISCORD_TOKEN ${setting} fails as not configured before any request`,
+		[],
+		function* ({ createMessageWithTokenFrom, requests }) {
+			yield* outcomes([
+				["build", () => createMessageWithTokenFrom(variables), expect.stringMatching(/^not configured: .*DISCORD_TOKEN/su)],
+				["outbound requests", requests, []],
+			]);
+		},
+	);
+}

@@ -6,6 +6,7 @@ import type { FakeRepository } from "#test/fakeRepository.ts";
 import { answered } from "#test/outcome.ts";
 
 type Client = Context.Service.Shape<typeof GitHub>;
+const HEAD = "a".repeat(40);
 type Report = Omit<typeof StickyComment.Type, "owner" | "repo" | "number">;
 
 export function writeVerbs(
@@ -73,5 +74,15 @@ export function writeVerbs(
 			tell(`the client creates or updates its ${input.name} check`);
 			return answered(run(client.upsertCheckRun("acme", "widgets", input, appId)));
 		},
+		writeToRepositoryNamed: (owner: string) =>
+			Effect.gen(function* () {
+				tell(`the client creates, moves and finds a check and posts a report for ${owner}/widgets`);
+				const before = server.requests.length;
+				yield* Effect.exit(run(client.createCheckRun(owner, "widgets", { headSha: HEAD, name: "Coverage", status: "queued" })));
+				yield* Effect.exit(run(client.updateCheckRun(owner, "widgets", 1, { status: "in_progress" })));
+				yield* Effect.exit(run(client.findLatestCheckRun(owner, "widgets", { appId: 1, headSha: HEAD, name: "Coverage" })));
+				yield* Effect.exit(run(client.upsertStickyComment({ body: "Report", marker: "coverage", number: 1, owner, repo: "widgets" })));
+				return server.requests.slice(before).map(({ method, path }) => `${method} ${path.split("?")[0]}`);
+			}),
 	};
 }

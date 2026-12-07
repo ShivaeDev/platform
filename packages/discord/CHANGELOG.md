@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-12-07
+
+### Added
+
+- `request` opens a `Discord.request` span around `DiscordRest.request`, and each gateway socket session opens a `Discord.gatewayConnection` span under `DiscordGateway.run`.
+
+### Breaking
+
+- Discord REST calls that exhaust their rate-limit retries fail with `RemoteRateLimited` from `@shivaedev/http/errors.ts` instead of `DiscordRateLimited`, which is removed. The error carries the method, the request URL, status 429 and `retryAfter` as the UTC `DateTime` that Discord's final `retry_after` names, so one handler covers rate limits from Discord and every other HTTP integration. Replace `Effect.catchTag("DiscordRateLimited", …)` with `Effect.catchTag("RemoteRateLimited", …)`, and read the retry instant from the `DateTime` in `retryAfter` instead of a number of seconds.
+
 ## 0.5.6 - 2026-12-07
 
 ### Changed

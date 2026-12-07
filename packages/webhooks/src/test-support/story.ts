@@ -39,7 +39,9 @@ export const inbox = storyKit({
 	after: { host: startHost },
 	around: withIsolatedDatabase,
 	clock: DateTime.makeUnsafe("2026-10-01T12:00:00Z"),
-	create: () => inboxState(undefined),
+	*create() {
+		return yield* inboxState(undefined);
+	},
 	inspect: ({ answers, handled }) => ({ answers, handled }),
 	layer: postgresLayer,
 	name: "webhook inbox",

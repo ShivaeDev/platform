@@ -4,6 +4,7 @@ import { assertPostgresMigrations } from "@shivaedev/sql/assertPostgresMigration
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { PostgresTestDatabase, type PostgresTestServices } from "@shivaedev/test-sql/server/database.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { installPgBossSchema, pgBossSchema } from "#server/schema.ts";
 import { type DatabaseEngine, databaseEngine } from "#test/postgres/databaseEngine.ts";
@@ -23,9 +24,14 @@ export interface SchemaState {
 
 type Tell = (line: string) => void;
 
-export function engineFor(services: SchemaState["services"], now: number) {
-	return databaseEngine(Context.get(services, PostgresTestDatabase).url, Context.get(services, SqlClient.SqlClient), now);
-}
+export const engineFor = Effect.fnUntraced(function* (services: SchemaState["services"]) {
+	return databaseEngine(
+		Context.get(services, PostgresTestDatabase).url,
+		Context.get(services, SqlClient.SqlClient),
+		yield* Clock.currentTimeMillis,
+		yield* spanRecorder,
+	);
+});
 
 interface IndexRow {
 	readonly index: string;
@@ -115,7 +121,7 @@ export const schemaKit = storyKit({
 		const context = yield* Layer.build(postgresLayer);
 		const services = yield* Context.get(context, PostgresTestDatabase).isolated;
 		const state: SchemaState = {
-			engine: engineFor(services, yield* Clock.currentTimeMillis),
+			engine: yield* engineFor(services),
 			installation: undefined,
 			services,
 			snapshot: undefined,

@@ -72,3 +72,7 @@ events.it(
 		expect(yield* storedRows()).toStrictEqual([{ name: "Original", stream: "alice" }]);
 	},
 );
+
+events.it("catching up and rebuilding are traced under the package name", [saved("draft", "Draft")], function* ({ replaySpans }) {
+	expect(yield* replaySpans()).toStrictEqual(expect.arrayContaining(["Events.catchUp", "Events.rebuild"]));
+});

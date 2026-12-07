@@ -30,11 +30,19 @@ import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
 const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(Layer.succeed(DiscordToken)(Redacted.make("bot-token"))));
 ```
 
+To read the token from configuration instead, provide `DiscordToken.fromEnv`. It reads `DISCORD_TOKEN` through Effect Config as a redacted value. When the variable is missing or empty, building the Layer fails with `Config.ConfigError` naming `DISCORD_TOKEN`, before the bot sends any request:
+
+```ts
+const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.fromEnv));
+```
+
 The composed REST Layer provides `DiscordRest` from `rest/service.ts` and its `DiscordRestLimits` dependency. Its registration chooses their lifetime: share one build for a bot, or build a fresh Layer for independent pacing state. Operations yield the HTTP client, token, config and limits from the environment; REST initializer state owns only a semaphore, and the limits service owns the bucket maps and reset times.
 
 `request(method, path, schema, body?)` reads the service and decodes the result. `DiscordRest.request(method, path, body?)` returns decoded JSON as `unknown`; a 204 response returns `undefined`. Paths start with `/` and are relative to Discord's API v10 base. Request bodies use native HTTP JSON encoding, and response reads use `@shivaedev/http` with a 1 MiB limit.
 
-One service instance serializes calls for its bot. It tracks Discord's bucket ids, major channel/guild identifiers, remaining count and relative reset time. An exhausted bucket delays the next matching call. A 429 reads Discord's `retry_after` seconds and `global` flag, releases the response, waits on Effect's clock and retries up to three times. Exhaustion fails with `RemoteRateLimited` from `@shivaedev/http/errors.ts`, carrying the method, the request URL, status 429 and, as `retryAfter`, the instant on Effect's clock that Discord's final `retry_after` names. A `global` limit also delays the next call to every other route. Each exchange, from sending the request to reading its body, has ten seconds; one that takes longer fails with `DiscordTransportError` and releases the service for the next call, while the rate-limit wait before it does not count. Transport failures also become `DiscordTransportError`; other HTTP statuses retain `@shivaedev/http`'s typed failures. Schema decoding failures remain in the error channel.
+One service instance serializes calls for its bot. It tracks Discord's bucket ids, major channel/guild identifiers, remaining count and relative reset time. An exhausted bucket delays the next matching call. A 429 reads Discord's `retry_after` seconds and `global` flag, releases the response, waits on Effect's clock and retries up to three times. Exhaustion fails with `RemoteRateLimited` from `@shivaedev/http/errors.ts`, carrying the method, the request URL, status 429 and, as `retryAfter`, the instant on Effect's clock that Discord's final `retry_after` names. A `global` limit also delays the next call to every other route. Each exchange, from sending the request to reading its body, has ten seconds; one that takes longer fails with `DiscordTransportError` and releases the service for the next call, while the rate-limit wait before it does not count. Transport failures also become `DiscordTransportError`; other HTTP statuses retain `@shivaedev/http`'s typed failures. Schema decoding failures remain in the error channel. An interrupted call gives up its turn, whether it is waiting for the call ahead of it or for a rate-limit reset, and the next call proceeds.
+
+Each call is traced: `request` opens a `Discord.request` span around `DiscordRest.request`, which holds `DiscordRestLimits.wait`, the HTTP client's span and `DiscordRestLimits.observe`.
 
 ### Gateway sessions
 
@@ -50,7 +58,7 @@ const listen = Effect.gen(function* () {
 });
 ```
 
-`run(handler)` owns a scoped connection until interrupted or failed. Dispatches expose `type`, `sequence` and `data`; applications decode event data with their schemas. A dropped connection waits one second, reconnects to the resume URL and sends the retained session id and last sequence. An invalid session starts a fresh identify. Fatal token and configuration closes fail with `DiscordGatewayClosed`, carrying the close code. Interruption releases the socket. Malformed gateway envelopes fail with `DiscordGatewayProtocolError`.
+`run(handler)` owns a scoped connection until interrupted or failed. Dispatches expose `type`, `sequence` and `data`; applications decode event data with their schemas. A dropped connection waits one second, reconnects to the resume URL and sends the retained session id and last sequence. An invalid session starts a fresh identify. Fatal token and configuration closes fail with `DiscordGatewayClosed`, carrying the close code. Interruption releases the socket. Malformed gateway envelopes fail with `DiscordGatewayProtocolError`. `run` is traced as `DiscordGateway.run`, with one `Discord.gatewayConnection` child span per socket session.
 
 ### Story kits and installation
 

@@ -1,11 +1,9 @@
 import { Effect, Option } from "effect";
 import { Headers, HttpMiddleware, HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
-import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { accountPreferenceHeaders } from "@shivaedev/identity/accountPreferenceHeaders.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { refusedOrigin, trustedOrigin } from "#trustedOrigin.ts";
 
 export function nativeClientOrigins(trustedProxy: string | undefined, route: "auth" | "rpc", rpcPath: HttpRouter.PathInput = "/rpc") {
 	const auth = route === "auth";
@@ -22,7 +20,7 @@ export function nativeClientOrigins(trustedProxy: string | undefined, route: "au
 			const allowed = localTransport(trustedProxy, [...native, ...declared]);
 			const guarded = request.method === "OPTIONS" || (auth && policy?.nativeOrigins !== undefined);
 			if (guarded && !allowed(request)) {
-				return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
+				return refusedOrigin();
 			}
 			return yield* withClientCors(effect, native, declared, auth);
 		}),
@@ -40,7 +38,7 @@ const withClientCors = Effect.fnUntraced(function* <E, R>(
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const origin = request.headers.origin ?? "";
 	const native = nativeOrigins.includes(origin);
-	const credentialed = !(native || origin.includes("*")) && declared.includes(origin);
+	const credentialed = !native && trustedOrigin(origin, declared);
 	if (!(native || credentialed)) {
 		return yield* effect;
 	}

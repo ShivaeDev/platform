@@ -11,6 +11,7 @@ import { GitHubArtifactError, GitHubArtifactTooLarge, GitHubTransportError } fro
 import { GitHubConfig } from "#GitHubConfig.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
 import { manualRedirects } from "#manualRedirects.ts";
+import { repository } from "#repositoryPaths.ts";
 import { resolveApiUrl } from "#resolveApiUrl.ts";
 
 function downloadFailure(path: string, cause: HttpClientError.HttpClientError | RemoteStatusError) {
@@ -24,7 +25,7 @@ export function downloadArtifactArchive({ rates }: GitHubState) {
 		const { apiUrl } = yield* GitHubConfig;
 		const download = filterStatus(HttpClient.withScope(yield* HttpClient.HttpClient));
 		const send = authenticatedRequest(rates);
-		const path = `/repos/${encodeURIComponent(options.owner)}/${encodeURIComponent(options.repo)}/actions/artifacts/${options.artifactId}/zip`;
+		const path = `${repository(options.owner, options.repo)}/actions/artifacts/${options.artifactId}/zip`;
 		const redirect = yield* send(HttpClientRequest.get(resolveApiUrl(apiUrl, path), { accept: "application/vnd.github+json" }), "manual").pipe(
 			Effect.catchTag("RemoteGone", (error) => Effect.fail(new GitHubArtifactError({ stage: "redirect", status: error.status }, { cause: error }))),
 			Effect.catchTag("RemoteNotFound", (error) =>

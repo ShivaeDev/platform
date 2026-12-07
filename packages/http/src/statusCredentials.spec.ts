@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { statusCredentials } from "#test/http-client/statusCredentials.ts";
 
-for (const status of [401, 404, 410, 429, 503]) {
+for (const status of [401, 403, 404, 410, 429, 503]) {
 	statusCredentials.it(`an HTTP ${status} failure URL drops credentials, query and fragment`, [], function* ({ failure, refuse, remoteUrl }) {
 		yield* refuse(status, "alice:password");
 

@@ -10,7 +10,7 @@ for (const [message, outcome] of [
 	["Resource not accessible by integration", "permission denied at /repos/acme/widgets/issues/1/comments"],
 	["Conversation is locked", "conversation locked at /repos/acme/widgets/issues/1/comments"],
 	["This conversation has been locked", "conversation locked at /repos/acme/widgets/issues/1/comments"],
-	["Forbidden", "HTTP 403"],
+	["Forbidden", 'forbidden: {"message":"Forbidden"}'],
 ] as const) {
 	github.it(`a coverage report GitHub refuses with 403 "${message}" fails as ${outcome}`, [commentWriteRefused(message)], function* ({ postReport }) {
 		expect(yield* postReport(REPORT)).toBe(outcome);

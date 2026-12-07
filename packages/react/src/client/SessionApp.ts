@@ -3,16 +3,19 @@ import type { RouterHistory } from "@tanstack/react-router";
 import type { Layer } from "effect";
 import { createElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
+import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { SessionBoundary, type SessionBoundaryProps } from "#client/sessionBoundary.ts";
 import { type SessionRouting, SIGN_IN, sessionRouter } from "#client/sessionRouter.ts";
+import { signedOutRouter } from "#client/signedOutRouter.ts";
 import { RouterProvider } from "#RouterProvider.ts";
 import { signingOut } from "#signInSearch.ts";
 
 export interface SessionAppProps extends SessionRouting {
 	readonly app: ClientApp;
 	readonly auth: RegisteredAuth;
+	readonly checking?: ReactNode;
 	readonly history?: RouterHistory | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly recheck: SessionBoundaryProps<unknown, unknown>["recheck"];
@@ -48,19 +51,29 @@ function land(history: RouterHistory | undefined): void {
 	}
 }
 
+interface SignedOutProps extends Omit<RoutedProps, "connection" | "session"> {
+	readonly app: ClientApp;
+	readonly checking: ReactNode;
+	readonly pending: boolean;
+}
+
+function SignedOutRouter({ app, checking, pending, ...routing }: SignedOutProps): ReactNode {
+	const registry = useContext(RegistryContext);
+	const [start] = useState(() => startSignedOut(signedOutRouter(app, routing, registry), pending));
+	return createElement(SignedOutRoutes, { checking, pending, start });
+}
+
 // A sign-out or account deletion lands the visitor on the home page; a home that needs a session sends them on to sign-in with nothing to return to.
 // The session's router may still be mounted while this renders, so the move waits for the commit that removes it, and the signed-out router reads the home page's location from its start.
-function SignedOutApp({ app, ...routing }: Omit<RoutedProps, "connection" | "session"> & { readonly app: ClientApp }): ReactNode {
-	const registry = useContext(RegistryContext);
-	const [connection] = useState(() => app.connect(undefined, registry));
-	const [moving, setMoving] = useState(() => landing(routing.history));
+function SignedOutApp(props: SignedOutProps): ReactNode {
+	const [moving, setMoving] = useState(() => !props.pending && landing(props.history));
 	useLayoutEffect(() => {
 		if (moving) {
-			land(routing.history);
+			land(props.history);
 			setMoving(false);
 		}
-	}, [moving, routing.history]);
-	return moving ? null : createElement(RoutedApp, { ...routing, connection, session: null });
+	}, [moving, props.history]);
+	return moving ? null : createElement(SignedOutRouter, props);
 }
 
 function identify(session: RegisteredSession): string {
@@ -73,20 +86,22 @@ function returnTarget(history: RouterHistory | undefined, signIn: string): strin
 	return location.pathname === signIn ? (new URLSearchParams(location.search).get("returnTo") ?? "/") : undefined;
 }
 
-export function SessionApp({ app, history, persist, recheck, session, ...routing }: SessionAppProps): ReactNode {
+export function SessionApp({ app, checking = null, history, persist, recheck, session, ...routing }: SessionAppProps): ReactNode {
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, session });
 	}
+	const pending = session === undefined;
 	return createElement(SessionBoundary<RegisteredSession, AppConnection>, {
 		children,
 		connect: app.connect,
 		identify,
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
+		pending,
 		persist,
 		recheck,
 		redirectTo: returnTarget(history, routing.signIn ?? SIGN_IN),
 		session: session ?? undefined,
-		signedOut: createElement(SignedOutApp, { ...routing, app, history }),
+		signedOut: createElement(SignedOutApp, { ...routing, app, checking, history, pending }),
 		signOut: routing.auth.signOut,
 		warm: app.warm,
 	});
