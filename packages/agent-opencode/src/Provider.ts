@@ -4,7 +4,7 @@ import type { OpencodeRequest } from "#OpencodeRequest.ts";
 import type { ToolSessions } from "#toolSessions.ts";
 
 export interface ProviderPort {
-	readonly exited: Effect.Effect<void>;
+	readonly exited: Effect.Effect<void, ReadFailure>;
 	readonly frames: PubSub.PubSub<unknown>;
 	readonly get: (request: OpencodeRequest) => Effect.Effect<unknown, ReadFailure>;
 	readonly post: (request: OpencodeRequest) => Effect.Effect<unknown, BackendFailure>;
