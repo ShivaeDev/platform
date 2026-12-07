@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.60.0 - 2026-12-07
+
+### Added
+
+- `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names the route both halves share.
+- `@shivaedev/contract/liveGroup.ts` exports `LiveGroup<R>`, a compile-time check that every query in a group has its contract's `$changes` stream, and `validateLiveGroup(group)`, which dies naming each contract whose queries lack it.
+- `moduleHandlers` words its boundaries' `ServiceUnavailable` and `InternalServerError` messages from `BoundaryWording` when the Layer's environment provides it.
+
+### Changed
+
+- a live query whose subscription the server answers with a transient failure still shows it as `failed`, but now subscribes again with capped exponential backoff, and at once when the browser comes online or the page becomes visible. When the service answers again, it shows the current value without Retry. Other typed failures still settle until a reflected command or a refresh.
+
+### Fixed
+
+- A live query whose subscription fails with a transport error or a defect before its first result now settles with that failure, so its route loader reaches the route's error screen instead of loading forever. The subscription keeps retrying, a later result replaces the failure, and a query that already has a value still keeps it while it reconnects. Retry on the failure reconnects at once and keeps the failure waiting until the server answers, so the route loads when it does.
+- A bound live query whose client runtime cannot start, such as one whose protocol Layer fails while building, settles as a failure with that cause instead of staying `Initial` with `waiting: true` forever.
+- A bound query's atom no longer carries every other query's rejections in its failure type. The contract's `$changes` stream declares the union of all its queries' errors, and `BoundQuery.query` added that whole union to each atom, so one query's rejection (such as an `AnswersClosed` on one query) appeared in every query's failure type and forced exhaustive matches to handle it. Each atom now fails with its own rejections plus the subscription's own failures. A `switch` case on an atom's failure for another query's rejection no longer compiles; delete it.
+
 ## 0.59.4 - 2026-12-07
 
 ### Changed
