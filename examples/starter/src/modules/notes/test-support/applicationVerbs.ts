@@ -1,10 +1,11 @@
-import { ConfigProvider, type Duration, Effect, Exit, Layer, Predicate, Scope } from "effect";
+import { ConfigProvider, type Duration, Effect, Exit, Fiber, Layer, Predicate, Scope } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as TestClock from "effect/testing/TestClock";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { signInAgain, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { passes } from "@shivaedev/test-story/server/watchedClock.ts";
 import { makeAuth } from "#client/adapters/auth.ts";
 import type { Note } from "#modules/notes/model.ts";
 import { CountWords } from "#modules/notes/server/jobs.ts";
@@ -155,6 +156,16 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 		}),
 		sourceRequests: () => engine.sourceApi.requests.map(({ method, path, status }) => ({ method, path, status })),
 		// A budget's key names who spends it: the auth mount prefixes its own, and a module operation chooses its key.
+		sourceTimeoutPasses: Effect.fn("AppStory.sourceTimeoutPasses")(function* <A, E>(request: Effect.Effect<A, E>) {
+			const silence = engine.sourceSilence;
+			if (silence === undefined) {
+				return yield* Effect.die("Give the story sourceApiSilent() before the source timeout passes");
+			}
+			const pending = yield* Effect.forkScoped(request);
+			yield* silence.waiting;
+			story.tell("ten seconds pass without an answer from the source API");
+			return yield* passes("10 seconds", Fiber.join(pending));
+		}),
 		spentBudgets: () =>
 			Effect.sync(() => [...new Set(engine.spentBudgets.map((key) => (key.startsWith("identity:auth:") ? "auth mount" : key.split(":")[0])))]),
 		timePasses: (duration: Duration.Input) => {
