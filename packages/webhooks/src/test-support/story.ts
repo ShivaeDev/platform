@@ -1,10 +1,10 @@
-import { Clock, DateTime, Deferred, Effect, Schema } from "effect";
+import { ByteSize, Clock, DateTime, Deferred, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
 import { auditQueue } from "#test/fixture.ts";
-import { type HandledJob, type InboxState, inboxState, startHost } from "#test/host.ts";
+import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
 import { configured, postgresLayer } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
@@ -14,6 +14,12 @@ import { requestOutcomes, secretsSeenIn, spanNames } from "#test/telemetry.ts";
 
 function testingOf(state: InboxState) {
 	return state.testing === undefined ? Effect.die(new Error("The host has not started its jobs client")) : Effect.succeed(state.testing);
+}
+
+function receiptsTable(state: InboxState) {
+	return SqlClient.SqlClient.use((sql) =>
+		Effect.succeed(sql(state.receiptsSchema === undefined ? "webhook_receipts" : `${state.receiptsSchema}.webhook_receipts`)),
+	);
 }
 
 function workersIdle(state: InboxState) {
@@ -53,7 +59,15 @@ export const inbox = storyKit({
 		deliveryJobs: () => Effect.map(workersIdle(state), () => [...state.deliveries]),
 		errorLogs: () => Effect.sync(() => state.logs.filter(({ level }) => level === "Error")),
 		handledJobs: () => Effect.map(workersIdle(state), () => state.handled.map(jobName).toSorted()),
+		registeredSchedules: () => Effect.flatMap(testingOf(state), (testing) => testing.schedules()).pipe(Effect.orDie),
 		requestOutcomes: () => Effect.sync(() => requestOutcomes(state)),
+		retentionRuns: () =>
+			Effect.gen(function* () {
+				story.tell("the receipt retention schedule comes due");
+				const testing = yield* testingOf(state);
+				yield* testing.trigger(retentionOf(state).schedule);
+				yield* testing.waitForIdle;
+			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.sync(() => secretsSeenIn(state)),
 		spanNames: () => Effect.sync(() => spanNames(state)),
 		storedLedgerEntries: () =>
@@ -63,11 +77,10 @@ export const inbox = storyKit({
 		storedReceipts: () =>
 			Effect.gen(function* () {
 				yield* workersIdle(state);
-				const rows = yield* SqlClient.SqlClient.use(
-					(sql) =>
-						sql`select * from ${sql(state.receiptsSchema === undefined ? "webhook_receipts" : `${state.receiptsSchema}.webhook_receipts`)} order by source, delivery_id`
-							.withoutTransform,
-				).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Receipt))));
+				const table = yield* receiptsTable(state);
+				const rows = yield* SqlClient.SqlClient.use((sql) => sql`select * from ${table} order by source, delivery_id`.withoutTransform).pipe(
+					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Receipt))),
+				);
 				return rows.map((row) => ({
 					delivery: row.deliveryId,
 					event: row.event,
@@ -141,4 +154,37 @@ export function receiptsInSchema(schema: string) {
 	return inbox.trait("host", `receipts belong to schema ${schema}`, (state) => {
 		state.receiptsSchema = schema;
 	});
+}
+
+export function routeCapsBodies(bytes: number) {
+	return inbox.trait("host", `the webhook route caps bodies at ${bytes} bytes, whatever the host allows`, (state) => {
+		state.routeMaxBodySize = ByteSize.bytes(bytes);
+	});
+}
+
+// Receipts are stamped with PostgreSQL's now(), so their ages are given against the database clock the retention cutoff reads.
+export function receiptsReceived(receipts: ReadonlyArray<readonly [delivery: string, daysAgo: number]>) {
+	return inbox.trait(
+		"inbox",
+		`the inbox holds ignored receipts ${receipts.map(([delivery, days]) => `${delivery} received ${days} days ago`).join(", ")}`,
+		(state) =>
+			Effect.gen(function* () {
+				const sql = yield* SqlClient.SqlClient;
+				const table = yield* receiptsTable(state);
+				for (const [delivery, days] of receipts) {
+					yield* sql`insert into ${table} (source, delivery_id, event, received_at, outcome, job_ids)
+						values ('github', ${delivery}, 'ping', now() - ${days} * interval '1 day', 'ignored', array[]::text[])`;
+				}
+			}),
+	);
+}
+
+export function receiptsAged(days: number) {
+	return inbox.trait("inbox", `every stored receipt was received ${days} days ago`, (state) =>
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			const table = yield* receiptsTable(state);
+			yield* sql`update ${table} set received_at = received_at - ${days} * interval '1 day'`;
+		}),
+	);
 }
