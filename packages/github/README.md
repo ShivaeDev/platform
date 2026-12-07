@@ -219,6 +219,8 @@ Provide `app(privateKey)` once around `bothInstallations` or the application. `g
 
 The shared cache holds at most 100 installation clients and evicts the least recently used client when full. Selecting a client renews its 30-minute idle lifetime; a client idle for that interval is replaced on its next selection. Expiry is lazy, with no background timer. Eviction discards the client's token and request state, and its next request exchanges a new token. Keep operations inside `withInstallation` so each selection uses the cache's current client.
 
+To narrow an installation's token, pass a scope: `withInstallation(7, repositories, { scope: { permissions: { contents: "read" }, repositories: ["widgets"] } })`, or `GitHubApp.installation(7, { scope })`. The scope takes the same `permissions`, `repositories` and `repositoryIds` as the single-installation Layer below and goes into the token exchange's request body. Clients are cached per installation and scope, so a full-access client and each scoped client of one installation keep separate tokens, conditional representations and rate-limit state; a scope written with its keys or repositories in another order selects the same client. A scoped client's token is exchanged again with the same scope when it expires. Scoped clients share the 100-client limit and 30-minute idle lifetime above.
+
 ### Repositories visible to an account
 
 Pass the target GitHub account to `GitHubApp.viewerRepositories(account)`. A number is a GitHub account ID; a string is a login. Provide the same `githubApp(credentials)` Layer as above. The account is the target of the lookup, not the acting caller. The package has no dependency on your session or identity service.

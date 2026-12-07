@@ -3,6 +3,7 @@ import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
+import type { InstallationScope } from "#githubApp.ts";
 import { githubApp } from "#githubApp.ts";
 import { read } from "#read.ts";
 import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
@@ -10,6 +11,7 @@ import { appServer } from "#test/appServer.ts";
 import { answered } from "#test/outcome.ts";
 import { withInstallation } from "#withInstallation.ts";
 
+const TokenScope = Schema.Struct({ scope: Schema.Unknown });
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
 
 export const manyInstallations = storyKit({
@@ -41,6 +43,17 @@ export const manyInstallations = storyKit({
 			readRepositories: (installationId: number) => {
 				story.tell(`installation ${installationId} reads its repositories`);
 				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(context)));
+			},
+			readScope: (installationId: number, scope?: InstallationScope) => {
+				story.tell(
+					`installation ${installationId} asks which scope its ${scope === undefined ? "full-access" : JSON.stringify(scope)} token carries`,
+				);
+				return answered(
+					withInstallation(installationId, read("/installation/scope", TokenScope), scope === undefined ? undefined : { scope }).pipe(
+						Effect.map(({ scope: carried }) => carried),
+						Effect.provide(context),
+					),
+				);
 			},
 			readTogether: (installationIds: readonly number[]) => {
 				story.tell(`installations ${installationIds.join(", ")} read their repositories concurrently`);
