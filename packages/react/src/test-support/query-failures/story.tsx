@@ -61,6 +61,12 @@ export const reportApps = storyKit(
 			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, runtime };
 		},
 		(state, screen) => ({
+			browserResumes: (event: "online" | "visibilitychange") =>
+				settled(state, screen, () =>
+					screen.act(event === "online" ? "the browser comes back online" : "the page becomes visible again", () => {
+						window.dispatchEvent(new Event(event));
+					}),
+				),
 			edit: (title: string) => settled(state, screen, () => driver(state, screen).enter({ name: "Title", role: "textbox" }, title)),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			noticeActions: () => Effect.sync(() => texts(state, "[data-notice] > button")),

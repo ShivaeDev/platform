@@ -42,3 +42,57 @@ reportApps.it(
 		]);
 	},
 );
+
+for (const answer of ["ServiceUnavailable", "TooManyRequests"] as const) {
+	reportApps.it(
+		`a route whose first read fails with ${answer} loads the report on its own once the read succeeds`,
+		[openedAt("/report", "its default failure wording", answer)],
+		function* ({ heading, screenFailure, secondsPass }) {
+			expect(yield* heading()).toBe("no heading");
+
+			yield* secondsPass(3);
+
+			yield* outcomes([
+				["heading", () => heading(), "Quarterly report"],
+				["failure screen", () => screenFailure(), []],
+			]);
+		},
+	);
+}
+
+for (const event of ["online", "visibilitychange"] as const) {
+	reportApps.it(
+		`a route whose first read fails with ServiceUnavailable loads the report at once on the browser's ${event} event`,
+		[openedAt("/report", "its default failure wording", "ServiceUnavailable")],
+		function* ({ browserResumes, heading }) {
+			yield* browserResumes(event);
+
+			expect(yield* heading()).toBe("Quarterly report");
+		},
+	);
+}
+
+reportApps.it(
+	"a route whose first read fails with Conflict keeps its failure screen with Retry as time passes",
+	[openedAt("/report", "its default failure wording", "Conflict")],
+	function* ({ heading, screenFailure, secondsPass }) {
+		yield* secondsPass(60);
+
+		yield* outcomes([
+			["heading", () => heading(), "no heading"],
+			["failure screen", () => screenFailure(), ["The report changed while it was read Retry"]],
+		]);
+	},
+);
+
+reportApps.it(
+	"a route whose reads keep failing with ServiceUnavailable asks again after one, two and then four seconds, not every second",
+	[openedAt("/report", "its default failure wording", "ServiceUnavailable")],
+	function* ({ reads, secondsPass, serverAnswers }) {
+		yield* serverAnswers("ServiceUnavailable", "ServiceUnavailable", "ServiceUnavailable", "ServiceUnavailable", "ServiceUnavailable");
+
+		yield* secondsPass(10);
+
+		expect(yield* reads()).toBe("4 times");
+	},
+);

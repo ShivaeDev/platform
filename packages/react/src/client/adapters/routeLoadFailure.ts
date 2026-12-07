@@ -1,16 +1,19 @@
 import { type AnyRouteMatch, type AnyRouter, useMatch, useRouter } from "@tanstack/react-router";
-import { Cause, Predicate } from "effect";
+import { Cause, Layer, Predicate } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { type ComponentType, createContext, createElement, type ReactNode, useContext } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { useFailureWording } from "#client/useFailureWording.ts";
+import { type RecoveryRuntime, useTransientRecovery } from "#client/useTransientRecovery.ts";
 import { PermissionContext } from "#PermissionContext.ts";
 
 export const LoadFailureContext = createContext<ComponentType<FailureLayout>>(FailureMessage);
+export const RecoveryRuntimeContext = createContext<RecoveryRuntime>(Atom.runtime(Layer.empty));
 
 function routeOptions(router: AnyRouter, routeId: string): unknown {
 	return router.routesById[routeId]?.options;
@@ -45,6 +48,9 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const retrying = useMatch({ select: (match) => match.isFetching !== false, strict: false });
 	const retry = useQueryRetry((match) => refreshRouteQuery(router, match));
 	const word = useFailureWording();
+	useTransientRecovery(loadFailed && isTransientFailure(error), useContext(RecoveryRuntimeContext), () => {
+		void retry();
+	});
 	if (isForbidden(error)) {
 		return permission?.fallback;
 	}
