@@ -42,7 +42,7 @@ const paved = garden.trait("dug", "the garden is paved", () => {
 garden.it("sprouts every seed", [sown, dug], function* ({ gardener, story }) {
   yield* gardener.waits()
 
-  expect(story.lines).toEqual(["3 seeds are sown", "the garden has 1 bed", "a seed sprouts", "a seed sprouts", "a seed sprouts"])
+  expect(story.lines).toStrictEqual(["3 seeds are sown", "the garden has 1 bed", "a seed sprouts", "a seed sprouts", "a seed sprouts"])
 })
 
 garden.it("grows nothing on stone", [paved])

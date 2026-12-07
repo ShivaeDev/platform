@@ -19,7 +19,7 @@ for (const [name, operation, inventory] of [
 		function* ({ check }) {
 			const findings = yield* check(serviceModel);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				expect.objectContaining({
 					message: expect.stringContaining('Export this operation as Effect.fn("Inventory.read")'),
 				}),
@@ -40,7 +40,7 @@ for (const [name, operation, inventory] of [
 	ruleCases.it(`service model accepts ${name}`, [repository.has(...modelFiles("Effect.void", operation, inventory))], function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	});
 }
 
@@ -56,7 +56,7 @@ ruleCases.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({
 				message: "Keep the read operation export in a sibling file beside this service's service.ts, one operation per file.",
 			}),
@@ -80,7 +80,7 @@ ruleCases.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -99,7 +99,7 @@ ruleCases.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({ message: "Keep one operation export per file beside service.ts. read.ts holds more than one operation." }),
 			expect.objectContaining({ message: "Keep one operation export per file beside service.ts. read.ts holds more than one operation." }),
 		]);

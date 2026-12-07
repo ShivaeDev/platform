@@ -13,10 +13,10 @@ keyStory.it(
 		yield* watch("row 1", [rows.item(1)]);
 		yield* watch("alice's rows", [rows.bucket.userId("alice")]);
 		yield* watch("another collection", [other.item(1)]);
-		expect(refreshed()).toEqual([]);
+		expect(refreshed()).toStrictEqual([]);
 
 		yield* invalidateCollection(rows.name);
 
-		expect(refreshed()).toEqual(["the list", "row 1", "alice's rows"]);
+		expect(refreshed()).toStrictEqual(["the list", "row 1", "alice's rows"]);
 	},
 );

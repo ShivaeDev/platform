@@ -44,9 +44,9 @@ authReads.it(
 );
 
 authReads.it("showing another input sends its own auth request", [consentReadAnswered("First consent")], function* ({ requestedInputs, showRead }) {
-	expect(yield* requestedInputs()).toEqual(["consent"]);
+	expect(yield* requestedInputs()).toStrictEqual(["consent"]);
 
 	yield* showRead("another");
 
-	expect(yield* requestedInputs()).toEqual(["consent", "another"]);
+	expect(yield* requestedInputs()).toStrictEqual(["consent", "another"]);
 });

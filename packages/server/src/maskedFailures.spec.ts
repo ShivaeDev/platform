@@ -11,7 +11,7 @@ for (const shape of ["request", "stream"] as const) {
 			function* ({ receiveMaskedFailure, receiveMaskedStream }) {
 				const answer = yield* shape === "stream" ? receiveMaskedStream(interrupt) : receiveMaskedFailure(interrupt);
 
-				expect(answer).toEqual({
+				expect(answer).toStrictEqual({
 					cancelled: interrupt,
 					rejection: "MaskedRejection",
 					value: {
@@ -51,5 +51,5 @@ host.it("masked declared failure fields carry no secrets on the HTTP wire", [mas
 host.it("a masked null root decodes as the declared failure", [maskedFailures], function* ({ receiveMaskedNull }) {
 	const answer = yield* receiveMaskedNull();
 
-	expect(answer).toEqual({ cancelled: false, rejection: "masked null" });
+	expect(answer).toStrictEqual({ cancelled: false, rejection: "masked null" });
 });

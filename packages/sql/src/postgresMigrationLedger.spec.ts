@@ -71,7 +71,7 @@ migrationRuns.it(
 	function* ({ assertReady, bodiesRun, migrate }) {
 		const result = yield* migrate(["1_create_orders", "2_add_order_two"]);
 
-		expect(result).toEqual([]);
+		expect(result).toStrictEqual([]);
 		yield* outcomes([
 			["bodies run", () => bodiesRun(), []],
 			["readiness", () => assertReady(["1_create_orders", "2_add_order_two"]), "ready"],

@@ -18,7 +18,7 @@ for (const outcome of [{ fails: "scheduled poison job" }, { dies: "scheduled poi
 		function* ({ deliver, settlements }) {
 			yield* deliver("hourly", tenRuns);
 
-			expect(yield* settlements()).toEqual(
+			expect(yield* settlements()).toStrictEqual(
 				tenRuns.map(({ id }) => (id === "run-1" ? `${id} failed with Error: scheduled poison job` : `${id} completed`)),
 			);
 		},
@@ -33,7 +33,7 @@ runtime.it(
 	function* ({ deliver, startedAttempts }) {
 		yield* deliver("reports", [{ data: { id: 1 }, expireInSeconds: 1, id: "job-1", startedMillisAgo: 600 }]);
 
-		expect(yield* startedAttempts()).toEqual([{ budget: expect.closeTo(400, -2), id: "job-1" }]);
+		expect(yield* startedAttempts()).toStrictEqual([{ budget: expect.closeTo(400, -2), id: "job-1" }]);
 	},
 );
 
@@ -203,7 +203,7 @@ runtime.it(
 	function* ({ deliver, settlements }) {
 		yield* deliver("deferral-outage", [{ data: {}, id: "job-1" }]);
 
-		expect(yield* settlements()).toEqual([
+		expect(yield* settlements()).toStrictEqual([
 			expect.stringMatching(/^job-1 failed with PgBossError: pg-boss settle for queue deferral-outage failed:/u),
 		]);
 	},

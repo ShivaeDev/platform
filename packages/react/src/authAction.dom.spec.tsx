@@ -36,7 +36,7 @@ for (const mode of ["atom", "Effect form"] as const) {
 		function* ({ submit, failureCause }) {
 			yield* submit();
 
-			expect(failureCause()).toEqual({ code: "FUTURE_PROVIDER_ERROR" });
+			expect(failureCause()).toStrictEqual({ code: "FUTURE_PROVIDER_ERROR" });
 		},
 	);
 }

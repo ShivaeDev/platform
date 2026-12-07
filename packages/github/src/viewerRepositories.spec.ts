@@ -84,13 +84,13 @@ viewerRepositories.it("login casing shares the cached access result", [], functi
 
 	yield* readAccess("ALICE");
 
-	expect(yield* requestsTo("/users/alice")).toEqual([200]);
+	expect(yield* requestsTo("/users/alice")).toStrictEqual([200]);
 });
 
 viewerRepositories.it("an App with no installations returns no repository access", [noInstallations], function* ({ readAccess }) {
 	const access = yield* readAccess();
 
-	expect(access).toEqual({ administrable: [], readable: [] });
+	expect(access).toStrictEqual({ administrable: [], readable: [] });
 });
 
 viewerRepositories.it("an unknown account fails the access lookup", [unknownAccount], function* ({ readAccess }) {

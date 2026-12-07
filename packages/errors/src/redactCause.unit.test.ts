@@ -22,8 +22,8 @@ it("redactDefect masks an error's message, stack and fields and keeps its name a
 });
 
 it("redactDefect masks a defect that is not an error and honours a widened policy", () => {
-	expect(redactDefect({ tenant: "acme", token: "tok-plaintext" })).toEqual({ tenant: "acme", token: "<redacted>" });
-	expect(redactDefect({ tenant: "acme" }, (key) => key === "tenant")).toEqual({ tenant: "<redacted>" });
+	expect(redactDefect({ tenant: "acme", token: "tok-plaintext" })).toStrictEqual({ tenant: "acme", token: "<redacted>" });
+	expect(redactDefect({ tenant: "acme" }, (key) => key === "tenant")).toStrictEqual({ tenant: "<redacted>" });
 });
 
 it("redactCause masks defects and leaves typed failures and interruptions as they are", () => {
@@ -38,7 +38,7 @@ it("redactCause masks defects and leaves typed failures and interruptions as the
 it("redactCause keeps the annotations of each defect", () => {
 	const annotated = Cause.annotate(Cause.die(leakingError()), Context.make(Request, { password: "annotation-plaintext" }));
 	const annotations = redactCause(annotated).reasons.map((reason) => Context.getOrUndefined(Cause.reasonAnnotations(reason), Request));
-	expect(annotations).toEqual([{ password: "annotation-plaintext" }]);
+	expect(annotations).toStrictEqual([{ password: "annotation-plaintext" }]);
 });
 
 it("redactDiagnosticCause masks failures, defects and annotations and keeps interruptions", () => {
@@ -52,5 +52,5 @@ it("redactDiagnosticCause masks failures, defects and annotations and keeps inte
 	expect(die).toMatchObject({ _tag: "Die", defect: { apiKey: "<redacted>", detail: "Authorization: <redacted> <redacted>" } });
 	expect(interrupt).toMatchObject({ _tag: "Interrupt", fiberId: 7 });
 	const annotations = cause.reasons.map((reason) => Context.getOrUndefined(Cause.reasonAnnotations(reason), Request));
-	expect(annotations).toEqual([{ password: "<redacted>" }, { password: "<redacted>" }, { password: "<redacted>" }]);
+	expect(annotations).toStrictEqual([{ password: "<redacted>" }, { password: "<redacted>" }, { password: "<redacted>" }]);
 });

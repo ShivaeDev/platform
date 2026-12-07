@@ -23,11 +23,11 @@ describe("encodeBaseline", () => {
 describe("the deep share of an entry", () => {
 	it("is written after the count and read back, zero included", () => {
 		const split = [{ count: 3, deep: 0, file: "src/a.ts", rule: "effect/boundary" }];
-		expect(decodeBaseline(encodeBaseline(split))).toEqual({ _tag: "Valid", value: split });
+		expect(decodeBaseline(encodeBaseline(split))).toStrictEqual({ _tag: "Valid", value: split });
 	});
 
 	it("cannot exceed the count it is part of", () => {
-		expect(decodeBaseline('{"path":"src/a.ts","rule":"effect/boundary","count":1,"deep":2}\n')).toEqual({
+		expect(decodeBaseline('{"path":"src/a.ts","rule":"effect/boundary","count":1,"deep":2}\n')).toStrictEqual({
 			_tag: "Invalid",
 			issues: ["line 1: records 2 deep findings of a count of 1"],
 		});

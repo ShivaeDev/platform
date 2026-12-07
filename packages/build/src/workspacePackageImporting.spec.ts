@@ -15,7 +15,7 @@ for (const [kind, chain, reason] of FROM_A_WORKSPACE_PACKAGE) {
 		function* ({ builds }) {
 			const built = yield* builds();
 
-			expect(built).toEqual({
+			expect(built).toStrictEqual({
 				failed: expect.stringContaining(
 					`Server code reached the browser bundle: ${chain.split("\n  → ").at(-1)} is ${reason}. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → ${chain}\n`,
 				),

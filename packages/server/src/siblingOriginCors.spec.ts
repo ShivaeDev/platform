@@ -26,7 +26,7 @@ for (const path of ["/rpc", "/custom-rpc"]) {
 				method: "OPTIONS",
 			});
 
-			expect(corsResponse(response)).toEqual({
+			expect(corsResponse(response)).toStrictEqual({
 				credentials: "true",
 				headers: "Authorization,Content-Type",
 				methods: "POST",

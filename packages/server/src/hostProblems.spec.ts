@@ -14,7 +14,7 @@ for (const path of ["/rpc", "/api/auth/get-session"]) {
 		function* ({ problem }) {
 			expect(
 				yield* problem(path, { headers: { "access-control-request-method": "POST", origin: "https://reader.example" }, method: "OPTIONS" }),
-			).toEqual({
+			).toStrictEqual({
 				contentType: PROBLEM_JSON,
 				problem: { detail: "Local same-origin requests only", status: 403, title: "Forbidden", type: "about:blank" },
 				status: HttpStatus.fromLiteral("Forbidden"),
@@ -50,7 +50,7 @@ for (const { body, contentType, detail, name, status, title } of [
 	},
 ] as const) {
 	host.it(`${name} is refused with a ${HttpStatus.fromLiteral(status)} problem`, [collector(), browserTraces], function* ({ problem }) {
-		expect(yield* problem("/_platform/otlp/v1/traces", { body, headers: { "content-type": contentType }, method: "POST" })).toEqual({
+		expect(yield* problem("/_platform/otlp/v1/traces", { body, headers: { "content-type": contentType }, method: "POST" })).toStrictEqual({
 			contentType: PROBLEM_JSON,
 			problem: { detail, status: HttpStatus.fromLiteral(status), title, type: "about:blank" },
 			status: HttpStatus.fromLiteral(status),
@@ -59,7 +59,7 @@ for (const { body, contentType, detail, name, status, title } of [
 }
 
 host.it("a browser error report that is not a report is refused with a 400 problem", [], function* ({ problem }) {
-	expect(yield* problem("/_platform/errors", { body: "{}", headers: { "content-type": "application/json" }, method: "POST" })).toEqual({
+	expect(yield* problem("/_platform/errors", { body: "{}", headers: { "content-type": "application/json" }, method: "POST" })).toStrictEqual({
 		contentType: PROBLEM_JSON,
 		problem: { detail: "The body is not a browser error report", status: 400, title: "Bad Request", type: "about:blank" },
 		status: HttpStatus.fromLiteral("BadRequest"),
@@ -76,7 +76,7 @@ host.it(
 				headers: { "content-type": "application/json" },
 				method: "POST",
 			}),
-		).toEqual({
+		).toStrictEqual({
 			contentType: PROBLEM_JSON,
 			problem: { detail: "Sign in to report browser errors", status: 401, title: "Unauthorized", type: "about:blank" },
 			status: HttpStatus.fromLiteral("Unauthorized"),
@@ -94,7 +94,7 @@ host.it(
 				headers: { authorization: "outage", "content-type": "application/json" },
 				method: "POST",
 			}),
-		).toEqual({
+		).toStrictEqual({
 			contentType: PROBLEM_JSON,
 			problem: { status: 503, title: "Service Unavailable", type: "about:blank" },
 			status: HttpStatus.fromLiteral("ServiceUnavailable"),

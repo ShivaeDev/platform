@@ -8,7 +8,7 @@ socketPolicyStory.it(
 	function* ({ createList, nextHint, pushedRole, revokeAdmin, save, subscribe }) {
 		yield* createList(1, "alice");
 		yield* subscribe("admin", "role");
-		expect(yield* pushedRole()).toEqual({ callerRole: "admin", capturedRole: "admin", role: "admin" });
+		expect(yield* pushedRole()).toStrictEqual({ callerRole: "admin", capturedRole: "admin", role: "admin" });
 		yield* revokeAdmin();
 
 		yield* save(1, 1, "Changed");

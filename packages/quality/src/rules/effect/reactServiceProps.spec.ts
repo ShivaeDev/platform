@@ -30,7 +30,7 @@ export const Pretender = Effect.fn(function* (props: Props) { return props.conne
 			}),
 		],
 		function* ({ check }) {
-			expect(yield* check(serviceParameters)).toEqual([
+			expect(yield* check(serviceParameters)).toStrictEqual([
 				expect.objectContaining({ message: expect.stringContaining("Parameter registry carries a service.") }),
 				expect.objectContaining({ message: expect.stringContaining("Parameter props carries a service.") }),
 			]);

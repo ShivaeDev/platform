@@ -15,7 +15,7 @@ groupedForm.it(
 
 		yield* submit();
 
-		expect(yield* serverReceived()).toEqual([{ energy: { expected: 20, high: 30, low: 12 } }]);
+		expect(yield* serverReceived()).toStrictEqual([{ energy: { expected: 20, high: 30, low: 12 } }]);
 	},
 );
 
@@ -39,5 +39,5 @@ groupedForm.it("reverting a nested field restores the latest received group", []
 
 	yield* revert();
 
-	expect(yield* shownValues()).toEqual({ energy: { expected: "25", high: "35", low: "15" } });
+	expect(yield* shownValues()).toStrictEqual({ energy: { expected: "25", high: "35", low: "15" } });
 });

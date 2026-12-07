@@ -5,7 +5,7 @@ import { storyRunner } from "#test/storyRunner.ts";
 storyRunner.it("closes restarted engines and their scoped hooks in reverse acquisition order", [], function* ({ lifetime, runStory }) {
 	yield* runStory("restartedStories", "Effect Hooks Story: starts twice in the test Scope");
 
-	expect(yield* lifetime()).toEqual([
+	expect(yield* lifetime()).toStrictEqual([
 		"create",
 		"after",
 		"create",

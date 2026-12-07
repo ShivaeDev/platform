@@ -25,7 +25,7 @@ workspace.it(
 	function* ({ apply }) {
 		const answer = yield* apply();
 
-		expect(answer).toEqual([
+		expect(answer).toStrictEqual([
 			"## Migration checklist",
 			"",
 			"### @test/api",
@@ -59,7 +59,7 @@ workspace.it(
 	function* ({ apply }) {
 		const answer = yield* apply();
 
-		expect(answer).toEqual(["No breaking changes or new or stricter quality rules in this release.", "@test/dev: 1.0.0 -> 1.0.1 (patch)"]);
+		expect(answer).toStrictEqual(["No breaking changes or new or stricter quality rules in this release.", "@test/dev: 1.0.0 -> 1.0.1 (patch)"]);
 	},
 );
 

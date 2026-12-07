@@ -38,7 +38,7 @@ definedModulesHost.it(
 	function* ({ loggedGoal, readGoal }) {
 		yield* readGoal();
 
-		expect(yield* loggedGoal()).toEqual({ pulse: 60 });
+		expect(yield* loggedGoal()).toStrictEqual({ pulse: 60 });
 	},
 );
 

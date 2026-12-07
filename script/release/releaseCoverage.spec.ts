@@ -41,8 +41,8 @@ releasePullRequest.it(
 		yield* git("merge", "--no-ff", "--no-edit", "origin/release/next");
 
 		const queued = yield* check(base);
-		expect(queued.changesets.map(({ name }) => name)).toEqual(["draft.md", "release-starter-pins.md"]);
-		expect(queued.releases.map(({ name, to }) => [name, to])).toEqual([
+		expect(queued.changesets.map(({ name }) => name)).toStrictEqual(["draft.md", "release-starter-pins.md"]);
+		expect(queued.releases.map(({ name, to }) => [name, to])).toStrictEqual([
 			["@shivaedev/create-app", "0.9.1"],
 			["@shivaedev/platform", "0.15.1"],
 		]);
@@ -51,7 +51,7 @@ releasePullRequest.it(
 		yield* git("merge", "--squash", "origin/release/next");
 		yield* git("commit", "-m", "Release approved versions");
 
-		expect((yield* check(base)).releases).toEqual(queued.releases);
+		expect((yield* check(base)).releases).toStrictEqual(queued.releases);
 		const commit = yield* git("rev-parse", "HEAD");
 		const failure = yield* publish(base);
 		expect(failure).toBeUndefined();
@@ -77,16 +77,15 @@ releasePullRequest.it(
 
 		expect(yield* run()).toBe("updated");
 		const next = yield* check();
-		expect(next.changesets).toEqual([{ name: "later.md", text: LATER }]);
-		expect(next.releases.map(({ name, to }) => [name, to])).toEqual([
+		expect(next.changesets).toStrictEqual([{ name: "later.md", text: LATER }]);
+		expect(next.releases.map(({ name, to }) => [name, to])).toStrictEqual([
 			["@shivaedev/create-app", "0.10.0"],
 			["@shivaedev/platform", "0.16.0"],
 		]);
 		const pull = yield* readGitHub();
-		expect(pull.requests.filter(({ method, endpoint }) => method === "POST" && endpoint.endsWith("/pulls")).map(({ body }) => body?.title)).toEqual([
-			expect.stringContaining("0.9.1"),
-			expect.stringContaining("0.10.0"),
-		]);
+		expect(
+			pull.requests.filter(({ method, endpoint }) => method === "POST" && endpoint.endsWith("/pulls")).map(({ body }) => body?.title),
+		).toStrictEqual([expect.stringContaining("0.9.1"), expect.stringContaining("0.10.0")]);
 		expect(pull.open).toBe(true);
 		expect(yield* git("show", "origin/release/next:packages/create-app/CHANGELOG.md")).toContain("Choose an app name.");
 	},
@@ -120,7 +119,7 @@ releasePullRequest.it(
 		yield* git("merge", "--no-commit", "--no-ff", "origin/release/next");
 
 		const plan = yield* check(base);
-		expect(plan.releases.map(({ name, to }) => [name, to])).toEqual([
+		expect(plan.releases.map(({ name, to }) => [name, to])).toStrictEqual([
 			["@shivaedev/agent-opencode", "0.2.0"],
 			["@shivaedev/create-app", "0.9.1"],
 			["@shivaedev/platform", "0.15.1"],

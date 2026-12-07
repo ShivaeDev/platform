@@ -17,7 +17,7 @@ for (const call of [
 		function* ({ check }) {
 			const findings = yield* check(adapterOnlyFakes);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "src/orders.spec.ts",
 					line: 1,
@@ -39,7 +39,7 @@ for (const source of [
 		`tests/adapter-only-fakes accepts boundary fakes and fixture text: ${source}`,
 		[repositoryHas(...fakeRepository, fakeSpec(source))],
 		function* ({ check }) {
-			expect(yield* check(adapterOnlyFakes)).toEqual([]);
+			expect(yield* check(adapterOnlyFakes)).toStrictEqual([]);
 		},
 	);
 }
@@ -50,6 +50,6 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(adapterOnlyFakes);
 
-		expect(yield* locations()).toEqual(["src/test-support/orders.ts:1"]);
+		expect(yield* locations()).toStrictEqual(["src/test-support/orders.ts:1"]);
 	},
 );

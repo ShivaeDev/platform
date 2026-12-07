@@ -12,7 +12,7 @@ appGithub.it(
 	function* ({ readPull, requests }) {
 		yield* readPull();
 
-		expect(yield* requests()).toEqual([
+		expect(yield* requests()).toStrictEqual([
 			"POST /app/installations/7/access_tokens 200 with an App JWT",
 			"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
 		]);
@@ -25,7 +25,7 @@ appGithub.it(
 	function* ({ readWithPkcs1Key, requests }) {
 		yield* readWithPkcs1Key();
 
-		expect(yield* requests()).toEqual([
+		expect(yield* requests()).toStrictEqual([
 			"POST /app/installations/7/access_tokens 200 with an App JWT",
 			"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
 		]);
@@ -40,7 +40,7 @@ appGithub.it(
 
 		yield* readPull();
 
-		expect(yield* pullReads()).toEqual(["installation token 1: 200", "installation token 1: 200"]);
+		expect(yield* pullReads()).toStrictEqual(["installation token 1: 200", "installation token 1: 200"]);
 	},
 );
 
@@ -52,7 +52,7 @@ appGithub.it(
 
 		yield* readPull();
 
-		expect(yield* pullReads()).toEqual(["installation token 1: 200", "installation token 2: 200"]);
+		expect(yield* pullReads()).toStrictEqual(["installation token 1: 200", "installation token 2: 200"]);
 	},
 );
 
@@ -61,7 +61,7 @@ appGithub.it(
 	[holdsInstallationToken],
 	function* ({ pullReadTally, readConcurrently, timePasses, tokensIssued }) {
 		yield* timePasses("55 minutes");
-		expect(yield* tokensIssued()).toEqual(["installation token 1"]);
+		expect(yield* tokensIssued()).toStrictEqual(["installation token 1"]);
 
 		yield* readConcurrently(12);
 
@@ -78,7 +78,7 @@ appGithub.it(
 	function* ({ readRepositoryPull, requests }) {
 		yield* readRepositoryPull();
 
-		expect(yield* requests()).toEqual([
+		expect(yield* requests()).toStrictEqual([
 			"GET /repos/acme/widgets/installation 200 with an App JWT",
 			"POST /app/installations/7/access_tokens 200 with an App JWT",
 			"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
@@ -95,7 +95,7 @@ appGithub.it(
 
 		yield* readRepositoryPull();
 
-		expect(yield* requests()).toEqual([
+		expect(yield* requests()).toStrictEqual([
 			"GET /repos/acme/widgets/installation 200 with an App JWT",
 			"POST /app/installations/7/access_tokens 200 with an App JWT",
 			"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
@@ -111,7 +111,7 @@ appGithub.it(
 	function* ({ appJwts, readRepositoryPull }) {
 		yield* readRepositoryPull();
 
-		expect(yield* appJwts()).toEqual([APP_JWT, APP_JWT]);
+		expect(yield* appJwts()).toStrictEqual([APP_JWT, APP_JWT]);
 	},
 );
 

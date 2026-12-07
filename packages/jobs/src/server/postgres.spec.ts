@@ -17,7 +17,7 @@ database.it(
 		yield* enqueue("app", RoundTrip, { id: 42 }, { as: "job 42" });
 		yield* untilJob("job 42", "completed");
 
-		expect(yield* handled(RoundTrip)).toEqual([{ id: 42 }]);
+		expect(yield* handled(RoundTrip)).toStrictEqual([{ id: 42 }]);
 	},
 );
 
@@ -49,7 +49,9 @@ for (const { call, operation } of operations) {
 		function* ({ answered, ask }) {
 			yield* ask("app", operation, call);
 
-			expect(yield* answered()).toEqual(expect.stringMatching(new RegExp(`^${operation} closed-database failed with Database not opened\\.`, "u")));
+			expect(yield* answered()).toStrictEqual(
+				expect.stringMatching(new RegExp(`^${operation} closed-database failed with Database not opened\\.`, "u")),
+			);
 		},
 	);
 }
@@ -62,7 +64,7 @@ database.it(
 	function* ({ answered, ask }) {
 		yield* ask("app", "report health", (jobs) => jobs.health());
 
-		expect(yield* answered()).toEqual({
+		expect(yield* answered()).toStrictEqual({
 			activeTotal: 0,
 			deadLetteredTotal: 0,
 			failedTotal: 0,

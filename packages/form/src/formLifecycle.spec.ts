@@ -237,11 +237,11 @@ entries.it(
 	"after a save, a refresh replaces the saved name with the server's trimmed one and keeps an edited note",
 	[entries.edited("name", "  Saved  "), entries.submitted(), entries.edited("note", "  local  ")],
 	function* ({ refresh, shownValues }) {
-		expect(yield* shownValues()).toEqual({ name: "  Saved  ", note: "  local  " });
+		expect(yield* shownValues()).toStrictEqual({ name: "  Saved  ", note: "  local  " });
 
 		yield* refresh({ name: "Saved", note: "server" });
 
-		expect(yield* shownValues()).toEqual({ name: "Saved", note: "  local  " });
+		expect(yield* shownValues()).toStrictEqual({ name: "Saved", note: "  local  " });
 	},
 );
 
@@ -255,10 +255,10 @@ entries.it(
 		entries.saveAnswered(),
 	],
 	function* ({ revert, shownValues }) {
-		expect(yield* shownValues()).toEqual({ name: "Submitted", note: "Remote" });
+		expect(yield* shownValues()).toStrictEqual({ name: "Submitted", note: "Remote" });
 
 		yield* revert();
 
-		expect(yield* shownValues()).toEqual({ name: "First", note: "Remote" });
+		expect(yield* shownValues()).toStrictEqual({ name: "First", note: "Remote" });
 	},
 );

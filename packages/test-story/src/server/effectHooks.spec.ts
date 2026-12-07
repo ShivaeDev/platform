@@ -13,7 +13,7 @@ counter.it("builds the engine through Effect-returning create, trait and after h
 storyRunner.it("opens Effect-returning hooks in the story Scope and closes them in reverse after the story", [], function* ({ lifetime, runStory }) {
 	yield* runStory("lifetimeStories", "Effect Hooks Story: counts with Effect-returning hooks");
 
-	expect(yield* lifetime()).toEqual(["create", "trait", "after", "body", "after closed", "trait closed", "create closed"]);
+	expect(yield* lifetime()).toStrictEqual(["create", "trait", "after", "body", "after closed", "trait closed", "create closed"]);
 });
 
 lazyVerbStory.it("leaves verb getters unread until the story reads one", [], ({ getterReads }) => {

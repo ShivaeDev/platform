@@ -23,7 +23,7 @@ for (const { name, code } of [
 		function* ({ check }) {
 			const findings = yield* check(rpcBoundary);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "src/service.ts",
 					line: 7,
@@ -50,7 +50,7 @@ for (const builder of ["toLayer", "toHandlers", "of", "toLayerHandler"]) {
 		function* ({ check, findings }) {
 			yield* check(rpcBoundary);
 
-			expect(yield* findings()).toEqual([]);
+			expect(yield* findings()).toStrictEqual([]);
 		},
 	);
 }
@@ -80,7 +80,7 @@ ruleCases.it(
 	function* ({ check, findings }) {
 		yield* check(rpcBoundary);
 
-		expect(yield* findings()).toEqual([]);
+		expect(yield* findings()).toStrictEqual([]);
 	},
 );
 
@@ -107,7 +107,7 @@ for (const { name, code, path } of [
 		function* ({ check, locations }) {
 			yield* check(rpcBoundary);
 
-			expect(yield* locations()).toEqual([`${path}:7`]);
+			expect(yield* locations()).toStrictEqual([`${path}:7`]);
 		},
 	);
 }
@@ -126,6 +126,6 @@ ruleCases.it(
 	function* ({ check, findings }) {
 		yield* check(rpcBoundary);
 
-		expect(yield* findings()).toEqual([]);
+		expect(yield* findings()).toStrictEqual([]);
 	},
 );

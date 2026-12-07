@@ -9,7 +9,7 @@ processLocks.it("a story observes the named lock held by a process it launched",
 
 	yield* takeLock("bob");
 
-	expect(yield* heldBy("notes:word-count")).toEqual(["bob"]);
+	expect(yield* heldBy("notes:word-count")).toStrictEqual(["bob"]);
 });
 
 processLocks.it("a story observes another process blocked behind the lock holder", [], function* ({ launch, takeLock, heldBy, blockedBehind }) {
@@ -20,7 +20,7 @@ processLocks.it("a story observes another process blocked behind the lock holder
 
 	yield* takeLock("bob");
 
-	expect(yield* blockedBehind("alice")).toEqual(["bob"]);
+	expect(yield* blockedBehind("alice")).toStrictEqual(["bob"]);
 });
 
 for (const [key, actor] of [

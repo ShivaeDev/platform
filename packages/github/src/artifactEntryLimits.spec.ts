@@ -21,7 +21,7 @@ github.it("extraction accepts exactly the entry cap including directories", [], 
 
 	const files = yield* downloadExtracted({ entryLimit: 2 });
 
-	expect(files).toEqual([{ bytes: new TextEncoder().encode("report"), path: "reports/result.txt" }]);
+	expect(files).toStrictEqual([{ bytes: new TextEncoder().encode("report"), path: "reports/result.txt" }]);
 });
 
 github.it("directory entries count toward the entry cap", [], function* ({ writeArchive, downloadExtracted }) {
@@ -59,7 +59,7 @@ github.it("a zero entry cap accepts an empty archive", [], function* ({ writeArc
 
 	const files = yield* downloadExtracted({ entryLimit: 0 });
 
-	expect(files).toEqual([]);
+	expect(files).toStrictEqual([]);
 });
 
 github.it("a zero entry cap refuses the first file", [], function* ({ writeArchive, downloadExtracted }) {

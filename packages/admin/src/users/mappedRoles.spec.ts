@@ -4,13 +4,13 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { alreadyAssigned, isRegistered, mappedUsersStory } from "#test/usersStory.ts";
 
 mappedUsersStory.it("the admin user list reads roles from the mapped user table", [], function* ({ rolesSeenBy }) {
-	expect(yield* rolesSeenBy("alice")).toEqual({ alice: "owner", bob: "user", carol: "auditor" });
+	expect(yield* rolesSeenBy("alice")).toStrictEqual({ alice: "owner", bob: "user", carol: "auditor" });
 });
 
 mappedUsersStory.it("alice assigns bob auditor through the mapped users page", [], function* ({ assign, rolesSeenBy }) {
 	yield* assign("alice", "bob", "auditor");
 
-	expect(yield* rolesSeenBy("bob")).toEqual({ alice: "owner", bob: "auditor", carol: "auditor" });
+	expect(yield* rolesSeenBy("bob")).toStrictEqual({ alice: "owner", bob: "auditor", carol: "auditor" });
 });
 
 mappedUsersStory.it("the mapped assignment protects the last role assigner", [], function* ({ assign, rolesSeenBy }) {
@@ -28,7 +28,7 @@ mappedUsersStory.it(
 	function* ({ assign, rolesSeenBy }) {
 		yield* assign("alice", "alice", "admin");
 
-		expect(yield* rolesSeenBy("alice")).toEqual({ alice: "admin", bob: "delegate", carol: "auditor" });
+		expect(yield* rolesSeenBy("alice")).toStrictEqual({ alice: "admin", bob: "delegate", carol: "auditor" });
 	},
 );
 

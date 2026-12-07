@@ -14,7 +14,7 @@ for (const version of ["^4.0.4", "~4.0.4", "latest", "workspace:*", "4.0", "npm:
 		function* ({ check }) {
 			const findings = yield* check(exactCatalogVersion);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "pnpm-workspace.yaml",
 					line: 2,
@@ -38,7 +38,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(exactCatalogVersion);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -53,7 +53,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(exactCatalogVersion);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "pnpm-workspace.yaml",
 				line: 3,
@@ -74,6 +74,6 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(exactCatalogVersion);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

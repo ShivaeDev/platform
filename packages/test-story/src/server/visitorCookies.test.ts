@@ -16,7 +16,7 @@ visitorApp.it("keeps two visitors' sessions separate on the same app", [visitor(
 	const ada = yield* as("ada").asks();
 	const bob = yield* as("bob").asks();
 
-	expect([ada.cookies, bob.cookies]).toEqual(["session=ada", "session=bob"]);
+	expect([ada.cookies, bob.cookies]).toStrictEqual(["session=ada", "session=bob"]);
 });
 
 visitorApp.it("sends Secure cookies only to HTTPS, including on localhost", [visitor("ada", { baseUrl: "https://localhost" })], function* ({ as }) {
@@ -79,7 +79,7 @@ visitorApp.it("keeps same-name cookies at different paths and sends the most spe
 	const notes = yield* as("ada").asks("/notes/echo");
 	const elsewhere = yield* as("ada").asks("/notes-other");
 
-	expect([notes.cookies, elsewhere.cookies]).toEqual(["session=notes; session=root", "session=root"]);
+	expect([notes.cookies, elsewhere.cookies]).toStrictEqual(["session=notes; session=root", "session=root"]);
 });
 
 visitorApp.it("defaults cookie paths to the response directory", [visitor("ada")], function* ({ as }) {
@@ -88,7 +88,7 @@ visitorApp.it("defaults cookie paths to the response directory", [visitor("ada")
 	const inside = yield* as("ada").asks("/cookies/echo");
 	const outside = yield* as("ada").asks("/echo");
 
-	expect([inside.cookies, outside.cookies]).toEqual(["session=ada", ""]);
+	expect([inside.cookies, outside.cookies]).toStrictEqual(["session=ada", ""]);
 });
 
 visitorApp.it("scopes host cookies and domain cookies and rejects another domain's cookies", [visitor("ada")], function* ({ as }) {
@@ -98,7 +98,7 @@ visitorApp.it("scopes host cookies and domain cookies and rejects another domain
 	const subdomain = yield* as("ada").asks("https://child.app.example/echo");
 	const foreign = yield* as("ada").asks("https://elsewhere.test/echo");
 
-	expect([sameHost.cookies, subdomain.cookies, foreign.cookies]).toEqual(["host=ada; shared=yes", "shared=yes", ""]);
+	expect([sameHost.cookies, subdomain.cookies, foreign.cookies]).toStrictEqual(["host=ada; shared=yes", "shared=yes", ""]);
 });
 
 visitorApp.it("returns redirects for the story to follow with the app's new cookie", [visitor("ada")], function* ({ as }) {

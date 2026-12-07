@@ -7,17 +7,17 @@ for (const delivery of ["timeline", "pushed"] as const) {
 		`an open ${delivery} timeline refreshes on the next write to a list created after subscribing`,
 		[watchingTimeline(delivery)],
 		function* ({ create, edit, shown, untilShown }) {
-			expect(yield* shown()).toEqual(["First", "Second"]);
+			expect(yield* shown()).toStrictEqual(["First", "Second"]);
 
 			yield* create(4, "New list");
 
 			yield* untilShown("New list");
-			expect(yield* shown()).toEqual(["First", "Second", "New list"]);
+			expect(yield* shown()).toStrictEqual(["First", "Second", "New list"]);
 
 			yield* edit(4, "Changed new list");
 
 			yield* untilShown("Changed new list");
-			expect(yield* shown()).toEqual(["First", "Second", "Changed new list"]);
+			expect(yield* shown()).toStrictEqual(["First", "Second", "Changed new list"]);
 		},
 	);
 }
@@ -115,16 +115,16 @@ evolvingReadsStory.it(
 	"a pushed timeline registers a newly joined empty list even when its result is unchanged",
 	[watchingTimeline("pushed")],
 	function* ({ addRecord, joinEmptyList, refreshed, shown, untilShown }) {
-		expect(yield* shown()).toEqual(["First", "Second"]);
+		expect(yield* shown()).toStrictEqual(["First", "Second"]);
 
 		yield* joinEmptyList(4);
 
 		yield* refreshed();
-		expect(yield* shown()).toEqual(["First", "Second"]);
+		expect(yield* shown()).toStrictEqual(["First", "Second"]);
 
 		yield* addRecord(4, 4, "First in joined list");
 
 		yield* untilShown("First in joined list");
-		expect(yield* shown()).toEqual(["First", "Second", "First in joined list"]);
+		expect(yield* shown()).toStrictEqual(["First", "Second", "First in joined list"]);
 	},
 );

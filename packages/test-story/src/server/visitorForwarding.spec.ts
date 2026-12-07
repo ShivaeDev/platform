@@ -26,7 +26,7 @@ visitorApp.it(
 		const ada = yield* as("ada").asks();
 		const bob = yield* as("bob").asks();
 
-		expect([ada.forwardedFor, ada.realIp, bob.forwardedFor, bob.realIp]).toEqual(["203.0.113.1", "203.0.113.2", "192.0.2.1", "192.0.2.2"]);
+		expect([ada.forwardedFor, ada.realIp, bob.forwardedFor, bob.realIp]).toStrictEqual(["203.0.113.1", "203.0.113.2", "192.0.2.1", "192.0.2.2"]);
 	},
 );
 

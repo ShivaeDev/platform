@@ -59,12 +59,12 @@ for (const partition of [false, true]) {
 		`running deferred stately siblings now on ${storage} queue resumes one at a time`,
 		bothDeferred,
 		function* ({ runDeferredNow, storedStateCounts, untilWaiting }) {
-			expect(yield* storedStateCounts("stately")).toEqual({ retry: 2 });
+			expect(yield* storedStateCounts("stately")).toStrictEqual({ retry: 2 });
 
 			yield* runDeferredNow("app", Stately);
 			yield* untilWaiting("resumed");
 
-			expect(yield* storedStateCounts("stately")).toEqual({ active: 1, retry: 1 });
+			expect(yield* storedStateCounts("stately")).toStrictEqual({ active: 1, retry: 1 });
 		},
 	);
 
@@ -72,7 +72,7 @@ for (const partition of [false, true]) {
 		`resumed stately siblings on ${storage} queue both complete under their own ids without spending a retry`,
 		[...bothDeferred, ranDeferredNow(Stately), waiting("resumed", "one sibling has resumed")],
 		function* ({ attemptCounts, deadLettered, open, reported, storedJobs, storedStateCounts, untilSettled }) {
-			expect(yield* storedStateCounts("stately")).toEqual({ active: 1, retry: 1 });
+			expect(yield* storedStateCounts("stately")).toStrictEqual({ active: 1, retry: 1 });
 
 			yield* open("resumed");
 			yield* untilSettled(Stately, 2);

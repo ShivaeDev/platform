@@ -13,7 +13,7 @@ clientIp.it("Alice's session stores the X-Real-IP a trusted proxy sends", [realI
 
 	yield* signIn({ "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" });
 
-	expect(yield* storedSessions()).toEqual([{ ipAddress: "203.0.113.10" }]);
+	expect(yield* storedSessions()).toStrictEqual([{ ipAddress: "203.0.113.10" }]);
 });
 
 clientIp.it(
@@ -24,7 +24,7 @@ clientIp.it(
 
 		yield* signIn({ "x-forwarded-for": "198.51.100.99, 203.0.113.20, 127.0.0.1", "x-real-ip": "203.0.113.10" });
 
-		expect(yield* storedSessions()).toEqual([{ ipAddress: "203.0.113.20" }]);
+		expect(yield* storedSessions()).toStrictEqual([{ ipAddress: "203.0.113.20" }]);
 	},
 );
 
@@ -40,7 +40,7 @@ for (const [header, traits] of [
 
 			yield* signIn({ "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" });
 
-			expect(yield* storedSessions()).toEqual([{ ipAddress: "127.0.0.1" }]);
+			expect(yield* storedSessions()).toStrictEqual([{ ipAddress: "127.0.0.1" }]);
 		},
 	);
 }

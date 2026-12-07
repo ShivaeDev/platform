@@ -8,7 +8,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(ascii, { files: ["docs/**/*.txt"] });
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -23,7 +23,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(ascii, { files: ["docs/**/*.txt"] });
 
-		expect(findings).toEqual(
+		expect(findings).toStrictEqual(
 			[2, 3, 4].map((line) => ({
 				file: "docs/guide.txt",
 				line,
@@ -46,7 +46,7 @@ ruleStory.it(
 			],
 		});
 
-		expect(findings.map(({ file, line, message }) => ({ file, line, message }))).toEqual([
+		expect(findings.map(({ file, line, message }) => ({ file, line, message }))).toStrictEqual([
 			{ file: "docs/guide.txt", line: 2, message: "U+201C is forbidden." },
 			{ file: "docs/guide.txt", line: 2, message: "U+201D is forbidden." },
 			{ file: "docs/guide.txt", line: 2, message: "U+200B is forbidden." },
@@ -57,7 +57,7 @@ ruleStory.it(
 ruleStory.it("ASCII selects no files by default", [repositoryHas({ content: "Caf\u00e9", path: "docs/guide.txt" })], function* ({ check }) {
 	const findings = yield* check(ascii);
 
-	expect(findings).toEqual([]);
+	expect(findings).toStrictEqual([]);
 });
 
 ruleStory.it(
@@ -66,6 +66,6 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(ascii, { files: ["guide.txt"] });
 
-		expect(yield* locations()).toEqual(["guide.txt:1"]);
+		expect(yield* locations()).toStrictEqual(["guide.txt:1"]);
 	},
 );

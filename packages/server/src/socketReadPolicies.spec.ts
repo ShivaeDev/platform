@@ -9,7 +9,7 @@ socketPolicyStory.it(
 		yield* createList(1, "alice");
 		yield* save(1, 1, "First");
 		yield* subscribe("alice", "timeline");
-		expect(yield* pushed("timeline")).toEqual(["First"]);
+		expect(yield* pushed("timeline")).toStrictEqual(["First"]);
 
 		yield* save(1, 1, "Changed");
 
@@ -50,7 +50,7 @@ socketPolicyStory.it(
 		yield* createList(1, "alice");
 		yield* createList(2, "bob");
 		yield* subscribe("admin", "all");
-		expect(yield* pushed("all")).toEqual([]);
+		expect(yield* pushed("all")).toStrictEqual([]);
 
 		yield* save(1, 1, "Alice's note");
 
@@ -74,7 +74,7 @@ socketPolicyStory.it(
 	function* ({ all, createList, nextHint, pushed, restoreAdmin, revokeAdmin, save, subscribe }) {
 		yield* createList(1, "alice");
 		yield* subscribe("admin", "all");
-		expect(yield* pushed("all")).toEqual([]);
+		expect(yield* pushed("all")).toStrictEqual([]);
 		yield* revokeAdmin();
 
 		yield* save(1, 1, "Private");

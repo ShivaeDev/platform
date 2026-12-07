@@ -10,7 +10,7 @@ changeFeed.it(
 			yield* insertRowWithRawSql(1);
 			yield* publishCommand(["orders:1"]);
 
-			expect(yield* announced()).toEqual([]);
+			expect(yield* announced()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
@@ -43,15 +43,15 @@ changeFeed.it(
 	[feedListens()],
 	function* ({ publishCommand, recoverCommand, resyncBroadcasts }) {
 		const publication = yield* publishCommand([{}]);
-		expect(publication).toEqual({
+		expect(publication).toStrictEqual({
 			cause: expect.stringContaining("PostgreSQL invalidation keys must be strings or finite numbers"),
 			outcome: "publication failed",
 		});
-		expect(yield* resyncBroadcasts()).toEqual([]);
+		expect(yield* resyncBroadcasts()).toStrictEqual([]);
 
 		yield* recoverCommand();
 
-		expect(yield* resyncBroadcasts()).toEqual(["Resync"]);
+		expect(yield* resyncBroadcasts()).toStrictEqual(["Resync"]);
 	},
 );
 
@@ -63,14 +63,14 @@ changeFeed.it(
 	function* ({ announced, publishCommand }) {
 		yield* publishCommand(["orders:1"], tab);
 
-		expect(yield* announced()).toEqual(["orders:1", "sync token 1 of tab-a"]);
+		expect(yield* announced()).toStrictEqual(["orders:1", "sync token 1 of tab-a"]);
 	},
 );
 
 changeFeed.it("a command that changes nothing still sends its sync token", [feedListens()], function* ({ announced, publishCommand }) {
 	yield* publishCommand([], tab);
 
-	expect(yield* announced()).toEqual(["sync token 1 of tab-a"]);
+	expect(yield* announced()).toStrictEqual(["sync token 1 of tab-a"]);
 });
 
 changeFeed.it(
@@ -81,10 +81,10 @@ changeFeed.it(
 			yield* insertRowWithRawSql(1);
 			yield* publishCommand(["orders:1"], tab);
 
-			expect(yield* announced()).toEqual([]);
+			expect(yield* announced()).toStrictEqual([]);
 		});
 
-		expect(yield* announced()).toEqual(["orders:1", "sync token 1 of tab-a"]);
+		expect(yield* announced()).toStrictEqual(["orders:1", "sync token 1 of tab-a"]);
 	},
 );
 
@@ -98,7 +98,7 @@ changeFeed.it(
 			yield* rejects();
 		});
 
-		expect(yield* announced()).toEqual([]);
+		expect(yield* announced()).toStrictEqual([]);
 	},
 );
 
@@ -107,5 +107,5 @@ changeFeed.it("the listener ignores a sync payload that names no valid client or
 	yield* anotherHostSends('{"sync":{"client":"tab-a","id":0}}');
 	yield* anotherHostSends('{"sync":{"client":"tab-b","id":2}}');
 
-	expect(yield* announced()).toEqual(["sync token 2 of tab-b"]);
+	expect(yield* announced()).toStrictEqual(["sync token 2 of tab-b"]);
 });

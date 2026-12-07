@@ -24,7 +24,7 @@ workspace.it(
 		const breaking = yield* changesetText("breaking.md");
 		const feature = yield* changesetText("feature.md");
 
-		expect(yield* planJson()).toEqual({
+		expect(yield* planJson()).toStrictEqual({
 			changesets: [
 				{ name: "breaking.md", text: breaking },
 				{ name: "feature.md", text: feature },
@@ -50,7 +50,7 @@ for (const [first, second] of [
 			changeset(`b-${second}`, { [CORE]: second }, "### Fixed\n\n- Another fix.\n"),
 		],
 		function* ({ plan }) {
-			expect(yield* plan()).toEqual(coreRelease);
+			expect(yield* plan()).toStrictEqual(coreRelease);
 		},
 	);
 }
@@ -59,7 +59,7 @@ workspace.it(
 	`plan patches ${CORE}'s published dependents transitively through dependencies, optional and peer dependencies, but not its private or development-only dependents`,
 	[pending()],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual(coreRelease);
+		expect(yield* plan()).toStrictEqual(coreRelease);
 	},
 );
 
@@ -67,7 +67,7 @@ workspace.it(
 	`plan patches @test/dev, which reaches ${CORE} through @test/optional and @test/api, though its folder sorts before @test/optional's`,
 	[pending(), dependencyAdded("@test/dev", "@test/optional", "^1.0.0")],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual([
+		expect(yield* plan()).toStrictEqual([
 			"@test/api: 0.5.0 -> 0.5.1 (patch)",
 			`${CORE}: 0.2.3 -> 0.3.0 (minor)`,
 			"@test/dev: 1.0.0 -> 1.0.1 (patch)",
@@ -82,13 +82,13 @@ workspace.it("plan writes nothing", [pending()], function* ({ plan, workspaceFil
 
 	yield* plan();
 
-	expect(yield* workspaceFiles()).toEqual(files);
+	expect(yield* workspaceFiles()).toStrictEqual(files);
 });
 
 workspace.it(
 	"plan releases @test/optional 1.2.3 as 2.0.0 when asked for major, and patches its dependent @test/peer",
 	[pending({ "@test/optional": "major" }), versionSet("@test/optional", "1.2.3")],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual(["@test/optional: 1.2.3 -> 2.0.0 (major)", "@test/peer: 1.0.0 -> 1.0.1 (patch)"]);
+		expect(yield* plan()).toStrictEqual(["@test/optional: 1.2.3 -> 2.0.0 (major)", "@test/peer: 1.0.0 -> 1.0.1 (patch)"]);
 	},
 );

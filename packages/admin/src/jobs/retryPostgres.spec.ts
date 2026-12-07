@@ -25,7 +25,7 @@ jobsStory.it(
 	"an admin with jobs.retry retries failed mail 42, delivering it a second time and completing it",
 	[admin, mailFails(42)],
 	function* ({ deliveries, retry, stateOf, workersFinish }) {
-		expect(yield* deliveries()).toEqual(["mail 42"]);
+		expect(yield* deliveries()).toStrictEqual(["mail 42"]);
 
 		yield* retry("mail 42");
 		yield* workersFinish();
@@ -58,7 +58,7 @@ jobsStory.it(
 		yield* retry("mail 42");
 		yield* workersFinish();
 
-		expect(yield* deadLettered("mail")).toEqual({
+		expect(yield* deadLettered("mail")).toStrictEqual({
 			copies: [
 				{
 					copy: "the dead-letter copy of mail 7",
@@ -85,11 +85,11 @@ for (const [view, before, after, change] of [
 		`retrying mail 42 makes the mounted ${view} view answer again, ${change}`,
 		[admin, mailFails(42), mounted(view)],
 		function* ({ nextAnswer, retry }) {
-			expect(yield* nextAnswer(view)).toEqual(before);
+			expect(yield* nextAnswer(view)).toStrictEqual(before);
 
 			yield* retry("mail 42");
 
-			expect(yield* nextAnswer(view)).toEqual(after);
+			expect(yield* nextAnswer(view)).toStrictEqual(after);
 		},
 	);
 }

@@ -105,7 +105,11 @@ fakeHttpApp.it("records each request's method, path and body in arrival order, r
 	yield* asks("/users/alice");
 	yield* asks("/messages", { body: "wrong credential", headers: {}, method: "POST" });
 
-	expect(yield* received()).toEqual(['POST /messages?source=story "{"message":"hello"}"', "GET /users/alice", 'POST /messages "wrong credential"']);
+	expect(yield* received()).toStrictEqual([
+		'POST /messages?source=story "{"message":"hello"}"',
+		"GET /users/alice",
+		'POST /messages "wrong credential"',
+	]);
 });
 
 fakeHttpApp.it("stops listening once its scope closes", [MEMBER], function* ({ asks, closesService }) {

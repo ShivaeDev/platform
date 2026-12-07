@@ -16,7 +16,7 @@ vite.it(
 	function* ({ buildsWithTheAppConfig }) {
 		const built = yield* buildsWithTheAppConfig();
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining("Server code reached the browser bundle: src/server/session.ts is under a server/ folder"),
 		});
 	},
@@ -50,7 +50,7 @@ vite.it(
 	function* ({ buildsWithTheAppConfig }) {
 		const built = yield* buildsWithTheAppConfig({ oldFormFolders: ["src/modules/billing"] });
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"Server code reached the browser bundle: src/modules/archive/contract.ts is an operation file: it defines a query or a command. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → src/modules/archive/contract.ts\n",
 			),
@@ -76,7 +76,7 @@ for (const [kind, end, last] of REACHED_THROUGH_BILLING) {
 		function* ({ buildsWithTheAppConfig }) {
 			const built = yield* buildsWithTheAppConfig({ oldFormFolders: ["src/modules/billing"] });
 
-			expect(built).toEqual({
+			expect(built).toStrictEqual({
 				failed: expect.stringContaining(
 					`Server code reached the browser bundle: ${end}. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → src/modules/billing/contract.ts\n  → ${last}\n`,
 				),
@@ -91,7 +91,7 @@ vite.it(
 	function* ({ buildsWithTheAppConfig }) {
 		const built = yield* buildsWithTheAppConfig({ oldFormFolders: ["src/modules/billing"] });
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"oldFormFolders lists folders from which the browser bundle imports no old-form contract or operation file:\n  src/modules/billing\nRemove each entry: the bundle check then covers its folder like the rest of the application.",
 			),
@@ -105,7 +105,7 @@ vite.it(
 	function* ({ buildsWithTheAppConfig }) {
 		const built = yield* buildsWithTheAppConfig({ oldFormFolders: ["src/modules/ticks"] });
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"oldFormFolders lists folders from which the browser bundle imports no old-form contract or operation file:\n  src/modules/ticks\nRemove each entry: the bundle check then covers its folder like the rest of the application.",
 			),
@@ -130,6 +130,6 @@ vite.it(
 	function* ({ runsVitest }) {
 		const run = yield* runsVitest();
 
-		expect(run).toEqual({ ran: { "the generated notes wire lists the module's operations": "passed" } });
+		expect(run).toStrictEqual({ ran: { "the generated notes wire lists the module's operations": "passed" } });
 	},
 );

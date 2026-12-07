@@ -6,14 +6,14 @@ listScreen.it(
 	"adding, editing and removing quick amounts saves the remaining decoded list",
 	[],
 	function* ({ add, edit, items, remove, saved, submit }) {
-		expect(yield* items()).toEqual([
+		expect(yield* items()).toStrictEqual([
 			{ amount: "1", id: "first" },
 			{ amount: "2", id: "second" },
 		]);
 
 		yield* add();
 
-		expect(yield* items()).toEqual([
+		expect(yield* items()).toStrictEqual([
 			{ amount: "1", id: "first" },
 			{ amount: "2", id: "second" },
 			{ amount: "3", id: "3" },

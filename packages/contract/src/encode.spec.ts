@@ -12,7 +12,7 @@ for (const [operation, boundary] of [
 			const answer = yield* save(operation, 5, 2);
 
 			expect(answer).toMatchObject({ message: expect.stringContaining("Start must precede end"), refusal: "BadRequest" });
-			expect(received()).toEqual([]);
+			expect(received()).toStrictEqual([]);
 		},
 	);
 
@@ -20,6 +20,6 @@ for (const [operation, boundary] of [
 		const answer = yield* save(operation, 2, 5);
 
 		expect(answer).toBe("2 to 5");
-		expect(received()).toEqual([{ end: 5, start: 2 }]);
+		expect(received()).toStrictEqual([{ end: 5, start: 2 }]);
 	});
 }

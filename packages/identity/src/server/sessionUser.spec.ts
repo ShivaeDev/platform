@@ -6,7 +6,7 @@ profile.it(
 	"a handler sees alice's Identity as her id alone and her session user as her email, its confirmation, id and name, without the provider's private field",
 	[aliceSignedIn],
 	function* ({ whoami }) {
-		expect(yield* whoami()).toEqual({
+		expect(yield* whoami()).toStrictEqual({
 			identity: { id: "alice" },
 			user: { email: "alice@example.test", emailVerified: true, id: "alice", name: "Alice" },
 		});
@@ -68,6 +68,6 @@ profile.it(
 	"a custom provider's user without emailVerified still serves an operation that reads only Identity",
 	[aliceWithoutEmailVerified],
 	function* ({ whoamiById }) {
-		expect(yield* whoamiById()).toEqual({ id: "alice" });
+		expect(yield* whoamiById()).toStrictEqual({ id: "alice" });
 	},
 );

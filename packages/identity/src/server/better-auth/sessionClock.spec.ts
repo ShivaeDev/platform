@@ -63,7 +63,7 @@ for (const millisecondsAfter of [0, 1]) {
 sessionClock.it("the session readout loses alice's revoked session and keeps bob's", [], function* ({ mintedSession, signOut, storedSessions }) {
 	const alice = yield* mintedSession("alice");
 	const bob = yield* mintedSession("bob");
-	expect(yield* storedSessions("alice")).toEqual([{ expired: false, expiresAt: DateTime.fromDateUnsafe(alice.expiresAt), id: alice.id }]);
+	expect(yield* storedSessions("alice")).toStrictEqual([{ expired: false, expiresAt: DateTime.fromDateUnsafe(alice.expiresAt), id: alice.id }]);
 
 	yield* signOut("alice");
 
@@ -78,12 +78,12 @@ sessionClock.it(
 	[],
 	function* ({ extraSession, mintAnotherSession, mintedSession, storedSessions }) {
 		const alice = yield* mintedSession("alice");
-		expect(yield* storedSessions("alice")).toEqual([{ expired: false, expiresAt: DateTime.fromDateUnsafe(alice.expiresAt), id: alice.id }]);
+		expect(yield* storedSessions("alice")).toStrictEqual([{ expired: false, expiresAt: DateTime.fromDateUnsafe(alice.expiresAt), id: alice.id }]);
 
 		yield* mintAnotherSession();
 
 		const second = yield* extraSession();
-		expect((yield* storedSessions("alice")).toSorted((a, b) => a.id.localeCompare(b.id))).toEqual(
+		expect((yield* storedSessions("alice")).toSorted((a, b) => a.id.localeCompare(b.id))).toStrictEqual(
 			[alice, second]
 				.map(({ expiresAt, id }) => ({ expired: false, expiresAt: DateTime.fromDateUnsafe(expiresAt), id }))
 				.sort((a, b) => a.id.localeCompare(b.id)),

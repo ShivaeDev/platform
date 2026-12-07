@@ -13,7 +13,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(httpStatus);
-		expect(findings.map((finding) => finding.line)).toEqual([1, 2, 3, 4]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 2, 3, 4]);
 		expect(findings[0]?.message).toContain("Handle the typed domain error");
 	},
 );
@@ -29,6 +29,6 @@ ruleKit.it(
 	function* ({ check }) {
 		expect(
 			yield* check(httpStatus, { edge: [{ glob: "src/http/**", reason: "This HTTP adapter translates transport statuses into domain errors." }] }),
-		).toEqual([]);
+		).toStrictEqual([]);
 	},
 );

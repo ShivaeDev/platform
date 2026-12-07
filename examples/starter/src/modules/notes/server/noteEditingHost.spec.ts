@@ -48,7 +48,7 @@ app.it(
 	[signedIn("alice")],
 	function* ({ notesOf }) {
 		const note = yield* notesOf("alice").create("Short-lived");
-		expect(yield* notesOf("alice").list()).toEqual([note]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([note]);
 
 		yield* notesOf("alice").delete(note);
 

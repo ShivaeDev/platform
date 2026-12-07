@@ -15,7 +15,7 @@ runtimeModules.it(
 		]),
 	],
 	function* ({ check }) {
-		expect(yield* check()).toEqual([
+		expect(yield* check()).toStrictEqual([
 			{ file: "src/modules/notes/client/invalid.ts", subject: "../server/service.ts" },
 			{ file: "src/modules/notes/shared.ts", subject: "./client/screen.ts" },
 			{ file: "src/modules/notes/shared.ts", subject: "./server/service.ts" },

@@ -16,7 +16,7 @@ for (const chunked of [false, true]) {
 
 			expect(terminated.status).toBe(HttpStatus.fromLiteral("OK"));
 			expect(terminated.body).toContain('"value":"accepted"');
-			expect(unterminated).toEqual(terminated);
+			expect(unterminated).toStrictEqual(terminated);
 		});
 	}
 }

@@ -26,7 +26,7 @@ inbox.it(
 	[delivered("a signed delivery mapped with metadata")],
 	function* ({ answer, deliver, deliveryJobs, storedReceipts }) {
 		const original = yield* deliveryJobs();
-		expect(original).toEqual([
+		expect(original).toStrictEqual([
 			{ jobId: DELIVERY_ID, payload: { delivery: { event: "delivery_issues", id: DELIVERY_ID, source: "github" }, number: 42 } },
 		]);
 

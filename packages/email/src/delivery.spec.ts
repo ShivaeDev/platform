@@ -9,13 +9,13 @@ for (const kind of ["Confirm", "Reset"] as const) {
 		function* ({ enqueue, startWorker, nextEmail, untilIdle, delivered }) {
 			const url = "https://app.test/confirm?token=secret-link";
 			const id = yield* enqueue(kind, url);
-			expect(yield* delivered()).toEqual([]);
+			expect(yield* delivered()).toStrictEqual([]);
 
 			yield* startWorker();
 			const received = yield* nextEmail();
 			yield* untilIdle();
 
-			expect(received).toEqual({
+			expect(received).toStrictEqual({
 				from: "App <app@example.test>",
 				html: `<a href="${url}">${kind}</a>`,
 				idempotencyKey: id,
@@ -23,7 +23,7 @@ for (const kind of ["Confirm", "Reset"] as const) {
 				text: `${kind}: ${url}`,
 				to: "alice@example.test",
 			});
-			expect(yield* delivered()).toEqual([received]);
+			expect(yield* delivered()).toStrictEqual([received]);
 		},
 	);
 }
@@ -57,7 +57,7 @@ email.it(
 		yield* untilIdle();
 
 		expect(received.idempotencyKey).toBe(id);
-		expect(yield* providerRequests()).toEqual([
+		expect(yield* providerRequests()).toStrictEqual([
 			{ idempotencyKey: id, status: 500 },
 			{ idempotencyKey: id, status: 500 },
 			{ idempotencyKey: id, status: 200 },
@@ -99,6 +99,6 @@ email.it(
 		expect(written).toContain("Reset your account");
 		expect(written).toContain("https://app.test/reset?token=<redacted>");
 		expect(written).toContain(id);
-		expect(yield* delivered()).toEqual([]);
+		expect(yield* delivered()).toStrictEqual([]);
 	},
 );

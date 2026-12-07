@@ -79,7 +79,7 @@ database.it(
 		yield* adminSends("monthly", { retained: true }, { as: "monthly run", singletonKey: "schedule-key" });
 		yield* untilDeferred("app", Monthly, 1);
 
-		expect(yield* storedJobs("monthly")).toEqual([
+		expect(yield* storedJobs("monthly")).toStrictEqual([
 			expect.objectContaining({ data: { retained: true }, job: "monthly run", retryCount: 0, singletonKey: "schedule-key", state: "retry" }),
 		]);
 	},
@@ -92,7 +92,7 @@ database.it(
 		yield* adminSends("undeferrable", null, { as: "undeferrable run" });
 		yield* untilSettled(Undeferrable, 1);
 
-		expect(yield* storedJobs("undeferrable")).toEqual([
+		expect(yield* storedJobs("undeferrable")).toStrictEqual([
 			expect.objectContaining({
 				error: expect.stringMatching(/^RetryAt: .*"reason":"Disabled"\}$/u),
 				job: "undeferrable run",

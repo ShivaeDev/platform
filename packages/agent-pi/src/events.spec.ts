@@ -30,7 +30,7 @@ for (const [reason, state] of [
 	piAgent.it(`a final ${reason} ending waits for Pi to settle before reporting ${state}`, [], function* ({ start, emit, settle, inspect, events }) {
 		yield* start("alice", "work");
 		yield* emit("alice", { messages: [assistant(reason)], type: "agent_end", willRetry: false });
-		expect(yield* inspect("alice")).toEqual({ state: "running", type: "known" });
+		expect(yield* inspect("alice")).toStrictEqual({ state: "running", type: "known" });
 
 		yield* settle("alice");
 
@@ -93,7 +93,7 @@ piAgent.it("unmapped provider events reach consumers as complete raw payloads", 
 	yield* start("alice", "work");
 	yield* emit("alice", { reason: "overflow", type: "compaction_start" });
 
-	expect((yield* events("alice")).find((event) => event.raw?.kind === "compaction_start")).toEqual({
+	expect((yield* events("alice")).find((event) => event.raw?.kind === "compaction_start")).toStrictEqual({
 		raw: { kind: "compaction_start", payload: '{"reason":"overflow","type":"compaction_start"}', source: "pi" },
 		type: "raw",
 	});

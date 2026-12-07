@@ -17,7 +17,7 @@ const BLOCK = [
 
 describe("pnpm workspace patterns", () => {
 	it("reads a block list through comments at any column, quotes and trailing comments, and stops at the next key", () => {
-		expect(pnpmWorkspacePatterns(BLOCK)).toEqual(Result.succeed(["apps/*", "libs/*", "tools/#build", "!**/fixtures/**"]));
+		expect(pnpmWorkspacePatterns(BLOCK)).toStrictEqual(Result.succeed(["apps/*", "libs/*", "tools/#build", "!**/fixtures/**"]));
 	});
 
 	it.for([
@@ -32,7 +32,7 @@ describe("pnpm workspace patterns", () => {
 		["a folded block scalar item", "packages:\n  - >-\n    apps/*\n", ["apps/*"]],
 		["a list reached through an alias", "shared: &apps [apps/*]\npackages: *apps\n", ["apps/*"]],
 	] satisfies ReadonlyArray<readonly [unknown, unknown, unknown]>)("reads %s", ([_, text, patterns]) => {
-		expect(pnpmWorkspacePatterns(text)).toEqual(Result.succeed(patterns));
+		expect(pnpmWorkspacePatterns(text)).toStrictEqual(Result.succeed(patterns));
 	});
 
 	it.for([

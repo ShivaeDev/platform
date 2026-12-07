@@ -12,7 +12,7 @@ for (const [pools, traits, opened] of [
 		function* ({ clonesDemandConnections, connectionsPerClone }) {
 			yield* clonesDemandConnections({ clones: 3, each: 6 });
 
-			expect(yield* connectionsPerClone()).toEqual([opened, opened, opened]);
+			expect(yield* connectionsPerClone()).toStrictEqual([opened, opened, opened]);
 		},
 	);
 }

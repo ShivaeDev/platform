@@ -18,7 +18,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(storySpecs)).toEqual([]);
+		expect(yield* check(storySpecs)).toStrictEqual([]);
 	},
 );
 
@@ -34,7 +34,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(storySpecs)).toEqual([
+		expect(yield* check(storySpecs)).toStrictEqual([
 			{ file: "src/orders.unit.test.ts", line: 4, message: expect.stringContaining("This `.unit` test reaches `Effect.runSync`") },
 		]);
 	},
@@ -45,7 +45,7 @@ ruleKit.it(
 	[repositoryHas(ordersPackage, pureOrders, { content: 'import { it } from "vitest";\nit("adds", () => {});', path: "src/orders.test.ts" })],
 	function* ({ check }) {
 		const [finding, ...rest] = yield* check(storySpecs);
-		expect(rest).toEqual([]);
+		expect(rest).toStrictEqual([]);
 		expect(finding?.file).toBe("src/orders.test.ts");
 		expect(finding?.message).toContain(KIT);
 		expect(finding?.message).toContain("move the test to orders.unit.test.ts");
@@ -72,7 +72,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(storySpecs);
-		expect(findings.map((finding) => [finding.line, finding.message.slice(0, finding.message.indexOf(". "))])).toEqual([
+		expect(findings.map((finding) => [finding.line, finding.message.slice(0, finding.message.indexOf(". "))])).toStrictEqual([
 			[1, "Is a unit test but reaches a database (pg) through src/orders.unit.test.ts -> pg"],
 			[2, "Is a unit test but reaches the network (effect/http) through src/orders.unit.test.ts -> effect/http"],
 			[3, "Is a unit test but reaches the DOM (happy-dom) through src/orders.unit.test.ts -> happy-dom"],
@@ -90,7 +90,7 @@ ruleKit.it(
 	[repositoryHas(ordersPackage, orders, unitSpec('import { total } from "./orders.ts";\nit("adds", () => { expect(total([1])).toBe(1); });'))],
 	function* ({ check }) {
 		const findings = yield* check(storySpecs);
-		expect(findings.map((finding) => finding.message)).toEqual([
+		expect(findings.map((finding) => finding.message)).toStrictEqual([
 			expect.stringContaining("reaches the file system (node:fs) through src/orders.unit.test.ts -> src/orders.ts -> node:fs."),
 		]);
 		expect(findings[0]?.message).toContain(KIT);
@@ -113,7 +113,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(storySpecs);
-		expect(findings.map((finding) => finding.message)).toEqual([
+		expect(findings.map((finding) => finding.message)).toStrictEqual([
 			expect.stringContaining("through src/orders.unit.test.ts -> src/test-support/amounts.ts -> node:fs."),
 		]);
 		expect(findings[0]?.message).toContain("fixtures from a test-support module that reaches no engine");
@@ -140,7 +140,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(storySpecs);
-		expect(findings).toEqual(
+		expect(findings).toStrictEqual(
 			[
 				[3, "Layer.succeed"],
 				[4, "Effect.provide"],
@@ -173,7 +173,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(storySpecs);
-		expect(findings).toEqual(
+		expect(findings).toStrictEqual(
 			[
 				[2, "vi.mock"],
 				[3, "v.vi.spyOn"],
@@ -208,7 +208,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(storySpecs);
-		expect(findings.map((finding) => [finding.line, finding.message.slice(0, finding.message.indexOf(". "))])).toEqual([
+		expect(findings.map((finding) => [finding.line, finding.message.slice(0, finding.message.indexOf(". "))])).toStrictEqual([
 			[
 				2,
 				"Is a unit test but reaches a story engine (@shivaedev/test-story/server/storyKit.ts) through src/orders.unit.test.ts -> @shivaedev/test-story/server/storyKit.ts",

@@ -8,11 +8,11 @@ changeKeys.it(
 	"a subscriber using decoded NumberFromString fields refreshes for the stored composite key after the repository commits an update",
 	[ownedRowsTable(), ownedDraft(), watchesOwnedDraft()],
 	function* ({ woken, writeOwned }) {
-		expect(yield* woken()).toEqual([]);
+		expect(yield* woken()).toStrictEqual([]);
 
 		yield* writeOwned("update");
 
-		expect(yield* woken()).toEqual(['record ["1","2"]']);
+		expect(yield* woken()).toStrictEqual(['record ["1","2"]']);
 	},
 );
 
@@ -20,11 +20,11 @@ changeKeys.it(
 	"a subscriber using a decoded bigint beyond Number precision refreshes for the stored composite key after the repository commits an update",
 	[ledgerTable(), cashEntry(), watchesCashEntry()],
 	function* ({ woken, writeLedger }) {
-		expect(yield* woken()).toEqual([]);
+		expect(yield* woken()).toStrictEqual([]);
 
 		yield* writeLedger("update");
 
-		expect(yield* woken()).toEqual(['record ["cash","9007199254740993"]']);
+		expect(yield* woken()).toStrictEqual(['record ["cash","9007199254740993"]']);
 	},
 );
 
@@ -43,10 +43,10 @@ for (const { given, operation } of ownedWrites) {
 		function* ({ inTransaction, publishedKeys, writeOwned }) {
 			yield* inTransaction(function* () {
 				yield* writeOwned(operation);
-				expect(yield* publishedKeys()).toEqual([]);
+				expect(yield* publishedKeys()).toStrictEqual([]);
 			});
 
-			expect(yield* publishedKeys()).toEqual(OWNED_ROW_KEYS);
+			expect(yield* publishedKeys()).toStrictEqual(OWNED_ROW_KEYS);
 		},
 	);
 }

@@ -45,7 +45,7 @@ for (const followedByCommit of [false, true]) {
 			const failure = yield* publish(before);
 
 			expect(failure).toBeUndefined();
-			expect(yield* publishedPackages()).toEqual([
+			expect(yield* publishedPackages()).toStrictEqual([
 				{ name: "@shivaedev/create-app", version: "0.9.1" },
 				{ name: "@shivaedev/platform", version: "0.15.1" },
 			]);
@@ -73,7 +73,7 @@ releasePullRequest.it(
 
 		const resolved = yield* publishConfig();
 
-		expect(resolved).toEqual({ registry: `${fixture}/`, scopeRegistry: undefined, tokens: [`//${new URL(fixture).host}/:_authToken`] });
+		expect(resolved).toStrictEqual({ registry: `${fixture}/`, scopeRegistry: undefined, tokens: [`//${new URL(fixture).host}/:_authToken`] });
 	},
 );
 
@@ -93,10 +93,10 @@ for (const allPublished of [false, true]) {
 			const failure = yield* publish(yield* git("rev-parse", "HEAD^"));
 
 			expect(failure).toBeUndefined();
-			expect(yield* publishedPackages()).toEqual(allPublished ? [] : [{ name: "@shivaedev/create-app", version: "0.9.1" }]);
+			expect(yield* publishedPackages()).toStrictEqual(allPublished ? [] : [{ name: "@shivaedev/create-app", version: "0.9.1" }]);
 			const releases = (yield* readGitHub()).requests.filter(({ endpoint }) => endpoint.endsWith("/releases"));
 			if (allPublished) {
-				expect(releases).toEqual([]);
+				expect(releases).toStrictEqual([]);
 			} else {
 				expect(releases).toMatchObject([{ body: { body: expect.stringContaining("## @shivaedev/create-app 0.9.1") } }]);
 				expect(releases[0]?.body?.body).not.toContain("## @shivaedev/platform");
@@ -140,6 +140,6 @@ for (const [title, version, isPrivate] of [
 
 		const release = yield* preparePush(before);
 
-		expect(release.packages).toEqual([]);
+		expect(release.packages).toStrictEqual([]);
 	});
 }

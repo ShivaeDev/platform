@@ -10,7 +10,7 @@ usersStory.it(
 
 		yield* assign("alice", "bob", "auditor");
 
-		expect(yield* rolesSeenBy("bob")).toEqual({ alice: "owner", bob: "auditor", carol: "auditor" });
+		expect(yield* rolesSeenBy("bob")).toStrictEqual({ alice: "owner", bob: "auditor", carol: "auditor" });
 	},
 );
 
@@ -44,11 +44,11 @@ usersStory.it(
 	"once bob is a delegate who can assign roles, alice can make herself an admin",
 	[alreadyAssigned("alice", "bob", "delegate")],
 	function* ({ assign, rolesSeenBy }) {
-		expect(yield* rolesSeenBy("alice")).toEqual({ alice: "owner", bob: "delegate", carol: "auditor" });
+		expect(yield* rolesSeenBy("alice")).toStrictEqual({ alice: "owner", bob: "delegate", carol: "auditor" });
 
 		yield* assign("alice", "alice", "admin");
 
-		expect(yield* rolesSeenBy("alice")).toEqual({ alice: "admin", bob: "delegate", carol: "auditor" });
+		expect(yield* rolesSeenBy("alice")).toStrictEqual({ alice: "admin", bob: "delegate", carol: "auditor" });
 	},
 );
 
@@ -70,7 +70,7 @@ usersStory.it(
 	function* ({ assign, roleChangeLog }) {
 		yield* assign("alice", "bob", "auditor");
 
-		expect(yield* roleChangeLog()).toEqual([{ actor: "alice", changedAt: "during the assignment", role: "auditor", user: "bob" }]);
+		expect(yield* roleChangeLog()).toStrictEqual([{ actor: "alice", changedAt: "during the assignment", role: "auditor", user: "bob" }]);
 	},
 );
 
@@ -78,12 +78,12 @@ usersStory.it(
 	"alice's first page of two users lists aaron and alice in id order and continues after alice",
 	[isRegistered("aaron", "user")],
 	function* ({ page }) {
-		expect(yield* page("alice", { limit: 2 })).toEqual({ next: "after alice", users: ["aaron", "alice"] });
+		expect(yield* page("alice", { limit: 2 })).toStrictEqual({ next: "after alice", users: ["aaron", "alice"] });
 	},
 );
 
 usersStory.it("alice's page of two users after alice lists bob and carol as the last page", [isRegistered("aaron", "user")], function* ({ page }) {
-	expect(yield* page("alice", { cursor: "alice", limit: 2 })).toEqual({ next: "last page", users: ["bob", "carol"] });
+	expect(yield* page("alice", { cursor: "alice", limit: 2 })).toStrictEqual({ next: "last page", users: ["bob", "carol"] });
 });
 
 usersStory.it(
@@ -98,7 +98,7 @@ usersStory.it("listing users and changing a role trace the served module's opera
 	yield* page("alice", { limit: 2 });
 	yield* assign("alice", "bob", "auditor");
 
-	expect(yield* spanNames()).toEqual(["Admin.users.list", "Admin.listUsers", "Admin.users.changeRole", "Admin.changeUserRole"]);
+	expect(yield* spanNames()).toStrictEqual(["Admin.users.list", "Admin.listUsers", "Admin.users.changeRole", "Admin.changeUserRole"]);
 });
 
 usersStory.it(
@@ -119,7 +119,7 @@ for (const [limit, shown] of [
 	[100, { next: "last page", users: ["aaron", "alice", "bob", "carol"] }],
 ] as const) {
 	usersStory.it(`alice may ask for a page of ${limit}, which lists ${shown.users.join(", ")}`, [isRegistered("aaron", "user")], function* ({ page }) {
-		expect(yield* page("alice", { limit })).toEqual(shown);
+		expect(yield* page("alice", { limit })).toStrictEqual(shown);
 	});
 }
 

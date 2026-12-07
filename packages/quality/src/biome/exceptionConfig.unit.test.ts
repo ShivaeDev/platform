@@ -13,7 +13,7 @@ describe("exceptionConfig", () => {
 			},
 		]);
 
-		expect(config).toEqual({
+		expect(config).toStrictEqual({
 			includes: [],
 			overrides: [
 				{ includes: ["src/parse.ts"], linter: { rules: { suspicious: { noExplicitAny: "off" } } } },
@@ -29,7 +29,7 @@ describe("exceptionConfig", () => {
 			{ files: ["**", "!**/fixtures"], reason: REASON, rules: ["biome/files/includes"] },
 		]);
 
-		expect(config).toEqual({ includes: ["**", "!**/generated", "!**/fixtures"], overrides: [], rules: {} });
+		expect(config).toStrictEqual({ includes: ["**", "!**/generated", "!**/fixtures"], overrides: [], rules: {} });
 	});
 
 	it("turns a lint rule excepted for every file off at the top level instead of in an override", () => {
@@ -38,6 +38,6 @@ describe("exceptionConfig", () => {
 			{ files: ["**"], reason: REASON, rules: ["biome/lint/nursery/useRegexpExec"] },
 		]);
 
-		expect(config).toEqual({ includes: [], overrides: [], rules: { nursery: { noFloatingPromises: "off", useRegexpExec: "off" } } });
+		expect(config).toStrictEqual({ includes: [], overrides: [], rules: { nursery: { noFloatingPromises: "off", useRegexpExec: "off" } } });
 	});
 });

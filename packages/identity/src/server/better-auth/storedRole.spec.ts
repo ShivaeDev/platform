@@ -4,7 +4,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { signedInWithRole, storedRole } from "#test/better-auth/storedRole.ts";
 
 storedRole.it("alice's declared operator role supplies her grants to the RPC handler", [signedInWithRole("operator")], function* ({ profile }) {
-	expect(yield* profile()).toEqual({ permissions: [{ name: "tools.use", strength: "own" }], role: "operator" });
+	expect(yield* profile()).toStrictEqual({ permissions: [{ name: "tools.use", strength: "own" }], role: "operator" });
 });
 
 storedRole.it("alice's undeclared retired role fails her RPC request as a defect", [signedInWithRole("retired")], function* ({ profile }) {

@@ -11,11 +11,11 @@ runtime.it(
 	function* ({ applicationLog, emitClientError, errorReportStarts, stop }) {
 		yield* emitClientError(clientError);
 		yield* errorReportStarts();
-		expect(yield* applicationLog()).toEqual(["onError started: background worker stopped"]);
+		expect(yield* applicationLog()).toStrictEqual(["onError started: background worker stopped"]);
 
 		yield* stop("app");
 
-		expect(yield* applicationLog()).toEqual(["onError started: background worker stopped", "onError interrupted: background worker stopped"]);
+		expect(yield* applicationLog()).toStrictEqual(["onError started: background worker stopped", "onError interrupted: background worker stopped"]);
 	},
 );
 
@@ -60,10 +60,10 @@ runtime.it(
 		yield* errorReportStarts();
 		yield* allowErrorReport();
 		yield* errorReportFinishes();
-		expect(yield* applicationLog()).toEqual(["onError started: background worker stopped", "onError finished: background worker stopped"]);
+		expect(yield* applicationLog()).toStrictEqual(["onError started: background worker stopped", "onError finished: background worker stopped"]);
 
 		yield* stop("app");
 
-		expect(yield* applicationLog()).toEqual(["onError started: background worker stopped", "onError finished: background worker stopped"]);
+		expect(yield* applicationLog()).toStrictEqual(["onError started: background worker stopped", "onError finished: background worker stopped"]);
 	},
 );

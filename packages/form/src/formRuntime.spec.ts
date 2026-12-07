@@ -7,14 +7,14 @@ import { nativeNames } from "#test/lifecycle.ts";
 nativeNames.it("native atom services are available without a supplied runtime", [], function* ({ savedValue, submit }) {
 	yield* submit();
 
-	expect(yield* savedValue()).toEqual({ name: "First" });
+	expect(yield* savedValue()).toStrictEqual({ name: "First" });
 });
 
 callbackLifetimes.it(
 	"resubmitting interrupts the obsolete save and releases its resource while the latest name is saved",
 	[firstSaveInFlight(), callbackLifetimes.edited("name", "Second")],
 	function* ({ activeResources, interruptedSaves, savedValue, submit }) {
-		expect(yield* activeResources()).toEqual(["connection", "save:First"]);
+		expect(yield* activeResources()).toStrictEqual(["connection", "save:First"]);
 
 		yield* submit();
 
@@ -30,11 +30,11 @@ callbackLifetimes.it(
 	"disposing the registry releases the pending save's resource and the runtime's connection",
 	[firstSaveInFlight()],
 	function* ({ activeResources, disposeRegistry }) {
-		expect(yield* activeResources()).toEqual(["connection", "save:First"]);
+		expect(yield* activeResources()).toStrictEqual(["connection", "save:First"]);
 
 		yield* disposeRegistry();
 
-		expect(yield* activeResources()).toEqual([]);
+		expect(yield* activeResources()).toStrictEqual([]);
 	},
 );
 

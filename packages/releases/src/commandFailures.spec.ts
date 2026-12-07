@@ -15,8 +15,8 @@ for (const argument of ["--unknown", "unexpected"]) {
 
 workspace.it("check reports a git execution failure instead of an unresolved base or a clean result", [withoutGit], function* ({ check }) {
 	const answer = yield* check();
-	expect(answer).toEqual(expect.stringContaining("refused: git rev-parse"));
-	expect(answer).toEqual(expect.stringContaining("not a git repository"));
+	expect(answer).toStrictEqual(expect.stringContaining("refused: git rev-parse"));
+	expect(answer).toStrictEqual(expect.stringContaining("not a git repository"));
 });
 
 workspace.it(
@@ -25,7 +25,7 @@ workspace.it(
 	function* ({ checkThroughEffect }) {
 		const failure = yield* checkThroughEffect();
 
-		expect(failure).toEqual({
+		expect(failure).toStrictEqual({
 			cause: {
 				exitCode: 128,
 				stderr: expect.stringContaining("not a git repository"),

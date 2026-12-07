@@ -22,7 +22,7 @@ for (const transport of ["fetch", "node"] as const) {
 			for (let index = 0; index < 5; index += 1) {
 				expect(yield* read(reply)).toBe(failure);
 			}
-			expect(yield* read("ok")).toEqual({ name: "paper" });
+			expect(yield* read("ok")).toStrictEqual({ name: "paper" });
 		});
 	}
 	if (transport !== "fetch") {
@@ -31,10 +31,10 @@ for (const transport of ["fetch", "node"] as const) {
 			for (let index = 0; index < refusals; index += 1) {
 				expect(yield* read("schema")).toBe("SchemaError");
 			}
-			expect(yield* read("ok")).toEqual({ name: "paper" });
+			expect(yield* read("ok")).toStrictEqual({ name: "paper" });
 			const ports = yield* connectionsSeen();
 			expect(ports).toHaveLength(refusals + 1);
-			expect([...new Set(ports)]).toEqual([ports[0]]);
+			expect([...new Set(ports)]).toStrictEqual([ports[0]]);
 		});
 	}
 }

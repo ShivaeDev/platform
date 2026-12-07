@@ -13,7 +13,7 @@ for (const transactions of transactionKits) {
 				yield* saveOrder(1);
 				yield* announce({ orders: [1] });
 				yield* announce(["orders"]);
-				expect(yield* announced()).toEqual([]);
+				expect(yield* announced()).toStrictEqual([]);
 			});
 
 			yield* outcomes([
@@ -82,7 +82,7 @@ for (const transactions of transactionKits) {
 		[],
 		function* ({ inTransaction, orders, saveOrder }) {
 			yield* saveOrder(1);
-			expect(yield* orders()).toEqual([1]);
+			expect(yield* orders()).toStrictEqual([1]);
 
 			const ending = yield* inTransaction(function* () {
 				yield* saveOrder(1);
@@ -160,7 +160,7 @@ for (const transactions of transactionKits) {
 		function* ({ announce, announced }) {
 			yield* announce(["orders"]);
 
-			expect(yield* announced()).toEqual(["orders"]);
+			expect(yield* announced()).toStrictEqual(["orders"]);
 		},
 	);
 
@@ -175,7 +175,7 @@ for (const transactions of transactionKits) {
 					yield* saveOrder(2);
 					yield* announce({ orders: [1] });
 				});
-				expect(yield* announced()).toEqual([]);
+				expect(yield* announced()).toStrictEqual([]);
 			});
 
 			yield* outcomes([

@@ -45,7 +45,7 @@ const reads: ReadonlyArray<readonly [RepositoryRead, unknown]> = [
 ];
 for (const [kind, expected] of reads) {
 	github.it(`the typed ${kind} read returns decoded GitHub data`, [dailyRepositoryReads], function* ({ readRepository }) {
-		expect(yield* readRepository(kind)).toEqual(expected);
+		expect(yield* readRepository(kind)).toStrictEqual(expected);
 	});
 	github.it(`the typed ${kind} read enforces its caller's byte cap`, [dailyRepositoryReads], function* ({ readRepository }) {
 		expect(yield* readRepository(kind, 8)).toBe("body over 8 bytes");
@@ -64,7 +64,7 @@ const lists: ReadonlyArray<readonly [RepositoryList, unknown]> = [
 ];
 for (const [kind, expected] of lists) {
 	github.it(`the typed ${kind} list returns decoded GitHub pages`, [dailyRepositoryReads], function* ({ listRepository }) {
-		expect(yield* listRepository(kind)).toEqual(expected);
+		expect(yield* listRepository(kind)).toStrictEqual(expected);
 	});
 	github.it(`the typed ${kind} list enforces its caller's page byte cap`, [dailyRepositoryReads], function* ({ listRepository }) {
 		expect(yield* listRepository(kind, 8)).toBe("body over 8 bytes");

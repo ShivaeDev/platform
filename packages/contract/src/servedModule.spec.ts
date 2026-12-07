@@ -16,7 +16,7 @@ moduleStory.it("each served operation runs in a span named after its module and 
 	yield* create("alice", "Groceries");
 	yield* list("alice");
 
-	expect(yield* operationSpans()).toEqual(["ModuleNotes.create", "ModuleNotes.list"]);
+	expect(yield* operationSpans()).toStrictEqual(["ModuleNotes.create", "ModuleNotes.list"]);
 });
 
 moduleStory.it("a declared rejection raised in run reaches the client as that rejection", [noteStored("alice", "Groceries")], function* ({ create }) {
@@ -95,7 +95,7 @@ moduleStory.it(
 	function* ({ create, heardAnnouncements }) {
 		yield* create("alice", "Groceries");
 
-		expect(yield* heardAnnouncements()).toEqual(["note 1"]);
+		expect(yield* heardAnnouncements()).toStrictEqual(["note 1"]);
 	},
 );
 

@@ -66,7 +66,7 @@ jobsScreen.it(
 	"mail with no optional link or token shows dashes for those subject columns",
 	[signedInAs("operator"), mailFails(42), jobsViewOpen],
 	function* ({ shownSubjects }) {
-		expect(yield* shownSubjects()).toEqual([{ job: "mail 42", subject: { Link: "—", Message: "42", Token: "—" } }]);
+		expect(yield* shownSubjects()).toStrictEqual([{ job: "mail 42", subject: { Link: "—", Message: "42", Token: "—" } }]);
 	},
 );
 
@@ -87,11 +87,11 @@ jobsScreen.it(
 	[signedInAs("admin"), mailFails(42, 7), jobsViewOpen],
 	function* ({ openJob, retrySelected, selectList, shownJobs, stateOf, workersFinish }) {
 		yield* selectList("Dead-lettered");
-		expect((yield* shownJobs()).map(({ job }) => job)).toEqual(
+		expect((yield* shownJobs()).map(({ job }) => job)).toStrictEqual(
 			expect.arrayContaining(["the dead-letter copy of mail 42", "the dead-letter copy of mail 7"]),
 		);
 		yield* selectList("Failed");
-		expect((yield* shownJobs()).map(({ job }) => job)).toEqual(expect.arrayContaining(["mail 42", "mail 7"]));
+		expect((yield* shownJobs()).map(({ job }) => job)).toStrictEqual(expect.arrayContaining(["mail 42", "mail 7"]));
 		yield* openJob("mail 42");
 
 		yield* retrySelected();
@@ -102,7 +102,7 @@ jobsScreen.it(
 			["remaining jobs", () => Effect.map(shownJobs(), (jobs) => jobs.map(({ job }) => job)), ["mail 7"]],
 		]);
 		yield* selectList("Dead-lettered");
-		expect((yield* shownJobs()).map(({ job }) => job)).toEqual(["the dead-letter copy of mail 7"]);
+		expect((yield* shownJobs()).map(({ job }) => job)).toStrictEqual(["the dead-letter copy of mail 7"]);
 	},
 );
 

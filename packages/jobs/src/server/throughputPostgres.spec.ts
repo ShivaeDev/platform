@@ -31,7 +31,7 @@ for (const { concurrency, name, options } of settings) {
 		`a worker with ${name} drains a backlog of thirty jobs before its next poll`,
 		[backlog],
 		function* ({ attemptCounts, drained, mostRunningAtOnce, start, untilFinished }) {
-			expect(yield* attemptCounts(Backlog)).toEqual({});
+			expect(yield* attemptCounts(Backlog)).toStrictEqual({});
 
 			yield* start("app", [worker(Backlog, { waitsUntilRunning: concurrency })], { useListenNotify: true });
 			yield* untilFinished(Backlog, ids.length);

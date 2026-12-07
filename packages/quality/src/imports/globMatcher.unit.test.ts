@@ -28,7 +28,7 @@ describe("globMatcher", () => {
 			["packages/.hidden", "packages/.hidden", true],
 			["packages/.*", "packages/.hidden", true],
 		];
-		expect(cases.map(([pattern, path]) => Result.getOrThrow(globMatcher(pattern))(path))).toEqual(cases.map(([, , expected]) => expected));
+		expect(cases.map(([pattern, path]) => Result.getOrThrow(globMatcher(pattern))(path))).toStrictEqual(cases.map(([, , expected]) => expected));
 	});
 
 	it.for([

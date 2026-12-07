@@ -20,12 +20,12 @@ database.it(
 		enqueuedEarlier(Work, { id: 7 }, { as: "job 7", underSpan: "another request" }),
 	],
 	function* ({ linkedWorkers, start, untilIdle }) {
-		expect(yield* linkedWorkers("request")).toEqual([]);
+		expect(yield* linkedWorkers("request")).toStrictEqual([]);
 
 		yield* start("worker", [worker(Work, "succeeds")]);
 		yield* untilIdle("worker");
 
-		expect(yield* linkedWorkers("request")).toEqual([{ attempt: 1, job: "job 42", name: "trace-readout", trace: "own trace" }]);
+		expect(yield* linkedWorkers("request")).toStrictEqual([{ attempt: 1, job: "job 42", name: "trace-readout", trace: "own trace" }]);
 	},
 );
 
@@ -50,7 +50,7 @@ database.it(
 		yield* start("worker", [worker(Work, { fails: "Try again" }, "succeeds")]);
 		yield* untilJob("job 42", "completed");
 
-		expect(yield* linkedWorkers("request")).toEqual([
+		expect(yield* linkedWorkers("request")).toStrictEqual([
 			{ attempt: 1, job: "job 42", name: "trace-readout", trace: "own trace" },
 			{ attempt: 2, job: "job 42", name: "trace-readout", trace: "own trace" },
 		]);

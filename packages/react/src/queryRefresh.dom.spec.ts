@@ -23,7 +23,7 @@ queryStories.it(
 	function* ({ nativeFails, shown }) {
 		yield* nativeFails("Offline");
 
-		expect(yield* shown()).toEqual({ data: "Last success", failure: "Unavailable: Offline", status: "settled" });
+		expect(yield* shown()).toStrictEqual({ data: "Last success", failure: "Unavailable: Offline", status: "settled" });
 	},
 );
 
@@ -33,7 +33,7 @@ queryStories.it(
 	function* ({ invalidate, shown }) {
 		yield* invalidate("first invalidation");
 
-		expect(yield* shown()).toEqual({ data: "Last success", failure: "none", status: "refreshing" });
+		expect(yield* shown()).toStrictEqual({ data: "Last success", failure: "none", status: "refreshing" });
 	},
 );
 
@@ -41,7 +41,7 @@ queryStories.it(
 	"a second invalidation interrupts the first one's re-read and keeps the last answer on screen",
 	[invalidatedOnce()],
 	function* ({ interruptedReads, invalidate, shown }) {
-		expect(yield* interruptedReads()).toEqual([]);
+		expect(yield* interruptedReads()).toStrictEqual([]);
 
 		yield* invalidate("second invalidation");
 
@@ -59,14 +59,14 @@ queryStories.it(
 		yield* answer("second invalidation", "Fresh value");
 		yield* answer("first invalidation", "Stale value");
 
-		expect(yield* shown()).toEqual({ data: "Fresh value", failure: "none", status: "settled" });
+		expect(yield* shown()).toStrictEqual({ data: "Fresh value", failure: "none", status: "settled" });
 	},
 );
 
 queryStories.it("a refresh keeps showing the last answer while it re-reads", [queryAnswered("Last success")], function* ({ refresh, shown }) {
 	yield* refresh();
 
-	expect(yield* shown()).toEqual({ data: "Last success", failure: "none", status: "refreshing" });
+	expect(yield* shown()).toStrictEqual({ data: "Last success", failure: "none", status: "refreshing" });
 });
 
 queryStories.it("a failed refresh shows its failure beside the last answer", [queryAnswered("Last success")], function* ({ fail, refresh, shown }) {
@@ -74,7 +74,7 @@ queryStories.it("a failed refresh shows its failure beside the last answer", [qu
 
 	yield* fail("refresh", "Offline");
 
-	expect(yield* shown()).toEqual({ data: "Last success", failure: "Unavailable: Offline", status: "settled" });
+	expect(yield* shown()).toStrictEqual({ data: "Last success", failure: "Unavailable: Offline", status: "settled" });
 });
 
 queryStories.it("retrying after a failed refresh keeps the last answer while it re-reads", [refreshFailed()], function* ({ refresh, shown }) {
@@ -86,5 +86,5 @@ queryStories.it("retrying after a failed refresh keeps the last answer while it 
 queryStories.it("a retry that answers replaces the failure with its answer", [retryingAfterFailedRefresh()], function* ({ answer, shown }) {
 	yield* answer("retry", "Recovered");
 
-	expect(yield* shown()).toEqual({ data: "Recovered", failure: "none", status: "settled" });
+	expect(yield* shown()).toStrictEqual({ data: "Recovered", failure: "none", status: "settled" });
 });

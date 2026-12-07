@@ -56,7 +56,7 @@ for (const { schema, wrapped, offset } of [
 			yield* open("report");
 			yield* untilIdleWaitSettles("producer");
 
-			expect(yield* snapshot("producer", [Reports])).toEqual([]);
+			expect(yield* snapshot("producer", [Reports])).toStrictEqual([]);
 		},
 	);
 }
@@ -72,7 +72,7 @@ database.it(
 	function* ({ snapshot, untilIdle }) {
 		yield* untilIdle("producer");
 
-		expect(yield* snapshot("producer", [Reports, Emails])).toEqual([
+		expect(yield* snapshot("producer", [Reports, Emails])).toStrictEqual([
 			{ data: { id: 1 }, job: "later report", queue: "reports", starts: "later", state: "created" },
 			{ data: { id: 2 }, job: "ready email", queue: "emails", starts: "by now", state: "created" },
 		]);

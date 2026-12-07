@@ -9,7 +9,7 @@ cancellation.it(
 	[abortableRpc("transaction")],
 	function* ({ browserAborts, connectionStates, handlerEnding, holdTransaction, storedRows }) {
 		yield* holdTransaction();
-		expect(yield* connectionStates()).toEqual(["idle in transaction"]);
+		expect(yield* connectionStates()).toStrictEqual(["idle in transaction"]);
 
 		yield* browserAborts();
 
@@ -25,7 +25,7 @@ cancellation.it(
 	[abortableRpc("subscription")],
 	function* ({ browserAborts, handlerEnding, openWatch, subscriptionRegistrations }) {
 		yield* openWatch();
-		expect(yield* subscriptionRegistrations()).toEqual([["abort_items"], ["a resync key"]]);
+		expect(yield* subscriptionRegistrations()).toStrictEqual([["abort_items"], ["a resync key"]]);
 
 		yield* browserAborts();
 

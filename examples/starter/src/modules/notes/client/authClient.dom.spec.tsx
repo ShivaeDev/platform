@@ -26,7 +26,7 @@ screens.it(
 	[refusedAppSignOut("Provider refused sign-out")],
 	function* ({ alert, authRequests, click, settle, shownNotes }) {
 		yield* settle();
-		expect(yield* shownNotes()).toEqual(["no notes yet"]);
+		expect(yield* shownNotes()).toStrictEqual(["no notes yet"]);
 
 		yield* click("Sign out");
 		yield* settle();
