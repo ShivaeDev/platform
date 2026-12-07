@@ -35,7 +35,7 @@ jobsScreen.it(
 	function* ({ openJob, shownDetail, screenText }) {
 		yield* openJob("secret mail");
 
-		expect(yield* shownDetail()).toEqual({
+		expect(yield* shownDetail()).toStrictEqual({
 			dateTimes: { Completed: utcInstant, Created: utcInstant, Started: utcInstant },
 			failure: "the worker rejected 42: password=<redacted>",
 			fields: {
@@ -67,7 +67,7 @@ jobsScreen.it(
 		yield* openJob("secret mail");
 
 		const detail = yield* shownDetail();
-		expect(detail?.dateTimes).toEqual({ Completed: utcInstant, Created: utcInstant, Started: utcInstant });
+		expect(detail?.dateTimes).toStrictEqual({ Completed: utcInstant, Created: utcInstant, Started: utcInstant });
 		expect(detail?.fields).toMatchObject({
 			Completed: enGbTime(detail?.dateTimes.Completed, "Asia/Kolkata"),
 			Created: enGbTime(detail?.dateTimes.Created, "Asia/Kolkata"),
@@ -83,7 +83,7 @@ jobsScreen.it(
 		yield* selectList("Dead-lettered");
 		yield* openJob("the dead-letter copy of mail 42");
 
-		expect(yield* shownDetail()).toEqual({
+		expect(yield* shownDetail()).toStrictEqual({
 			dateTimes: { Created: utcInstant },
 			failure: "the worker rejected 42: password=<redacted>",
 			fields: {

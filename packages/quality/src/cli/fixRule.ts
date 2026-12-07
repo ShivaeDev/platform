@@ -18,10 +18,11 @@ const rewriteJsx = Effect.fn("Cli.rewriteJsx")(function* (root: string, files: r
 	let changed = 0;
 	for (const file of files) {
 		const text = fixJsxConditionals(file);
-		if (text !== file.text) {
-			yield* fs.writeFileString(join(root, file.path), text).pipe(Effect.mapError((cause) => new SetupFailure({ cause, message: cause.message })));
-			changed += 1;
+		if (!(text !== file.text)) {
+			continue;
 		}
+		yield* fs.writeFileString(join(root, file.path), text).pipe(Effect.mapError((cause) => new SetupFailure({ cause, message: cause.message })));
+		changed += 1;
 	}
 	yield* Console.log(`quality: react/jsx-conditionals rewrote ${plural(changed, "file")}.`);
 });

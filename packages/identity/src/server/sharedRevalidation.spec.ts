@@ -10,7 +10,7 @@ streamSession.it(
 
 		yield* revalidationIntervalPasses();
 
-		expect({ sessionLookups: lookupCount() - before }).toEqual({ sessionLookups: 1 });
+		expect({ sessionLookups: lookupCount() - before }).toStrictEqual({ sessionLookups: 1 });
 	},
 );
 streamSession.it(
@@ -21,7 +21,7 @@ streamSession.it(
 
 		yield* revalidationIntervalPasses();
 
-		expect(yield* streamEnds()).toEqual(["unauthorized", "unauthorized", "unauthorized", "unauthorized"]);
+		expect(yield* streamEnds()).toStrictEqual(["unauthorized", "unauthorized", "unauthorized", "unauthorized"]);
 	},
 );
 
@@ -33,6 +33,6 @@ streamSession.it(
 
 		yield* revalidationIntervalPasses();
 
-		expect(yield* streamEnds()).toEqual(["auth unavailable", "auth unavailable", "auth unavailable", "auth unavailable"]);
+		expect(yield* streamEnds()).toStrictEqual(["auth unavailable", "auth unavailable", "auth unavailable", "auth unavailable"]);
 	},
 );

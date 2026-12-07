@@ -25,7 +25,10 @@ baselineStory.it(
 		const result = yield* merges("lower");
 
 		expect(result).toBe("merged");
-		expect(yield* recorded(ALPHA_SHARD)).toEqual(["packages/alpha/src/b.ts structure/max-lines 3", "packages/alpha/src/c.ts structure/max-lines 3"]);
+		expect(yield* recorded(ALPHA_SHARD)).toStrictEqual([
+			"packages/alpha/src/b.ts structure/max-lines 3",
+			"packages/alpha/src/c.ts structure/max-lines 3",
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -43,7 +46,7 @@ baselineStory.it(
 		const result = yield* merges("left");
 
 		expect(result).toBe("merged");
-		expect(yield* recorded(ALPHA_SHARD)).toEqual([
+		expect(yield* recorded(ALPHA_SHARD)).toStrictEqual([
 			"packages/alpha/src/a.ts structure/max-lines 1",
 			"packages/alpha/src/b.ts structure/max-lines 3",
 			"packages/alpha/src/c.ts structure/max-lines 3",

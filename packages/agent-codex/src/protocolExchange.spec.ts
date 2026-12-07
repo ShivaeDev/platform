@@ -15,7 +15,13 @@ codex.it("reading a transcript maps provider items without resuming the thread",
 			{ parts: [{ text: "the change is ready", type: "text" }], role: "agent", type: "message" },
 		],
 	});
-	expect((yield* requests()).map((frame) => frame.method)).toEqual(["initialize", "initialized", "thread/start", "turn/start", "thread/items/list"]);
+	expect((yield* requests()).map((frame) => frame.method)).toStrictEqual([
+		"initialize",
+		"initialized",
+		"thread/start",
+		"turn/start",
+		"thread/items/list",
+	]);
 });
 
 codex.it(
@@ -47,6 +53,16 @@ codex.it("steering addresses the expected turn and preserves the client message 
 	]);
 });
 
+codex.it("steering without its own id sends a client message id drawn from SecureRandom", [], function* ({ start, steerWithoutId, requests }) {
+	yield* start();
+
+	yield* steerWithoutId();
+
+	expect((yield* requests()).filter((frame) => frame.method === "turn/steer")).toMatchObject([
+		{ params: { clientUserMessageId: "30db7efd-387a-497c-940b-3a28b7249f7e" } },
+	]);
+});
+
 codex.it("a stale steering receipt cannot target a later turn", [], function* ({ start, queue, finish, join, steer, requests }) {
 	yield* start();
 	const pending = yield* queue();
@@ -56,7 +72,7 @@ codex.it("a stale steering receipt cannot target a later turn", [], function* ({
 	const result = yield* steer();
 
 	expect(result).toBe("The expected turn is no longer active");
-	expect((yield* requests()).filter((frame) => frame.method === "turn/steer")).toEqual([]);
+	expect((yield* requests()).filter((frame) => frame.method === "turn/steer")).toStrictEqual([]);
 });
 
 codex.it(
@@ -97,13 +113,13 @@ codex.it("passive census claims children and prevents resuming them", [], functi
 
 	expect(children).toMatchObject([{ agentNickname: "researcher", parentThreadId: "root", threadId: "child", working: true }]);
 	expect(result).toBe("Child threads are observed passively and cannot be resumed");
-	expect((yield* requests()).filter((frame) => frame.method === "thread/resume")).toEqual([]);
+	expect((yield* requests()).filter((frame) => frame.method === "thread/resume")).toStrictEqual([]);
 });
 
 codex.it("model discovery maps provider choices to shared model data", [], function* ({ models }) {
 	const choices = yield* models();
 
-	expect(choices).toEqual([{ defaultEffort: "high", efforts: ["high"], id: "codex-model", isDefault: true, name: "Codex" }]);
+	expect(choices).toStrictEqual([{ defaultEffort: "high", efforts: ["high"], id: "codex-model", isDefault: true, name: "Codex" }]);
 });
 
 codex.it(
@@ -238,7 +254,7 @@ for (const code of ["rateLimitExceeded", "flexUnavailable", "serverOverloaded", 
 		function* ({ rejectedStart, recover }) {
 			const result = yield* rejectedStart();
 
-			expect(result).toEqual({ outcome: "rejected", providerCode: code });
+			expect(result).toStrictEqual({ outcome: "rejected", providerCode: code });
 			expect(yield* recover()).toMatchObject({ evidence: "Provider capacity refusal", operationId: "edit", type: "not-accepted" });
 		},
 	);

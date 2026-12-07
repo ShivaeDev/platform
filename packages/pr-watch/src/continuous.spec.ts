@@ -15,7 +15,7 @@ for (const [period, settings, quietTime, heartbeats] of [
 
 			yield* story.timePasses(quietTime);
 
-			expect(yield* story.heartbeats()).toEqual(heartbeats);
+			expect(yield* story.heartbeats()).toStrictEqual(heartbeats);
 		},
 	);
 }
@@ -28,7 +28,7 @@ watch.it(
 
 		yield* timePasses("45 seconds");
 
-		expect(yield* heartbeats()).toEqual(["00:00:30, next poll 00:01:00"]);
+		expect(yield* heartbeats()).toStrictEqual(["00:00:30, next poll 00:01:00"]);
 	},
 );
 
@@ -90,6 +90,6 @@ watch.it(
 		yield* conflicts(2);
 		yield* timePasses("1 minute");
 
-		expect(yield* printed()).toEqual(["PR 2 conflict", "PR 2 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 2 conflict", "PR 2 stuck"]);
 	},
 );

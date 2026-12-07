@@ -33,7 +33,7 @@ admittedApp.it(
 	[],
 	function* ({ allowAliceAgain, providerAccounts, removeAlice, revoke, signIn }) {
 		yield* signIn("alice");
-		expect(yield* providerAccounts("alice")).toEqual([{ accountId: "1001", providerId: "github" }]);
+		expect(yield* providerAccounts("alice")).toStrictEqual([{ accountId: "1001", providerId: "github" }]);
 
 		yield* removeAlice();
 		yield* revoke();

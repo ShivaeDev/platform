@@ -65,7 +65,7 @@ encryptedTokens.it(
 	function* ({ connect, token }) {
 		yield* connect("alice", "withings-refresh-a");
 
-		expect(yield* token("alice")).toEqual({ opened: "withings-refresh-a", printed: "<redacted>" });
+		expect(yield* token("alice")).toStrictEqual({ opened: "withings-refresh-a", printed: "<redacted>" });
 	},
 );
 

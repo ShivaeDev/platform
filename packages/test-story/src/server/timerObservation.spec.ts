@@ -50,8 +50,8 @@ timers.it("retains each start when several timers have already fired", [], funct
 	const secondTimer = yield* waitForTimer("1 second");
 	const second = yield* timePasses(0);
 
-	expect([firstTimer, secondTimer]).toEqual([1000, 1000]);
-	expect([first, second]).toEqual(["first", "second"]);
+	expect([firstTimer, secondTimer]).toStrictEqual([1000, 1000]);
+	expect([first, second]).toStrictEqual(["first", "second"]);
 });
 
 timers.it("publishes a zero-duration sleep start", [], function* ({ starts, waitForTimer, timePasses }) {

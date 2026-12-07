@@ -47,5 +47,5 @@ vitestRun.it("it stays Vitest's plain tester for a test without Effect", [], fun
 vitestRun.it("it.effect.each passes each case to its own run of the body", [], function* ({ lifecycle, runs }) {
 	yield* runs("it.effect.each case alpha", "it.effect.each case beta");
 
-	expect(yield* lifecycle()).toEqual(["the body received alpha", "the body received beta"]);
+	expect(yield* lifecycle()).toStrictEqual(["the body received alpha", "the body received beta"]);
 });

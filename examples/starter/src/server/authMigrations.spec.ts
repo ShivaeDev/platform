@@ -23,6 +23,6 @@ migration.it(
 
 		yield* rolesMigrationRuns();
 
-		expect(yield* storedRoles()).toEqual([{ email: "alice@migration.test", role: "user" }]);
+		expect(yield* storedRoles()).toStrictEqual([{ email: "alice@migration.test", role: "user" }]);
 	},
 );

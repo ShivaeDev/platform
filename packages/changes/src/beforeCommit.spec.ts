@@ -14,10 +14,10 @@ changes.it(
 				yield* write("cyd's order", change("cyd"));
 				yield* rollback();
 			});
-			expect(yield* hookCalls()).toEqual([]);
+			expect(yield* hookCalls()).toStrictEqual([]);
 		});
 
-		expect(yield* hookCalls()).toEqual(["the configured hook sees ada:orders, bob:orders"]);
+		expect(yield* hookCalls()).toStrictEqual(["the configured hook sees ada:orders, bob:orders"]);
 	},
 );
 
@@ -38,7 +38,7 @@ changes.it(
 changes.it("a transaction that records nothing does not run the hook", [hookRecords()], function* ({ inTransaction, write, hookCalls }) {
 	yield* inTransaction(write("ada's order"));
 
-	expect(yield* hookCalls()).toEqual([]);
+	expect(yield* hookCalls()).toStrictEqual([]);
 });
 
 changes.it("a transaction that rolls back does not run the hook", [hookRecords()], function* ({ inTransaction, write, rollback, hookCalls }) {
@@ -47,14 +47,14 @@ changes.it("a transaction that rolls back does not run the hook", [hookRecords()
 		yield* rollback();
 	});
 
-	expect(yield* hookCalls()).toEqual([]);
+	expect(yield* hookCalls()).toStrictEqual([]);
 });
 
 for (const place of ["outside any transaction", "in a batch"] as const) {
 	changes.it(`a write ${place} does not run the hook`, [hookRecords()], function* ({ inPlace, write, hookCalls }) {
 		yield* inPlace(place, write("ada's order", change("ada")));
 
-		expect(yield* hookCalls()).toEqual([]);
+		expect(yield* hookCalls()).toStrictEqual([]);
 	});
 }
 
@@ -64,7 +64,7 @@ changes.it(
 	function* ({ withScopedHook, inTransaction, write, hookCalls }) {
 		yield* withScopedHook(inTransaction(write("ada's order", change("ada"))));
 
-		expect(yield* hookCalls()).toEqual(["the scoped hook sees ada:orders"]);
+		expect(yield* hookCalls()).toStrictEqual(["the scoped hook sees ada:orders"]);
 	},
 );
 
@@ -77,7 +77,7 @@ changes.it(
 
 		yield* transaction.runHook();
 
-		expect(yield* hookCalls()).toEqual(["the scoped hook sees ada:orders"]);
+		expect(yield* hookCalls()).toStrictEqual(["the scoped hook sees ada:orders"]);
 	},
 );
 
@@ -90,6 +90,6 @@ changes.it(
 
 		yield* transaction.runHook({ note: "the caller's note" });
 
-		expect(yield* committedRows()).toEqual(["the caller's note"]);
+		expect(yield* committedRows()).toStrictEqual(["the caller's note"]);
 	},
 );

@@ -17,7 +17,7 @@ it.each([
 it("rate-limit retry metadata retains GitHub's retry instant", () => {
 	const retryAt = DateTime.makeUnsafe("2026-10-30T12:00:00Z");
 
-	expect(requestFailure(new GitHubRateLimited({ resource: "graphql", retryAt }))).toEqual({
+	expect(requestFailure(new GitHubRateLimited({ resource: "graphql", retryAt }))).toStrictEqual({
 		message: "GitHub rate limit (graphql)",
 		retryAt: DateTime.toEpochMillis(retryAt),
 		retryable: true,

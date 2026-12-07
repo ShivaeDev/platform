@@ -27,7 +27,7 @@ for (const transport of ["fetch", "node"] as const) {
 				function* ({ readBody: read }) {
 					const result = yield* read(format, 0, method);
 
-					expect(result).toEqual(expected);
+					expect(result).toStrictEqual(expected);
 				},
 			);
 		}

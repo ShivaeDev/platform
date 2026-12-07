@@ -32,7 +32,7 @@ nativeSessions.it(
 		yield* signsOut({ bearer: "alice" });
 		yield* socketRevalidationIntervalPasses("alice");
 
-		expect(yield* socketClosed("alice")).toEqual({ code: 1008, reason: "Authentication required" });
+		expect(yield* socketClosed("alice")).toStrictEqual({ code: 1008, reason: "Authentication required" });
 	},
 );
 
@@ -45,7 +45,7 @@ for (const kind of ["invalid", "expired", "malformed", "oversized", "header-cont
 				yield* sessionExpires();
 			}
 
-			expect(yield* rejectNativeCredential("alice", kind)).toEqual({ code: 1008, reason: "Authentication required" });
+			expect(yield* rejectNativeCredential("alice", kind)).toStrictEqual({ code: 1008, reason: "Authentication required" });
 		},
 	);
 }
@@ -57,7 +57,7 @@ nativeSessions.it(
 		yield* openSilentNativeSocket();
 		yield* handshakeDeadlinePasses();
 
-		expect(yield* silentNativeSocketClosed()).toEqual({ code: 1008, reason: "Authentication required" });
+		expect(yield* silentNativeSocketClosed()).toStrictEqual({ code: 1008, reason: "Authentication required" });
 	},
 	15_000,
 );
@@ -85,7 +85,7 @@ nativeSessions.it(
 		yield* sessionExpires();
 		yield* socketRevalidationIntervalPasses("alice");
 
-		expect(yield* socketClosed("alice")).toEqual({ code: 1008, reason: "Authentication required" });
+		expect(yield* socketClosed("alice")).toStrictEqual({ code: 1008, reason: "Authentication required" });
 	},
 );
 
@@ -113,6 +113,6 @@ nativeSessions.it(
 		yield* sessionProviderUnavailable();
 		yield* socketRevalidationIntervalPasses("alice");
 
-		expect(yield* socketClosed("alice")).toEqual({ code: 1011, reason: "Authentication unavailable" });
+		expect(yield* socketClosed("alice")).toStrictEqual({ code: 1011, reason: "Authentication unavailable" });
 	},
 );

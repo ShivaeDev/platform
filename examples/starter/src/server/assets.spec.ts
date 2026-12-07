@@ -9,7 +9,7 @@ for (const pathname of ["/", "/notes", "/admin/users"]) {
 		function* ({ request }) {
 			const response = yield* request(pathname, "operator");
 
-			expect(response).toEqual({
+			expect(response).toStrictEqual({
 				body: "<!doctype html><main>App shell</main>",
 				cache: "no-store",
 				frameAncestors: "frame-ancestors 'none'",

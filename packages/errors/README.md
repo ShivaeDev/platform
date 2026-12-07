@@ -23,7 +23,7 @@ There are two kinds of failure. Expected failures are part of an operation's con
 
 ### Expected failures
 
-`taxonomy.ts` exports `NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`. Each class is a Schema tagged error with a string `message`; `BadRequest` and `Conflict` also accept an optional string `field`. `TooManyRequests` accepts an optional string `key` and numeric `retryAt` (Unix epoch milliseconds), supplied by the rate-limit stores. Declare only the failures an operation can return:
+`taxonomy.ts` exports `NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge`, `UnsupportedMediaType`, `AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`. Each class is a Schema tagged error with a string `message`; `BadRequest` and `Conflict` also accept an optional string `field`. `TooManyRequests` accepts an optional string `key` and numeric `retryAt` (Unix epoch milliseconds), supplied by the rate-limit stores. Declare only the failures an operation can return:
 
 ```ts
 import { Schema } from "effect";
@@ -41,7 +41,7 @@ A handler fails with `new Conflict({ field: "name", message: "Name is taken" })`
 
 Each class has an `is<Class>` guard in `taxonomy.ts`, such as `isConflict(value)`. Guards narrow actual instances, including errors decoded by the class schema; an object with the same `_tag` and fields does not qualify. Use them with `Effect.catchIf(isConflict, handler)` when matching a taxonomy failure by class.
 
-The classes fall into two groups that clients present differently. `RequestRejection` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed` and `TooManyRequests`) refuses one request with a message written for the person, so `@shivaedev/react` shows that message by default. `ServerFailure` (`AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`) means the server could not answer, so a client words it once for the whole application. `isRequestRejection(value)` and `isServerFailure(value)` narrow to each group.
+The classes fall into two groups that clients present differently. `RequestRejection` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` and `UnsupportedMediaType`) refuses one request with a message written for the person, so `@shivaedev/react` shows that message by default. `ServerFailure` (`AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`) means the server could not answer, so a client words it once for the whole application. `isRequestRejection(value)` and `isServerFailure(value)` narrow to each group.
 
 ### Mapping unexpected failures at the handler edge
 
@@ -72,6 +72,20 @@ export const Handlers = Api.toLayer({
 
 `storageSave` is the application's Effect. `unexpected` constructs a member of the declared schema from the public message. The default message is `Internal server error`; `message` supplies application text, with credential-shaped strings redacted. Before masking an unexpected failure, the boundary reports its diagnostic-redacted cause through Effect's registered `ErrorReporter`s at `Error` severity. Request tracing logs that masked failure at ERROR with its redacted stack, while declared rejections stay at INFO. The original Effect cause is kept on the server rejection's non-enumerable `cause`, so a server span can trace it. Keep `cause` out of the wire schema, as the taxonomy classes do. `ServiceUnavailable` describes a declared availability failure without implying a session-provider outage.
 
+### Answering plain HTTP with problem details
+
+RPC rejections travel as the classes themselves. A plain HTTP route, such as a webhook receiver or a host refusal, answers with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` body built from the same classes:
+
+```ts
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
+
+const refused = ProblemDetails.toResponse(problemDetails(new UnsupportedMediaType({ message: "JSON only" })));
+```
+
+`refused` answers 415 with `{ "type": "about:blank", "status": 415, "title": "Unsupported Media Type", "detail": "JSON only" }`. Each class has its status: 404, 401, 403, 400, 409, 412, 429, 413 and 415 for the rejections, 503 for `AuthUnavailable` and `ServiceUnavailable`, and 500 for `InternalServerError`. The title is the status's standard phrase. A request rejection's message becomes `detail`, and the `field` of `BadRequest` and `Conflict` becomes a `field` member. A server failure's message is written for operators, so its problem carries no `detail`, and `TooManyRequests` never exposes its limiter `key`. `problemDetails` returns the plain problem and imports no server code, so it is safe in the browser; Effect's `ProblemDetails.toResponse` turns it into the response.
+
 ### Infrastructure failures
 
 A failure that states `isRetryable`, as Effect's `SqlError` does, comes from infrastructure: no operation declares it, and the boundary answers it. `infrastructure.ts` exports `InfrastructureFailure`, which is such a failure or Schema's `SchemaError`, and `infrastructureRejection(failure, message?)`, which returns a `ServiceUnavailable` for a failure whose `isRetryable` is `true`, with the failure on its non-enumerable `cause`, and `undefined` for any other value. Its message defaults to `The service is unavailable. Try again later.` `SqlError` is retryable for connection loss, deadlocks, serialization failures, lock timeouts and statement timeouts; unique and constraint violations are not, and nothing turns them into `Conflict`: name the violation in the operation and fail with its declared rejection.
@@ -88,6 +102,8 @@ const expose = rpcBoundary(Rejection, {
 	unexpected: (message) => new InternalServerError({ message }),
 });
 ```
+
+A host that builds boundaries for the application, as the server does for defined modules, reads the wording from `BoundaryWording` in `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither, so the application words its outages once rather than per boundary.
 
 Apply boundary options to an entire handler registration with `rpcBoundaryHandlers(group, options, handlers)`:
 

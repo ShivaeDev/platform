@@ -55,7 +55,7 @@ claude.it(
 		expect(yield* readFailure()).toContain("provider connection lost");
 		const result = yield* transcript();
 		expect(result.completeness).toBe("partial");
-		expect(result.events).toEqual(
+		expect(result.events).toStrictEqual(
 			expect.arrayContaining([
 				expect.objectContaining({ detail: expect.stringContaining("provider connection lost"), kind: "provider-unavailable", type: "gap" }),
 			]),
@@ -69,6 +69,6 @@ claude.it(
 		yield* start();
 		const output = yield* tool("lookup", { name: "item" });
 		expect(output).toMatchObject({ content: [{ text: "Found the item", type: "text" }], isError: false });
-		expect(yield* toolCalls()).toEqual([{ args: { name: "item" }, callId: expect.stringMatching(/^[0-9a-f-]+:\d+$/u) }]);
+		expect(yield* toolCalls()).toStrictEqual([{ args: { name: "item" }, callId: expect.stringMatching(/^[0-9a-f-]+:\d+$/u) }]);
 	},
 );

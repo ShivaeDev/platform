@@ -9,7 +9,7 @@ changeFeed.it(
 		yield* migrate({
 			*"1_seed"() {
 				yield* insertRow(1);
-				expect(yield* published()).toEqual([]);
+				expect(yield* published()).toStrictEqual([]);
 			},
 		});
 

@@ -9,7 +9,7 @@ const noTuples = tupleIn(SourceRow, ["sourceKey", "amount"], [], { "amount": "te
 queries.it("findMany with an empty tuple list reads no sources", [queryTables("sources"), sourceRows()], function* ({ findSources }) {
 	const found = yield* findSources({ where: noTuples });
 
-	expect(found).toEqual([]);
+	expect(found).toStrictEqual([]);
 });
 
 queries.it(
@@ -28,7 +28,7 @@ queries.it(
 queries.it("delete with an empty tuple list keeps every source", [queryTables("sources"), sourceRows()], function* ({ deleteSources, sources }) {
 	yield* deleteSources(noTuples);
 
-	expect(yield* sources()).toEqual([
+	expect(yield* sources()).toStrictEqual([
 		{ amount: 10, displayName: "first", sourceKey: 1, status: "flaky" },
 		{ amount: 20, displayName: "second", sourceKey: 2, status: "flaky" },
 		{ amount: 30, displayName: "stable", sourceKey: 3, status: "stable" },

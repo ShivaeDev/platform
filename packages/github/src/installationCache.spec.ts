@@ -10,7 +10,7 @@ manyInstallations.it(
 
 		yield* readRepositories(7);
 
-		expect(yield* tokenExchanges()).toEqual([
+		expect(yield* tokenExchanges()).toStrictEqual([
 			{ installation: 7, status: 200 },
 			{ installation: 7, status: 200 },
 		]);
@@ -25,7 +25,7 @@ manyInstallations.it("using an installation renews its idle lifetime", [], funct
 
 	yield* readRepositories(7);
 
-	expect(yield* tokenExchanges()).toEqual([{ installation: 7, status: 200 }]);
+	expect(yield* tokenExchanges()).toStrictEqual([{ installation: 7, status: 200 }]);
 });
 
 manyInstallations.it(
@@ -41,7 +41,7 @@ manyInstallations.it(
 
 		yield* readRepositories(1);
 		yield* readRepositories(2);
-		expect((yield* tokenExchanges()).slice(100)).toEqual([
+		expect((yield* tokenExchanges()).slice(100)).toStrictEqual([
 			{ installation: 101, status: 200 },
 			{ installation: 2, status: 200 },
 		]);
@@ -64,7 +64,7 @@ manyInstallations.it(
 		yield* readRepositories(7);
 		yield* readRepositories(8);
 
-		expect(yield* tokenExchanges()).toEqual([
+		expect(yield* tokenExchanges()).toStrictEqual([
 			{ installation: 7, status: 200 },
 			{ installation: 8, status: 200 },
 			{ installation: 7, status: 200 },

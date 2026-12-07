@@ -24,10 +24,10 @@ wireStory.it(
 	"a command through the browser contract, which carries no keys, refreshes the open list through the keys its module declares beside its operations",
 	[clockReads("2026-11-10T09:30:00.000Z"), watchingList()],
 	function* ({ create, listShown }) {
-		expect(yield* listShown()).toEqual([]);
+		expect(yield* listShown()).toStrictEqual([]);
 
 		yield* create("Groceries");
 
-		expect(yield* listShown()).toEqual(["note 1 Groceries created at 2026-11-10T09:30:00.000Z as a Date"]);
+		expect(yield* listShown()).toStrictEqual(["note 1 Groceries created at 2026-11-10T09:30:00.000Z as a Date"]);
 	},
 );

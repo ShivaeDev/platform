@@ -25,7 +25,7 @@ database.it(
 		waiting("first", "job 1 is running"),
 	],
 	function* ({ handOverRelease, job, open, timeline, untilHandedOver, workingQueues }) {
-		expect(yield* workingQueues("app")).toEqual(["release-first", "release-second"]);
+		expect(yield* workingQueues("app")).toStrictEqual(["release-first", "release-second"]);
 
 		yield* handOverRelease();
 		yield* open("first");
@@ -57,7 +57,7 @@ database.it(
 		enqueued(Third, { id: 4 }, { as: "job 4", by: "sibling" }),
 	],
 	function* ({ takeBackRelease, timeline, untilJob, workingQueues }) {
-		expect(yield* workingQueues("app")).toEqual([]);
+		expect(yield* workingQueues("app")).toStrictEqual([]);
 
 		yield* takeBackRelease();
 		for (const as of ["job 2", "job 3", "job 4"]) {
@@ -93,11 +93,11 @@ database.it(
 	"a runtime started while another deployment holds the release accepts jobs and runs them once the release returns",
 	[releaseHeld("another deployment"), running("app", [worker(First, "succeeds")]), enqueued(First, { id: 42 }, { as: "job 42" })],
 	function* ({ attempts, takeBackRelease, untilJob, workingQueues }) {
-		expect(yield* workingQueues("app")).toEqual([]);
+		expect(yield* workingQueues("app")).toStrictEqual([]);
 
 		yield* takeBackRelease();
 		yield* untilJob("job 42", "completed");
 
-		expect(yield* attempts(First)).toEqual(["job 42"]);
+		expect(yield* attempts(First)).toStrictEqual(["job 42"]);
 	},
 );

@@ -89,10 +89,10 @@ userDirectory.it("competing demotions preserve a role assigner", [directoryAccou
 
 	const results = yield* Effect.all([assignRole("alice", "member"), assignRole("bob", "member")], { concurrency: "unbounded" });
 
-	expect(results.filter((result) => typeof result === "string")).toEqual(["assigned"]);
-	expect(results.filter((result) => result instanceof LastRoleAssigner)).toEqual([expect.any(LastRoleAssigner)]);
+	expect(results.filter((result) => typeof result === "string")).toStrictEqual(["assigned"]);
+	expect(results.filter((result) => result instanceof LastRoleAssigner)).toStrictEqual([expect.any(LastRoleAssigner)]);
 	const roles = yield* Effect.all([role("alice"), role("bob")]);
-	expect(roles.filter((stored) => stored !== "member")).toEqual([expect.stringMatching(/^(?:assigner|delegate)$/u)]);
+	expect(roles.filter((stored) => stored !== "member")).toStrictEqual([expect.stringMatching(/^(?:assigner|delegate)$/u)]);
 });
 
 userDirectory.it("undeclared assignment roles fail without changing the user", [directoryAccounts], function* ({ assignRole, role }) {

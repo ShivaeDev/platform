@@ -14,7 +14,7 @@ describe("documentedImports", () => {
 			'import * as other from "other/module.ts";',
 			"```",
 		].join("\n");
-		expect(documentedImports(markdown, workspace)).toEqual([
+		expect(documentedImports(markdown, workspace)).toStrictEqual([
 			{ line: 5, specifier: "@acme/lib/make.ts" },
 			{ line: 5, name: "default", specifier: "@acme/lib/make.ts", typeOnly: false },
 			{ line: 5, name: "Shape", specifier: "@acme/lib/make.ts", typeOnly: true },
@@ -31,12 +31,14 @@ describe("documentedImports", () => {
 			"## Install",
 			"Save your settings as `app.ts`.",
 		].join("\n");
-		expect(documentedImports(markdown, { ...workspace, owner: "@acme/lib" }).map((entry) => [entry.line, entry.specifier, entry.name])).toEqual([
-			[1, "@acme/lib/make.ts", undefined],
-			[1, "@acme/lib/make.ts", "make"],
-			[2, "@acme/lib/table.ts", undefined],
-			[2, "@acme/lib/row.ts", undefined],
-			[4, "@acme/lib/extra.ts", undefined],
-		]);
+		expect(documentedImports(markdown, { ...workspace, owner: "@acme/lib" }).map((entry) => [entry.line, entry.specifier, entry.name])).toStrictEqual(
+			[
+				[1, "@acme/lib/make.ts", undefined],
+				[1, "@acme/lib/make.ts", "make"],
+				[2, "@acme/lib/table.ts", undefined],
+				[2, "@acme/lib/row.ts", undefined],
+				[4, "@acme/lib/extra.ts", undefined],
+			],
+		);
 	});
 });

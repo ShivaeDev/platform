@@ -39,7 +39,7 @@ workspace.it(
 	"plan finds @test/extra in the modules/* folder the config selects",
 	[extraModule, configured('selects "modules/*"', 'export default { packages: ["modules/*"] };\n'), changeset("extra", { "@test/extra": "minor" })],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual(["@test/extra: 1.0.0 -> 1.1.0 (minor)"]);
+		expect(yield* plan()).toStrictEqual(["@test/extra: 1.0.0 -> 1.1.0 (minor)"]);
 	},
 );
 
@@ -48,5 +48,5 @@ workspace.it(`check refuses two workspace packages named ${CORE}`, [renamed("@te
 });
 
 workspace.it("plan reads .changeset/README.md as instructions, not as a changeset", [directoryInstructions], function* ({ plan }) {
-	expect(yield* plan()).toEqual(["No pending releases."]);
+	expect(yield* plan()).toStrictEqual(["No pending releases."]);
 });

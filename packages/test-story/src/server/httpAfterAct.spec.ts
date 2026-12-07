@@ -37,7 +37,7 @@ for (const [kind, fault, answer, record] of FAULTS) {
 
 		yield* asks(PULL_COMMENTS, { body: "first comment", method: "POST" });
 
-		expect(yield* comments()).toEqual(["pull 7: first comment"]);
+		expect(yield* comments()).toStrictEqual(["pull 7: first comment"]);
 	});
 
 	scopedHttpApp.it(`answers the next comment normally once a one-shot ${kind} fault after the reply is spent`, [], function* ({ asks, scriptFault }) {

@@ -29,7 +29,7 @@ for (const { claim, expected, query } of cases) {
 	postgresInvoices.it(claim, [storedLines], function* ({ findLine }) {
 		const found = yield* findLine(query);
 
-		expect(found).toEqual(expected);
+		expect(found).toStrictEqual(expected);
 	});
 }
 

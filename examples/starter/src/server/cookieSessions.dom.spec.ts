@@ -8,7 +8,7 @@ cookieApp.it("a page script cannot read alice's session cookie", [mintedCookieSe
 cookieApp.it("alice's browser reads her session without the app reissuing her cookie", [mintedCookieSession()], function* ({ readsSession }) {
 	const session = yield* readsSession();
 
-	expect(session).toEqual({ cookieReissued: false, signedInAs: "alice@app.test" });
+	expect(session).toStrictEqual({ cookieReissued: false, signedInAs: "alice@app.test" });
 });
 
 cookieApp.it("signing out ends alice's browser session", [mintedCookieSession()], function* ({ browserSession, signsOut }) {

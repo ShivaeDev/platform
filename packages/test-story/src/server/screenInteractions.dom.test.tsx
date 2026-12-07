@@ -59,7 +59,7 @@ interactionScreen.it("reads a select's chosen value and option values and labels
 
 	yield* select(target, "par");
 
-	expect(selection(target)).toEqual({
+	expect(selection(target)).toStrictEqual({
 		options: [
 			{ label: "London", value: "lon" },
 			{ label: "Paris", value: "par" },

@@ -6,7 +6,7 @@ import { runRules } from "@shivaedev/quality/engine/runRules.ts";
 import type { Violation } from "@shivaedev/quality/engine/violation.ts";
 import { collectInventory } from "@shivaedev/quality/inventory/collect.ts";
 import { manifestReader } from "@shivaedev/quality/manifestReader.ts";
-import { linkPackage, type SeedFile, seedTree } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { linkPackage, removeSeededTrees, type SeedFile, seedTree } from "@shivaedev/quality/testing/adapters/tree.ts";
 import { typeScriptProgram } from "@shivaedev/quality/typeScriptProgram.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
@@ -17,7 +17,11 @@ interface Repository {
 }
 
 export const migrationFiles = storyKit({
-	create: (): Repository => ({ defaultExports: [], root: seedTree([]), violations: [] }),
+	*create() {
+		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
+		const repository: Repository = { defaultExports: [], root: seedTree([]), violations: [] };
+		return repository;
+	},
 	layer: services,
 	name: "tool-owned migration files",
 	stages: ["authored"],

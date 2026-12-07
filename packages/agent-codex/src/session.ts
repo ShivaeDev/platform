@@ -1,9 +1,9 @@
 import { Effect, PubSub, Scope, Stream } from "effect";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
 import type { StartRequest } from "@shivaedev/agent/run.ts";
-import { delivery } from "#adapters/delivery.ts";
 import { AppServer } from "#adapters/server.ts";
 import type { CodexConfiguration } from "#config.ts";
+import { delivery } from "#delivery.ts";
 import { toAgentEvents } from "#mapping.ts";
 import { ThreadResponse } from "#protocol.ts";
 import { decode } from "#reads.ts";

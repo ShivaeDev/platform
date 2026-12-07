@@ -59,7 +59,7 @@ app.it(
 		yield* aSecondPasses();
 		yield* migrate("three");
 
-		expect(yield* backupContents()).toEqual([expect.stringContaining("\none\n"), expect.stringContaining("\ntwo\n")]);
+		expect(yield* backupContents()).toStrictEqual([expect.stringContaining("\none\n"), expect.stringContaining("\ntwo\n")]);
 	},
 	60_000,
 );

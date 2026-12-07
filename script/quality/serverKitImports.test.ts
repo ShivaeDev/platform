@@ -25,7 +25,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(serverKitImports);
 
-		expect(findings.map(({ file }) => file).sort()).toEqual([
+		expect(findings.map(({ file }) => file).sort()).toStrictEqual([
 			"packages/server/src/test-support/barrel.ts",
 			"packages/server/src/test-support/direct.ts",
 			"packages/server/src/test-support/indirect.ts",
@@ -50,6 +50,6 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serverKitImports)).toEqual([]);
+		expect(yield* check(serverKitImports)).toStrictEqual([]);
 	},
 );

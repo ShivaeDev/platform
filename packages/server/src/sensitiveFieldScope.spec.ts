@@ -48,7 +48,7 @@ for (const [method, fail, expected] of [
 		function* ({ readState }) {
 			const answer = yield* readState(method, fail);
 
-			expect(answer).toEqual(expected);
+			expect(answer).toStrictEqual(expected);
 		},
 	);
 }

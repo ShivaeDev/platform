@@ -17,7 +17,7 @@ database.it(
 	"a controller waiting for a job returns it with its decoded data once a worker has completed it",
 	[running("app", [worker(Checked, "succeeds")], { controller: "test retries" }), enqueued(Checked, { id: 42 }, { as: "check 42" })],
 	function* ({ controllerAwaits }) {
-		expect(yield* controllerAwaits("app", "check 42", "completed")).toEqual({ data: { id: 42 }, job: "check 42", state: "completed" });
+		expect(yield* controllerAwaits("app", "check 42", "completed")).toStrictEqual({ data: { id: 42 }, job: "check 42", state: "completed" });
 	},
 );
 
@@ -32,7 +32,7 @@ for (const clock of ["job budget", "job budget after an earlier clock advance"] 
 			yield* startJobBudgetWait("app", "check 42", "completed", "200 millis");
 			yield* timePasses("200 millis");
 
-			expect(yield* budgetWaitResult("app")).toEqual({
+			expect(yield* budgetWaitResult("app")).toStrictEqual({
 				error: "PgBossWaitError",
 				message: "Gave up after 200ms waiting until job check 42 in checked is completed; last seen: created",
 			});
@@ -68,7 +68,7 @@ database.it(
 		yield* startFetchBudgetWait("app", Checked, 1, "200 millis");
 		yield* timePasses("200 millis");
 
-		expect(yield* budgetWaitResult("app")).toEqual({
+		expect(yield* budgetWaitResult("app")).toStrictEqual({
 			error: "PgBossWaitError",
 			message: "Gave up after 200ms waiting until 1 checked fetch that began after the wait has finished; last seen: 0 finished",
 		});

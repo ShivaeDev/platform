@@ -19,7 +19,7 @@ for (const schedule of [Nightly, Keyed]) {
 		[running("app", [scheduled(Nightly, "succeeds")], { schedule: false, supervise: false }), scheduledOutside(Keyed)],
 		function* ({ ask, storedSchedules }) {
 			const before = yield* storedSchedules(Nightly.name);
-			expect(before.map(({ cron }) => cron).sort()).toEqual([Nightly.cron, Keyed.cron]);
+			expect(before.map(({ cron }) => cron).sort()).toStrictEqual([Nightly.cron, Keyed.cron]);
 
 			yield* ask("app", "unschedule nightly", (jobs) => jobs.unschedule(schedule));
 

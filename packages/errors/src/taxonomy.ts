@@ -13,6 +13,8 @@ export class TooManyRequests extends Schema.TaggedError<TooManyRequests>()("TooM
 	key: Schema.optionalKey(Schema.String),
 	retryAt: Schema.optionalKey(Schema.Number),
 }) {}
+export class PayloadTooLarge extends Schema.TaggedError<PayloadTooLarge>()("PayloadTooLarge", described) {}
+export class UnsupportedMediaType extends Schema.TaggedError<UnsupportedMediaType>()("UnsupportedMediaType", described) {}
 export class AuthUnavailable extends Schema.TaggedError<AuthUnavailable>()("AuthUnavailable", described) {}
 export class InternalServerError extends Schema.TaggedError<InternalServerError>()("InternalServerError", described) {}
 export class ServiceUnavailable extends Schema.TaggedError<ServiceUnavailable>()("ServiceUnavailable", described) {}
@@ -38,6 +40,12 @@ export function isPreconditionFailed(value: unknown): value is PreconditionFaile
 export function isTooManyRequests(value: unknown): value is TooManyRequests {
 	return value instanceof TooManyRequests;
 }
+export function isPayloadTooLarge(value: unknown): value is PayloadTooLarge {
+	return value instanceof PayloadTooLarge;
+}
+export function isUnsupportedMediaType(value: unknown): value is UnsupportedMediaType {
+	return value instanceof UnsupportedMediaType;
+}
 export function isAuthUnavailable(value: unknown): value is AuthUnavailable {
 	return value instanceof AuthUnavailable;
 }
@@ -49,7 +57,16 @@ export function isServiceUnavailable(value: unknown): value is ServiceUnavailabl
 }
 
 // A request rejection answers what the person asked for, so its message is for them; a server failure says the service could not answer.
-export type RequestRejection = NotFound | Unauthorized | Forbidden | BadRequest | Conflict | PreconditionFailed | TooManyRequests;
+export type RequestRejection =
+	| NotFound
+	| Unauthorized
+	| Forbidden
+	| BadRequest
+	| Conflict
+	| PreconditionFailed
+	| TooManyRequests
+	| PayloadTooLarge
+	| UnsupportedMediaType;
 export type ServerFailure = AuthUnavailable | InternalServerError | ServiceUnavailable;
 
 export function isRequestRejection(value: unknown): value is RequestRejection {
@@ -61,6 +78,8 @@ export function isRequestRejection(value: unknown): value is RequestRejection {
 		|| isConflict(value)
 		|| isPreconditionFailed(value)
 		|| isTooManyRequests(value)
+		|| isPayloadTooLarge(value)
+		|| isUnsupportedMediaType(value)
 	);
 }
 export function isServerFailure(value: unknown): value is ServerFailure {

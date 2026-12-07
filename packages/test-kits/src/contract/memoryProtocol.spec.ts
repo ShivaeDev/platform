@@ -16,7 +16,7 @@ memoryGroups.it(
 memoryGroups.it("a group whose RPC hides the field everywhere is served in memory and answers its handler's sets", [], function* ({ readSets }) {
 	const answer = yield* readSets("a group whose sets all hide their reps");
 
-	expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+	expect(answer).toStrictEqual({ best: { reps: 12 }, logged: { reps: 8 } });
 });
 
 memoryGroups.it(
@@ -25,7 +25,7 @@ memoryGroups.it(
 	function* ({ readSets }) {
 		const answer = yield* readSets("a group whose best set shows reps that its logged set hides", ["reps"]);
 
-		expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+		expect(answer).toStrictEqual({ best: { reps: 12 }, logged: { reps: 8 } });
 	},
 );
 
@@ -47,6 +47,20 @@ memoryGroups.it(
 	function* ({ readModuleSets }) {
 		const answer = yield* readModuleSets();
 
-		expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+		expect(answer).toStrictEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+	},
+);
+
+memoryGroups.it("a contract served whole in memory delivers its live query's first result", [], function* ({ readBest }) {
+	expect(yield* readBest("the contract")).toBe("12");
+});
+
+memoryGroups.it(
+	"a protocol that refuses a contract's application group while it builds fails the live query naming the contract instead of waiting",
+	[],
+	function* ({ readBest }) {
+		expect(yield* readBest("the contract behind a check of its application group")).toBe(
+			"failed: Contracts Workouts are served without their $changes streams, so their bound queries never receive a result. Serve each contract itself, not contract.application.",
+		);
 	},
 );

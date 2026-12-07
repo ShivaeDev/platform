@@ -66,7 +66,7 @@ scopedScreen.it("finds the one City field inside a nested scope", [], function* 
 
 	const city = yield* address.find("input");
 
-	expect(address.accessible(city)).toEqual({ name: "City", role: "textbox" });
+	expect(address.accessible(city)).toStrictEqual({ name: "City", role: "textbox" });
 });
 
 scopedScreen.it("keeps the unscoped screen seeing both outputs after scoping", [], function* ({ within, text }) {

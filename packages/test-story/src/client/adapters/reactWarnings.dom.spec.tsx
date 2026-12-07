@@ -1,12 +1,7 @@
 import { Effect } from "effect";
-import { afterAll, expect } from "vitest";
+import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { warningScreen } from "#test/warningScreen.tsx";
-
-const originalError = console.error;
-afterAll(() => {
-	expect(console.error).toBe(originalError);
-});
 
 warningScreen.it(
 	"rendering a controlled field without onChange records React's warning and still shows the field",
@@ -57,7 +52,7 @@ warningScreen.it("an undeclared caught error is recorded without being printed",
 
 	yield* openFailedScreen(failure);
 
-	expect(yield* warnings()).toEqual({ caughtErrors: [failure], consoleErrors: [] });
+	expect(yield* warnings()).toStrictEqual({ caughtErrors: [failure], consoleErrors: [] });
 });
 
 warningScreen.it("a caught error that does not match its declaration is recorded", [], function* ({ expectCaughtError, openFailedScreen, warnings }) {
@@ -68,7 +63,7 @@ warningScreen.it("a caught error that does not match its declaration is recorded
 		expectCaughtError((error) => error instanceof RangeError),
 	);
 
-	expect(yield* warnings()).toEqual({ caughtErrors: [failure], consoleErrors: [] });
+	expect(yield* warnings()).toStrictEqual({ caughtErrors: [failure], consoleErrors: [] });
 });
 
 warningScreen.it.fails("a story that fails after rendering a warning still restores console.error", [], function* ({ openWarningScreen }) {

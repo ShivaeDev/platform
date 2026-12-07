@@ -6,11 +6,11 @@ events.it(
 	[],
 	function* ({ appendWithAudit, rebuildCombined, storedAudit }) {
 		yield* appendWithAudit();
-		expect(yield* storedAudit()).toEqual(["Draft", "Draft, Published"]);
+		expect(yield* storedAudit()).toStrictEqual(["Draft", "Draft, Published"]);
 
 		yield* rebuildCombined();
 
-		expect(yield* storedAudit()).toEqual(["Draft", "Draft, Published"]);
+		expect(yield* storedAudit()).toStrictEqual(["Draft", "Draft, Published"]);
 	},
 );
 
@@ -20,20 +20,20 @@ events.it(
 	function* ({ eraseRows, rebuild, storedRows }) {
 		const original = yield* storedRows();
 		yield* eraseRows();
-		expect(yield* storedRows()).toEqual([]);
+		expect(yield* storedRows()).toStrictEqual([]);
 
 		yield* rebuild();
 
-		expect(yield* storedRows()).toEqual(original);
+		expect(yield* storedRows()).toStrictEqual(original);
 	},
 );
 
 events.it("rebuilding upcasts an old event into the current projection schema", [legacySaved], function* ({ rebuildUpgraded, storedRows }) {
-	expect(yield* storedRows()).toEqual([]);
+	expect(yield* storedRows()).toStrictEqual([]);
 
 	yield* rebuildUpgraded();
 
-	expect(yield* storedRows()).toEqual([{ name: "Original", stream: "alice" }]);
+	expect(yield* storedRows()).toStrictEqual([{ name: "Original", stream: "alice" }]);
 });
 
 events.it(
@@ -51,12 +51,12 @@ events.it(
 	[saved("rename", "Original")],
 	function* ({ catchUpAudit, rebuild, storedAudit }) {
 		yield* catchUpAudit();
-		expect(yield* storedAudit()).toEqual(["Original"]);
+		expect(yield* storedAudit()).toStrictEqual(["Original"]);
 
 		yield* rebuild();
 		yield* catchUpAudit();
 
-		expect(yield* storedAudit()).toEqual(["Original"]);
+		expect(yield* storedAudit()).toStrictEqual(["Original"]);
 	},
 );
 
@@ -64,11 +64,11 @@ events.it(
 	"a failed rebuild preserves the previous read model",
 	[saved("rename", "Original"), unprojectableHistory],
 	function* ({ rebuild, storedRows }) {
-		expect(yield* storedRows()).toEqual([{ name: "Original", stream: "alice" }]);
+		expect(yield* storedRows()).toStrictEqual([{ name: "Original", stream: "alice" }]);
 
 		const ending = yield* rebuild();
 
 		expect(ending).toBe("projection rejected");
-		expect(yield* storedRows()).toEqual([{ name: "Original", stream: "alice" }]);
+		expect(yield* storedRows()).toStrictEqual([{ name: "Original", stream: "alice" }]);
 	},
 );

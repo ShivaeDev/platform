@@ -35,5 +35,5 @@ browserErrorsStory.it("unmounting removes both browser error listeners", [], fun
 	yield* emit("error", "after unmount");
 	yield* emit("unhandledrejection", "after unmount");
 
-	expect(yield* reports()).toEqual(before);
+	expect(yield* reports()).toStrictEqual(before);
 });

@@ -13,8 +13,8 @@ function subjects(reported: typeof issues) {
 
 describe("knipFindings", () => {
 	it("lists the same findings in the same order whichever order knip reports the files in", () => {
-		expect(subjects(issues)).toEqual(subjects(issues.toReversed()));
-		expect(subjects(issues)).toEqual([
+		expect(subjects(issues)).toStrictEqual(subjects(issues.toReversed()));
+		expect(subjects(issues)).toStrictEqual([
 			{ file: "script/notes.ts", subject: "files:script/notes.ts" },
 			{ file: "src/launch.ts", subject: "exports:abandonedExport" },
 			{ file: "src/unshipped.ts", subject: "files:src/unshipped.ts" },

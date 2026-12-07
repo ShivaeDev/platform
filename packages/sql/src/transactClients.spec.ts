@@ -14,7 +14,7 @@ for (const transactions of transactionKits) {
 					yield* saveOtherOrder(2);
 					yield* announce({ orders: [2] });
 				});
-				expect(yield* announced()).toEqual(["orders", "orders:2"]);
+				expect(yield* announced()).toStrictEqual(["orders", "orders:2"]);
 				yield* rejects();
 			});
 
@@ -41,7 +41,7 @@ for (const transactions of transactionKits) {
 						yield* announce(["orders:2"]);
 					});
 				});
-				expect(yield* announced()).toEqual(["orders", "orders:1"]);
+				expect(yield* announced()).toStrictEqual(["orders", "orders:1"]);
 				yield* rejects();
 			});
 
@@ -64,7 +64,7 @@ for (const transactions of transactionKits) {
 					yield* saveOtherOrder(2);
 					yield* announceForOther(["orders:2"]);
 				});
-				expect(yield* announced()).toEqual([]);
+				expect(yield* announced()).toStrictEqual([]);
 				yield* rejects();
 			});
 

@@ -7,7 +7,7 @@ import { app, signedIn } from "#modules/${name}/test-support/application.ts";
 import { answer } from "#test-support/answers.ts";
 
 app.it("alice creates an item, lists it and persists it in PostgreSQL", [signedIn("alice")], function* ({ itemsOf, storedTitles }) {
-	expect(yield* itemsOf("alice").list()).toEqual([]);
+	expect(yield* itemsOf("alice").list()).toStrictEqual([]);
 
 	const item = yield* itemsOf("alice").create("First item");
 
@@ -23,16 +23,16 @@ app.it("bob cannot list alice's items", [signedIn("alice"), signedIn("bob")], fu
 
 	const listed = yield* itemsOf("bob").list();
 
-	expect(listed).toEqual([]);
+	expect(listed).toStrictEqual([]);
 });
 
 app.it("alice's open list receives her new item", [signedIn("alice")], function* ({ itemsOf, watchesList }) {
 	const aliceList = yield* watchesList("alice");
-	expect(yield* aliceList.nextUpdate()).toEqual([]);
+	expect(yield* aliceList.nextUpdate()).toStrictEqual([]);
 
 	yield* itemsOf("alice").create("Alice's item");
 
-	expect(yield* aliceList.nextUpdate()).toEqual(["Alice's item"]);
+	expect(yield* aliceList.nextUpdate()).toStrictEqual(["Alice's item"]);
 });
 
 app.it(
@@ -48,9 +48,9 @@ app.it(
 
 		yield* itemsOf("bob").create("Bob's item");
 
-		expect(yield* bobList.nextUpdate()).toEqual(["Bob's item"]);
+		expect(yield* bobList.nextUpdate()).toStrictEqual(["Bob's item"]);
 		yield* itemsOf("alice").create("Alice's item");
-		expect(yield* aliceList.nextUpdate()).toEqual(["Alice's item"]);
+		expect(yield* aliceList.nextUpdate()).toStrictEqual(["Alice's item"]);
 	},
 );
 

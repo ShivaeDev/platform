@@ -11,7 +11,7 @@ inbox.it(
 		yield* deliver("the signed issue 42 delivery");
 
 		const { receipts, jobs } = yield* storedData();
-		expect(receipts).toEqual([
+		expect(receipts).toStrictEqual([
 			{
 				"delivery_id": "delivery-1",
 				event: "issues",
@@ -21,7 +21,7 @@ inbox.it(
 				source: "github",
 			},
 		]);
-		expect(jobs).toEqual(
+		expect(jobs).toStrictEqual(
 			["webhook-audit", "webhook-issue"].map((name) => ({
 				data: { number: 42 },
 				name,
@@ -31,7 +31,7 @@ inbox.it(
 		expect(exported).toContain("Webhooks.receive");
 		expect(exported).not.toContain(PRIVATE_FIELD);
 		expect(exported).not.toContain(WEBHOOK_SECRET);
-		expect(yield* secretsSeenIn()).toEqual([]);
+		expect(yield* secretsSeenIn()).toStrictEqual([]);
 	},
 );
 
@@ -42,7 +42,7 @@ inbox.it(
 		yield* deliver("an unlisted event with private content");
 
 		const stored = yield* storedData();
-		expect(stored).toEqual({
+		expect(stored).toStrictEqual({
 			jobs: [],
 			receipts: [
 				{ "delivery_id": "delivery-1", event: "unlisted", "job_ids": [], outcome: "ignored", "received_at": expect.any(Date), source: "github" },
@@ -71,10 +71,10 @@ inbox.it(
 );
 
 const failures: ReadonlyArray<readonly [Delivery, string, string]> = [
-	["a delivery whose mapping copies its title into an error", "PayloadRejected", "503 Service Unavailable"],
-	["a delivery whose mapping fails with its title", "Unknown", "503 Service Unavailable"],
+	["a delivery whose mapping copies its title into an error", "PayloadRejected", "503 Service Unavailable problem"],
+	["a delivery whose mapping fails with its title", "Unknown", "503 Service Unavailable problem"],
 	["a delivery whose mapping dies with its title", "Unknown", "500 Internal Server Error"],
-	["an issue delivery whose number is a string", "", "400 Bad Request"],
+	["an issue delivery whose number is a string", "", "400 Bad Request problem: The delivery payload did not decode"],
 ];
 
 for (const [delivery, tag, expectedAnswer] of failures) {

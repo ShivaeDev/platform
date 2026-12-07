@@ -23,7 +23,7 @@ discoveredMigrations.it(
 	function* ({ migrate, runs }) {
 		yield* migrate();
 
-		expect(yield* runs()).toEqual([
+		expect(yield* runs()).toStrictEqual([
 			'failed with a failed migration: Cannot read the migrations folder <directory>/migrations: pass the folder that contains "migrations"',
 		]);
 	},

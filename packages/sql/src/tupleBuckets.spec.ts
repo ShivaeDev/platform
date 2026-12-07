@@ -11,7 +11,7 @@ for (const [owner, day] of [
 	tupleBuckets.it(`an insert for ${owner} on day ${day} reruns only the query of ${owner}'s day ${day}`, SUBSCRIBERS, function* ({ inserts, woken }) {
 		yield* inserts(owner, day);
 
-		expect(yield* woken()).toEqual([`${owner} day ${day}`]);
+		expect(yield* woken()).toStrictEqual([`${owner} day ${day}`]);
 	});
 }
 
@@ -21,7 +21,7 @@ tupleBuckets.it(
 	function* ({ inserts, woken }) {
 		yield* inserts("alice", 1);
 
-		expect(yield* woken()).toEqual(["alice day 1"]);
+		expect(yield* woken()).toStrictEqual(["alice day 1"]);
 	},
 );
 
@@ -31,7 +31,7 @@ tupleBuckets.it(
 	function* ({ editsEntry, woken }) {
 		yield* editsEntry();
 
-		expect(yield* woken()).toEqual(["alice day 1"]);
+		expect(yield* woken()).toStrictEqual(["alice day 1"]);
 	},
 );
 
@@ -41,7 +41,7 @@ tupleBuckets.it(
 	function* ({ deletesEntry, woken }) {
 		yield* deletesEntry();
 
-		expect(yield* woken()).toEqual(["alice day 1"]);
+		expect(yield* woken()).toStrictEqual(["alice day 1"]);
 	},
 );
 
@@ -51,14 +51,14 @@ tupleBuckets.it(
 	function* ({ movesEntryTo, woken }) {
 		yield* movesEntryTo(2);
 
-		expect(yield* woken()).toEqual(["alice day 1", "alice day 2"]);
+		expect(yield* woken()).toStrictEqual(["alice day 1", "alice day 2"]);
 	},
 );
 
 tupleBuckets.it("an entry without a day announces its owner bucket and no owner-day bucket", [], function* ({ inserts, publishedBuckets }) {
 	yield* inserts("alice", null);
 
-	expect(yield* publishedBuckets()).toEqual(["owner alice"]);
+	expect(yield* publishedBuckets()).toStrictEqual(["owner alice"]);
 });
 
 tupleBuckets.it(
@@ -67,7 +67,7 @@ tupleBuckets.it(
 	function* ({ movesEntryTo, publishedBuckets }) {
 		yield* movesEntryTo(null);
 
-		expect(yield* publishedBuckets()).toEqual(["alice day 1", "owner alice"]);
+		expect(yield* publishedBuckets()).toStrictEqual(["alice day 1", "owner alice"]);
 	},
 );
 
@@ -79,6 +79,6 @@ tupleBuckets.it(
 	function* ({ editsEntry, woken }) {
 		yield* editsEntry();
 
-		expect(yield* woken()).toEqual([LATEST_DAY_1_OR_UNDATED]);
+		expect(yield* woken()).toStrictEqual([LATEST_DAY_1_OR_UNDATED]);
 	},
 );

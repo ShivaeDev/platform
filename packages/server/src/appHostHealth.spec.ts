@@ -5,8 +5,13 @@ import { databaseHealth } from "#test/app-host/database.ts";
 import { assets } from "#test/app-host/options.ts";
 import { postgresHost } from "#test/app-host/story.ts";
 
-const healthy = { body: "", cacheControl: "no-store", status: HttpStatus.fromLiteral("OK") };
-const unavailable = { body: "", cacheControl: "no-store", status: HttpStatus.fromLiteral("ServiceUnavailable") };
+const healthy = { body: "", cacheControl: "no-store", contentType: null, status: HttpStatus.fromLiteral("OK") };
+const unavailable = {
+	body: JSON.stringify({ status: HttpStatus.fromLiteral("ServiceUnavailable"), title: "Service Unavailable", type: "about:blank" }),
+	cacheControl: "no-store",
+	contentType: "application/problem+json",
+	status: HttpStatus.fromLiteral("ServiceUnavailable"),
+};
 
 for (const source of ["migrations", "services"] as const) {
 	postgresHost.it(
@@ -21,14 +26,14 @@ for (const source of ["migrations", "services"] as const) {
 	);
 
 	postgresHost.it(
-		`health answers an empty uncacheable 503 once PostgreSQL from ${source} goes down`,
+		`health answers an uncacheable 503 problem once PostgreSQL from ${source} goes down`,
 		[databaseHealth(source)],
 		function* ({ databaseGoesDown, health }) {
-			expect(yield* health()).toEqual(healthy);
+			expect(yield* health()).toStrictEqual(healthy);
 
 			yield* databaseGoesDown();
 
-			expect(yield* health()).toEqual(unavailable);
+			expect(yield* health()).toStrictEqual(unavailable);
 		},
 	);
 
@@ -37,11 +42,11 @@ for (const source of ["migrations", "services"] as const) {
 		[databaseHealth(source)],
 		function* ({ databaseGoesDown, databaseRecovers, health }) {
 			yield* databaseGoesDown();
-			expect(yield* health()).toEqual(unavailable);
+			expect(yield* health()).toStrictEqual(unavailable);
 
 			yield* databaseRecovers();
 
-			expect(yield* health()).toEqual(healthy);
+			expect(yield* health()).toStrictEqual(healthy);
 		},
 	);
 
@@ -49,11 +54,11 @@ for (const source of ["migrations", "services"] as const) {
 		`health answers 503 when PostgreSQL from ${source} stops answering`,
 		[databaseHealth(source)],
 		function* ({ databaseStopsAnswering, health, healthAfterProbeDeadline }) {
-			expect(yield* health()).toEqual(healthy);
+			expect(yield* health()).toStrictEqual(healthy);
 
 			yield* databaseStopsAnswering();
 
-			expect(yield* healthAfterProbeDeadline()).toMatchObject({ body: "", status: HttpStatus.fromLiteral("ServiceUnavailable") });
+			expect(yield* healthAfterProbeDeadline()).toStrictEqual(unavailable);
 		},
 	);
 }

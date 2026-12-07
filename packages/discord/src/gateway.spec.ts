@@ -9,7 +9,7 @@ discord.it("heartbeats carry the last dispatch sequence", [], function* ({ conne
 
 	const heartbeat = yield* heartbeatIntervalPasses();
 
-	expect(heartbeat).toEqual({ d: 2, op: 1 });
+	expect(heartbeat).toStrictEqual({ d: 2, op: 1 });
 });
 
 discord.it(
@@ -48,7 +48,7 @@ discord.it("the gateway identifies with the configured bot and delivers READY", 
 	const ready = yield* connect();
 
 	expect(ready.type).toBe("READY");
-	expect(yield* outboundFrames()).toEqual([
+	expect(yield* outboundFrames()).toStrictEqual([
 		{ d: { intents: 513, properties: { browser: "platform", device: "platform", os: "linux" }, token: "story-discord-token" }, op: 2 },
 	]);
 });
@@ -59,13 +59,13 @@ discord.it(
 	function* ({ connect, dispatch, dropSocket, nextEvent, outboundFrames, reconnectIntervalPasses, socketDestinations }) {
 		yield* connect();
 		yield* dispatch("MESSAGE_CREATE", { content: "before" });
-		expect((yield* nextEvent()).data).toEqual({ content: "before" });
+		expect((yield* nextEvent()).data).toStrictEqual({ content: "before" });
 
 		yield* dropSocket();
 		yield* dispatch("MESSAGE_CREATE", { content: "while disconnected" });
 		const replay = yield* reconnectIntervalPasses();
 
-		expect(replay).toEqual({ data: { content: "while disconnected" }, sequence: 3, type: "MESSAGE_CREATE" });
+		expect(replay).toStrictEqual({ data: { content: "while disconnected" }, sequence: 3, type: "MESSAGE_CREATE" });
 		yield* outcomes([
 			["resumed dispatch", () => nextEvent(), { type: "RESUMED" }],
 			["resume frame", () => outboundFrames(), [{ op: 2 }, { d: { seq: 2, "session_id": "session-1", token: "story-discord-token" }, op: 6 }]],
@@ -88,7 +88,7 @@ discord.it(
 		const event = yield* reconnectIntervalPasses();
 
 		expect(event.type).toBe("READY");
-		expect((yield* outboundFrames()).map(({ op }) => op)).toEqual([2, 2]);
+		expect((yield* outboundFrames()).map(({ op }) => op)).toStrictEqual([2, 2]);
 	},
 );
 
@@ -110,7 +110,7 @@ for (const code of [4007, 4009]) {
 		const event = yield* reconnectIntervalPasses();
 
 		expect(event.type).toBe("READY");
-		expect((yield* outboundFrames()).map(({ op }) => op)).toEqual([2, 2]);
+		expect((yield* outboundFrames()).map(({ op }) => op)).toStrictEqual([2, 2]);
 	});
 }
 
@@ -124,7 +124,7 @@ discord.it(
 		const event = yield* reconnectIntervalPasses();
 
 		expect(event.type).toBe("RESUMED");
-		expect((yield* outboundFrames()).at(-1)).toEqual({ d: { seq: 1, "session_id": "session-1", token: "story-discord-token" }, op: 6 });
+		expect((yield* outboundFrames()).at(-1)).toStrictEqual({ d: { seq: 1, "session_id": "session-1", token: "story-discord-token" }, op: 6 });
 	},
 );
 

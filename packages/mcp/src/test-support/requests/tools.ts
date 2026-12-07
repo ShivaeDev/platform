@@ -1,5 +1,5 @@
 import { type FileHandle, open } from "node:fs/promises";
-import { Deferred, Effect, Layer, Queue, Schema } from "effect";
+import { Deferred, Effect, Layer, Queue, Ref, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { Identity, SessionUser, SessionUserSchema } from "@shivaedev/identity/identity.ts";
 
@@ -22,7 +22,9 @@ export const requestTools = Effect.fnUntraced(function* (file: string) {
 	const resume = yield* Deferred.make<void>();
 	const acquired = yield* Deferred.make<FileHandle>();
 	const released = yield* Deferred.make<void>();
+	const builds = yield* Ref.make(0);
 	const tools = McpServer.toolkit(Tools).pipe(
+		Layer.provide(Layer.effectDiscard(Ref.update(builds, (count) => count + 1))),
 		Layer.provide(
 			Tools.toLayer({
 				caller: () =>
@@ -50,5 +52,5 @@ export const requestTools = Effect.fnUntraced(function* (file: string) {
 		),
 	);
 	const otherTools = McpServer.toolkit(OtherTools).pipe(Layer.provide(OtherTools.toLayer({ secondOnly: () => Effect.succeed("second server") })));
-	return { acquired, entered, otherTools, released, resume, tools };
+	return { acquired, builds, entered, otherTools, released, resume, tools };
 });

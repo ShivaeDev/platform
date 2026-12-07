@@ -8,7 +8,7 @@ for (const [failure, message] of [
 	["QueryReadDenied", "You cannot read this job"],
 ] as const) {
 	jobsRedaction.it(`registering Jobs preserves the native client's ${failure} tag and message`, [registeredJobs], function* ({ typedFailure }) {
-		expect(yield* typedFailure(failure)).toEqual({ _tag: failure, message });
+		expect(yield* typedFailure(failure)).toStrictEqual({ _tag: failure, message });
 	});
 }
 

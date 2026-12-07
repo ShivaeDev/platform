@@ -123,11 +123,11 @@ feedback.it(
 	"form and command notices appear in the order their work completes",
 	[saveAndTwoRemovalsHeld(true)],
 	function* ({ completeRemove, notices }) {
-		expect(yield* notices()).toEqual(["Removed second", "Saved concurrent note"]);
+		expect(yield* notices()).toStrictEqual(["Removed second", "Saved concurrent note"]);
 
 		yield* completeRemove("first");
 
-		expect(yield* notices()).toEqual(["Removed second", "Saved concurrent note", "Removed first"]);
+		expect(yield* notices()).toStrictEqual(["Removed second", "Saved concurrent note", "Removed first"]);
 	},
 );
 

@@ -14,7 +14,7 @@ for (const clock of [undefined, DateTime.makeUnsafe("2100-01-01T00:00:00Z")]) {
 
 			yield* signsInAgain("alice");
 
-			expect(yield* notesOf("alice").list()).toEqual([note]);
+			expect(yield* notesOf("alice").list()).toStrictEqual([note]);
 		},
 		clock === undefined ? undefined : { clock },
 	);

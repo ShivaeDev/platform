@@ -24,10 +24,11 @@ export const browserReadObserver = Effect.fnUntraced(function* (contracts: Brows
 			return;
 		}
 		for (const value of message.values) {
-			if (Schema.is(QueryUpdate)(value)) {
-				hints.push(value);
-				yield* PubSub.publish(deliveries, value);
+			if (!Schema.is(QueryUpdate)(value)) {
+				continue;
 			}
+			hints.push(value);
+			yield* PubSub.publish(deliveries, value);
 		}
 	});
 	return {
@@ -37,10 +38,11 @@ export const browserReadObserver = Effect.fnUntraced(function* (contracts: Brows
 			const listening = new Map<string, number>();
 			const closeClient = Effect.fnUntraced(function* (clientId: number) {
 				for (const [key, index] of listening) {
-					if (key.startsWith(`${clientId}:`)) {
-						yield* tracked.close(index);
-						listening.delete(key);
+					if (!key.startsWith(`${clientId}:`)) {
+						continue;
 					}
+					yield* tracked.close(index);
+					listening.delete(key);
 				}
 			});
 			function record(clientId: number, request: RpcMessage.RequestEncoded) {

@@ -39,11 +39,11 @@ connections.it("raising the limit restarts the same container instead of replaci
 });
 
 connections.it("raising the limit keeps the container's rows", [stockContainer(), keptRow()], function* ({ rows, start }) {
-	expect(yield* rows()).toEqual(["existing data"]);
+	expect(yield* rows()).toStrictEqual(["existing data"]);
 
 	yield* start();
 
-	expect(yield* rows()).toEqual(["existing data"]);
+	expect(yield* rows()).toStrictEqual(["existing data"]);
 });
 
 for (const allowing of [SETUP_LIMIT, 600]) {

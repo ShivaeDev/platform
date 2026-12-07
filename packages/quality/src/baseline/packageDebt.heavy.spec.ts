@@ -85,7 +85,7 @@ for (const { debt, given } of [
 
 			yield* runs("baseline", "write");
 
-			expect(yield* shards()).toEqual(written);
+			expect(yield* shards()).toStrictEqual(written);
 		},
 		CLI_TIMEOUT,
 	);

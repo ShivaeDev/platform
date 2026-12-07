@@ -1,8 +1,5 @@
-import { afterEach, expect } from "vitest";
-import { removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { expect } from "vitest";
 import { migrationFiles, presetFiles } from "#quality/test-support/migrationFiles.ts";
-
-afterEach(removeSeededTrees);
 
 const MIGRATION = 'import { Effect } from "effect";\n\nexport default Effect.void;\n';
 
@@ -23,7 +20,7 @@ migrationFiles.it(
 	],
 	function* ({ defaultExports, lintDefaultExports }) {
 		yield* lintDefaultExports();
-		expect(defaultExports()).toEqual([
+		expect(defaultExports()).toStrictEqual([
 			"src/migrations/0006_add_labels.ts",
 			"src/notes.ts",
 			"src/server/migrations/00003_create_labels.ts",

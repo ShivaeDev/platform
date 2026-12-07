@@ -5,7 +5,10 @@ for (const format of ["truncated", "older", "invalid task", "invalid history", "
 	filesStory.it(`a ${format} snapshot fails with a typed error naming the file`, [snapshotFile(format)], function* ({ readSnapshot }) {
 		const failure = yield* readSnapshot();
 
-		expect(failure).toEqual({ error: "VitestRerunError", message: expect.stringMatching(/^Could not decode snapshot .*\/attempt\.snapshot$/u) });
+		expect(failure).toStrictEqual({
+			error: "VitestRerunError",
+			message: expect.stringMatching(/^Could not decode snapshot .*\/attempt\.snapshot$/u),
+		});
 	});
 }
 
@@ -16,7 +19,10 @@ for (const contents of ['{"testResults":', "{}", '{"testResults":[{"name":42}]}'
 		function* ({ timeReport }) {
 			const failure = yield* timeReport();
 
-			expect(failure).toEqual({ error: "VitestRerunError", message: expect.stringMatching(/^Could not decode timed report .*\/tests\.json$/u) });
+			expect(failure).toStrictEqual({
+				error: "VitestRerunError",
+				message: expect.stringMatching(/^Could not decode timed report .*\/tests\.json$/u),
+			});
 		},
 	);
 }
@@ -31,7 +37,7 @@ filesStory.it(
 	function* ({ report, timeReport }) {
 		yield* timeReport();
 
-		expect(yield* report()).toEqual({
+		expect(yield* report()).toStrictEqual({
 			coverageMap: { file: {} },
 			success: true,
 			testResults: [{ assertionResults: [], durationMs: 42, name: "test.spec.ts", startTime: 10, status: "passed" }],

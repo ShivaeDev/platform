@@ -13,7 +13,7 @@ host.it(
 
 		yield* close();
 
-		expect(yield* serviceLifecycle()).toEqual(["acquired", "released"]);
+		expect(yield* serviceLifecycle()).toStrictEqual(["acquired", "released"]);
 	},
 );
 
@@ -42,7 +42,7 @@ for (const chunked of [false, true]) {
 }
 
 host.it("health without PostgreSQL stays unavailable without native RPC", [existingApi], function* ({ health }) {
-	expect(yield* health()).toEqual({ body: "", cacheControl: "no-store", status: 503 });
+	expect(yield* health()).toMatchObject({ cacheControl: "no-store", contentType: "application/problem+json", status: 503 });
 });
 
 host.it(
@@ -88,7 +88,7 @@ for (const deferred of [false, true]) {
 		function* ({ request, health }) {
 			yield* outcomes([
 				["existing API", () => request("/rpc", { body: "hello", method: "POST" }), { body: "Migrated API: hello", status: 200 }],
-				["database health", () => health(), { body: "", cacheControl: "no-store", status: 200 }],
+				["database health", () => health(), { body: "", cacheControl: "no-store", contentType: null, status: 200 }],
 			]);
 		},
 	);

@@ -14,7 +14,7 @@ commandChanges.it(
 
 		const saved = yield* save("Ada's note");
 
-		expect(saved).toEqual({ id: 1, title: "Ada's note" });
+		expect(saved).toStrictEqual({ id: 1, title: "Ada's note" });
 		yield* outcomes([
 			["committed notes visible during publication", () => publicationSaw(), [[{ title: "Ada's note" }]]],
 			["local hint", () => nextHint("local"), { _tag: "Changed", keys: [notes.item(1)] }],
@@ -65,7 +65,7 @@ commandChanges.it(
 	function* ({ nextHint, publicationSaw, read, save }) {
 		const saved = yield* save("Ada's note");
 
-		expect(saved).toEqual({ id: 1, title: "Ada's note" });
+		expect(saved).toStrictEqual({ id: 1, title: "Ada's note" });
 		yield* outcomes([
 			["bounded publication attempts", () => publicationSaw(), Array.from({ length: 3 }, () => [{ title: "Ada's note" }])],
 			["local hint", () => nextHint("local"), { _tag: "Resync" }],
@@ -113,7 +113,7 @@ commandChanges.it(
 
 		yield* saveNaming("Bo's note", "remote-tab", 9);
 
-		expect(yield* hintsThrough("remote", 9)).toEqual(["synced 9"]);
+		expect(yield* hintsThrough("remote", 9)).toStrictEqual(["synced 9"]);
 	},
 );
 

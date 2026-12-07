@@ -11,7 +11,10 @@ baselineStory.it(
 
 		yield* runs("baseline", "install-driver");
 
-		expect(yield* localConfig()).toEqual([...before, expect.stringMatching(/^merge\.quality-baseline\.driver=.* baseline merge "%O" "%A" "%B"$/u)]);
+		expect(yield* localConfig()).toStrictEqual([
+			...before,
+			expect.stringMatching(/^merge\.quality-baseline\.driver=.* baseline merge "%O" "%A" "%B"$/u),
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -27,7 +30,7 @@ baselineStory.it(
 		merged("left"),
 	],
 	function* ({ recorded, runs }) {
-		expect(yield* recorded(ALPHA_SHARD)).toEqual([]);
+		expect(yield* recorded(ALPHA_SHARD)).toStrictEqual([]);
 
 		yield* runs("baseline", "tighten");
 

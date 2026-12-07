@@ -77,7 +77,7 @@ host.it(
 		}),
 	],
 	function* ({ collectorAnswers }) {
-		expect(yield* collectorAnswers(4)).toEqual([
+		expect(yield* collectorAnswers(4)).toStrictEqual([
 			`${HttpStatus.fromLiteral("BadRequest")} warned`,
 			`${HttpStatus.fromLiteral("BadRequest")} quiet`,
 			`${HttpStatus.fromLiteral("OK")} quiet`,

@@ -4,11 +4,11 @@ import { results, savedOrderThenUnauthorized, unauthorizedOnce } from "#test/res
 
 for (const kind of ["query", "action"] as const) {
 	results.it(`an Unauthorized ${kind} result asks the session for one recheck`, [savedOrderThenUnauthorized(kind)], function* ({ rechecks, run }) {
-		expect(yield* rechecks()).toEqual([]);
+		expect(yield* rechecks()).toStrictEqual([]);
 
 		yield* run();
 
-		expect(yield* rechecks()).toEqual(["session-0"]);
+		expect(yield* rechecks()).toStrictEqual(["session-0"]);
 	});
 
 	results.it(
@@ -28,11 +28,11 @@ for (const kind of ["query", "action"] as const) {
 		`another Unauthorized ${kind} result asks the session's current recheck once more`,
 		[unauthorizedOnce(kind)],
 		function* ({ rechecks, run }) {
-			expect(yield* rechecks()).toEqual(["session-0"]);
+			expect(yield* rechecks()).toStrictEqual(["session-0"]);
 
 			yield* run();
 
-			expect(yield* rechecks()).toEqual(["session-0", "session-1"]);
+			expect(yield* rechecks()).toStrictEqual(["session-0", "session-1"]);
 		},
 	);
 
@@ -42,7 +42,7 @@ for (const kind of ["query", "action"] as const) {
 		function* ({ rechecks, rerender }) {
 			yield* rerender();
 
-			expect(yield* rechecks()).toEqual(["session-0"]);
+			expect(yield* rechecks()).toStrictEqual(["session-0"]);
 		},
 	);
 }

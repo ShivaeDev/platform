@@ -3,7 +3,7 @@ import { refusalOf } from "#test/attempt.ts";
 import { labelledControl, screenApp } from "#test/screenApp.ts";
 
 screenApp.it("reads the computed label instead of a conflicting aria-label", [labelledControl], ({ accessible }) => {
-	expect(accessible("#delivery")).toEqual({ name: "Email notifications", role: "switch" });
+	expect(accessible("#delivery")).toStrictEqual({ name: "Email notifications", role: "switch" });
 });
 
 screenApp.it("tells the accessibility it read for a selector", [labelledControl], ({ accessible, story }) => {
@@ -13,7 +13,7 @@ screenApp.it("tells the accessibility it read for a selector", [labelledControl]
 });
 
 screenApp.it("reads an implicit role and name from native button content", [], ({ accessible }) => {
-	expect(accessible("#load")).toEqual({ name: "Load news", role: "button" });
+	expect(accessible("#load")).toStrictEqual({ name: "Load news", role: "button" });
 });
 
 for (const [target, selector, refusal] of [

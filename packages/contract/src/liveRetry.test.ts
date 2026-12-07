@@ -50,3 +50,13 @@ liveRetryStory.it(
 		expect(yield* attempts()).toBeGreaterThan(beforeResume + 1);
 	},
 );
+
+liveRetryStory.it(
+	"a refresh while the subscription waits to retry connects again at once, so the failure it showed is read again",
+	[],
+	function* ({ drop, refresh }) {
+		yield* drop("server outage");
+
+		expect((yield* refresh())[0]).toBe("connecting");
+	},
+);

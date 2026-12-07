@@ -16,7 +16,7 @@ lockStory.it("typecheck takes a free lock and the lock names typecheck", [], fun
 lockStory.it("taking a free lock leaves no draft beside it", [], function* ({ lock }) {
 	yield* lock.tries("typecheck");
 
-	expect(yield* lock.filesBesideLock()).toEqual(["heavy-process.lock"]);
+	expect(yield* lock.filesBesideLock()).toStrictEqual(["heavy-process.lock"]);
 });
 
 lockStory.it("typecheck's release frees its lock", [heldBy("typecheck")], function* ({ lock }) {
@@ -45,7 +45,7 @@ lockStory.it("test's attempt on build's live lock is blocked by build and leaves
 lockStory.it("a blocked attempt leaves no draft beside the lock", [heldBy("build")], function* ({ lock }) {
 	yield* lock.tries("test");
 
-	expect(yield* lock.filesBesideLock()).toEqual(["heavy-process.lock"]);
+	expect(yield* lock.filesBesideLock()).toStrictEqual(["heavy-process.lock"]);
 });
 
 for (const kind of ["exited", "reused"] as const) {
@@ -81,7 +81,7 @@ for (const kind of ["without a process start time", "that is not JSON"] as const
 lockStory.it("taking over a dead holder's lock leaves only the lock file behind", [heldBy("crashed", "exited")], function* ({ lock }) {
 	yield* lock.tries("test");
 
-	expect(yield* lock.filesBesideLock()).toEqual(["heavy-process.lock"]);
+	expect(yield* lock.filesBesideLock()).toStrictEqual(["heavy-process.lock"]);
 });
 
 lockStory.it("a waiter reclaiming crashed's lock removes it and leaves no file behind", [heldBy("crashed", "exited")], function* ({ lock }) {
@@ -116,5 +116,5 @@ lockStory.it("reclaiming crashed's lock again after it is gone leaves no file be
 
 	yield* lock.reclaims("crashed");
 
-	expect(yield* lock.filesBesideLock()).toEqual([]);
+	expect(yield* lock.filesBesideLock()).toStrictEqual([]);
 });

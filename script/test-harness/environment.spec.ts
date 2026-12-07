@@ -3,11 +3,11 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { consoleEnvironment, fixtureClock } from "#test-harness/test-support/environment.ts";
 
 consoleEnvironment.it("captures console output in a fresh TestConsole", [], function* ({ log, output }) {
-	expect(yield* output()).toEqual([]);
+	expect(yield* output()).toStrictEqual([]);
 
 	yield* log("captured by the runner");
 
-	expect(yield* output()).toEqual(["captured by the runner"]);
+	expect(yield* output()).toStrictEqual(["captured by the runner"]);
 });
 
 fixtureClock.it(

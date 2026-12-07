@@ -11,11 +11,11 @@ keyStory.it(
 		yield* watch("list 42's reader", [rows.bucket.listId(42)]);
 		const transaction = yield* opensTransaction();
 		yield* transaction.record([rows.item(1), rows.bucket.userId("alice"), rows.bucket.listId(42)]);
-		expect(refreshed()).toEqual([]);
+		expect(refreshed()).toStrictEqual([]);
 
 		yield* transaction.commit();
 
-		expect(refreshed()).toEqual(["row 1's reader", "alice's reader", "list 42's reader"]);
+		expect(refreshed()).toStrictEqual(["row 1's reader", "alice's reader", "list 42's reader"]);
 	},
 );
 
@@ -27,10 +27,10 @@ keyStory.it(
 		yield* watch("alice's reader", [rows.bucket.userId("alice")]);
 		const transaction = yield* withThrowingPublicationObserver(opensTransaction());
 		yield* transaction.record([rows.item(1), rows.bucket.userId("alice")]);
-		expect(refreshed()).toEqual([]);
+		expect(refreshed()).toStrictEqual([]);
 
 		yield* transaction.commit();
 
-		expect(refreshed()).toEqual(["row 1's reader", "alice's reader"]);
+		expect(refreshed()).toStrictEqual(["row 1's reader", "alice's reader"]);
 	},
 );

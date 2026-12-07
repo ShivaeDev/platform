@@ -38,7 +38,7 @@ for (const [name, code, accepted] of [
 		`service parameters distinguishes ${name} from dependency plumbing`,
 		[repository.has(serviceModule("src/callback.ts", code))],
 		function* ({ check }) {
-			expect(yield* check(serviceParameters)).toEqual(accepted ? [] : [expect.objectContaining({ file: "src/callback.ts" })]);
+			expect(yield* check(serviceParameters)).toStrictEqual(accepted ? [] : [expect.objectContaining({ file: "src/callback.ts" })]);
 		},
 	);
 }

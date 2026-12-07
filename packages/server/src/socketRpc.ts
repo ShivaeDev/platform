@@ -1,7 +1,8 @@
 import { Effect, Option, type Scope } from "effect";
-import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
-import { isAuthUnavailable, isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { Headers, HttpServerRequest, type HttpServerResponse } from "effect/http";
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { type AuthUnavailable, Forbidden, isAuthUnavailable, isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
@@ -29,7 +30,7 @@ export function socketRpc(
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		const nativeOrigins = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy))?.nativeOrigins;
 		if (!((yield* UnixSocketRequest) || localTransport(trustedProxy, nativeOrigins)(request))) {
-			return HttpServerResponse.text("Local same-origin requests only", { status: HttpStatus.fromLiteral("Forbidden") });
+			return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
 		}
 		if (policy.policy !== "loopback") {
 			if (new URL(request.url, "http://localhost").searchParams.get("auth") === "frame") {
@@ -40,12 +41,9 @@ export function socketRpc(
 			return yield* Effect.provideService(handler, SocketSession, session);
 		}
 		return yield* handler;
-	}).pipe(Effect.catchIf(isAuthUnavailable, authUnavailable), Effect.catchIf(isForbidden, forbidden));
+	}).pipe(Effect.catchIf(isAuthUnavailable, refused), Effect.catchIf(isForbidden, refused));
 }
 
-function authUnavailable() {
-	return Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("ServiceUnavailable") }));
-}
-function forbidden() {
-	return Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Forbidden") }));
+function refused(error: AuthUnavailable | Forbidden) {
+	return Effect.succeed(ProblemDetails.toResponse(problemDetails(error)));
 }
