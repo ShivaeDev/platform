@@ -1,6 +1,7 @@
 import type { EventEmitter } from "node:events";
 import process from "node:process";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -47,7 +48,7 @@ export function quietOnClosedPipe(stream: EventEmitter): void {
 }
 
 export const services = NodeChildProcessSpawner.layer.pipe(
-	Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)),
+	Layer.provideMerge(Layer.mergeAll(NodeCrypto.layerSecureRandom, NodeFileSystem.layer, NodePath.layer)),
 	Layer.merge(DeclarationFiles.layer),
 );
 
