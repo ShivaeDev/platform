@@ -62,7 +62,10 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		state.exchanges += 1;
 		const token = `${credentials.tokenPrefix}-${state.exchanges}`;
 		tokens.set(`Bearer ${token}`, installationId);
-		return { body: { "expires_at": new Date(clock.currentTimeMillisUnsafe() + lifetime).toISOString(), token } };
+		return {
+			body: { "expires_at": new Date(clock.currentTimeMillisUnsafe() + lifetime).toISOString(), token },
+			status: HttpStatus.fromLiteral("Created"),
+		};
 	}
 	return {
 		access,
