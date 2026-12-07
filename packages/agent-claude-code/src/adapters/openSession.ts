@@ -4,11 +4,10 @@ import { type Cause, Effect, Queue, type Scope, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { BackendUnavailable } from "@shivaedev/agent/failures.ts";
 import type { Input, StartRequest } from "@shivaedev/agent/run.ts";
-import { consumeSession } from "#adapters/consumeSession.ts";
 import { InputQueue } from "#adapters/InputQueue.ts";
 import { makeToolServer } from "#adapters/makeToolServer.ts";
-import { repairSession } from "#adapters/repairSession.ts";
 import { ClaudeProvider } from "#ClaudeProvider.ts";
+import { consumeSession, type SessionState } from "#consumeSession.ts";
 import type { ClaudeOptions } from "#options.ts";
 import type { SessionConnection } from "#SessionConnection.ts";
 import { type Delivery, openSessionLanes } from "#sessionLanes.ts";
@@ -58,15 +57,14 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (
 					Effect.flatMap(random.uuidV4(), (namespace) => Effect.tryPromise({ catch: unavailable, try: () => makeToolServer(tools, namespace) })),
 					(instance) => Effect.promise(() => instance.close()),
 				);
-	return yield* Effect.acquireRelease(
+	const opened = yield* Effect.acquireRelease(
 		Effect.try({
 			catch: unavailable,
 			try: () => {
-				let nativeRef = resume;
-				let stopped = false;
+				const state: SessionState = { nativeRef: resume, stopped: false };
 				function deliver(delivery: Delivery) {
 					if (delivery.kind === "frame" && delivery.message.type === "system" && delivery.message.subtype === "init") {
-						nativeRef = delivery.message.session_id;
+						state.nativeRef = delivery.message.session_id;
 					}
 					Queue.offerUnsafe(deliveries, delivery);
 				}
@@ -86,20 +84,9 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (
 					options: sessionOptions(request, config, store, effort, resume, server),
 					prompt: input.stream(),
 				});
-				void consumeSession(
-					live,
-					input,
-					deliveries,
-					deliver,
-					() =>
-						stopped || nativeRef === undefined
-							? Promise.resolve(undefined)
-							: Effect.runPromise(repairSession(nativeRef, resolve(request.cwd)).pipe(Effect.provideService(ClaudeProvider, peer))),
-					() => stopped,
-				);
-				return {
+				const session = {
 					close: () => {
-						stopped = true;
+						state.stopped = true;
 						input.close();
 						live.close();
 						Queue.endUnsafe(deliveries);
@@ -108,8 +95,11 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (
 					interrupt: Effect.tryPromise({ catch: unavailable, try: () => live.interrupt() }).pipe(Effect.asVoid),
 					queue: (value: Input, priority?: "now") => Effect.flatMap(random.uuidV4(), (uuid) => sendInput(input, inputIds, uuid, value, priority)),
 				};
+				return { deliver, input, live, session, state };
 			},
 		}),
-		(session) => Effect.sync(session.close),
+		({ session }) => Effect.sync(session.close),
 	);
+	yield* Effect.forkScoped(consumeSession({ ...opened, deliveries }, resolve(request.cwd)));
+	return opened.session;
 });

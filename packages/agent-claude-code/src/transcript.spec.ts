@@ -147,3 +147,6 @@ claude.it(
 		]);
 	},
 );
+claude.it("the transcript repair after the provider stream ends runs in the caller's tracing context", [], function* ({ repairSpans }) {
+	expect(yield* repairSpans()).toContain("ClaudeCode.repairSession");
+});
