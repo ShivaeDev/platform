@@ -2,11 +2,13 @@ import { execFile } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { Context, Effect } from "effect";
+import { Context, Effect, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { requests } from "#test/app-host/requests.ts";
 import { RuntimeValue } from "#test/app-host/runtimeLayer.ts";
 import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
+
+const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 export function readRuntimeValue(state: HostState, override?: string, fromContext = false) {
 	const runtime = runtimeOf(state);
@@ -37,7 +39,7 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 	return {
 		abortedRun: (run: "runPromise" | "runPromiseExit") => {
 			tell(`a ${run} call is aborted while its effect waits forever`);
-			return response(`/runtime/cancellation?run=${run}`).pipe(Effect.map((body) => JSON.parse(body)));
+			return response(`/runtime/cancellation?run=${run}`).pipe(Effect.flatMap(decodeJson));
 		},
 		developmentRuntimes: () => {
 			tell("two development runtimes are made with one cache key and both answer native RPC");
@@ -45,7 +47,7 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 		},
 		nestedRuntimeServices: () => {
 			tell("runWithServices nests an inner override inside an outer one");
-			return response("/runtime/nested").pipe(Effect.map((body) => JSON.parse(body)));
+			return response("/runtime/nested").pipe(Effect.flatMap(decodeJson));
 		},
 		productionRuntimes: () => {
 			tell("two production runtimes are made with one cache key under NODE_ENV=production and both answer native RPC");
@@ -60,19 +62,19 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 		},
 		recreatedDevelopmentRuntime: () => {
 			tell("a cached development runtime is disposed and its key is used again");
-			return response("/runtime/recreation").pipe(Effect.map((body) => JSON.parse(body)));
+			return response("/runtime/recreation").pipe(Effect.flatMap(decodeJson));
 		},
 		runtimeExit: () => {
 			tell("runPromiseExit reads the application layer's value");
-			return response("/runtime/exit").pipe(Effect.map((body) => JSON.parse(body)));
+			return response("/runtime/exit").pipe(Effect.flatMap(decodeJson));
 		},
 		runtimeFailure: () => {
 			tell("runPromise and runPromiseExit run an effect that fails with a typed error");
-			return response("/runtime/failure").pipe(Effect.map((body) => JSON.parse(body)));
+			return response("/runtime/failure").pipe(Effect.flatMap(decodeJson));
 		},
 		runtimeLayerFailure: () => {
 			tell("a runtime whose application layer fails to build is run");
-			return response("/runtime/layer-failure").pipe(Effect.map((body) => JSON.parse(body)));
+			return response("/runtime/layer-failure").pipe(Effect.flatMap(decodeJson));
 		},
 		runtimeValue: (override?: string, fromContext = false) => {
 			tell(
