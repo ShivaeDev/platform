@@ -1,12 +1,12 @@
 import { Config, Effect, Layer } from "effect";
-import { isDevelopment } from "@shivaedev/environment/deployment.ts";
+import { isDeployment } from "@shivaedev/environment/deployment.ts";
 import { resendMailerLayer } from "#server/adapters/resendMailerLayer.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 
 export function mailerLayer() {
 	return Layer.unwrap(
 		Effect.gen(function* () {
-			if (yield* isDevelopment) {
+			if (!(yield* isDeployment)) {
 				return Mailer.layer;
 			}
 			yield* Config.String("EMAIL_FROM");

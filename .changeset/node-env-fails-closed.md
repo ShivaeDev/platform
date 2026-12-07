@@ -7,7 +7,7 @@
 
 ### Added
 
-- `@shivaedev/environment`: a new package that answers whether a process is a deployment in one place. `runtimeMode`, `isDevelopment` and `isDeployment` from `@shivaedev/environment/deployment.ts` are Effect `Config` values that count only `NODE_ENV=development` or `test` as development; any other value, unset included, is a deployment.
+- `@shivaedev/environment`: a new package that answers whether a process is a deployment in one place. `runtimeMode` and `isDeployment` from `@shivaedev/environment/deployment.ts` are Effect `Config` values that count only `NODE_ENV=development` or `test` as development; any other value, unset included, is a deployment.
 - `@shivaedev/quality`: the `boundaries/node-env` rule reports reads of `NODE_ENV` outside `options.owners`, so code asks `@shivaedev/environment` instead of reading the variable again.
 
 ### Breaking

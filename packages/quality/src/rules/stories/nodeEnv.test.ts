@@ -31,7 +31,7 @@ ruleStory.it(
 
 		yield* assertThat(yield* messages(), (actual) =>
 			actual.toEqual([
-				"Reads NODE_ENV outside its owner. Yield isDevelopment from @shivaedev/environment/deployment.ts instead: it counts only NODE_ENV=development or test as development, so a deployment that leaves NODE_ENV unset or names it staging is treated as a deployment.",
+				"Reads NODE_ENV outside its owner. Yield isDeployment from @shivaedev/environment/deployment.ts instead: it counts only NODE_ENV=development or test as development, so a deployment that leaves NODE_ENV unset or names it staging is treated as a deployment.",
 			]),
 		);
 	},

@@ -18,6 +18,7 @@
 	"sideEffects": false,
 	"type": "module",
 	"imports": {
+		"#test/*": "./src/test-support/*",
 		"#*.ts": {
 			"@shivaedev/source": "./src/*.ts",
 			"types": "./dist/*.d.ts",
@@ -49,6 +50,7 @@
 	},
 	"devDependencies": {
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"effect": "catalog:",
 		"typescript": "catalog:",
