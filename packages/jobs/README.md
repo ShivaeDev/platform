@@ -226,6 +226,8 @@ The queue takes `{ userId: number }` in application code and stores `{ userId: s
 
 The schedule runs a payload-free Effect. This schedule registers its cron expression with `tz: "UTC"`. The package creates a `<name>-dlq` dead-letter queue for both kinds of worker and supplies `retryLimit: 3` and `retryBackoff: true` by default. The email queue above overrides the retry limit to five. These are pg-boss registration settings; pg-boss runs the retry and scheduling engine.
 
+pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field. To run one every few seconds, write the seconds field and pass `schedule: { precision: "second" }`, as in `defineSchedule({ cron: "*/5 * * * * *", name: "pulse", schedule: { precision: "second" } })`; pg-boss then sends a job for every second its expression names, twelve a minute for this one.
+
 Only a Layer whose `jobs` list contains a schedule registration such as `cleanupWorker` registers that cron. A request runtime that declares only queues never runs scheduled Effects. A development process that starts the worker runs its schedules locally too; leave schedule registrations out of that worker when the app should not run them in development.
 
 The Layer requires the workers' Effect services. Leaving `Mail` unprovided leaves that requirement in the resulting Effect's type. A primitive Schema such as `Schema.String` is rejected as a queue definition because the durable contract must be an object.
