@@ -7,6 +7,6 @@ browserTraceLink.it(
 	function* ({ listNotes, serverChain }) {
 		yield* listNotes();
 
-		expect(yield* serverChain()).toEqual(["unknown_service: notes.list", "notes-browser: notes.list", "notes-browser: browser lists notes"]);
+		expect(yield* serverChain()).toStrictEqual(["unknown_service: notes.list", "notes-browser: notes.list", "notes-browser: browser lists notes"]);
 	},
 );

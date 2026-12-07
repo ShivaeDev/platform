@@ -11,7 +11,7 @@ for (const event of ["pagehide", "visibilitychange"] as const) {
 
 			yield* hide(event);
 
-			expect(yield* exported()).toEqual({ keepalive: [true], spans: ["notes-web: note saved"] });
+			expect(yield* exported()).toStrictEqual({ keepalive: [true], spans: ["notes-web: note saved"] });
 		},
 	);
 }
