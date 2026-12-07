@@ -11,19 +11,20 @@ import { Identity } from "@shivaedev/identity/identity.ts";
 import { mcpRoutes } from "@shivaedev/mcp/routes.ts";
 
 const ManageTools = permission("admin.tools");
-const UserTools = Toolkit.make(Tool.make("whoami", { success: Schema.String, dependencies: [Identity] }));
-const AdminTools = Toolkit.make(Tool.make("adminIdentity", { success: Schema.String, dependencies: [Identity] }));
+const Caller = Schema.Struct({ id: Schema.String });
+const UserTools = Toolkit.make(Tool.make("whoami", { success: Caller, dependencies: [Identity] }));
+const AdminTools = Toolkit.make(Tool.make("adminIdentity", { success: Caller, dependencies: [Identity] }));
 const userTools = McpServer.toolkit(UserTools).pipe(
 	Layer.provide(
 		UserTools.toLayer({
-			whoami: () => Effect.map(Identity, ({ id }) => id),
+			whoami: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 const adminTools = McpServer.toolkit(AdminTools).pipe(
 	Layer.provide(
 		AdminTools.toLayer({
-			adminIdentity: () => Effect.map(Identity, ({ id }) => id),
+			adminIdentity: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );

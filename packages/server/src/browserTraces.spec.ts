@@ -76,9 +76,22 @@ host.it("without the browserTraces option the host serves no browser trace route
 });
 
 host.it(
-	"with browserTraces but no OTLP endpoint configured the host serves no browser trace route",
+	"with browserTraces but no OTLP endpoint configured the host accepts a browser export with 204 and drops it",
 	[browserTraces],
 	function* ({ postBrowserTraces }) {
-		expect(yield* postBrowserTraces(JSON.stringify({ resourceSpans: [] }))).toBe(HttpStatus.fromLiteral("NotFound"));
+		expect(yield* postBrowserTraces(browserTraceExport)).toBe(HttpStatus.fromLiteral("NoContent"));
+	},
+);
+
+host.it(
+	"with browserTraces but no OTLP endpoint configured the host still refuses a foreign origin's export with 403",
+	[browserTraces],
+	function* ({ request }) {
+		const answer = yield* request("/_platform/otlp/v1/traces", {
+			body: browserTraceExport,
+			headers: { "content-type": "application/json", origin: "https://reader.example" },
+			method: "POST",
+		});
+		expect(answer.status).toBe(HttpStatus.fromLiteral("Forbidden"));
 	},
 );

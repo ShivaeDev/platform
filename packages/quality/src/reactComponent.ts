@@ -55,7 +55,9 @@ export function reactPropParameters(checker: ts.TypeChecker, sources: readonly t
 			}
 		}
 		if (type.isUnionOrIntersection()) {
-			type.types.forEach(props);
+			for (const member of type.types) {
+				props(member);
+			}
 		}
 		for (const property of type.getProperties()) {
 			props(checker.getTypeOfSymbol(property));
@@ -67,6 +69,8 @@ export function reactPropParameters(checker: ts.TypeChecker, sources: readonly t
 		}
 		ts.forEachChild(node, visit);
 	}
-	sources.forEach(visit);
+	for (const source of sources) {
+		visit(source);
+	}
 	return parameters;
 }

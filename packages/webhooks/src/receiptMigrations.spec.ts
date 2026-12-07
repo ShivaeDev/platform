@@ -14,7 +14,7 @@ schemaInbox.it(
 	"migrating existing JSON receipts preserves their fields and ordered job ids in text arrays, including after a rerun",
 	[legacyReceipts],
 	function* ({ applyReceipts, pending, receiptJobIdsType, receipts }) {
-		expect(yield* pending()).toBe("pending receipt migrations: create_receipts, receipt_job_ids");
+		expect(yield* pending()).toBe("pending receipt migrations: create_receipts, receipt_job_ids, receipt_received_at_index");
 
 		yield* applyReceipts();
 		yield* applyReceipts();
@@ -53,7 +53,7 @@ schemaInbox.it(
 	[jobsSchemaInstalled, legacyReceipts],
 	function* ({ startInCheckMode }) {
 		expect(yield* startInCheckMode()).toBe(
-			"refused to start: Database migrations are not current: component webhook-receipts: pending receipt migrations: create_receipts, receipt_job_ids. Run the deployment migration command.",
+			"refused to start: Database migrations are not current: component webhook-receipts: pending receipt migrations: create_receipts, receipt_job_ids, receipt_received_at_index. Run the deployment migration command.",
 		);
 	},
 );
