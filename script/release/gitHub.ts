@@ -3,6 +3,7 @@ import { GitHubGraphqlError } from "@shivaedev/github/errors.ts";
 import { graphql } from "@shivaedev/github/graphql.ts";
 import { read } from "@shivaedev/github/read.ts";
 import { write } from "@shivaedev/github/write.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { type ReleaseCiRun, releaseHoldReason } from "#release/holdReason.ts";
 
 const Snapshot = Schema.Struct({
@@ -34,6 +35,30 @@ const Runs = Schema.Struct({
 	),
 }).pipe(Schema.encodeKeys({ workflowRuns: "workflow_runs" }));
 const Pull = Schema.Struct({ number: Schema.Number });
+const QUEUE_PAGE_SIZE = 20;
+const QUEUE_PAGES = 10;
+
+function readRuns(path: string) {
+	return read(path, Runs).pipe(
+		Effect.catchTag("ResponseBodyTooLarge", (cause) =>
+			Effect.fail(new ReleaseError({ cause, message: `GitHub read ${path} returned more than ${cause.limit} bytes` })),
+		),
+	);
+}
+
+// A merge group runs on a branch named after the PR, not on the release head, and only one created after the approved run can overrule it.
+const findQueueRun = Effect.fnUntraced(function* (workflow: string, number: number, after: string) {
+	const queueBranch = `gh-readonly-queue/main/pr-${number}-`;
+	const created = encodeURIComponent(`>=${after}`);
+	for (let page = 1; page <= QUEUE_PAGES; page += 1) {
+		const { workflowRuns } = yield* readRuns(`${workflow}?event=merge_group&created=${created}&per_page=${QUEUE_PAGE_SIZE}&page=${page}`);
+		const found = workflowRuns.find(({ headBranch }) => headBranch.startsWith(queueBranch));
+		if (found !== undefined || workflowRuns.length < QUEUE_PAGE_SIZE) {
+			return found;
+		}
+	}
+	return undefined;
+});
 
 const QUERY = `query($owner: String!, $name: String!) {
  repository(owner: $owner, name: $name) {
@@ -69,14 +94,10 @@ export function releaseGitHub(repository: string) {
 			let queueRun: ReleaseCiRun | undefined;
 			if (pull !== undefined && pull.mergeQueueEntry === null) {
 				const workflow = `/repos/${repository}/actions/workflows/ci.yml/runs`;
-				run = (yield* read(`${workflow}?event=pull_request&head_sha=${pull.headRefOid}&per_page=1`, Runs)).workflowRuns[0];
+				run = (yield* readRuns(`${workflow}?event=pull_request&head_sha=${pull.headRefOid}&per_page=1`)).workflowRuns[0];
 				// Only a hold can be released by a merge group, so a run with nothing held skips this read.
-				if (releaseHoldReason(held, run) !== undefined) {
-					// A merge group runs on a temporary branch named after the PR, so its head is not the release head.
-					const queueBranch = `gh-readonly-queue/main/pr-${pull.number}-`;
-					queueRun = (yield* read(`${workflow}?event=merge_group&per_page=100`, Runs)).workflowRuns.find(({ headBranch }) =>
-						headBranch.startsWith(queueBranch),
-					);
+				if (run !== undefined && releaseHoldReason(held, run) !== undefined) {
+					queueRun = yield* findQueueRun(workflow, pull.number, run.createdAt);
 				}
 			}
 			return { head: current.ref?.target.oid ?? "", hold: releaseHoldReason(held, run, queueRun), pull };

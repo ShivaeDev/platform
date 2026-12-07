@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 - 2026-12-07
+
+### Changed
+
+- A rejected prompt is recorded as not-accepted evidence for `reconcile`.
+
+### Breaking
+
+- A second submission of an operation ID this Layer already attempted fails with `ProtocolFailure` "operation already attempted; reconcile instead". Before, a retry was accepted until the first submission was acknowledged. Call `reconcile(operationId)` instead of resubmitting.
+
 ## 0.6.8 - 2026-12-07
 
 ### Changed

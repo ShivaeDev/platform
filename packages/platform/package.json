@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/platform",
-	"version": "0.50.0",
+	"version": "0.51.0",
 	"description": "One dependency for the ShivaeDev Effect application stack",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/platform#readme",
 	"bugs": {
@@ -23,11 +23,19 @@
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
+		"@shivaedev/agent": "workspace:*",
+		"@shivaedev/agent-claude-code": "workspace:*",
+		"@shivaedev/agent-codex": "workspace:*",
+		"@shivaedev/agent-opencode": "workspace:*",
+		"@shivaedev/agent-pi": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/discord": "workspace:*",
 		"@shivaedev/email": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/events": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",
@@ -37,16 +45,21 @@
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
+		"@shivaedev/reconciler": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
+		"@shivaedev/supervisor": "workspace:*",
 		"@shivaedev/types": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*"
 	},
 	"peerDependencies": {
+		"@anthropic-ai/claude-agent-sdk": "catalog:",
+		"@earendil-works/pi-coding-agent": "catalog:",
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
+		"@modelcontextprotocol/sdk": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
@@ -55,6 +68,12 @@
 		"react-dom": "catalog:"
 	},
 	"peerDependenciesMeta": {
+		"@anthropic-ai/claude-agent-sdk": {
+			"optional": true
+		},
+		"@earendil-works/pi-coding-agent": {
+			"optional": true
+		},
 		"@effect/atom-react": {
 			"optional": true
 		},
@@ -62,6 +81,9 @@
 			"optional": true
 		},
 		"@effect/sql-pg": {
+			"optional": true
+		},
+		"@modelcontextprotocol/sdk": {
 			"optional": true
 		},
 		"@tanstack/react-router": {

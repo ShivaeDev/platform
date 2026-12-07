@@ -4,10 +4,11 @@ import { changeset } from "#test/traits.ts";
 import { workspace } from "#test/workspace.ts";
 
 workspace.it(
-	"planning a release traces its steps under the Releases. prefix",
+	"planning a release traces its steps under the Releases. prefix and each git call as Command.runCommand",
 	[changeset("feature", { [CORE]: "minor" }, "### Added\n\n- `@test/core`: Add a feature.\n")],
 	function* ({ planSpanNames }) {
 		expect(yield* planSpanNames()).toStrictEqual([
+			"Command.runCommand",
 			"Releases.computePlan",
 			"Releases.decodePackage",
 			"Releases.directories",
@@ -22,7 +23,6 @@ workspace.it(
 			"Releases.readOptional",
 			"Releases.readWorkspace",
 			"Releases.requestedBumps",
-			"Releases.runCommand",
 			"Releases.validateDependencies",
 			"Releases.validateRequest",
 		]);

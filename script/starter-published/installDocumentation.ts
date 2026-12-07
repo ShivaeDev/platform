@@ -30,7 +30,7 @@ export const installDocumentation = Effect.fn("Published.installDocumentation")(
 	yield* fs.writeFileString(
 		join(consumer, "pnpm-workspace.yaml"),
 		withTarballOverrides(
-			`packages: []\noverrides:\n  "@effect/platform-node-shared": ${catalog["@effect/platform-node-shared"]}\nallowBuilds:\n  esbuild: true\n  msgpackr-extract: true\n`,
+			`packages: []\noverrides:\n  "@effect/platform-node-shared": ${catalog["@effect/platform-node-shared"]}\nallowBuilds:\n  "@google/genai": false\n  esbuild: true\n  msgpackr-extract: true\n  protobufjs: false\n`,
 			tarballs,
 		),
 	);

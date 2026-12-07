@@ -4,6 +4,7 @@ import { catalogOverrides } from "#quality/catalogOverrides.ts";
 import { exactCatalogVersion } from "#quality/exactCatalogVersion.ts";
 import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
+import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
 import { starterBaseline } from "#quality/starterBaseline.ts";
 import { unitModuleState } from "#quality/unitModuleState.ts";
@@ -12,6 +13,38 @@ import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
 	exceptions: [
+		{
+			"files": ["packages/command/src/runCommand.ts"],
+			"reason": "This is the one runner that effect/process-starts sends every other process start to.",
+			"rules": ["effect/process-starts"],
+		},
+		{
+			"files": [
+				"packages/agent-codex/src/adapters/process.ts",
+				"packages/agent-opencode/src/adapters/serveOpencode.ts",
+				"packages/local-postgres/src/server/appPostgres.ts",
+				"packages/supervisor/src/spawn.ts",
+				"packages/test-kits/src/host/adapters/process.ts",
+				"script/package-check/adapters/server.ts",
+				"script/starter-published/run.ts",
+			],
+			"reason":
+				"Each owns a long-lived or streaming child: a server, an app server or a supervised worker read for readiness, an IPC host, or a run whose output is shown live while it is scanned. A run-to-completion command does not model that.",
+			"rules": ["effect/process-starts"],
+		},
+		{
+			"files": [
+				"packages/quality/src/adapters/runWithHeapLimit.ts",
+				"packages/quality/src/testing/adapters/cli.ts",
+				"packages/quality/src/testing/adapters/git.ts",
+				"packages/quality/src/testing/adapters/hookRepository.ts",
+				"packages/quality/src/testing/adapters/qualityTree.ts",
+				"packages/test-story/src/server/adapters/isolatedGit.ts",
+			],
+			"reason":
+				"These run before an Effect runtime exists or behind published synchronous test helpers: Node fixes its heap limit at startup, and fixture setup calls the helpers synchronously.",
+			"rules": ["effect/process-starts"],
+		},
 		{
 			"files": ["**", "!**/test-support/generated", "!**/test-support/*/generated", "!examples/starter"],
 			"reason": "Generated clients are not source. The starter has a nested Biome config and runs its own Quality gate.",
@@ -84,6 +117,7 @@ export default defineConfig({
 		exactCatalogVersion,
 		libraryTiers,
 		migrationConvention,
+		platformShell,
 		serverKitImports,
 		starterBaseline,
 		unitModuleState,

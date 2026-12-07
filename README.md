@@ -35,6 +35,7 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/reconciler`](./packages/reconciler): Change-driven background reconciliation with scoped supervision.
 - [`@shivaedev/discord`](./packages/discord): Discord integrations for Effect applications.
 - [`@shivaedev/agent`](./packages/agent): Shared agent execution conventions, with integrations for [Claude Code](./packages/agent-claude-code), [Codex](./packages/agent-codex), [OpenCode](./packages/agent-opencode) and [Pi](./packages/agent-pi).
+- [`@shivaedev/command`](./packages/command): Child processes run to completion with typed exit failures, scoped lifetimes and explicit cwd and env.
 - [`@shivaedev/supervisor`](./packages/supervisor): Scoped local process supervision.
 - [`@shivaedev/script`](./packages/script): Scripts for Effect applications.
 - [`@shivaedev/test-kits`](./packages/test-kits): Reusable story building blocks for Platform applications.
