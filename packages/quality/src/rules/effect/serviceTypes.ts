@@ -2,6 +2,7 @@ import ts from "typescript";
 import { callerContextData } from "#callerContextData.ts";
 import { clientHandle } from "#clientHandle.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
+import { borrowedData } from "#rules/effect/borrowedData.ts";
 import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
@@ -38,12 +39,11 @@ export function serviceTypes(checker: ts.TypeChecker, initializerState = false) 
 			shapes.delete(shape);
 			return;
 		}
-		if (shape !== undefined && contextData.has(shape)) {
+		if (shape === undefined || contextData.has(shape) || borrowedData(checker, type, shape, name)) {
 			return;
 		}
 		if (
-			shape !== undefined
-			&& shape.flags & ts.TypeFlags.Object
+			shape.flags & ts.TypeFlags.Object
 			&& (shape.getProperties().length > 0 || shape.getCallSignatures().length > 0)
 			&& checker.getIndexInfosOfType(shape).length === 0
 			&& (initializerState || !options(shape))
