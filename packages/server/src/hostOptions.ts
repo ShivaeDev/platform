@@ -72,7 +72,8 @@ export type HostOptions<
 > &
 	HostRoutes<TRouteError, TRouteRequirements>;
 
-export type HostPolicy =
-	| { readonly policy?: undefined; readonly sessions: Layer.Layer<SessionPolicy> }
+// The host infers what its sessions Layer provides, so a host given none leaves SessionPolicy unmet for the routes that read it.
+export type HostPolicy<TSessions extends SessionPolicy = SessionPolicy> =
+	| { readonly policy?: undefined; readonly sessions: Layer.Layer<SessionPolicy> & Layer.Layer<TSessions> }
 	| { readonly policy: "loopback"; readonly sessions?: never }
 	| { readonly group?: never; readonly policy?: undefined; readonly sessions?: never };

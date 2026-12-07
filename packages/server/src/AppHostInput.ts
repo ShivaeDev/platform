@@ -1,5 +1,6 @@
 import type { Effect } from "effect";
 import type { Rpc } from "effect/rpc";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDatabaseOptions, DatabaseConfig } from "#appDatabase.ts";
 import type { AppHttpHostOptions } from "#appHost.ts";
 import type { HostCoreOptions, HostPolicy, HostRouteRequirements, HostRoutes } from "#hostOptions.ts";
@@ -24,6 +25,7 @@ export type AppHostInput<
 	TMigrationError = never,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 > = HostPreflight<TPreflight, TPreflightError, TPreflightRequirements> &
 	(
 		| (Omit<AppDatabaseOptions<TMigrations, TMigrationError>, "config"> & {
@@ -44,7 +46,8 @@ export type AppHostInput<
 						TRouteError,
 						TRouteRequirements,
 						TRequestServices,
-						TRequestRequirements
+						TRequestRequirements,
+						TSessions
 					> & { readonly config?: { readonly sensitiveKeys?: never } },
 					TApplicationError,
 					TApplicationRequirements
@@ -62,7 +65,7 @@ export type AppHostInput<
 				TRequestRequirements
 		  > &
 				HostRoutes<TRouteError, TRouteRequirements> &
-				HostPolicy &
+				HostPolicy<TSessions> &
 				(AppDatabaseOptions<TMigrations, TMigrationError> | { readonly migrations?: undefined }))
 	);
 

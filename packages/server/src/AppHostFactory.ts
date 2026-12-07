@@ -1,4 +1,5 @@
 import type { Rpc } from "effect/rpc";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppHostInput } from "#AppHostInput.ts";
 import type { AppDatabaseOptions } from "#appDatabase.ts";
 import type { deferredHost } from "#appDatabaseHttp.ts";
@@ -27,6 +28,7 @@ export interface AppHostFactory {
 		TMigrationError = never,
 		TRequestServices = never,
 		TRequestRequirements = never,
+		TSessions extends SessionPolicy = never,
 	>(
 		options: AppHostInput<
 			TRpcs,
@@ -46,7 +48,8 @@ export interface AppHostFactory {
 			TRouteRequirements,
 			TMigrationError,
 			TRequestServices,
-			TRequestRequirements
+			TRequestRequirements,
+			TSessions
 		> & { readonly migrations: AppDatabaseOptions<TMigrations, TMigrationError>["migrations"] },
 	): PreflightHost<
 		ReturnType<
@@ -65,7 +68,8 @@ export interface AppHostFactory {
 				TRouteRequirements,
 				TMigrationError,
 				TRequestServices,
-				TRequestRequirements
+				TRequestRequirements,
+				TSessions
 			>
 		>,
 		NoInfer<TPreflight>,
@@ -88,6 +92,7 @@ export interface AppHostFactory {
 		TRouteRequirements = HostRouteRequirements,
 		TRequestServices = never,
 		TRequestRequirements = never,
+		TSessions extends SessionPolicy = never,
 	>(
 		options: AppHttpHostOptions<
 			TRpcs,
@@ -103,7 +108,8 @@ export interface AppHostFactory {
 			TRouteError,
 			TRouteRequirements,
 			TRequestServices,
-			TRequestRequirements
+			TRequestRequirements,
+			TSessions
 		>,
 	): PreflightHost<
 		ReturnType<
@@ -118,7 +124,8 @@ export interface AppHostFactory {
 				TRouteError,
 				TRouteRequirements,
 				TRequestServices,
-				TRequestRequirements
+				TRequestRequirements,
+				TSessions
 			>
 		>,
 		NoInfer<TPreflight>,

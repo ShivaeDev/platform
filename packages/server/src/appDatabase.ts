@@ -4,6 +4,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { coordinateWorkerRelease } from "@shivaedev/sql/coordinateWorkerRelease.ts";
 import { type PostgresChangesOptions, postgresChanges } from "@shivaedev/sql/postgresChanges.ts";
 import { type PostgresOptions, postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
@@ -111,6 +112,7 @@ export const appHost: AppHostFactory = <
 	TMigrationError = never,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	options: AppHostInput<
 		TRpcs,
@@ -130,7 +132,8 @@ export const appHost: AppHostFactory = <
 		TRouteRequirements,
 		TMigrationError,
 		TRequestServices,
-		TRequestRequirements
+		TRequestRequirements,
+		TSessions
 	>,
 ) => {
 	const preflight = hostPreflight(options.preflight, hostSensitiveKeys(options));

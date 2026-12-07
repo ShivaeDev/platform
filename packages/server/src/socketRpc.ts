@@ -13,17 +13,17 @@ import { UnixSocketRequest } from "#UnixSocketRequest.ts";
 
 export function socketRpc(
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
-	policy: Extract<HostPolicy, { readonly policy: "loopback" }>,
+	policy: Extract<HostPolicy<never>, { readonly policy: "loopback" }>,
 	trustedProxy: string | undefined,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>;
 export function socketRpc(
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
-	policy: HostPolicy,
+	policy: HostPolicy<never>,
 	trustedProxy: string | undefined,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope | SessionPolicy>;
 export function socketRpc(
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
-	policy: HostPolicy,
+	policy: HostPolicy<never>,
 	trustedProxy: string | undefined,
 ) {
 	return Effect.gen(function* () {
