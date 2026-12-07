@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app } from "#starter-published/test-support/app.ts";
@@ -11,7 +11,11 @@ app.it(
 	function* ({ run, ciResult, directory, database }) {
 		yield* outcomes([
 			["run", () => run(), undefined],
-			["CI result", () => Effect.map(ciResult(), (text) => JSON.parse(text)), { cwd: directory, database, query: 42 }],
+			[
+				"CI result",
+				() => Effect.flatMap(ciResult(), Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))),
+				{ cwd: directory, database, query: 42 },
+			],
 		]);
 	},
 );

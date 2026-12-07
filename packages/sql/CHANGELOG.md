@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.59.1 - 2026-12-07
+
+### Changed
+
+- spans outside a service use the `Sql.` prefix; the `WorkerRelease` service keeps naming its operations after itself. Update dashboards and alerts that match these names:
+  - `EffectSql.advisoryXactLock` → `Sql.advisoryXactLock`
+  - `EffectSql.assertPostgresMigrations` → `Sql.assertPostgresMigrations`
+  - `EffectSql.coordinateWorkerRelease` → `Sql.coordinateWorkerRelease`
+  - `EffectSql.makeWorkerRelease` → `Sql.makeWorkerRelease`
+  - `EffectSql.migratePostgres` → `Sql.migratePostgres`
+  - `EffectSql.pendingPostgresMigrations` → `Sql.pendingPostgresMigrations`
+  - `EffectSql.readPostgresRelease` → `Sql.readPostgresRelease`
+  - `EffectSql.releaseWorkers` → `Sql.releaseWorkers`
+  - `PostgresChanges.listenForChanges` → `Sql.listenForChanges`
+  - `PostgresChanges.notify` → `Sql.notify`
+  - `PostgresChanges.publish` → `Sql.publish`
+  - `Transact.transact` → `Sql.transact`
+  - `Transact.invalidateOnCommit` → `Sql.invalidateOnCommit`
+- the per-value helpers `PostgresChanges.encodeKeys`, `Sql.compositeRecordKey` and `WorkerRelease.registerClock` no longer open spans; their work appears under the calling operation's span.
+
+## 0.59.0 - 2026-12-07
+
+### Breaking
+
+- Building a repository whose model and options disagree now dies with `BucketRegistrationError`, `ServerOnlyKeyError`, `EncryptedKeyError` or `OwnerFieldError` instead of failing with them, so `makeRepository` and `makeOrderedChildren` keep them out of the error channel. An operation that builds a repository as it runs no longer carries them, and `shivaedev-build generate` no longer refuses it for failing with classes that are not Schema errors. The `RepositoryBuildError` type is removed. Delete any wrapper that turned these errors into defects, such as an `Effect.orDie` or a `catchTag` around a repository build; a test that observed one of them reads it as a defect, for example with `Effect.catchDefect` and `instanceof BucketRegistrationError`. A model with an encrypted field still fails with typed `ColumnKeyError` when its column key is missing or malformed.
+
 ## 0.58.0 - 2026-12-07
 
 ### Added

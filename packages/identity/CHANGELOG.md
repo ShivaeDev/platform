@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.45.4 - 2026-12-07
+
+### Changed
+
+- the account data export span `BetterAuth.profileExport` is now `Identity.profileExport`, so package-level spans start with their package name while service operations keep `Service.operation`. Update trace queries, dashboards and alerts that match the old name.
+- `sessionPermissions` reads the provider's session reply through Effect's `HttpClientResponse.schemaBodyJson`, so a reply that is not JSON fails with `HttpClientError` instead of `Cause.UnknownError`. Its error type is now `HttpClientError | SchemaError | Forbidden`. Mounted auth routes still answer such a reply with 503 Authentication is temporarily unavailable.
+
+## 0.45.3 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/rate-limit` from 0.8.7 to 0.8.8.
+- Update `@shivaedev/sql` from 0.58.0 to 0.59.0.
+
 ## 0.45.2 - 2026-12-07
 
 ### Fixed

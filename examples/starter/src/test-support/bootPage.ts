@@ -36,7 +36,7 @@ export const bootPage = storyKit({
 			({ body, href, marks, media, saved }) =>
 				Effect.sync(() => {
 					media.mockRestore();
-					for (const { name } of [...document.documentElement.attributes]) {
+					for (const name of document.documentElement.getAttributeNames()) {
 						document.documentElement.removeAttribute(name);
 					}
 					for (const [name, value] of marks) {
@@ -71,10 +71,10 @@ export const bootPage = storyKit({
 			Effect.sync(() => {
 				tell("the browser parses the page and runs its inline scripts, before the bundle arrives");
 				const page = new DOMParser().parseFromString(engine.html, "text/html");
-				for (const { name } of [...document.documentElement.attributes]) {
+				for (const name of document.documentElement.getAttributeNames()) {
 					document.documentElement.removeAttribute(name);
 				}
-				for (const { name, value } of [...page.documentElement.attributes]) {
+				for (const { name, value } of page.documentElement.attributes) {
 					document.documentElement.setAttribute(name, value);
 				}
 				document.body.innerHTML = page.getElementById("root")?.outerHTML ?? "";

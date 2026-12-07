@@ -100,6 +100,11 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 				return span === undefined ? "no POST /rpc span exported" : attributesOf(span.resourceAttributes);
 			}),
 		exportedSpanNames: () => Effect.sync(() => (state.receiver?.spans ?? []).map(({ name }) => name)),
+		exportedSpanNamesWithPrefixes: (...prefixes: readonly string[]) =>
+			Effect.sync(() => {
+				const names = (state.receiver?.spans ?? []).map(({ name }) => name).filter((name) => prefixes.some((prefix) => name.startsWith(prefix)));
+				return [...new Set(names)].toSorted((left, right) => left.localeCompare(right));
+			}),
 		exportedSpanStatus: (name: string) =>
 			Effect.sync(() => {
 				const span = state.receiver?.spans.find((entry) => entry.name === name);

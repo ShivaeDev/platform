@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
-import { ColumnKey, type ColumnKeyError } from "#ColumnKey.ts";
+import { ColumnKey } from "#ColumnKey.ts";
 import { EncryptedKeyError } from "#repositoryCollection.ts";
 import { refuseServerOnlyKeys } from "#serverOnly.ts";
 
@@ -26,7 +26,7 @@ export type Filterable<TModel extends Model.Any, TField> = TField extends keyof 
 		: TField
 	: TField;
 
-// A model with an encrypted field needs the column key on every read and write, so its repository loads the key while it is built and a host refuses to start without it.
+// A model with an encrypted field needs the column key on every read and write, so its repository loads the key while it is built and a host dies at startup without it.
 type HasSealed<TModel extends Model.Any> = true extends {
 	[TField in keyof TModel["fields"]]: Sealed<TModel["fields"][TField]>;
 }[keyof TModel["fields"]]
@@ -34,7 +34,7 @@ type HasSealed<TModel extends Model.Any> = true extends {
 	: false;
 export type RepositoryBuild<TModel extends Model.Any, TShape> = Effect.Effect<
 	TShape,
-	HasSealed<TModel> extends true ? ColumnKeyError : never,
+	never,
 	SqlClient.SqlClient | (HasSealed<TModel> extends true ? ColumnKey : never)
 >;
 

@@ -4,7 +4,7 @@ import type { Release, ReleasePlan } from "#model.ts";
 import { parseChangeset } from "#parser.ts";
 import { renderEntries } from "#sections.ts";
 
-export const collectPackageNotes = Effect.fn("Changesets.collectPackageNotes")(function* (
+export const collectPackageNotes = Effect.fn("Releases.collectPackageNotes")(function* (
 	release: Release,
 	plan: ReleasePlan,
 	dependencies: readonly string[] = [],

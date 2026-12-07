@@ -20,7 +20,9 @@ export const makeAuth = Effect.fnUntraced(function* (runtime: Atom.RuntimeFactor
 			state.checks.push({ at: clock.currentTimeMillisUnsafe(), operation: "get-session" });
 			Queue.offerUnsafe(started, undefined);
 			if (state.hold) {
-				await new Promise<void>((resolve) => pending.push(resolve));
+				await new Promise<void>((resolve) => {
+					pending.push(resolve);
+				});
 			}
 			Queue.offerUnsafe(checked, undefined);
 			return {

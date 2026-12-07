@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector } from "#test/app-host/telemetry.ts";
+import { collector } from "#test/app-host/collector.ts";
+import { environment } from "#test/app-host/story.ts";
 import { localTraceHost } from "#test/localTraceHost.ts";
 
 localTraceHost.it(
@@ -16,6 +17,18 @@ localTraceHost.it(
 		expect(attributes).toContainEqual({ key: "orderId", value: "order-42" });
 		expect(attributes).toContainEqual({ key: "privateField", value: "<redacted>" });
 		expect(JSON.stringify({ attributes, logs, spans })).not.toContain("hidden-");
+	},
+);
+
+localTraceHost.it(
+	"PLATFORM_TRACE_INDEXED_ATTRIBUTES indexes each listed attribute with surrounding spaces and empty entries ignored",
+	[environment({ "PLATFORM_TRACE_INDEXED_ATTRIBUTES": " orderId , ,privateField," })],
+	function* ({ close, request, storedTraces }) {
+		yield* request("/checkout");
+		yield* close();
+		const { attributes } = yield* storedTraces();
+		expect(attributes).toContainEqual({ key: "orderId", value: "order-42" });
+		expect(attributes).toContainEqual({ key: "privateField", value: "<redacted>" });
 	},
 );
 

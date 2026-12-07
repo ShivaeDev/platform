@@ -49,3 +49,7 @@ postgres.it("an expired PostgreSQL window admits a fresh budget", [], function* 
 	expect(admitted).toStrictEqual(["admitted", "admitted"]);
 	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
 });
+
+postgres.it("a PostgreSQL attempt is traced as RateLimit.consume", [], function* ({ spanNamesOfAttempt }) {
+	expect(yield* spanNamesOfAttempt()).toStrictEqual(expect.arrayContaining(["RateLimit.consume"]));
+});

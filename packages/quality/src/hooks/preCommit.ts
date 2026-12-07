@@ -3,6 +3,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { reportLint } from "#cli/lint.ts";
 import { loadConfig } from "#config/load.ts";
 import { passes } from "#engine/evaluate.ts";
+import { installedDependencies } from "#engine/installedDependencies.ts";
 import { projectScripts } from "#engine/projectScripts.ts";
 import { GateFailed, SetupFailure } from "#failure.ts";
 import { stagedCheck } from "#hooks/stagedCheck.ts";
@@ -35,6 +36,7 @@ const inCloudSession = Config.String("CLAUDE_CODE_REMOTE").pipe(
 
 export const preCommitHook = Effect.fn("Hooks.preCommitHook")(function* (cwd: string, path: string | undefined) {
 	const config = yield* loadConfig(cwd, path);
+	yield* installedDependencies(config.root);
 	const cloud = yield* inCloudSession.pipe(Effect.mapError((cause) => new SetupFailure({ cause, message: "cannot read CLAUDE_CODE_REMOTE." })));
 	if (config.preCommit === "staged" && !cloud) {
 		if (!(yield* stagedCheck(config))) {

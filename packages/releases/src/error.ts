@@ -1,6 +1,6 @@
 import { Data } from "effect";
 
-export class ChangesetError extends Data.TaggedError("ChangesetError")<{
+export class ReleaseError extends Data.TaggedError("ReleaseError")<{
 	readonly message: string;
 	readonly cause?: unknown;
 }> {

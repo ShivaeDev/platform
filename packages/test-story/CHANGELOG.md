@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.54.0 - 2026-12-07
+
+### Added
+
+- `otlpReceiver()` returns `flushHost`, an Effect that flushes an application host's own OTLP exporter when provided the context the host was built into, `receiver.flushHost.pipe(Effect.provideContext(context))`, and returns once its exports reached the receiver. A context without an exporter fails with advice to set `OTEL_EXPORTER_OTLP_ENDPOINT`.
+
+## 0.53.1 - 2026-12-07
+
+### Changed
+
+- The screen driver's `navigatedAway(destination)` also accepts a same-site path such as `/sign-in`, resolved against the page's URL, so a story waits for a redirect made outside React, such as Better Auth assigning `location.href`.
+
+### Fixed
+
+- a `domPage` counts only requests to the page's own origin as pending. Server work in a DOM story shares the global fetch, so a job's request to a held fake provider no longer keeps the page's `settle()` waiting.
+
 ## 0.53.0 - 2026-12-07
 
 ### Breaking

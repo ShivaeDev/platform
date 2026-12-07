@@ -72,8 +72,8 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			});
 			function publish(result: AsyncResult.AsyncResult<A, E>) {
 				published = true;
-				observe(result);
 				get.setSelf(result);
+				observe(result);
 			}
 			// An extra query listener would make abandoned screen work look observed.
 			const context = new Proxy(get, { get: (target, key, receiver) => (key === "setSelf" ? publish : Reflect.get(target, key, receiver)) });

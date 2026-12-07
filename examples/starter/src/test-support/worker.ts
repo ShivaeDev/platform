@@ -57,13 +57,13 @@ export const worker = storyKit({
 
 export function productionWithout(variable: "EMAIL_FROM" | "RESEND_API_KEY") {
 	return worker.trait("configuration", `production has no ${variable}`, (engine) => {
-		engine.env = {
+		const production = {
 			"EMAIL_FROM": "Accounts <accounts@app.test>",
 			"NODE_ENV": "production",
 			"PUBLIC_URL": "https://app.test",
 			"RESEND_API_KEY": "re_story",
 		};
-		delete engine.env[variable];
+		engine.env = Object.fromEntries(Object.entries(production).filter(([name]) => name !== variable));
 	});
 }
 

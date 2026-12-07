@@ -14,7 +14,7 @@ import { loadConfig } from "#workspace.ts";
 const plan = Command.make(
 	"plan",
 	{ json: Flag.Boolean("json").pipe(Flag.withDefault(false)) },
-	Effect.fn("Changesets.planCommand")(function* ({ json }) {
+	Effect.fn("Releases.planCommand")(function* ({ json }) {
 		const root = process.cwd();
 		const result = yield* planRelease(root, yield* loadConfig(root));
 		yield* Console.log(json ? JSON.stringify(result, null, 2) : summarizePlan(result));
@@ -23,7 +23,7 @@ const plan = Command.make(
 const apply = Command.make(
 	"apply",
 	{},
-	Effect.fn("Changesets.applyCommand")(function* () {
+	Effect.fn("Releases.applyCommand")(function* () {
 		const root = process.cwd();
 		const result = yield* applyRelease(root, yield* loadConfig(root));
 		if (result.releases.length > 0) {
@@ -35,7 +35,7 @@ const apply = Command.make(
 const check = Command.make(
 	"check",
 	{ base: Argument.String("base-ref").pipe(Argument.optional) },
-	Effect.fn("Changesets.checkCommand")(function* ({ base }) {
+	Effect.fn("Releases.checkCommand")(function* ({ base }) {
 		const root = process.cwd();
 		yield* checkRepository(root, yield* loadConfig(root), Option.getOrUndefined(base));
 		yield* Console.log("Changesets and release notes are valid.");

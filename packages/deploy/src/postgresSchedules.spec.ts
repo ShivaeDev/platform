@@ -3,6 +3,7 @@ import {
 	differentAutoUpdateWindow,
 	differentRetention,
 	graphqlErrors,
+	graphqlErrorsWithStatus,
 	missingAutoUpdateReadBack,
 	missingWeekly,
 	postgresSchedules,
@@ -83,6 +84,14 @@ postgresSchedules.it(
 postgresSchedules.it("Railway's GraphQL errors fail a check with their messages", [graphqlErrors], function* ({ checkRefused }) {
 	expect(yield* checkRefused()).toBe("Volume instance not found");
 });
+
+postgresSchedules.it(
+	"Railway's GraphQL errors on an HTTP failure fail a check with the status and their messages",
+	[graphqlErrorsWithStatus],
+	function* ({ checkRefused }) {
+		expect(yield* checkRefused()).toBe("Railway GraphQL failed: HTTP 400: Volume instance not found");
+	},
+);
 
 postgresSchedules.it("an HTTP failure from Railway fails a check with its status", [railwayUnavailable], function* ({ checkRefused }) {
 	expect(yield* checkRefused()).toBe("Railway GraphQL failed: HTTP 503");

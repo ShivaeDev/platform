@@ -28,7 +28,7 @@ export const makeReflection = Effect.flatMap(Queue.sliding<void>(1), (catchUps) 
 			return stream.armedAt !== undefined && (wait.own === undefined || stream.armedAt >= wait.own);
 		}
 		function release(covers: (wait: Wait, stream: FollowedStream) => boolean, stream?: FollowedStream) {
-			for (const wait of [...waits]) {
+			for (const wait of waits) {
 				const covered = [...wait.streams].filter((waited) => (stream === undefined || waited === stream) && covers(wait, waited));
 				for (const waited of covered) {
 					wait.streams.delete(waited);
