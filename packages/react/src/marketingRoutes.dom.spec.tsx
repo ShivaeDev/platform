@@ -113,6 +113,22 @@ sessionApps.it(
 	},
 );
 
+for (const [viewer, page, shell] of [
+	[undefined, "Welcome", false],
+	["alice", "Home", true],
+] as const) {
+	sessionApps.it(
+		`${viewer ?? "a signed-out visitor"} at / of an app whose module claims / for signed-in viewers sees ${page}`,
+		[openedAt("/", viewer, { site: "a marketing home and a module home that needs a session" })],
+		function* ({ heading, shelled }) {
+			yield* outcomes([
+				["heading", () => heading(), page],
+				["in the shell", () => shelled(), shell],
+			]);
+		},
+	);
+}
+
 sessionApps.it(
 	"a marketing route that asks for a session stops the app with an error that names it",
 	[openedAt("/", undefined, { site: "a marketing page that asks for a session" })],

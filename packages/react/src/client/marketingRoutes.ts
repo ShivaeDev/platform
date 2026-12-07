@@ -18,7 +18,7 @@ export function marketing(route: AnyRoute): boolean {
 	return route.options.staticData?.marketing === true;
 }
 
-// TanStack keeps the last route registered at a path, so the signed-out tree lists the marketing home after the routes that also claim /.
+// TanStack refuses two routes with the id /, and keeps the last route registered at a path, so the signed-out tree drops a module route at / and lists the marketing home after nested routes that also claim it.
 export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 	routes: readonly TRoute[],
 	homeBeside: (others: readonly TRoute[]) => readonly THome[],
@@ -30,5 +30,8 @@ export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 	if (publicHome === undefined) {
 		return [...others, ...appHome];
 	}
-	return signedIn && (appHome.length > 0 || claimsHome(others)) ? [...others, ...appHome] : [...others, publicHome];
+	if (signedIn && (appHome.length > 0 || claimsHome(others))) {
+		return [...others, ...appHome];
+	}
+	return [...others.filter((route) => pathOf(route) !== "/"), publicHome];
 }
