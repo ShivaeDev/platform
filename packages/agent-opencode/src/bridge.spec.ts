@@ -1,4 +1,5 @@
 import { expect } from "@effect/vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bridge } from "#test/bridge.ts";
 
 bridge.it("MCP calls reach only an open session and strip provider routing fields", [], function* ({ start, call, calls }) {
@@ -32,3 +33,18 @@ bridge.it("closing a session unregisters its MCP handlers", [], function* ({ sta
 	yield* close("alice");
 	expect(yield* call("session-1", "after-close")).toMatchObject({ content: [{ text: "platform serves no open session session-1" }], isError: true });
 });
+
+bridge.it(
+	"closing the backend stops the OpenCode server and its event stream",
+	[],
+	function* ({ closeBackend, eventStreamsAfterClose, serverStopped, start }) {
+		yield* start("alice");
+
+		yield* closeBackend();
+
+		yield* outcomes([
+			["server process", serverStopped, "stopped"],
+			["open event streams", eventStreamsAfterClose, 0],
+		]);
+	},
+);

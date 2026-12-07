@@ -58,6 +58,7 @@ export const signOut = storyKit({
 	verbs: (engine, story) => {
 		const driver = screenDriver({
 			act,
+			history: engine.history,
 			pending: () => screenView(engine).container.querySelector('[role="status"]') !== null,
 			root: () => screenView(engine).container,
 			tell: story.tell,
@@ -83,6 +84,7 @@ export const signOut = storyKit({
 				}),
 			heading: () => Effect.sync(() => screenView(engine).container.querySelector("h1")?.textContent ?? "no heading"),
 			href: () => Effect.sync(() => engine.history.location.href),
+			navigatedAway: driver.navigatedAway,
 			settle: driver.settle,
 			startsSigningOut: () =>
 				Effect.gen(function* () {

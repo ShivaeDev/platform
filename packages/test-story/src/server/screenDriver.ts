@@ -5,6 +5,7 @@ import { withLive } from "@shivaedev/test/withLive.ts";
 import { directScreenAct, type ScreenAct, screenAct, screenPerform } from "#server/adapters/screenAct.ts";
 import { screenElements } from "#server/adapters/screenElements.ts";
 import { screenInteractions } from "#server/screenInteractions.ts";
+import type { ScreenHistory } from "#server/screenNavigation.ts";
 import { screenReadouts } from "#server/screenReadouts.ts";
 import type { ScreenSignal } from "#server/screenSignal.ts";
 import { screenWaits } from "#server/screenWaits.ts";
@@ -17,6 +18,7 @@ export interface ScreenDriverOptions {
 	readonly act?: ScreenAct;
 	readonly activity?: ScreenSignal;
 	readonly clock?: ScreenClock;
+	readonly history?: ScreenHistory;
 	readonly loadingTimeoutMs?: number;
 	readonly pending?: (() => boolean) | Stream.Stream<boolean> | ScreenSignal;
 	readonly root: HTMLElement | (() => HTMLElement);

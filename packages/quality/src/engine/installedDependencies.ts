@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, FileSystem, Path } from "effect";
 import { readInput } from "#engine/baselineFile.ts";
 import { SetupFailure } from "#failure.ts";
@@ -26,7 +25,7 @@ function projectDocument(lockfile: string): string {
 // A stale install fails later as an opaque tool error, so this compares the two small files pnpm writes before any tool runs.
 // A node_modules without pnpm's copy of the lockfile uses a layout this cannot judge, so it passes.
 export const installedDependencies = Effect.fn("Engine.installedDependencies")(function* (root: string) {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
 	const lockfile = yield* readInput(root, LOCKFILE);

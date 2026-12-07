@@ -5,9 +5,9 @@ import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { Reactivity } from "effect/reactivity";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { otlpReceiver } from "#server/otlpReceiver.ts";
+import { spanRecorder } from "#server/spanRecorder.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { refusal } from "#test/attempt.ts";
-import { recording } from "#test/spanRecording.ts";
 
 const database = postgresTestUrl("PLATFORM_TEST_SQL_TEST_DATABASE_URL");
 
@@ -35,7 +35,7 @@ function failedStatus(operation: string, message?: string, service?: string) {
 }
 
 const untracedLogEvents = Effect.fnUntraced(function* () {
-	const { spans, tracer } = recording();
+	const { spans, tracer } = yield* spanRecorder;
 	yield* Effect.logInfo("outside tracing").pipe(Effect.withSpan("surrounding story"), Effect.withTracer(tracer));
 	return spans.flatMap((span) => span.events.map(([name]) => name));
 });

@@ -154,3 +154,31 @@ discord.it(
 		expect(next.content).toBe("after the stall");
 	},
 );
+
+discord.it(
+	"interrupting a message that waits behind another frees its turn for the next message",
+	[silentMessage],
+	function* ({ cancelQueuedMessage, createMessage, releaseDiscord, requests, startMessage, startQueuedMessage }) {
+		yield* startMessage("in flight");
+		yield* startQueuedMessage("never sent", "222");
+
+		yield* cancelQueuedMessage();
+		yield* releaseDiscord();
+		const next = yield* createMessage("after the cancellation", "222");
+
+		expect(next.content).toBe("after the cancellation");
+		expect((yield* requests()).map(({ body }) => JSON.parse(body).content)).toStrictEqual(["in flight", "after the cancellation"]);
+	},
+);
+
+discord.it("sending a message traces the request through the bot's REST pacing", [], function* ({ createMessage, spanPaths }) {
+	yield* createMessage("traced");
+
+	expect(yield* spanPaths()).toStrictEqual([
+		"Discord.request",
+		"Discord.request > DiscordRest.request",
+		"Discord.request > DiscordRest.request > DiscordRestLimits.wait",
+		"Discord.request > DiscordRest.request > POST",
+		"Discord.request > DiscordRest.request > DiscordRestLimits.observe",
+	]);
+});

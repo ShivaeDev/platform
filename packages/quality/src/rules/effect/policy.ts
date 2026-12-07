@@ -3,6 +3,7 @@ import { adapterImports } from "#rules/effect/adapterImports.ts";
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { contextCapture } from "#rules/effect/contextCapture.ts";
 import { failureHonesty } from "#rules/effect/failureHonesty.ts";
+import { inlinePlatformProvide } from "#rules/effect/inlinePlatformProvide.ts";
 import { rpcBoundary } from "#rules/effect/rpcBoundary.ts";
 import { serviceDefinitionAssembly } from "#rules/effect/serviceDefinitionAssembly.ts";
 import { serviceFolders } from "#rules/effect/serviceFolders.ts";
@@ -18,6 +19,7 @@ export const effectPolicy = [
 	effectBoundary,
 	contextCapture,
 	failureHonesty,
+	inlinePlatformProvide,
 	rpcBoundary,
 	serviceDefinitionAssembly,
 	serviceFolders,

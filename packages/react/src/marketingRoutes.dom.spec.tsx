@@ -21,6 +21,39 @@ for (const history of [undefined, "the browser's own"] as const) {
 		},
 	);
 
+	for (const [viewer, page, shell] of [
+		[undefined, "Welcome", false],
+		["alice", "Home", true],
+	] as const) {
+		sessionApps.it(
+			`${viewer ?? "a signed-out visitor"} at / of an app whose module owns / behind a session sees ${page}, in ${given}`,
+			[openedAt("/", viewer, { ...shown, site: "a marketing home and a module home that needs a session" })],
+			function* ({ heading, path, shelled }) {
+				yield* outcomes([
+					["heading", () => heading(), page],
+					["path", () => path(), "/"],
+					["in the shell", () => shelled(), shell],
+				]);
+			},
+		);
+	}
+
+	sessionApps.it(
+		`signing out of a module that owns / lands on / and shows the marketing home, in ${given}`,
+		[openedAt("/", "alice", { ...shown, site: "a marketing home and a module home that needs a session" })],
+		function* ({ heading, path, shelled, signOut, signOutSucceeds }) {
+			yield* signOut();
+
+			yield* signOutSucceeds();
+
+			yield* outcomes([
+				["heading", () => heading(), "Welcome"],
+				["path", () => path(), "/"],
+				["in the shell", () => shelled(), false],
+			]);
+		},
+	);
+
 	sessionApps.it(
 		`a signed-out visitor to / sees the marketing home outside the app's shell, in ${given}`,
 		[openedAt("/", undefined, { ...shown, site: "a marketing home at / and an about page" })],
@@ -112,22 +145,6 @@ sessionApps.it(
 		]);
 	},
 );
-
-for (const [viewer, page, shell] of [
-	[undefined, "Welcome", false],
-	["alice", "Home", true],
-] as const) {
-	sessionApps.it(
-		`${viewer ?? "a signed-out visitor"} at / of an app whose module claims / for signed-in viewers sees ${page}`,
-		[openedAt("/", viewer, { site: "a marketing home and a module home that needs a session" })],
-		function* ({ heading, shelled }) {
-			yield* outcomes([
-				["heading", () => heading(), page],
-				["in the shell", () => shelled(), shell],
-			]);
-		},
-	);
-}
 
 sessionApps.it(
 	"a marketing route that asks for a session stops the app with an error that names it",

@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type { CallToolRequest, CallToolResult, ServerNotification, ServerRequest } from "@modelcontextprotocol/sdk/types.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Schedule, Schema, Stream } from "effect";
 import type { ToolSessions } from "#toolSessions.ts";
 import type { ToolDefinition } from "#tools.ts";
 import { CALLER_CALL, CALLER_SESSION, TOOL_SERVER_NAME } from "#wireName.ts";
@@ -56,14 +56,11 @@ async function answerCall(sessions: ToolSessions, name: string, args: unknown): 
 	return said(outcome.text, outcome.ok);
 }
 const progressWhileOpen = Effect.fnUntraced(function* (send: (progress: number) => Promise<void>) {
-	let progress = 0;
-	const report = Effect.promise(() =>
-		send(progress).then(() => {
-			progress += 1;
-		}),
-	);
-	yield* report;
-	yield* Effect.forkScoped(Effect.forever(Effect.andThen(Effect.sleep(30_000), report)));
+	function report(progress: number) {
+		return Effect.promise(() => send(progress));
+	}
+	yield* report(0);
+	yield* Effect.forkScoped(Stream.runForEach(Stream.fromSchedule(Schedule.spaced("30 seconds")), (beat) => report(beat + 1)));
 });
 function answerWithProgress(sessions: ToolSessions, message: CallToolRequest, extra: RequestHandlerExtra<ServerRequest, ServerNotification>) {
 	return Effect.runPromise(

@@ -1,8 +1,9 @@
 import { Effect, Layer, type Tracer } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
+import { spanRecorder } from "#server/spanRecorder.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
-import { Recording, recording, spanReadouts, tracedAsTheStory } from "#test/spanRecording.ts";
+import { Recording, serverSpans, tracedAsTheStory } from "#test/spanRecording.ts";
 
 const host = Effect.gen(function* () {
 	const context = yield* Effect.context<never>();
@@ -37,21 +38,22 @@ export const afterTracingApp = storyKit({
 	},
 	around: (effect) => tracedAsTheStory(effect),
 	*create() {
-		const { spans } = yield* Recording;
+		const recorder = yield* Recording;
 		yield* Effect.void.pipe(Effect.withSpan("engine startup"));
 		yield* Effect.addFinalizer(() => Effect.void.pipe(Effect.withSpan("engine finalizer")));
-		return { spans, url: "" };
+		return { recorder, url: "" };
 	},
-	layer: Layer.sync(Recording, recording),
+	layer: Layer.effect(Recording, spanRecorder),
 	name: "after tracing app",
 	stages: ["deployment", "ready"],
 	verbs: (engine, story) => ({
-		...spanReadouts(engine.spans),
-		keepsSpans: (keep: (spans: readonly Tracer.NativeSpan[]) => void) => Effect.sync(() => keep(engine.spans)),
+		keepsSpans: (keep: (spans: readonly Tracer.NativeSpan[]) => void) => Effect.sync(() => keep(engine.recorder.spans)),
 		sendsRequest: () =>
 			Effect.promise(async () => {
 				story.tell("a caller sends a request");
 				await (await fetch(engine.url)).text();
 			}).pipe(Effect.withSpan("request verb")),
+		serverSpans: serverSpans(engine.recorder),
+		spansNamed: engine.recorder.spansNamed,
 	}),
 });
