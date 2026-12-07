@@ -12,6 +12,7 @@ export const providerCommand = Effect.fnUntraced(function* (url: string) {
 	const source = `#!${process.execPath}
 import { createServer } from 'node:http';
 await fetch(${JSON.stringify(`${url}/peer/config`)}, { method: 'POST', body: process.env.OPENCODE_CONFIG_CONTENT });
+const alive = await fetch(${JSON.stringify(`${url}/peer/alive`)});
 createServer().listen(0, '127.0.0.1');
 console.log('opencode server listening on ${url}');
 `;
