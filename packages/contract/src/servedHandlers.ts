@@ -26,8 +26,12 @@ function guarded(rpc: Rpc.AnyWithProps, wording: Wording) {
 	return rpcBoundary(rpc.errorSchema, { ...wording, unexpected: (message) => new InternalServerError({ message }) });
 }
 
+function worded(operation: QueryShape | CommandShape, wording: Wording): Wording {
+	return operation.unavailable === undefined ? wording : { ...wording, unavailable: operation.unavailable };
+}
+
 function served(rpc: Rpc.AnyWithProps, operation: QueryShape | CommandShape, run: Runnable, span: string, wording: Wording) {
-	const boundary = guarded(rpc, wording);
+	const boundary = guarded(rpc, worded(operation, wording));
 	return (payload: unknown) =>
 		Effect.gen(function* () {
 			if (operation.kind === "query") {
@@ -78,7 +82,7 @@ function wordedHandlers(
 		}
 		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(rpc, operation, run, `${spanOwner(declaration.name)}.${operation.name}`, wording));
 		return operation.kind === "query" && operation.readPolicy !== undefined
-			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, { check: servedPolicy(rpc, operation.readPolicy, wording) })))
+			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, { check: servedPolicy(rpc, operation.readPolicy, worded(operation, wording)) })))
 			: handler;
 	});
 	return Layer.mergeAll(Layer.empty, ...layers);
