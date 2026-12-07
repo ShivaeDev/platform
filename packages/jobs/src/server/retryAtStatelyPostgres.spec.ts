@@ -45,11 +45,10 @@ for (const partition of [false, true]) {
 				[
 					"stored jobs",
 					() => storedJobs("stately"),
-					expect.arrayContaining(
-						["first sibling", "second sibling"].map((job) =>
-							expect.objectContaining({ job, retryCount: 0, singletonKey: "shared-account", state: "retry" }),
-						),
-					),
+					expect.arrayContaining([
+						expect.objectContaining({ job: "first sibling", retryCount: 0, singletonKey: "shared-account", state: "retry" }),
+						expect.objectContaining({ job: "second sibling", retryCount: 0, singletonKey: "shared-account", state: "retry" }),
+					]),
 				],
 			]);
 		},
@@ -84,9 +83,10 @@ for (const partition of [false, true]) {
 				[
 					"stored jobs",
 					() => storedJobs("stately"),
-					expect.arrayContaining(
-						["first sibling", "second sibling"].map((job) => expect.objectContaining({ job, retryCount: 0, state: "completed" })),
-					),
+					expect.arrayContaining([
+						expect.objectContaining({ job: "first sibling", retryCount: 0, state: "completed" }),
+						expect.objectContaining({ job: "second sibling", retryCount: 0, state: "completed" }),
+					]),
 				],
 			]);
 		},

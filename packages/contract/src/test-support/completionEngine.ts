@@ -5,7 +5,9 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { collection } from "@shivaedev/changes/keys.ts";
+import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { clientActivity } from "#clientActivity.ts";
 import { contract } from "#contract.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
@@ -17,13 +19,14 @@ export const records = collection("completion-records", Schema.Number);
 
 export const completionEngine = Effect.gen(function* () {
 	const runtime = yield* storyRuntime;
-	const state = { allowed: true, failed: false, held: false, value: "First" };
+	const state = { allowed: true, failed: false, held: false, unavailable: false, value: "First" };
+	const resumes = new Set<() => void>();
 	const received = yield* Deferred.make<void>();
 	const answer = yield* Deferred.make<void>();
 	const definition = {
 		readPolicy: () => Effect.sync(() => state.allowed),
 		reads: () => [records.item(1)],
-		rejections: { ReadFailed },
+		rejections: { ReadFailed, ServiceUnavailable },
 		success: Schema.String,
 	};
 	const Records = contract("completion-records", {
@@ -34,6 +37,9 @@ export const completionEngine = Effect.gen(function* () {
 		yield* Deferred.succeed(received, undefined);
 		if (state.held) {
 			yield* Deferred.await(answer);
+		}
+		if (state.unavailable) {
+			return yield* Effect.fail(new ServiceUnavailable({ message: "Records are resting." }));
 		}
 		return yield* state.failed ? Effect.fail(new ReadFailed()) : Effect.succeed(state.value);
 	});
@@ -57,10 +63,24 @@ export const completionEngine = Effect.gen(function* () {
 	const connection = makeClient(
 		{ records: Records },
 		{
+			resume: (resume) => {
+				resumes.add(resume);
+				return () => resumes.delete(resume);
+			},
 			runtime,
 			url: `http://127.0.0.1:${server.address.port}/rpc`,
 			webSocketConstructor: layerWebSocketConstructor,
 		},
 	);
-	return { answer, api: connection.api.records, reactivity, received, registry, state, view: connection.api.records.pushed.query() };
+	return {
+		activity: clientActivity(connection),
+		answer,
+		api: connection.api.records,
+		reactivity,
+		received,
+		registry,
+		resumes,
+		state,
+		view: connection.api.records.pushed.query(),
+	};
 });

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { app, malformedSourceNote, signedIn, sourceNoteMissing } from "#modules/notes/test-support/application.ts";
+import { app, malformedSourceNote, signedIn, sourceApiSilent, sourceNoteMissing } from "#modules/notes/test-support/application.ts";
 import { refusal } from "#test-support/answers.ts";
 
 app.it("alice imports a source note's title into her notes over outbound HTTP", [signedIn("alice")], function* ({ notesOf, sourceRequests }) {
@@ -34,3 +34,16 @@ for (const [fault, trait, refused] of sourceFaults) {
 		]);
 	});
 }
+
+app.it(
+	'when the source API never answers, alice\'s import answers "service unavailable: Could not read the source note" after ten seconds',
+	[sourceApiSilent(), signedIn("alice")],
+	function* ({ notesOf, sourceTimeoutPasses }) {
+		const answered = yield* sourceTimeoutPasses(refusal(notesOf("alice").import(7)));
+
+		yield* outcomes([
+			["alice's import", () => Effect.succeed(answered), "service unavailable: Could not read the source note"],
+			["alice's notes", () => notesOf("alice").list(), []],
+		]);
+	},
+);

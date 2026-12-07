@@ -52,7 +52,7 @@ export function automaticLive(
 	const connection = Atom.make((get) => {
 		const error = ownerFailure(get);
 		if (error !== undefined) {
-			return { connection: "failed", failure: Option.some(Cause.die(error)), needsResync: true, pending: 0 } as const;
+			return { connection: "failed", failure: Option.some(Cause.die(error)), needsResync: true, pending: 0, rereading: false } as const;
 		}
 		get.mount(service.runtime);
 		return get(status);

@@ -69,7 +69,7 @@ const invalidations = makeChannel<Invalidation, Services, SqlError>({
 	}),
 });
 
-export const invalidateOnCommit = Effect.fn("Transact.invalidateOnCommit")(function* (keys: InvalidationKeys, options?: AnnouncementOptions) {
+export const invalidateOnCommit = Effect.fn("Sql.invalidateOnCommit")(function* (keys: InvalidationKeys, options?: AnnouncementOptions) {
 	yield* invalidations
 		.record(flatten(keys).map((key) => ({ key, publication: options?.publication ?? "shared" })))
 		.pipe(Effect.provideService(invalidations.Observer, observe));
@@ -88,7 +88,7 @@ export const transact: {
 	<A, E, R, TError>(effect: Effect.Effect<A, E, R>, options: TransactOptions<TError>): Transacted<A, Exclude<E, SqlError> | TError, R>;
 } = dual(
 	(args) => Effect.isEffect(args[0]),
-	Effect.fn("Transact.transact")(function* <A, E, R, TError>(effect: Effect.Effect<A, E, R>, options?: TransactOptions<TError>) {
+	Effect.fn("Sql.transact")(function* <A, E, R, TError>(effect: Effect.Effect<A, E, R>, options?: TransactOptions<TError>) {
 		const sql = yield* SqlClient.SqlClient;
 		const native = yield* Effect.serviceOption(sql.transactionService);
 		const transacted = invalidations

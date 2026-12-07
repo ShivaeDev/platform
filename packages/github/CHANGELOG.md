@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.6 - 2026-12-07
+
+### Fixed
+
+- A REST call that GitHub never answers, or whose body never arrives, now fails with `GitHubTransportError` after thirty seconds instead of waiting forever.
+
 ## 0.20.5 - 2026-12-07
 
 ### Changed

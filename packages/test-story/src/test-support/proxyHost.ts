@@ -1,5 +1,5 @@
 import { createServer, type RequestListener } from "node:http";
-import { Effect, Exit, Scope } from "effect";
+import { Effect, Exit, Schema, Scope } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { loopbackServer } from "#server/adapters/loopback.ts";
 import { type ForwardingProxyOptions, forwardingProxy } from "#server/forwardingProxy.ts";
@@ -12,13 +12,16 @@ interface Answer {
 	readonly status: number;
 }
 
-interface HostRequest {
-	readonly body: string;
-	readonly headers: Readonly<Record<string, string>>;
-	readonly method: string;
-	readonly path: string;
-	readonly remoteAddress: string;
-}
+const HostRequest = Schema.fromJsonString(
+	Schema.Struct({
+		body: Schema.String,
+		headers: Schema.Record(Schema.String, Schema.String),
+		method: Schema.String,
+		path: Schema.String,
+		remoteAddress: Schema.String,
+	}),
+);
+const decodeHostRequest = Schema.decodeUnknownSync(HostRequest, { onExcessProperty: "error" });
 
 interface Proxy {
 	readonly hostScope: Scope.Closeable;
@@ -44,8 +47,8 @@ function answered(engine: Proxy): Answer {
 	return engine.last;
 }
 
-function hostRequest(engine: Proxy): HostRequest {
-	return JSON.parse(answered(engine).body);
+function hostRequest(engine: Proxy) {
+	return decodeHostRequest(answered(engine).body);
 }
 
 export const proxyHost = storyKit({

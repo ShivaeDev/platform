@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { environment, host, startupFails } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const { contentType, env } of [
 	{ contentType: "application/x-protobuf", env: {} },
@@ -31,17 +31,24 @@ for (const { contentType, env } of [
 	);
 }
 
-for (const env of [
-	{ "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc" },
-	{ "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "grpc" },
-	{ "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json", "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "grpc" },
+for (const { env, variable } of [
+	{ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc" }, variable: "OTEL_EXPORTER_OTLP_PROTOCOL" },
+	{ env: { "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "grpc" }, variable: "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL" },
+	{
+		env: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json", "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "grpc" },
+		variable: "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
+	},
 ]) {
 	host.it(
-		`${JSON.stringify(env)} fails startup with a config error naming grpc`,
+		`${JSON.stringify(env)} fails startup with a config error naming ${variable} and the accepted protocols`,
 		[startupFails, environment({ ...env, "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1" })],
 		function* ({ startup, startupFailureMessage }) {
 			yield* outcomes([
-				["message", () => startupFailureMessage(), expect.stringContaining("grpc")],
+				[
+					"message",
+					() => startupFailureMessage(),
+					expect.stringMatching(new RegExp(`"http/protobuf" \\| "http/json"[\\s\\S]*\\["${variable}"\\]`, "u")),
+				],
 				["startup", () => startup(), "failed with config error"],
 			]);
 		},

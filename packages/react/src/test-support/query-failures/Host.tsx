@@ -1,7 +1,7 @@
-import type { RouterHistory } from "@tanstack/react-router";
+import { type AnyRouter, type RouterHistory, useRouter } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { createContext, type ReactElement, type ReactNode, useContext } from "react";
+import { createContext, type ReactElement, type ReactNode, useContext, useEffect } from "react";
 import type { ClientApp } from "#client/app.ts";
 import { NoticeHost } from "#client/notices.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
@@ -16,16 +16,35 @@ export interface Wording {
 	readonly loadFailure?: ((props: FailureLayout) => ReactElement) | undefined;
 }
 
-const HostWordingContext = createContext<Wording>({});
+interface HostOptions {
+	readonly routed: (router: AnyRouter) => void;
+	readonly wording: Wording;
+}
 
+const HostContext = createContext<HostOptions>({ routed: () => undefined, wording: {} });
+
+// The shell renders inside the router, so it hands the router to the kit, which waits for a route that loads again on its own.
 function Shell({ children }: { readonly children: ReactNode }) {
-	return <NoticeHost failure={useContext(HostWordingContext).failure}>{children}</NoticeHost>;
+	const { routed, wording } = useContext(HostContext);
+	const router = useRouter<AnyRouter>();
+	useEffect(() => routed(router), [routed, router]);
+	return <NoticeHost failure={wording.failure}>{children}</NoticeHost>;
 }
 
 // The application's one place for failures: the notice host in its shell, and optionally its own screen for a route that could not load.
-export function Host({ app, history, wording }: { readonly app: ClientApp; readonly history: RouterHistory; readonly wording: Wording }) {
+export function Host({
+	app,
+	history,
+	routed,
+	wording,
+}: {
+	readonly app: ClientApp;
+	readonly history: RouterHistory;
+	readonly routed: (router: AnyRouter) => void;
+	readonly wording: Wording;
+}) {
 	return (
-		<HostWordingContext.Provider value={wording}>
+		<HostContext.Provider value={{ routed, wording }}>
 			<SessionApp
 				app={app}
 				auth={auth}
@@ -35,6 +54,6 @@ export function Host({ app, history, wording }: { readonly app: ClientApp; reado
 				session={alice}
 				shell={Shell}
 			/>
-		</HostWordingContext.Provider>
+		</HostContext.Provider>
 	);
 }

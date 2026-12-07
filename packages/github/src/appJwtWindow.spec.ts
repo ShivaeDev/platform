@@ -9,7 +9,7 @@ for (const seconds of [5, 59, -539]) {
 			yield* readPullWithHostClock(seconds);
 
 			expect(yield* requests()).toStrictEqual([
-				"POST /app/installations/7/access_tokens 200 with an App JWT",
+				"POST /app/installations/7/access_tokens 201 with an App JWT",
 				"GET /repos/acme/widgets/pulls/1 200 with installation token 1",
 			]);
 		},

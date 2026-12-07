@@ -89,14 +89,17 @@ export const providerOnly = storyKit({
 				engine.cookie = result.cookie;
 			}),
 		storedProviderAccounts: () =>
-			Effect.promise(async () => {
+			Effect.gen(function* () {
 				const { auth } = host(engine);
-				const { internalAdapter } = await auth.$context;
-				const user = await internalAdapter.findUserByEmail("alice@social.test");
-				if (user === null) {
-					throw new Error("GitHub sign-in created no user");
-				}
-				return storedProviderAccounts(auth, user.user.id);
+				const user = yield* Effect.promise(async () => {
+					const { internalAdapter } = await auth.$context;
+					const found = await internalAdapter.findUserByEmail("alice@social.test");
+					if (found === null) {
+						throw new Error("GitHub sign-in created no user");
+					}
+					return found;
+				});
+				return yield* storedProviderAccounts(auth, user.user.id);
 			}),
 	}),
 });

@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Effect, Redacted } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { ping } from "#test/app-host/ping.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
@@ -7,6 +7,10 @@ import { type HostState, io } from "#test/app-host/state.ts";
 const connection = SqlClient.SqlClient.use(
 	(sql) => sql`select inet_server_addr()::text as address, inet_server_port() as port, current_database() as database`,
 );
+
+const decodeIdentity = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({ rows: Schema.Unknown, url: Schema.String })), {
+	onExcessProperty: "error",
+});
 
 export const databaseIdentity = Effect.gen(function* () {
 	const client = yield* PgClient.PgClient;
@@ -29,7 +33,7 @@ export function databaseVerbs(state: HostState, tell: (line: string) => void) {
 		},
 		queryThroughHost: () => {
 			tell("an RPC handler asks PostgreSQL which server and database it reached");
-			return io(() => ping(`${state.url}/rpc`)).pipe(Effect.map((body): { readonly rows: unknown; readonly url: string } => JSON.parse(body)));
+			return io(() => ping(`${state.url}/rpc`)).pipe(Effect.flatMap(decodeIdentity));
 		},
 		referenceConnection: () => {
 			tell("an independent PostgreSQL client asks the server named by DATABASE_URL the same question");

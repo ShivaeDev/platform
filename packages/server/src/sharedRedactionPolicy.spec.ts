@@ -1,7 +1,7 @@
 import { expect } from "vitest";
+import { collector } from "#test/app-host/collector.ts";
 import { sharedDiagnostics } from "#test/app-host/sharedDiagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const protocol of ["http/json", "http/protobuf"]) {
 	host.it(

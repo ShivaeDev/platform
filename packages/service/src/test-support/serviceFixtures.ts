@@ -1,4 +1,5 @@
-import { Context, Data, Deferred, Effect, Stream } from "effect";
+import { Context, Data, Deferred, Effect, Schema, Stream } from "effect";
+import { Tool, Toolkit } from "effect/ai";
 import { defineService } from "#defineService.ts";
 import { genericMethod } from "#genericMethod.ts";
 
@@ -8,6 +9,9 @@ export class CallerNumber extends Context.Service<CallerNumber, number>()("@shiv
 
 class InitializationFailure extends Data.TaggedError("InitializationFailure")<{ readonly message: string }> {}
 class MethodFailure extends Data.TaggedError("MethodFailure")<{ readonly message: string }> {}
+
+// Named once so a handler that provides the counter's Layer declares the same requirements.
+export const COUNTER_REQUIREMENTS = [Greeting] as const;
 
 const INITIALIZER_RESOURCE = "the initializer's resource";
 const CALL_RESOURCE = "the call's resource";
@@ -66,7 +70,7 @@ export function counterService(engine: Recorder) {
 				open: () => Effect.acquireRelease(Effect.succeed(CALL_RESOURCE), (resource) => release(engine, resource)),
 			};
 		},
-		requires: [Greeting],
+		requires: COUNTER_REQUIREMENTS,
 	});
 }
 
@@ -84,5 +88,16 @@ export function wrapperService() {
 			wrap: genericMethod(<A, E, R>(effect: Effect.Effect<A, E, R>) => wrap(effect).pipe(Effect.map(({ value }) => ({ greeting, value })))),
 		}),
 		requires: [Greeting],
+	});
+}
+
+// A request-scoped service provided inside a handler leaves its own requirements to the request, so the tool declares them.
+export function greetingToolkit() {
+	return Toolkit.make(Tool.make("greet", { dependencies: [...COUNTER_REQUIREMENTS], success: Schema.String }));
+}
+
+export function greetingHandlers(counter: ReturnType<typeof counterService>, toolkit: ReturnType<typeof greetingToolkit>) {
+	return toolkit.toLayer({
+		greet: () => Effect.flatMap(Effect.service(counter), (service) => service.greet()).pipe(Effect.provide(counter.layer), Effect.orDie),
 	});
 }

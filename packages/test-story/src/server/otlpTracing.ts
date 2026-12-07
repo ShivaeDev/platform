@@ -1,10 +1,14 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
+import * as Option from "effect/Option";
 import { OtlpExporter, OtlpTracer } from "effect/observability";
 import * as Stream from "effect/Stream";
 import * as Tracer from "effect/Tracer";
 import type { OtlpSpan, OtlpTracerOptions } from "#server/otlpReceiver.ts";
+
+const UNEXPORTED =
+	"The host's context carries no OTLP exporter to flush.\nhelp: Set the host's OTEL_EXPORTER_OTLP_ENDPOINT to the receiver's url before building it, and provide the context the host was built into.";
 
 export function otlpTracing(url: string, received: Stream.Stream<OtlpSpan>) {
 	const ended = new Set<string>();
@@ -22,6 +26,10 @@ export function otlpTracing(url: string, received: Stream.Stream<OtlpSpan>) {
 				);
 			}
 		}),
+		flushHost: Effect.flatMap(
+			Effect.serviceOption(OtlpExporter.Flusher),
+			Option.match({ onNone: () => Effect.die(new Error(UNEXPORTED)), onSome: (flusher) => flusher.flush }),
+		),
 		tracerLayer: (options: OtlpTracerOptions = {}) => makeTracerLayer(url, ended, flushers, options),
 	};
 }

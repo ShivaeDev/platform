@@ -2,7 +2,7 @@ import { Effect, Option, type Schema } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import { WorkerReleaseClock } from "#WorkerReleaseClock.ts";
 
-export const registerClock = Effect.fn("WorkerRelease.registerClock")(function* <R>(tick: {
+export const registerClock = Effect.fnUntraced(function* <R>(tick: {
 	readonly heartbeat: Effect.Effect<void, SqlError | Schema.SchemaError>;
 	readonly poll: Effect.Effect<void, SqlError | Schema.SchemaError, R>;
 }) {

@@ -33,9 +33,10 @@ schemaKit.it(
 		yield* migrateSchema("jobs_test");
 
 		yield* checkSchema("jobs_test");
+		const valid = expect.objectContaining({ valid: true });
 		yield* outcomes([
 			["check", () => answered(), "done"],
-			["indexes", () => indexes("jobs_test", "_i1[4-7]$"), Array.from({ length: 8 }, () => expect.objectContaining({ valid: true }))],
+			["indexes", () => indexes("jobs_test", "_i1[4-7]$"), [valid, valid, valid, valid, valid, valid, valid, valid]],
 			["version", () => schemaVersion("jobs_test"), pgBossPackage.pgboss.schema],
 		]);
 	},

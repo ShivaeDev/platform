@@ -32,3 +32,15 @@ sessionStory.it(
 		expect(yield* shown("alice", "preferences")).toBe("Written while paused");
 	},
 );
+
+sessionStory.it(
+	"alice's pending count stops at 256 when the server pushes 257 changes while her live reads are paused",
+	[watching("alice", "preferences")],
+	function* ({ announceEachPushed, pauseThroughOtherBinding, status }) {
+		pauseThroughOtherBinding("alice");
+
+		yield* announceEachPushed("alice", 257);
+
+		expect(yield* status("alice")).toStrictEqual({ needsResync: true, pending: 256 });
+	},
+);

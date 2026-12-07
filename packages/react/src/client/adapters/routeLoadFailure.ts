@@ -1,9 +1,11 @@
 import { type AnyRouteMatch, type AnyRouter, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
-import { type ComponentType, createContext, createElement, type ReactNode, useContext } from "react";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { isForbidden, isTransientFailure, type TransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
+import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
@@ -16,12 +18,43 @@ function routeOptions(router: AnyRouter, routeId: string): unknown {
 	return router.routesById[routeId]?.options;
 }
 
-// A route spread from `queryRoute` carries its query's refresh and failure handlers in its options; any other route's loader simply runs again.
-function refreshRouteQuery(router: AnyRouter, match: AnyRouteMatch): void {
+// A route spread from `queryRoute` names the query atom of each match, which the failure screen refreshes on Retry and holds while a
+// transient failure lasts, so the query's own live retry runs and its success reruns the loader. The router mounts the screen again
+// whenever the match changes, so each failed load reruns once. Any other route's loader simply runs again.
+function routeQuery(router: AnyRouter, match: AnyRouteMatch): RouteQuery | undefined {
 	const options = routeOptions(router, match.routeId);
-	if (Predicate.hasProperty(options, "refreshQuery") && Predicate.isFunction(options.refreshQuery)) {
-		options.refreshQuery(match);
-	}
+	return Predicate.hasProperty(options, "matchQuery") && Predicate.isFunction(options.matchQuery) ? options.matchQuery(match) : undefined;
+}
+
+function refreshRouteQuery(router: AnyRouter, match: AnyRouteMatch): void {
+	const query = routeQuery(router, match);
+	query?.registry.refresh(query.atom);
+}
+
+const rerunLoads = new WeakSet<TransientFailure>();
+
+function useTransientRecovery(error: unknown, loadFailed: boolean): void {
+	const router = useRouter<AnyRouter>();
+	const match = useMatch({ strict: false });
+	const failure = loadFailed && isTransientFailure(error) ? error : undefined;
+	const held = failure === undefined ? undefined : routeQuery(router, match);
+	const atom = held?.atom;
+	const registry = held?.registry;
+	useEffect(() => {
+		if (failure === undefined || atom === undefined || registry === undefined) {
+			return;
+		}
+		return registry.subscribe(
+			atom,
+			(result) => {
+				if (AsyncResult.isSuccess(result) && !rerunLoads.has(failure)) {
+					rerunLoads.add(failure);
+					void router.invalidate({ filter: (candidate) => candidate.id === match.id });
+				}
+			},
+			{ immediate: true },
+		);
+	}, [atom, failure, match.id, registry, router]);
 }
 
 function routeFailures(router: AnyRouter, routeId: string | undefined): FailureChoices["failures"] {
@@ -45,6 +78,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const retrying = useMatch({ select: (match) => match.isFetching !== false, strict: false });
 	const retry = useQueryRetry((match) => refreshRouteQuery(router, match));
 	const word = useFailureWording();
+	useTransientRecovery(error, loadFailed);
 	if (isForbidden(error)) {
 		return permission?.fallback;
 	}

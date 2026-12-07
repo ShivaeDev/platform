@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.47.0 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.7 to 0.30.8.
+- Update `@shivaedev/email` from 0.10.9 to 0.10.10.
+- Update `@shivaedev/github` from 0.20.5 to 0.20.6.
+- Update `@shivaedev/http` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/identity` from 0.45.2 to 0.45.3.
+- Update `@shivaedev/jobs` from 0.48.0 to 0.48.1.
+- Update `@shivaedev/rate-limit` from 0.8.7 to 0.8.8.
+- Update `@shivaedev/react` from 0.61.0 to 0.61.1.
+- Update `@shivaedev/server` from 0.49.0 to 0.49.1.
+- Update `@shivaedev/sql` from 0.58.0 to 0.59.0.
+- Update `@shivaedev/webhooks` from 0.14.0 to 0.14.1.
+
+### Breaking
+
+- `@shivaedev/sql`: Building a repository whose model and options disagree now dies with `BucketRegistrationError`, `ServerOnlyKeyError`, `EncryptedKeyError` or `OwnerFieldError` instead of failing with them, so `makeRepository` and `makeOrderedChildren` keep them out of the error channel. An operation that builds a repository as it runs no longer carries them, and `shivaedev-build generate` no longer refuses it for failing with classes that are not Schema errors. The `RepositoryBuildError` type is removed. Delete any wrapper that turned these errors into defects, such as an `Effect.orDie` or a `catchTag` around a repository build; a test that observed one of them reads it as a defect, for example with `Effect.catchDefect` and `instanceof BucketRegistrationError`. A model with an encrypted field still fails with typed `ColumnKeyError` when its column key is missing or malformed.
+
 ## 0.46.0 - 2026-12-07
 
 ### Changed

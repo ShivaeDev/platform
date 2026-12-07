@@ -100,6 +100,22 @@ export const sessionStory = storyKit({
 			mark(engine);
 			return engine.announce();
 		},
+		announceEachPushed: (person: Person, count: number) => {
+			story.tell(`the server announces ${count} changes to ${person}'s preferences, each pushed to ${person} before the next`);
+			const client = engine.clients[person];
+			const status = client.api[LiveConnection].status;
+			return Effect.forEach(
+				Array.from({ length: count }),
+				() => {
+					const before = client.registry.get(status);
+					return Effect.andThen(
+						engine.announce(),
+						until(AtomRegistry.toStream(client.registry, status), (current) => current !== before, { name: "pushed change" }),
+					);
+				},
+				{ discard: true },
+			);
+		},
 		bindWithoutOwner: () => {
 			story.tell("the client is made from the session contract without an owning registry");
 			return thrown(() => engine.clients.alice.withoutOwner());
