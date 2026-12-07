@@ -5,6 +5,8 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effe
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
+import { role } from "@shivaedev/access/role.ts";
+import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
@@ -19,6 +21,7 @@ import { Account } from "#Account.ts";
 import { Account as AccountClient } from "#generated/Account.ts";
 import { SessionUser, SessionUserSchema } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
+import { AssignRoles } from "#roles.ts";
 import { accountDeletion } from "#server/better-auth/accountDeletion.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
@@ -53,6 +56,7 @@ function sessionOptions(storage: SessionStorage) {
 		? { secondaryStorage: memorySecondaryStorage(storage === "secondary storage whose client parses JSON"), session }
 		: { session };
 }
+const Access = roleSet(role("user", []), role("admin", [AssignRoles]));
 const ServedApi = Account.merge(Profile);
 const Api = AccountClient.merge(Profile);
 
@@ -85,7 +89,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 	);
 	const application = Layer.merge(
 		moduleHandlers(Account).pipe(
-			Layer.provide(accountDeletion({ options }, { handOver: ProjectHandOver })),
+			Layer.provide(accountDeletion({ options, roles: Access }, { handOver: ProjectHandOver })),
 			Layer.provide(ProjectHandOver.layer.pipe(Layer.provide(Layer.succeed(HandOverPlan, plan)))),
 		),
 		Profile.application.toLayer({
