@@ -47,19 +47,15 @@ For an app migrating from tRPC or another HTTP API, omit both `group` and `handl
 
 ```ts
 import { Effect } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
+import { HttpRouter } from "effect/http";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { fetchRoute } from "@shivaedev/server/fetchRoute.ts";
 import { handleRequest } from "./existing-api.ts";
 
-const Routes = HttpRouter.add("POST", "/api/trpc/*", () =>
-	Effect.gen(function* () {
-		const body = yield* readBoundedBody();
-		const request = yield* HttpServerRequest.HttpServerRequest;
-		const web = yield* HttpServerRequest.toWeb(request);
-		const response = yield* Effect.promise(() => handleRequest(new Request(web, { body })));
-		return HttpServerResponse.fromWeb(response);
-	}),
+const Routes = HttpRouter.add(
+	"POST",
+	"/api/trpc/*",
+	fetchRoute((request) => Effect.promise(() => handleRequest(request))),
 );
 
 const Server = appHost({
@@ -68,7 +64,7 @@ const Server = appHost({
 });
 ```
 
-`handleRequest` is the app's existing `(request: Request) => Promise<Response>`. Use `readBoundedBody` when forwarding bodies; `routes` receives the host's `MAX_BODY_SIZE` or `config.maxBodySize`, and that reader returns 413 on overflow. Merely converting a request to a Web request does not bound its body. Configure the actual proxy peer in `trustedProxy`; the host still requires trust when binding publicly and applies it at its own transport boundaries, including browser error reports. This setting does not install authentication or an Origin guard around application routes.
+`handleRequest` is the app's existing `(request: Request) => Promise<Response>`, mounted through `fetchRoute` as described in [Fetch API routes](#fetch-api-routes): the body it receives is bounded by `MAX_BODY_SIZE` or `config.maxBodySize` with a 413 beyond it, and its client address follows `trustedProxy`. Configure the actual proxy peer in `trustedProxy`; the host still requires trust when binding publicly. This setting does not install authentication or an Origin guard around application routes.
 
 The host provides scoped `services`, `/health`, HTTP tracing with incoming W3C trace context, and diagnostic redaction. This entry needs `@effect/platform-node` and runs without `@effect/sql-pg`. Health returns 503 without SQL and 200 with reachable PostgreSQL. For migrations or deferred `application` construction, import `appHost` from `@shivaedev/server/appDatabase.ts` with the same HTTP route options. Add the native `group`, `handlers` and session policy as the app adopts native RPC, alongside any remaining HTTP routes.
 
