@@ -7,7 +7,7 @@ import type { PermissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { QueryServerReads } from "#QueryServerReads.ts";
 import type { QueryReadPolicy, Viewer } from "#readPolicy.ts";
 import type { RejectionSpecs } from "#rejection.ts";
-import type { ErrorOf, RaisedTag, RunBody, RunCheck, RunEffect, ServicesOf, SpecsOf } from "#runProof.ts";
+import type { ErrorOf, RunBody, RunCheck, RunEffect, ServicesOf, SpecsOf } from "#runProof.ts";
 
 export interface ServedQuery<
 	TName extends string,
@@ -68,7 +68,6 @@ export type RunQueryDeclaration<
 		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 		readonly readsCollections?: TCollections;
 		readonly serverReads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => TReads;
-		readonly transient?: readonly NoInfer<RaisedTag<ErrorOf<TYielded> | TPolicyError>>[];
 	} & NoInfer<RunCheck<TName, TReturn>>;
 
 export type ServedQueryOf<
@@ -117,7 +116,6 @@ export interface LooseQuery extends Loose {
 	readonly readsCollections?: readonly { readonly name: string }[];
 	readonly run?: RunGenerator;
 	readonly serverReads?: QueryServerReads<unknown, unknown, unknown>;
-	readonly transient?: readonly string[];
 	readonly unavailable?: string;
 }
 
