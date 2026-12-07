@@ -17,9 +17,16 @@ interface DeliveryRequest {
 
 const issueBody = JSON.stringify({ action: "opened", issue: { number: 42 }, private: PRIVATE_FIELD });
 
+// Padding keeps the issue payload decodable while the body reaches an exact size around the route and host limits.
+function paddedIssue(bytes: number) {
+	const unpadded = JSON.stringify({ action: "opened", issue: { number: 42 }, padding: "" });
+	return JSON.stringify({ action: "opened", issue: { number: 42 }, padding: "x".repeat(bytes - unpadded.length) });
+}
+
 const wrongSignature = `sha256=${"0".repeat(64)}`;
 
 export const deliveries = {
+	"a delivery for a repository the app is off for": { event: "paused_issues" },
 	"a delivery over the host's 256-byte limit": { body: "x".repeat(MAX_BODY_BYTES + 1) },
 	"a delivery requiring sender opt-in": { body: JSON.stringify({ issue: { number: 42 }, sender: "alice" }), event: "opted_in_issues" },
 	"a delivery to an unregistered source": { source: "unknown" },
@@ -42,6 +49,8 @@ export const deliveries = {
 	"a non-JSON delivery with a wrong signature": { body: "not-json", signature: wrongSignature },
 	"a ping": { body: JSON.stringify({ zen: "Keep it simple" }), event: "ping" },
 	"a signed delivery mapped with metadata": { delivery: "40bbf3db-0691-4dd1-93b3-9b0c778af4f4", event: "delivery_issues" },
+	"a signed issue 42 delivery of 200 bytes": { body: paddedIssue(200) },
+	"a signed issue 42 delivery of 400 bytes": { body: paddedIssue(400) },
 	"a signed issue 44 delivery with Unicode": { body: JSON.stringify({ action: "opened", issue: { number: 44 }, title: "Hello ☃ café" }) },
 	"a signed non-JSON delivery": { body: "not-json" },
 	"an issue delivery whose number is a string": { body: JSON.stringify({ action: "opened", issue: { number: PRIVATE_FIELD } }) },

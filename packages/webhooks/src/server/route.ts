@@ -1,5 +1,5 @@
-import { Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
-import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
+import { type ByteSize, Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
+import { HttpIncomingMessage, HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import * as ProblemDetails from "effect/http/ProblemDetails";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
@@ -15,6 +15,7 @@ import { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
 export interface WebhookRouteOptions<TJobs, R, E = never> {
 	readonly basePath: `/${string}`;
 	readonly jobs: Context.Key<TJobs, Pick<PgBossService, "enqueue">>;
+	readonly maxBodySize?: ByteSize.ByteSize | undefined;
 	readonly receiptsSchema?: string | undefined;
 	readonly sources: Readonly<Record<string, WebhookSource<R, E>>>;
 }
@@ -22,8 +23,11 @@ export interface WebhookRouteOptions<TJobs, R, E = never> {
 type SourceServices<T> = T extends WebhookSource<infer R, unknown> ? R : never;
 type RouteLayer<TJobs, R> = Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter | TJobs | R | SqlClient.SqlClient | Reactivity.Reactivity>;
 
-function webhookBody() {
-	return readBoundedBody().pipe(
+// The route's limit replaces the host's MaxBodySize for this read only, so the shared reader still refuses before reading past it.
+function webhookBody(maxBodySize: ByteSize.ByteSize | undefined) {
+	const read =
+		maxBodySize === undefined ? readBoundedBody() : readBoundedBody().pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, maxBodySize));
+	return read.pipe(
 		Effect.map((body) => new Uint8Array(body)),
 		Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
 	);
@@ -46,7 +50,7 @@ function receiptFailure(error: unknown) {
 
 export function webhookRoute<TJobs, R = never, E = never>(options: WebhookRouteOptions<TJobs, R, E>): RouteLayer<TJobs, R>;
 export function webhookRoute<TJobs, const TSources extends Readonly<Record<string, WebhookSource<unknown, unknown>>>>(
-	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs" | "receiptsSchema"> & { readonly sources: TSources },
+	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs" | "maxBodySize" | "receiptsSchema"> & { readonly sources: TSources },
 ): RouteLayer<TJobs, SourceServices<TSources[keyof TSources]>>;
 export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<TJobs, R, E>) {
 	return Layer.unwrap(
@@ -65,7 +69,7 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 					if (source === undefined || key === undefined) {
 						return ProblemDetails.toResponse(problemDetails(new NotFound({ message: "Unknown webhook source" })));
 					}
-					const body = yield* webhookBody();
+					const body = yield* webhookBody(options.maxBodySize);
 					if (HttpServerResponse.isHttpServerResponse(body)) {
 						return body;
 					}
