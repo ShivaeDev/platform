@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.4 - 2026-12-06
+
+### Fixed
+
+- A failed OTLP export still logs one redacted warning on Effect 4.2, whose exporter now adds its own warning with the unredacted cause.
+
 ## 0.47.3 - 2026-11-22
 
 ### Changed

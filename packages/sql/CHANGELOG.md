@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.0 - 2026-12-06
+
+### Added
+
+- `PgClient.queryTextValues` reads rows as PostgreSQL's text output, and inside a transaction it runs on the transaction's connection.
+
 ## 0.56.0 - 2026-11-22
 
 ### Added

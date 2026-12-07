@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.7 - 2026-12-06
+
+### Fixed
+
+- `effect/service-parameters` no longer reads services from every installed library when the repository's folder carries its package's name. It counted the `Context.Reference` values of those libraries as services, so with Effect 4.2 a parameter holding a `Duration` was reported.
+
 ## 0.84.6 - 2026-11-22
 
 ### Changed

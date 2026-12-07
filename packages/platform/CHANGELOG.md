@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.0 - 2026-12-06
+
+### Breaking
+
+- The framework now requires `effect` and every `@effect/*` package at 4.2.0. Upgrade them together. Effect 4.2 moves `effect/Crypto` to `SecureRandom` from `effect/crypto`, `Migrator.fromFileSystem` to `effect/sql/MigratorFileSystem`, and `NodeSocket.layerWebSocketConstructorWS` to `NodeWS.layerWebSocketConstructor` from `@effect/platform-node/NodeWS`. MCP tools whose success schema is a string now answer with one text block and no `structuredContent`, so a client that decodes `structuredContent` reads the text block or the tool wraps its string in a `Schema.Struct`.
+
 ## 0.42.3 - 2026-11-22
 
 ### Changed

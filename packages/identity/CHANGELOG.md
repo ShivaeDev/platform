@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.44.5 - 2026-12-06
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.1 to 0.7.2.
+- Update `@shivaedev/changes` from 0.14.1 to 0.14.2.
+- Update `@shivaedev/contract` from 0.59.2 to 0.59.3.
+- Update `@shivaedev/errors` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/rate-limit` from 0.8.3 to 0.8.4.
+- Update `@shivaedev/service` from 0.9.2 to 0.9.3.
+- Update `@shivaedev/sql` from 0.56.0 to 0.57.0.
+
 ## 0.44.4 - 2026-11-22
 
 ### Changed
