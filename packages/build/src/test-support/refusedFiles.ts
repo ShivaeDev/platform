@@ -10,6 +10,7 @@ export const refusedFiles: Readonly<Record<string, string>> = {
 	"src/modules/refused/refused.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import {
 	ReturnsAliasedEmptyRecord,
+	ReturnsAliasWithOtherFields,
 	ReturnsAliasedLiteralBrandRecord,
 	ReturnsBrand,
 	ReturnsEmptyOmit,
@@ -71,6 +72,7 @@ export const Refused = defineModule({
 		ReturnsBrand,
 		ReturnsTwiceBranded,
 		ReturnsHandBranded,
+		ReturnsAliasWithOtherFields,
 		ReturnsUnexportedObjectBrand,
 		ReturnsTwiceExportedObjectBrand,
 		ReturnsNumberBrandKeys,
