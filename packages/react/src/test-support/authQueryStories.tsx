@@ -43,7 +43,12 @@ export const authReads = storyKit(
 		(): State => {
 			const requests: Request[] = [];
 			const query = authQuery(
-				readAuthQuery((input: string, signal) => new Promise<Response>((resolve, reject) => requests.push({ input, reject, resolve, signal }))),
+				readAuthQuery(
+					(input: string, signal) =>
+						new Promise<Response>((resolve, reject) => {
+							requests.push({ input, reject, resolve, signal });
+						}),
+				),
 			);
 			return { query, requests };
 		},

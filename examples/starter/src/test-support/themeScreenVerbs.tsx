@@ -66,7 +66,7 @@ export function themeScreenVerbs(engine: ScreenSurface, tell: (line: string) => 
 				tell(`the system changes to ${dark ? "dark" : "light"}`);
 				await act(() => {
 					systemDark = dark;
-					for (const media of [...queries]) {
+					for (const media of queries) {
 						media.dispatchEvent(new Event("change"));
 					}
 				});

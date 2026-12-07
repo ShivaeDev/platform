@@ -45,7 +45,9 @@ export function checkServer(cwd: string, bin: string, args: readonly string[], p
 	return Effect.acquireUseRelease(
 		Effect.sync(() => {
 			const server = spawn(bin, args, { cwd, stdio: "pipe" });
-			const exited = new Promise<void>((resolve) => server.once("close", () => resolve()));
+			const exited = new Promise<void>((resolve) => {
+				server.once("close", () => resolve());
+			});
 			return { exited, server };
 		}),
 		({ server }) =>

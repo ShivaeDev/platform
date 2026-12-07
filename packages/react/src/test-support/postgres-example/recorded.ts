@@ -5,7 +5,7 @@ export function recorded<T>() {
 	return {
 		fail(error: Error) {
 			failure ??= error;
-			for (const waiter of [...waiting]) {
+			for (const waiter of waiting) {
 				waiting.delete(waiter);
 				waiter.reject(error);
 			}
@@ -13,7 +13,7 @@ export function recorded<T>() {
 		items,
 		push(item: T) {
 			items.push(item);
-			for (const waiter of [...waiting]) {
+			for (const waiter of waiting) {
 				waiter.check();
 			}
 		},
