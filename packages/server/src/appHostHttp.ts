@@ -9,6 +9,7 @@ import { HostClientAddress } from "#HostClientAddress.ts";
 import { healthRoute } from "#healthRoute.ts";
 import { hostApplicationRoutes } from "#hostApplicationRoutes.ts";
 import { hostAssets } from "#hostAssets.ts";
+import { hostCors } from "#hostCors.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
 import type { HostOptions, HostPolicy, HostRouteRequirements } from "#hostOptions.ts";
 import { hostRpcRoutes } from "#hostRpcRoutes.ts";
@@ -99,6 +100,7 @@ export function servedHost<
 			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.browserErrors), browserTraces, assets, applicationRoutes).pipe(
 				Layer.provide(options.group === undefined ? Layer.empty : nativeClientOrigins(trustedProxy, "rpc", options.rpcPath)),
 				Layer.provide(nativeClientOrigins(trustedProxy, "auth")),
+				Layer.provide(hostCors(options.group === undefined ? undefined : (options.rpcPath ?? "/rpc"))),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),
 			);
 			return Layer.unwrap(

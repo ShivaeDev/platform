@@ -220,27 +220,9 @@ Omit `services` when the app has no service Layer of its own. The host uses `Lay
 
 Pass application HTTP endpoints through `routes`, including routes that read app services. Use `handlers` for RPC implementations and their middleware Layers. `routes` accepts native HTTP router Layers; the host supplies `services` during route construction and request handling, preserves route Layer build errors and leaves missing services in the host’s requirement type.
 
-Every request matched by `routes` logs one `HTTP request` entry at Info through Effect's installed logger by default, including error responses. Its structured annotations are `http.method`, `http.route` (the registered route template), `http.status`, `http.duration` (milliseconds until the response is ready) and `requestId` (a generated UUID). The entry omits request and response headers, cookies, authorization values, URL parameter and query values, and bodies. No logging middleware needs to be added to the application routes; the middleware pattern below adds the application's CORS policy.
+Every request matched by `routes` logs one `HTTP request` entry at Info through Effect's installed logger by default, including error responses. Its structured annotations are `http.method`, `http.route` (the registered route template), `http.status`, `http.duration` (milliseconds until the response is ready) and `requestId` (a generated UUID). The entry omits request and response headers, cookies, authorization values, URL parameter and query values, and bodies. No logging middleware needs to be added to the application routes.
 
-```ts
-import { Effect, Layer } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
-
-const Routes = HttpRouter.add("*", "/.well-known/app", AppMetadata.pipe(Effect.map(HttpServerResponse.text))).pipe(
-	Layer.provide(
-		HttpRouter.middleware(
-			HttpMiddleware.cors({
-				allowedOrigins: ["*"],
-				allowedMethods: ["GET"],
-			}),
-		).layer,
-	),
-);
-
-const Server = appHost({ group: Api, handlers: Handlers, services: Services, routes: Routes, sessions });
-```
-
-`AppMetadata` is an app service supplied by `Services`. Register `OPTIONS` or `"*"` for a route whose native `HttpMiddleware.cors` must answer preflight. The host restricts foreign-origin preflights only on `rpcPath` (default `/rpc`) and `/api/auth/*`, including `/api/auth` itself. Application endpoints own their CORS policy. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them through its RPC, RPC socket and auth CORS policy. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on those preflights.
+The host answers CORS for everything it serves, and an application route declares none of its own: routes passed through `routes`, including `fetchRoute` handlers and mounted package routes such as webhooks, and the host's own routes such as `/health`. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them through its RPC, RPC socket and auth CORS policy. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on every preflight.
 
 To let a separate frontend call HTTP RPC with the user's session cookie, declare its exact origin through identity:
 
@@ -257,20 +239,9 @@ const sessions = Layer.succeed(SessionPolicy, {
 const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions });
 ```
 
-Identity owns this list; the host uses it for transport admission, RPC CORS and mounted auth CORS, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Other application HTTP endpoints still own their CORS policy. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
+Identity owns this list; the host uses it for transport admission and for CORS on everything it serves, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
 
-An application route that a sibling frontend calls with the session cookie opts into the same list with `trustedOriginsCors`, provided to the routes that should answer it:
-
-```ts
-import { trustedOriginsCors } from "@shivaedev/server/trustedOriginsCors.ts";
-
-const Exports = HttpRouter.add("*", "/api/export", ExportHandler).pipe(
-	Layer.provide(trustedOriginsCors({ headers: ["Content-Type"], methods: ["GET", "POST"] })),
-);
-const Server = appHost({ group: Api, handlers: Handlers, routes: Layer.mergeAll(Exports, Webhooks), sessions });
-```
-
-It reads `trustedOrigins` from the `SessionPolicy` that the host's `sessions` Layer provides, so a host without `sessions`, including a loopback host, does not typecheck with it. A listed origin receives its exact value and `Access-Control-Allow-Credentials: true`, and the middleware answers its preflight without running the handler. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers are unaffected. Register the route for `OPTIONS` or `"*"` so the preflight reaches the middleware. Routes that do not take the Layer, such as `Webhooks` above, answer no CORS. Bundled clients' `nativeOrigins` are not admitted here.
+On an application route, a listed origin's preflight is answered without running the handler, allowing `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE` and the headers the preflight asks for, so a route registered only for `GET` needs no `OPTIONS` route. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers such as webhook senders are unaffected. Bundled clients' `nativeOrigins` are admitted only on RPC and auth.
 
 Cookie SameSite and Secure settings remain the application's choice. Same-site HTTPS sibling subdomains can keep their current attributes; a frontend on another registrable domain needs Better Auth's `advanced.defaultCookieAttributes: { sameSite: "none", secure: true }` and an HTTPS API for cross-site cookies. Browser third-party-cookie restrictions still apply.
 
