@@ -1,7 +1,8 @@
 import { Deferred, Effect } from "effect";
-import type { Migrator } from "effect/sql";
+import { type Migrator, SqlClient } from "effect/sql";
 import { readPostgresRelease } from "#postgresRelease.ts";
 import type { SchemaComponent } from "#SchemaComponent.ts";
+import { sqlScript } from "#sqlScript.ts";
 import type { MigrationEngine } from "#test/migrationEngine.ts";
 
 export type MigrationName =
@@ -17,7 +18,9 @@ export type MigrationName =
 	| "pause_then_add_printer_paper"
 	| "read_lock_timeout"
 	| "record_first"
-	| "record_second";
+	| "record_second"
+	| "script_failing_second"
+	| "script_orders";
 
 export type Migration = `${number}_${MigrationName}`;
 
@@ -28,6 +31,9 @@ function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unkn
 	const orders = sql(tables.orders);
 	function add(name: string) {
 		return sql`insert into ${orders} (name) values (${name})`;
+	}
+	function script(text: string) {
+		return Effect.provideService(sqlScript(text), SqlClient.SqlClient, sql);
 	}
 	function append(suffix: string) {
 		return sql`update ${orders} set name = name || ${suffix}`;
@@ -57,6 +63,18 @@ function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unkn
 		],
 		["record_first", Effect.void],
 		["record_second", Effect.void],
+		[
+			"script_failing_second",
+			script(`create table "${tables.audit}" (name text);
+insert into "${tables.audit}" (missing) values ('lost');
+insert into "${tables.audit}" (name) values ('never');`),
+		],
+		[
+			"script_orders",
+			script(`create table "${tables.orders}" (name text primary key);
+insert into "${tables.orders}" (name) values ('Printer''s $$paper$$');
+select count(*) from "${tables.orders}";`),
+		],
 	]);
 }
 

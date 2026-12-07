@@ -101,7 +101,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 	const history = createMemoryHistory({ initialEntries: [path] });
 	state.history = history;
 	const app = clientApp([marketingModule, appModule], {
-		protocol: sessionBackendProtocol({ count: 3, countReads: 0, diaryReads: 0, viewer: "" }),
+		protocol: sessionBackendProtocol({ count: 3, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] }),
 		url: "memory://prerender",
 	});
 	const registry = AtomRegistry.make();

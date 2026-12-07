@@ -144,3 +144,51 @@ releasePullRequest.it(
 		]);
 	},
 );
+
+for (const [removal, conclusion] of [
+	["a failed merge group", "failure"],
+	["a manual removal from the merge queue", null],
+] as const) {
+	releasePullRequest.it(
+		`${removal} after successful CI lets the next main push regenerate the release`,
+		[],
+		function* ({ pushMain, run, git, setCiRun, queue, removeFromQueue }) {
+			yield* pushMain(".changeset/draft.md", PENDING);
+			yield* run();
+			yield* setCiRun("completed", "success");
+			yield* queue();
+			const head = yield* git("rev-parse", "origin/release/next");
+			yield* removeFromQueue(conclusion);
+			yield* pushMain("README.md", "A main change the frozen release does not carry.\n");
+
+			expect(yield* run()).toBe("updated");
+
+			yield* outcomes([
+				["release head", () => git("rev-parse", "origin/release/next"), expect.not.stringContaining(head)],
+				["released main change", () => git("show", "origin/release/next:README.md"), "A main change the frozen release does not carry."],
+			]);
+		},
+	);
+}
+
+releasePullRequest.it(
+	"a regenerated release whose new CI succeeded holds again despite the earlier failed merge group",
+	[],
+	function* ({ pushMain, run, git, setCiRun, queue, removeFromQueue }) {
+		yield* pushMain(".changeset/draft.md", PENDING);
+		yield* run();
+		yield* setCiRun("completed", "success");
+		yield* queue();
+		yield* removeFromQueue("failure");
+		yield* pushMain("README.md", "A main change the frozen release does not carry.\n");
+		yield* run();
+		yield* setCiRun("completed", "success");
+		const head = yield* git("rev-parse", "origin/release/next");
+		yield* pushMain(".changeset/README.md", "Write changesets for public behavior.\n");
+
+		yield* outcomes([
+			["run", () => run(), "held: CI succeeded"],
+			["release head", () => git("rev-parse", "origin/release/next"), head],
+		]);
+	},
+);

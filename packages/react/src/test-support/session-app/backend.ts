@@ -2,7 +2,7 @@ import { Effect, Layer, Schema } from "effect";
 import { RpcGroup } from "effect/rpc";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
-import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { InternalServerError, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { layerLiveMemoryProtocol } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { type Backend, Counter } from "#test/client-app/backend.ts";
 
@@ -11,12 +11,25 @@ export const Diary = contract("diary", {
 	queries: [query("entries", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { Unauthorized }, success: Schema.String })],
 });
 
+// The workspace is the shell's data: the signed-in root loads it before any page.
+export const Workspace = contract("workspace", {
+	queries: [
+		query("current", {
+			readPolicy: () => Effect.succeed(true),
+			reads: () => [],
+			rejections: { InternalServerError },
+			success: Schema.Struct({ name: Schema.String }),
+		}),
+	],
+});
+
 export interface SessionBackend extends Backend {
 	diaryReads: number;
+	readonly workspaceAnswers: ("InternalServerError" | "the workspace")[];
 }
 
 export function sessionBackendProtocol(backend: SessionBackend) {
-	const handlers = Layer.merge(
+	const handlers = Layer.mergeAll(
 		Counter.application.toLayer({
 			"counter.bump": () =>
 				Effect.sync(() => {
@@ -35,6 +48,12 @@ export function sessionBackendProtocol(backend: SessionBackend) {
 					return Effect.fail(new Unauthorized({ message: "Sign in to read the diary" }));
 				}),
 		}),
+		Workspace.application.toLayer({
+			"workspace.current": () =>
+				backend.workspaceAnswers.shift() === "InternalServerError"
+					? Effect.fail(new InternalServerError({ message: "The workspace store did not answer" }))
+					: Effect.succeed({ name: "Acme workspace" }),
+		}),
 	);
-	return layerLiveMemoryProtocol(RpcGroup.make().merge(Counter, Diary), handlers);
+	return layerLiveMemoryProtocol(RpcGroup.make().merge(Counter, Diary, Workspace), handlers);
 }

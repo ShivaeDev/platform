@@ -117,6 +117,7 @@ export interface LooseQuery extends Loose {
 	readonly readsCollections?: readonly { readonly name: string }[];
 	readonly run?: RunGenerator;
 	readonly serverReads?: QueryServerReads<unknown, unknown, unknown>;
+	readonly transient?: readonly string[];
 	readonly unavailable?: string;
 }
 

@@ -2,7 +2,7 @@ import { createRoute } from "@tanstack/react-router";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import { type ReportBackend, Reports, reportFailures, summaryAtom } from "#test/query-failures/backend.ts";
-import { ReportEditor, ReportScreen } from "#test/query-failures/screens.tsx";
+import { ReportEditor, ReportScreen, ReportView } from "#test/query-failures/screens.tsx";
 
 export function reportsModule(backend: ReportBackend) {
 	return clientModule({ reports: Reports }, ({ reports }) => ({
@@ -25,6 +25,7 @@ export function reportsModule(backend: ReportBackend) {
 					...retryable,
 					path: "/report/retryable",
 				}),
+				createRoute({ component: () => <ReportView reports={reports} />, getParentRoute: () => root, path: "/report/view" }),
 				createRoute({
 					component: () => <ReportEditor report={report.useLoaded()} reports={reports} />,
 					getParentRoute: () => root,
