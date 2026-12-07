@@ -4,6 +4,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Cause, Console, Effect, FileSystem, Option, Path, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { CommandFailed } from "@shivaedev/command/CommandFailed.ts";
 import { addResource } from "#addResource.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { createApp } from "#createApp.ts";
@@ -41,7 +42,11 @@ const program = Effect.gen(function* () {
 program.pipe(
 	Effect.tapCause((cause) => {
 		const error = Cause.squash(cause);
-		return Console.error(error instanceof CreateAppError && error.cause === undefined ? `create-app: ${error.message}` : Cause.pretty(cause));
+		return Console.error(
+			(error instanceof CreateAppError && error.cause === undefined) || error instanceof CommandFailed
+				? `create-app: ${error.message}`
+				: Cause.pretty(cause),
+		);
 	}),
 	Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]),
 	NodeRuntime.runMain({ disableErrorReporting: true }),

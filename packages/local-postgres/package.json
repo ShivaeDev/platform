@@ -45,6 +45,9 @@
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"
 	},
+	"dependencies": {
+		"@shivaedev/command": "workspace:*"
+	},
 	"devDependencies": {
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/quality": "workspace:*",

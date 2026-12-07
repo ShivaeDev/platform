@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
+import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { renderTemplate } from "#generation.ts";
-import { checkedProcess } from "#runProcess.ts";
 import type { Template } from "#template.ts";
 
 export const starterPatch = Effect.fn("CreateApp.starterPatch")(function* (
@@ -22,18 +22,18 @@ export const starterPatch = Effect.fn("CreateApp.starterPatch")(function* (
 	const incoming = after.filter((entry) => !deleted.has(entry.path));
 	const repository = join(directory, "merge");
 	yield* fs.makeDirectory(repository);
-	yield* checkedProcess(repository, "git", ["init", "--quiet"]);
+	yield* commandOutput("git", ["init", "--quiet"], { cwd: repository });
 	yield* renderTemplate(repository, base, name);
-	yield* checkedProcess(repository, "git", ["add", "--all"]);
-	const tree = (yield* checkedProcess(repository, "git", ["write-tree"])).trim();
+	yield* commandOutput("git", ["add", "--all"], { cwd: repository });
+	const tree = (yield* commandOutput("git", ["write-tree"], { cwd: repository })).trim();
 	const conflicts: { path: string; indexInfo: string }[] = [];
 	const retained: Template[number][] = [];
 	for (const entry of base) {
-		const hash = (yield* checkedProcess(target, "git", ["hash-object", "-w", "--", join(repository, entry.path)])).trim();
+		const hash = (yield* commandOutput("git", ["hash-object", "-w", "--", join(repository, entry.path)], { cwd: target })).trim();
 		if (incoming.some((file) => file.path === entry.path)) {
 			continue;
 		}
-		const ours = yield* checkedProcess(target, "git", ["--literal-pathspecs", "ls-files", "--stage", "--full-name", "-z", "--", entry.path]);
+		const ours = yield* commandOutput("git", ["--literal-pathspecs", "ls-files", "--stage", "--full-name", "-z", "--", entry.path], { cwd: target });
 		if (ours.startsWith(`100644 ${hash} 0\t`)) {
 			continue;
 		}
@@ -49,8 +49,8 @@ export const starterPatch = Effect.fn("CreateApp.starterPatch")(function* (
 		}
 	}
 	yield* renderTemplate(repository, [...incoming, ...retained], name);
-	yield* checkedProcess(repository, "git", ["add", "--all"]);
-	const patch = yield* checkedProcess(repository, "git", ["diff", "--cached", "--binary", "--full-index", "--no-renames", tree]);
+	yield* commandOutput("git", ["add", "--all"], { cwd: repository });
+	const patch = yield* commandOutput("git", ["diff", "--cached", "--binary", "--full-index", "--no-renames", tree], { cwd: repository });
 	const path = join(directory, "starter.patch");
 	yield* fs.writeFileString(path, patch);
 	return { conflicts, empty: patch.length === 0, path };

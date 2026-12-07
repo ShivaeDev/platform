@@ -24,6 +24,7 @@
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/email": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
