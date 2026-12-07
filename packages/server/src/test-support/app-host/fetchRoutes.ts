@@ -9,7 +9,7 @@ import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import type { HostState } from "#test/app-host/state.ts";
 import { host } from "#test/app-host/story.ts";
 
-const FORWARDING = ["forwarded", "x-forwarded-for", "x-real-ip"];
+const FORWARDING = ["cf-connecting-ip", "forwarded", "x-forwarded-for", "x-real-ip"];
 
 function routes(state: HostState, upstreamUrl: string) {
 	const echo = HttpRouter.add(
