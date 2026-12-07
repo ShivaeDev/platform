@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -10,6 +11,8 @@ import {
 	rateLimited,
 	silentMessage,
 	stalledMessageBody,
+	unavailableOnce,
+	unavailableTwice,
 } from "#test/story.ts";
 
 discord.it(
@@ -166,20 +169,56 @@ discord.it(
 );
 
 discord.it(
-	"interrupting a message that waits behind another frees its turn for the next message",
+	"interrupting a message that waits behind another on its channel frees its turn for the next message",
 	[silentMessage],
 	function* ({ cancelQueuedMessage, createMessage, releaseDiscord, requests, startMessage, startQueuedMessage }) {
 		yield* startMessage("in flight");
-		yield* startQueuedMessage("never sent", "222");
+		yield* startQueuedMessage("never sent");
 
 		yield* cancelQueuedMessage();
 		yield* releaseDiscord();
-		const next = yield* createMessage("after the cancellation", "222");
+		const next = yield* createMessage("after the cancellation");
 
 		expect(next.content).toBe("after the cancellation");
 		expect((yield* requests()).map(({ body }) => JSON.parse(body).content)).toStrictEqual(["in flight", "after the cancellation"]);
 	},
 );
+
+discord.it(
+	"a message Discord holds on one channel leaves another channel free",
+	[silentMessage],
+	function* ({ createMessage, discordHoldsMessage, releaseDiscord, requests, startMessage }) {
+		yield* startMessage("held");
+		yield* discordHoldsMessage();
+
+		const other = yield* createMessage("another channel", "222");
+		yield* releaseDiscord();
+
+		expect(other).toMatchObject({ channelId: "222", content: "another channel" });
+		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(["/channels/111/messages", "/channels/222/messages"]);
+	},
+);
+
+discord.it(
+	"a history read that Discord answers with 503 backs off and retries until Discord answers",
+	[unavailableTwice],
+	function* ({ backoffsPass, createMessage, requests, startReadingHistory }) {
+		yield* createMessage("hello");
+		yield* startReadingHistory();
+
+		yield* outcomes([
+			["history", () => backoffsPass(), [{ channelId: "111", content: "hello" }]],
+			["answers", () => requests().pipe(Effect.map((sent) => sent.map(({ status }) => status))), [200, 503, 503, 200]],
+		]);
+	},
+);
+
+discord.it("a message that Discord answers with 503 is not sent twice", [unavailableOnce], function* ({ createRejectedMessage, requests }) {
+	yield* outcomes([
+		["the rejection", () => createRejectedMessage("once"), { code: 0, fields: [], message: "503: Service Unavailable", status: 503 }],
+		["requests", () => requests().pipe(Effect.map((sent) => sent.length)), 1],
+	]);
+});
 
 discord.it("sending a message traces the request through the bot's REST pacing", [], function* ({ createMessage, spanPaths }) {
 	yield* createMessage("traced");
