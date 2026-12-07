@@ -30,7 +30,8 @@ export function admissionVerbs(engine: Engine, tell: (line: string) => void) {
 				signal,
 			});
 			await response.text();
-			return { challenge: response.headers.has("www-authenticate"), status: response.status };
+			const problem = response.headers.get("content-type") === "application/problem+json" ? { problem: true } : {};
+			return { challenge: response.headers.has("www-authenticate"), ...problem, status: response.status };
 		});
 	}
 
