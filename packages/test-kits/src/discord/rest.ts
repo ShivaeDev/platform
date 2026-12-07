@@ -37,6 +37,17 @@ export const discordRest = Effect.fnUntraced(function* () {
 				path: "/webhooks/:app/:token",
 				reply: () => ({ body: { code: 10_015, message: "Unknown Webhook" }, status: 404 }),
 			},
+			gatewayBot: {
+				method: "GET",
+				path: "/gateway/bot",
+				reply: () => ({
+					body: {
+						"session_start_limit": { "max_concurrency": 1, remaining: 999, "reset_after": 0, total: 1000 },
+						shards: 1,
+						url: "wss://gateway.discord.test",
+					},
+				}),
+			},
 			interactionCallback: {
 				method: "POST",
 				path: "/interactions/:interaction/:token/callback",

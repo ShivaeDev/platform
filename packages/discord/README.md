@@ -15,7 +15,7 @@ const posted = request("POST", "/channels/123/messages", Schema.Struct({ id: Sch
 
 ## Use the clients
 
-REST and gateway are independent services sharing a redacted `DiscordToken`. Provide only the service your application uses. Application channel choices, message rendering, permissions and event handlers stay in the application.
+REST and gateway share a redacted `DiscordToken`. A REST-only application provides only the REST Layer; the gateway also requires `DiscordRest`, because it reads Discord's session start limit before it identifies. Application channel choices, message rendering, permissions and event handlers stay in the application.
 
 ### Bot REST
 
@@ -46,7 +46,7 @@ Each call is traced: `request` opens a `Discord.request` span around `DiscordRes
 
 ### Gateway sessions
 
-Provide `DiscordGateway.layer`, the same token, `DiscordConfig` with your intents and `webSocketLayer` from `webSocketLayer.ts`. `DiscordConfig` defaults to Discord's API and gateway endpoints with zero intents; overriding it supplies all three fields: `apiUrl`, `gatewayUrl` and `intents`.
+Provide `DiscordGateway.layer`, the REST Layer, the same token, `DiscordConfig` with your intents and `webSocketLayer` from `webSocketLayer.ts`. `DiscordConfig` defaults to Discord's API and gateway endpoints with zero intents; overriding it supplies all three fields: `apiUrl`, `gatewayUrl` and `intents`.
 
 ```ts
 import { Effect } from "effect";
@@ -58,7 +58,7 @@ const listen = Effect.gen(function* () {
 });
 ```
 
-`run(handler)` owns a scoped connection until interrupted or failed. Dispatches expose `type`, `sequence` and `data`; applications decode event data with their schemas. A dropped connection waits one second, reconnects to the resume URL and sends the retained session id and last sequence. An invalid session starts a fresh identify. Fatal token and configuration closes fail with `DiscordGatewayClosed`, carrying the close code. Interruption releases the socket. Malformed gateway envelopes fail with `DiscordGatewayProtocolError`. `run` is traced as `DiscordGateway.run`, with one `Discord.gatewayConnection` child span per socket session.
+`run(handler)` owns a scoped connection until interrupted or failed. Dispatches expose `type`, `sequence` and `data`; applications decode event data with their schemas. A dropped connection, a reconnect request, a missed heartbeat acknowledgement or a malformed gateway envelope reconnects to the resume URL and sends the retained session id and last sequence; when the client ends the connection itself it closes with code 4000, so Discord keeps the session. An invalid session closes with code 1000 and starts a fresh identify. Before each fresh identify the gateway reads `session_start_limit` from `GET /gateway/bot` and, when no starts remain, waits Discord's `reset_after` on Effect's clock. Each reconnect logs a warning carrying the close code, then waits on an exponential backoff from one second, jittered by Effect's `Schedule.jittered` and capped at one minute; the backoff starts over once Discord answers with `READY` or `RESUMED`. Fatal token and configuration closes fail with `DiscordGatewayClosed`, carrying the close code. Interruption releases the socket. A `HELLO` or `READY` the client cannot use fails with `DiscordGatewayProtocolError`. `run` is traced as `DiscordGateway.run`, with the `GET /gateway/bot` request and one `Discord.gatewayConnection` child span per socket session.
 
 ### Story kits and installation
 

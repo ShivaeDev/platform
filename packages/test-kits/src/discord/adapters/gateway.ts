@@ -9,6 +9,7 @@ export const discordGateway = Effect.fnUntraced(function* () {
 	const sent = yield* Queue.unbounded<typeof Frame.Type>();
 	const closures = yield* Queue.unbounded<void>();
 	const frames: (typeof Frame.Type)[] = [];
+	const closeCodes: number[] = [];
 	const urls: string[] = [];
 	const events: { d: unknown; op: number; s: number; t: string }[] = [];
 	let active: Queue.Queue<string, Socket.SocketError> | undefined;
@@ -17,6 +18,7 @@ export const discordGateway = Effect.fnUntraced(function* () {
 	let sessions = 0;
 	let closed = 0;
 	let acknowledge = true;
+	let refusals = 0;
 	const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 	function emit(frame: unknown) {
 		if (active !== undefined) {
@@ -46,6 +48,10 @@ export const discordGateway = Effect.fnUntraced(function* () {
 		dispatch("RESUMED", {});
 	}
 	function receive(raw: Uint8Array | string | Socket.CloseEvent) {
+		if (Socket.isCloseEvent(raw)) {
+			closeCodes.push(raw.code);
+			return;
+		}
 		if (typeof raw !== "string") {
 			return;
 		}
@@ -70,6 +76,13 @@ export const discordGateway = Effect.fnUntraced(function* () {
 		return Effect.acquireRelease(
 			Effect.sync(() => {
 				urls.push(url);
+				if (refusals > 0) {
+					refusals -= 1;
+					return {
+						pull: Effect.fail(new Socket.SocketError({ reason: new Socket.SocketCloseError({ code: 1006 }) })),
+						upgrade: Socket.SocketUpgradeError.unsupported,
+					};
+				}
 				active = incoming;
 				emit({ d: { "heartbeat_interval": 30_000 }, op: 10 });
 				return { pull: Queue.take(incoming).pipe(Effect.map((frame) => [frame] as const)), upgrade: Socket.SocketUpgradeError.unsupported };
@@ -99,6 +112,7 @@ export const discordGateway = Effect.fnUntraced(function* () {
 			}),
 	});
 	return {
+		closeCodes,
 		closed: () => closed,
 		dispatch: (type: string, data: unknown) => Effect.sync(() => dispatch(type, data)),
 		drop: (code = 1006) =>
@@ -124,6 +138,10 @@ export const discordGateway = Effect.fnUntraced(function* () {
 				acknowledge = false;
 			}),
 		transport,
+		unreachable: (count: number) =>
+			Effect.sync(() => {
+				refusals = count;
+			}),
 		urls,
 	};
 });
