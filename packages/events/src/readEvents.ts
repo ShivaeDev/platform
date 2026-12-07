@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
+import { SqlClient, SqlSchema } from "effect/sql";
 import { UnsupportedEventVersion } from "#errors.ts";
 import type { EventStoreOptions } from "#types.ts";
 
@@ -10,15 +10,22 @@ const Entry = Schema.Struct({
 	streamVersion: Schema.Int,
 });
 
+const Range = Schema.Struct({ after: Schema.Int, store: Schema.String, stream: Schema.String });
+
 export const readEvents = Effect.fn("Events.readEvents")(function* <A, E, TUpcastError>(
 	options: EventStoreOptions<A, E, TUpcastError>,
 	stream: string,
 	after = 0,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const entries = yield* sql`select event_version as "eventVersion", payload, request_id as "requestId", stream_version as "streamVersion"
-		from events_log where store = ${options.name} and stream = ${stream} and stream_version > ${after}
-		order by stream_version`.withoutTransform.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Entry))));
+	const entries = yield* SqlSchema.findAll({
+		execute: (range) =>
+			sql`select event_version as "eventVersion", payload, request_id as "requestId", stream_version as "streamVersion"
+			from events_log where store = ${range.store} and stream = ${range.stream} and stream_version > ${range.after}
+			order by stream_version`.withoutTransform,
+		Request: Range,
+		Result: Entry,
+	})({ after, store: options.name, stream });
 	return yield* Effect.forEach(entries, (entry) =>
 		Effect.gen(function* () {
 			let payload = entry.payload;
