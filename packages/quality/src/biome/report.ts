@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, Path, Schema } from "effect";
 import { type BiomeRun, runBiome } from "#adapters/biome/run.ts";
 import { recognizeDiagnostics } from "#biome/recognizeDiagnostics.ts";
@@ -70,7 +69,7 @@ export const biomeReport = Effect.fn("Biome.biomeReport")(function* (
 	nonEffectFolders: readonly string[] = [],
 	liftAdapters = false,
 ) {
-	const { relative, sep } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { relative, sep } = yield* Path.Path;
 
 	const [report, tracked] = yield* Effect.all([reportFor(root, args, files, exceptions, nonEffectFolders, liftAdapters), ignoredTrackedPaths(root)], {
 		concurrency: "unbounded",

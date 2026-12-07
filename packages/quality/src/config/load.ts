@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, type FileSystem, Path, Schema } from "effect";
 import { readConfig } from "#adapters/readConfig.ts";
 import { type ConfigInput, decodeConfig } from "#config/decode.ts";
@@ -52,8 +51,8 @@ function resolved(root: string, file: string, config: ConfigInput, rules: Resolv
 export const loadConfig = Effect.fn("Config.loadConfig")(function* (
 	cwd: string,
 	path: string | undefined,
-): Effect.fn.Return<ResolvedConfig, SetupFailure, FileSystem.FileSystem> {
-	const { dirname } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+): Effect.fn.Return<ResolvedConfig, SetupFailure, FileSystem.FileSystem | Path.Path> {
+	const { dirname } = yield* Path.Path;
 
 	const { file, loaded } = yield* readConfig(cwd, path);
 	const config = yield* validOrFail(file, decodeConfig(loaded));

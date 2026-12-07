@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, Path } from "effect";
 import { executable } from "#adapters/executable.ts";
 import { GateFailed, SetupFailure } from "#failure.ts";
@@ -9,7 +8,7 @@ import { isHookShim } from "#hooks/shim.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 
 export const globalHookStatus = Effect.fn("Hooks.globalHookStatus")(function* (location: HookLocation) {
-	const { resolve } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { resolve } = yield* Path.Path;
 
 	const path = yield* globalHooksPath(location.toplevel);
 	const hook = resolve(location.toplevel, path, "pre-commit");
@@ -23,7 +22,7 @@ export const globalHookStatus = Effect.fn("Hooks.globalHookStatus")(function* (l
 });
 
 export const hookStatus = Effect.fn("Hooks.hookStatus")(function* (cwd: string) {
-	const { dirname, resolve } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { dirname, resolve } = yield* Path.Path;
 
 	const location = yield* hookLocation(cwd);
 	const path = (yield* gitOrFail(cwd, ["rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"])).trim();

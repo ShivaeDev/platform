@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, type Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import type { SetupFailure } from "#failure.ts";
 import type { ImportAnalysisFailure } from "#ImportAnalysisFailure.ts";
@@ -20,7 +20,7 @@ export const outsideImportFindings = Effect.fn("Imports.outsideImportFindings")(
 ): Effect.fn.Return<
 	readonly Finding[],
 	GlobFailure | ImportAnalysisFailure | ManifestReadFailure | PnpmWorkspaceFailure | SetupFailure,
-	ChildProcessSpawner.ChildProcessSpawner
+	ChildProcessSpawner.ChildProcessSpawner | Path.Path
 > {
 	const graph = yield* importGraph(inputs);
 	const builtins = graph.edges.flatMap((edge) =>

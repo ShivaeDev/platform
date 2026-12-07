@@ -1,5 +1,4 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, Path } from "effect";
 import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { looseStagedEntries } from "#baseline/looseStagedEntries.ts";
@@ -19,7 +18,7 @@ export interface LintResult {
 
 export const reportLint = Effect.fn("Cli.reportLint")(
 	function* (cwd: string, config: string | undefined, staged: boolean, requested?: RunSet): Effect.fn.Return<LintResult, SetupFailure, RuleServices> {
-		const { relative } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+		const { relative } = yield* Path.Path;
 
 		const set = yield* runSet(requested);
 		const session = yield* openSession(cwd, config, set);
@@ -50,7 +49,6 @@ export const reportLint = Effect.fn("Cli.reportLint")(
 		withHeavyLock(effect, { command: "quality lint" }).pipe(
 			Effect.catchTag("HeavyLockError", (cause) => new SetupFailure({ cause, message: cause.message })),
 			Effect.provide(NodeCrypto.layerSecureRandom),
-			Effect.provide(NodePath.layer),
 		),
 );
 
