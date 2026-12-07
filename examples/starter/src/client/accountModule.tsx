@@ -29,16 +29,13 @@ export const accountModule = clientModule({ account: Account }, ({ account }) =>
 		});
 		const accountPage = createRoute({
 			component: (): ReactElement => {
-				const leave = useLeaveSession();
-				const recheck = useSessionRecheck();
-				// Marking the location as a sign-out lands the check's signed-out answer on the marketing home, as a sign-out does.
+				const leaving = useLeaveSession();
+				const handleDeleted = useSessionRecheck();
+				// The server ends the session during the deletion, so a session check can find it gone before the request answers; marking first lands either way on the marketing home, as a sign-out does.
 				return (
 					<AccountScreen
-						client={account}
-						onDeleted={() => {
-							leave();
-							recheck();
-						}}
+						client={{ ...account, delete: { ...account.delete, run: (input) => leaving(account.delete.run(input)) } }}
+						onDeleted={handleDeleted}
 					/>
 				);
 			},

@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Option, Predicate } from "effect";
+import { Effect, Option, Predicate } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
-import { type ReactElement, type ReactNode, useState } from "react";
+import { type ReactElement, type ReactNode, useContext, useState } from "react";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useShellQuery } from "#client/shellQuery.ts";
 import { useNow } from "#client/useNow.ts";
+import { AccountDeletionRequestContext } from "#test/session-app/AccountDeletionRequestContext.ts";
 import type { Diary } from "#test/session-app/backend.ts";
 
 export function SignIn({ title = "Sign in" }: { readonly title?: string }): ReactElement {
@@ -34,13 +35,12 @@ export function SignOutButton({ signOut }: { readonly signOut: Atom.AtomResultFn
 	);
 }
 
-// The auth owner has already deleted the account, so leaving the session asks for the check that finds it gone.
 export function DeleteAccountButton(): ReactElement {
-	const leave = useLeaveSession();
+	const leaving = useLeaveSession();
 	const recheck = useSessionRecheck();
+	const request = useContext(AccountDeletionRequestContext);
 	function handleDelete() {
-		leave();
-		recheck();
+		void Effect.runPromise(leaving(request).pipe(Effect.andThen(Effect.sync(recheck)), Effect.ignore));
 	}
 	return (
 		<button onClick={handleDelete} type="button">

@@ -1,6 +1,6 @@
 import { RegistryContext, useAtomMount } from "@effect/atom-react";
 import { useRouter } from "@tanstack/react-router";
-import { Effect, Option } from "effect";
+import { Effect, Exit } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useCallback, useContext, useEffect, useMemo } from "react";
@@ -13,19 +13,33 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-// A session that ends another way, such as an account deletion, marks its location as a sign-out does, so the signed-out app lands it on / with nothing to return to.
-export function useLeaveSession(): () => void {
+export type Leaving = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+
+// The session can end while the request that ends it is still answering, so the entry is marked first and the signed-out app that
+// mounts on it lands on / with nothing to return to; a request that fails or is interrupted leaves the session, so it clears the mark.
+export function useLeaveSession(): Leaving {
 	const router = useRouter({ warn: false });
-	return useCallback(() => {
-		if (router) {
-			router.history.replace(router.history.location.href, { ...router.history.location.state, __platformSignOut: true });
-		}
-	}, [router]);
+	return useCallback(
+		<A, E, R>(effect: Effect.Effect<A, E, R>) => {
+			if (!router) {
+				return effect;
+			}
+			const history = router.history;
+			function mark(leaving: boolean) {
+				return Effect.sync(() => history.replace(history.location.href, { ...history.location.state, __platformSignOut: leaving }));
+			}
+			return mark(true).pipe(
+				Effect.andThen(effect),
+				Effect.onExit((exit) => (Exit.isSuccess(exit) ? Effect.void : mark(false))),
+			);
+		},
+		[router],
+	);
 }
 
 export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>) {
 	const router = useRouter({ warn: false });
-	const leave = useLeaveSession();
+	const leaving = useLeaveSession();
 	const local = useContext(RegistryContext);
 	const registry = useContext(SignOutRegistryContext) ?? local;
 	const source = useMemo(
@@ -39,37 +53,50 @@ export function useSignOut<A, E>(action: Atom.AtomResultFn<void, A, E>) {
 			),
 		[registry, action],
 	);
-	const followUp = useMemo(() => {
-		function failed() {
-			if (router) {
-				router.history.replace(router.history.location.href, { ...router.history.location.state, __platformSignOut: false });
-			}
-		}
-		function completed() {
-			if (router) {
-				void router.navigate({ replace: true, state: { __platformSignOut: true }, to: "/" });
-			}
-		}
-		return Atom.fn<void>()(() =>
-			AtomRegistry.getResult(registry, action, { suspendOnWaiting: true }).pipe(Effect.match({ onFailure: failed, onSuccess: completed })),
-		);
-	}, [registry, action, router]);
+	// The request runs in the auth owner's registry, so the signed-in tree that a successful sign-out unmounts does not cancel it.
+	const request = useMemo(
+		() =>
+			Atom.fn<void>()(() =>
+				leaving(
+					Effect.suspend(() => {
+						registry.set(action, undefined);
+						return AtomRegistry.getResult(registry, action, { suspendOnWaiting: true });
+					}),
+				),
+			),
+		[registry, action, leaving],
+	);
+	const followUp = useMemo(
+		() =>
+			Atom.fn<void>()(() =>
+				AtomRegistry.getResult(registry, request, { suspendOnWaiting: true }).pipe(
+					Effect.match({
+						onFailure: () => undefined,
+						onSuccess: () => {
+							void router?.navigate({ replace: true, state: { __platformSignOut: true }, to: "/" });
+						},
+					}),
+				),
+			),
+		[registry, request, router],
+	);
 	useAtomMount(followUp);
 	useEffect(() => () => local.set(followUp, Atom.Interrupt), [local, followUp]);
 	const state = useAction(source);
-	useEffect(() => {
-		if (router && Option.isSome(state.cause) && !state.pending && router.history.location.state.__platformSignOut) {
-			router.history.replace(router.history.location.href, { ...router.history.location.state, __platformSignOut: false });
-		}
-	}, [router, state.cause, state.pending]);
 	return {
 		...state,
 		dispatch: () => {
-			if (registry.get(action).waiting || local.get(followUp).waiting) {
+			if (registry.get(action).waiting || registry.get(request).waiting) {
 				return;
 			}
-			leave();
-			state.dispatch(undefined);
+			const release = registry.mount(request);
+			registry.set(request, undefined);
+			const settled = registry.subscribe(request, (result) => {
+				if (!result.waiting) {
+					settled();
+					release();
+				}
+			});
 			local.set(followUp, undefined);
 		},
 	};
