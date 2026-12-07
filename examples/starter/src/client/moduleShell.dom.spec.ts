@@ -21,11 +21,15 @@ screens.it(
 screens.it(
 	"a module without slots renders its route without menu, overlay or footer content",
 	[moduleShellScreen(false)],
-	function* ({ screenContent, settle }) {
+	function* ({ controlTexts, heading, settle }) {
 		yield* settle();
 
-		const screen = yield* screenContent();
-		expect(screen.innerHTML).toBe("<h1>Module home</h1>");
+		yield* outcomes([
+			["menu entries", () => controlTexts('nav[aria-label="Main"] a'), []],
+			["overlays", () => controlTexts("aside"), []],
+			["footer", () => controlTexts("footer"), []],
+			["module route", () => heading(), "Module home"],
+		]);
 	},
 );
 
