@@ -2,8 +2,8 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { OtlpExporter } from "effect/observability";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { environment, host } from "#test/app-host/story.ts";
-import { collector, flushable } from "#test/app-host/telemetry.ts";
 
 const described = {
 	"OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=collector%20secret",
@@ -74,11 +74,15 @@ for (const [fallback, env, name] of [
 	);
 }
 
+host.it("a host exporting to a collector offers its OTLP flusher to whoever runs it", [collector()], function* ({ provided }) {
+	expect(yield* provided(OtlpExporter.Flusher)).toBe("provided");
+});
+
 for (const [settings, env] of [
 	["no OTLP settings", {}],
 	["only headers and a service name", { "OTEL_EXPORTER_OTLP_HEADERS": "authorization=secret", "OTEL_SERVICE_NAME": "metadata-only" }],
 ] as const) {
-	host.it(`with ${settings} but no endpoint the host builds no OTLP exporter`, [environment(env), flushable()], function* ({ provided }) {
+	host.it(`with ${settings} but no endpoint the host builds no OTLP exporter`, [environment(env)], function* ({ provided }) {
 		expect(yield* provided(OtlpExporter.Flusher)).toBe("missing");
 	});
 }

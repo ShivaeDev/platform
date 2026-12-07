@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { environment, host, startupFails } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const { contentType, env } of [
 	{ contentType: "application/x-protobuf", env: {} },

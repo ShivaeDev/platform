@@ -121,6 +121,8 @@ A deadline bounds a failure but never proves completion. Put it around a wait fo
 
 PostgreSQL catalog waits are the one sanctioned polling exception: catalog views such as `pg_stat_activity` send no completion signal. Use `observeUntil` from `@shivaedev/test-sql/server/observeUntil.ts` for these waits, with a predicate for the required state. Do not write a local polling loop or use this exception to poll application rows, job storage or UI state.
 
+Telemetry an application host exports is an outside observation too. Point the host's OTLP endpoint at an `otlpReceiver` from `@shivaedev/test-story/server/otlpReceiver.ts` and flush the running host in a kit verb with `receiver.flushHost`, provided the context the host was built into, instead of shortening the export interval or stopping the host to see its spans.
+
 A kit verb names the interval, advances the controlled clock and waits for the work it triggers. In this session kit, the real engine offers to `checked` after revalidation, and `request` calls its public boundary:
 
 ```ts

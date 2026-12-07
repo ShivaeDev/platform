@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { ambiguousFields, conflictingFields, scopedFields } from "#test/app-host/fieldScope.ts";
 import { host, startupFails } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 host.it(
 	"ambiguous state sensitivity refuses registration and names the success and failure schemas",
