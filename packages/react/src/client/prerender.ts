@@ -2,7 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import { type AnyRouteMatch, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ReactElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { routerLoad } from "#client/adapters/routerLoad.ts";
 import { staticMarkup } from "#client/adapters/staticMarkup.ts";
@@ -54,7 +54,7 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 	requests: { count: number },
 ) {
 	const registry = AtomRegistry.make();
-	const page = createElement(
+	const rendered = createElement(
 		RegistryContext.Provider,
 		{ value: registry },
 		createElement(SessionApp, {
@@ -65,6 +65,8 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 			session: undefined,
 		}),
 	);
+	// Without a document the router renders its server tree, which leaves out the Suspense boundary its browser tree puts around the matches, and hydration matches boundaries by position.
+	const page = typeof document === "undefined" ? createElement(Suspense, { fallback: null }, rendered) : rendered;
 	const before = requests.count;
 	const body = yield* staticMarkup(path, page).pipe(Effect.ensuring(Effect.sync(() => registry.dispose())));
 	if (requests.count > before) {
