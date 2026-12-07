@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { draftSecrets } from "#draftSecrets.ts";
 import type { PersistedDraftConfig, StoredValues } from "#persistence.ts";
 
 function byteLength(raw: string) {
@@ -9,7 +10,8 @@ function positive(value: number) {
 	return Number.isFinite(value) && value > 0;
 }
 
-export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, config: PersistedDraftConfig) {
+export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, config: PersistedDraftConfig, initialValues: TSchema["Encoded"]) {
+	const secrets = draftSecrets(schema, initialValues);
 	const maxAgeMs = config.maxAgeMs ?? 7 * 24 * 60 * 60 * 1000;
 	const maxBytes = config.maxBytes ?? 256 * 1024;
 	const session = config.session?.id ?? "";
@@ -34,14 +36,27 @@ export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, c
 	const decodeValues = Schema.decodeUnknownOption(Schema.toEncoded(schema), { disableChecks: true });
 	function read(raw: string): Option.Option<StoredValues<TSchema["Encoded"]>> {
 		return Option.flatMap(decodeStored(raw), (stored) =>
-			Option.all({ baseline: decodeValues(stored.baseline), edited: Option.some(stored.edited), values: decodeValues(stored.values) }),
+			Option.all({
+				baseline: decodeValues(secrets.restore(stored.baseline)),
+				edited: Option.some(stored.edited),
+				values: decodeValues(secrets.restore(stored.values)),
+			}),
 		);
 	}
 	return {
 		read,
 		write: (baseline: TSchema["Encoded"], values: TSchema["Encoded"], edited: readonly string[]): Option.Option<string> =>
-			Option.filter(encodeRecord({ baseline, edited, revision: crypto.randomUUID(), session, updatedAt: config.now(), values, version: 1 }), (raw) =>
-				Option.isSome(read(raw)),
+			Option.filter(
+				encodeRecord({
+					baseline: secrets.omit(baseline),
+					edited: secrets.edited(edited),
+					revision: crypto.randomUUID(),
+					session,
+					updatedAt: config.now(),
+					values: secrets.omit(values),
+					version: 1,
+				}),
+				(raw) => Option.isSome(read(raw)),
 			),
 	};
 }

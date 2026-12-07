@@ -49,18 +49,17 @@ function toNotes(notes: readonly StoredNote[]): readonly (typeof Note.Type)[] {
 	return notes.map(toNote);
 }
 
-export const Create = command("create", {
-	payload: NoteFields,
-	*run({ title }) {
-		const store = yield* NotesStore;
-		const owner = yield* signedInUser;
-		const owned = yield* store.owned(owner);
-		if (owned.some((note) => note.title === title)) {
-			return yield* new TitleTaken({ field: "title", message: "You already have a note with that title" });
-		}
-		return toNote(yield* store.insert(title, owner));
-	},
-});
+function* createNote({ title }: typeof NoteFields.Type) {
+	const store = yield* NotesStore;
+	const owner = yield* signedInUser;
+	const owned = yield* store.owned(owner);
+	if (owned.some((note) => note.title === title)) {
+		return yield* new TitleTaken({ field: "title", message: "You already have a note with that title" });
+	}
+	return toNote(yield* store.insert(title, owner));
+}
+
+export const Create = command("create", { payload: NoteFields, run: createNote });
 
 export const Get = query("get", {
 	payload: { id: Schema.Number },
@@ -103,14 +102,30 @@ export const Touch = command("touch", {
 	},
 });
 
+const wire = {
+	create: { rejections: { TitleTaken, Unauthorized }, success: Note },
+	get: { rejections: { NotFound }, success: Note },
+	list: { rejections: { Unauthorized }, success: Schema.Array(Note) },
+	touch: { rejections: { NotFound, Unauthorized }, success: Note },
+};
+
 export const Notes = defineModule({
 	middleware: Caller,
 	name: "moduleNotes",
 	operations: [List, Get, Create, Touch],
-	wire: {
-		create: { rejections: { TitleTaken, Unauthorized }, success: Note },
-		get: { rejections: { NotFound }, success: Note },
-		list: { rejections: { Unauthorized }, success: Schema.Array(Note) },
-		touch: { rejections: { NotFound, Unauthorized }, success: Note },
-	},
+	wire,
+});
+
+// The same notes, worded by the module for its reads and by create for its own outage, ahead of the app's wording.
+export const WordedNotes = defineModule({
+	middleware: Caller,
+	name: "moduleNotes",
+	operations: [
+		List,
+		Get,
+		command("create", { payload: NoteFields, run: createNote, unavailable: "Your note was not saved. Try again in a minute." }),
+		Touch,
+	],
+	unavailable: "Notes are offline for maintenance.",
+	wire,
 });

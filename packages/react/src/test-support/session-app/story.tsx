@@ -1,12 +1,13 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Cause, Effect } from "effect";
+import { Cause, Clock, Effect, Layer, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
-import type { SessionUser } from "#client/module.ts";
+import type { ClientModule, SessionUser } from "#client/module.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
@@ -15,14 +16,19 @@ import { Host } from "#test/session-app/Host.tsx";
 import {
 	accountModule,
 	brokenModule,
+	clockModule,
+	countHomeModule,
 	countModule,
+	countShellModule,
 	diaryModule,
 	guardedMarketingModule,
 	marketingModule,
 	notesModule,
+	pathlessHomeModule,
 	ReadReports,
 	reportsModule,
 	signedInHomeModule,
+	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
 import { NotFound } from "#test/session-app/screens.tsx";
 
@@ -30,7 +36,9 @@ interface State {
 	readonly backend: SessionBackend;
 	readonly caught: string[];
 	checks: number;
+	readonly clock: Clock.Clock;
 	connection?: AppConnection;
+	readonly headings: string[];
 	history?: RouterHistory | "browser";
 	signedOut: boolean;
 	readonly signOutResponse: PromiseWithResolvers<void>;
@@ -74,17 +82,21 @@ function settled<A>(state: State, screen: Screen, action: () => Effect.Effect<A>
 export const sessionApps = storyKit(
 	screenKit(
 		"a session app routing its client modules",
-		(): State => ({
-			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "" },
+		(clock): State => ({
+			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
 			caught: [],
 			checks: 0,
+			clock,
+			headings: [],
 			signedOut: false,
 			signOutResponse: Promise.withResolvers<void>(),
 			visits: [],
 		}),
 		(state, screen) => ({
 			caughtByApp: () => Effect.sync(() => [...state.caught]),
+			clock: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Clock"]')?.textContent ?? "no clock"),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
+			countReads: () => Effect.sync(() => state.backend.countReads),
 			deleteAccount: () =>
 				settled(state, screen, () =>
 					Effect.suspend(() => {
@@ -94,10 +106,18 @@ export const sessionApps = storyKit(
 				),
 			diary: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Diary"]')?.textContent ?? "no diary"),
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
+			failure: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent)),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
+			headingsShown: () => Effect.sync(() => [...state.headings]),
 			location: () => Effect.sync(() => opened(state).location().href),
+			minutePasses: () =>
+				settled(state, screen, () =>
+					screen.act("a minute passes", () => Effect.runPromise(TestClock.adjust("1 minute").pipe(Effect.provideService(Clock.Clock, state.clock)))),
+				),
+			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
+			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
 			sessionChecks: () => Effect.sync(() => state.checks),
 			shelled: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]") !== null),
@@ -115,9 +135,17 @@ export const sessionApps = storyKit(
 			stopped: () => Effect.sync(() => state.stopped ?? "the app did not stop"),
 			// Each path the app moved to after it opened, so a landing that took two moves shows both.
 			visits: () => Effect.sync(() => [...state.visits]),
+			workspace: () =>
+				Effect.sync(() => opened(state).container.querySelector("[data-shell] [data-workspace]")?.textContent ?? "no workspace in the shell"),
 		}),
 	),
 );
+
+function storyClockRuntime(clock: Clock.Clock) {
+	const runtime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() });
+	runtime.addGlobalLayer(Layer.succeed(Clock.Clock, clock));
+	return runtime;
+}
 
 const ROUTINGS = {
 	"a sign-in page at /login": { signIn: "/login" },
@@ -131,16 +159,24 @@ const ROUTINGS = {
 type Routing = keyof typeof ROUTINGS;
 
 const SITES = {
+	"a clock page that reads no contract": { home: true, modules: [clockModule] },
 	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
+	"a home that needs a session and loads the count": { home: false, modules: [countHomeModule] },
+	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
+	"a marketing home and a module home under a pathless signed-in layout": { home: false, modules: [marketingModule, pathlessHomeModule] },
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
 	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
-	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule] },
+	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule], stops: true },
+	"a shell that reads the workspace": { home: true, modules: [workspaceShellModule] },
+	"a shell whose first workspace read fails": { home: true, modules: [workspaceShellModule], workspace: ["InternalServerError"] },
 	"only its own home": { home: true, modules: [] },
-};
+	"two modules that declare the shell's data": { home: true, modules: [workspaceShellModule, countShellModule], stops: true },
+} satisfies Record<string, { home: boolean; modules: readonly ClientModule[]; stops?: true; workspace?: SessionBackend["workspaceAnswers"] }>;
 
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
 	forbidden: isForbidden,
+	"the shell's failed read": (error: unknown) => Predicate.isTagged(error, "InternalServerError"),
 };
 
 export function openedAt(
@@ -163,8 +199,10 @@ export function openedAt(
 	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${pages}${browser}${checked}${caught}`;
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
+		state.backend.workspaceAnswers.push(...("workspace" in site ? site.workspace : []));
 		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
 			protocol: sessionBackendProtocol(state.backend),
+			runtime: storyClockRuntime(state.clock),
 			url: "memory://session-app",
 		});
 		const recorded = {
@@ -207,7 +245,7 @@ export function openedAt(
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
-		if (options.site === "a marketing page that asks for a session") {
+		if ("stops" in site) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
 					Effect.sync(() => {
@@ -220,6 +258,22 @@ export function openedAt(
 		}
 		state.view = yield* open;
 		yield* driver(state, screen).settle();
+		const container = state.view.container;
+		yield* Effect.acquireRelease(
+			Effect.sync(() => {
+				function record() {
+					const shown = container.querySelector("h1")?.textContent ?? "no heading";
+					if (state.headings.at(-1) !== shown) {
+						state.headings.push(shown);
+					}
+				}
+				record();
+				const observer = new MutationObserver(record);
+				observer.observe(container, { characterData: true, childList: true, subtree: true });
+				return observer;
+			}),
+			(observer) => Effect.sync(() => observer.disconnect()),
+		);
 		const history = state.history;
 		if (history === "browser") {
 			return;

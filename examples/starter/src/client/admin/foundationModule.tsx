@@ -23,7 +23,7 @@ export const foundationModule = clientModule(contracts, ({ jobs, sessions, users
 			const usersPage = createRoute({
 				component: (): ReactElement => (
 					<AdminShell pages={root.useRouteContext().adminPages} title={foundation.UsersPage.route.title}>
-						<UsersView changeRole={changeRole} list={users.list.query} roles={AppAccess.Role.literals} />
+						<UsersView changeRole={changeRole} deleteUser={users.delete} list={users.list.query} roles={AppAccess.Role.literals} />
 					</AdminShell>
 				),
 				getParentRoute: () => root,

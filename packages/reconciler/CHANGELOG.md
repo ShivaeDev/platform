@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-07
+
+### Added
+
+- `run` and `each` are traced as `Reconciler.run` and `Reconciler.each`, and every read-and-act pass as `Reconciler.pass`.
+
 ## 0.3.8 - 2026-12-07
 
 ### Fixed

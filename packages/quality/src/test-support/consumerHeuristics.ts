@@ -32,7 +32,7 @@ ${inStory("const history = yield* events();", 'expect(history[0]._tag).toBe(Agen
 	path: "src/postgres.test.ts",
 };
 
-export function eventWaits(body: string, helper = "eventually"): readonly SeedFile[] {
+export function eventWaits(body: string, helper = "eventually", imports = ""): readonly SeedFile[] {
 	return [
 		...kitFiles,
 		{
@@ -44,7 +44,7 @@ export function eventWaits(body: string, helper = "eventually"): readonly SeedFi
 			path: "src/test-support/orders.ts",
 		},
 		{
-			content: `import { Effect, Queue, Stream } from "effect"; export const ${helper} = Effect.fn(function* () { ${body} });`,
+			content: `import { Effect, Queue, Stream } from "effect"; ${imports}export const ${helper} = Effect.fn(function* () { ${body} });`,
 			path: "src/test-support/reconciliation.ts",
 		},
 	];

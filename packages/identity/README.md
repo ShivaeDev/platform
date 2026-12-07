@@ -186,6 +186,27 @@ The registration provides the store to the clock and to the module's operations 
 
 `logicalDay(account, instant)` returns the account's ISO calendar date; omitting the instant uses Effect's current clock. An account without saved preferences reads `UTC`. `dayRange(account, day)` returns UTC `DateTime` values `{ start, end }`, with an inclusive start and exclusive end. Endpoints are constructed separately in local calendar time: a 04:00 New York day spanning spring DST lasts 23 hours, and one spanning autumn DST lasts 25 hours. The exact boundary belongs to the new logical day. Applications use `timestamp >= start && timestamp < end` when grouping records. Day starts within a DST gap use Effect's compatible disambiguation (later in a gap, earlier in an overlap).
 
+`days(account, { from, to })` answers a window of logical days for a trend query. `from` and `to` are inclusive ISO calendar dates. It returns `start` and `end`, the window's UTC bounds, and `days`, each day's `{ day, start, end }` computed exactly as `dayRange` computes one day. `table(alias)` turns those days into a SQL fragment, `(values ...) as alias(day, starts_at, ends_at)`, typed `date`, `timestamptz` and `timestamptz`. Join a `timestamptz` column to it with `>= starts_at` and `< ends_at` to group rows by the account's logical day. PostgreSQL never re-reads the timezone or the day start, so it groups each row into the day `logicalDay` answers for its instant, across DST changes and day starts inside a DST gap. A `left join` from the fragment also returns days without rows:
+
+```ts
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { AccountClock } from "@shivaedev/identity/server/account-clock/service.ts";
+
+const notesPerDay = Effect.fn("Notes.perDay")(function* (account: string) {
+	const sql = yield* SqlClient.SqlClient;
+	const window = yield* (yield* AccountClock).days(account, { from: "2026-03-01", to: "2026-03-14" });
+	const days = yield* window.table("days");
+	return yield* sql`
+		select days.day::text as day, count(notes.id)::int as notes
+		from ${days}
+		left join notes on notes.author = ${account} and notes.created_at >= days.starts_at and notes.created_at < days.ends_at
+		group by days.day order by days.day`;
+});
+```
+
+A window holds at most 366 days. An inverted or longer range fails with `DayWindowLimit` from `@shivaedev/identity/server/account-clock/DayWindowLimit.ts`, whose message names the limit, and a date that is not an ISO calendar date fails with `SchemaError`.
+
 ### Once per application: contracts and session policy
 
 Declare authentication middleware for actor-only boundaries. When a request acts on an account's data, declare its subject on the contract instead of accepting an owner id and checking it in each handler.
@@ -457,10 +478,11 @@ const directory = yield* UserDirectory;
 const page = yield* directory.list({ limit: 25 });
 const role = yield* directory.role(userId);
 const changed = yield* directory.assignRole(userId, "member");
+yield* directory.deleteUser(userId);
 const names = yield* directory.names([userId]);
 ```
 
-`list` takes `UserListInput` (a limit of 1–100 and an optional exclusive user-id cursor) and returns `UserList`: users ordered by id with id, name, email, declared role and UTC creation time, plus an optional next cursor. `role` and `assignRole` fail with `NotFound` for a missing user. `names` returns existing `{ id, name }` accounts ordered by id, omitting unknown ids and duplicates; an empty request returns no accounts. Storage and decoding failures return `AuthUnavailable`, including an undeclared role requested through the port.
+`list` takes `UserListInput` (a limit of 1–100 and an optional exclusive user-id cursor) and returns `UserList`: users ordered by id with id, name, email, declared role and UTC creation time, plus an optional next cursor. When the Better Auth options include the `username` plugin, a user who has a username also carries `username`, in the spelling they chose (`displayUsername`, falling back to the stored `username`); without the plugin no user has the key. `role`, `assignRole` and `deleteUser` fail with `NotFound` for a missing user. `deleteUser` needs the `AccountDeletion` service that `accountDeletion(AppAuth)` provides: under the same transaction lock as `assignRole`, it refuses to delete the final holder of `AssignRoles` with `LastRoleAssigner`, then erases the person exactly as their own account deletion does, hand-over included, without asking for a password. `names` returns existing `{ id, name }` accounts ordered by id, omitting unknown ids and duplicates; an empty request returns no accounts. Storage and decoding failures return `AuthUnavailable`, including an undeclared role requested through the port.
 
 The port is for trusted server code; applications authorize callers before using it. Assignments share the transactional last-assigner guard below. Identity exports `userKeys` and `roleKeys` collections from `@shivaedev/identity/users.ts`. Successful role changes announce both user and role item keys after commit, also refreshing their list readers. Another `UserDirectory` implementation must announce its changes the same way, as the Better Auth directory does with `userKeys.item`, because a users list, such as the admin Users page, reruns only when a change is announced: the Users page's role change declares no keys of its own. Contract queries can declare `reads: () => [userKeys.list]` or `reads: ({ userId }) => [roleKeys.item(userId)]`.
 
@@ -680,6 +702,8 @@ By default, the guard returns HTTP 403 before running the effect unless the tran
 The same module exports `loopbackOnly(effect)` for local page routes, reading `HttpServerRequest` from the Effect environment and `sameOrigin(request)` for an HTTP Origin check. `loopbackOnly` checks Host and any known peer address; it permits an absent peer address so embedded Fetch page handlers remain usable. It does not check Origin or content type.
 
 `trustedProxyPeer(trustedProxy?)` compiles the guard's proxy address list into an `(address: string) => boolean` predicate. Use it with the transport's remote address when another route needs the same proxy trust decision. It supports the same IP addresses, CIDR ranges and IPv4-mapped IPv6 peers as `appHost`; absent or malformed configuration matches no peer. It does not read forwarded headers.
+
+`clientAddress({ trustedProxy?, clientIpHeader? })` from `@shivaedev/identity/server/clientAddress.ts` returns an Effect function that takes a request's mutable `Headers`, reads the transport peer from `HttpServerRequest` and answers a `ClientAddress` with an `address` and a `source` of `"peer"` or `"forwarded"`. For an untrusted peer it deletes `forwarded`, `x-forwarded-for`, `x-real-ip` and the configured header and answers the peer. For a trusted peer it walks the configured header, `x-forwarded-for` by default, from the right past trusted proxies and answers the first other valid IP address, or the peer when there is none. Better Auth's client-IP handling and the server's `fetchRoute` share it, and both read the header from `clientIpHeaderConfig`, which is `AUTH_CLIENT_IP_HEADER` with the `x-forwarded-for` default.
 
 `trustedProxyRanges(trustedProxy?)` from `@shivaedev/identity/server/trustedProxyRanges.ts` returns the equivalent IP addresses and CIDR ranges used by that matcher. Mapped IPv6 addresses and CIDRs become IPv4 entries: `::ffff:127.0.0.0/104` becomes `127.0.0.0/8`, including hexadecimal mapped forms. Broader IPv6 ranges retain both native IPv6 and mapped IPv4 coverage. Missing or malformed configuration returns an empty list. Pass these ranges to a forwarded-header integration after checking the transport with `trustedProxyPeer`.
 
@@ -908,7 +932,7 @@ yield* fs.writeFileString("src/server/migrations/0002_auth_roles.ts", source, { 
 
 Review and commit `0002_auth_roles`, then apply it with the other numbered migrations. If the app uses Quality, register each reviewed generated file in `boundaries/auth-sql`'s `options.owners` in its `quality.config.ts`; the generated file owns auth DDL, while application queries continue to use identity. For identity-managed roles, pass the declaration with its `defaultRole` instead of configuring the field yourself; its generated SQL also freezes the default, null backfill and NOT NULL constraint.
 
-A numbered migration calling `getMigrations(authOptions)` live is **not frozen**, even if it copies the options into that file: the installed Better Auth version still decides the DDL. `migrateBetterAuth` is also live; use it for disposable test setup, not shipped migrations. It executes compiled DDL on the native SQL connection. Generated modules use a PostgreSQL `DO` block to execute the compiled statements together on that connection.
+A numbered migration calling `getMigrations(authOptions)` live is **not frozen**, even if it copies the options into that file: the installed Better Auth version still decides the DDL. `migrateBetterAuth` is also live; use it for disposable test setup, not shipped migrations. It executes the compiled DDL with sql's `sqlScript` on the native SQL connection. Generated modules carry their own PostgreSQL `DO` block instead of importing `sqlScript`, so a later Platform release cannot change a committed migration.
 
 If an application-authored numbered migration calls `auth.api`, create its adapter inside the migration Effect, and its mount there too when using Effect hooks. It then uses the migrator's transaction connection: auth reads and writes can follow auth-table DDL without waiting for another connection, including with a one-connection pool. Reusing a startup adapter instead can wait on the migration's table locks or exhaust the pool.
 
@@ -1108,14 +1132,14 @@ PostgreSQL sees only foreign keys, so a table whose owner column has none is cov
 
 ### Delete an account
 
-`Account` from `@shivaedev/identity/Account.ts` is a defined module, which is server code: register it as `module: Account` with `services: accountDeletion(AppAuth)`, using `accountDeletion` from `@shivaedev/identity/server/better-auth/accountDeletion.ts`. Its `identity.account.delete({ password })` command deletes the signed-in person's account; the password is a `Redacted<string>`, so a client wraps it with `Redacted.make` and the JSON on the wire stays a plain string. The command needs the `AuthenticatedUser` middleware, the application's `SqlClient` and `Reactivity`, which `appHost` provides, the rate-limit `Store` the application declares once in one registration's `ports`, and the owned models the host collects. Browser code imports the client contract under the same name from `@shivaedev/identity/generated/Account.ts`; give the command to a form hook such as React's `useCreate`, so a refused password shows on the password field. The form then holds the password as a `Redacted<string>`, so the input shows `Redacted.value(field.value)` and its change handler passes `Redacted.make(event.target.value)`.
+`Account` from `@shivaedev/identity/Account.ts` is a defined module, which is server code: register it as `module: Account` with `services: accountDeletion(AppAuth)`, using `accountDeletion` from `@shivaedev/identity/server/better-auth/accountDeletion.ts`. Its `identity.account.delete({ password })` command deletes the signed-in person's account; the password is a `Redacted<string>`, so a client wraps it with `Redacted.make` and the JSON on the wire stays a plain string. The command needs the `AuthenticatedUser` middleware, the application's `SqlClient` and `Reactivity`, which `appHost` provides, the rate-limit `Store` the application declares once in one registration's `ports`, and the owned models the host collects. Browser code imports the client contract under the same name from `@shivaedev/identity/generated/Account.ts`; give the command to a form hook such as React's `useCreate`, so a refused password shows on the password field. The form holds the password as a `Redacted<string>` and `useField` binds it as the plain string, as the form guide's [secret inputs](https://github.com/ShivaeDev/platform/tree/main/packages/form#secret-inputs) show; start it with `initialValues: { password: Redacted.make("") }`.
 
-The command runs these steps in order:
+The command runs these steps in order; steps 3 and 4 are the erasure the `UserDirectory`'s `deleteUser` shares:
 
 1. It admits three attempts per person in ten seconds through [`@shivaedev/rate-limit`](https://github.com/ShivaeDev/platform/tree/main/packages/rate-limit#readme), in that one store, the budget Better Auth gives `/change-email` and its other password-checked routes. A further attempt is refused with `TooManyRequests` before the password is checked, and a form hook shows its message, `Too many attempts. Wait a moment and try again.`, as a notice. The window starts at the first attempt and every attempt counts, so a correct password within the budget still deletes.
 2. It checks the person's current password with the verifier the declaration's options configure, Better Auth's own unless `emailAndPassword.password.verify` replaces it. A missing, overlong or wrong password is refused with `BadRequest` on the `password` field, and an account without a credential password with `PreconditionFailed`; nothing is deleted.
 3. One `transact` runs the application's hand-over, then [`eraseOwnedRows`](#export-and-erase-a-persons-data), then deletes the person's auth rows: the user row, whose `ON DELETE CASCADE` keys remove their sessions and sign-in accounts, and the verification rows Better Auth writes for them. Those are the rows whose value is their id, such as a password-reset token, the `email-verification`, `sign-in` and `forget-password` codes of their exact address, and the change-email and two-factor codes that start with their id.
-4. On commit it announces `userKeys` and `sessionKeys`, so live readers refresh. The person's next session check answers signed out, which makes a remembered session forget itself, and their next protected request is refused with `Unauthorized`.
+4. On commit it announces `userKeys`, `roleKeys` and `sessionKeys`, so live readers refresh. The person's next session check answers signed out, which makes a remembered session forget itself, and their next protected request is refused with `Unauthorized`.
 
 The hand-over is the application's policy for rows that other people keep, such as a shared household that passes to another member. It is an application service written with `defineService` whose `handOver(userId)` operation yields its own dependencies; pass its tag to `accountDeletion` and provide its Layer, and leave both out when nothing is handed over. The deletion calls it inside its transaction, so its writes commit or roll back with the rest:
 
@@ -1179,9 +1203,10 @@ The Effect returns Better Auth's login result: the user, session, signed request
 
 Call `yield* signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` to mint a fresh session for an existing user after a long story clock jump. It returns the same login shape as `signedInUser` and sets expiry from the caller’s Effect Clock and the configured session lifetime. Replace the visitor’s request headers or seed the returned browser cookies.
 
-Run `yield* storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
+Use `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
 
 ```ts
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -1198,7 +1223,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
-	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
+	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
 	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",

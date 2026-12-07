@@ -1,6 +1,12 @@
 import { Schema } from "effect";
 
-const answer = { bodyExcerpt: Schema.optionalKey(Schema.String), method: Schema.String, status: Schema.Number, url: Schema.String };
+const answer = {
+	bodyExcerpt: Schema.optionalKey(Schema.String),
+	errorBody: Schema.optionalKey(Schema.Unknown),
+	method: Schema.String,
+	status: Schema.Number,
+	url: Schema.String,
+};
 
 function describe(answered: { readonly bodyExcerpt?: string; readonly method: string; readonly status: number; readonly url: string }): string {
 	const url = new URL(answered.url);
@@ -9,6 +15,11 @@ function describe(answered: { readonly bodyExcerpt?: string; readonly method: st
 }
 
 export class RemoteUnauthorized extends Schema.TaggedError<RemoteUnauthorized>()("RemoteUnauthorized", answer) {
+	override get message(): string {
+		return describe(this);
+	}
+}
+export class RemoteForbidden extends Schema.TaggedError<RemoteForbidden>()("RemoteForbidden", answer) {
 	override get message(): string {
 		return describe(this);
 	}
@@ -37,7 +48,7 @@ export class RemoteHttpError extends Schema.TaggedError<RemoteHttpError>()("Remo
 	}
 }
 
-const RemoteStatusError = Schema.Union([RemoteUnauthorized, RemoteNotFound, RemoteGone, RemoteRateLimited, RemoteHttpError]);
+const RemoteStatusError = Schema.Union([RemoteUnauthorized, RemoteForbidden, RemoteNotFound, RemoteGone, RemoteRateLimited, RemoteHttpError]);
 export type RemoteStatusError = typeof RemoteStatusError.Type;
 export const isRemoteStatusError = Schema.is(RemoteStatusError);
 

@@ -1,21 +1,23 @@
 import { Link } from "@tanstack/react-router";
-import { Option } from "effect";
+import { Option, Predicate } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
-import type { ReactElement, ReactNode } from "react";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { type ReactElement, type ReactNode, useState } from "react";
+import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
+import { useShellQuery } from "#client/shellQuery.ts";
+import { useNow } from "#client/useNow.ts";
 import type { Diary } from "#test/session-app/backend.ts";
 
-export function SignIn(): ReactElement {
+export function SignIn({ title = "Sign in" }: { readonly title?: string }): ReactElement {
 	const recheck = useSessionRecheck();
 	function handleSignIn() {
 		recheck();
 	}
 	return (
 		<main>
-			<h1>Sign in</h1>
+			<h1>{title}</h1>
 			<button onClick={handleSignIn} type="button">
 				Sign in
 			</button>
@@ -83,10 +85,48 @@ export function Broken(): ReactElement {
 	throw new Error("Broken screen");
 }
 
+function workspaceName(data: unknown): string {
+	return Predicate.hasProperty(data, "name") && Predicate.isString(data.name) ? data.name : "an unnamed workspace";
+}
+
+function WorkspaceBar(): ReactElement | null {
+	const workspace = useShellQuery();
+	if (workspace === undefined) {
+		return null;
+	}
+	return <p data-workspace="">{workspaceName(workspace.data)}</p>;
+}
+
 export function Shell({ children }: { readonly children: ReactNode }): ReactElement {
-	return <div data-shell="">{children}</div>;
+	return (
+		<div data-shell="">
+			<WorkspaceBar />
+			{children}
+		</div>
+	);
+}
+
+export function WorkspacePage(): ReactElement {
+	const workspace = useShellQuery();
+	const [saw] = useState(workspace === undefined ? "no shell data" : workspaceName(workspace.data));
+	return (
+		<main>
+			<h1>Workspace page</h1>
+			<p data-page-saw="">{saw}</p>
+		</main>
+	);
 }
 
 export function NotFound(): ReactElement {
 	return <h1>Page not found</h1>;
+}
+
+export function ClockPage({ runtime }: { readonly runtime: Atom.AtomRuntime<ContractsClient> }): ReactElement {
+	const now = useNow(60_000, runtime);
+	return (
+		<main>
+			<h1>Clock</h1>
+			<output aria-label="Clock">{new Date(now).toISOString().slice(11, 16)}</output>
+		</main>
+	);
 }

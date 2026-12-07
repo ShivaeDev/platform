@@ -38,7 +38,7 @@ Queued input waits locally until `session.idle`, then sends one input at a time 
 
 Events are session scoped and consumed as a single live stream per receipt. Message metadata associates parts with their author; only settled text and reasoning parts become shared messages. Settled parts and tool transitions are deduplicated. Unknown events retain their raw provider payload. Token usage and provider cost are separate events; missing accounting fields stay absent. A busy turn followed by idle reports completion, failure or interruption from the provider's turn evidence.
 
-`inspect` reports observed live execution evidence. `reconcile` returns receipts acknowledged by this Layer, and uncertainty otherwise. OpenCode has no operation-ID lookup, so a restart or a lost submission acknowledgement cannot establish non-acceptance. Ambiguous prompt delivery fails with `UnknownAcceptance`; reconciliation never resubmits it. The application owns durable storage, wake scheduling, logs and agent identity.
+`inspect` reports observed live execution evidence. `reconcile` returns receipts acknowledged by this Layer, the refusal of a rejected prompt, and uncertainty otherwise. Submitting an operation ID this Layer already attempted fails with `ProtocolFailure`; reconcile it instead. OpenCode has no operation-ID lookup, so a restart or a lost submission acknowledgement cannot establish non-acceptance. Ambiguous prompt delivery fails with `UnknownAcceptance`; reconciliation never resubmits it. The application owns durable storage, wake scheduling, logs and agent identity.
 
 ### Session tools
 

@@ -1,13 +1,16 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import { checkStatus } from "#checkStatus.ts";
+import { isRemoteStatusError } from "#errors.ts";
 import { filterStatus } from "#filterStatus.ts";
 import type { ClientEngine } from "#test/http-client/engine.ts";
 import { failureOf } from "#test/http-client/failureOf.ts";
 
 // "native" guards the native client and filters its statuses afterwards; "filtered" guards the client filterStatus
 // already returned, whose typed status failures Effect's default classifier ignores.
+const ExplainedError = Schema.Struct({ error: Schema.String });
+
 export type BreakerPlacement = "native" | "filtered";
 
 function outcomeOf<E, R>(answer: Effect.Effect<unknown, E, R>) {
@@ -56,6 +59,28 @@ export function statusVerbs({ client, rawClient, remote }: ClientEngine, story: 
 					Effect.flatMap(checkStatus),
 					Effect.as("passed"),
 					Effect.catchTag("RemoteHttpError", (error) => Effect.succeed(`HTTP ${error.status}, ${error.bodyExcerpt ?? "no excerpt"}`)),
+				);
+		},
+		errorBodyOfAnswer: (excerptBytes?: number) => {
+			story.tell(
+				`the client POSTs /answer and checks its status with an {"error": string} error schema${excerptBytes === undefined ? "" : ` and a ${excerptBytes}-byte excerpt`}`,
+			);
+			return rawClient()
+				.execute(HttpClientRequest.post(`${remote.url}/answer`))
+				.pipe(
+					Effect.flatMap((response) => checkStatus(response, { errorSchema: ExplainedError, excerptBytes })),
+					Effect.as("no failure"),
+					Effect.catchIf(isRemoteStatusError, (error) => Effect.succeed(error.errorBody ?? "no error body")),
+				);
+		},
+		labelledFailureOfAnswer: (label: string) => {
+			story.tell(`the client POSTs /answer and checks its status, labelling a failure ${label}`);
+			return rawClient()
+				.execute(HttpClientRequest.post(`${remote.url}/answer`))
+				.pipe(
+					Effect.flatMap((response) => checkStatus(response, { url: `${remote.url}${label}` })),
+					Effect.as("no failure"),
+					Effect.catchIf(isRemoteStatusError, ({ message, url }) => Effect.succeed({ message, path: new URL(url).pathname })),
 				);
 		},
 		remoteUrl: () => Effect.succeed(remote.url),

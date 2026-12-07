@@ -4,11 +4,16 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import type { GatewayDispatch } from "#gatewayProtocol.ts";
+import type { spanRecorder } from "#test/spanRecorder.ts";
 
 type Fake = Effect.Success<ReturnType<typeof fakeDiscord>>;
 
 export function gatewayVerbs(
-	engine: Fake & { events: Queue.Queue<GatewayDispatch>; gatewayClient: typeof DiscordGateway.Service },
+	engine: Fake & {
+		events: Queue.Queue<GatewayDispatch>;
+		gatewayClient: typeof DiscordGateway.Service;
+		recording: ReturnType<typeof spanRecorder>;
+	},
 	tell: (line: string) => void,
 ) {
 	let running: Fiber.Fiber<never, Effect.Error<ReturnType<typeof engine.gatewayClient.run>>> | undefined;
@@ -18,7 +23,9 @@ export function gatewayVerbs(
 		connect: () =>
 			Effect.gen(function* () {
 				tell("the bot connects to Discord");
-				running = yield* engine.gatewayClient.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid)).pipe(Effect.forkScoped);
+				running = yield* engine.gatewayClient
+					.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid))
+					.pipe(Effect.provide(engine.recording.layer), Effect.forkScoped);
 				return yield* nextEvent;
 			}),
 		dispatch: (type: string, data: unknown) => engine.gateway.dispatch(type, data),

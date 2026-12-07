@@ -1,5 +1,6 @@
 import { Cause, type Clock, Context, Deferred, Effect, Exit, Layer, Logger, Option, Redacted, References, Scope } from "effect";
 import type { ConstructorOptions } from "pg-boss";
+import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClientFactory } from "#server/adapters/client.ts";
 import { PgBossError } from "#server/error.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
@@ -7,7 +8,6 @@ import { PgBoss } from "#server/PgBoss.ts";
 import { type PgBossLayerOptions, type PgBossOptions, type PgBossService, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { FakeClient } from "#test/fakeClient.ts";
-import { recordingTracer } from "#test/recordingTracer.ts";
 import { ApplicationLog, Jobs, type Registration, registrations, type WorkLog, workLog } from "#test/workers.ts";
 
 export type Options = PgBossOptions & Partial<PgBossLayerOptions<readonly [], ApplicationLog>>;
@@ -44,7 +44,7 @@ export interface RuntimeEngine {
 	returnedAfterDeadline: number;
 	readonly runtimes: Map<string, RunningRuntime>;
 	readonly startups: Map<string, string>;
-	readonly trace: ReturnType<typeof recordingTracer>;
+	readonly trace: SpanRecorder;
 	readonly work: WorkLog;
 }
 
@@ -57,7 +57,7 @@ function errorReportState() {
 	};
 }
 
-export function runtimeEngine(clock: Clock.Clock): RuntimeEngine {
+export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeEngine {
 	const client = new FakeClient();
 	client.now = () => clock.currentTimeMillisUnsafe();
 	return {
@@ -79,7 +79,7 @@ export function runtimeEngine(clock: Clock.Clock): RuntimeEngine {
 		returnedAfterDeadline: Number.NaN,
 		runtimes: new Map(),
 		startups: new Map(),
-		trace: recordingTracer(),
+		trace,
 		work: workLog(),
 	};
 }

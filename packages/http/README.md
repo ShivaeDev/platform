@@ -33,23 +33,52 @@ Everything here wraps a native `HttpClient`, `HttpClientResponse` or `HttpServer
 
 ### Calling outside APIs
 
-For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as in the circuit breaker example below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
+For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
 
 ```ts
-import { Effect, Schema } from "effect";
-import { makeReadClient } from "@shivaedev/http/readClient.ts";
+import { Context, Effect, Layer, Schema } from "effect";
+import { makeReadClient, type ReadClientError } from "@shivaedev/http/readClient.ts";
 import { optionalField } from "@shivaedev/http/optionalField.ts";
 
-const makeFoodSource = Effect.gen(function* () {
-	const client = yield* makeReadClient({
-		source: "foods",
-		schema: Schema.Struct({ name: Schema.String, energy: optionalField(Schema.Number) }),
-		timeout: "5 seconds",
-		bodyLimit: 256 * 1024,
-		capacity: 100,
-		timeToLive: "5 minutes",
-	});
-	return { search: (query: string) => client.get(`https://api.example/foods?q=${encodeURIComponent(query)}`) };
+const Food = Schema.Struct({ name: Schema.String, energy: optionalField(Schema.Number) });
+
+export class FoodSource extends Context.Service<
+	FoodSource,
+	{ readonly search: (query: string) => Effect.Effect<typeof Food.Type, ReadClientError> }
+>()("app/FoodSource") {}
+
+export const foodSource = Layer.effect(
+	FoodSource,
+	Effect.gen(function* () {
+		const client = yield* makeReadClient({
+			source: "foods",
+			schema: Food,
+			timeout: "5 seconds",
+			bodyLimit: 256 * 1024,
+			capacity: 100,
+			timeToLive: "5 minutes",
+		});
+		return { search: (query: string) => client.get(`https://api.example/foods?q=${encodeURIComponent(query)}`) };
+	}),
+);
+```
+
+A service that reads foods lists the source in `requires`, and its operation yields it:
+
+```ts
+import { Effect } from "effect";
+import { defineService } from "@shivaedev/service/defineService.ts";
+import { FoodSource } from "#FoodSource.ts";
+
+export const suggest = Effect.fn("Meals.suggest")(function* (query: string) {
+	return yield* (yield* FoodSource).search(query);
+});
+
+export const Meals = defineService({
+	id: "app/Meals",
+	requires: [FoodSource],
+	initialize: Effect.void,
+	methods: () => ({ suggest }),
 });
 ```
 
@@ -149,11 +178,11 @@ For a native client you call directly, use Effect's `HttpClient.withCircuitBreak
 
 `optionalField(schema)` from `optionalField.ts` makes a Struct field optional and treats a field's decoding failure as an absent key. Valid values still decode normally. Use it for unreliable outside fields; required fields elsewhere in the payload still fail decoding.
 
-`filterStatus(client)` passes 2xx responses through and fails other statuses with Schema tagged errors from `errors.ts`: `RemoteUnauthorized` (401), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 carrying `Retry-After`) and `RemoteHttpError` for other statuses. Errors carry the method, the URL without userinfo, query string or fragment, the status and an optional `bodyExcerpt`, without headers. Their `message` reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`, ending with the excerpt when there is one.
+`filterStatus(client)` passes 2xx responses through and fails other statuses with Schema tagged errors from `errors.ts`: `RemoteUnauthorized` (401), `RemoteForbidden` (403), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 carrying `Retry-After`) and `RemoteHttpError` for other statuses. Errors carry the method, the URL without userinfo, query string or fragment, the status and an optional `bodyExcerpt`, without headers. Their `message` reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`, ending with the excerpt when there is one.
 
 The excerpt is the remote's own explanation, read from the error response only, never from a 2xx answer. At most the first 2048 bytes are read; reading stops there and releases the rest of the body, and a cut drops its last partial word and ends with `…`. Whitespace runs collapse to one space. The text then passes through `redactText` from `@shivaedev/errors/sensitive.ts` with its default sensitive keys, so secrets such as `"access_token":"…"` values, also when the JSON is escaped inside a string as `\"access_token\":\"…\"`, and `Bearer` credentials read `<redacted>`. A body that is empty, not UTF-8 or contains control bytes has no excerpt. If the body fails, was already read, or has not ended or reached 2048 bytes within one second of Effect's clock, the status failure is reported without an excerpt. `RemoteRateLimited.retryAfter` is an optional UTC `DateTime`: delay-seconds use Effect's clock, and HTTP dates name the instant directly. Missing or invalid values leave it undefined. `parseRetryAfter(header, now)` exposes the same reading: Effect's `Headers.parseRetryAfter` parses the header, accepting all three HTTP date formats, and this function anchors the result to an instant. A date in the past stays as written, and a delay beyond `DateTime`'s range is undefined.
 
-`checkStatus(response)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus` delegates to it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
+`checkStatus(response, options?)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus(client, options?)` delegates to it. Both take the read client's `errorSchema`: a status failure whose excerpt decodes through it also carries `errorBody`, typed `unknown` on the error, with the same limits as on the read client. `excerptBytes` raises or lowers the 2048-byte excerpt for an API whose explanations run longer, such as a validation error tree; the same reading rules apply at that size. `url` replaces the request's origin and path that a status failure records, so a caller whose path holds a credential can record a label without it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
 
 `paginate(client, request)` follows quoted or unquoted `rel=next`, including headers with multiple links and relations, resolves relative links and stops at the last page. Taking one page sends one request. A next link on another origin fails with `PaginationLinkError` before that request is sent. Pagination disables automatic fetch redirects with `redirect: "error"`, preserving other fetch options from the current Effect context: a redirect fails through the native client's error channel before sending custom headers to its destination. Use direct page URLs and a client without redirect-following middleware. Links are parsed with Effect's `Headers.parseLink`.
 

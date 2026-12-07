@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { customNames, datedRowExists, preservedNames, snakeCaseNames } from "#test/clientNameKits.ts";
+import { customNames, datedRowExists, preservedNames, renamedJson, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
 
 const noon = new Date("2026-10-01T12:00:00.000Z");
 const nextNoon = new Date("2026-10-02T12:00:00.000Z");
@@ -134,3 +134,41 @@ customNames.it("explicit native name transforms take precedence over the snake_c
 
 	expect(yield* rawCreatedAtWithRowId()).toStrictEqual([{ createdAt: noon, "row_id": 1 }]);
 });
+
+const cooked = { "item:cooked_fish": 1, "raw_fish": 2 };
+
+snakeCaseJson.it(
+	"a jsonb column keeps its snake_case and colon keys as written while the item_counts column reads as itemCounts",
+	[],
+	function* ({ insertCounts, readCounts, storedCounts }) {
+		yield* insertCounts(cooked);
+
+		yield* outcomes([
+			["read back", () => readCounts(), cooked],
+			["stored", () => storedCounts(), [cooked]],
+		]);
+	},
+);
+
+snakeCaseJson.it(
+	"a sql.json fragment stores its snake_case and colon keys as written",
+	[],
+	function* ({ insertJsonFragment, readCounts, storedCounts }) {
+		yield* insertJsonFragment(cooked);
+
+		yield* outcomes([
+			["stored", () => storedCounts(), [cooked]],
+			["read back", () => readCounts(), cooked],
+		]);
+	},
+);
+
+renamedJson.it(
+	"with transformJson on, a jsonb column reads its snake_case keys back in camelCase as native PgClient does",
+	[],
+	function* ({ insertCounts, readCounts }) {
+		yield* insertCounts(cooked);
+
+		expect(yield* readCounts()).toStrictEqual({ "item:cookedFish": 1, "rawFish": 2 });
+	},
+);

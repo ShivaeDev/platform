@@ -1,9 +1,12 @@
 import type { Context } from "effect";
-import { DateTime, Effect, Fiber, Schema, type Scope } from "effect";
-import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
+import { Clock, type Config, DateTime, Duration, Effect, Fiber, Schema, type Scope } from "effect";
+import * as TestClock from "effect/testing/TestClock";
+import type { RemoteNotFound, RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { until } from "@shivaedev/test-story/server/until.ts";
+import { passes, untilTimer, type WatchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
+import { DiscordErrorBody } from "#DiscordErrorBody.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import { request } from "#request.ts";
 import { DiscordRest } from "#rest/service.ts";
@@ -15,8 +18,20 @@ const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String
 type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	context: Context.Context<Context.Service.Identifier<typeof DiscordRest> | Context.Service.Identifier<typeof DiscordGateway>>;
 	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
+	restFromEnvironment: (variables: Record<string, string>) => Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
 	silence: { hold?: FakeHttpHold };
 };
+
+// Jitter makes the backoff's exact length unknown; it is the only sleep in these stories shorter than the ten-second exchange timeout.
+function isWatched(clock: Clock.Clock): clock is WatchedClock {
+	return "sleepStarts" in clock;
+}
+
+const backoffStarts = Clock.clockWith((clock) =>
+	isWatched(clock)
+		? until(clock.sleepStarts, (started) => Duration.toMillis(started) < 5000, { name: "a backoff sleep" })
+		: Effect.die(new Error('Backoff stories need the kit\'s clock: "test".')),
+);
 
 function rateLimitSeen({ method, retryAfter, status, url }: RemoteRateLimited) {
 	return {
@@ -27,13 +42,46 @@ function rateLimitSeen({ method, retryAfter, status, url }: RemoteRateLimited) {
 	};
 }
 
+function failureSeen({ bodyExcerpt, message, url }: RemoteNotFound) {
+	return { bodyExcerpt, message, path: new URL(url).pathname };
+}
+
 export function restVerbs(engine: Engine, tell: (line: string) => void) {
+	function history() {
+		return request("GET", "/channels/111/messages", Schema.Array(Message)).pipe(Effect.provide(engine.context));
+	}
 	function send(content: string, channel = "111") {
 		return request("POST", `/channels/${channel}/messages`, Message, { content }).pipe(Effect.provide(engine.context));
 	}
 	let pending: Fiber.Fiber<Effect.Success<ReturnType<typeof send>>, Effect.Error<ReturnType<typeof send>>> | undefined;
+	let queued: typeof pending;
+	let reading: Fiber.Fiber<Effect.Success<ReturnType<typeof history>>, Effect.Error<ReturnType<typeof history>>> | undefined;
 	return {
+		answerUnknownInteraction: (token: string) => {
+			tell("the bot answers an interaction Discord does not know");
+			return request("POST", `/interactions/5/${token}/callback`, Schema.Unknown, { type: 4 }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord accepted a call the story expected it to refuse")),
+				Effect.catchTag("RemoteNotFound", (error) => Effect.succeed(failureSeen(error))),
+			);
+		},
+		backoffsPass: () =>
+			Effect.gen(function* () {
+				if (reading === undefined) {
+					return yield* Effect.die("Start reading history first");
+				}
+				for (const retry of ["first", "second"]) {
+					yield* backoffStarts;
+					tell(`the bot's ${retry} backoff passes`);
+					yield* TestClock.adjust("2 seconds");
+				}
+				return yield* Fiber.join(reading);
+			}),
 		cancelMessage: () => (pending === undefined ? Effect.die("Start a message first") : Fiber.interrupt(pending)),
+		cancelQueuedMessage: () => {
+			tell("the bot gives up on the waiting message");
+			return queued === undefined ? Effect.die("Queue a message first") : Fiber.interrupt(queued);
+		},
 		createMessage: (content: string, channel?: string) => send(content, channel),
 		createMessageWithIndependentClient: (content: string) =>
 			Effect.scoped(
@@ -42,6 +90,29 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					return yield* request("POST", "/channels/111/messages", Message, { content }).pipe(Effect.provideService(DiscordRest, rest));
 				}),
 			),
+		createMessageWithTokenFrom: (variables: Record<string, string>) =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const rest = yield* engine.restFromEnvironment(variables);
+					const created = yield* request("POST", "/channels/111/messages", Message, { content: "from the environment" }).pipe(
+						Effect.provideService(DiscordRest, rest),
+					);
+					return created.content;
+				}),
+			).pipe(Effect.catchTag("ConfigError", (error) => Effect.succeed(`not configured: ${error.message}`))),
+		createRejectedMessage: (content: string) =>
+			send(content).pipe(
+				Effect.andThen(Effect.die("Discord accepted a message the story expected it to reject")),
+				Effect.catchTag("RemoteHttpError", ({ errorBody, status }) =>
+					Schema.is(DiscordErrorBody)(errorBody)
+						? Effect.succeed({ code: errorBody.code, fields: Object.keys(errorBody.errors ?? {}), message: errorBody.message, status })
+						: Effect.die(`Discord's rejection did not decode as DiscordErrorBody: ${String(errorBody)}`),
+				),
+			),
+		createUndeliveredMessage: (content: string) =>
+			send(content).pipe(Effect.catchTag("DiscordTransportError", ({ cause }) => Effect.succeed({ cause: cause?.kind }))),
+		credentialsSent: () => Effect.sync(() => engine.server.requests.map(({ headers }) => headers.authorization)),
+		discordHoldsMessage: () => (engine.silence.hold === undefined ? Effect.die("Silence Discord first") : engine.silence.hold.waiting),
 		editMessage: (id: string, content: string) =>
 			request("PATCH", `/channels/111/messages/${id}`, Message, { content }).pipe(Effect.provide(engine.context)),
 		editMissingMessage: () =>
@@ -49,11 +120,24 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				Effect.provide(engine.context),
 				Effect.catchTag("RemoteNotFound", () => Effect.succeed("message not found")),
 			),
+		executeUnknownWebhook: (token: string) => {
+			tell("the bot executes a webhook Discord does not know");
+			return request("POST", `/webhooks/42/${token}?wait=true`, Schema.Unknown, { content: "hello" }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord accepted a call the story expected it to refuse")),
+				Effect.catchTag("RemoteNotFound", (error) => Effect.succeed(failureSeen(error))),
+			);
+		},
 		finalRetryIntervalPasses: () =>
 			pending === undefined
 				? Effect.die("Start a message first")
 				: passes("2 seconds", Fiber.join(pending).pipe(Effect.catchTag("RemoteRateLimited", (limited) => Effect.succeed(rateLimitSeen(limited))))),
-		history: () => request("GET", "/channels/111/messages", Schema.Array(Message)).pipe(Effect.provide(engine.context)),
+		history,
+		historyWithin: (maxBodyBytes: number) =>
+			request("GET", "/channels/111/messages", Schema.Array(Message), undefined, { maxBodyBytes }).pipe(
+				Effect.provide(engine.context),
+				Effect.catchTag("ResponseBodyTooLarge", ({ limit }) => Effect.succeed({ tooLarge: limit })),
+			),
 		rateLimitIntervalPasses: () => {
 			tell("two seconds pass before Discord accepts the next request");
 			return pending === undefined ? Effect.die("Start a message before advancing its retry clock") : passes("2 seconds", Fiber.join(pending));
@@ -84,6 +168,18 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell("the bot starts sending a message");
 				pending = yield* send(content, channel).pipe(Effect.forkScoped);
+			}),
+		startQueuedMessage: (content: string, channel?: string) =>
+			Effect.gen(function* () {
+				tell("the bot starts another message that waits for the one in flight");
+				queued = yield* send(content, channel).pipe(Effect.forkScoped);
+				// Let the new call run until it blocks on its channel's queue.
+				yield* Effect.yieldNow;
+			}),
+		startReadingHistory: () =>
+			Effect.gen(function* () {
+				tell("the bot starts reading the channel's history");
+				reading = yield* history().pipe(Effect.forkScoped);
 			}),
 		waitForRateLimit: () => untilTimer("2 seconds"),
 	};

@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Redacted, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { formStories } from "#test/formStories.ts";
 
@@ -34,3 +34,60 @@ export const payloads = formStories(() => Schema.Struct({ payload: Schema.Unknow
 
 export const unstorable: { self?: object } = {};
 unstorable.self = unstorable;
+
+export function revealed(value: unknown) {
+	return Redacted.isRedacted(value) ? Redacted.value(value) : value;
+}
+
+function secretsOf(values: unknown) {
+	if (typeof values !== "object" || values === null || !("password" in values) || !("vault" in values)) {
+		return values;
+	}
+	const vault = values.vault;
+	return { password: revealed(values.password), pin: typeof vault === "object" && vault !== null && "pin" in vault ? revealed(vault.pin) : vault };
+}
+
+export function sentSecrets(received: readonly unknown[]) {
+	return received.map(secretsOf);
+}
+
+function spareSecretsOf(values: unknown) {
+	if (typeof values !== "object" || values === null || !("backup" in values)) {
+		return values;
+	}
+	const backup = values.backup;
+	return {
+		backupPin: typeof backup === "object" && backup !== null && "pin" in backup ? revealed(backup.pin) : backup,
+		recovery: "recovery" in values ? revealed(values.recovery) : "absent",
+	};
+}
+
+export function sentSpareSecrets(received: readonly unknown[]) {
+	return received.map(spareSecretsOf);
+}
+
+export const secretsInitial = {
+	backup: { label: "Spare", pin: Redacted.make("") },
+	name: "First",
+	password: Redacted.make(""),
+	vault: { label: "Home", pin: Redacted.make("") },
+};
+
+export const secrets = formStories(
+	() =>
+		Schema.Struct({
+			backup: Schema.NullOr(Schema.Struct({ label: Schema.String, pin: Schema.Redacted(Schema.String) })),
+			name: Schema.String,
+			password: Schema.Redacted(Schema.String),
+			recovery: Schema.optional(Schema.Redacted(Schema.String)),
+			vault: Schema.Struct({ label: Schema.String, pin: Schema.Redacted(Schema.String) }),
+		}),
+	{
+		...none,
+		config: () => ({ initialValues: secretsInitial, onSubmit: Effect.succeed, runtime }),
+		verbs: (driver) => ({
+			secretsHeld: () => Effect.sync(() => secretsOf(driver.current().values.value)),
+			spareSecretsHeld: () => Effect.sync(() => spareSecretsOf(driver.current().values.value)),
+		}),
+	},
+);

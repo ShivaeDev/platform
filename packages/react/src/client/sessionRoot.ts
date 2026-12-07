@@ -26,10 +26,29 @@ export interface SessionRootOptions {
 	readonly notFound?: NotFoundRouteComponent | undefined;
 }
 
-export function sessionRoot({ hidden = false, notFound }: SessionRootOptions = {}) {
+interface RootModules {
+	readonly modules?: readonly ModuleParts[] | undefined;
+	readonly signedIn?: boolean | undefined;
+}
+
+function noDeps() {
+	return {};
+}
+
+function shellOptions({ modules = [], signedIn = false }: RootModules): object {
+	const shell = signedIn ? modules.find((part) => part.shell !== undefined)?.shell : undefined;
+	return shell === undefined ? {} : { ...shell, loaderDeps: noDeps };
+}
+
+function pageOrigin(): string {
+	return window.location.origin;
+}
+
+export function sessionRoot({ hidden = false, notFound, ...modules }: SessionRootOptions & RootModules = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
+		...shellOptions(modules),
 		beforeLoad: ({ context, location, matches }) =>
-			permissionGuard({ hidden, session: context.session, signedOut: context.redirects.signedOut })({
+			permissionGuard({ hidden, origin: pageOrigin, session: context.session, signedOut: context.redirects.signedOut })({
 				location,
 				matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
 			}),

@@ -1,7 +1,8 @@
 import { DateTime, Effect } from "effect";
 import { requirePermission } from "@shivaedev/access/requirePermission.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { AssignRoles } from "@shivaedev/identity/roles.ts";
+import { AssignRoles, DeleteUsers } from "@shivaedev/identity/roles.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import type { UserListInput } from "@shivaedev/identity/users.ts";
 import { ReadUsers } from "#permissions.ts";
@@ -20,4 +21,16 @@ export const changeUserRole = Effect.fn("Admin.changeUserRole")(function* (input
 		const changedAt = DateTime.formatIso(yield* DateTime.now);
 		yield* Effect.logInfo("User role changed").pipe(Effect.annotateLogs({ actorId: actor.id, changedAt, ...input }));
 	}
+});
+
+// Deleting your own account asks for your password on the account page; this operation takes no password, so it never deletes the caller.
+export const deleteUser = Effect.fn("Admin.deleteUser")(function* (input: { readonly userId: string }) {
+	const actor = yield* SessionUser;
+	yield* requirePermission(actor, DeleteUsers);
+	if (input.userId === actor.id) {
+		return yield* new Forbidden({ message: "Delete your own account from your account settings." });
+	}
+	yield* (yield* UserDirectory).deleteUser(input.userId);
+	const deletedAt = DateTime.formatIso(yield* DateTime.now);
+	yield* Effect.logInfo("User deleted").pipe(Effect.annotateLogs({ actorId: actor.id, deletedAt, ...input }));
 });

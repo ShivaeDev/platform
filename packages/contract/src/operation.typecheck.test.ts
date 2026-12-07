@@ -48,3 +48,8 @@ command("rename", {
 		return yield* Effect.succeed({ id });
 	},
 });
+
+const Lookup = query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["NoteMissing"] });
+expectTypeOf(Lookup.transient).toEqualTypeOf<readonly "NoteMissing"[] | undefined>();
+// @ts-expect-error A query names only its own rejections as transient.
+query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["Undeclared"] });

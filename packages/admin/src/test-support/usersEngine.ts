@@ -1,9 +1,11 @@
 import { Effect, Layer, Logger, Option, References, Schema, Tracer } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
+import { Model } from "effect/schema";
 import * as Socket from "effect/socket/Socket";
-import { SqlClient } from "effect/sql";
+import { SqlClient, SqlSchema } from "effect/sql";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUserSchema } from "@shivaedev/identity/identity.ts";
+import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -11,8 +13,13 @@ import type { AuthTableOptions } from "@shivaedev/identity/server/better-auth/ta
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { owner } from "@shivaedev/sql/owner.ts";
+import { collectRepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { liveChannel, liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
+import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { adminRegistry } from "#registry.ts";
 import { registerAdmin } from "#server/registerAdmin.ts";
 import { Access } from "#test/Access.ts";
@@ -23,6 +30,10 @@ export interface LogRecord {
 	readonly annotations: Readonly<Record<string, unknown>>;
 	readonly message: unknown;
 }
+
+class Note extends Model.Class<Note>("AdminUsersNote")({ id: Schema.Number, title: Schema.String, userId: owner(Schema.String) }) {}
+
+const NoteOwner = Schema.Struct({ userId: Schema.String });
 
 export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOptions = {}) {
 	const sql = yield* SqlClient.SqlClient;
@@ -48,7 +59,6 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 			),
 		);
 	}
-	// The story begins with users already registered; it exercises role assignment over RPC.
 	for (const [id, role] of [
 		["alice", "owner"],
 		["bob", "user"],
@@ -56,15 +66,14 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 	] as const) {
 		yield* register(id, role, new Date("2026-10-20T12:34:56Z"));
 	}
+	yield* sql`create table notes (id serial primary key, title text not null, "userId" text not null)`;
+	for (const id of ["alice", "bob", "carol"]) {
+		yield* sql`insert into notes (title, "userId") values (${`${id}'s note`}, ${id})`;
+	}
+	const models = yield* Layer.build(collectRepositoryModels);
+	yield* makeRepository(Note, { tableName: "notes" }).pipe(Effect.provideContext(models));
 	const logs: LogRecord[] = [];
-	const spans: Tracer.NativeSpan[] = [];
-	const tracer = Tracer.make({
-		span: (options) => {
-			const span = new Tracer.NativeSpan(options);
-			spans.push(span);
-			return span;
-		},
-	});
+	const { spans, tracer } = yield* spanRecorder;
 	const logger = Logger.layer([
 		Logger.make((options) => {
 			logs.push({ annotations: options.fiber.getRef(References.CurrentLogAnnotations), message: options.message });
@@ -77,7 +86,9 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 		registration.group,
 		registration.handlers.pipe(
 			Layer.provide(betterAuthUserDirectory({ options: authOptions, roles: Access })),
+			Layer.provide(accountDeletion({ options: authOptions }).pipe(Layer.provide(memoryStore))),
 			Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
+			Layer.provide(Layer.succeedContext(models)),
 			Layer.provide(logger),
 		),
 		{ channel, protocol: "websocket" },
@@ -109,7 +120,40 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 			Effect.flatMap((protocol) => RpcClient.make(UsersPage.contract).pipe(Effect.provideContext(protocol))),
 		);
 	}
-	return { answers: new Map<string, string>(), assignment: { finished: 0, started: 0 }, clientAs, logs, protocolAs, register, spans };
+	function setUsername(id: string, chosen: string) {
+		return Effect.promise(() => context.internalAdapter.updateUser(id, { displayUsername: chosen, username: chosen.toLowerCase() }));
+	}
+	const noteOwners = SqlSchema.findAll({
+		execute: () => sql`select "userId" from notes order by "userId"`,
+		Request: Schema.Void,
+		Result: NoteOwner,
+	});
+	// The story's test clock starts at the epoch, while Better Auth checks expiry against the wall clock.
+	const signIn = Effect.fnUntraced(function* (id: string) {
+		const { headers, token } = yield* signInAgain(auth, id);
+		yield* Effect.promise(() => context.internalAdapter.updateSession(token, { expiresAt: new Date("2100-01-01T00:00:00Z") }));
+		return headers;
+	});
+	function authenticates(headers: Headers) {
+		return Effect.promise(() => auth.api.getSession({ headers })).pipe(Effect.map((session) => session !== null));
+	}
+	function deletePastTheApp(id: string) {
+		return Effect.promise(() => context.internalAdapter.deleteUser(id));
+	}
+	return {
+		answers: new Map<string, string>(),
+		assignment: { finished: 0, started: 0 },
+		authenticates,
+		clientAs,
+		deletePastTheApp,
+		logs,
+		noteOwners: Effect.map(noteOwners(undefined), (rows) => rows.map(({ userId }) => userId)),
+		protocolAs,
+		register,
+		setUsername,
+		signIn,
+		spans,
+	};
 });
 
 export const usersEngine = makeUsersEngine();

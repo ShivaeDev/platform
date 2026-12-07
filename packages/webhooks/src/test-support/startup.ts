@@ -17,7 +17,9 @@ function startupOutcome(exit: Exit.Exit<unknown, unknown>) {
 export const startup = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
-	create: () => inboxState(undefined),
+	*create() {
+		return yield* inboxState(undefined);
+	},
 	layer: postgresLayer,
 	name: "webhook startup",
 	runIf: configured,

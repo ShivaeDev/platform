@@ -31,3 +31,16 @@ export function ownedServiceFiles(captured = false) {
 			: file.content,
 	}));
 }
+
+export function lookupCacheFiles(captured: boolean) {
+	return modelFiles(
+		`Effect.gen(function* () {
+ ${captured ? "const store = yield* Store;" : ""}
+ const accounts = yield* Cache.make({ capacity: 16, lookup: ${captured ? "(_key: string) => store.read()" : "(_key: string) => load()"}, requireServicesAt: "lookup" });
+ return { accounts };
+})`,
+	).map((file) => ({
+		...file,
+		content: file.path.endsWith("initialize.ts") ? file.content.replace("Context, Effect,", "Cache, Context, Effect,") : file.content,
+	}));
+}

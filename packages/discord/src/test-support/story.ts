@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Queue, Redacted } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Queue, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -12,28 +12,54 @@ import { layer as restLayer } from "#rest/layer.ts";
 import { DiscordRest } from "#rest/service.ts";
 import { gatewayVerbs } from "#test/gatewayVerbs.ts";
 import { restVerbs } from "#test/restVerbs.ts";
+import { spanRecorder } from "#test/spanRecorder.ts";
 
 export const discord = storyKit({
 	clock: "test",
 	*create() {
 		const fake = yield* fakeDiscord();
 		const events = yield* Queue.unbounded<GatewayDispatch>();
-		const dependencies = Layer.mergeAll(
+		const tokenless = Layer.mergeAll(
 			FetchHttpClient.layer,
 			Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url, gatewayUrl: "wss://gateway.discord.test", intents: 513 }),
-			Layer.succeed(DiscordToken)(Redacted.make("story-discord-token")),
 			Layer.succeed(GatewayTransport)(fake.gateway.transport),
 		);
-		const context = yield* Layer.build(Layer.mergeAll(restLayer, DiscordGateway.layer).pipe(Layer.provide(dependencies)));
+		const dependencies = Layer.merge(tokenless, Layer.succeed(DiscordToken)(Redacted.make("story-discord-token")));
+		const recording = spanRecorder();
+		const context = yield* Layer.build(Layer.mergeAll(restLayer, DiscordGateway.layer, recording.layer).pipe(Layer.provide(dependencies)));
 		const independentRest = Layer.build(Layer.fresh(restLayer.pipe(Layer.provide(dependencies)))).pipe(
 			Effect.map((built) => Context.get(built, DiscordRest)),
 		);
 		const silence: { hold?: FakeHttpHold } = {};
-		return { ...fake, context, events, gatewayClient: Context.get(context, DiscordGateway), independentRest, silence };
+		function restFromEnvironment(variables: Record<string, string>) {
+			return Layer.build(
+				Layer.fresh(
+					restLayer.pipe(
+						Layer.provide(Layer.merge(tokenless, DiscordToken.fromEnv)),
+						Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
+					),
+				),
+			).pipe(Effect.map((built) => Context.get(built, DiscordRest)));
+		}
+		return {
+			...fake,
+			context,
+			events,
+			gatewayClient: Context.get(context, DiscordGateway),
+			independentRest,
+			recording,
+			restFromEnvironment,
+			silence,
+		};
 	},
 	name: "Discord bot",
 	stages: ["provider"],
-	verbs: (engine, story) => ({ ...gatewayVerbs(engine, story.tell), ...restVerbs(engine, story.tell) }),
+	verbs: (engine, story) => ({
+		...gatewayVerbs(engine, story.tell),
+		...restVerbs(engine, story.tell),
+		spanAttributeValues: () => Effect.sync(engine.recording.attributeValues),
+		spanPaths: () => Effect.sync(engine.recording.paths),
+	}),
 });
 
 export const rateLimited = discord.trait("provider", "Discord rate limits the next message for two seconds", ({ server }) =>
@@ -68,4 +94,37 @@ export const stalledMessageBody = discord.trait(
 	function* ({ server, silence }) {
 		silence.hold = yield* server.stall("create");
 	},
+);
+
+// Discord reports per-field failures as a nested tree; this one outgrows the shared 2 KiB excerpt.
+const fieldErrors = Object.fromEntries(
+	Array.from({ length: 40 }, (_, index) => [
+		`embeds.${index}`,
+		{ description: { _errors: [{ code: "BASE_TYPE_MAX_LENGTH", message: "Must be 4096 or fewer in length." }] } },
+	]),
+);
+
+export const invalidMessage = discord.trait(
+	"provider",
+	"Discord rejects the next message with a field error for each of its 40 embeds",
+	({ server }) =>
+		server.scriptFault("create", {
+			kind: "status",
+			reply: { body: { code: 50_035, errors: fieldErrors, message: "Invalid Form Body" }, status: 400 },
+		}),
+);
+
+export const droppedMessage = discord.trait("provider", "Discord drops the connection of the next message", ({ server }) =>
+	server.scriptFault("create", { kind: "drop" }),
+);
+
+const unavailable = { kind: "status", reply: { body: { code: 0, message: "503: Service Unavailable" }, status: 503 } } as const;
+
+export const unavailableTwice = discord.trait("provider", "Discord answers the next two history reads with 503", function* ({ server }) {
+	yield* server.scriptFault("list", unavailable);
+	yield* server.scriptFault("list", unavailable);
+});
+
+export const unavailableOnce = discord.trait("provider", "Discord answers the next message with 503", ({ server }) =>
+	server.scriptFault("create", unavailable),
 );

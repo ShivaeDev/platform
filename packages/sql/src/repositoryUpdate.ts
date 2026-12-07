@@ -1,12 +1,10 @@
-import type { Brand, Cause } from "effect";
+import type { Cause } from "effect";
 import { Effect, Schema, SchemaAST, SchemaIssue } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
+import type { WriteInput } from "#WriteInput.ts";
 
-type WithoutOverride<A> = A extends infer TValue & Brand.Brand<"Override"> ? TValue : A;
-export type UpdateInput<TModel extends Model.Any> = {
-	readonly [TKey in keyof TModel["update"]["Type"]]: WithoutOverride<TModel["update"]["Type"][TKey]>;
-};
+export type UpdateInput<TModel extends Model.Any> = WriteInput<TModel["update"]>;
 
 export type Column<TModel extends Model.Any, TId extends PropertyKey> = Exclude<Extract<keyof UpdateInput<TModel>, string>, TId>;
 export type Selected<TModel extends Model.Any, TId extends PropertyKey, TColumn extends PropertyKey> = Required<

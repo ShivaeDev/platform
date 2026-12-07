@@ -1,23 +1,55 @@
-import { DateTime, Effect } from "effect";
+import { DateTime, Effect, Option, type Schema } from "effect";
 import type { HttpClientResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { readBodyExcerpt } from "#bodyExcerpt.ts";
-import { RemoteGone, RemoteHttpError, RemoteNotFound, RemoteRateLimited, type RemoteStatusError, RemoteUnauthorized } from "#errors.ts";
+import { BODY_EXCERPT_BYTES, readBodyExcerpt } from "#bodyExcerpt.ts";
+import { errorBody } from "#errorBody.ts";
+import {
+	RemoteForbidden,
+	RemoteGone,
+	RemoteHttpError,
+	RemoteNotFound,
+	RemoteRateLimited,
+	type RemoteStatusError,
+	RemoteUnauthorized,
+} from "#errors.ts";
 import { parseRetryAfter } from "#parseRetryAfter.ts";
 
-export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
+export interface StatusOptions {
+	readonly errorSchema?: Schema.ConstraintDecoder<unknown> | undefined;
+	readonly excerptBytes?: number | undefined;
+	readonly url?: string | undefined;
+}
+
+function failureUrl(requestUrl: string, label: string | undefined) {
+	if (label !== undefined) {
+		return label;
+	}
+	const url = new URL(requestUrl);
+	return `${url.origin}${url.pathname}`;
+}
+
+export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse, options: StatusOptions = {}) {
 	const { status, request } = response;
 	if (status >= HttpStatus.fromLiteral("OK") && status < HttpStatus.fromLiteral("MultipleChoices")) {
 		return response;
 	}
 	const now = yield* DateTime.now;
-	const bodyExcerpt = yield* readBodyExcerpt(response);
-	const url = new URL(request.url);
-	const fields = { method: request.method, status, url: `${url.origin}${url.pathname}`, ...(bodyExcerpt === undefined ? {} : { bodyExcerpt }) };
+	const bodyExcerpt = yield* readBodyExcerpt(response, options.excerptBytes ?? BODY_EXCERPT_BYTES);
+	const decoded = bodyExcerpt === undefined ? Option.none() : errorBody(options.errorSchema).decode(bodyExcerpt);
+	const fields = {
+		method: request.method,
+		status,
+		url: failureUrl(request.url, options.url),
+		...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
+		...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
+	};
 	let error: RemoteStatusError;
 	switch (status) {
 		case HttpStatus.fromLiteral("Unauthorized"):
 			error = new RemoteUnauthorized(fields);
+			break;
+		case HttpStatus.fromLiteral("Forbidden"):
+			error = new RemoteForbidden(fields);
 			break;
 		case HttpStatus.fromLiteral("NotFound"):
 			error = new RemoteNotFound(fields);

@@ -1,18 +1,16 @@
-import { Clock, Effect } from "effect";
+import { Clock, Effect, HashMap, Ref } from "effect";
 import type { Headers } from "effect/http";
-import type { initialize } from "#rest-limits/initialize.ts";
+import { blockUntil, type initialize } from "#rest-limits/initialize.ts";
 
 export function observe(state: Effect.Success<typeof initialize>) {
 	return Effect.fn("DiscordRestLimits.observe")(function* (route: string, major: string, headers: Headers.Headers) {
+		const now = yield* Clock.currentTimeMillis;
 		const bucket = headers["x-ratelimit-bucket"];
-		if (bucket !== undefined) {
-			state.routes.set(route, bucket);
-		}
-		if (headers["x-ratelimit-remaining"] === "0") {
-			state.blocked.set(
-				`${state.routes.get(route) ?? route}:${major}`,
-				(yield* Clock.currentTimeMillis) + Number(headers["x-ratelimit-reset-after"] ?? 0) * 1000,
-			);
-		}
+		yield* Ref.update(state, (limits) => {
+			const learned = bucket === undefined ? limits : { ...limits, buckets: HashMap.set(limits.buckets, route, bucket) };
+			return headers["x-ratelimit-remaining"] === "0"
+				? blockUntil(learned, route, major, now + Number(headers["x-ratelimit-reset-after"] ?? 0) * 1000)
+				: learned;
+		});
 	});
 }

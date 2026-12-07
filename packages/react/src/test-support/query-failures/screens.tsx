@@ -1,9 +1,11 @@
+import { Predicate } from "effect";
 import type { ReactElement } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { LoadedRow } from "#client/adapters/queryRoute.ts";
 import { useEditor } from "#client/editor.ts";
-import type { FailureLayout } from "#client/QueryView.ts";
+import { type FailureLayout, QueryView } from "#client/QueryView.ts";
+import { useQuery } from "#client/resultState.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import type { Reports } from "#test/query-failures/backend.ts";
 
@@ -16,6 +18,18 @@ export function ReportScreen({ report }: { readonly report: LoadedQueryState<Rep
 	return (
 		<main>
 			<h1>{report.data.title}</h1>
+			<button data-pending={report.pending} onClick={report.refresh} type="button">
+				Refresh
+			</button>
+		</main>
+	);
+}
+
+export function ReportView({ reports }: { readonly reports: ContractClient<typeof Reports> }): ReactElement {
+	const report = useQuery(reports.report.query());
+	return (
+		<main>
+			<QueryView content={(data) => <h1>{data.title}</h1>} failure={(error) => <p role="alert">{error._tag}</p>} query={report} />
 			<button data-pending={report.pending} onClick={report.refresh} type="button">
 				Refresh
 			</button>
@@ -55,11 +69,12 @@ function RetryButton({ retry }: { readonly retry: () => void }) {
 }
 
 // An application's own screen for every route that could not load.
-export function OwnFailureScreen({ message, retry }: FailureLayout) {
+export function OwnFailureScreen({ error, heading, message, retry }: FailureLayout) {
 	const action = retry === undefined ? null : <RetryButton retry={retry} />;
+	const failed = Predicate.isTagged(error, "ReportArchived") ? "archived" : "unreadable";
 	return (
-		<section>
-			<h1>This page could not load</h1>
+		<section data-failed={failed}>
+			<h1>{heading ?? "This page"} could not load</h1>
 			<p role="alert">{message}</p>
 			{action}
 		</section>

@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
 
@@ -17,6 +18,56 @@ for (const history of [undefined, "the browser's own"] as const) {
 				["heading", () => heading(), "Sign in"],
 				["path", () => path(), "/login"],
 				["return to", () => returnTo(), "none"],
+			]);
+		},
+	);
+
+	for (const [viewer, page, shell] of [
+		[undefined, "Welcome", false],
+		["alice", "Home", true],
+	] as const) {
+		sessionApps.it(
+			`${viewer ?? "a signed-out visitor"} at / of an app whose module owns / behind a session sees ${page}, in ${given}`,
+			[openedAt("/", viewer, { ...shown, site: "a marketing home and a module home that needs a session" })],
+			function* ({ heading, path, shelled }) {
+				yield* outcomes([
+					["heading", () => heading(), page],
+					["path", () => path(), "/"],
+					["in the shell", () => shelled(), shell],
+				]);
+			},
+		);
+	}
+
+	for (const [viewer, page, shell] of [
+		[undefined, "Welcome", false],
+		["alice", "Home", true],
+	] as const) {
+		sessionApps.it(
+			`${viewer ?? "a signed-out visitor"} at / of an app whose module owns / under a pathless signed-in layout sees ${page}, in ${given}`,
+			[openedAt("/", viewer, { ...shown, site: "a marketing home and a module home under a pathless signed-in layout" })],
+			function* ({ heading, path, shelled }) {
+				yield* outcomes([
+					["heading", () => heading(), page],
+					["path", () => path(), "/"],
+					["in the shell", () => shelled(), shell],
+				]);
+			},
+		);
+	}
+
+	sessionApps.it(
+		`signing out of a module that owns / lands on / and shows the marketing home, in ${given}`,
+		[openedAt("/", "alice", { ...shown, site: "a marketing home and a module home that needs a session" })],
+		function* ({ heading, path, shelled, signOut, signOutSucceeds }) {
+			yield* signOut();
+
+			yield* signOutSucceeds();
+
+			yield* outcomes([
+				["heading", () => heading(), "Welcome"],
+				["path", () => path(), "/"],
+				["in the shell", () => shelled(), false],
 			]);
 		},
 	);
@@ -56,6 +107,22 @@ for (const history of [undefined, "the browser's own"] as const) {
 				["heading", () => heading(), "Welcome"],
 				["path", () => path(), "/"],
 				["in the shell", () => shelled(), false],
+			]);
+		},
+	);
+
+	sessionApps.it(
+		`a pending sign-out keeps the signed-in page, and its success leaves the landing to the signed-out app, so no signed-in route at / loads, in ${given}`,
+		[openedAt("/notes", "alice", { ...shown, routing: "a sign-in page at /login", site: "a home that needs a session and loads the count" })],
+		function* ({ countReads, headingsShown, path, signOut, signOutSucceeds }) {
+			yield* signOut();
+			expect(yield* headingsShown()).toStrictEqual(["Notes for alice"]);
+
+			yield* signOutSucceeds();
+
+			yield* outcomes([
+				["path", () => path(), "/login"],
+				["count reads", () => countReads(), 0],
 			]);
 		},
 	);

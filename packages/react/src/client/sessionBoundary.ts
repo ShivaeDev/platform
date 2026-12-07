@@ -8,9 +8,9 @@ import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import type { QueryRetentionOptions } from "@shivaedev/contract/queryRetention.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
-import { SessionHandoff } from "#client/adapters/SessionHandoff.ts";
 import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
+import { SessionHandoff } from "#client/SessionHandoff.ts";
 import { SessionSignOut } from "#client/SessionSignOut.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 import { useDraftOwner } from "#client/useDraftOwner.ts";
@@ -20,6 +20,7 @@ export interface SessionBoundaryProps<TSession, TClient> {
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
 	readonly identify: (session: TSession) => string;
 	readonly navigate?: ((href: string) => void) | undefined;
+	readonly pending?: boolean | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly queryRetention?: QueryRetentionOptions | undefined;
 	readonly recheck: (() => void) | Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
@@ -54,6 +55,7 @@ export function SessionBoundary<TSession, TClient>({
 	signOut,
 	redirectTo,
 	navigate,
+	pending = false,
 	persist,
 	warm,
 	children,
@@ -62,7 +64,7 @@ export function SessionBoundary<TSession, TClient>({
 	const id = session === undefined ? undefined : identify(session);
 	const current = useDraftOwner(id);
 	const shared = useSharedRecheck(recheck);
-	useStoredQueryWipes(persist, id);
+	useStoredQueryWipes(persist, id, pending);
 	const wipe = useDeviceWipe(persist);
 	if (session === undefined) {
 		return createElement(RecheckContext.Provider, { value: shared }, signedOut);

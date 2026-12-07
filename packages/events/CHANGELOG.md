@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-12-07
+
+### Added
+
+- `catchUp` and `rebuild` run in `Events.catchUp` and `Events.rebuild` spans, beside the existing `Events.append` and `Events.readEvents` spans.
+
+### Changed
+
+- Stored rows decode through `SqlSchema`, and event payloads encode to JSON through `Schema.fromJsonString` before they reach PostgreSQL.
+
 ## 0.4.23 - 2026-12-07
 
 ### Fixed

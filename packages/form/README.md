@@ -156,7 +156,7 @@ export function mountOrderEditor(container: HTMLElement) {
 }
 ```
 
-`useState` creates the form once for this component's editing session. `useField` supplies the field's name, encoded value, `error`, `choices` and change/blur callbacks; `useSubmit` supplies the native result, a submit callback and waiting state; `useDirty` reads whether edits remain. The mount function supplies a registry and returns its cleanup.
+`useState` creates the form once for this component's editing session. `useField` supplies the field's name, encoded value (the plain value of a [secret input](#secret-inputs)), `error`, `choices` and change/blur callbacks; `useSubmit` supplies the native result, a submit callback and waiting state; `useDirty` reads whether edits remain. The mount function supplies a registry and returns its cleanup.
 
 Render general submission failures from `submit.result` in the application's own words. A field rejection and schema failure are available there too; showing a field message does not replace handling the whole result.
 
@@ -387,6 +387,26 @@ const fields = Schema.Struct({
 
 For a form made with these fields, `order.choices("visibility")` returns the encoded literals `"private"` and `"public"`. Choices also stay encoded when the field's codec transforms those literals. `emptyAsNull` decodes `""` to `null` and uses the inner codec for populated input; encoding `null` gives `""`.
 
+### Secret inputs
+
+```tsx
+import { Effect, Redacted, Schema } from "effect";
+
+const signIn = form(Schema.Struct({ password: Schema.Redacted(Schema.NonEmptyString) }), {
+	initialValues: { password: Redacted.make("") },
+	onSubmit: Effect.succeed,
+});
+
+function Password() {
+	const password = useField(signIn, "password");
+	return <input type="password" value={password.value} onChange={(event) => password.onChange(event.target.value)} />;
+}
+```
+
+A field whose schema is `Schema.Redacted` keeps a `Redacted` value in the form's state and submission, so `values`, `field(name)` and the submit handler never hold the plain secret. `useField` binds it as the plain value instead: `value` is the unwrapped input and `onChange` wraps what it receives with `Redacted.make`, keeping the schema's `label`. Only a field that is itself `Schema.Redacted`, or an optional one such as `Schema.optional(Schema.Redacted(Schema.String))`, binds this way; an unset optional field shows `undefined`. `useFieldAt` binds a nested Redacted field, such as `["vault", "pin"]`, the same way. Schema reports an invalid Redacted field as `Expected a valid value` rather than the inner schema's message, because a Redacted failure does not describe its hidden value.
+
+A persisted draft leaves every Redacted field out, including an optional one and one nested in a struct such as `vault.pin`, also under `Schema.NullOr`, so a stored draft never holds a secret or its `"<redacted>"` placeholder. Restoring that draft restores the other fields and puts each Redacted field back at its value in `initialValues`, leaving an optional one unset when `initialValues` has none.
+
 ### API
 
 Import the module that defines a name; there is no root entry.
@@ -433,6 +453,7 @@ The returned form exposes:
 | `choices(name)`            | Encoded choices or `undefined`                                                                |
 | `dirty`                    | Atom of `boolean`                                                                             |
 | `receive(values)`          | Merge received encoded values                                                                 |
+| `schema`                   | The `Schema.Struct` the form was made with                                                    |
 | `revert()`                 | Restore the baseline                                                                          |
 | `validate`                 | `AtomResultFn<void, Snapshot<F>, ER \| Invalid>`; reveal feedback and decode without saving   |
 | `submit`                   | `AtomResultFn<void, A, E \| ER \| FieldFailure \| Invalid>`                                   |

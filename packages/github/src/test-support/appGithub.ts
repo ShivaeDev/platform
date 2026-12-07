@@ -21,6 +21,7 @@ import {
 } from "#test/appFixture.ts";
 import { appServer } from "#test/appServer.ts";
 import { appTransport } from "#test/appTransport.ts";
+import { environmentAppVerbs } from "#test/environmentAppVerbs.ts";
 import { PullRequest } from "#test/fixtures.ts";
 import { mutationAppVerbs } from "#test/mutationAppVerbs.ts";
 import { offsetClock } from "#test/offsetClock.ts";
@@ -50,7 +51,7 @@ export type Scope = keyof typeof scopes;
 export const appGithub = storyKit({
 	*create() {
 		const { server, state } = yield* appServer;
-		const recording = telemetry();
+		const recording = yield* telemetry;
 		const transport = appTransport();
 		const environment = Layer.mergeAll(transport.layer, Layer.succeed(GitHubConfig)({ apiUrl: server.url }));
 		function layer(
@@ -86,12 +87,12 @@ export const appGithub = storyKit({
 				}),
 			);
 		const failures: unknown[] = [];
-		return { contexts, decoded, delivery, failures, layer, recording, server, state, transportFailures: transport.failures };
+		return { contexts, decoded, delivery, environment, failures, layer, recording, server, state, transportFailures: transport.failures };
 	},
 	inspect: ({ server }) => ({ requests: server.requests.map(({ method, path, status }) => `${method} ${path} ${status}`) }),
 	name: "GitHub App",
 	stages: ["github"],
-	verbs: ({ contexts, decoded, delivery: deliverySchema, failures, layer, recording, server, state, transportFailures }, story) => {
+	verbs: ({ contexts, decoded, delivery: deliverySchema, environment, failures, layer, recording, server, state, transportFailures }, story) => {
 		server.narrate(story.tell);
 		const engineAnswers: { receiver: unknown } = { receiver: "nothing received" };
 		function credentialOf(authorization: string | undefined) {
@@ -119,6 +120,7 @@ export const appGithub = storyKit({
 			);
 		}
 		return {
+			...environmentAppVerbs(environment, attempt),
 			...mutationAppVerbs(contexts.background, server, attempt, credentialOf),
 			appFailures: () => Effect.sync(() => [...failures]),
 			appJwts: () => Effect.sync(() => state.jwts),
@@ -269,7 +271,7 @@ export const appGithub = storyKit({
 				Effect.sync(() =>
 					server.requests.map(({ headers, method, path, status }) => `${method} ${path} ${status} with ${credentialOf(headers.authorization)}`),
 				),
-			spanNames: () => Effect.sync(() => recording.spans.map(({ name }) => name)),
+			spanNames: recording.names,
 			timePasses: (duration: Duration.Input) =>
 				Effect.suspend(() => {
 					story.tell(`${duration} pass`);

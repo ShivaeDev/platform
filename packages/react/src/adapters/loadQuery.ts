@@ -4,7 +4,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
-import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
+import { readsAgain, transientRejections } from "@shivaedev/contract/transientRejections.ts";
 import { keepLoaderQuery } from "#adapters/queryHandoff.ts";
 import { recheckUnauthorized } from "#sessionRecheck.ts";
 
@@ -24,7 +24,7 @@ export async function loadQuery<A, E>(
 		if (result._tag === "Failure") {
 			recheckUnauthorized(registry, result.failure);
 			// The route's failure screen holds a query that failed transiently, so its live retry keeps running until the screen mounts.
-			if (isTransientFailure(result.failure)) {
+			if (readsAgain(result.failure, transientRejections(atom))) {
 				handoff.handOver();
 				handedOver = true;
 			}

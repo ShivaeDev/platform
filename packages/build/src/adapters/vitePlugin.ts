@@ -1,6 +1,7 @@
 import { Option } from "effect";
 import type { EnvironmentModuleNode, HookHandler, Plugin, ResolvedConfig, Rollup, ViteDevServer } from "vite";
 import { bundleCheck } from "#adapters/bundleCheck.ts";
+import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
 import { runNode } from "#adapters/runNode.ts";
 import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
 
@@ -105,5 +106,5 @@ function generateFiles(): Plugin {
 }
 
 export function buildPlugin({ bundleCheck: checked = true, oldFormFolders = [], serverOnly = [] }: BuildPluginOptions = {}): Plugin[] {
-	return checked ? [generateFiles(), bundleCheck(serverOnly, oldFormFolders)] : [generateFiles()];
+	return checked ? [generateFiles(), bundleCheck(serverOnly, oldFormFolders), prerenderPlugin()] : [generateFiles(), prerenderPlugin()];
 }

@@ -1,11 +1,22 @@
 import { createRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { permission } from "@shivaedev/access/permission.ts";
+import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
-import { Diary } from "#test/session-app/backend.ts";
-import { Broken, DeleteAccountButton, DiaryView, Home, MarketingPage, SignIn, SignOutButton } from "#test/session-app/screens.tsx";
+import { Diary, Workspace } from "#test/session-app/backend.ts";
+import {
+	Broken,
+	ClockPage,
+	DeleteAccountButton,
+	DiaryView,
+	Home,
+	MarketingPage,
+	SignIn,
+	SignOutButton,
+	WorkspacePage,
+} from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
 
@@ -14,7 +25,12 @@ export const accountModule = clientModule({}, () => ({
 	routes: (root) => [
 		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in" }),
 		createRoute({ component: SignIn, getParentRoute: () => root, path: "/login" }),
+		createRoute({ component: () => <SignIn title="Join" />, getParentRoute: () => root, path: "/join", staticData: { signedOut: true } }),
 	],
+}));
+
+export const clockModule = clientModule({}, (_clients, { runtime }) => ({
+	routes: (root) => [createRoute({ component: () => <ClockPage runtime={runtime} />, getParentRoute: () => root, path: "/clock" })],
 }));
 
 export const countModule = clientModule({ tally: Counter }, ({ tally }) => ({
@@ -102,4 +118,30 @@ export const guardedMarketingModule = clientModule({}, () => ({
 			staticData: { marketing: true, signedIn: true },
 		}),
 	],
+}));
+
+export const workspaceShellModule = clientModule({ workspace: Workspace }, ({ workspace }) => ({
+	routes: (root) => [createRoute({ component: WorkspacePage, getParentRoute: () => root, path: "/workspace" })],
+	shell: queryRoute(() => workspace.current.query()),
+}));
+
+export const countShellModule = clientModule({ tally: Counter }, ({ tally }) => ({ shell: queryRoute(() => tally.count.query()) }));
+
+export const countHomeModule = clientModule({ tally: Counter }, ({ tally }) => ({
+	routes: (root) => {
+		const count = queryRoute(() => tally.count.query());
+		return [createRoute({ component: () => <h1>Count home</h1>, getParentRoute: () => root, ...count, path: "/", staticData: { signedIn: true } })];
+	},
+}));
+
+export const pathlessHomeModule = clientModule({}, () => ({
+	routes: (root) => {
+		const layout = createRoute({ getParentRoute: () => root, id: "_signed-in", staticData: { signedIn: true } });
+		const home = createRoute({
+			component: (): ReactElement => <Home signOut={home.useRouteContext().auth.signOut} />,
+			getParentRoute: () => layout,
+			path: "/",
+		});
+		return [layout.addChildren([home])];
+	},
 }));

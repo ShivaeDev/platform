@@ -19,7 +19,7 @@ function isBinary(text: string): boolean {
 	return false;
 }
 
-export function bodyExcerpt(bytes: Uint8Array, truncated: boolean): string | undefined {
+export function bodyExcerpt(bytes: Uint8Array, truncated: boolean, limit = BODY_EXCERPT_BYTES): string | undefined {
 	const decoded = new TextDecoder().decode(bytes, { stream: true });
 	if (isBinary(decoded)) {
 		return undefined;
@@ -29,19 +29,19 @@ export function bodyExcerpt(bytes: Uint8Array, truncated: boolean): string | und
 	if (text === "") {
 		return undefined;
 	}
-	const redacted = redactText(text, isSensitiveKey, BODY_EXCERPT_BYTES);
+	const redacted = redactText(text, isSensitiveKey, limit);
 	return truncated ? `${redacted}…` : redacted;
 }
 
-export function readBodyExcerpt(response: HttpClientResponse.HttpClientResponse): Effect.Effect<string | undefined> {
+export function readBodyExcerpt(response: HttpClientResponse.HttpClientResponse, limit = BODY_EXCERPT_BYTES): Effect.Effect<string | undefined> {
 	return Effect.suspend(() => {
-		const kept = new Uint8Array(BODY_EXCERPT_BYTES);
+		const kept = new Uint8Array(limit);
 		let size = 0;
 		let truncated = false;
 		return response.stream.pipe(
 			Stream.runForEachWhile((chunk) =>
 				Effect.sync(() => {
-					const room = BODY_EXCERPT_BYTES - size;
+					const room = limit - size;
 					kept.set(chunk.subarray(0, room), size);
 					size += Math.min(room, chunk.byteLength);
 					truncated = chunk.byteLength > room;
@@ -49,7 +49,7 @@ export function readBodyExcerpt(response: HttpClientResponse.HttpClientResponse)
 				}),
 			),
 			Effect.timeout(bodyExcerptDeadline),
-			Effect.map(() => bodyExcerpt(kept.subarray(0, size), truncated)),
+			Effect.map(() => bodyExcerpt(kept.subarray(0, size), truncated, limit)),
 			Effect.orElseSucceed(() => undefined),
 			// A body another reader already consumed dies when its stream opens; the status failure still wins.
 			Effect.catchDefect(() => Effect.succeed(undefined)),

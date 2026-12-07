@@ -41,7 +41,7 @@ On an eligible Railway connection, the applier reads `pg_settings`, compares liv
 
 ### One PostgreSQL pool per application
 
-`postgresLayer(url, options)` from `@shivaedev/sql/postgresLayer.ts` provides the native `PgPool` service from `@effect/sql-pg/PgPool`, `PgClient`, `SqlClient` and a database-local Reactivity service together. `options` accepts `applicationName`, `maxConnections`, `minConnections`, `connectionTTL`, `idleTimeout`, `connectRetrySchedule`, `acquireTimeout`, `transformQueryNames` and `transformResultNames`. The default `maxConnections` is 10, matching native `PgPool`. Database hosts expose this through `config.maxConnections`. Queries, transactions and raw connections reserved with `yield* pool.reserve` share the same `maxConnections` budget. A reservation holds its connection until its scope closes; release it before waiting for work that needs that slot.
+`postgresLayer(url, options)` from `@shivaedev/sql/postgresLayer.ts` provides the native `PgPool` service from `@effect/sql-pg/PgPool`, `PgClient`, `SqlClient` and a database-local Reactivity service together. `options` accepts `applicationName`, `maxConnections`, `minConnections`, `connectionTTL`, `idleTimeout`, `connectRetrySchedule`, `acquireTimeout`, `transformQueryNames`, `transformResultNames` and `transformJson`. The default `maxConnections` is 10, matching native `PgPool`. Database hosts expose this through `config.maxConnections`. Queries, transactions and raw connections reserved with `yield* pool.reserve` share the same `maxConnections` budget. A reservation holds its connection until its scope closes; release it before waiting for work that needs that slot.
 
 ```ts
 import * as PgPool from "@effect/sql-pg/PgPool";
@@ -76,7 +76,7 @@ const database = PgClient.layer(
 );
 ```
 
-`clientOptions` enables Effect SQL's `transformQueryNames` with Effect's `String.camelToSnake` and `transformResultNames` with `String.snakeToCamel` by default. A model field `createdAt` writes the migration-created `created_at` column, and returned rows contain `createdAt`. Inserts, selects, filters, ordering, updates and raw SQL share the client's transforms; column aliases are unnecessary. Write literal migration SQL with snake_case columns. In tagged SQL, interpolated identifiers such as `sql("createdAt")` are transformed; literal SQL text stays as written.
+`clientOptions` enables Effect SQL's `transformQueryNames` with Effect's `String.camelToSnake` and `transformResultNames` with `String.snakeToCamel` by default. A model field `createdAt` writes the migration-created `created_at` column, and returned rows contain `createdAt`. Inserts, selects, filters, ordering, updates and raw SQL share the client's transforms; column aliases are unnecessary. Write literal migration SQL with snake_case columns. In tagged SQL, interpolated identifiers such as `sql("createdAt")` are transformed; literal SQL text stays as written. The transforms rename columns only: `clientOptions` sets native `transformJson: false`, so the keys inside a `json` or `jsonb` value and a `sql.json(...)` fragment are stored and read back as written, such as `{ "item:cooked_fish": 1 }`. Pass `transformJson: true` to rename those keys as well, as native `PgClient` does by default.
 
 To opt out for an existing database with quoted camelCase columns or models with snake_case fields, use `PgClient.layer(clientOptions(options, { snakeCase: false }))`. Existing native clients are unchanged until configured with this helper. Native `transformQueryNames` and `transformResultNames` supplied in `options` take precedence. For `appHost` from `@shivaedev/server/appDatabase.ts` or `appDatabase` from `@shivaedev/server/appDatabase.ts`, use `clientOptions` on their `config` object; the host forwards those native transforms to its client.
 
@@ -391,6 +391,8 @@ yield* lines.update({ id: 2, name: "Travel" }, { columns: ["name"], onMissing: "
 Each call executes one `UPDATE … RETURNING` without a preliminary read, encodes only the selected fields and every primary-key component through the model's update schemas, and publishes its table, record and old/new bucket keys after commit. Other columns retain their stored values, including omitted update timestamps. The column list is nonempty and contains writable fields other than the primary key; invalid selections fail with `SchemaError`. Composite-key inputs include every key component. `updateVoid` discards the returned row; `update` returns the decoded model and keeps the same missing-row behavior as a complete update. Versioned repositories also accept column selection when the input includes the expected version.
 
 A selected row can be passed unchanged to `update` or `updateVoid`, including a model with native `Model.DateTimeUpdateFromDate`. Repository update inputs accept its ordinary read-back date-time value without requiring `Model.Override`; a supplied value is preserved.
+
+Inserts and complete updates may also leave out the fields that the model variant generates. The repository runs the variant's native constructor before encoding, so `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take `DateTime.now` from the fiber's `Clock` on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` does the same on `update`. A `TestClock` therefore pins the stored values. A value the caller passes is kept. Column-limited updates write only the columns they name and leave `updatedAt` as stored; use a complete `update` to set it from the clock.
 
 For lists, choose the fields the caller needs:
 
@@ -1037,7 +1039,7 @@ The helper adds no ledger entries and does not change `migratePostgres`'s single
 
 ### PostgreSQL migrations: one discovered folder
 
-Migrations live in a `migrations` folder beside the code that registers them: an application's in `src/server/migrations/`, a feature module's in `src/modules/<name>/server/migrations/`. Name each file with a four-digit zero-padded sequential number, an underscore and a snake_case name, such as `0007_add_note_tags.ts`. Export the migration's SQL Effect as the default export:
+Migrations live in a `migrations` folder beside the code that registers them: an application's in `src/server/migrations/`, a feature module's in `src/modules/<name>/server/migrations/`. Name each file with a four-digit zero-padded sequential number, an underscore and a snake_case name, such as `0007_add_note_tags.ts`. A TypeScript migration exports its SQL Effect as the default export:
 
 ```ts
 import { Effect } from "effect";
@@ -1065,6 +1067,21 @@ const migrateOrders = migratePostgres({
 ```
 
 `loadMigrationsIn(directory)` takes the folder that contains `migrations`, the same argument as `migrationsIn` from `@shivaedev/server/migrationsIn.ts`, and reads the `migrations` folder in it, here `src/server/migrations/`. It delegates discovery to Effect's `MigratorFileSystem.fromFileSystem` from `effect/sql/MigratorFileSystem` and requires native `FileSystem` and `Path` services. A directory without a `migrations` folder fails the run with native `MigrationError` (`kind: "Failed"`) whose message names the folder it looked for and asks for the folder that contains `migrations`, instead of applying nothing. An application hosted by `@shivaedev/server` does not call it directly: each module registration writes `migrations: migrationsIn(import.meta.dirname)`, which calls `loadMigrationsIn` with Node's file system provided. Keep the folder beside the server source when deploying it, or include it in your server build. Adding a migration means adding one file; there is no import list. The first run of `0001_create_orders.ts` returns `[[1, "create_orders"]]`; repeating it returns `[]`, and adding a higher numbered file applies the new work. Treat applied migrations as immutable.
+
+A migration whose SQL holds several statements runs it with `sqlScript(text)` from `@shivaedev/sql/sqlScript.ts`. Effect's PostgreSQL driver sends each query through the extended protocol, which refuses more than one statement in a query, so `sql.unsafe` fails on such text with SQLSTATE 42601. `sqlScript` wraps the text in one `DO` block that `EXECUTE`s it, so the whole text reaches PostgreSQL's SQL parser as one statement on the migration's transaction connection:
+
+```ts
+import { sqlScript } from "@shivaedev/sql/sqlScript.ts";
+
+export default sqlScript(`
+create table roles (name text primary key);
+insert into roles (name) values ('admin'), ('member');
+`);
+```
+
+The statements apply together: if one fails, the run fails with native `MigrationError`, and the earlier statements and the ledger entry roll back with the batch. Quotes, dollar quotes and statements that return rows, such as a bare `select`, run unchanged. The text cannot hold statements that PostgreSQL refuses inside a function or a transaction, such as `COMMIT`, `VACUUM` or `CREATE INDEX CONCURRENTLY`, and cannot hold psql meta-commands or `COPY ... FROM STDIN`; keep nontransactional DDL in schema components.
+
+A migration that is only SQL can be a `.sql` file in the same folder, such as `0008_seed_roles.sql`. `loadMigrationsIn` reads each numbered `.sql` file while it discovers the folder and runs its text with `sqlScript`, so the same limits apply, and the file's number and name enter the ledger exactly like a TypeScript migration's. TypeScript and `.sql` migrations share one sequence and apply in number order. Two files with the same number, such as `0001_create_labels.ts` beside `0001_create_labels.sql`, fail the run with native `MigrationError` (`kind: "Duplicates"`) whose message names both files, before any migration runs.
 
 Use sequential numbers, not timestamps. Effect's Migrator skips any migration whose ID is not greater than the latest applied ID. A timestamped migration from a branch that merges late could therefore be silently skipped by native Migrator on an already-migrated database. Two branches that choose the same sequential number instead fail loudly with Effect's duplicate-ID `MigrationError` (`kind: "Duplicates"`), forcing the second branch to renumber and re-check. This package also rejects gaps below the latest applied ID, as described below.
 
@@ -1138,8 +1155,9 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/transact.ts`: `transact(effect, options?)` or `effect.pipe(transact(options?))` — Optional `onSqlError` mapper; without it `SqlError` stays in the error channel; requires `SqlClient` and `Reactivity`.
 - `@shivaedev/sql/transact.ts`: `invalidateOnCommit(keys, options?)` — Records keys for its client, or invalidates immediately outside a transaction.
 - `@shivaedev/sql/advisoryXactLock.ts`: `advisoryXactLock(key)`, `AdvisoryLockOutsideTransaction` — PostgreSQL transaction lock on a bigint or string hashed with `hashtextextended(key, 0)`; requires an active transaction on the current `SqlClient`.
-- `@shivaedev/sql/migration.ts`: `MIGRATIONS_FOLDER`, `MIGRATION_FILE_PATTERN` — Migration folder name and four-digit sequential snake_case TypeScript filename pattern.
-- `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`.
+- `@shivaedev/sql/migration.ts`: `MIGRATIONS_FOLDER`, `MIGRATION_FILE_PATTERN` — Migration folder name and four-digit sequential snake_case filename pattern for `.ts` and `.sql` migrations.
+- `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`; numbered `.sql` files run through `sqlScript`.
+- `@shivaedev/sql/sqlScript.ts`: `sqlScript(text)` — Run SQL text with several statements as one statement through a `DO` block; requires `SqlClient`.
 - `@shivaedev/sql/migrations.ts`: `migratePostgres(options)` — Native loader, required `lockTimeout`, optional `components`, `release` and ledger `table`, default `effect_sql_migrations`.
 - `@shivaedev/sql/backfillPostgres.ts`: `backfillPostgres({ batchSize, lock, loadProgress, select, process, saveProgress })` — Bounded transactions with application-owned checkpoints; returns the rows processed in this invocation. `BackfillInsideTransaction` rejects an enclosing transaction.
 - `@shivaedev/sql/assertPostgresMigrations.ts`: `assertPostgresMigrations({ loader, table?, components? })` — Read-only readiness check of required migration IDs and names in the native ledger and registered schema components.
