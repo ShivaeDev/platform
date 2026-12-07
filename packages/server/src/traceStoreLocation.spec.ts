@@ -13,7 +13,7 @@ traceStoreLocation.it(
 	function* ({ runsInDevelopment, traceStores }) {
 		yield* runsInDevelopment();
 
-		expect(yield* traceStores()).toEqual(["application/node_modules/.cache/@shivaedev/server/traces.db"]);
+		expect(yield* traceStores()).toStrictEqual(["application/node_modules/.cache/@shivaedev/server/traces.db"]);
 	},
 );
 
@@ -42,7 +42,7 @@ traceStoreLocation.it(
 
 		yield* runsInDevelopment();
 
-		expect(yield* announcedStores()).toEqual([first, first]);
+		expect(yield* announcedStores()).toStrictEqual([first, first]);
 	},
 );
 

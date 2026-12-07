@@ -23,13 +23,15 @@ database.it(
 	],
 	function* ({ runDeferredNow, snapshot, untilIdle }) {
 		yield* untilIdle("producer");
-		expect(yield* snapshot("producer", [Reports])).toEqual([
+		expect(yield* snapshot("producer", [Reports])).toStrictEqual([
 			{ data: { id: 42 }, job: "report", queue: "reports", starts: "later", state: "deferred" },
 		]);
 
 		yield* runDeferredNow("producer", Reports);
 
-		expect(yield* snapshot("producer", [Reports])).toEqual([{ data: { id: 42 }, job: "report", queue: "reports", starts: "by now", state: "retry" }]);
+		expect(yield* snapshot("producer", [Reports])).toStrictEqual([
+			{ data: { id: 42 }, job: "report", queue: "reports", starts: "by now", state: "retry" },
+		]);
 	},
 );
 
@@ -43,6 +45,8 @@ database.it(
 	function* ({ snapshot, untilIdle }) {
 		yield* untilIdle("producer");
 
-		expect(yield* snapshot("producer", [Reports])).toEqual([{ data: { id: 42 }, job: "report", queue: "reports", starts: "later", state: "retry" }]);
+		expect(yield* snapshot("producer", [Reports])).toStrictEqual([
+			{ data: { id: 42 }, job: "report", queue: "reports", starts: "later", state: "retry" },
+		]);
 	},
 );

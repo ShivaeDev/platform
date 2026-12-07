@@ -7,7 +7,7 @@ database.it(
 	"an application Layer built inside an isolated block writes to its clone and not to the shared database",
 	[isolatedBlockOpen()],
 	function* ({ buildItemsServiceAndRename, items }) {
-		expect(yield* items("the isolated block")).toEqual(["seed"]);
+		expect(yield* items("the isolated block")).toStrictEqual(["seed"]);
 
 		yield* buildItemsServiceAndRename("isolated", "the isolated block");
 

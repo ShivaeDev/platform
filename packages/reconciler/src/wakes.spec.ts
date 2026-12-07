@@ -13,13 +13,13 @@ reconciliation.it(
 		yield* settled("tasks");
 		yield* settled("tasks");
 
-		expect(yield* passes("tasks")).toEqual([["initial"], ["current"]]);
+		expect(yield* passes("tasks")).toStrictEqual([["initial"], ["current"]]);
 	},
 );
 
 reconciliation.it("a committed change wakes one pass that reads the committed state", [], function* ({ start, commit, settled, passes, queries }) {
 	yield* start("tasks");
-	expect(yield* passes("tasks")).toEqual([["initial"]]);
+	expect(yield* passes("tasks")).toStrictEqual([["initial"]]);
 
 	yield* commit("committed");
 	yield* settled("tasks");
@@ -63,18 +63,18 @@ reconciliation.it(
 
 reconciliation.it("an idle reconciler runs no query while a day passes without changes", [], function* ({ start, advance, queries }) {
 	yield* start("tasks");
-	expect(yield* queries("tasks")).toEqual([["initial"]]);
+	expect(yield* queries("tasks")).toStrictEqual([["initial"]]);
 
 	yield* advance("1 day");
 
-	expect(yield* queries("tasks")).toEqual([["initial"]]);
+	expect(yield* queries("tasks")).toStrictEqual([["initial"]]);
 });
 
 reconciliation.it("a reported due time wakes a pass without a data change", [], function* ({ start, dueIn, settled, advance, state, queries }) {
 	yield* start("tasks");
 	yield* dueIn(1000);
 	yield* settled("tasks");
-	expect(yield* state("tasks")).toEqual({ nextDue: 1000, status: "waiting" });
+	expect(yield* state("tasks")).toStrictEqual({ nextDue: 1000, status: "waiting" });
 
 	yield* advance("1 second");
 	yield* settled("tasks");

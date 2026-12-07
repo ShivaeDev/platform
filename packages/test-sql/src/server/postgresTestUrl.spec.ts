@@ -9,7 +9,7 @@ for (const url of [undefined, ""]) {
 			function* ({ collect }) {
 				const result = yield* collect();
 				expect(result.exitCode).toBe(0);
-				expect(JSON.parse(result.output)).toEqual({ configured: false });
+				expect(JSON.parse(result.output)).toStrictEqual({ configured: false });
 			},
 		);
 	}
@@ -32,7 +32,7 @@ for (const ci of [undefined, "true"]) {
 		function* ({ collect }) {
 			const result = yield* collect();
 			expect(result.exitCode).toBe(0);
-			expect(JSON.parse(result.output)).toEqual({ configured: true, url: "postgresql://database.example/app_test" });
+			expect(JSON.parse(result.output)).toStrictEqual({ configured: true, url: "postgresql://database.example/app_test" });
 		},
 	);
 }
@@ -47,7 +47,7 @@ for (const [name, database] of [
 		function* ({ collect }) {
 			const result = yield* collect(name);
 			expect(result.exitCode).toBe(0);
-			expect(JSON.parse(result.output)).toEqual({ configured: true, url: `postgresql://postgres:postgres@127.0.0.1:55432/${database}` });
+			expect(JSON.parse(result.output)).toStrictEqual({ configured: true, url: `postgresql://postgres:postgres@127.0.0.1:55432/${database}` });
 		},
 	);
 
@@ -56,7 +56,7 @@ for (const [name, database] of [
 		[databaseEnvironment("postgresql://database.example/app_test", undefined, name)],
 		function* ({ collect }) {
 			const result = yield* collect(name);
-			expect(JSON.parse(result.output)).toEqual({ configured: true, url: "postgresql://database.example/app_test" });
+			expect(JSON.parse(result.output)).toStrictEqual({ configured: true, url: "postgresql://database.example/app_test" });
 		},
 	);
 

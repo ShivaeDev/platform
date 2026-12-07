@@ -25,7 +25,7 @@ application.it(
 	function* ({ pack, packedFiles }) {
 		yield* pack();
 
-		expect(yield* packedFiles()).toEqual({
+		expect(yield* packedFiles()).toStrictEqual({
 			"docs/AGENTS.md": "nested guidance",
 			"docs/CLAUDE.md": "nested alias",
 			"docs/published-versions.json": "nested versions",
@@ -40,7 +40,7 @@ application.it(
 	function* ({ pack, packedFiles }) {
 		yield* pack();
 
-		expect(yield* packedFiles()).toEqual({ ".env.example": "example", "app.ts": "export const app = true;\n" });
+		expect(yield* packedFiles()).toStrictEqual({ ".env.example": "example", "app.ts": "export const app = true;\n" });
 	},
 );
 
@@ -59,7 +59,7 @@ application.it(
 	function* ({ pack, packedFiles }) {
 		yield* pack();
 
-		expect(yield* packedFiles()).toEqual({
+		expect(yield* packedFiles()).toStrictEqual({
 			"src/generated/README.md": "Written by `pnpm generate`.\n",
 			"src/modules/notes/notes.ts": "export const notes = true;\n",
 		});
@@ -72,7 +72,7 @@ application.it(
 	function* ({ pack, packedBytes }) {
 		yield* pack();
 
-		expect(yield* packedBytes("image.png")).toEqual(IMAGE);
+		expect(yield* packedBytes("image.png")).toStrictEqual(IMAGE);
 	},
 );
 
@@ -90,7 +90,7 @@ application.it(
 	function* ({ pack, packedManifest }) {
 		yield* pack();
 
-		expect((yield* packedManifest()).dependencies).toEqual({ "@shivaedev/platform": "0.6.1", effect: "catalog:" });
+		expect((yield* packedManifest()).dependencies).toStrictEqual({ "@shivaedev/platform": "0.6.1", effect: "catalog:" });
 	},
 );
 

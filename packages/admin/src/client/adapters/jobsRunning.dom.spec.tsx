@@ -13,11 +13,11 @@ jobsScreen.it(
 	"the Running tab lists the held mail with its queue, attempt, start time, a deadline fifteen minutes after it and the time left, and only its failed neighbour under Failed",
 	[signedInAs("operator"), mailFails(42), mailHeld, jobsViewOpen],
 	function* ({ selectList, shownJobs, shownRunningJobs }) {
-		expect((yield* shownJobs()).map(({ job }) => job)).toEqual(["mail 42"]);
+		expect((yield* shownJobs()).map(({ job }) => job)).toStrictEqual(["mail 42"]);
 
 		yield* selectList("Running");
 
-		expect(yield* shownRunningJobs()).toEqual([
+		expect(yield* shownRunningJobs()).toStrictEqual([
 			{
 				attempt: "1",
 				deadline: tokyoTime,
@@ -37,7 +37,7 @@ jobsScreen.it(
 	[signedInAs("operator"), mailHeld, jobsViewOpen],
 	function* ({ heldMailFinishes, refresh, screenText, selectList, shownRunningJobs }) {
 		yield* selectList("Running");
-		expect((yield* shownRunningJobs()).map(({ job }) => job)).toEqual(["the held mail"]);
+		expect((yield* shownRunningJobs()).map(({ job }) => job)).toStrictEqual(["the held mail"]);
 
 		yield* heldMailFinishes();
 		yield* refresh("Job list");

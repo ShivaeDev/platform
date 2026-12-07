@@ -79,7 +79,7 @@ queries.it(
 		yield* inTransaction(function* () {
 			yield* copySelected({ where: { sourceKey: 1 } });
 			yield* copySelectedOrIgnore({ where: { sourceKey: 2 } });
-			expect(yield* copies()).toEqual([
+			expect(yield* copies()).toStrictEqual([
 				{ amount: 10, copiedKey: 1, name: "first" },
 				{ amount: 20, copiedKey: 2, name: "second" },
 			]);

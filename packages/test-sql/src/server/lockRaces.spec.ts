@@ -14,7 +14,7 @@ for (const [lock, held, waitedOn] of [
 		function* ({ race, waitingAtRelease }) {
 			yield* race({ lock, writes: "guarded" });
 
-			expect(yield* waitingAtRelease()).toEqual([waitedOn, waitedOn, waitedOn]);
+			expect(yield* waitingAtRelease()).toStrictEqual([waitedOn, waitedOn, waitedOn]);
 		},
 	);
 }
@@ -48,7 +48,7 @@ database.it(
 	function* ({ race, raceTally }) {
 		yield* race({ lock: "table", writes: "guarded" });
 
-		expect(yield* raceTally()).toEqual({ claimed: 1, failed: 0, full: 2 });
+		expect(yield* raceTally()).toStrictEqual({ claimed: 1, failed: 0, full: 2 });
 	},
 );
 
@@ -58,7 +58,7 @@ database.it(
 	function* ({ race, raceResults }) {
 		yield* race({ lock: "table", writes: "unguarded" });
 
-		expect(yield* raceResults()).toEqual({ claims: ["alice", "bob", "charlie"], failures: [] });
+		expect(yield* raceResults()).toStrictEqual({ claims: ["alice", "bob", "charlie"], failures: [] });
 	},
 );
 

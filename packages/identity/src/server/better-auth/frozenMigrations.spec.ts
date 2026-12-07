@@ -9,13 +9,13 @@ frozenAuthMigrations.it(
 		yield* generateFirst();
 		yield* migrate();
 		const before = yield* storedSchema();
-		expect(before.columns.filter(({ table, column }) => table === "user" && ["email", "role"].includes(column))).toEqual([
+		expect(before.columns.filter(({ table, column }) => table === "user" && ["email", "role"].includes(column))).toStrictEqual([
 			{ column: "email", default: null, nullable: "NO", table: "user", type: "text" },
 		]);
 
 		yield* addRoleOption();
 
-		expect(yield* replayOnFreshDatabase()).toEqual(before);
+		expect(yield* replayOnFreshDatabase()).toStrictEqual(before);
 	},
 );
 
@@ -97,7 +97,7 @@ frozenAuthMigrations.it(
 	function* ({ migrateLiveRoles, storedRoleColumn }) {
 		yield* migrateLiveRoles();
 
-		expect(yield* storedRoleColumn()).toEqual([{ default: "'member'::text", nullable: "NO", type: "text" }]);
+		expect(yield* storedRoleColumn()).toStrictEqual([{ default: "'member'::text", nullable: "NO", type: "text" }]);
 	},
 );
 
@@ -109,7 +109,9 @@ frozenAuthMigrations.it(
 
 		yield* migrate();
 
-		expect(yield* storedRoleColumn()).toEqual([{ default: `'team''s \`\${role}\\ $auth_migration$;\n\n'::text`, nullable: "NO", type: "text" }]);
+		expect(yield* storedRoleColumn()).toStrictEqual([
+			{ default: `'team''s \`\${role}\\ $auth_migration$;\n\n'::text`, nullable: "NO", type: "text" },
+		]);
 	},
 );
 

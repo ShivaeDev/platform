@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { webhooksStory } from "#adoption/webhooks/test-support/story.ts";
 
 webhooksStory.it("a signed delivery indexes issue 42 once even when github retries it", [], function* ({ deliver, answer, indexedIssues }) {
-	expect(yield* indexedIssues()).toEqual([]);
+	expect(yield* indexedIssues()).toStrictEqual([]);
 
 	yield* deliver();
 

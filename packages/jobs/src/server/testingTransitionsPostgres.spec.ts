@@ -17,7 +17,7 @@ database.it(
 	"the idle wait returns once pg-boss's native timeout fails a stuck attempt",
 	[running("app", [worker(Ruled, "hangs")], { controller: "test retries" })],
 	function* ({ attempts, enqueue, job, timePasses, untilAttempts, untilIdle, pollNow }) {
-		expect(yield* attempts(Ruled)).toEqual([]);
+		expect(yield* attempts(Ruled)).toStrictEqual([]);
 
 		yield* enqueue("app", Ruled, { id: 14 }, { as: "job", expireInSeconds: 1, retryLimit: 0 });
 		yield* pollNow("app", Ruled);

@@ -80,7 +80,7 @@ function packageShards(items: readonly { name: string; seconds: number }[], coun
 }
 
 it("accepts arbitrary shard counts and rejects malformed or out-of-range selections", () => {
-	expect(Result.getOrThrow(parseShard("3/7"))).toEqual({ count: 7, index: 3 });
+	expect(Result.getOrThrow(parseShard("3/7"))).toStrictEqual({ count: 7, index: 3 });
 	for (const value of ["0/4", "5/4", "1/0", "-1/4", "1.5/4", "1", "1/4/2", "9007199254740992/9007199254740992"]) {
 		expect(Result.isFailure(parseShard(value))).toBe(true);
 	}
@@ -96,10 +96,10 @@ it("balances costs longest first, covers every item once, and ignores discovery 
 	for (const count of [1, 2, 4, 8]) {
 		const groups = packageShards(packages, count);
 		expect(groups).toHaveLength(count);
-		expect(names(groups)).toEqual(names([packages]));
-		expect(groups).toEqual(packageShards([...packages].reverse(), count));
+		expect(names(groups)).toStrictEqual(names([packages]));
+		expect(groups).toStrictEqual(packageShards([...packages].reverse(), count));
 	}
-	expect(packageShards(packages, 2).map((group) => group.reduce((sum, item) => sum + item.seconds, 0))).toEqual([20, 16]);
+	expect(packageShards(packages, 2).map((group) => group.reduce((sum, item) => sum + item.seconds, 0))).toStrictEqual([20, 16]);
 	expect(
 		Result.isFailure(
 			balancedShards(
@@ -129,8 +129,8 @@ it("assigns every test file to exactly one shard for every count, with a missing
 		for (let count = 1; count <= files.length + 2; count += 1) {
 			const shards = Result.getOrThrow(testShards(files, count, estimates, (file) => file));
 			expect(shards).toHaveLength(count);
-			expect(names(shards)).toEqual(expected);
-			expect(shards).toEqual(Result.getOrThrow(testShards([...files].reverse(), count, estimates, (file) => file)));
+			expect(names(shards)).toStrictEqual(expected);
+			expect(shards).toStrictEqual(Result.getOrThrow(testShards([...files].reverse(), count, estimates, (file) => file)));
 		}
 	}
 });
@@ -153,7 +153,7 @@ it("cuts the slowest shard's predicted wall time of last night's snapshots by a 
 		const { byDuration, byWallTime, estimates } = plans(snapshot);
 		expect(slowestSeconds(byDuration, estimates)).toBeGreaterThan(before);
 		expect(slowestSeconds(byWallTime, estimates)).toBeLessThan(after);
-		expect(names(byWallTime)).toEqual(names(byDuration));
+		expect(names(byWallTime)).toStrictEqual(names(byDuration));
 	}
 });
 

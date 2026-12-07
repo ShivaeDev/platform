@@ -11,6 +11,7 @@ const Issue = Schema.Struct({
 	nsExports: Schema.optional(Schema.Array(ReportSymbol)),
 	nsTypes: Schema.optional(Schema.Array(ReportSymbol)),
 	optionalPeerDependencies: Schema.optional(Schema.Array(ReportSymbol)),
+	subpaths: Schema.optional(Schema.Array(ReportSymbol)),
 	types: Schema.optional(Schema.Array(ReportSymbol)),
 	unlisted: Schema.optional(Schema.Array(ReportSymbol)),
 });
@@ -24,6 +25,7 @@ const REPAIRS = [
 	["nsExports", "Unused namespace export. Remove the export or use it from an entry point"],
 	["nsTypes", "Unused namespace type. Remove the export or use it from an entry point"],
 	["optionalPeerDependencies", "Unused optional peer dependency. Remove it from the package manifest if it is no longer needed"],
+	["subpaths", "Unused subpath import. Remove the `#` entry from the package manifest's imports or import a module through it"],
 	["types", "Unused exported type. Remove the export or use it from an entry point"],
 	["unlisted", "Missing package dependency. Declare it in the importing package's manifest"],
 ] as const;

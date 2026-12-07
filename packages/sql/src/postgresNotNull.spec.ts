@@ -12,7 +12,7 @@ queries.it(
 
 		const found = yield* findPayments({ orderBy: { direction: "asc", field: "id" }, select: ["note"], where: { note: { not: null } } });
 
-		expect(found).toEqual([{ note: "paid" }, { note: "" }, { note: "late" }]);
+		expect(found).toStrictEqual([{ note: "paid" }, { note: "" }, { note: "late" }]);
 	},
 );
 
@@ -24,7 +24,7 @@ queries.it(
 
 		const found = yield* findPayments({ select: ["note"], where: { note: { not: null }, sequence: 1n } });
 
-		expect(found).toEqual([{ note: "late" }]);
+		expect(found).toStrictEqual([{ note: "late" }]);
 	},
 );
 
@@ -48,7 +48,7 @@ queries.it(
 			where: { weight: { not: null } },
 		});
 
-		expect(weighed).toEqual([
+		expect(weighed).toStrictEqual([
 			{ project: "api", tests: 1, total: 20 },
 			{ project: "web", tests: 2, total: 11 },
 		]);
@@ -63,7 +63,7 @@ queries.it(
 
 		const selected = yield* selectPayments({ orderBy: { direction: "asc", field: "id" }, select: ["note"], where: { note: { not: null } } });
 
-		expect(selected).toEqual([{ note: "paid" }, { note: "" }, { note: "late" }]);
+		expect(selected).toStrictEqual([{ note: "paid" }, { note: "" }, { note: "late" }]);
 	},
 );
 
@@ -89,7 +89,7 @@ queries.it(
 
 		yield* deletePayments({ note: { not: null } });
 
-		expect(yield* paymentNotes()).toEqual([{ note: null }]);
+		expect(yield* paymentNotes()).toStrictEqual([{ note: null }]);
 	},
 );
 
@@ -127,7 +127,7 @@ queries.it(
 			where: { name: { in: ["A", "B"] }, note: { not: null } },
 		});
 
-		expect(latest).toEqual([
+		expect(latest).toStrictEqual([
 			{ amount: 2, id: 2, name: "A", note: "y" },
 			{ amount: 1, id: 4, name: "B", note: "x" },
 		]);
@@ -152,7 +152,7 @@ queries.it(
 			where: { note: { not: null } },
 		});
 
-		expect(latest).toEqual([
+		expect(latest).toStrictEqual([
 			{ amount: 2, id: 2, name: "A", note: "build" },
 			{ amount: 1, id: 3, name: "A", note: "deploy" },
 		]);

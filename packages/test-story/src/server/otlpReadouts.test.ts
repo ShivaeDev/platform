@@ -26,7 +26,7 @@ for (const app of [buffered, protobuf]) {
 		yield* reports("Document indexing is unavailable", "document-worker");
 		yield* flush();
 
-		expect(yield* errors()).toEqual([
+		expect(yield* errors()).toStrictEqual([
 			{ message: "Document storage is unavailable", operation: "save document", service: "story-readouts", type: "Error" },
 			{ message: "Document indexing is unavailable", operation: "save document", service: "document-worker", type: "Error" },
 		]);
@@ -62,7 +62,7 @@ buffered.it("keeps repeated queries from older exporters in received order", [],
 	yield* tracesLegacyQuery("SELECT title FROM documents");
 	yield* flush();
 
-	expect(yield* queries()).toEqual(["SELECT title FROM documents", "SELECT title FROM documents"]);
+	expect(yield* queries()).toStrictEqual(["SELECT title FROM documents", "SELECT title FROM documents"]);
 });
 
 buffered.it(
@@ -72,7 +72,7 @@ buffered.it(
 		yield* reportsStatus("send email", "Mailbox is unavailable", "email-worker");
 		yield* reportsStatus("sync documents");
 
-		expect(yield* errors()).toEqual([
+		expect(yield* errors()).toStrictEqual([
 			{ message: "Mailbox is unavailable", operation: "send email", service: "email-worker", type: undefined },
 			{ message: "sync documents", operation: "sync documents", service: undefined, type: undefined },
 		]);
@@ -93,7 +93,7 @@ for (const app of [postgresJson, postgresProtobuf]) {
 		yield* runQuery();
 		yield* flush();
 
-		expect(yield* queries()).toEqual(["SELECT 'story query' AS title"]);
+		expect(yield* queries()).toStrictEqual(["SELECT 'story query' AS title"]);
 	});
 }
 
@@ -105,12 +105,12 @@ for (const [app, delivery] of [
 		yield* reports("first failure");
 		yield* flush();
 
-		expect(yield* errors()).toEqual([{ message: "first failure", operation: "save document", service: "story-readouts", type: "Error" }]);
+		expect(yield* errors()).toStrictEqual([{ message: "first failure", operation: "save document", service: "story-readouts", type: "Error" }]);
 
 		yield* reports("second failure");
 		yield* flush();
 
-		expect(yield* errors()).toEqual([
+		expect(yield* errors()).toStrictEqual([
 			{ message: "first failure", operation: "save document", service: "story-readouts", type: "Error" },
 			{ message: "second failure", operation: "save document", service: "story-readouts", type: "Error" },
 		]);
@@ -121,15 +121,15 @@ buffered.it(
 	"records logs as span events without changing logging outside the tracing scope",
 	[],
 	function* ({ logs, flush, tracedLogs, closesTracing, untracedLogEvents }) {
-		expect(yield* untracedLogEvents()).toEqual([]);
+		expect(yield* untracedLogEvents()).toStrictEqual([]);
 
 		yield* logs("document saved");
 		yield* flush();
 
-		expect(yield* tracedLogs()).toEqual(["document saved"]);
+		expect(yield* tracedLogs()).toStrictEqual(["document saved"]);
 
 		yield* closesTracing();
 
-		expect(yield* untracedLogEvents()).toEqual([]);
+		expect(yield* untracedLogEvents()).toStrictEqual([]);
 	},
 );

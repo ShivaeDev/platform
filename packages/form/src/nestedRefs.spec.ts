@@ -45,5 +45,5 @@ nestedRefs.it("a retained nested ref reads the refreshed count and updates from 
 
 	yield* countUp();
 
-	expect(yield* shown("profile")).toEqual({ details: { count: 6, label: "Received" } });
+	expect(yield* shown("profile")).toStrictEqual({ details: { count: 6, label: "Received" } });
 });

@@ -6,7 +6,7 @@ liveSessionStory.it(
 	"after alice loses read access, the next hint shows Read denied and keeps her subscription open",
 	[],
 	function* ({ denyRead, rename, shown, subscribers }) {
-		expect(yield* subscribers()).toEqual(["alice"]);
+		expect(yield* subscribers()).toStrictEqual(["alice"]);
 		yield* denyRead();
 
 		yield* rename("Private after denial");
@@ -60,7 +60,7 @@ liveSessionStory.it(
 	"a revoked session leaves no live subscription on the server or in its registry",
 	[],
 	function* ({ registries, revokeSession, subscribers }) {
-		expect(yield* registries()).toEqual(["holds atoms"]);
+		expect(yield* registries()).toStrictEqual(["holds atoms"]);
 
 		yield* revokeSession();
 

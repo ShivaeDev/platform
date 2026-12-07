@@ -12,7 +12,7 @@ for (const [screen, mapping] of [
 		`an open users page refreshes after a role change through the ${mapping} directory`,
 		[],
 		function* ({ assignFromAnotherClient, shownRoles }) {
-			expect(yield* shownRoles()).toEqual({
+			expect(yield* shownRoles()).toStrictEqual({
 				"Role for alice@app.test": "owner",
 				"Role for bob@app.test": "user",
 				"Role for carol@app.test": "auditor",
@@ -20,7 +20,7 @@ for (const [screen, mapping] of [
 
 			yield* assignFromAnotherClient("bob", "auditor");
 
-			expect(yield* shownRoles()).toEqual({
+			expect(yield* shownRoles()).toStrictEqual({
 				"Role for alice@app.test": "owner",
 				"Role for bob@app.test": "auditor",
 				"Role for carol@app.test": "auditor",

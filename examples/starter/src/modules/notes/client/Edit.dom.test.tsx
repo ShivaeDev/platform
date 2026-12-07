@@ -70,7 +70,7 @@ screens.it(
 	function* ({ click, openListedNote, route, settle, shownNotes, visitNotes }) {
 		yield* visitNotes();
 		yield* settle();
-		expect(yield* shownNotes()).toEqual(["First note"]);
+		expect(yield* shownNotes()).toStrictEqual(["First note"]);
 		yield* openListedNote();
 		yield* settle();
 

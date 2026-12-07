@@ -94,11 +94,11 @@ workspace.it(
 	"apply deletes the changesets it consumed and keeps .changeset/README.md",
 	[pending(), fixForBoth, breakingFirst, directoryInstructions],
 	function* ({ apply, changesetFiles }) {
-		expect(yield* changesetFiles()).toEqual(["README.md", "a-first.md", "feature.md", "z-last.md"]);
+		expect(yield* changesetFiles()).toStrictEqual(["README.md", "a-first.md", "feature.md", "z-last.md"]);
 
 		yield* apply();
 
-		expect(yield* changesetFiles()).toEqual(["README.md"]);
+		expect(yield* changesetFiles()).toStrictEqual(["README.md"]);
 	},
 );
 

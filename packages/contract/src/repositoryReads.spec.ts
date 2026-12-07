@@ -8,11 +8,15 @@ repositoryReadsStory.it(
 	function* ({ retitle, untilDeliveries }) {
 		yield* retitle(2, "Persuasion");
 
-		expect(yield* untilDeliveries(3)).toEqual(["book 1: Dune", "the catalog: Dune | Emma | Ulysses", "the catalog: Dune | Persuasion | Ulysses"]);
+		expect(yield* untilDeliveries(3)).toStrictEqual([
+			"book 1: Dune",
+			"the catalog: Dune | Emma | Ulysses",
+			"the catalog: Dune | Persuasion | Ulysses",
+		]);
 
 		yield* retitle(1, "Dune Messiah");
 
-		expect((yield* untilDeliveries(5)).slice(3)).toEqual(["book 1: Dune Messiah", "the catalog: Dune Messiah | Persuasion | Ulysses"]);
+		expect((yield* untilDeliveries(5)).slice(3)).toStrictEqual(["book 1: Dune Messiah", "the catalog: Dune Messiah | Persuasion | Ulysses"]);
 	},
 );
 
@@ -22,11 +26,15 @@ repositoryReadsStory.it(
 	function* ({ retitle, untilDeliveries }) {
 		yield* retitle(3, "Odyssey");
 
-		expect(yield* untilDeliveries(3)).toEqual(["shelf 1: Dune | Emma", "the catalog: Dune | Emma | Ulysses", "the catalog: Dune | Emma | Odyssey"]);
+		expect(yield* untilDeliveries(3)).toStrictEqual([
+			"shelf 1: Dune | Emma",
+			"the catalog: Dune | Emma | Ulysses",
+			"the catalog: Dune | Emma | Odyssey",
+		]);
 
 		yield* retitle(2, "Persuasion");
 
-		expect((yield* untilDeliveries(5)).slice(3)).toEqual(["shelf 1: Dune | Persuasion", "the catalog: Dune | Persuasion | Odyssey"]);
+		expect((yield* untilDeliveries(5)).slice(3)).toStrictEqual(["shelf 1: Dune | Persuasion", "the catalog: Dune | Persuasion | Odyssey"]);
 	},
 );
 
@@ -36,7 +44,7 @@ repositoryReadsStory.it(
 	function* ({ retitle, untilDeliveries }) {
 		yield* retitle(3, "Odyssey");
 
-		expect(yield* untilDeliveries(2)).toEqual(["the catalog: Dune | Emma | Ulysses", "the catalog: Dune | Emma | Odyssey"]);
+		expect(yield* untilDeliveries(2)).toStrictEqual(["the catalog: Dune | Emma | Ulysses", "the catalog: Dune | Emma | Odyssey"]);
 	},
 );
 
@@ -46,7 +54,7 @@ repositoryReadsStory.it(
 	function* ({ retitle, untilDeliveries }) {
 		yield* retitle(3, "Odyssey");
 
-		expect(yield* untilDeliveries(3)).toEqual([
+		expect(yield* untilDeliveries(3)).toStrictEqual([
 			"shelf 1 declaring its bucket and filtering every book in code: Dune | Emma",
 			"the catalog: Dune | Emma | Ulysses",
 			"the catalog: Dune | Emma | Odyssey",
@@ -54,7 +62,7 @@ repositoryReadsStory.it(
 
 		yield* retitle(2, "Persuasion");
 
-		expect((yield* untilDeliveries(5)).slice(3)).toEqual([
+		expect((yield* untilDeliveries(5)).slice(3)).toStrictEqual([
 			"shelf 1 declaring its bucket and filtering every book in code: Dune | Persuasion",
 			"the catalog: Dune | Persuasion | Odyssey",
 		]);
@@ -68,7 +76,7 @@ for (const style of ["module handlers", "hand-written handlers"] as const) {
 		function* ({ move, untilDeliveries }) {
 			yield* move(2);
 
-			expect(yield* untilDeliveries(3)).toEqual([
+			expect(yield* untilDeliveries(3)).toStrictEqual([
 				"shelf 1 behind a policy that reads and records alice's reader row: Dune | Emma",
 				"alice's reader row: 1",
 				"alice's reader row: 2",
@@ -83,7 +91,7 @@ repositoryReadsStory.it(
 	"a handler that reads the same book a hundred times registers its key once, and its rerun registers it no more",
 	[watching(["book 1 read 100 times"])],
 	function* ({ registrationsOfBook, retitle, untilDeliveries }) {
-		expect(yield* registrationsOfBook(1)).toEqual([BOOK_1_KEYS]);
+		expect(yield* registrationsOfBook(1)).toStrictEqual([BOOK_1_KEYS]);
 
 		yield* retitle(1, "Dune Messiah");
 

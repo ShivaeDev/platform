@@ -8,7 +8,7 @@ mcp.it(
 	"a banned user's connected client is refused with the unauthorized resource challenge",
 	[connectedAs("alice", "user"), signedIn("ada", "admin")],
 	function* ({ bans, lastRefusal, listTools }) {
-		expect(yield* listTools("alice")).toEqual(["whoami"]);
+		expect(yield* listTools("alice")).toStrictEqual(["whoami"]);
 
 		yield* bans("ada", "alice");
 
@@ -23,7 +23,7 @@ mcp.it(
 	"deleting consent through Better Auth refuses the connected client with the unauthorized resource challenge",
 	[connectedAs("alice", "user")],
 	function* ({ deletesConsent, lastRefusal, listTools }) {
-		expect(yield* listTools("alice")).toEqual(["whoami"]);
+		expect(yield* listTools("alice")).toStrictEqual(["whoami"]);
 
 		yield* deletesConsent("alice");
 
@@ -46,7 +46,7 @@ mcp.it(
 
 		expect(refreshed).toBe("refreshed");
 		yield* connects("alice");
-		expect(yield* call("alice", "whoami")).toEqual({ answered: "alice" });
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
 	},
 );
 

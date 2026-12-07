@@ -6,15 +6,15 @@ socketProxy.it(
 	[],
 	function* ({ initialResult, initialHint, sockets, socketUrl, writeElsewhere, nextHint, read }) {
 		expect(initialResult()).toBe("First page");
-		expect(initialHint()).toEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "First page" });
-		expect(sockets()).toEqual([socketUrl()]);
+		expect(initialHint()).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "First page" });
+		expect(sockets()).toStrictEqual([socketUrl()]);
 		expect(sockets()[0]).toMatch(/^ws:\/\/127\.0\.0\.1:/u);
 
 		yield* writeElsewhere("A live page");
 
-		expect(yield* nextHint()).toEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "A live page" });
+		expect(yield* nextHint()).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "A live page" });
 		expect(yield* read()).toBe("A live page");
-		expect(sockets()).toEqual([socketUrl()]);
+		expect(sockets()).toStrictEqual([socketUrl()]);
 	},
 );
 
@@ -32,7 +32,7 @@ socketProxy.it(
 		yield* online();
 
 		expect(yield* readResult()).toBe("Changed while held");
-		expect(yield* nextHint()).toEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "Changed while held" });
+		expect(yield* nextHint()).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "Changed while held" });
 	},
 );
 
@@ -45,11 +45,11 @@ socketProxy.it(
 		yield* writeElsewhere("A held live update");
 
 		expect(yield* readElsewhere()).toBe("A held live update");
-		expect(yield* queuedHints()).toEqual([]);
+		expect(yield* queuedHints()).toStrictEqual([]);
 
 		yield* online();
 
-		expect(yield* nextHint()).toEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "A held live update" });
+		expect(yield* nextHint()).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "A held live update" });
 	},
 );
 
@@ -88,6 +88,6 @@ socketProxy.it(
 
 		expect(reconnected()).toBe(true);
 		expect(yield* read()).toBe("First page");
-		expect(sockets()).toEqual([socketUrl(), socketUrl()]);
+		expect(sockets()).toStrictEqual([socketUrl(), socketUrl()]);
 	},
 );

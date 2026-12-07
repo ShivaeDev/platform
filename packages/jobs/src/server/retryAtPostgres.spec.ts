@@ -57,7 +57,9 @@ database.it(
 		yield* untilIdle("app");
 		yield* untilJobSpanEnds("job 42");
 
-		expect((yield* spans()).filter(({ name }) => name === Deferring.name).map(({ events, name, outcome }) => ({ events, name, outcome }))).toEqual([
+		expect(
+			(yield* spans()).filter(({ name }) => name === Deferring.name).map(({ events, name, outcome }) => ({ events, name, outcome })),
+		).toStrictEqual([
 			{ events: [expect.stringMatching(/^job\.deferred \{"at":"[^"]+","reason":"Provider quota"\}$/u)], name: "deferring", outcome: "succeeded" },
 		]);
 	},
@@ -67,7 +69,7 @@ database.it(
 	"running a deferred job now runs it again under its own id without spending a retry or waiting for the worker's next poll",
 	deferredOnce,
 	function* ({ attempts, deferrals, job, runDeferredNow, untilJob }) {
-		expect(yield* attempts(RarelyPolled)).toEqual(["job 42"]);
+		expect(yield* attempts(RarelyPolled)).toStrictEqual(["job 42"]);
 
 		yield* runDeferredNow("app", RarelyPolled);
 		yield* untilJob("job 42", "completed");

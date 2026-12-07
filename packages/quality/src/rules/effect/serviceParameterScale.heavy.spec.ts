@@ -23,6 +23,6 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings.map(({ file, line, message }) => `${file}:${line} ${message}`).sort()).toEqual(expected);
+		expect(findings.map(({ file, line, message }) => `${file}:${line} ${message}`).sort()).toStrictEqual(expected);
 	},
 );

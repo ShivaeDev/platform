@@ -20,5 +20,5 @@ collectionTable.it("a repository without a span prefix names its operation spans
 	yield* save("alice", "https://effect.website");
 	yield* found("https://effect.website");
 
-	expect(yield* repositorySpans()).toEqual(["bookmarks.insert", "bookmarks.findById"]);
+	expect(yield* repositorySpans()).toStrictEqual(["bookmarks.insert", "bookmarks.findById"]);
 });

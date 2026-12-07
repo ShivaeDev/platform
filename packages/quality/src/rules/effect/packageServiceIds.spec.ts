@@ -34,7 +34,7 @@ for (const [name, code, id = "Store"] of [
 		function* ({ check }) {
 			const findings = yield* check(serviceIds);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "packages/store/src/Store.ts",
 					line: 4,
@@ -67,7 +67,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceIds);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -93,7 +93,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(serviceIds);
 
-		expect(yield* locations()).toEqual([
+		expect(yield* locations()).toStrictEqual([
 			"packages/store/src/adapters/store.ts:1",
 			"packages/store/src/guard.spec.ts:1",
 			"packages/store/src/test-support/store.ts:1",
@@ -122,7 +122,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceIds);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -138,7 +138,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceIds);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "packages/service/src/local.ts",
 				line: 1,

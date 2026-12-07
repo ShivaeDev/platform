@@ -32,7 +32,7 @@ database.it(
 
 		yield* enqueue("app", Reports, { id: 3 }, { as: "later report", startAfter: 3600 });
 
-		expect(yield* snapshot("app", [Reports, FollowUps])).toEqual([
+		expect(yield* snapshot("app", [Reports, FollowUps])).toStrictEqual([
 			{ data: { id: 1 }, job: "failed report", queue: "reports", starts: "by now", state: "failed" },
 			{ data: { note: "claimed" }, job: "claimed follow-up", queue: "follow-ups", starts: "by now", state: "active" },
 			{ data: { note: "later" }, job: "later follow-up", queue: "follow-ups", starts: "later", state: "created" },
@@ -63,7 +63,7 @@ for (const { answer, outcome, schema } of readings) {
 
 			const reading = defineQueue({ name: Reports.name, schema });
 
-			expect(yield* snapshot("app", [reading])).toEqual(answer);
+			expect(yield* snapshot("app", [reading])).toStrictEqual(answer);
 		},
 	);
 }

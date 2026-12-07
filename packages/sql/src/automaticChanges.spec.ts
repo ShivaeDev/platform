@@ -14,10 +14,10 @@ changeFeed.it(
 			yield* updateRowParent(1, 0);
 			yield* upsertRowParent(2, 1);
 			yield* deleteRow(3);
-			expect(yield* published()).toEqual([]);
+			expect(yield* published()).toStrictEqual([]);
 		});
 
-		expect(yield* published()).toEqual([ROW_KEYS]);
+		expect(yield* published()).toStrictEqual([ROW_KEYS]);
 	},
 );
 
@@ -27,7 +27,7 @@ changeFeed.it(
 	function* ({ insertRows, published }) {
 		yield* insertRows(THIRTY);
 
-		expect(yield* published()).toEqual([ROW_KEYS]);
+		expect(yield* published()).toStrictEqual([ROW_KEYS]);
 	},
 );
 
@@ -36,11 +36,11 @@ changeFeed.it(
 	[feedListens(), hasTable("rows")],
 	function* ({ insertRows, insertRowsOrIgnore, published }) {
 		yield* insertRows(THIRTY);
-		expect(yield* published()).toEqual([ROW_KEYS]);
+		expect(yield* published()).toStrictEqual([ROW_KEYS]);
 
 		yield* insertRowsOrIgnore(THIRTY);
 
-		expect(yield* published()).toEqual([ROW_KEYS]);
+		expect(yield* published()).toStrictEqual([ROW_KEYS]);
 	},
 );
 
@@ -98,7 +98,7 @@ changeFeed.it(
 		});
 
 		expect(ending).toMatch(/^failed with unannounced writes/u);
-		expect(yield* storedRows()).toEqual([]);
+		expect(yield* storedRows()).toStrictEqual([]);
 	},
 );
 
@@ -110,7 +110,7 @@ changeFeed.it(
 		yield* updateRowParentVoid(41, 41);
 		yield* deleteRow(41);
 
-		expect(yield* published()).toEqual([
+		expect(yield* published()).toStrictEqual([
 			["rows", "rows:41"],
 			["rows", "rows:41"],
 			["rows", "rows:41"],
@@ -121,5 +121,5 @@ changeFeed.it(
 changeFeed.it("deleting a missing row publishes nothing", [feedListens(), hasTable("rows")], function* ({ deleteRow, published }) {
 	yield* deleteRow(41);
 
-	expect(yield* published()).toEqual([]);
+	expect(yield* published()).toStrictEqual([]);
 });

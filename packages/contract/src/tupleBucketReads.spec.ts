@@ -7,7 +7,7 @@ repositoryReadsStory.it(
 	function* ({ untilDeliveries, writesInDiary }) {
 		yield* writesInDiary("alice", 2, "wind");
 
-		expect(yield* untilDeliveries(3)).toEqual([
+		expect(yield* untilDeliveries(3)).toStrictEqual([
 			"alice's diary for day 1: rain",
 			"every diary entry: rain | sun | fog",
 			"every diary entry: rain | sun | fog | wind",
@@ -15,11 +15,11 @@ repositoryReadsStory.it(
 
 		yield* writesInDiary("bob", 1, "hail");
 
-		expect((yield* untilDeliveries(4)).slice(3)).toEqual(["every diary entry: rain | sun | fog | wind | hail"]);
+		expect((yield* untilDeliveries(4)).slice(3)).toStrictEqual(["every diary entry: rain | sun | fog | wind | hail"]);
 
 		yield* writesInDiary("alice", 1, "snow");
 
-		expect((yield* untilDeliveries(6)).slice(4)).toEqual([
+		expect((yield* untilDeliveries(6)).slice(4)).toStrictEqual([
 			"alice's diary for day 1: rain | snow",
 			"every diary entry: rain | sun | fog | wind | hail | snow",
 		]);

@@ -30,11 +30,11 @@ platform.it(
 		const prepared = yield* run("test:package", "--prepare", ".ci/release-packages");
 		expect(prepared.status, prepared.stderr).toBe(0);
 		const inventory = Schema.decodeUnknownSync(Schema.fromJsonString(Inventory))(yield* read(".ci/release-packages/manifest.json"));
-		expect(inventory.packages).toEqual(expect.arrayContaining(plan.releases.map((release) => ({ name: release.name, version: release.to }))));
+		expect(inventory.packages).toStrictEqual(expect.arrayContaining(plan.releases.map((release) => ({ name: release.name, version: release.to }))));
 		const packed = yield* run("test:package", "--archives", ".ci/release-packages", "--report", ".ci/release-consumers.json");
 		expect(packed.status, `${packed.stdout}\n${packed.stderr}`).toBe(0);
 		const report = Schema.decodeUnknownSync(Schema.fromJsonString(Consumers))(yield* read(".ci/release-consumers.json"));
-		expect(report.timings).toEqual(expect.arrayContaining(plan.releases.map((release) => ({ name: release.name }))));
+		expect(report.timings).toStrictEqual(expect.arrayContaining(plan.releases.map((release) => ({ name: release.name }))));
 	},
 	20 * 60_000,
 );

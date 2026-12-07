@@ -18,7 +18,7 @@ effectHooks.it(
 	"a failing session after-hook refuses alice's sign-in while leaving her session stored",
 	[passwordAccounts, refusingAfterHook],
 	function* ({ signIn, storedSessions }) {
-		expect(yield* storedSessions()).toEqual([]);
+		expect(yield* storedSessions()).toStrictEqual([]);
 
 		const response = yield* signIn("alice");
 
@@ -58,7 +58,7 @@ effectHooks.it("the application's Effect reads the request service to admit alic
 effectHooks.it("direct auth.api calls use the mount's admission service", [passwordAccounts], function* ({ directSignIn }) {
 	const response = yield* directSignIn("alice");
 
-	expect(response).toEqual({ code: "MEMBERS_ONLY", message: "Membership is required", status: 403 });
+	expect(response).toStrictEqual({ code: "MEMBERS_ONLY", message: "Membership is required", status: 403 });
 });
 
 effectHooks.it("each sign-in supplies its own admission service", [passwordAccounts], function* ({ signIn, session }) {
@@ -66,7 +66,7 @@ effectHooks.it("each sign-in supplies its own admission service", [passwordAccou
 
 	yield* signIn("bob", "bob");
 
-	expect(yield* session()).toEqual({ email: "bob@hooks.test", name: "bob" });
+	expect(yield* session()).toStrictEqual({ email: "bob@hooks.test", name: "bob" });
 });
 
 effectHooks.it(
@@ -99,7 +99,7 @@ effectHooks.it(
 	function* ({ signIn, requestDefects }) {
 		yield* signIn("alice");
 
-		expect(yield* requestDefects()).toEqual(["Error: Application session hook broke"]);
+		expect(yield* requestDefects()).toStrictEqual(["Error: Application session hook broke"]);
 	},
 );
 
@@ -136,7 +136,7 @@ effectHooks.it(
 	function* ({ signUp, session }) {
 		yield* signUp("alice");
 
-		expect(yield* session()).toEqual({ email: "alice@hooks.test", name: "native alice" });
+		expect(yield* session()).toStrictEqual({ email: "alice@hooks.test", name: "native alice" });
 	},
 );
 

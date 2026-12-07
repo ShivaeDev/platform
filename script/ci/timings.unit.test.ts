@@ -8,7 +8,7 @@ it("uses each file's total time and project identity rather than individual test
 		<testsuite time="20"><testcase classname="|quality:unit| packages/quality/src/cli.test.ts" time="2" /></testsuite>
 		<testsuite time="0"><testcase classname="|quality:unit| packages/quality/src/a&amp;b.test.ts" time="0" /></testsuite>
 	</testsuites>`;
-	expect(Result.getOrThrow(decodeJunitTimingReport(report))).toEqual([
+	expect(Result.getOrThrow(decodeJunitTimingReport(report))).toStrictEqual([
 		{ durationMs: 31_000, name: "quality:dom:packages/quality/src/cli.test.ts" },
 		{ durationMs: 20_000, name: "quality:unit:packages/quality/src/cli.test.ts" },
 		{ durationMs: 1, name: "quality:unit:packages/quality/src/a&b.test.ts" },

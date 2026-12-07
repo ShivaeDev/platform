@@ -9,7 +9,7 @@ rerunStory.it("interrupting a pending rerun removes its attempt snapshots", [pen
 
 	yield* interruptRun();
 
-	expect((yield* reports()).filter((file) => file.endsWith(".bin"))).toEqual([]);
+	expect((yield* reports()).filter((file) => file.endsWith(".bin"))).toStrictEqual([]);
 });
 
 rerunStory.it(
@@ -55,7 +55,7 @@ rerunStory.it(
 	function* ({ jsonSnapshotTotals, run }) {
 		yield* run("--reruns", "2");
 
-		expect(yield* jsonSnapshotTotals()).toEqual({ matched: 3, total: 3 });
+		expect(yield* jsonSnapshotTotals()).toStrictEqual({ matched: 3, total: 3 });
 	},
 );
 
@@ -65,6 +65,6 @@ rerunStory.it(
 	function* ({ jsonCoveredFunctions, run }) {
 		yield* run();
 
-		expect(yield* jsonCoveredFunctions()).toEqual(["alsoCovered", "covered"]);
+		expect(yield* jsonCoveredFunctions()).toStrictEqual(["alsoCovered", "covered"]);
 	},
 );

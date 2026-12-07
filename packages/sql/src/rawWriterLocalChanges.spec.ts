@@ -9,7 +9,7 @@ changeFeed.it(
 		const local = yield* declareRowChange(1, 1);
 		const shared = yield* declareRowChange(2, 2);
 		yield* watchRowsInParent(1);
-		expect(yield* nextLiveRows()).toEqual([]);
+		expect(yield* nextLiveRows()).toStrictEqual([]);
 
 		yield* inTransaction(function* () {
 			yield* insertRowWithRawSql(1, 1);

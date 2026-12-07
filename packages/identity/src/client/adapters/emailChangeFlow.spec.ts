@@ -10,14 +10,14 @@ emailChanges.it(
 	function* ({ approvalMessages, changeEmail, followApprovalLink }) {
 		const response = yield* changeEmail();
 
-		expect(response).toEqual({ status: true });
+		expect(response).toStrictEqual({ status: true });
 		expect(yield* approvalMessages()).toMatchObject([
 			{ _tag: "ApproveEmailChange", newEmail: "alice-new@example.test", user: { email: "alice@example.test" } },
 		]);
 
 		const approval = yield* followApprovalLink();
 
-		expect(approval).toEqual({ body: "", location: "/email-changed", status: HttpStatus.fromLiteral("Found") });
+		expect(approval).toStrictEqual({ body: "", location: "/email-changed", status: HttpStatus.fromLiteral("Found") });
 	},
 );
 
@@ -26,5 +26,5 @@ emailChanges.it("alice's wrong password fails as typed INVALID_PASSWORD and send
 
 	expect(failure).toBeInstanceOf(AuthFailure);
 	expect(failure.code).toBe("INVALID_PASSWORD");
-	expect(yield* approvalMessages()).toEqual([]);
+	expect(yield* approvalMessages()).toStrictEqual([]);
 });

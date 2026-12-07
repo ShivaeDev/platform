@@ -19,7 +19,7 @@ database.it(
 	"an attempt that interrupts itself keeps the jobs before it completed and leaves itself and the rest of its batch active",
 	[batch],
 	function* ({ attempts, start, storedStates, timePasses, untilInterrupted }) {
-		expect(yield* storedStates("interrupted")).toEqual({ "job 0": "created", "job 1": "created", "job 2": "created" });
+		expect(yield* storedStates("interrupted")).toStrictEqual({ "job 0": "created", "job 1": "created", "job 2": "created" });
 
 		yield* start("app", [interrupting], byPriority);
 		yield* untilInterrupted(Interrupted, 1);
@@ -37,7 +37,7 @@ database.it(
 	"pg-boss fails the interrupted job and the rest of its batch once they expire",
 	[batch, running("app", [interrupting], byPriority), interrupted(Interrupted, 1)],
 	function* ({ job, storedStates, timePasses, untilSettled }) {
-		expect(yield* storedStates("interrupted")).toEqual({ "job 0": "completed", "job 1": "active", "job 2": "active" });
+		expect(yield* storedStates("interrupted")).toStrictEqual({ "job 0": "completed", "job 1": "active", "job 2": "active" });
 
 		yield* timePasses("2 seconds");
 		yield* timePasses("500 millis");

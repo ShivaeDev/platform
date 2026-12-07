@@ -40,6 +40,6 @@ mount.it(
 	"a production host without a proxy gives auth the visitor's own address and Better Auth logs no warning",
 	[],
 	function* ({ productionVisit }) {
-		expect(yield* productionVisit()).toEqual({ answer: "accepted", client: "the connecting peer", warnings: [] });
+		expect(yield* productionVisit()).toStrictEqual({ answer: "accepted", client: "the connecting peer", warnings: [] });
 	},
 );

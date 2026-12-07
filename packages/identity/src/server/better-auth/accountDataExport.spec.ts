@@ -58,7 +58,7 @@ ownedData.it("alice's export holds identity's record of her account preferences 
 ownedData.it("charlie's export keeps each owned table with no rows", [exportedTables], function* ({ exportAccount }) {
 	const { owned } = yield* exportAccount("charlie");
 
-	expect(owned).toEqual([
+	expect(owned).toStrictEqual([
 		{ rows: [], table: "bookmarks" },
 		{ rows: [], table: "notes" },
 	]);
@@ -70,7 +70,7 @@ ownedData.it(
 	function* ({ requestExport }) {
 		const uncovered = yield* requestExport("alice");
 
-		expect(uncovered).toEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
+		expect(uncovered).toStrictEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
 	},
 );
 
@@ -93,7 +93,7 @@ ownedData.it(
 	function* ({ exportAccount }) {
 		const { account, owned } = yield* exportAccount("alice");
 
-		expect(owned).toEqual([
+		expect(owned).toStrictEqual([
 			{
 				rows: [{ createdAt: "2026-11-04T12:00:00.000Z", id: 1, listId: "groceries", note: null, userId: account.users[0]?.id }],
 				table: "entries",

@@ -39,7 +39,7 @@ integration.it(
 	"a live refresh keeps the reader's edited name and adopts the untouched quantity",
 	[liveRefreshBesideDirtyName()],
 	function* ({ editor }) {
-		expect(yield* editor("reader")).toEqual({
+		expect(yield* editor("reader")).toStrictEqual({
 			name: "Unsaved local name",
 			quantity: "900",
 			server: "Remote update / 900",
@@ -55,7 +55,7 @@ integration.it(
 	function* ({ editor, revertOrder }) {
 		yield* revertOrder("reader");
 
-		expect(yield* editor("reader")).toEqual({ name: "Remote update", quantity: "900", server: "Remote update / 900", status: "Saved" });
+		expect(yield* editor("reader")).toStrictEqual({ name: "Remote update", quantity: "900", server: "Remote update / 900", status: "Saved" });
 	},
 	20_000,
 );

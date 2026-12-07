@@ -64,7 +64,7 @@ releasePullRequest.it(
 
 		yield* run();
 
-		expect(yield* check().pipe(Effect.map((plan) => plan.releases.map(({ name, bump }) => [name, bump])))).toEqual([
+		expect(yield* check().pipe(Effect.map((plan) => plan.releases.map(({ name, bump }) => [name, bump])))).toStrictEqual([
 			["@shivaedev/identity", "patch"],
 			["@shivaedev/test-story", "patch"],
 		]);

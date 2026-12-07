@@ -15,7 +15,7 @@ generator.it(
 	function* ({ addsPartsOnly, generates }) {
 		yield* addsPartsOnly("src/server/reminders.ts", "reminders", ["queues"], "no mark");
 
-		expect(yield* generates()).toEqual({ files: { [LIST]: "refused" }, problems: [QUEUES_REFUSED], programBuilt: false, result: "failed" });
+		expect(yield* generates()).toStrictEqual({ files: { [LIST]: "refused" }, problems: [QUEUES_REFUSED], programBuilt: false, result: "failed" });
 	},
 );
 
@@ -63,7 +63,7 @@ generator.it(
 	function* ({ addsRegistrationAt, generates }) {
 		yield* addsRegistrationAt("src/shared/labels.ts", "Labels", "with no annotation");
 
-		expect(yield* generates()).toEqual({ files: { [LIST]: "current" }, problems: [], programBuilt: false, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [LIST]: "current" }, problems: [], programBuilt: false, result: "succeeded" });
 	},
 );
 
@@ -77,7 +77,7 @@ for (const [server, traits] of [
 		function* ({ addsRegistrationAt, generates }) {
 			yield* addsRegistrationAt("src/shared/labels.ts", "Labels", "with no annotation");
 
-			expect(yield* generates()).toEqual({ files: { [LIST]: "refused" }, problems: [NOT_SATISFIED], programBuilt: false, result: "failed" });
+			expect(yield* generates()).toStrictEqual({ files: { [LIST]: "refused" }, problems: [NOT_SATISFIED], programBuilt: false, result: "failed" });
 		},
 	);
 }

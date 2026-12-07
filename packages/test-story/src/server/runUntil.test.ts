@@ -25,7 +25,7 @@ bakery.it("tells each step into the story after the lines before it", [ovenIsLit
 
 	yield* oven.bakesEverything();
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the oven is lit",
 		"the baker kneads 2 balls of dough",
 		"1m a loaf comes out of the oven",
@@ -92,7 +92,7 @@ mill.it("dies with what to do when the kit has no run hooks", [], function* ({ m
 unattendedMill.it("steps a kit that has neither a failure nor a diagnosis hook", [], function* ({ miller, story }) {
 	yield* miller.waitsForWind(2);
 
-	expect(story.lines).toEqual(["the wind reaches 1", "the wind reaches 2"]);
+	expect(story.lines).toStrictEqual(["the wind reaches 1", "the wind reaches 2"]);
 });
 
 unattendedMill.it("explains an exhausted budget even without a diagnosis hook", [], function* ({ miller }) {

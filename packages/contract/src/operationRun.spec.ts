@@ -4,7 +4,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { operationRunStory } from "#test/operationRunStory.ts";
 
 operationRunStory.it("an import yields create's run, which stores the imported title for alice", [], function* ({ importNote, storedTitles }) {
-	expect(yield* storedTitles()).toEqual([]);
+	expect(yield* storedTitles()).toStrictEqual([]);
 
 	const answer = yield* importNote(1);
 

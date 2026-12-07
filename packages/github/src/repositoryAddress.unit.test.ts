@@ -18,19 +18,19 @@ it.each([
 	["git://github.com/example/project.git", "remote"],
 	["  https://github.com/example/project\n", "remote"],
 ])("parses repository address %s", (address, kind) => {
-	expect(parseRepositoryAddress(address)).toEqual(
+	expect(parseRepositoryAddress(address)).toStrictEqual(
 		Result.succeed({ kind, name: "project", number: undefined, owner: "example", repository: "example/project" }),
 	);
 });
 
 it("preserves repository spelling and punctuation", () => {
-	expect(parseRepositoryAddress("https://github.com/Example-Team/My_project.name.git")).toEqual(
+	expect(parseRepositoryAddress("https://github.com/Example-Team/My_project.name.git")).toStrictEqual(
 		Result.succeed({ kind: "remote", name: "My_project.name", number: undefined, owner: "Example-Team", repository: "Example-Team/My_project.name" }),
 	);
 });
 
 it.each([1, 42, 123_456])("parses pull request number %s", (number) => {
-	expect(parseRepositoryAddress(`https://github.com/example/project/pull/${number}`)).toEqual(
+	expect(parseRepositoryAddress(`https://github.com/example/project/pull/${number}`)).toStrictEqual(
 		Result.succeed({ kind: "pull-request", name: "project", number, owner: "example", repository: "example/project" }),
 	);
 });

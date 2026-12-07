@@ -18,7 +18,7 @@ ruleKit.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(authSql, { owners: authStorage.owners })).toEqual([]);
+		expect(yield* check(authSql, { owners: authStorage.owners })).toStrictEqual([]);
 	},
 );
 
@@ -40,7 +40,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(authSql, { owners: authStorage.owners });
-		expect(findings.map((finding) => finding.file)).toEqual(["src/users.ts", "src/users.ts", "src/users.ts", "src/verification.sql"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["src/users.ts", "src/users.ts", "src/users.ts", "src/verification.sql"]);
 	},
 );
 
@@ -60,6 +60,6 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(authSql, { owners: authStorage.owners });
-		expect(findings.map((finding) => finding.line)).toEqual([1, 2, 3, 4, 5]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 2, 3, 4, 5]);
 	},
 );

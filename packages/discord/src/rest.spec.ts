@@ -31,12 +31,12 @@ discord.it(
 	function* ({ history, rateLimitIntervalPasses, requests, startMessage, waitForRateLimit }) {
 		yield* startMessage("after the limit");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ status }) => status)).toEqual([429]);
+		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429]);
 
 		const created = yield* rateLimitIntervalPasses();
 
 		expect(created.content).toBe("after the limit");
-		expect(yield* history()).toEqual([created]);
+		expect(yield* history()).toStrictEqual([created]);
 	},
 );
 
@@ -47,7 +47,7 @@ discord.it(
 		yield* createMessage("earlier");
 		yield* startMessage("after reset");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ body }) => body)).toEqual(['{"content":"earlier"}']);
+		expect((yield* requests()).map(({ body }) => body)).toStrictEqual(['{"content":"earlier"}']);
 
 		const created = yield* rateLimitIntervalPasses();
 
@@ -57,11 +57,11 @@ discord.it(
 
 discord.it("a successful empty delete response removes the message from history", [], function* ({ createMessage, history, removeMessage }) {
 	const created = yield* createMessage("remove me");
-	expect(yield* history()).toEqual([created]);
+	expect(yield* history()).toStrictEqual([created]);
 
 	yield* removeMessage(created.id);
 
-	expect(yield* history()).toEqual([]);
+	expect(yield* history()).toStrictEqual([]);
 });
 
 discord.it(
@@ -75,12 +75,12 @@ discord.it(
 
 		const failure = yield* finalRetryIntervalPasses();
 
-		expect(failure).toEqual({ retryAfter: 2 });
-		expect((yield* requests()).map(({ status }) => status)).toEqual([429, 429, 429, 429]);
+		expect(failure).toStrictEqual({ retryAfter: 2 });
+		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429, 429, 429, 429]);
 
 		yield* startMessage("another channel", "222");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ path }) => path)).toEqual(new Array(4).fill("/channels/111/messages"));
+		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(new Array(4).fill("/channels/111/messages"));
 
 		const created = yield* rateLimitIntervalPasses();
 

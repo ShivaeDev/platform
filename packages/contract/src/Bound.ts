@@ -7,14 +7,22 @@ import type { Rpc } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
 import type { Tag } from "#operationRpc.ts";
+import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
+import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
 // Like Effect's own `Rpc` helpers, these take any type: `Rpc.ExtractTag` of a generic group is not provably an `Rpc.Any`.
+// The changes stream's error lists every query's error, but a query's subscription reruns only that query, so it adds only the stream's own failures.
 export type Failure<R> =
 	R extends Rpc.Rpc<infer _Tag, infer _Payload, infer _Success, infer _Error, infer TMiddleware, infer _Requires>
 		? Rpc.ErrorExit<R> | TMiddleware["error"]["Type"] | TMiddleware["~ClientError"] | RpcClientError
 		: never;
 
 export type RunFailure<R> = Failure<R>;
+
+type SubscriptionFailure<TSubscription> =
+	TSubscription extends Rpc.Rpc<infer _Tag, infer _Payload, infer _Success, infer _Error, infer TMiddleware, infer _Requires>
+		? TMiddleware["error"]["Type"] | TMiddleware["~ClientError"] | RpcClientError | MissingReadPolicy | QueryReadDenied | WebSocketRequired
+		: never;
 
 export interface RunOptions {
 	readonly subject?: string;
@@ -31,7 +39,10 @@ type Run<TPayload, TResult> = (payload: TPayload, options?: RunOptions | Atom.Fn
 type DeclaredPayload<R> = R extends { readonly payloadSchema: infer TPayload } ? TPayload : never;
 
 export interface BoundQuery<R, TSelf, TSubscription = never> {
-	readonly query: (payload: Rpc.Payload<R>, options?: QueryOptions) => Atom.Atom<AsyncResult.AsyncResult<Rpc.Success<R>, Failure<R | TSubscription>>>;
+	readonly query: (
+		payload: Rpc.Payload<R>,
+		options?: QueryOptions,
+	) => Atom.Atom<AsyncResult.AsyncResult<Rpc.Success<R>, Failure<R> | SubscriptionFailure<TSubscription>>>;
 	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, RunFailure<R>, TSelf>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;
 }

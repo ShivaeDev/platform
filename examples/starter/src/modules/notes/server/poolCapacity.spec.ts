@@ -10,7 +10,7 @@ notesDeployment.it(
 		const wordCounts = yield* sessionsCreateNotesAtOnce("alice", 8);
 
 		const connections = yield* openConnections();
-		expect(wordCounts).toEqual(Array.from({ length: 8 }, () => "3 words"));
+		expect(wordCounts).toStrictEqual(Array.from({ length: 8 }, () => "3 words"));
 		expect(connections).toBeGreaterThan(0);
 		expect(connections).toBeLessThanOrEqual(10);
 	},

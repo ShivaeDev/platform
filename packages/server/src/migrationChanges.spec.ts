@@ -6,7 +6,7 @@ migrationChangesStory.it(
 	"hosted migration writes refresh another process's subscriber exactly once",
 	[],
 	function* ({ anotherProcessMigrates, deliveries, nextSubscriberRows }) {
-		expect(yield* nextSubscriberRows()).toEqual([]);
+		expect(yield* nextSubscriberRows()).toStrictEqual([]);
 
 		const exitCode = yield* anotherProcessMigrates();
 		expect(exitCode).toBe(0);
@@ -19,7 +19,7 @@ migrationChangesStory.it(
 		const replayExitCode = yield* anotherProcessMigrates();
 		expect(replayExitCode).toBe(0);
 
-		expect(yield* deliveries()).toEqual({ first: 1, list: 1, second: 1 });
+		expect(yield* deliveries()).toStrictEqual({ first: 1, list: 1, second: 1 });
 	},
 );
 
@@ -27,7 +27,7 @@ migrationChangesStory.it(
 	"a later migration failure rolls back writes without refreshing another process's subscriber",
 	[],
 	function* ({ anotherProcessMigrates, currentRows, deliveries, nextSubscriberRows }) {
-		expect(yield* nextSubscriberRows()).toEqual([]);
+		expect(yield* nextSubscriberRows()).toStrictEqual([]);
 
 		const exitCode = yield* anotherProcessMigrates("rollback");
 		expect(exitCode).toBe(1);

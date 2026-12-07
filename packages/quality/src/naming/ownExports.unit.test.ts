@@ -4,7 +4,7 @@ import { sourceSyntax } from "#test/sourceSyntax.ts";
 
 describe("ownExports", () => {
 	it("marks a signed literal as a constant and a declared value without an initializer as not one", () => {
-		expect(ownExports(sourceSyntax("export const offset = -1;\nexport declare const connection: object;"))).toEqual([
+		expect(ownExports(sourceSyntax("export const offset = -1;\nexport declare const connection: object;"))).toStrictEqual([
 			{ constant: true, kind: "value", name: "offset" },
 			{ constant: false, kind: "value", name: "connection" },
 		]);
@@ -22,7 +22,7 @@ describe("ownExports", () => {
 			"export { Imported };",
 		].join("\n");
 
-		expect(ownExports(sourceSyntax(source))).toEqual([
+		expect(ownExports(sourceSyntax(source))).toStrictEqual([
 			{ constant: false, kind: "type", name: "Connection" },
 			{ constant: false, kind: "value", name: "open" },
 		]);
@@ -34,6 +34,6 @@ describe("ownExports", () => {
 		["function Card() {}\nexport default (Card as Component);", "Card"],
 		["function Card() {}\nexport default (Card satisfies Component);", "Card"],
 	] satisfies ReadonlyArray<readonly [unknown, unknown]>)("names a default export after the function or class it wraps in %s", ([text, name]) => {
-		expect(ownExports(sourceSyntax(text))).toEqual([{ constant: false, kind: "value", name }]);
+		expect(ownExports(sourceSyntax(text))).toStrictEqual([{ constant: false, kind: "value", name }]);
 	});
 });

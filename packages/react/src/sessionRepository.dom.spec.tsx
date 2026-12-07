@@ -24,7 +24,7 @@ for (const mode of ["get"] as const) {
 				["bob after", () => shown("bob"), "Read denied"],
 				["bob's data reads", () => reads("bob"), bobReads],
 			]);
-			expect(bobReads).toEqual(["bob"]);
+			expect(bobReads).toStrictEqual(["bob"]);
 		},
 	);
 }

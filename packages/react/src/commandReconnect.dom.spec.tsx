@@ -11,12 +11,12 @@ for (const source of ["visibilitychange", "online", "pageshow"] as const) {
 			yield* save();
 			yield* untilWaiting();
 
-			expect(yield* shown()).toEqual({ connection: "Reconnecting", pending: true, result: "Saved" });
+			expect(yield* shown()).toStrictEqual({ connection: "Reconnecting", pending: true, result: "Saved" });
 
 			yield* pass(3500);
 			yield* settle();
 
-			expect(yield* shown()).toEqual({ connection: "live", pending: false, result: "Saved" });
+			expect(yield* shown()).toStrictEqual({ connection: "live", pending: false, result: "Saved" });
 		},
 	);
 }
@@ -29,13 +29,13 @@ commandReconnect.it(
 		yield* save();
 		yield* untilWaiting();
 
-		expect(yield* shown()).toEqual({ connection: "Reconnecting", pending: true, result: "Saved" });
+		expect(yield* shown()).toStrictEqual({ connection: "Reconnecting", pending: true, result: "Saved" });
 
 		yield* restore();
 		yield* pass(1000);
 		yield* settle();
 
-		expect(yield* shown()).toEqual({ connection: "live", pending: false, result: "Saved" });
+		expect(yield* shown()).toStrictEqual({ connection: "live", pending: false, result: "Saved" });
 	},
 );
 

@@ -33,12 +33,12 @@ database.it(
 	[listening, enqueued(Notified, { id: 42 }, { as: "job 42" }), waiting("release")],
 	function* ({ answered, ask, open, untilJob }) {
 		yield* ask("app", "count notified jobs", (jobs) => jobs.counts(Notified));
-		expect(yield* answered()).toEqual({ activeCount: 1, failedCount: 0, queuedCount: 0, totalCount: 1 });
+		expect(yield* answered()).toStrictEqual({ activeCount: 1, failedCount: 0, queuedCount: 0, totalCount: 1 });
 
 		yield* open("release");
 		yield* untilJob("job 42", "completed");
 
 		yield* ask("app", "count notified jobs", (jobs) => jobs.counts(Notified));
-		expect(yield* answered()).toEqual({ activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 });
+		expect(yield* answered()).toStrictEqual({ activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 });
 	},
 );

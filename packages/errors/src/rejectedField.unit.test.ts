@@ -4,11 +4,13 @@ import { rejectedField } from "#rejectedField.ts";
 import { Conflict } from "#taxonomy.ts";
 
 it("extracts a field rejection from an error instance", () => {
-	expect(rejectedField(new Conflict({ field: "name", message: "Name is taken" }))).toEqual(Option.some({ field: "name", message: "Name is taken" }));
+	expect(rejectedField(new Conflict({ field: "name", message: "Name is taken" }))).toStrictEqual(
+		Option.some({ field: "name", message: "Name is taken" }),
+	);
 });
 
 it("extracts a field rejection from tagged JSON", () => {
-	expect(rejectedField({ _tag: "Conflict", field: "name", message: "Encoded" })).toEqual(Option.some({ field: "name", message: "Encoded" }));
+	expect(rejectedField({ _tag: "Conflict", field: "name", message: "Encoded" })).toStrictEqual(Option.some({ field: "name", message: "Encoded" }));
 });
 
 it.each([
@@ -18,5 +20,5 @@ it.each([
 	{ _tag: "Invalid", field: "title" },
 	null,
 ])("rejects malformed field rejections: %j", (value) => {
-	expect(rejectedField(value)).toEqual(Option.none());
+	expect(rejectedField(value)).toStrictEqual(Option.none());
 });

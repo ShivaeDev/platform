@@ -24,7 +24,7 @@ vite.it(
 	function* ({ runsVitest }) {
 		const run = yield* runsVitest();
 
-		expect(run).toEqual({
+		expect(run).toStrictEqual({
 			failed: expect.stringContaining(
 				"refused.returnsMap: run returns Map<string, number> at success, which has no exact wire form; return a plain object, an array or a string-keyed record",
 			),

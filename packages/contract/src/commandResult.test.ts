@@ -15,7 +15,7 @@ commandResults.it(
 
 		const result = yield* move();
 
-		expect(result).toEqual({ household: "new", id: 1, title: "Soup" });
+		expect(result).toStrictEqual({ household: "new", id: 1, title: "Soup" });
 		yield* outcomes([
 			["alice's own list is invalidated despite losing household and eater access", () => nextHint("alice"), true],
 			["bob's own list is invalidated as an eater", () => nextHint("bob"), true],
@@ -45,7 +45,7 @@ commandResults.it(
 		yield* Effect.all([move(1), move(2)], { concurrency: "unbounded" });
 
 		const batches = yield* publications();
-		expect(batches.toSorted((left, right) => String(left[0]).localeCompare(String(right[0])))).toEqual([
+		expect(batches.toSorted((left, right) => String(left[0]).localeCompare(String(right[0])))).toStrictEqual([
 			[
 				"shared_pots:1",
 				"shared_pots",

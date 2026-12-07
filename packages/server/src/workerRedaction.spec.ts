@@ -43,7 +43,7 @@ moduleWorkers.it(
 		yield* billMember(id);
 		yield* complete();
 
-		expect(yield* recordedWorkerLog("member billed")).toEqual({ customerReference: "<redacted>", id });
+		expect(yield* recordedWorkerLog("member billed")).toStrictEqual({ customerReference: "<redacted>", id });
 	},
 );
 
@@ -54,12 +54,12 @@ moduleWorkers.it(
 		yield* chargeMember(7);
 		yield* complete();
 
-		expect(yield* recordedWorkerFailure("Job attempt failed")).toEqual({ _tag: "ChargeDeclined", customerReference: "<redacted>", id: 7 });
+		expect(yield* recordedWorkerFailure("Job attempt failed")).toStrictEqual({ _tag: "ChargeDeclined", customerReference: "<redacted>", id: 7 });
 	},
 );
 
 moduleWorkers.it("a credential-shaped password in a log the worker writes while it starts is masked", [], function* ({ recordedWorkerLog }) {
-	expect(yield* recordedWorkerLog("member mailer connected")).toEqual({ host: "smtp.example.test", password: "<redacted>" });
+	expect(yield* recordedWorkerLog("member mailer connected")).toStrictEqual({ host: "smtp.example.test", password: "<redacted>" });
 });
 
 moduleWorkers.it(
@@ -71,6 +71,6 @@ moduleWorkers.it(
 		yield* printCard(id);
 		yield* complete();
 
-		expect(yield* exportedCardSpan()).toEqual({ address: "<redacted>", id, name: "alice" });
+		expect(yield* exportedCardSpan()).toStrictEqual({ address: "<redacted>", id, name: "alice" });
 	},
 );

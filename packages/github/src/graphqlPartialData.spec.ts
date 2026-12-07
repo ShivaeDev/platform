@@ -12,7 +12,7 @@ graphqlClient.it(
 		}),
 	],
 	function* ({ askNodes }) {
-		expect(yield* askNodes()).toEqual({
+		expect(yield* askNodes()).toStrictEqual({
 			data: { nodes: [{ name: "widgets-app" }, null] },
 			errors: [{ message: "Could not resolve user-2" }],
 		});

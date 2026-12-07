@@ -7,7 +7,7 @@ const INVALID = { _tag: "Invalid" };
 exceptionStory.it("accept one reason for a Quality rule and an individual Biome rule on an explicit file", [], function* ({ decodeDeclarations }) {
 	const entries = [{ files: ["src/parse.ts"], reason: REASON, rules: ["comments/no-jsdoc", "biome/lint/suspicious/noExplicitAny"] }];
 
-	expect(yield* decodeDeclarations(entries)).toEqual({ ...VALID, value: entries });
+	expect(yield* decodeDeclarations(entries)).toStrictEqual({ ...VALID, value: entries });
 });
 
 for (const [label, entry] of [

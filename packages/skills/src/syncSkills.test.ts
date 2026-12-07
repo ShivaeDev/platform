@@ -24,7 +24,7 @@ skills.it(
 
 		yield* sync();
 
-		expect(yield* folder(".agents/skills/alpha")).toEqual({ "references/notes.md": ALPHA_NOTES, "SKILL.md": ALPHA });
+		expect(yield* folder(".agents/skills/alpha")).toStrictEqual({ "references/notes.md": ALPHA_NOTES, "SKILL.md": ALPHA });
 	},
 );
 
@@ -37,11 +37,11 @@ skills.it("sync links .claude/skills/alpha to ../../.agents/skills/alpha", [sele
 });
 
 skills.it("sync of alpha alone copies and links alpha but not the shipped beta", [selected("alpha")], function* ({ skillFolders, sync }) {
-	expect(yield* skillFolders()).toEqual({ ".agents/skills": [], ".claude/skills": [] });
+	expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": [], ".claude/skills": [] });
 
 	yield* sync();
 
-	expect(yield* skillFolders()).toEqual({ ".agents/skills": ["alpha"], ".claude/skills": ["alpha"] });
+	expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": ["alpha"], ".claude/skills": ["alpha"] });
 });
 
 skills.it("sync records version 1.2.0 and a SHA-256 hash of alpha's copy in the manifest", [selected("alpha")], function* ({ manifest, sync }) {
@@ -49,7 +49,7 @@ skills.it("sync records version 1.2.0 and a SHA-256 hash of alpha's copy in the 
 
 	yield* sync();
 
-	expect(yield* manifest()).toEqual({ skills: { alpha: expect.stringMatching(/^[0-9a-f]{64}$/u) }, version: "1.2.0" });
+	expect(yield* manifest()).toStrictEqual({ skills: { alpha: expect.stringMatching(/^[0-9a-f]{64}$/u) }, version: "1.2.0" });
 });
 
 skills.it("sync reports the skills it synced and the package version", [selected("alpha", "beta")], function* ({ sync }) {
@@ -60,11 +60,11 @@ skills.it(
 	"after beta is dropped from the selection, sync removes beta's copy and Claude link and keeps alpha's",
 	[selected("alpha", "beta"), synced, deselects("beta")],
 	function* ({ skillFolders, sync }) {
-		expect(yield* skillFolders()).toEqual({ ".agents/skills": ["alpha", "beta"], ".claude/skills": ["alpha", "beta"] });
+		expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": ["alpha", "beta"], ".claude/skills": ["alpha", "beta"] });
 
 		yield* sync();
 
-		expect(yield* skillFolders()).toEqual({ ".agents/skills": ["alpha"], ".claude/skills": ["alpha"] });
+		expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": ["alpha"], ".claude/skills": ["alpha"] });
 	},
 );
 
@@ -80,11 +80,11 @@ skills.it(
 	"after the selection is emptied, sync removes alpha and beta and keeps the repository's own skills in both agent directories",
 	[selected("alpha", "beta"), ownSkill(".agents/skills/own"), ownSkill(".claude/skills/local"), synced, selectionEmptied],
 	function* ({ skillFolders, sync }) {
-		expect(yield* skillFolders()).toEqual({ ".agents/skills": ["alpha", "beta", "own"], ".claude/skills": ["alpha", "beta", "local"] });
+		expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": ["alpha", "beta", "own"], ".claude/skills": ["alpha", "beta", "local"] });
 
 		yield* sync();
 
-		expect(yield* skillFolders()).toEqual({ ".agents/skills": ["own"], ".claude/skills": ["local"] });
+		expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": ["own"], ".claude/skills": ["local"] });
 	},
 );
 
@@ -92,11 +92,11 @@ skills.it(
 	"sync puts back the shipped beta over a hand-edited copy and drops the file added by hand",
 	[selected("beta"), synced, editedByHand("beta", "SKILL.md"), addedByHand("beta", "extra.md")],
 	function* ({ folder, sync }) {
-		expect(yield* folder(".agents/skills/beta")).toEqual({ "extra.md": ADDED, "SKILL.md": EDITED });
+		expect(yield* folder(".agents/skills/beta")).toStrictEqual({ "extra.md": ADDED, "SKILL.md": EDITED });
 
 		yield* sync();
 
-		expect(yield* folder(".agents/skills/beta")).toEqual({ "SKILL.md": BETA });
+		expect(yield* folder(".agents/skills/beta")).toStrictEqual({ "SKILL.md": BETA });
 	},
 );
 
@@ -151,7 +151,7 @@ skills.it(
 skills.it("a sync that fails on an unknown gamma copies no alpha", [selected("alpha", "gamma")], function* ({ skillFolders, sync }) {
 	yield* sync();
 
-	expect(yield* skillFolders()).toEqual({ ".agents/skills": [], ".claude/skills": [] });
+	expect(yield* skillFolders()).toStrictEqual({ ".agents/skills": [], ".claude/skills": [] });
 });
 
 skills.it("sync asks for a selection when package.json has no shivaedevSkills", [], function* ({ sync }) {

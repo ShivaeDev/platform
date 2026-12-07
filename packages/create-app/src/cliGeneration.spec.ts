@@ -41,14 +41,14 @@ application.it(
 	function* ({ commits, createApp }) {
 		yield* createApp("my-app");
 
-		expect(yield* commits()).toEqual(["Create App <create-app@localhost>: Initialize a generated app"]);
+		expect(yield* commits()).toStrictEqual(["Create App <create-app@localhost>: Initialize a generated app"]);
 	},
 );
 
 application.it("the initial commit keeps the author Git is configured with", [configuredIdentity], function* ({ commits, createApp }) {
 	yield* createApp("my-app");
 
-	expect(yield* commits()).toEqual(["App Author <author@example.com>: Initialize a generated app"]);
+	expect(yield* commits()).toStrictEqual(["App Author <author@example.com>: Initialize a generated app"]);
 });
 
 application.it(

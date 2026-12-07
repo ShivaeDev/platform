@@ -12,7 +12,7 @@ mcp.it(
 		yield* exchangesCode("alice");
 		yield* retainsToken("alice", "old-client");
 		yield* connects("old-client");
-		expect(yield* listTools("old-client")).toEqual(["whoami"]);
+		expect(yield* listTools("old-client")).toStrictEqual(["whoami"]);
 
 		yield* revokesClient("alice");
 
@@ -37,7 +37,7 @@ mcp.it(
 	function* ({ connects, exchangesCode, lastRefusal, listTools, narrowsScopes }) {
 		yield* exchangesCode("alice");
 		yield* connects("alice");
-		expect(yield* listTools("alice")).toEqual(["whoami"]);
+		expect(yield* listTools("alice")).toStrictEqual(["whoami"]);
 
 		yield* narrowsScopes("alice", ["offline_access"]);
 
