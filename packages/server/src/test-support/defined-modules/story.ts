@@ -1,11 +1,11 @@
-import { type Cause, ConfigProvider, Effect, Layer, Logger, Option } from "effect";
+import { type Cause, ConfigProvider, Effect, Layer, Logger, Option, Predicate } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { COLUMN_KEY_CONFIG } from "@shivaedev/sql/ColumnKey.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
@@ -44,23 +44,27 @@ interface State {
 	startup: string;
 	url: string;
 	usage: typeof usageModule | (typeof usageModule & { readonly queues: readonly (typeof draftsQueue)[] });
+	wording: { readonly unavailable?: string };
 }
 
 export const definedModulesHost = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (state: State) {
 			const database = yield* PostgresTestDatabase;
-			const composed = yield* appModules([
-				state.drafts,
-				state.notes,
-				state.members,
-				state.greetings,
-				ownedDataModule,
-				providerTokensModule,
-				readingsModule,
-				state.usage,
-				state.reminders,
-			]).pipe(
+			const composed = yield* appModules(
+				[
+					state.drafts,
+					state.notes,
+					state.members,
+					state.greetings,
+					ownedDataModule,
+					providerTokensModule,
+					readingsModule,
+					state.usage,
+					state.reminders,
+				],
+				{ wording: state.wording },
+			).pipe(
 				Effect.map(Option.some),
 				Effect.catchTag("DuplicateModuleQueue", (refusal) =>
 					Effect.sync(() => {
@@ -160,6 +164,7 @@ export const definedModulesHost = storyKit({
 		startup: "not built",
 		url: "",
 		usage: usageModule,
+		wording: {},
 	}),
 	layer: postgres,
 	name: "defined modules",
@@ -179,6 +184,13 @@ export const definedModulesHost = storyKit({
 			greet: (name: string) => {
 				story.tell(`alice greets ${name} through greetings.greet`);
 				return answered(Effect.flatMap(rpcClient(Greetings, state.url), (call) => call("greetings.greet", { name })));
+			},
+			greetDuringConflict: () => {
+				story.tell("alice waves through greetings.wave, whose write PostgreSQL refuses with a serialization failure");
+				return answered(
+					Effect.flatMap(rpcClient(Greetings, state.url), (call) => call("greetings.wave", {})),
+					(error) => `${errorWords(error)}: ${Predicate.hasProperty(error, "message") ? String(error.message) : ""}`,
+				);
 			},
 			ownedModels: () => {
 				story.tell("an operation served by the host reads the owned models its repositories reported");
@@ -270,6 +282,14 @@ export function columnKey(configured: "missing" | "16 random bytes in base64") {
 		},
 	);
 }
+
+export const worded = definedModulesHost.trait(
+	"configured",
+	'the application words its outages "The greetings are resting. Try again in a minute." through appModules',
+	(state) => {
+		state.wording = { unavailable: "The greetings are resting. Try again in a minute." };
+	},
+);
 
 export const servedByWorkerHost = definedModulesHost.trait("configured", "the modules are served by workerHost in place of appHost", (state) => {
 	state.host = "worker";

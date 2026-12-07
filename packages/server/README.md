@@ -130,6 +130,17 @@ export const drafts = {
 export const usage = { admin: registerAdmin(adminRegistry(UsagePage), { usage: Usage }) } satisfies AppModule;
 ```
 
+Defined modules' boundaries answer a retryable failure their operations do not declare as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, with generic messages. Give `appModules` the application's own words once, and every defined module's boundary uses them; the cause never reaches the client:
+
+```ts
+const modules = yield* appModules([notes, tasks], {
+	wording: {
+		message: "Notes hit an unexpected problem.",
+		unavailable: "Notes couldn't read or save just now. Try again in a minute.",
+	},
+});
+```
+
 A defined module's generated handlers check each query's read policy with the module's services. Hand-written handlers would move that check to the host's read-policy guard, in the handlers' own context, so a defined module would have two paths. `AppModule` refuses a defined module as `group` at compile time, and the host refuses to start when any query of a defined module is served by another handler: it fails with `HandWrittenModuleHandlers` from `@shivaedev/server/HandWrittenModuleHandlers.ts`, whose `module`, `queries` and `message` name the module, each affected query and the `module:` registration to use instead. Fakes in this repository's own stories opt out through `replacedModuleHandlers` in the package's test support, which is not published.
 
 `appModules` refuses a registration list in which a defined module's operation yields a service that no registration's `services`, `ports` or `requestServices` provide and the host does not provide, as it provides the SQL client, `Reactivity`, the `effect/crypto` services and `ColumnKey`. The second line of the compiler's message names the module, the operation and each missing service:
