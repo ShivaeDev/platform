@@ -50,6 +50,9 @@ export const discordGateway = Effect.fnUntraced(function* () {
 	function receive(raw: Uint8Array | string | Socket.CloseEvent) {
 		if (Socket.isCloseEvent(raw)) {
 			closeCodes.push(raw.code);
+			if (raw.code === 1000 || raw.code === 1001) {
+				sessionId = "";
+			}
 			return;
 		}
 		if (typeof raw !== "string") {
