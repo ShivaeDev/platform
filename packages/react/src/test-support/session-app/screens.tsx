@@ -1,7 +1,8 @@
+import { useAtomSet } from "@effect/atom-react";
 import { Link } from "@tanstack/react-router";
 import { Effect, Option, Predicate } from "effect";
-import type * as Atom from "effect/reactivity/Atom";
-import { type ReactElement, type ReactNode, useContext, useState } from "react";
+import * as Atom from "effect/reactivity/Atom";
+import { type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { useQuery } from "#client/resultState.ts";
@@ -39,11 +40,11 @@ export function DeleteAccountButton(): ReactElement {
 	const leaving = useLeaveSession();
 	const recheck = useSessionRecheck();
 	const request = useContext(AccountDeletionRequestContext);
-	function handleDelete() {
-		void Effect.runPromise(leaving(request).pipe(Effect.andThen(Effect.sync(recheck)), Effect.ignore));
-	}
+	// The request runs in the signed-in tree's registry, as an app's command does, so the session ending under it interrupts it.
+	const deletion = useMemo(() => Atom.fn<void>()(() => leaving(request).pipe(Effect.andThen(Effect.sync(recheck)))), [leaving, request, recheck]);
+	const handleDelete = useAtomSet(deletion);
 	return (
-		<button onClick={handleDelete} type="button">
+		<button onClick={() => handleDelete()} type="button">
 			Delete account
 		</button>
 	);

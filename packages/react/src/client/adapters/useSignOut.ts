@@ -1,6 +1,6 @@
 import { RegistryContext, useAtomMount } from "@effect/atom-react";
 import { useRouter } from "@tanstack/react-router";
-import { Effect, Exit } from "effect";
+import { Cause, Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useCallback, useContext, useEffect, useMemo } from "react";
@@ -16,7 +16,8 @@ declare module "@tanstack/react-router" {
 export type Leaving = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 
 // The session can end while the request that ends it is still answering, so the entry is marked first and the signed-out app that
-// mounts on it lands on / with nothing to return to; a request that fails or is interrupted leaves the session, so it clears the mark.
+// mounts on it lands on / with nothing to return to. Only a failed request clears the mark: the interruption expected here is that
+// signed-out app unmounting the tree whose registry runs the request.
 export function useLeaveSession(): Leaving {
 	const router = useRouter({ warn: false });
 	return useCallback(
@@ -30,7 +31,7 @@ export function useLeaveSession(): Leaving {
 			}
 			return mark(true).pipe(
 				Effect.andThen(effect),
-				Effect.onExit((exit) => (Exit.isSuccess(exit) ? Effect.void : mark(false))),
+				Effect.onError((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.void : mark(false))),
 			);
 		},
 		[router],

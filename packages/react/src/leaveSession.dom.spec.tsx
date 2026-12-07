@@ -3,6 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
 
 const SITE = "a marketing home at / and an about page";
+const SIGNED_IN_HOME = "a home that needs a session";
 
 for (const history of [undefined, "the browser's own"] as const) {
 	const given = history === undefined ? "its own history" : "the browser's history";
@@ -41,6 +42,27 @@ for (const history of [undefined, "the browser's own"] as const) {
 			yield* outcomes([
 				["heading", () => heading(), "Welcome"],
 				["path", () => path(), "/"],
+				["return to", () => returnTo(), "none"],
+			]);
+		},
+	);
+
+	sessionApps.it(
+		`in an app whose home needs a session, a session check that finds the account deleted before the delete request answers lands on sign-in with nothing to return to, in ${given}`,
+		[openedAt("/notes", "alice", { ...shown, site: SIGNED_IN_HOME })],
+		function* ({ askToDeleteAccount, deletionAnswers, path, returnTo, sessionCheckFindsItEnded }) {
+			yield* askToDeleteAccount();
+			yield* sessionCheckFindsItEnded();
+
+			yield* outcomes([
+				["path before the answer", () => path(), "/sign-in"],
+				["return to before the answer", () => returnTo(), "none"],
+			]);
+
+			yield* deletionAnswers("deleted");
+
+			yield* outcomes([
+				["path", () => path(), "/sign-in"],
 				["return to", () => returnTo(), "none"],
 			]);
 		},
