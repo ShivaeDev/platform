@@ -5,8 +5,8 @@ import { configureRegistered } from "#adapters/rule.ts";
 import { type ImportGraph, importGraph } from "#imports/graph.ts";
 import { workspacePackages } from "#imports/workspace.ts";
 import type { Finding, Findings, RegisteredRule, Rule, RuleInputs } from "#rule.ts";
-import { scanned } from "#testing/adapters/imports.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
+import { scanned } from "#testing/scanned.ts";
 
 export interface ImportEngine {
 	findings: Findings | undefined;
@@ -38,11 +38,11 @@ function only(inputs: RuleInputs, folder: string | undefined): RuleInputs {
 }
 
 const checked = Effect.fn("ImportStory.checked")(function* (engine: ImportEngine, rule: RegisteredRule, options: unknown, folder?: string) {
-	const configured = yield* Effect.promise(() => configureRegistered(rule, options));
+	const configured = yield* Effect.orDie(configureRegistered(rule, options));
 	if (configured._tag === "Invalid") {
 		return yield* Effect.die(new Error(`${rule.id} refused its options: ${configured.issues.join("; ")}`));
 	}
-	const inputs = only(yield* Effect.promise(() => scanned(engine.root)), folder);
+	const inputs = only(yield* scanned(engine.root), folder);
 	engine.findings = yield* configured.check(inputs);
 	return engine.findings;
 });
@@ -80,7 +80,7 @@ export function importVerbs(engine: ImportEngine, tell: (line: string) => void) 
 		mapsImports: () =>
 			Effect.gen(function* () {
 				tell("quality maps the imports of the sources");
-				engine.graph = yield* importGraph(yield* Effect.promise(() => scanned(engine.root)));
+				engine.graph = yield* importGraph(yield* scanned(engine.root));
 			}),
 		messages: () => read((finding) => finding.message),
 		refusal: <TInput>(rule: Rule<string, TInput>, options?: TInput) =>
@@ -105,12 +105,12 @@ export function importVerbs(engine: ImportEngine, tell: (line: string) => void) 
 		workspaceMembers: () =>
 			Effect.gen(function* () {
 				tell("quality reads the workspace members");
-				return yield* workspacePackages(yield* Effect.promise(() => scanned(engine.root)));
+				return yield* workspacePackages(yield* scanned(engine.root));
 			}),
 		workspaceRefusal: () =>
 			Effect.gen(function* () {
 				tell("quality reads the workspace members");
-				const exit = yield* Effect.exit(workspacePackages(yield* Effect.promise(() => scanned(engine.root))));
+				const exit = yield* Effect.exit(workspacePackages(yield* scanned(engine.root)));
 				if (Exit.isSuccess(exit)) {
 					return `no refusal: the workspace has ${exit.value.length} members`;
 				}

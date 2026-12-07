@@ -8,6 +8,7 @@ import { BadRequest, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { privateFailures } from "#server/diagnostics.ts";
 import { enqueueWebhookJobs, type WebhookSource } from "#server/registration.ts";
+import { WebhookIgnored } from "#server/WebhookIgnored.ts";
 
 export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 	name: string,
@@ -35,12 +36,16 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 		if (inserted.length === 0) {
 			return HttpServerResponse.text("already queued", { status: HttpStatus.fromLiteral("OK") });
 		}
-		const requests = definition === undefined ? [] : yield* definition.decode(body, { event, id, source: name });
-		const ids = (yield* enqueueWebhookJobs(requests)).flatMap(Option.toArray);
-		yield* sql`update ${table} set job_ids = array[${sql.csv(ids.map((jobId) => sql`${jobId}`))}]::text[], outcome = ${requests.length === 0 ? "ignored" : "queued"} where source = ${name} and delivery_id = ${id}`;
-		return HttpServerResponse.text(requests.length === 0 ? "ignored" : "queued", {
-			status: requests.length === 0 ? HttpStatus.fromLiteral("OK") : HttpStatus.fromLiteral("Accepted"),
-		});
+		const mapping = definition === undefined ? [] : yield* definition.decode(body, { event, id, source: name });
+		if (mapping instanceof WebhookIgnored || mapping.length === 0) {
+			// The receipt was inserted as ignored with no jobs, so an ignored delivery has nothing left to record.
+			return HttpServerResponse.text(mapping instanceof WebhookIgnored ? `ignored: ${mapping.reason}` : "ignored", {
+				status: HttpStatus.fromLiteral("OK"),
+			});
+		}
+		const ids = (yield* enqueueWebhookJobs(mapping)).flatMap(Option.toArray);
+		yield* sql`update ${table} set job_ids = array[${sql.csv(ids.map((jobId) => sql`${jobId}`))}]::text[], outcome = 'queued' where source = ${name} and delivery_id = ${id}`;
+		return HttpServerResponse.text("queued", { status: HttpStatus.fromLiteral("Accepted") });
 	}).pipe(
 		Effect.scoped,
 		privateFailures,

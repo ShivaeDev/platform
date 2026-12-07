@@ -96,7 +96,7 @@ for (const role of ["the ID column", "a bucket", "a tuple bucket column", "a con
 		[],
 		function* ({ register }) {
 			expect(yield* register(role)).toBe(
-				'EncryptedKeyError: Repository for refused_connections: encrypted fields ["token"] cannot be an ID column, a bucket or a conflict column, because every write seals them under a fresh random nonce, so equal values never match; key the table by another column',
+				'dies with EncryptedKeyError: Repository for refused_connections: encrypted fields ["token"] cannot be an ID column, a bucket or a conflict column, because every write seals them under a fresh random nonce, so equal values never match; key the table by another column',
 			);
 		},
 	);

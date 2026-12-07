@@ -21,7 +21,6 @@ function columnsAt(tokens: readonly string[], open: number): ReadonlySet<string>
 	for (const part of tokens.slice(open + 1, end - 1)) {
 		if (column) {
 			columns.add(part.replaceAll('"', "").replaceAll("_", "").toLowerCase());
-			column = false;
 		}
 		depth += part === "(" ? 1 : 0;
 		depth -= part === ")" ? 1 : 0;

@@ -3,6 +3,7 @@ import type { JobPayloadSchema, QueueDefinition } from "@shivaedev/jobs/server/d
 import type { QueueEnqueueOptions } from "@shivaedev/jobs/server/enqueueOptions.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
 import { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
+import type { WebhookIgnored } from "#server/WebhookIgnored.ts";
 import { WebhookPayloadError } from "#server/WebhookPayloadError.ts";
 import type { WebhookUnauthorized } from "#server/WebhookUnauthorized.ts";
 
@@ -30,13 +31,16 @@ export interface WebhookDelivery {
 	readonly source: string;
 }
 
+// An empty list ignores the delivery; WebhookIgnored ignores it and tells the sender why.
+export type WebhookMapping<R = never> = readonly WebhookJob<R>[] | WebhookIgnored;
+
 export interface WebhookEvent<R = never, E = never> {
-	readonly decode: (body: Uint8Array, delivery: WebhookDelivery) => Effect.Effect<readonly WebhookJob<R>[], WebhookPayloadError | E, R>;
+	readonly decode: (body: Uint8Array, delivery: WebhookDelivery) => Effect.Effect<WebhookMapping<R>, WebhookPayloadError | E, R>;
 }
 
 export function webhookEvent<TSchema extends Schema.Constraint, R = never, E = never>(
 	schema: TSchema,
-	jobs: (payload: TSchema["Type"], delivery: WebhookDelivery) => readonly WebhookJob<R>[] | Effect.Effect<readonly WebhookJob<R>[], E, R>,
+	jobs: (payload: TSchema["Type"], delivery: WebhookDelivery) => WebhookMapping<R> | Effect.Effect<WebhookMapping<R>, E, R>,
 ): WebhookEvent<TSchema["DecodingServices"] | R, E> {
 	return {
 		decode: (body, delivery) =>

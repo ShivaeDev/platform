@@ -96,14 +96,18 @@ export function runtimeCases(state: HostState) {
 				Context.getUnsafe(services, RuntimeOther),
 			]);
 			const outer = Context.make(RuntimeValue, "outer").pipe(Context.add(RuntimeOther, "outer-other"));
-			const observed = await runtime().runWithServices(outer, async () => {
-				const before = await runtime().runPromise(values);
-				const inner = await runtime().runWithServices(Context.make(RuntimeValue, "inner"), async () => {
+			const inner = runtime()
+				.withCurrentServices(async () => {
 					await Promise.resolve();
 					return runtime().runPromise(values);
-				});
-				return { after: await runtime().runPromise(values), before, inner };
+				})
+				.pipe(Effect.provideService(RuntimeValue, "inner"));
+			const outerCall = runtime().withCurrentServices(async () => {
+				const before = await runtime().runPromise(values);
+				const nested = await runtime().runPromise(inner);
+				return { after: await runtime().runPromise(values), before, inner: nested };
 			});
+			const observed = await Effect.runPromise(outerCall.pipe(Effect.provideContext(outer)));
 			return { ...observed, base: await runtime().runPromise(values) };
 		},
 	};

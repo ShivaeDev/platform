@@ -3,7 +3,7 @@ import type { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
 import { ColumnKey, type ColumnKeyError } from "#ColumnKey.ts";
-import { EncryptedKeyError, type RepositoryBuildError } from "#repositoryCollection.ts";
+import { EncryptedKeyError } from "#repositoryCollection.ts";
 import { refuseServerOnlyKeys } from "#serverOnly.ts";
 
 export const ENCRYPTED = "@shivaedev/sql/encrypted";
@@ -34,7 +34,7 @@ type HasSealed<TModel extends Model.Any> = true extends {
 	: false;
 export type RepositoryBuild<TModel extends Model.Any, TShape> = Effect.Effect<
 	TShape,
-	RepositoryBuildError | (HasSealed<TModel> extends true ? ColumnKeyError : never),
+	HasSealed<TModel> extends true ? ColumnKeyError : never,
 	SqlClient.SqlClient | (HasSealed<TModel> extends true ? ColumnKey : never)
 >;
 
@@ -50,7 +50,7 @@ const refuseEncryptedKeys = Effect.fnUntraced(function* (
 		return schema !== undefined && isEncrypted(schema);
 	});
 	if (refused.length > 0) {
-		return yield* new EncryptedKeyError({ fields: refused, tableName: table });
+		return yield* Effect.die(new EncryptedKeyError({ fields: refused, tableName: table }));
 	}
 });
 

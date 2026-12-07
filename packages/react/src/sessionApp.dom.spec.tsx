@@ -195,3 +195,19 @@ sessionApps.it(
 		]);
 	},
 );
+
+sessionApps.it(
+	"an app given no history lands a sign-out on its own sign-in path in the browser's history",
+	[openedAt("/", "alice", { history: "the browser's own", routing: "a sign-in page at /login" })],
+	function* ({ heading, path, returnTo, signOut, signOutSucceeds }) {
+		yield* signOut();
+
+		yield* signOutSucceeds();
+
+		yield* outcomes([
+			["heading", () => heading(), "Sign in"],
+			["path", () => path(), "/login"],
+			["return to", () => returnTo(), "none"],
+		]);
+	},
+);

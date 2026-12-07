@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { bucketExhausted, continuouslyLimited, discord, rateLimited } from "#test/story.ts";
+import { bucketExhausted, continuouslyLimited, discord, rateLimited, silentMessage, stalledMessageBody } from "#test/story.ts";
 
 discord.it(
 	"bot requests create and edit messages that subsequent history reads observe",
@@ -80,7 +80,7 @@ discord.it(
 
 		yield* startMessage("another channel", "222");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(new Array(4).fill("/channels/111/messages"));
+		expect((yield* requests()).map(({ path }) => path)).toStrictEqual(Array.from({ length: 4 }, () => "/channels/111/messages"));
 
 		const created = yield* rateLimitIntervalPasses();
 
@@ -125,5 +125,32 @@ discord.it(
 
 		const created = yield* createMessage("after cancellation", "222");
 		expect(created).toMatchObject({ channelId: "222", content: "after cancellation" });
+	},
+);
+
+discord.it(
+	"a message Discord never answers fails as a transport error after ten seconds and frees the bot for the next one",
+	[silentMessage],
+	function* ({ createMessage, requestTimeoutPasses, startMessage }) {
+		yield* startMessage("stuck");
+		expect(yield* requestTimeoutPasses()).toBe("DiscordTransportError");
+
+		const next = yield* createMessage("after the silence");
+
+		expect(next.content).toBe("after the silence");
+	},
+);
+
+discord.it(
+	"a message whose body Discord never sends fails as a transport error after ten seconds and frees the bot for the next one",
+	[stalledMessageBody],
+	function* ({ createMessage, releaseDiscord, requestTimeoutPasses, startMessage }) {
+		yield* startMessage("stuck");
+		expect(yield* requestTimeoutPasses()).toBe("DiscordTransportError");
+		yield* releaseDiscord();
+
+		const next = yield* createMessage("after the stall");
+
+		expect(next.content).toBe("after the stall");
 	},
 );

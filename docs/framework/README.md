@@ -2,7 +2,7 @@
 
 Start a new app with the [quickstart](./quickstart.md) and [copyable starter](../../examples/starter).
 
-An application depends on [`@shivaedev/platform`](../../packages/platform/README.md), which brings the core runtime packages below. Add `@shivaedev/mcp` separately when the application serves MCP tools. For development it takes `@shivaedev/test-story`, which brings `test` and `test-sql`, and `@shivaedev/quality`. It imports each module from the package that owns it, by that package's name; [the application path](#the-application-path) names the owner of each job and where its boundary lies.
+An application depends on [`@shivaedev/platform`](../../packages/platform/README.md), which brings the core runtime packages below. Add `@shivaedev/mcp` separately when the application serves MCP tools. For development it takes `@shivaedev/test-story`, which brings `test` and `test-sql`, `@shivaedev/build` for `pnpm generate`, and `@shivaedev/quality`. It imports each module from the package that owns it, by that package's name; [the application path](#the-application-path) names the owner of each job and where its boundary lies.
 
 Platform gives an Effect application one path from its data schemas to services, persistence, operations and client state. Shared conventions remove repeated wiring while keeping native Effect dependencies, errors, scopes and interruption visible.
 
