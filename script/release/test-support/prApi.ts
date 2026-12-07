@@ -2,10 +2,16 @@ import { Schema } from "effect";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { ReleaseCiRun } from "#release/holdReason.ts";
 
+interface QueueRun extends ReleaseCiRun {
+	readonly branch: string;
+	readonly padding: number;
+}
+
 interface PrState {
 	body: string;
 	created: number;
 	open: boolean;
+	otherQueueRuns: QueueRun[];
 	queued: boolean;
 	queueRun: ReleaseCiRun | undefined;
 	removedFromQueueAt: string | undefined;
@@ -40,6 +46,7 @@ export function releasePrApi(branchHead: () => string) {
 		body: "",
 		created: 0,
 		open: false,
+		otherQueueRuns: [],
 		queued: false,
 		queueRun: undefined,
 		removedFromQueueAt: undefined,
@@ -60,12 +67,33 @@ export function releasePrApi(branchHead: () => string) {
 		}
 		return { number: 1 };
 	}
-	function runs(event: string | null) {
-		const run = event === "merge_group" ? state.queueRun : state.run;
-		const branch = event === "merge_group" ? "gh-readonly-queue/main/pr-1-base" : "release/next";
-		return run === undefined
-			? []
-			: [{ conclusion: run.conclusion, "created_at": run.createdAt, "head_branch": branch, "head_sha": run.headSha, status: run.status }];
+	function wire(run: QueueRun) {
+		return {
+			conclusion: run.conclusion,
+			"created_at": run.createdAt,
+			"display_title": "x".repeat(run.padding),
+			"head_branch": run.branch,
+			"head_sha": run.headSha,
+			status: run.status,
+		};
+	}
+	// GitHub lists runs newest first, 30 to a page unless per_page says otherwise.
+	function queueRuns(query: URLSearchParams) {
+		const since = query.get("created")?.replace(/^>=/u, "");
+		const size = Number(query.get("per_page") ?? 30);
+		const page = Number(query.get("page") ?? 1);
+		const own = state.queueRun === undefined ? [] : [{ ...state.queueRun, branch: "gh-readonly-queue/main/pr-1-base", padding: 0 }];
+		return [...state.otherQueueRuns, ...own]
+			.filter((run) => since === undefined || Date.parse(run.createdAt) >= Date.parse(since))
+			.sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+			.slice((page - 1) * size, page * size)
+			.map(wire);
+	}
+	function runs(query: URLSearchParams) {
+		if (query.get("event") === "merge_group") {
+			return queueRuns(query);
+		}
+		return state.run === undefined ? [] : [wire({ ...state.run, branch: "release/next", padding: 0 })];
 	}
 	function request(endpoint: string, method: string, query: URLSearchParams, body?: Readonly<Record<string, unknown>>) {
 		state.requests.push({ body, endpoint, method });
@@ -76,7 +104,7 @@ export function releasePrApi(branchHead: () => string) {
 			return { id: 1 };
 		}
 		if (method === "GET") {
-			return { "workflow_runs": runs(query.get("event")) };
+			return { "workflow_runs": runs(query) };
 		}
 		if (body === undefined) {
 			throw new Error(`Missing body for ${endpoint}`);
