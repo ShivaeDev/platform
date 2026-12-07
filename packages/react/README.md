@@ -1370,7 +1370,7 @@ import { browserTracing } from "@shivaedev/react/client/adapters/browserTracing.
 Atom.runtime.addGlobalLayer(browserTracing({ serviceName: "web" }));
 ```
 
-The page's atom registry is never disposed, so the layer flushes buffered spans when the page fires `pagehide` or becomes hidden, and sends each export with `keepalive` so it can finish after the tab closes. `serviceName` defaults to `browser`; `serviceVersion` and `exportInterval` pass to the tracer. `fetch` replaces the global fetch for the export, so a DOM story can route it. Turn on `browserTraces` on `appHost`: a host without an OTLP endpoint answers the route with 204 and drops the spans, so the layer needs no switch for environments that do not export. The starter's host turns `browserTraces` on, and its `main.tsx` adds the layer.
+The page's atom registry is never disposed, so the layer flushes buffered spans when the page fires `pagehide` or becomes hidden, and sends each export with `keepalive` so it can finish after the tab closes. `serviceName` defaults to `browser`; `serviceVersion` and `exportInterval` pass to the tracer. `fetch` replaces the global fetch for the export, so a DOM story can route it. Turn on `browserTraces` on `appHost`: a host without an OTLP endpoint answers the route with 204 and drops the spans, so the layer needs no switch for environments that do not export. The starter's host turns `browserTraces` on, and its `main.tsx` adds the layer. Because the contract client carries the browser span's trace context, a browser span around an RPC call is the root of the server's span for that call in the collector, as the starter's browser trace link story shows.
 
 ## Browser errors
 
