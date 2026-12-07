@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.7 - 2026-12-07
+
+### Fixed
+
+- A request to the OpenCode server that has no answer within 60 seconds now fails typed instead of hanging, and an answer larger than 8 MiB fails typed instead of being read into memory without limit. A model listing fails with `BackendUnavailable` and `ProtocolFailure` respectively.
+- An event line on OpenCode's event stream longer than 16 MiB now fails the open runs' events with `ProtocolFailure` instead of growing the event buffer without limit.
+
 ## 0.6.6 - 2026-12-07
 
 ### Changed
