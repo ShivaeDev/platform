@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 - 2026-12-07
+
+### Breaking
+
+- The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`.
+
 ## 0.16.20 - 2026-12-06
 
 ### Changed

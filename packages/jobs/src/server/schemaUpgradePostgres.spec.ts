@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import pgBossPackage from "pg-boss/package.json" with { type: "json" };
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
@@ -13,7 +14,8 @@ const Upgraded = defineQueue({
 	worker: { pollingIntervalSeconds: 0.5 },
 });
 
-const oneVersionBehind = [
+// Version 45 predates the concurrent indexes of version 46.
+const beforeVersion46 = [
 	installed("jobs_test"),
 	ran("producer", [Upgraded], { controller: "none", migrate: false, schema: "jobs_test" }),
 	enqueuedBy(Upgraded, { value: 42 }, "job", "producer"),
@@ -22,11 +24,11 @@ const oneVersionBehind = [
 ];
 
 schemaKit.it(
-	"the schema component upgrades a schema one version behind and builds valid indexes",
-	oneVersionBehind,
+	"the schema component upgrades a schema from version 45 and builds valid indexes",
+	beforeVersion46,
 	function* ({ answered, checkSchema, indexes, migrateSchema, schemaVersion }) {
 		yield* checkSchema("jobs_test");
-		expect(yield* answered()).toEqual(expect.stringContaining("installed version 45, required version 46"));
+		expect(yield* answered()).toEqual(expect.stringContaining(`installed version 45, required version ${pgBossPackage.pgboss.schema}`));
 
 		yield* migrateSchema("jobs_test");
 
@@ -34,14 +36,14 @@ schemaKit.it(
 		yield* outcomes([
 			["check", () => answered(), "done"],
 			["indexes", () => indexes("jobs_test", "_i1[4-7]$"), Array.from({ length: 8 }, () => expect.objectContaining({ valid: true }))],
-			["version", () => schemaVersion("jobs_test"), 46],
+			["version", () => schemaVersion("jobs_test"), pgBossPackage.pgboss.schema],
 		]);
 	},
 );
 
 schemaKit.it(
 	"work queued before the schema component upgrade runs once a worker starts after it",
-	oneVersionBehind,
+	beforeVersion46,
 	function* ({ attempts, migrateSchema, start, untilJob }) {
 		yield* migrateSchema("jobs_test");
 		expect(yield* attempts(Upgraded)).toEqual([]);

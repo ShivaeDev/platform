@@ -1,64 +1,42 @@
 import { dirname, relative, resolve } from "node:path";
-import { ignorePatterns } from "#ignore.ts";
-
-export type Verdict = "ignored" | "kept" | "unknown";
-
-interface IgnoreMatcher {
-	readonly base: string;
-	readonly rules: ReturnType<typeof ignorePatterns>;
-}
+import { IgnoreFile, PathFilter } from "effect";
 
 export interface IgnoreScope {
-	readonly boundary: string | undefined;
+	readonly filter: PathFilter.PathFilter;
 	readonly ignored?: ReadonlySet<string>;
-	readonly matchers: readonly IgnoreMatcher[];
+	// The directory of the first ignore file; every later one lies below it.
+	readonly root: string | undefined;
 }
 
-export const emptyScope: IgnoreScope = { boundary: undefined, matchers: [] };
+export const emptyScope: IgnoreScope = { filter: PathFilter.empty, root: undefined };
 
 export function posix(path: string): string {
 	return path.replaceAll("\\", "/");
 }
 
 export function withIgnoreFile(scope: IgnoreScope, base: string, contents: string): IgnoreScope {
+	const root = scope.root ?? base;
+	const directory = posix(relative(root, base));
 	return {
-		boundary: scope.boundary,
-		matchers: [...scope.matchers, { base, rules: ignorePatterns(contents) }],
+		filter: PathFilter.concat(scope.filter, IgnoreFile.gitignore(contents, { scope: directory === "" ? undefined : directory })),
+		root,
 	};
 }
 
-// Re-including a directory resets directory rules below that boundary; filename rules still apply.
-export function insideKept(scope: IgnoreScope, directory: string): IgnoreScope {
-	return { boundary: directory, matchers: scope.matchers };
-}
-
-function matcherVerdict(matcher: IgnoreMatcher, boundary: string | undefined, path: string, directory: boolean): Verdict {
-	const anchor = boundary !== undefined && boundary.length > matcher.base.length ? boundary : matcher.base;
-	const rel = posix(relative(anchor, path));
-	if (rel === "" || rel.startsWith("..")) {
-		return "unknown";
-	}
-	// Directory-only patterns match paths with a trailing slash.
-	const result = matcher.rules.test(directory ? `${rel}/` : rel);
-	if (result.ignored) {
-		return "ignored";
-	}
-	return result.unignored ? "kept" : "unknown";
-}
-
-export function verdictFor(scope: IgnoreScope, path: string, directory: boolean): Verdict {
+export function isIgnored(scope: IgnoreScope, path: string, directory: boolean): boolean {
 	if (scope.ignored !== undefined) {
 		for (let ancestor = resolve(path); ; ancestor = dirname(ancestor)) {
 			if (scope.ignored.has(ancestor)) {
-				return "ignored";
+				return true;
 			}
 			if (ancestor === dirname(ancestor)) {
-				return "unknown";
+				return false;
 			}
 		}
 	}
-	return (
-		scope.matchers.map((matcher) => matcherVerdict(matcher, scope.boundary, path, directory)).findLast((verdict) => verdict !== "unknown")
-		?? "unknown"
-	);
+	if (scope.root === undefined) {
+		return false;
+	}
+	const rel = posix(relative(scope.root, path));
+	return rel !== "" && !rel.startsWith("..") && PathFilter.excludes(scope.filter, rel, { directory });
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.0 - 2026-12-07
+
+### Added
+
+- `appHost({ browserTraces: true })` mounts `POST /_platform/otlp/v1/traces`, which decodes a browser's OTLP JSON trace export, masks it with the host's `RedactionPolicy` and forwards it through Effect's `OtlpProxy` with the server's collector endpoint and headers. Protobuf exports are refused with 415 and bodies over 512 KiB with 413.
+
+### Breaking
+
+- The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`.
+
 ## 0.47.4 - 2026-12-06
 
 ### Fixed

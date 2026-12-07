@@ -1,7 +1,6 @@
 import { posix } from "node:path";
-import { Effect, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
-import { ignorePatterns } from "#ignore.ts";
+import { Effect, PathFilter, Schema } from "effect";
+import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { programmaticBuilds } from "#inventory/programmaticBuilds.ts";
 import { routeFiles } from "#inventory/routeFiles.ts";
 import { isToolConfig } from "#isToolConfig.ts";
@@ -120,7 +119,7 @@ export const namedAfterExport = defineRule({
 			const layout = yield* packageLayout(inputs);
 			const { entries } = yield* programmaticBuilds(inputs);
 			const routes = yield* routeFiles(root);
-			const toolOwned = ignorePatterns([...DEFAULT_TOOL_OWNED, ...globPatterns(options.toolOwned)]);
+			const toolOwned = gitignoreGlobs([...DEFAULT_TOOL_OWNED, ...globPatterns(options.toolOwned)]);
 			return sources
 				.filter(
 					(file) =>
@@ -130,7 +129,7 @@ export const namedAfterExport = defineRule({
 							|| TEST.test(file.path)
 							|| isMigrationFile(file.path)
 							|| routes.files.has(file.path)
-							|| toolOwned.ignores(file.path)
+							|| PathFilter.excludes(toolOwned, file.path)
 						),
 				)
 				.flatMap((file) => findingsOf(file, layout));
