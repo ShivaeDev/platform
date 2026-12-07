@@ -10,7 +10,10 @@ Keep the application's engine running and give its local story kit the precondit
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
-const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", { role: "owner" });
+const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", {
+	providerAccounts: [{ providerId: "github", accountId: "1001", accessToken: "alice-token", scopes: ["repo"] }],
+	role: "owner",
+});
 const response = yield* client.get("/notes", { headers: alice.headers });
 ```
 
@@ -26,7 +29,11 @@ Import `inbox`, `emailLink` and the `ReceivedEmail` type from `@shivaedev/test-k
 
 ### Signed-in identities
 
-Import `mintUser`, `storyAuth`, `AUTH_TEST_SECRET`, `signedInUser`, `signInAgain`, `passwordUser` and `storedProviderAccounts` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts`. `mintUser(declaration, host, name, { role })` takes the application's auth declaration from identity's `defineAuth` and the story host's `{ origin, secureCookies? }`, and returns `name@app.test` signed in with that role or the declaration's default role. It mounts the declaration for the test with Better Auth's `testUtils()` plugin, the host's origin and cookie choice, and the declaration's `secret` or `AUTH_TEST_SECRET`, so the host runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`. `storyAuth(declaration, host)` returns that test-only Better Auth instance for the helpers below. The others use Better Auth's adapter without requiring its test plugin. `signedInUser(auth, fields)` returns the user, session, headers, cookies and token. Optional `providerAccounts` attach provider identities. `signInAgain(auth, userId)` renews the same user's session on the caller's Effect Clock. `passwordUser` accepts either `password` or `passwordHash`; use an existing hash when password hashing is only a precondition. `storedProviderAccounts` reports credential-presence booleans without returning credential values.
+Import `mintUser`, `storyAuth`, `AUTH_TEST_SECRET`, `signedInUser`, `signInAgain` and `passwordUser` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts`, and `storedProviderAccounts` and the `ProviderAccount` type from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts`. `mintUser(declaration, host, name, { role, providerAccounts })` takes the application's auth declaration from identity's `defineAuth` and the story host's `{ origin, secureCookies? }`, and returns `name@app.test` signed in with that role or the declaration's default role, linked to each provider account it is given. It mounts the declaration for the test with Better Auth's `testUtils()` plugin, the host's origin and cookie choice, and the declaration's `secret` or `AUTH_TEST_SECRET`, so the host runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`. `storyAuth(declaration, host)` returns that test-only Better Auth instance for the helpers below. The others use Better Auth's adapter without requiring its test plugin. `signedInUser(auth, fields)` returns the user, session, headers, cookies and token. Optional `providerAccounts` link provider accounts as `{ providerId, accountId, accessToken?, refreshToken?, idToken?, accessTokenExpiresAt?, refreshTokenExpiresAt?, scopes? }`. Tokens are stored the way Better Auth's OAuth callback stores them, encrypted when the declaration sets `account.encryptOAuthTokens`, so `AuthenticatedUserWithProviderAccounts` admits the minted user and Better Auth's `getAccessToken` returns the token and scopes without a real sign-in. `signInAgain(auth, userId)` renews the same user's session on the caller's Effect Clock. `passwordUser` accepts either `password` or `passwordHash`; use an existing hash when password hashing is only a precondition. `storedProviderAccounts(auth, userId)` returns a Promise, not an Effect, so call it inside `Effect.promise`; it reports credential-presence booleans without returning credential values.
+
+### Encrypted columns
+
+Import `COLUMN_ENCRYPTION_TEST_KEY` and `columnKeyTestLayer` from `@shivaedev/test-kits/sql/columnKeyTestLayer.ts`. Provide `columnKeyTestLayer` wherever a story writes or reads `@shivaedev/sql`'s `encrypted(...)` columns: it supplies `ColumnKey`, `Aead` and `SecureRandom`, reading the key through `ColumnKey.fromConfig` as a deployed process does. Start the story host with `COLUMN_ENCRYPTION_KEY` set to `COLUMN_ENCRYPTION_TEST_KEY`, so values the story seals open in the host and the other way round. A host started with any other key refuses them.
 
 ### Social sign-in
 
@@ -50,7 +57,7 @@ Import `fakeDiscord` from `@shivaedev/test-kits/discord/fake.ts` and acquire it 
 
 ### GitHub Apps
 
-Import `fakeGitHubApp` from `@shivaedev/test-kits/github/fake.ts` and acquire it in a scope. The provider exchanges signed App JWTs for installation tokens over loopback HTTP. Give the real `@shivaedev/github` client its `credentials.appId`, redacted `credentials.privateKey`, an installation ID and `server.url` as `GitHubConfig.apiUrl`.
+Import `fakeGitHubApp` from `@shivaedev/test-kits/github/fake.ts` and acquire it in a scope. The provider exchanges signed App JWTs for installation tokens over loopback HTTP. Give the real `@shivaedev/github` client its `credentials.appId`, `Redacted.make(credentials.privateKey)` (the kit hands out the PEM as a plain string), an installation ID and `server.url` as `GitHubConfig.apiUrl`.
 
 ```ts
 const github = yield* fakeGitHubApp({
@@ -66,9 +73,13 @@ const github = yield* fakeGitHubApp({
 
 `routes` uses test-story's named fake HTTP routes for REST reads and writes and GraphQL POSTs. `installationToken` admits issued tokens, `installationOf(request)` returns their installation ID, and `appRequest` checks an App JWT. Routes own their paths; `prefix` changes the token exchange path for Enterprise API bases. Supply `credentials` from `githubAppCredentials()` in `@shivaedev/test-kits/github/adapters/credentials.ts` when several fixtures need the same App key.
 
+Every installation is installed by default. List `installations` to install only those IDs: a token exchange for any other installation fails with 404 and GitHub's `{ "message": "Not Found" }` body, which the real client reports as `GitHubAppError` with `status: 404` and `detail: "Not Found"`. Installations in `suspended` count as installed, and their exchanges fail with 403 and `This installation has been suspended`. `suspend(installationId)` and `unsuspend(installationId)` change that during a story; a client retries the exchange after its suspension is lifted. A successful exchange answers 201 Created, as GitHub does. Issued tokens carry an `expires_at` one hour after the acquiring Effect Clock's current time; set `tokenLifetime` to an Effect duration to change it, and advance the story clock to drive the client's refresh, which happens five minutes before expiry.
+
+`state.tokenRequests` reads every App-signed token exchange in order as `{ installationId, outcome, permissions?, repositories?, repositoryIds? }`. `outcome` is `"issued"`, `"not found"` or `"suspended"`, and the scope fields hold exactly what the request body asked for, so a story can assert the permissions and repositories its application requested.
+
 `server.requests` records method, path, headers and raw body; `server.scriptFault`, `hold` and the other fake HTTP controls drive rate limits and delayed or refused exchanges. Return rate-limit headers on routes or script a 403/429 reply with `retry-after` to exercise the real client's typed rate-limit handling. The kit does not simulate a GitHub database or interpret GraphQL queries: route replies describe the outside provider's data.
 
-`deliverWebhook(url, { body, event, deliveryId })` sends the exact body bytes over HTTP with GitHub event, delivery and HMAC signature headers, consumes the receiver's response and returns its status. Configure the receiver with `credentials.webhookSecret`; `credentials.webhookSignature(body)` is available for signature-specific stories. Drive token expiry and rate-limit time through the story clock. No client implementation is replaced.
+The fake's own `deliverWebhook(url, { body, event, deliveryId })`, with `body` as a `Uint8Array`, sends the exact body bytes over HTTP with GitHub event, delivery and HMAC signature headers, consumes the receiver's response and returns its status. Configure the receiver with `credentials.webhookSecret`; `credentials.webhookSignature(body)` is available for signature-specific stories. Drive token expiry and rate-limit time through the story clock. No client implementation is replaced.
 
 ### MCP bearer tokens
 
@@ -158,13 +169,13 @@ Set `clock` only when the controller's client is the only pg-boss client that wr
 
 `schedules()` lists registered schedules as `{ name, cron, timezone }` entries from PostgreSQL. `trigger(schedule)` takes a schedule definition, such as `Cleanup`, and enqueues one run now using its stored schedule data and options. It returns the run ID, or null when pg-boss suppresses the send. Register `Cleanup.run(effect)` in the testing Layer first, then yield `testing.trigger(Cleanup)` and `testing.waitForIdle` before observing the Effect's result. An unregistered schedule fails with `PgBossTestingError` (`operation: "trigger"`).
 
-`refreshQueueStats(queue?)` requests a native pg-boss supervisor pass for one queue, or all queues when omitted, before reading cached counts through the jobs service's `health`. Like the service method, it performs native queue maintenance and respects pg-boss monitor intervals and backoff.
+`refreshQueueStats(queue?)` requests a native pg-boss supervisor pass for one queue, or all queues when omitted, so a later `health` read from the jobs service sees refreshed counts. Like the service method, it performs native queue maintenance and respects pg-boss monitor intervals and backoff.
 
 `failNextSend(queue)` arms one send failure for that queue. The next valid `enqueue` fails with the usual typed `PgBossError` (`operation: "enqueue"`); the following send proceeds normally.
 
 `expireAfter(queue, n)` takes a positive attempt count: configure it before enqueueing to limit subsequent jobs to `n` attempts. Each successful send keeps its own expiry rule; later changes and duplicate-ID sends do not alter pending jobs. Earlier attempts run the handler normally; on attempt `n`, the controller expires the claimed job instead of invoking its handler. PostgreSQL supervision performs the terminal failure and dead lettering. A job that succeeds earlier completes normally.
 
-`expireIn(queue, duration)` takes an Effect `Duration.Input`, such as `"1 second"`, and sets the expiry of subsequent sends, rounded up to whole seconds. Durations below one second or nonfinite durations fail with `PgBossTestingError` (`operation: "expireIn"`). Earlier sends retain their expiry, and later calls and duplicate-ID sends do not change stored jobs. Both expiry controls also apply to runs sent by `trigger(schedule)`. It can be combined with `expireAfter`: one sets each attempt's time budget, the other limits attempts. A stuck handler is interrupted at its deadline, and the same worker can fetch its retry after pg-boss fails the attempt. The testing expiry hooks support pg-boss schema version 48.
+`expireIn(queue, duration)` takes an Effect `Duration.Input`, such as `"1 second"`, and sets the expiry of subsequent sends, rounded up to whole seconds. Durations below one second or nonfinite durations fail with `PgBossTestingError` (`operation: "expireIn"`). Earlier sends retain their expiry, and later calls and duplicate-ID sends do not change stored jobs. Both expiry controls also apply to runs sent by `trigger(schedule)`. It can be combined with `expireAfter`: one sets each attempt's time budget, the other limits attempts. A stuck handler is interrupted at its deadline, and the same worker can fetch its retry after pg-boss fails the attempt. The testing expiry hooks support only the pg-boss schema version they were written for and fail with a message naming it on any other.
 
 `runDueNow(queue)` makes future jobs in the queue's `created` or `retry` state due at the database's current time and wakes local workers. It includes delayed sends (`startAfter`), native retries and `RetryAt` deferrals. Yield `waitForIdle` afterwards before observing handler results; future jobs do not hold that wait open. It leaves active and terminal jobs and other queues unchanged.
 

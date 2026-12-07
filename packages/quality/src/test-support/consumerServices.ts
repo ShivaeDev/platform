@@ -2,7 +2,7 @@ import { symlinkSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { repositoryStory } from "#test/repositoryStory.ts";
-import { linkWorkspace } from "#testing/adapters/imports.ts";
+import { linkWorkspace } from "#testing/adapters/linkWorkspace.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 export function effectInstalled() {

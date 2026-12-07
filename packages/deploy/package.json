@@ -51,6 +51,9 @@
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"
 	},
+	"dependencies": {
+		"@shivaedev/http": "workspace:*"
+	},
 	"devDependencies": {
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",

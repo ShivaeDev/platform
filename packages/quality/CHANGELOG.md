@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.85.0 - 2026-12-07
+
+### Added
+
+- The Biome preset turns on Biome 2.6.9's new nursery rules that fit an Effect codebase: `noArrayDelete`, `noBufferConstructor`, `noCanvasToImage`, `noConfusingArraySplice`, `noDynamicRequire`, `noImmediateMutation`, `noLateCurrentTargetAccess`, `noTailwindConflictingClasses`, `noTripleSlashReference`, `noUnsafeSqliteInterpolation`, `noUselessBind`, `noUselessDefaultAssignment`, `noUselessNestedTernary`, `noUselessSetConstruction`, `noYamlEmptyMapKeys`, `noYamlEmptyMapValues`, `noYamlEmptySequenceEntries`, `useConsistentIndexedObjectStyle`, `useEarlyContinue`, `usePackageJsonValidLicense`, `useTopLevelRequire` and `useValidNamespaceImports`. Run `pnpm format` to apply the fixes Biome offers, then fix the rest by hand; an empty YAML map such as `pull_request:` becomes `pull_request: {}`.
+- In tests and test-support kits the preset turns on `noExpectToHaveBeenCalledOnce`, `noReturnInTest`, `noTestGlobals`, `useCalledWith`, `useExpectEqualityMatcher`, `useExpectToHaveBeenCalled`, `useExpectToHaveBeenCalledTimes`, `useExpectToHaveLength` and `useSpyOn`, and in test files `noTestHooks`. Move setup and cleanup out of `beforeEach`, `afterEach`, `beforeAll` and `afterAll` into the story kit's `create`, releasing resources with `Effect.addFinalizer`; kits may still register hooks.
+- The Biome preset turns on the Biome 2.6.9 rules it left off that report real defects or settle one way to write a construct, among them `noAwaitInPromiseMethods`, `noConstantComparisons`, `noDuplicateMapKeys`, `noImpliedEval`, `noInvalidFetchOptions`, `noInvalidRemoveEventListener`, `noMissingThrow`, `noReturnInFinally`, `noUselessAssignment`, `noUselessAwait`, `noUselessSplice`, `noUselessTypeAssertion`, `useNullishCoalescing`, `useSetSize`, `noEnum`, `noNamespace`, `noParameterProperties`, `noProcessEnv` and, in tests and test-support kits, `useExpectToContain`. The CSS, Markdown and package.json rules among them include `noUndeclaredCustomProperties`, `noTailwindLegacyUtilities`, `useConsistentLightnessNotation`, `useLogicalProperties`, `useFencedCodeLanguage`, `useSingleTopLevelHeading`, `usePackageJsonValidCpu` and `usePackageJsonValidEngines`. Run `pnpm format` to apply the fixes Biome offers and fix the rest by hand: clear an array with `array.length = 0` instead of `array.splice(0)`, iterate with `for...of` instead of `forEach`, give each fenced code block a language such as `text`, write OKLCH lightness as a percentage, and read configuration through Effect's `Config` instead of `process.env`.
+- In tests and test-support kits the Biome preset turns on `useExpectToStrictEqual`, which reports `toEqual` because it ignores prototypes, `undefined` properties and array sparseness. Replace it with `toStrictEqual`, as Biome's unsafe fix does (`biome lint --only=nursery/useExpectToStrictEqual --write --unsafe` on the test files), then repair the comparisons that start failing: compare a Schema class result with an instance of that class (`new InvoiceLine({...})`), and copy null-prototype rows, such as those `node:sqlite` returns, into plain objects or compare their entries.
+- `code/unused` reports a `#` entry in a package manifest's `imports` that no module imports through, using knip 6.49's subpath check. Remove the entry, or import the module through it.
+
+### Changed
+
+- Quality runs Biome 2.6.9. Its existing `useArraySortCompare` now also reports `sort()` without a compare function on strings, so pass one such as `(left, right) => left.localeCompare(right)`.
+- Biome 2.6.9's Baseline data marks more CSS features widely available, such as `light-dark()`, and `useBaseline` no longer reports them for any declared browser target. An application that supports a browser without such a feature keeps its own fallback.
+- Quality reads `packages` and `publicHoistPattern` from `pnpm-workspace.yaml` with Effect's YAML parser, so it accepts the YAML that pnpm accepts there, such as aliases and block scalars, and refuses the whole file when any part of it is not valid YAML, including duplicate keys and tab indentation.
+- An unquoted negated pattern such as `- !**/fixtures/**` is now refused, because YAML reads it as a tag; quote it as `- '!**/fixtures/**'`, as pnpm requires.
+- A list item that is not a string, such as `- 1` or `- true`, is now refused instead of read as text.
+- With knip 6.49, a tsconfig whose `extends` names a missing file no longer stops `code/unused`; `imports/resolvable` still reports it as TS5083. Repair the `extends` as before.
+
+### Fixed
+
+- `imports/admin-paths` accepts a module's `module` file as composition beside `registration` and `modules`, so the client module in `client/module.tsx` that `files/named-after-export` asks for may list its admin pages from `#modules/<name>/admin/pages.ts` without a finding. Import the admin declarations through the package's `#` alias, which `imports/aliased` requires; `admin-paths` treats the alias and a relative path alike.
+
 ## 0.84.9 - 2026-12-07
 
 ### Changed

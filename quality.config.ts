@@ -30,6 +30,18 @@ export default defineConfig({
 			"rules": ["biome/lint/correctness/noEmptyPattern"],
 		},
 		{
+			"files": ["packages/identity/src/server/better-auth/adapters/evictCachedAccount.ts"],
+			"reason":
+				"The eviction mirrors Better Auth's own `expiresIn || 604800` session default, so a zero lifetime falls back to the same week Better Auth uses.",
+			"rules": ["biome/lint/nursery/useNullishCoalescing"],
+		},
+		{
+			"files": ["packages/quality/src/test-support/adoption.ts"],
+			"reason":
+				"The adoption story renders the component a fix rewrote, so the kit runs the transpiled source it just read from the seeded repository; no other loader evaluates a string of TSX output without writing a module.",
+			"rules": ["biome/lint/nursery/noImpliedEval"],
+		},
+		{
 			"files": ["packages/quality/src/testing/adapters/tree.ts"],
 			"reason":
 				"The list only collects seeded trees for removal and nothing reads it otherwise. A worker runs its files one after another, so a later file's cleanup removes only trees of stories that have ended.",

@@ -216,7 +216,7 @@ The retry-enabled page also exposes `admin.jobs.runScheduleNow`, taking `{ queue
 Pass the schedule declarations and bound action to show **Run now** for a selected schedule:
 
 ```tsx
-<JobsView api={jobs} queues={[Mail, Cleanup]} schedules={[Cleanup]} runScheduleNow={Client.runtime.fn(jobs.runScheduleNow.run)} />;
+<JobsView api={jobs} queues={[Mail, Cleanup]} schedules={[Cleanup]} runScheduleNow={client.runtime.fn(jobs.runScheduleNow.run)} />;
 ```
 
 ### Built-in Users page

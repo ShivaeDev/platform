@@ -37,7 +37,7 @@ Provide the application's `PgClient` layer and complete migrations before servin
 | Infinite lock timeout                                 | Sets PostgreSQL's transaction-local lock timeout to zero.                                       |
 | Unapplied migration at or below the latest applied ID | Fails with `MigrationError` (`kind: "BadState"`) naming the missing IDs and applies nothing.    |
 
-Migration-body SQL failures propagate as native `MigrationError` defects; a typed-error-only catch does not handle them.
+A migration-body SQL failure fails the run with a typed native `MigrationError` (`kind: "Failed"`) whose `cause` is the original `SqlError`.
 
 ## Check the ledger before serving
 

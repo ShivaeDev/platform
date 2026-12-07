@@ -15,3 +15,7 @@ browserReports.it("the app refuses signed-out browser reports without logging th
 	expect(status).toBe(HttpStatus.fromLiteral("Unauthorized"));
 	expect(yield* recordedReports()).toStrictEqual([]);
 });
+
+browserReports.it("the app accepts the page's trace export with 204 while it exports no traces", [], function* ({ exportTraces }) {
+	expect(yield* exportTraces()).toBe(HttpStatus.fromLiteral("NoContent"));
+});

@@ -2,9 +2,11 @@ import { expect } from "vitest";
 import {
 	differentAutoUpdateWindow,
 	differentRetention,
+	graphqlErrors,
 	missingAutoUpdateReadBack,
 	missingWeekly,
 	postgresSchedules,
+	railwayUnavailable,
 } from "#test-support/postgresSchedulesStory.ts";
 
 postgresSchedules.it("a check reports matching backup kinds and auto-update windows without writing", [], function* ({ check, changes }) {
@@ -75,5 +77,24 @@ postgresSchedules.it(
 
 		expect(report.autoUpdates.status).toBe("match");
 		expect(yield* changes()).toStrictEqual(["auto-update windows"]);
+	},
+);
+
+postgresSchedules.it("Railway's GraphQL errors fail a check with their messages", [graphqlErrors], function* ({ checkRefused }) {
+	expect(yield* checkRefused()).toBe("Volume instance not found");
+});
+
+postgresSchedules.it("an HTTP failure from Railway fails a check with its status", [railwayUnavailable], function* ({ checkRefused }) {
+	expect(yield* checkRefused()).toBe("Railway GraphQL failed: HTTP 503");
+});
+
+postgresSchedules.it(
+	"a check Railway never answers fails after thirty seconds",
+	[],
+	function* ({ railwayGoesSilent, requestTimeoutPasses, startCheck }) {
+		yield* railwayGoesSilent();
+		yield* startCheck();
+
+		expect(yield* requestTimeoutPasses()).toBe("RailwayGraphqlError: Railway GraphQL failed: timeout");
 	},
 );

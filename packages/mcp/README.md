@@ -34,35 +34,38 @@ import { Identity } from "@shivaedev/identity/identity.ts";
 
 const ManageTools = permission("admin.tools");
 const Roles = roleSet(role("user", []), role("admin", [ManageTools.any]));
+const Caller = Schema.Struct({ id: Schema.String });
 const UserTools = Toolkit.make(
 	Tool.make("whoami", {
-		success: Schema.String,
+		success: Caller,
 		dependencies: [Identity],
 	}),
 );
 const AdminTools = Toolkit.make(
 	Tool.make("adminIdentity", {
-		success: Schema.String,
+		success: Caller,
 		dependencies: [Identity],
 	}),
 );
 const userTools = McpServer.toolkit(UserTools).pipe(
 	Layer.provide(
 		UserTools.toLayer({
-			whoami: () => Effect.map(Identity, ({ id }) => id),
+			whoami: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 const adminTools = McpServer.toolkit(AdminTools).pipe(
 	Layer.provide(
 		AdminTools.toLayer({
-			adminIdentity: () => Effect.map(Identity, ({ id }) => id),
+			adminIdentity: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 ```
 
 Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
+
+Give a tool a `Schema.Struct` success, even for one string. Effect then advertises its `outputSchema` and answers with `structuredContent`, which a client decodes with `callTool({ schema, tool })`. A plain `Schema.String` success answers one text block with no output schema and no `structuredContent`, so the client's schema cannot read it.
 
 ### Ask the caller before acting
 
@@ -161,7 +164,7 @@ The edge adapter verifies access-token signatures, issuer, endpoint audience, `m
 
 ### Diagnose token refusals
 
-`betterAuthMcp` returns `authenticate(token)` alongside its route and session Layers. It verifies the token and resolves its current OAuth grant. A successful authentication returns `Option.some({ user })`; a refused grant returns `Option.none()`. Missing or malformed `iss`, `aud`, `sub`, `client_id` or `scope` claims fail with `InvalidTokenClaim` from `@shivaedev/mcp/InvalidTokenClaim.ts`. The failure names `claim`, and the adapter logs a warning with that name. Claims and token values stay out of this diagnostic. Blank subjects and client identifiers are invalid too.
+`betterAuthMcp` returns `authenticate(token)` alongside its route and session Layers. It verifies the token and resolves its current OAuth grant. A successful authentication returns `Option.some({ user })`; a refused grant returns `Option.none()`. Missing or malformed `iss`, `aud`, `sub`, `client_id`, `grant_id` or `scope` claims, and any `cnf` claim, fail with `InvalidTokenClaim` from `@shivaedev/mcp/InvalidTokenClaim.ts`. The failure names `claim`, and the adapter logs a warning with that name. Claims and token values stay out of this diagnostic. Blank subjects and client identifiers are invalid too.
 
 Use `authenticate` in application stories to distinguish invalid claims from refused grants. HTTP sessions translate `InvalidTokenClaim` into the ordinary `401` resource challenge. A token with an invalid signature still receives that challenge; verification infrastructure failures remain `AuthUnavailable` and answer `503`.
 

@@ -92,6 +92,24 @@ inbox.it(
 );
 
 inbox.it(
+	"a delivery whose mapping ignores it with a reason is answered ignored with that reason, stores an ignored receipt and queues no job",
+	[],
+	function* ({ answer, deliver, handledJobs, storedReceipts }) {
+		yield* deliver("a delivery for a repository the app is off for");
+
+		yield* outcomes([
+			["answer", () => answer(), "200 OK: ignored: the app is off for this repository"],
+			["handled jobs", () => handledJobs(), []],
+			[
+				"stored receipts",
+				() => storedReceipts(),
+				[{ delivery: "delivery-1", event: "paused_issues", jobs: [], outcome: "ignored", source: "github" }],
+			],
+		]);
+	},
+);
+
+inbox.it(
 	"a repeated issue 42 delivery is answered already queued, keeps its one receipt and queues no second job",
 	[delivered("the signed issue 42 delivery")],
 	function* ({ answer, deliver, handledJobs, storedReceipts }) {

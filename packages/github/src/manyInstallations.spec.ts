@@ -22,8 +22,8 @@ manyInstallations.it(
 				"token exchanges",
 				() => tokenExchanges(),
 				[
-					{ installation: 7, status: 200 },
-					{ installation: 8, status: 200 },
+					{ installation: 7, status: 201 },
+					{ installation: 8, status: 201 },
 				],
 			],
 			[
@@ -49,9 +49,9 @@ manyInstallations.it(
 				"token exchanges",
 				() => tokenExchanges(),
 				[
-					{ installation: 7, status: 200 },
-					{ installation: 8, status: 200 },
-					{ installation: 7, status: 200 },
+					{ installation: 7, status: 201 },
+					{ installation: 8, status: 201 },
+					{ installation: 7, status: 201 },
 				],
 			],
 		]);
@@ -75,8 +75,8 @@ manyInstallations.it(
 				() => tokenExchanges(),
 				[
 					{ installation: 7, status: 401 },
-					{ installation: 8, status: 200 },
-					{ installation: 7, status: 200 },
+					{ installation: 8, status: 201 },
+					{ installation: 7, status: 201 },
 				],
 			],
 		]);

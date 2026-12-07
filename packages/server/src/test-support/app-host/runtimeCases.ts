@@ -31,6 +31,15 @@ function promiseEnding(run: Promise<unknown>) {
 	);
 }
 
+async function callbackEnding(run: Promise<Exit.Exit<unknown, unknown>>, original: Error) {
+	const exit = await run;
+	if (Exit.isSuccess(exit)) {
+		return "succeeded";
+	}
+	const failure = Cause.squash(exit.cause);
+	return Cause.isUnknownError(failure) && failure.cause === original ? "failed with an UnknownError carrying the original error" : "failed otherwise";
+}
+
 function exitEnding(run: Promise<Exit.Exit<unknown, unknown>>) {
 	return run.then((exit) => (Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : "ended without interruption"));
 }
@@ -41,6 +50,32 @@ export function runtimeCases(state: HostState) {
 	}
 	const value = Effect.map(Effect.context(), (services) => Context.getUnsafe(services, RuntimeValue));
 	return {
+		callbackFailure: async () => {
+			const thrown = new Error("callback threw");
+			const rejected = new Error("callback rejected");
+			return {
+				rejected: await callbackEnding(Effect.runPromiseExit(runtime().withCurrentServices(() => Promise.reject(rejected))), rejected),
+				thrown: await callbackEnding(
+					Effect.runPromiseExit(
+						runtime().withCurrentServices(() => {
+							throw thrown;
+						}),
+					),
+					thrown,
+				),
+			};
+		},
+		callbackServices: async () => {
+			const inside = await Effect.runPromise(
+				runtime()
+					.withCurrentServices(() => {
+						const services = runtime().currentServices();
+						return services === undefined ? "no services" : Context.getUnsafe(services, RuntimeValue);
+					})
+					.pipe(Effect.provideService(RuntimeValue, "request")),
+			);
+			return { inside, outside: runtime().currentServices() === undefined ? "no services" : "services" };
+		},
 		cancellation: async (run: string) => {
 			const started = Promise.withResolvers<void>();
 			const controller = new AbortController();
@@ -96,14 +131,18 @@ export function runtimeCases(state: HostState) {
 				Context.getUnsafe(services, RuntimeOther),
 			]);
 			const outer = Context.make(RuntimeValue, "outer").pipe(Context.add(RuntimeOther, "outer-other"));
-			const observed = await runtime().runWithServices(outer, async () => {
-				const before = await runtime().runPromise(values);
-				const inner = await runtime().runWithServices(Context.make(RuntimeValue, "inner"), async () => {
+			const inner = runtime()
+				.withCurrentServices(async () => {
 					await Promise.resolve();
 					return runtime().runPromise(values);
-				});
-				return { after: await runtime().runPromise(values), before, inner };
+				})
+				.pipe(Effect.provideService(RuntimeValue, "inner"));
+			const outerCall = runtime().withCurrentServices(async () => {
+				const before = await runtime().runPromise(values);
+				const nested = await runtime().runPromise(inner);
+				return { after: await runtime().runPromise(values), before, inner: nested };
 			});
+			const observed = await Effect.runPromise(outerCall.pipe(Effect.provideContext(outer)));
 			return { ...observed, base: await runtime().runPromise(values) };
 		},
 	};

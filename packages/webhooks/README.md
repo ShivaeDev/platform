@@ -81,13 +81,29 @@ const Host = appHost({
 });
 ```
 
-`databaseUrl`, `loader`, `Api`, `handlers` and `sessions` are the application's existing host inputs. The route above receives GitHub deliveries at `POST /webhooks/github`. It uses the existing `appHost.routes` option and the host's `maxBodySize`; the jobs client and SQL client must point at the same PostgreSQL database. The route opens the receipt transaction with `transact` from `@shivaedev/sql/transact.ts`, so its Layer requires `Reactivity.Reactivity` from `effect/reactivity/Reactivity`; `appHost` with `migrations` supplies its own to `routes`, as above, and a route composed elsewhere is given the `Reactivity` its readers listen on. Register workers separately with the job definitions' `handle` method, in the processes your application chooses. A missing signing key fails the route Layer with `ConfigError`; composing it into `Host` preserves that typed error for the application's startup to handle.
+`databaseUrl`, `loader`, `Api`, `handlers` and `sessions` are the application's existing host inputs. The route above receives GitHub deliveries at `POST /webhooks/github`. It uses the existing `appHost.routes` option and the host's `maxBodySize`, unless `webhookRoute({ maxBodySize: ByteSize.mebibytes(1), ... })` gives the route its own limit, lower or higher than the host's, as an Effect `ByteSize`; the jobs client and SQL client must point at the same PostgreSQL database. The route opens the receipt transaction with `transact` from `@shivaedev/sql/transact.ts`, so its Layer requires `Reactivity.Reactivity` from `effect/reactivity/Reactivity`; `appHost` with `migrations` supplies its own to `routes`, as above, and a route composed elsewhere is given the `Reactivity` its readers listen on. Register workers separately with the job definitions' `handle` method, in the processes your application chooses. A missing signing key fails the route Layer with `ConfigError`; composing it into `Host` preserves that typed error for the application's startup to handle.
 
 The route provides `WebhookEnqueue`, an Effect service exposing only the jobs service's `enqueue` method. Job requests read it when enqueued, inside the receipt transaction. Direct callers of `enqueueWebhookJobs(requests)` from `registration.ts` provide `WebhookEnqueue` from `@shivaedev/webhooks/server/WebhookEnqueue.ts` with `Effect.provideService(WebhookEnqueue, { enqueue: jobs.enqueue })`.
 
+### Keep receipts for a set time
+
+Receipts deduplicate deliveries, so they grow with every delivery. `webhookReceiptRetention({ olderThan })` from `@shivaedev/webhooks/server/receiptRetention.ts` returns a scheduled worker that deletes receipts received more than `olderThan` ago, so the application never deletes from the inbox's table itself. Add it to the `jobs` list of the jobs Layer that runs your schedules:
+
+```ts
+import { webhookReceiptRetention } from "@shivaedev/webhooks/server/receiptRetention.ts";
+
+const jobs = Jobs.layer({ jobs: [IndexIssue, webhookReceiptRetention({ olderThan: "30 days" })] });
+```
+
+`Jobs` and `IndexIssue` are the ones in the example above.
+
+`olderThan` is an Effect `Duration` input. The schedule is named `webhook-receipts-retention` and runs daily at 04:23 UTC; pass `name` and `cron` to change them, and the name to `makePgBoss`'s queue names when you declare them. Pass the component's `schema` when receipts live in one. Each run deletes in batches of `batchSize` receipts, 1000 by default, until a batch finds fewer; `batchSize` must be a positive integer, and `webhookReceiptRetention` throws a schema error for any other value; age is measured with PostgreSQL's clock, which also stamps `received_at`. The worker requires the `SqlClient` of the receipts' database.
+
+Once a receipt is deleted, a redelivery of the same source and delivery ID is received again as a new delivery and queues its jobs again. Choose an age longer than the sender's retry and manual redelivery window.
+
 ### Decide with services
 
-The `webhookEvent` mapping can return an Effect to read application services and the clock before accepting a verified delivery. Return an empty array to ignore it, or fail with a typed error to refuse it. Pure mappings keep the same signature.
+The `webhookEvent` mapping can return an Effect to read application services and the clock before accepting a verified delivery. Return an empty array to ignore it, `new WebhookIgnored({ reason })` from `@shivaedev/webhooks/server/WebhookIgnored.ts` to ignore it and tell the sender why, or fail with a typed error to refuse it. Pure mappings keep the same signature.
 
 The mapping's second argument is `WebhookDelivery`: the normalized delivery `id`, registered `source` name and `event` name. Payload-only mappings can omit it. Pass native jobs `EnqueueOptions` as `webhookJob`'s third argument to choose a job ID:
 
@@ -118,15 +134,16 @@ A service the mapping calls can write through `transact` on the host's SQL clien
 | ------------------------------------------ | ------ | ------------------------------------------------------ |
 | Registered event maps to jobs              | 202    | `queued`                                               |
 | Unlisted event, or mapping returns no jobs | 200    | `ignored`                                              |
+| Mapping returns `WebhookIgnored`           | 200    | `ignored: <reason>`                                    |
 | Source and delivery ID already recorded    | 200    | `already queued`                                       |
 | Unregistered source                        | 404    | Problem: `Unknown webhook source`                      |
 | Missing or wrong signature                 | 401    | Problem: `The delivery signature did not verify`       |
 | Missing delivery ID or event header        | 400    | Problem: `Invalid delivery`                            |
 | Payload rejected by its Schema             | 400    | Problem: `The delivery payload did not decode`         |
-| Body exceeds the host limit                | 413    | Problem: `Request bodies are limited to <limit> bytes` |
+| Body exceeds the route's or host's limit   | 413    | Problem: `Request bodies are limited to <limit> bytes` |
 | Mapping, database or enqueue failure       | 503    | Problem without detail                                 |
 
-A refusal's body is an RFC 9457 `application/problem+json` problem from `@shivaedev/errors`, whose `detail` is the text shown. Refused requests create no receipt and no jobs. Signatures are checked before decoding; unlisted events are verified and recorded without decoding. The signing key, signature and raw body stay out of responses, logs and spans.
+A received delivery's answer is plain text, so the sender's delivery log shows an ignored delivery's reason as written. A refusal's body is an RFC 9457 `application/problem+json` problem from `@shivaedev/errors`, whose `detail` is the text shown. Refused requests create no receipt and no jobs. Signatures are checked before decoding; unlisted events are verified and recorded without decoding. The signing key, signature and raw body stay out of responses, logs and spans.
 
 Mapping, database and enqueue failures log `Webhook receipt failed` and `errorTag` at error level before the 503 problem response. The HTTP request span records the failure with its original tag. Receiving a delivery runs under the `Webhooks.receive` span.
 
@@ -145,9 +162,9 @@ The inbox keeps raw request bytes in memory for signature verification and decod
 | Logs               | Receipt failure message and error tag (`Unknown` for untagged failures), alongside host request diagnostics. No body, payload fields, original error messages, stacks, custom properties or nested causes from receiving work.                                             |
 | Exported telemetry | HTTP, receive, SQL and job spans with request, database, queue and trace metadata, status and error tags. Receiving failures are reduced to their tags before transaction and receive spans finish; payload values in their messages, properties and causes are discarded. |
 
-The signing key and signature stay out of these diagnostics and receipts. Payload fields omitted from job mappings stay out of storage, logs and exported telemetry, including fields rejected by a schema and fields copied into a mapping's failure or defect. Responses contain only the status bodies listed above.
+The signing key and signature stay out of these diagnostics and receipts. Payload fields omitted from job mappings stay out of storage, logs and exported telemetry, including fields rejected by a schema and fields copied into a mapping's failure or defect. Responses contain only the status bodies listed above, and an ignored delivery's reason is application text sent to the sender as written.
 
-Use stable error tags defined by application code; never derive `_tag`, source names, delivery IDs, event headers or queue names from private payload data. Applications own what they put in mapped jobs and any logs or spans they emit themselves, including inside mappings, custom strategies, schema transformations and workers. The inbox cannot remove data those callbacks export directly. It does not apply a retention policy to receipts or queued jobs; applications manage their database retention.
+Use stable error tags defined by application code; never derive `_tag`, source names, delivery IDs, event headers or queue names from private payload data. Applications own what they put in mapped jobs and any logs or spans they emit themselves, including inside mappings, custom strategies, schema transformations and workers. The inbox cannot remove data those callbacks export directly. Receipts are kept until [their retention schedule](#keep-receipts-for-a-set-time) deletes them; queued jobs follow the jobs engine's retention.
 
 ### Other senders
 

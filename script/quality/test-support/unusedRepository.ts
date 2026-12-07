@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { runQuality } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
-import { linkWorkspace } from "@shivaedev/quality/testing/adapters/imports.ts";
+import { linkWorkspace } from "@shivaedev/quality/testing/adapters/linkWorkspace.ts";
 import { qualityTree } from "@shivaedev/quality/testing/adapters/qualityTree.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
@@ -134,4 +134,21 @@ export const compiledImports = unusedRepository.trait("repository", "the package
 	writes(root, "packages/app/tsconfig.json", "{}\n");
 	writes(root, "packages/app/tsconfig.build.json", '{"extends":"./tsconfig.json","compilerOptions":{"rootDir":"src","outDir":"dist"}}\n');
 	writes(root, "packages/app/dist/aliased.js", "export const used = 1;\nexport const unused = 2;\n");
+});
+
+export const unusedSubpathImport = unusedRepository.trait("repository", "a package declares an import alias that nothing imports", (root) => {
+	writes(
+		root,
+		"packages/app/package.json",
+		JSON.stringify({
+			imports: { "#aliased.tsx": "./src/aliased.tsx", "#forgotten.tsx": "./src/forgotten.tsx" },
+			name: "app",
+			private: true,
+			scripts: { start: "node src/start.ts" },
+			type: "module",
+		}),
+	);
+	writes(root, "packages/app/src/start.ts", 'import { used } from "#aliased.tsx";\nNumber.isFinite(used);\n');
+	writes(root, "packages/app/src/aliased.tsx", "export const used = 1;\n");
+	writes(root, "packages/app/src/forgotten.tsx", "export const forgotten = 1;\n");
 });

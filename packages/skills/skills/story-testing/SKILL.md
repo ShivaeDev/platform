@@ -113,6 +113,8 @@ A command's reply arrives before the live queries it changed are updated, so `se
 
 Screen settling also observes the whole document, so portalled sheets and dialogs settle without extra kit setup.
 
+A redirect made outside React, such as Better Auth assigning `location.href`, is a page departure that no pending signal reports. Wait on it with the screen driver's `navigatedAway(destination)`, which takes the destination's URL or its same-site path, then read the location.
+
 A deadline bounds a failure but never proves completion. Put it around a wait for a real completion signal; reaching the deadline must fail the story, never count as a settled engine or proof that nothing happened.
 
 PostgreSQL catalog waits are the one sanctioned polling exception: catalog views such as `pg_stat_activity` send no completion signal. Use `observeUntil` from `@shivaedev/test-sql/server/observeUntil.ts` for these waits, with a predicate for the required state. Do not write a local polling loop or use this exception to poll application rows, job storage or UI state.

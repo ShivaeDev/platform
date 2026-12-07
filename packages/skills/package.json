@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/skills",
-	"version": "0.9.7",
+	"version": "0.9.8",
 	"description": "Shared agent skills that a repository selects in package.json, syncs into .agents/skills and checks in CI",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/skills#readme",
 	"bugs": {
@@ -59,8 +59,7 @@
 		"@types/node": "catalog:",
 		"effect": "catalog:",
 		"typescript": "catalog:",
-		"vitest": "catalog:",
-		"yaml": "catalog:"
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@effect/platform-node": "catalog:",

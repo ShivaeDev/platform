@@ -1,12 +1,13 @@
-import { createHash } from "node:crypto";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Config, Deferred, Effect, Queue, Redacted } from "effect";
+import { Digest } from "effect/crypto";
+import { defaultChangesChannel } from "@shivaedev/server/defaultChangesChannel.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 
 export const notifications = Effect.gen(function* () {
 	const database = yield* PostgresTestDatabase;
 	const name = yield* Config.String("APP_NAME").pipe(Config.withDefault(new URL(Redacted.value(database.url)).pathname));
-	const channel = `changes_${createHash("sha256").update(name).digest("hex").slice(0, 32)}`;
+	const channel = yield* defaultChangesChannel(name).pipe(Effect.provide(Digest.layerWebCrypto));
 	const pg = yield* PgClient.PgClient;
 	const incoming = yield* pg.listen(channel);
 	const received: string[] = [];

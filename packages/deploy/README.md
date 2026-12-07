@@ -8,7 +8,7 @@ Railway applications repeat the same database wiring, backup, migration, proxy a
 import { Effect } from "effect";
 import { volume } from "railway/iac";
 import { defineRailway } from "@shivaedev/deploy/adapters/railway/define.ts";
-import { databaseService } from "@shivaedev/deploy/adapters/railway/databaseService.ts";
+import { databaseService } from "@shivaedev/deploy/railway/databaseService.ts";
 import { webService } from "@shivaedev/deploy/railway/webService.ts";
 import { workerService } from "@shivaedev/deploy/railway/workerService.ts";
 
@@ -25,7 +25,7 @@ export default defineRailway((ctx, project) =>
 );
 ```
 
-`defineRailway` runs the Effect config when Railway evaluates it. `databaseService` returns an Effect that checks the image startup metadata and fails with a typed `Error` if the registry request fails or the startup chain changes. It yields `database`, which web and worker services reference, and `resources`, which holds the database and its volume for the project.
+`defineRailway` runs the Effect config when Railway evaluates it and provides Effect's fetch `HttpClient`. `databaseService` returns an Effect that reads the image startup metadata from the registry through the `@shivaedev/http` read client. It fails with `PostgresImageRefused` from `railway/PostgresImageRefused.ts` if the startup chain changed or a registry request fails, including one that has not answered after thirty seconds. It yields `database`, which web and worker services reference, and `resources`, which holds the database and its volume for the project.
 
 ## Choose the database settings
 
@@ -52,6 +52,8 @@ export const postgresSchedules = {
 	},
 };
 ```
+
+The command sends each GraphQL call through the `RailwayGraphql` service in `railway/Graphql.ts`. A GraphQL error, an HTTP failure or a call Railway has not answered after thirty seconds fails with `RailwayGraphqlError`. `checkPostgresSchedules` and `applyPostgresSchedules` in `railway/postgresSchedules.ts` are Effects that need `RailwayGraphql.layer({ token })` and an `HttpClient`.
 
 Set `RAILWAY_TOKEN` (or `RAILWAY_API_TOKEN`), `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_POSTGRES_VOLUME_INSTANCE_ID`, then run the command from the app root. `--config` selects the TypeScript module exporting `postgresSchedules`; it defaults to `.railway/postgres-schedules.ts`.
 
@@ -94,7 +96,7 @@ Both service functions take a service name and Railway's `ServiceConfigInput`. K
 import { Effect } from "effect";
 import { volume } from "railway/iac";
 import { defineRailway } from "@shivaedev/deploy/adapters/railway/define.ts";
-import { databaseService } from "@shivaedev/deploy/adapters/railway/databaseService.ts";
+import { databaseService } from "@shivaedev/deploy/railway/databaseService.ts";
 import { webService } from "@shivaedev/deploy/railway/webService.ts";
 import { workerService } from "@shivaedev/deploy/railway/workerService.ts";
 
