@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { NodeFileSystem } from "@effect/platform-node";
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#adapters/runMain.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { manifestReader } from "#manifestReader.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
@@ -33,6 +33,7 @@ export const manifestStory = storyKit({
 			(engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true })),
 		),
 	inspect: ({ answer, fileReads }) => ({ answer, fileReads }),
+	layer: services,
 	name: "Quality manifest",
 	stages: ["repository"],
 	verbs: (engine, story) => ({
@@ -53,7 +54,7 @@ export const manifestStory = storyKit({
 				engine.manifests = yield* Effect.all([readPackageManifest(readText, path), readPackageManifest(readText, `./${path}`)], {
 					concurrency: "unbounded",
 				});
-			}).pipe(Effect.provide(NodeFileSystem.layer)),
+			}),
 	}),
 });
 

@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, FileSystem, Path } from "effect";
 import type { ResolvedConfig } from "#config/load.ts";
 import { scan } from "#engine/session.ts";
@@ -7,7 +6,7 @@ import { plural } from "#report/plural.ts";
 import type { RuleServices } from "#rule.ts";
 
 export const fixAscii = Effect.fn("Cli.fixAscii")(function* (config: ResolvedConfig): Effect.fn.Return<void, SetupFailure, RuleServices> {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 	const rules = config.active.filter((rule) => rule.id === "files/ascii");
 	const findings = (yield* scan({ ...config, active: rules })).violations;
 	const fixes = findings.flatMap((finding) => (finding.fix === undefined ? [] : [{ file: finding.file, ...finding.fix }]));

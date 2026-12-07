@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, Path } from "effect";
 import { biomeReport } from "#biome/report.ts";
 import type { ResolvedConfig } from "#config/load.ts";
@@ -24,7 +23,7 @@ function failed(error: { readonly message: string }): SetupFailure {
 }
 
 export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: ResolvedConfig) {
-	const { relative } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { relative } = yield* Path.Path;
 
 	const staged = pathsOf(yield* gitOrFail(config.root, ["diff", "--cached", "--name-only", "--relative", "--diff-filter=d", "-z"]));
 	const unstaged = new Set(pathsOf(yield* gitOrFail(config.root, ["diff", "--name-only", "--relative", "-z"])));

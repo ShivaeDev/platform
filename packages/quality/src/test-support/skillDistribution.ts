@@ -1,4 +1,3 @@
-import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Path } from "effect";
 import { checkSkills } from "@shivaedev/skills/checkSkills.ts";
 import type { Installed } from "@shivaedev/skills/installed.ts";
@@ -32,7 +31,7 @@ export const syncSkillFixture = Effect.fn("SkillDistribution.syncSkillFixture")(
 	yield* syncSkills(repo, installed);
 	engine.skillsInstalled = installed;
 	engine.skillsRoot = repo;
-}, Effect.provide(NodeServices.layer));
+});
 
 export function skillReadouts(engine: SkillsRepository) {
 	return {
@@ -40,7 +39,7 @@ export function skillReadouts(engine: SkillsRepository) {
 			if (engine.skillsInstalled === undefined) {
 				return Effect.die(new Error("Sync the fixture's skills before checking their copies"));
 			}
-			return checkSkills(engine.skillsRoot ?? engine.root, engine.skillsInstalled).pipe(Effect.as("in sync"), Effect.provide(NodeServices.layer));
+			return checkSkills(engine.skillsRoot ?? engine.root, engine.skillsInstalled).pipe(Effect.as("in sync"));
 		},
 	};
 }

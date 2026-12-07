@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, Path } from "effect";
 import { loadConfig, type ResolvedConfig } from "#config/load.ts";
 import { type BaselineFile, readBaseline, readInput } from "#engine/baselineFile.ts";
@@ -34,7 +33,7 @@ function setup<TValue, TRequirements>(effect: Effect.Effect<TValue, Error, TRequ
 export const scan = Effect.fn("Engine.scan")(function* (
 	config: ResolvedConfig,
 ): Effect.fn.Return<Pick<Session, "inventory" | "staleRegistry" | "violations">, SetupFailure, RuleServices> {
-	const { relative } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { relative } = yield* Path.Path;
 
 	const inventory = yield* setup(collectInventory(config.root, config));
 	const readText = yield* manifestReader(config.root);

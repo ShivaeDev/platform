@@ -1,5 +1,4 @@
 import { createRequire } from "node:module";
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, FileSystem, Path } from "effect";
 import { runBiome } from "#adapters/biome/run.ts";
 import { PRESET } from "#biome/rootConfig.ts";
@@ -13,7 +12,7 @@ const ENABLED_RULE = /^ {4}(?<rule>[a-z0-9]+\/\w+)$/gimu;
 export const recommendedRules = Effect.fn("Biome.recommendedRules")(function* () {
 	return yield* Effect.scoped(
 		Effect.gen(function* () {
-			const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+			const { join } = yield* Path.Path;
 
 			const fs = yield* FileSystem.FileSystem;
 			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "quality-biome-recommended-" });
@@ -37,7 +36,7 @@ function levelOf(rules: Json | undefined, rule: string): string | undefined {
 }
 
 export const presetBelowError = Effect.fn("Biome.presetBelowError")(function* (recommended: readonly string[]) {
-	const { dirname, join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { dirname, join } = yield* Path.Path;
 	const fs = yield* FileSystem.FileSystem;
 	const path = createRequire(import.meta.url).resolve(PRESET);
 	const preset = parseJsonc(path, yield* fs.readFileString(path));
