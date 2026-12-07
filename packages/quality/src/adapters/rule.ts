@@ -17,8 +17,9 @@ export const noOptions: StandardSchemaV1<undefined, undefined> = {
 	},
 };
 
-export function configureRegistered<TServices>(rule: RegisteredRule<TServices>, options: unknown): Promise<Configured<TServices>> {
-	return rule[ruleConfiguration](options);
+// A Standard Schema validator may answer with a Promise, so configuring waits on it and keeps what it rejects with.
+export function configureRegistered<TServices>(rule: RegisteredRule<TServices>, options: unknown): Effect.Effect<Configured<TServices>, unknown> {
+	return Effect.tryPromise({ catch: (cause) => cause, try: () => rule[ruleConfiguration](options) });
 }
 
 type ContextCheck<TOptions, TServices> = (context: RuleContext<TOptions>) => RuleCheckResult<TServices>;
