@@ -9,10 +9,13 @@ import { makeReadClient, type ReadClientError } from "#readClient.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
 
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
+const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
+	Schema.encodeKeys({ refreshToken: "refresh_token" }),
+);
 // The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb, tmdb-unshared and
 // withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
 // Withings is built without cache options, so none of its calls are cached. Barcodes are built apart from SOURCES with their
-// own breaker because they answer an HTTP 404 as an unknown product.
+// own breaker because they answer an HTTP 404 as an unknown product. The oauth client decodes OAuth error answers.
 const SOURCES = [
 	["food", 64],
 	["usda", 64],
@@ -100,6 +103,9 @@ export const readApis = storyKit({
 			Effect.provideService(CircuitBreaker.CircuitBreaker, barcodeBreaker),
 			Effect.provide(recording),
 		);
+		const oauth = yield* makeReadClient({ bodyLimit: 64, errorSchema: OauthError, schema: Food, source: "oauth", timeout: "5 seconds" }).pipe(
+			Effect.provideService(HttpClient.HttpClient, engine.rawClient()),
+		);
 		const pending: {
 			answer?: typeof Food.Type | string;
 			excerpt?: string | undefined;
@@ -107,11 +113,11 @@ export const readApis = storyKit({
 			phase?: "headers" | "body";
 			read?: Fiber.Fiber<typeof Food.Type | string>;
 		} = {};
-		return { ...engine, barcodes, clients, logs, pending, recording, spans };
+		return { ...engine, barcodes, clients, logs, oauth, pending, recording, spans };
 	},
 	name: "outside read APIs",
 	stages: ["routes"],
-	verbs: ({ barcodes, clients, lifecycle, logs, pending, recording, remote, replies, spans }, story) => {
+	verbs: ({ barcodes, clients, lifecycle, oauth, logs, pending, recording, remote, replies, spans }, story) => {
 		remote.narrate(story.tell);
 		function clientOf(source: Source) {
 			return clients[SOURCES.findIndex(([name]) => name === source)];
@@ -125,7 +131,8 @@ export const readApis = storyKit({
 						pending.excerpt = error.bodyExcerpt;
 						const status = error.status === undefined ? "" : ` ${error.status}`;
 						const until = error.retryAfter === undefined ? "" : ` until ${DateTime.formatIso(error.retryAfter)}`;
-						return `${error.source}: ${error.reason}${status}${until}`;
+						const body = error.errorBody === undefined ? "" : ` ${JSON.stringify(error.errorBody)}`;
+						return `${error.source}: ${error.reason}${status}${until}${body}`;
 					}),
 				),
 				Effect.tap((answer) =>
@@ -175,6 +182,20 @@ export const readApis = storyKit({
 			recordedLogs: () => Effect.sync(() => logs),
 			recordedLogText: () => Effect.sync(() => JSON.stringify(logs)),
 			recordedSpans: () => Effect.sync(() => spans.map(({ attributes }) => Object.fromEntries(attributes))),
+			refreshesOauthToken: () => {
+				story.tell("the oauth client refreshes its access token");
+				const request = HttpClientRequest.post(`${remote.url}/oauth2/token`).pipe(
+					HttpClientRequest.bodyUrlParams({ "grant_type": "refresh_token", "refresh_token": "private-refresh" }),
+				);
+				return oauth.send(request).pipe(
+					Effect.map(({ name }) => name),
+					Effect.catchTag("ReadClientError", (error) =>
+						Effect.succeed(
+							`${error.source}: status ${error.status ?? "none"} ${error.errorBody === undefined ? "without an error body" : JSON.stringify(error.errorBody)}`,
+						),
+					),
+				);
+			},
 			refreshesToken: (source: Source = "withings") => {
 				story.tell(`${source} refreshes its access token with a form POST`);
 				const client = clientOf(source);
