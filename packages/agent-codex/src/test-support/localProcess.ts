@@ -1,5 +1,6 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Context, Effect, Layer, Logger } from "effect";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import type { Receipt } from "@shivaedev/agent/run.ts";
@@ -24,6 +25,7 @@ export const localProcess = storyKit({
 			const receipt: { value: Receipt | undefined } = { value: undefined };
 			return { backend: Context.get(context, Backend), logs, receipt };
 		}),
+	layer: NodeServices.layer,
 	name: "Codex stdio process",
 	stages: ["process"],
 	verbs: (state) => ({

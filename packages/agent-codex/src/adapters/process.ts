@@ -1,5 +1,6 @@
-import { spawn } from "node:child_process";
-import { Context } from "effect";
+import { type Cause, Context, Effect, type PlatformError, Queue, type Scope, Stream } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 
 export interface LineProcess {
 	readonly kill: () => void;
@@ -15,60 +16,95 @@ interface SpawnLineProcessOptions {
 	readonly cwd: string;
 }
 
-export const ProcessSpawner = Context.Reference("@shivaedev/agent-codex/ProcessSpawner", {
+type SpawnLineProcess = (
+	options: SpawnLineProcessOptions,
+) => Effect.Effect<LineProcess, PlatformError.PlatformError, Scope.Scope | ChildProcessSpawner.ChildProcessSpawner>;
+
+export const ProcessSpawner = Context.Reference<{ readonly spawn: SpawnLineProcess }>("@shivaedev/agent-codex/ProcessSpawner", {
 	defaultValue: () => ({ spawn: spawnLineProcess }),
 });
 
-// Codex app-server uses newline-delimited JSON over stdio.
-export function spawnLineProcess(options: SpawnLineProcessOptions): LineProcess {
-	const child = spawn(options.command, [...options.args], {
-		cwd: options.cwd,
-		stdio: ["pipe", "pipe", "pipe"],
-	});
-	let lineListener: ((line: string) => void) | null = null;
-	let stderrListener: ((text: string) => void) | null = null;
+interface OutputLine {
+	readonly source: "stdout" | "stderr";
+	readonly text: string;
+}
+
+// The JSON-RPC client registers its listeners after the start, so output that arrives first waits for them.
+function listeners() {
+	const early: OutputLine[] = [];
 	const exitListeners: ((code: number | null) => void)[] = [];
-	function emitExit(code: number | null): void {
-		for (const listener of exitListeners) {
-			listener(code);
+	let exited: { readonly code: number | null } | undefined;
+	let lineListener: ((line: string) => void) | undefined;
+	let stderrListener: ((text: string) => void) | undefined;
+	function deliver(line: OutputLine) {
+		if (line.source === "stderr") {
+			return stderrListener === undefined ? early.push(line) : stderrListener(line.text);
+		}
+		const text = line.text.trim();
+		if (text.length === 0) {
+			return;
+		}
+		return lineListener === undefined ? early.push({ source: "stdout", text }) : lineListener(text);
+	}
+	function flush(source: OutputLine["source"]) {
+		const waiting = early.filter((line) => line.source === source);
+		early.splice(0, early.length, ...early.filter((line) => line.source !== source));
+		for (const line of waiting) {
+			deliver(line);
 		}
 	}
-	let buffer = "";
-	child.stdout.setEncoding("utf8");
-	child.stdout.on("data", (chunk: string) => {
-		buffer += chunk;
-		let newline = buffer.indexOf("\n");
-		while (newline >= 0) {
-			const line = buffer.slice(0, newline).trim();
-			buffer = buffer.slice(newline + 1);
-			if (line.length > 0) {
-				lineListener?.(line);
-			}
-			newline = buffer.indexOf("\n");
-		}
-	});
-	child.stderr.setEncoding("utf8");
-	child.stderr.on("data", (chunk: string) => stderrListener?.(chunk));
-	child.on("exit", (code) => emitExit(code));
-	child.on("error", () => emitExit(null));
-	child.stdin.on("error", () => emitExit(null));
 	return {
-		// Closing stdin lets app-server exit cleanly; SIGTERM handles a child that remains alive.
-		kill: () => {
-			child.stdin.end();
-			child.kill("SIGTERM");
+		deliver,
+		exit: (code: number | null) => {
+			exited = { code };
+			for (const listener of exitListeners) {
+				listener(code);
+			}
 		},
-		onExit: (listener) => {
+		onExit: (listener: (code: number | null) => void) => {
 			exitListeners.push(listener);
+			if (exited !== undefined) {
+				listener(exited.code);
+			}
 		},
-		onLine: (listener) => {
+		onLine: (listener: (line: string) => void) => {
 			lineListener = listener;
+			flush("stdout");
 		},
-		onStderr: (listener) => {
+		onStderr: (listener: (text: string) => void) => {
 			stderrListener = listener;
-		},
-		write: (line) => {
-			child.stdin.write(`${line}\n`);
+			flush("stderr");
 		},
 	};
 }
+
+export const spawnLineProcess = Effect.fnUntraced(function* (options: SpawnLineProcessOptions) {
+	const input = yield* Queue.unbounded<string, Cause.Done>();
+	const running = yield* startCommand(options.command, options.args, {
+		cwd: options.cwd,
+		forceKillAfter: "5 seconds",
+		input: Stream.fromQueue(input),
+	});
+	const wired = listeners();
+	yield* Effect.forkScoped(
+		Effect.all(
+			[
+				Stream.runForEach(running.stdout, (text) => Effect.sync(() => wired.deliver({ source: "stdout", text }))),
+				Stream.runForEach(running.stderr, (text) => Effect.sync(() => wired.deliver({ source: "stderr", text }))),
+			],
+			{ concurrency: "unbounded", discard: true },
+		).pipe(Effect.andThen(running.exitCode), Effect.match({ onFailure: () => wired.exit(null), onSuccess: (code) => wired.exit(code) })),
+	);
+	return {
+		// Closing stdin lets app-server exit cleanly; the scope stops a child that remains alive.
+		kill: () => {
+			Queue.endUnsafe(input);
+		},
+		onExit: wired.onExit,
+		onLine: wired.onLine,
+		onStderr: wired.onStderr,
+		write: (line) => {
+			Queue.offerUnsafe(input, `${line}\n`);
+		},
+	} satisfies LineProcess;
+});

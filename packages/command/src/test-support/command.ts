@@ -1,7 +1,7 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Deferred, Effect, Fiber, Stream } from "effect";
+import { Deferred, Effect, Fiber, FileSystem, Option, Path, Sink, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CommandOptions, commandOutput, missingExecutable, runCommand, startCommand } from "#runCommand.ts";
@@ -38,6 +38,17 @@ export const command = storyKit({
 				story.tell("the caller interrupts the command");
 				yield* Fiber.interrupt(yield* Deferred.await(engine.running));
 			}),
+			lines: Effect.fn("CommandStory.lines")(function* (script: string, options: CommandOptions = {}) {
+				story.tell(`the caller reads the lines of a script that runs ${JSON.stringify(script)}`);
+				const running = yield* startCommand(...node(script, []), options);
+				const [stdout, stderr, exitCode] = yield* Effect.all(
+					[Stream.runCollect(running.stdout), Stream.runCollect(running.stderr), running.exitCode],
+					{
+						concurrency: "unbounded",
+					},
+				);
+				return { exitCode, stderr: [...stderr], stdout: [...stdout] };
+			}),
 			missingExecutable: () => {
 				story.tell(`the caller runs ${ABSENT}, which is not installed`);
 				return runCommand(ABSENT, []).pipe(
@@ -57,17 +68,18 @@ export const command = storyKit({
 				story.tell(`the caller runs a script that runs ${JSON.stringify(script)}`);
 				return runCommand(...node(script, []), options);
 			},
-			signalWhileRunning: Effect.fn("CommandStory.signalWhileRunning")(function* () {
-				story.tell("the caller starts a script that writes once and waits for SIGUSR2, then sends it SIGUSR2");
+			signalAfterReady: Effect.fn("CommandStory.signalAfterReady")(function* () {
+				story.tell("the caller starts a script that prints ready and waits for SIGUSR2, reads ready, then sends it SIGUSR2");
 				const running = yield* startCommand(
 					...node(
-						"process.on('SIGUSR2', () => { process.stdout.write('got SIGUSR2'); process.exit(0); }); process.stdout.write('ready '); setInterval(() => {}, 60_000);",
+						"process.on('SIGUSR2', () => { console.log('got SIGUSR2'); process.exit(0); }); console.log('ready'); setInterval(() => {}, 60_000);",
 						[],
 					),
-				).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, engine.watched));
-				yield* Deferred.await(engine.started);
+				);
+				const [first, rest] = yield* Stream.peel(running.stdout, Sink.head());
 				yield* running.kill("SIGUSR2");
-				return yield* running.result;
+				const later = yield* Stream.runCollect(rest);
+				return { exitCode: yield* running.exitCode, lines: [...Option.toArray(first), ...later] };
 			}),
 			startWaiting: Effect.fn("CommandStory.startWaiting")(function* () {
 				story.tell("the caller runs a script that writes once and then waits forever");
@@ -77,6 +89,28 @@ export const command = storyKit({
 				);
 				yield* Deferred.succeed(engine.running, fiber);
 				yield* Deferred.await(engine.started);
+			}),
+			stopped: Effect.fn("CommandStory.stopped")(function* (options: CommandOptions = {}) {
+				story.tell(
+					`the caller starts a script that records the signal that stops it, then leaves its scope${options.killSignal === undefined ? "" : ` with ${options.killSignal}`}`,
+				);
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const record = path.join(yield* fs.makeTempDirectoryScoped({ prefix: "command-story-" }), "signal");
+				const script = `for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { require('fs').writeFileSync(${JSON.stringify(record)}, signal); process.exit(0); }); console.log('ready'); setInterval(() => {}, 60_000);`;
+				yield* Effect.scoped(Effect.flatMap(startCommand(...node(script, []), options), (running) => Stream.runHead(running.stdout)));
+				return yield* fs.readFileString(record);
+			}),
+			stubborn: Effect.fn("CommandStory.stubborn")(function* (options: CommandOptions) {
+				story.tell("the caller starts a script that ignores SIGTERM, then leaves its scope");
+				yield* Effect.scoped(
+					Effect.flatMap(
+						startCommand(...node("process.on('SIGTERM', () => {}); console.log('ready'); setInterval(() => {}, 60_000);", []), options).pipe(
+							Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, engine.watched),
+						),
+						(running) => Stream.runHead(running.stdout),
+					),
+				);
 			}),
 			throughParent: (interactive: boolean) => {
 				story.tell(`a parent process that this story types into runs a child that copies its stdin${interactive ? " interactively" : ""}`);

@@ -17,10 +17,9 @@ export const openServer = Effect.fn("Codex.openServer")(function* (config: Codex
 	const exited = yield* Deferred.make<void>();
 	const stderr = yield* Queue.unbounded<string>();
 	const child = yield* Effect.acquireRelease(
-		Effect.try({
-			catch: () => new BackendUnavailable({ backend: "codex", message: "Could not start Codex app-server" }),
-			try: () => spawner.spawn({ args: config.args ?? ["app-server"], command: config.command ?? "codex", cwd: config.cwd ?? process.cwd() }),
-		}),
+		spawner
+			.spawn({ args: config.args ?? ["app-server"], command: config.command ?? "codex", cwd: config.cwd ?? process.cwd() })
+			.pipe(Effect.mapError(() => new BackendUnavailable({ backend: "codex", message: "Could not start Codex app-server" }))),
 		(processHandle) => Effect.sync(() => processHandle.kill()),
 	);
 	const rpc = connect(

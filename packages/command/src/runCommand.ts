@@ -1,4 +1,4 @@
-import { Effect, Fiber, type PlatformError, Stream } from "effect";
+import { type Duration, Effect, type PlatformError, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { CommandFailed } from "#CommandFailed.ts";
 
@@ -6,9 +6,11 @@ export interface CommandOptions {
 	readonly cwd?: string | undefined;
 	readonly env?: Readonly<Record<string, string | undefined>> | undefined;
 	readonly extendEnv?: boolean | undefined;
+	readonly forceKillAfter?: Duration.Input | undefined;
 	readonly inherit?: boolean | undefined;
-	readonly input?: string | undefined;
+	readonly input?: string | Stream.Stream<string> | undefined;
 	readonly interactive?: boolean | undefined;
+	readonly killSignal?: ChildProcess.Signal | undefined;
 }
 
 export interface CommandResult {
@@ -18,8 +20,12 @@ export interface CommandResult {
 }
 
 export interface RunningCommand {
+	readonly exitCode: Effect.Effect<number, PlatformError.PlatformError>;
 	readonly kill: (signal?: ChildProcess.Signal) => Effect.Effect<void, PlatformError.PlatformError>;
+	readonly pid: number;
 	readonly result: Effect.Effect<CommandResult, PlatformError.PlatformError>;
+	readonly stderr: Stream.Stream<string, PlatformError.PlatformError>;
+	readonly stdout: Stream.Stream<string, PlatformError.PlatformError>;
 }
 
 const EXCERPT = 2000;
@@ -29,13 +35,12 @@ function excerpt(stderr: string) {
 	return trimmed.length <= EXCERPT ? trimmed : `…${trimmed.slice(-EXCERPT)}`;
 }
 
-function text(stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>) {
-	return Stream.mkString(Stream.decodeText(stream));
-}
-
 function stdinOf(options: CommandOptions) {
-	if (options.input !== undefined) {
+	if (typeof options.input === "string") {
 		return Stream.make(new TextEncoder().encode(options.input));
+	}
+	if (options.input !== undefined) {
+		return Stream.encodeText(options.input);
 	}
 	return options.interactive === true ? "inherit" : "ignore";
 }
@@ -48,6 +53,8 @@ const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly 
 			...(options.cwd === undefined ? {} : { cwd: options.cwd }),
 			...(options.env === undefined ? {} : { env: { ...options.env } }),
 			...(options.extendEnv === undefined ? {} : { extendEnv: options.extendEnv }),
+			...(options.forceKillAfter === undefined ? {} : { forceKillAfter: options.forceKillAfter }),
+			...(options.killSignal === undefined ? {} : { killSignal: options.killSignal }),
 			stderr: output,
 			stdin: stdinOf(options),
 			stdout: output,
@@ -55,32 +62,31 @@ const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly 
 	);
 });
 
-function collect(child: ChildProcessSpawner.ChildProcessHandle, options: CommandOptions): Effect.Effect<CommandResult, PlatformError.PlatformError> {
-	if (options.inherit === true) {
-		return Effect.map(child.exitCode, (exitCode) => ({ exitCode: Number(exitCode), stderr: "", stdout: "" }));
-	}
-	return Effect.map(
-		Effect.all([text(child.stdout), text(child.stderr), child.exitCode], { concurrency: "unbounded" }),
-		([stdout, stderr, exitCode]) => ({
-			exitCode: Number(exitCode),
-			stderr,
-			stdout,
-		}),
-	);
+function running(child: ChildProcessSpawner.ChildProcessHandle, options: CommandOptions): RunningCommand {
+	// An inheriting child writes to the caller's own output, so there is nothing to read.
+	const stdout = options.inherit === true ? Stream.empty : Stream.decodeText(child.stdout);
+	const stderr = options.inherit === true ? Stream.empty : Stream.decodeText(child.stderr);
+	const exitCode = Effect.map(child.exitCode, Number);
+	// The lines and the collected result read the same pipes, so a caller reads each pipe through one of them.
+	return {
+		exitCode,
+		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
+		pid: Number(child.pid),
+		result: Effect.map(
+			Effect.all([Stream.mkString(stdout), Stream.mkString(stderr), exitCode], { concurrency: "unbounded" }),
+			([out, err, code]) => ({ exitCode: code, stderr: err, stdout: out }),
+		),
+		stderr: Stream.splitLines(stderr),
+		stdout: Stream.splitLines(stdout),
+	};
 }
 
 export const startCommand = Effect.fn("Command.startCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
-	const child = yield* spawnChild(command, args, options);
-	// Reading starts with the child, so a caller working while it runs cannot stall it on a full pipe.
-	const collected = yield* Effect.forkScoped(collect(child, options));
-	return {
-		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
-		result: Fiber.join(collected),
-	} satisfies RunningCommand;
+	return running(yield* spawnChild(command, args, options), options);
 });
 
 export const runCommand = Effect.fn("Command.runCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
-	return yield* Effect.scoped(Effect.flatMap(spawnChild(command, args, options), (child) => collect(child, options)));
+	return yield* Effect.scoped(Effect.flatMap(spawnChild(command, args, options), (child) => running(child, options).result));
 });
 
 export const commandOutput = Effect.fn("Command.commandOutput")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {

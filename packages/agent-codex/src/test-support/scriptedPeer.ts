@@ -166,10 +166,11 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 		serverRequest: (method: string, params: unknown) => {
 			line(JSON.stringify({ id: "provider-request", method, params }));
 		},
-		spawn: () => {
-			processEvents.push("started");
-			return peer;
-		},
+		spawn: () =>
+			Effect.sync(() => {
+				processEvents.push("started");
+				return peer;
+			}),
 		submitted,
 		tool: (threadId = "root") => {
 			toolCount += 1;

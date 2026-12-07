@@ -47,6 +47,7 @@
 	},
 	"dependencies": {
 		"@shivaedev/agent": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/http": "workspace:*"
 	},
 	"devDependencies": {
