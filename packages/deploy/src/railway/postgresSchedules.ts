@@ -1,3 +1,6 @@
+import { Effect } from "effect";
+import { scheduleRequests } from "#railway/scheduleRequests.ts";
+
 export type PostgresBackupKind = "DAILY" | "WEEKLY" | "MONTHLY";
 
 export interface AutoUpdateWindow {
@@ -23,13 +26,6 @@ export interface BackupSchedule {
 	retentionSeconds: number | null;
 }
 
-export interface RailwayPostgresSchedulesApi {
-	readAutoUpdates: (environmentId: string, serviceId: string) => Promise<{ type: string; schedule: readonly AutoUpdateWindow[] } | undefined>;
-	readBackupSchedules: (volumeInstanceId: string) => Promise<readonly BackupSchedule[]>;
-	updateAutoUpdateSchedule: (environmentId: string, serviceId: string, schedule: readonly AutoUpdateWindow[]) => Promise<void>;
-	updateBackupKinds: (volumeInstanceId: string, kinds: readonly PostgresBackupKind[]) => Promise<void>;
-}
-
 export interface PostgresScheduleTarget {
 	environmentId: string;
 	serviceId: string;
@@ -50,15 +46,14 @@ function sameSchedule(actual: readonly AutoUpdateWindow[], expected: readonly Au
 	return actual.map(encode).sort().join(",") === expected.map(encode).sort().join(",");
 }
 
-export async function checkPostgresSchedules(
-	api: RailwayPostgresSchedulesApi,
+export const checkPostgresSchedules = Effect.fn("Railway.checkPostgresSchedules")(function* (
 	target: PostgresScheduleTarget,
 	declaration: PostgresScheduleDeclaration,
-): Promise<PostgresScheduleReport> {
-	const [schedules, autoUpdates] = await Promise.all([
-		api.readBackupSchedules(target.volumeInstanceId),
-		api.readAutoUpdates(target.environmentId, target.serviceId),
-	]);
+) {
+	const [schedules, autoUpdates] = yield* Effect.all(
+		[scheduleRequests.readBackupSchedules(target.volumeInstanceId), scheduleRequests.readAutoUpdates(target.environmentId, target.serviceId)],
+		{ concurrency: "unbounded" },
+	);
 	const actualKinds = new Set(schedules.map(({ kind }) => kind));
 	const missing = declaration.backupKinds.filter((kind) => !actualKinds.has(kind));
 	let status: PostgresScheduleReport["autoUpdates"]["status"] = "unknown";
@@ -68,29 +63,30 @@ export async function checkPostgresSchedules(
 				? "match"
 				: "mismatch";
 	}
-	return {
+	const report: PostgresScheduleReport = {
 		autoUpdates: { status, ...(autoUpdates && { actual: autoUpdates }) },
 		backupKinds: { missing, schedules },
 		changes: [],
 		clean: missing.length === 0 && status === "match",
 	};
-}
+	return report;
+});
 
-export async function applyPostgresSchedules(
-	api: RailwayPostgresSchedulesApi,
+export const applyPostgresSchedules = Effect.fn("Railway.applyPostgresSchedules")(function* (
 	target: PostgresScheduleTarget,
 	declaration: PostgresScheduleDeclaration,
-): Promise<PostgresScheduleReport> {
-	const before = await checkPostgresSchedules(api, target, declaration);
+) {
+	const before = yield* checkPostgresSchedules(target, declaration);
 	const changes: string[] = [];
 	if (before.backupKinds.missing.length > 0) {
-		await api.updateBackupKinds(target.volumeInstanceId, declaration.backupKinds);
+		yield* scheduleRequests.updateBackupKinds(target.volumeInstanceId, declaration.backupKinds);
 		changes.push(`set backup kinds to ${declaration.backupKinds.join(", ")}`);
 	}
 	if (before.autoUpdates.status !== "match") {
-		await api.updateAutoUpdateSchedule(target.environmentId, target.serviceId, declaration.autoUpdates.schedule);
+		yield* scheduleRequests.updateAutoUpdateSchedule(target.environmentId, target.serviceId, declaration.autoUpdates.schedule);
 		changes.push("set auto-update windows");
 	}
-	const after = await checkPostgresSchedules(api, target, declaration);
-	return { ...after, changes };
-}
+	const after = yield* checkPostgresSchedules(target, declaration);
+	const report: PostgresScheduleReport = { ...after, changes };
+	return report;
+});
