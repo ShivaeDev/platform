@@ -25,7 +25,9 @@ interface Hosts {
 	readonly store: ContextType<typeof NoticeContext>;
 }
 
-function present(cause: Cause.Cause<unknown>, choices: FailureChoices, retry: () => void, { host, store }: Hosts): (() => void) | undefined {
+type LoadedFailureChoices = FailureChoices & { readonly transient: readonly string[] };
+
+function present(cause: Cause.Cause<unknown>, choices: LoadedFailureChoices, retry: () => void, { host, store }: Hosts): (() => void) | undefined {
 	const error = Cause.findErrorOption(cause);
 	if (Option.isNone(error)) {
 		return Cause.hasDies(cause) ? host?.report(unexpectedFailure(cause), retry) : undefined;
@@ -35,17 +37,17 @@ function present(cause: Cause.Cause<unknown>, choices: FailureChoices, retry: ()
 	}
 	const decision = decide<never>(error.value, undefined, choices, noField);
 	if (decision._tag === "notice") {
-		const action = decision.descriptor.action ?? defaultRetry(error.value, { label: "Retry", run: Effect.sync(retry) });
+		const action = decision.descriptor.action ?? defaultRetry(error.value, { label: "Retry", run: Effect.sync(retry) }, choices.transient);
 		return publishNotice(store, runtime, action === undefined ? decision.descriptor : { ...decision.descriptor, action }, "rejection");
 	}
-	return decision._tag === "unexpected" ? host?.report(unexpectedFailure(cause), defaultRetry(error.value, retry)) : undefined;
+	return decision._tag === "unexpected" ? host?.report(unexpectedFailure(cause), defaultRetry(error.value, retry, choices.transient)) : undefined;
 }
 
 // A loaded query always has data on screen, so its failed refreshes go to the notice host, one notice at a time, until it next succeeds.
 export function useLoadedQueryFailures<A, E>(
 	result: AsyncResult.AsyncResult<A, E>,
 	refresh: () => void,
-	choices: FailureChoices,
+	choices: LoadedFailureChoices,
 	enabled = true,
 ): void {
 	const store = useContext(NoticeContext);

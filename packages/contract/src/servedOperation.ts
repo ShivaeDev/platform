@@ -116,6 +116,7 @@ export interface LooseQuery extends Loose {
 	readonly readsCollections?: readonly { readonly name: string }[];
 	readonly run?: RunGenerator;
 	readonly serverReads?: QueryServerReads<unknown, unknown, unknown>;
+	readonly transient?: readonly string[];
 }
 
 type Invalidates = (payload: unknown, result: unknown, viewer?: Option.Option<Viewer>) => readonly Key[];
