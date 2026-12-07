@@ -112,3 +112,10 @@ export const workspaceShellModule = clientModule({ workspace: Workspace }, ({ wo
 }));
 
 export const countShellModule = clientModule({ tally: Counter }, ({ tally }) => ({ shell: queryRoute(() => tally.count.query()) }));
+
+export const countHomeModule = clientModule({ tally: Counter }, ({ tally }) => ({
+	routes: (root) => {
+		const count = queryRoute(() => tally.count.query());
+		return [createRoute({ component: () => <h1>Count home</h1>, getParentRoute: () => root, ...count, path: "/", staticData: { signedIn: true } })];
+	},
+}));

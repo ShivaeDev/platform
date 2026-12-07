@@ -15,6 +15,7 @@ import { Host } from "#test/session-app/Host.tsx";
 import {
 	accountModule,
 	brokenModule,
+	countHomeModule,
 	countModule,
 	countShellModule,
 	diaryModule,
@@ -33,6 +34,7 @@ interface State {
 	readonly caught: string[];
 	checks: number;
 	connection?: AppConnection;
+	readonly headings: string[];
 	history?: RouterHistory | "browser";
 	signedOut: boolean;
 	readonly signOutResponse: PromiseWithResolvers<void>;
@@ -80,6 +82,7 @@ export const sessionApps = storyKit(
 			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
 			caught: [],
 			checks: 0,
+			headings: [],
 			signedOut: false,
 			signOutResponse: Promise.withResolvers<void>(),
 			visits: [],
@@ -87,6 +90,7 @@ export const sessionApps = storyKit(
 		(state, screen) => ({
 			caughtByApp: () => Effect.sync(() => [...state.caught]),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
+			countReads: () => Effect.sync(() => state.backend.countReads),
 			deleteAccount: () =>
 				settled(state, screen, () =>
 					Effect.suspend(() => {
@@ -99,6 +103,7 @@ export const sessionApps = storyKit(
 			failure: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent)),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
+			headingsShown: () => Effect.sync(() => [...state.headings]),
 			location: () => Effect.sync(() => opened(state).location().href),
 			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
@@ -139,6 +144,7 @@ type Routing = keyof typeof ROUTINGS;
 
 const SITES = {
 	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
+	"a home that needs a session and loads the count": { home: false, modules: [countHomeModule] },
 	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
 	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
@@ -233,6 +239,22 @@ export function openedAt(
 		}
 		state.view = yield* open;
 		yield* driver(state, screen).settle();
+		const container = state.view.container;
+		yield* Effect.acquireRelease(
+			Effect.sync(() => {
+				function record() {
+					const shown = container.querySelector("h1")?.textContent ?? "no heading";
+					if (state.headings.at(-1) !== shown) {
+						state.headings.push(shown);
+					}
+				}
+				record();
+				const observer = new MutationObserver(record);
+				observer.observe(container, { characterData: true, childList: true, subtree: true });
+				return observer;
+			}),
+			(observer) => Effect.sync(() => observer.disconnect()),
+		);
 		const history = state.history;
 		if (history === "browser") {
 			return;

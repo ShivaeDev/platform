@@ -29,6 +29,7 @@ import { signInRedirect } from "#signInRedirect.ts";
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
 		readonly marketing?: true;
+		readonly title?: string;
 	}
 }
 

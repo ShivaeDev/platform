@@ -1,4 +1,4 @@
-import { Layer } from "effect";
+import { Config, Effect, Layer, Option } from "effect";
 import { appTokens } from "#adapters/appTokens.ts";
 import { GitHubApp } from "#app/service.ts";
 import type { AppCredentials } from "#appJwt.ts";
@@ -25,3 +25,15 @@ export function githubApp(options: GitHubAppOptions) {
 		GitHubApp.layer.pipe(Layer.provide(githubClientsLayer), Layer.provide(Layer.succeed(GitHubAppCredentials)({ credentials: options }))),
 	);
 }
+
+const environmentApp = Config.all({
+	appId: Config.NonEmptyString("GITHUB_APP_ID"),
+	installationId: Config.option(Config.Int("GITHUB_APP_INSTALLATION_ID")),
+	privateKey: Config.Redacted("GITHUB_APP_PRIVATE_KEY"),
+});
+
+export const githubAppFromEnv = Layer.unwrap(
+	Effect.map(environmentApp, ({ appId, installationId, privateKey }) =>
+		githubApp(Option.match(installationId, { onNone: () => ({ appId, privateKey }), onSome: (id) => ({ appId, installationId: id, privateKey }) })),
+	),
+);
