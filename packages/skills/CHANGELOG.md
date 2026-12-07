@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.8 - 2026-12-07
+
+### Changed
+
+- The story-testing skill's example asserts with `toStrictEqual`, matching Quality's `useExpectToStrictEqual`.
+
 ## 0.9.7 - 2026-12-06
 
 ### Changed

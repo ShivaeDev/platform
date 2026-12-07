@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.17.0 - 2026-12-07
+
+### Added
+
+- `BoundaryWording` in `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable`, through which a host words the boundaries it builds for an application.
+- `problemDetails(failure)` from `problemDetails.ts` turns a taxonomy failure into an RFC 9457 problem for Effect's `ProblemDetails.toResponse`, with the class's status, the status's standard title, a request rejection's message as `detail` and its `field`. A server failure's message and a rate limit's `key` stay out of the problem.
+- `PayloadTooLarge` (413) and `UnsupportedMediaType` (415) join the taxonomy as request rejections, with `isPayloadTooLarge` and `isUnsupportedMediaType` guards.
+- `TransientFailure` and `isTransientFailure` in `taxonomy.ts` mark `AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests` as failures that the same request may outlive, so a client may ask again on its own.
+
+### Breaking
+
+- `RequestRejection` now includes `PayloadTooLarge` and `UnsupportedMediaType`. An exhaustive match over its tags needs cases for both.
+
 ## 0.16.0 - 2026-12-07
 
 ### Added

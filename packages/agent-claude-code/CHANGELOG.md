@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-07
+
+### Breaking
+
+- `claudeCodeLayer` and `makeClaudeBackend` read `SecureRandom` from Effect's environment for the UUID of each input they send. The server's app host provides it; elsewhere add `Layer.provide(SecureRandom.layerWebCrypto)` from `effect/crypto`, or `NodeCrypto.layer`.
+
 ## 0.7.0 - 2026-12-07
 
 ### Breaking

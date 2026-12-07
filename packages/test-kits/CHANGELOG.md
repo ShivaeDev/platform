@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19.0 - 2026-12-07
+
+### Added
+
+- `fakeGitHubApp` accepts `installations` and `suspended`: a token exchange for an installation it does not know fails with GitHub's 404 `Not Found` body, and one for a suspended installation fails with 403 `This installation has been suspended`. `suspend(installationId)` and `unsuspend(installationId)` change suspension during a story.
+- `fakeGitHubApp` accepts `tokenLifetime` (an Effect duration, default one hour) for the `expires_at` of issued installation tokens.
+- `state.tokenRequests` records each token exchange's installation, outcome and requested `permissions`, `repositories` and `repositoryIds`.
+- `mintUser` takes `providerAccounts`, and each linked account given to `mintUser` or `signedInUser` may carry `accessToken`, `refreshToken`, `idToken`, their expiry dates and `scopes`. Tokens are stored as Better Auth's OAuth callback stores them, encrypted under `account.encryptOAuthTokens`, so a minted user passes `AuthenticatedUserWithProviderAccounts` and `getAccessToken` returns the token without a real provider sign-in.
+- `COLUMN_ENCRYPTION_TEST_KEY` and `columnKeyTestLayer` in `@shivaedev/test-kits/sql/columnKeyTestLayer.ts` give stories a shared column encryption key and the `ColumnKey`, `Aead` and `SecureRandom` services for `@shivaedev/sql`'s `encrypted(...)` columns.
+
+### Fixed
+
+- `layerLiveMemoryProtocol` rejects `Contract.application`, and any group whose queries lack their `$changes` stream, at compile time; an untyped call makes each mounted query fail with a defect naming those contracts instead of hanging silently. Pass the contract or a merge of contracts.
+
+### Breaking
+
+- `storedProviderAccounts` moved from `identity/adapters/betterAuth.ts` to `identity/adapters/providerAccounts.ts`, beside the provider-account linking it observes. Import it from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts`.
+
 ## 0.18.0 - 2026-12-07
 
 ### Breaking
