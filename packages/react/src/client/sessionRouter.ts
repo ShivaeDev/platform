@@ -17,7 +17,7 @@ import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
-import { claimsHome, homeRoutes, marketing } from "#client/marketingRoutes.ts";
+import { claimsHome, homeRoutes, marketingLocation } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
@@ -80,7 +80,7 @@ function SessionShell(props: { readonly children: ReactNode }) {
 		select: (state) =>
 			state.matches.length > 0
 				? state.matches.some((match) => match.staticData.marketing === true)
-				: router.getMatchedRoutes(state.location.pathname)[0].some(marketing),
+				: marketingLocation(router, state.location.pathname),
 	});
 	const page = bare ? props.children : createElement(shell, null, props.children);
 	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);

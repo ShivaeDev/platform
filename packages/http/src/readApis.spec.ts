@@ -46,6 +46,7 @@ readApis.it("the cache evicts the least recently read success at capacity", [], 
 
 for (const source of ["food", "usda"] as const) {
 	for (const [body, status, failure] of [
+		[{ name: "private body" }, 403, "status 403"],
 		[{ name: "private body" }, 503, "status 503"],
 		[{ name: 123 }, 200, "decode"],
 		[{ name: "a".repeat(100) }, 200, "body-too-large"],

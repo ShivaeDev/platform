@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 - 2026-12-07
+
+### Added
+
+- `checkStatus` fails a 403 response as the typed `RemoteForbidden`, which carries the same bounded, redacted excerpt as the other status failures and belongs to the `isRemoteStatusError` union, so a read client reports it as a `status` failure.
+
+### Breaking
+
+- a 403 response no longer fails as `RemoteHttpError`. Callers that caught `RemoteHttpError` and checked for status 403 should catch `RemoteForbidden` by its tag instead.
+
 ## 0.12.0 - 2026-12-07
 
 ### Added

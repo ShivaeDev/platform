@@ -1,9 +1,11 @@
+import * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Schema, Stream } from "effect";
 import { identity } from "effect/Function";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clientOptions } from "#clientOptions.ts";
+import { jsonb } from "#jsonb.ts";
 import { postgresLayer } from "#postgresLayer.ts";
 import { makeRepository } from "#repository.ts";
 import { configured, postgresOptions } from "#test/postgres.ts";
@@ -119,3 +121,53 @@ export const customNames = namesKit(
 export function datedRowExists(kit: typeof snakeCaseNames, createdAt: Date) {
 	return kit.trait("rows", `row 1 created at ${printed(createdAt)} exists`, ({ rows }) => Effect.asVoid(rows.insert({ createdAt, id: 1 })));
 }
+
+const Counts = Schema.Record(Schema.String, Schema.Int);
+
+class CountedRow extends Model.Class<CountedRow>("CountedRow")({
+	id: Schema.Int,
+	itemCounts: jsonb(Counts),
+}) {}
+
+type Counted = typeof Counts.Type;
+
+const countedEngine = Effect.fnUntraced(function* () {
+	const pg = yield* PgClient.PgClient;
+	const tableName = uniqueTable("client_json_names");
+	yield* ownTable(pg, tableName, pg`id integer primary key, item_counts jsonb not null`);
+	return { pg, rows: yield* makeRepository(CountedRow, { idColumn: "id", spanPrefix: "CountedRow", tableName }), tableName };
+});
+
+type CountedEngine = Effect.Success<ReturnType<typeof countedEngine>>;
+
+function countedVerbs({ pg, rows, tableName }: CountedEngine, tell: (line: string) => void) {
+	return {
+		insertCounts: (itemCounts: Counted) =>
+			Effect.suspend(() => {
+				tell(`the repository inserts row 1 counting ${Object.keys(itemCounts).join(" and ")}`);
+				return Effect.asVoid(rows.insert({ id: 1, itemCounts }));
+			}),
+		insertJsonFragment: (itemCounts: Counted) =>
+			Effect.suspend(() => {
+				tell(`raw SQL inserts row 1 counting ${Object.keys(itemCounts).join(" and ")} through sql.json`);
+				return Effect.asVoid(pg`insert into ${pg(tableName)} (id, item_counts) values (1, ${pg.json(itemCounts)})`);
+			}),
+		readCounts: () => Effect.map(rows.findById(1), ({ itemCounts }) => itemCounts),
+		storedCounts: () => Effect.map(pg`select item_counts from ${pg(tableName)}`.withoutTransform, (found) => found.map((row) => row.item_counts)),
+	};
+}
+
+function countedKit(name: string, options: object) {
+	return storyKit({
+		clock: "test",
+		create: countedEngine,
+		layer: postgresLayer(postgresOptions.url, { ...postgresOptions, ...options }),
+		name,
+		runIf: configured,
+		stages: ["rows"],
+		verbs: (engine, story) => countedVerbs(engine, story.tell),
+	});
+}
+
+export const snakeCaseJson = countedKit("snake_case SQL names over jsonb", clientOptions({}));
+export const renamedJson = countedKit("snake_case SQL names renaming jsonb keys", clientOptions({ transformJson: true }));

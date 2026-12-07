@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/react",
-	"version": "0.62.0",
+	"version": "0.63.0",
 	"description": "React query, action, editor and session hooks for native Effect atoms",
 	"keywords": [
 		"effect"
@@ -86,10 +86,14 @@
 		"@effect/atom-react": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"effect": "catalog:",
-		"react": "catalog:"
+		"react": "catalog:",
+		"react-dom": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@tanstack/react-router": {
+			"optional": true
+		},
+		"react-dom": {
 			"optional": true
 		}
 	},

@@ -1,6 +1,14 @@
 import { DateTime, Effect, Schema } from "effect";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { RemoteGone, RemoteHttpError, RemoteNotFound, RemoteRateLimited, RemoteUnauthorized, ResponseBodyTooLarge } from "@shivaedev/http/errors.ts";
+import {
+	RemoteForbidden,
+	RemoteGone,
+	RemoteHttpError,
+	RemoteNotFound,
+	RemoteRateLimited,
+	RemoteUnauthorized,
+	ResponseBodyTooLarge,
+} from "@shivaedev/http/errors.ts";
 import {
 	GitHubArtifactCompressionRatio,
 	GitHubArtifactDuplicateEntry,
@@ -65,6 +73,7 @@ const phrases = [
 	on(GitHubWebhookSignatureError, () => "signature rejected"),
 	on(ResponseBodyTooLarge, ({ limit }) => `body over ${size(limit)}`),
 	on(RemoteUnauthorized, () => "unauthorized"),
+	on(RemoteForbidden, ({ bodyExcerpt }) => (bodyExcerpt === undefined ? "forbidden" : `forbidden: ${bodyExcerpt}`)),
 	on(RemoteNotFound, () => "not found"),
 	on(RemoteGone, () => "gone"),
 	on(RemoteRateLimited, ({ status }) => `HTTP ${status}`),

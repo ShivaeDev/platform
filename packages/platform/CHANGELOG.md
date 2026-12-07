@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.50.0 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.10 to 0.30.11.
+- Update `@shivaedev/email` from 0.10.12 to 0.10.13.
+- Update `@shivaedev/form` from 0.21.5 to 0.22.0.
+- Update `@shivaedev/github` from 0.20.6 to 0.21.0.
+- Update `@shivaedev/http` from 0.12.0 to 0.13.0.
+- Update `@shivaedev/identity` from 0.46.0 to 0.47.0.
+- Update `@shivaedev/jobs` from 0.49.0 to 0.49.1.
+- Update `@shivaedev/mcp` from 0.12.3 to 0.12.4.
+- Update `@shivaedev/rate-limit` from 0.9.0 to 0.9.1.
+- Update `@shivaedev/react` from 0.62.0 to 0.63.0.
+- Update `@shivaedev/server` from 0.50.1 to 0.51.0.
+- Update `@shivaedev/sql` from 0.60.0 to 0.60.1.
+- Update `@shivaedev/webhooks` from 0.14.3 to 0.14.4.
+
+### Breaking
+
+- `@shivaedev/form`: `useField` and `useFieldAt` bind a `Schema.Redacted` field as its plain value: `value` is the unwrapped input and `onChange` wraps what it receives with `Redacted.make`, keeping the schema's `label`, while the form's state and submission keep the field `Redacted`. To migrate, replace `value={Redacted.value(field.value)}` with `value={field.value}` and `onChange={(event) => field.onChange(Redacted.make(event.target.value))}` with `onChange={(event) => field.onChange(event.target.value)}`.
+- `@shivaedev/http`: a 403 response no longer fails as `RemoteHttpError`. Callers that caught `RemoteHttpError` and checked for status 403 should catch `RemoteForbidden` by its tag instead.
+- `@shivaedev/react`: `SessionApp`'s `session` no longer treats `undefined` as signed out: `undefined` now means the auth owner has not answered yet, and only `null` means signed out. An app that gated `SessionApp` behind its own "checking your session" screen passes the session through instead and moves the screen into `checking`:
+
+  ```tsx
+  const session = useQuery(auth.session.atom);
+  <SessionApp {...routing} checking={<p role="status">Checking your session…</p>} session={Option.getOrUndefined(session.data)} />;
+  ```
+
+  `session.data` is empty until the first check answers and holds `null` once it answers signed out. An app that passed `undefined` for a signed-out visitor passes `null`.
+
 ## 0.49.0 - 2026-12-07
 
 ### Fixed

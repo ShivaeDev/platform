@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { redactedScreen } from "#test/redactedScreen.ts";
 
@@ -48,6 +49,27 @@ redactedScreen.it(
 				"save",
 				() => saved(),
 				'{"password":{"label":null,"redacted":"<redacted>","value":"hunter2"},"pin":{"label":null,"redacted":"<redacted>","value":"4711"},"token":{"label":"token","redacted":"<redacted:token>","value":""}}',
+			],
+		]);
+	},
+);
+
+redactedScreen.it(
+	"an optional Redacted field shows as text in its input while the form and the save hold it Redacted",
+	[],
+	function* ({ enter, held, saved, shown, submit }) {
+		yield* enter("password", "hunter2");
+		yield* enter("recovery", "r3c0very");
+
+		yield* submit();
+
+		yield* outcomes([
+			["recovery input", () => shown("recovery"), "r3c0very"],
+			["recovery state", () => held("recovery"), '{"label":null,"redacted":"<redacted>","value":"r3c0very"}'],
+			[
+				"recovery saved",
+				() => Effect.map(saved(), (text) => JSON.parse(text ?? "{}").recovery),
+				{ label: null, redacted: "<redacted>", value: "r3c0very" },
 			],
 		]);
 	},

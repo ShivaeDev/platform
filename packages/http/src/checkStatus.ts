@@ -2,7 +2,15 @@ import { DateTime, Effect } from "effect";
 import type { HttpClientResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { readBodyExcerpt } from "#bodyExcerpt.ts";
-import { RemoteGone, RemoteHttpError, RemoteNotFound, RemoteRateLimited, type RemoteStatusError, RemoteUnauthorized } from "#errors.ts";
+import {
+	RemoteForbidden,
+	RemoteGone,
+	RemoteHttpError,
+	RemoteNotFound,
+	RemoteRateLimited,
+	type RemoteStatusError,
+	RemoteUnauthorized,
+} from "#errors.ts";
 import { parseRetryAfter } from "#parseRetryAfter.ts";
 
 export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
@@ -18,6 +26,9 @@ export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResp
 	switch (status) {
 		case HttpStatus.fromLiteral("Unauthorized"):
 			error = new RemoteUnauthorized(fields);
+			break;
+		case HttpStatus.fromLiteral("Forbidden"):
+			error = new RemoteForbidden(fields);
 			break;
 		case HttpStatus.fromLiteral("NotFound"):
 			error = new RemoteNotFound(fields);

@@ -13,6 +13,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { liveChannel, liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { adminRegistry } from "#registry.ts";
 import { registerAdmin } from "#server/registerAdmin.ts";
 import { Access } from "#test/Access.ts";
@@ -57,14 +58,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 		yield* register(id, role, new Date("2026-10-20T12:34:56Z"));
 	}
 	const logs: LogRecord[] = [];
-	const spans: Tracer.NativeSpan[] = [];
-	const tracer = Tracer.make({
-		span: (options) => {
-			const span = new Tracer.NativeSpan(options);
-			spans.push(span);
-			return span;
-		},
-	});
+	const { spans, tracer } = yield* spanRecorder;
 	const logger = Logger.layer([
 		Logger.make((options) => {
 			logs.push({ annotations: options.fiber.getRef(References.CurrentLogAnnotations), message: options.message });

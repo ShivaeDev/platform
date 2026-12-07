@@ -1,5 +1,6 @@
 import { Clock, Deferred, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { CodecQueue } from "#test/CodecQueue.ts";
@@ -16,7 +17,7 @@ import { ApplicationLog, type Registration, untilWork } from "#test/workers.ts";
 export const runtime = storyKit({
 	clock: "test",
 	*create() {
-		return runtimeEngine(yield* Clock.Clock);
+		return runtimeEngine(yield* Clock.Clock, yield* spanRecorder);
 	},
 	inspect: (engine) => ({ calls: engine.client.calls, logs: engine.logs, settled: engine.client.settled, startups: [...engine.startups] }),
 	name: "jobs runtime over a recording pg-boss client",
