@@ -8,14 +8,14 @@ import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import type { Diary } from "#test/session-app/backend.ts";
 
-export function SignIn(): ReactElement {
+export function SignIn({ title = "Sign in" }: { readonly title?: string }): ReactElement {
 	const recheck = useSessionRecheck();
 	function handleSignIn() {
 		recheck();
 	}
 	return (
 		<main>
-			<h1>Sign in</h1>
+			<h1>{title}</h1>
 			<button onClick={handleSignIn} type="button">
 				Sign in
 			</button>

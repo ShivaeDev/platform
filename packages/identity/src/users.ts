@@ -10,6 +10,7 @@ export const DirectoryUser = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	role: Schema.String,
+	username: Schema.optionalKey(Schema.String),
 });
 export const UserListInput = Schema.Struct({
 	cursor: Schema.optionalKey(Schema.String),

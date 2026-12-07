@@ -30,7 +30,7 @@ pnpm browser-check --page /admin --text "Users"
 
 ## Programmatic use
 
-Compose page checks with the `Browser` service from `@shivaedev/browser-check/Browser.ts` and provide the `playwright` Layer from `@shivaedev/browser-check/adapters/playwright.ts`. Open a scoped session, sign in through its HTTP endpoint when needed, and create pages with `session.newPage`. Pages support visits, text checks and screenshots. Each page shares the session's cookies.
+Compose page checks with the `Browser` service from `@shivaedev/browser-check/Browser.ts` and provide the `playwright` Layer from `@shivaedev/browser-check/adapters/playwright.ts`. Open a scoped session, sign in through its HTTP endpoint when needed, and create pages with `session.newPage`. Pages support visits, text checks and screenshots, and `page.uncaughtErrors` lists the message of every error the page's scripts threw and nothing caught, in order, since the page opened; an error a script only logs is not on it. Each page shares the session's cookies.
 
 End-to-end browser tests do not belong in an app's CI: they cost CI minutes on private repositories. Prove behavior with stories. Browser check is for looking at the app locally; keep it out of CI and `pnpm ready`/`ci`.
 

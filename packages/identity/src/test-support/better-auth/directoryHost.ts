@@ -42,9 +42,11 @@ export const directoryHost = Effect.fnUntraced(function* (mapping: AuthTableOpti
 	const directory = Context.get(context, UserDirectory);
 	return {
 		directory,
-		mint: (id: string, name: string, storedRole: string) =>
+		mint: (id: string, name: string, storedRole: string, fields: Record<string, string> = {}) =>
 			Effect.promise(() =>
-				test.saveUser(test.createUser({ createdAt: new Date("2026-01-02T03:04:05Z"), email: `${id}@directory.test`, id, name, role: storedRole })),
+				test.saveUser(
+					test.createUser({ ...fields, createdAt: new Date("2026-01-02T03:04:05Z"), email: `${id}@directory.test`, id, name, role: storedRole }),
+				),
 			),
 		watchRole: (id: string) => reactivity.query(readKeys([roleKeys.item(id)]), directory.role(id)),
 		watchUsers: () => reactivity.query(readKeys([userKeys.list]), directory.list({ limit: 100 })),

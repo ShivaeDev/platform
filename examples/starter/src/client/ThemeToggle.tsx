@@ -1,11 +1,30 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { themeStorage } from "#client/adapters/themeStorage.ts";
 import { applyTheme, savedTheme, type Theme } from "#client/applyTheme.ts";
 
+function unchanging() {
+	return () => undefined;
+}
+
+// A prerendered page was rendered without the visitor's storage, so the toggle hydrates as the system theme and reads the saved one after.
+function useHydrated(): boolean {
+	return useSyncExternalStore(
+		unchanging,
+		() => true,
+		() => false,
+	);
+}
+
 export function ThemeToggle() {
 	const id = useId();
-	const [theme, setTheme] = useState(savedTheme);
+	const hydrated = useHydrated();
+	const [chosen, setChosen] = useState<Theme>();
+	const saved = hydrated ? savedTheme() : "system";
+	const theme = chosen ?? saved;
 	useEffect(() => {
+		if (!hydrated) {
+			return;
+		}
 		applyTheme(theme);
 		const preference = matchMedia("(prefers-color-scheme: dark)");
 		function changed() {
@@ -13,14 +32,14 @@ export function ThemeToggle() {
 		}
 		preference.addEventListener("change", changed);
 		return () => preference.removeEventListener("change", changed);
-	}, [theme]);
+	}, [hydrated, theme]);
 	function change(value: string) {
 		const next: Theme = value === "light" || value === "dark" ? value : "system";
 		themeStorage.write(next);
-		setTheme(next);
+		setChosen(next);
 	}
 	return (
-		<div className="mx-auto flex w-full max-w-2xl items-center justify-end gap-2 px-4 pt-4 text-sm sm:px-6">
+		<div className="flex items-center justify-end gap-2 text-sm">
 			<label htmlFor={id}>Theme</label>
 			<select
 				className="bg-background text-foreground rounded-md border px-3 py-2"

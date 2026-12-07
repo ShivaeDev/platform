@@ -98,6 +98,7 @@ export const reportApps = storyKit(
 					isClientIdle,
 				),
 			edit: (title: string) => settled(state, screen, () => driver(state, screen).enter({ name: "Title", role: "textbox" }, title)),
+			failedAs: () => Effect.sync(() => opened(state).container.querySelector("[data-failed]")?.getAttribute("data-failed") ?? "no failure screen"),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			noticeActions: () => Effect.sync(() => texts(state, "[data-notice] > button")),
 			// A notice's own paragraph holds its words; the buttons beside it are the host's.

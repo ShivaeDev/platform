@@ -1,3 +1,4 @@
+import { username } from "better-auth/plugins";
 import { Effect, Queue, Result } from "effect";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
@@ -59,6 +60,7 @@ export const userDirectory = directoryKit();
 export const standaloneUserDirectory = directoryKit({}, true);
 export const mappedUserDirectory = directoryKit(mappedTables);
 export const pluginMappedUserDirectory = directoryKit(pluginMappedTables);
+export const usernameUserDirectory = directoryKit({ plugins: [username()] });
 
 export const directoryAccounts = userDirectory.trait("accounts", "alice assigns roles; bob and carol are members", function* (host) {
 	yield* host.mint("carol", "Carol", "member");
@@ -69,3 +71,8 @@ export const directoryAccounts = userDirectory.trait("accounts", "alice assigns 
 export const undeclaredAccount = userDirectory.trait("accounts", "bob has a role the application no longer declares", (host) =>
 	host.mint("bob", "Bob", "retired").pipe(Effect.asVoid),
 );
+
+export const usernameAccounts = usernameUserDirectory.trait("accounts", "alice signed up as AliceW; bob has no username", function* (host) {
+	yield* host.mint("alice", "Alice", "assigner", { displayUsername: "AliceW", username: "alicew" });
+	yield* host.mint("bob", "Bob", "member");
+});

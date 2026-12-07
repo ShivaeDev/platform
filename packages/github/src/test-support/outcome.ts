@@ -1,4 +1,4 @@
-import { DateTime, Effect, Schema } from "effect";
+import { Config, DateTime, Effect, Schema } from "effect";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import {
 	RemoteForbidden,
@@ -46,6 +46,7 @@ function on<T>(type: abstract new (...args: never[]) => T, phrase: (error: T) =>
 }
 
 const phrases = [
+	on(Config.ConfigError, ({ message }) => `not configured: ${message}`),
 	on(GitHubGraphqlError, ({ message }) => `GraphQL refused: ${message}`),
 	on(GitHubArtifactPathTraversal, ({ path }) => `unsafe archive path: ${path}`),
 	on(GitHubArtifactSymlink, ({ path }) => `archive symlink: ${path}`),

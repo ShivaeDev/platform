@@ -1,6 +1,12 @@
 import { Schema } from "effect";
 
-const answer = { bodyExcerpt: Schema.optionalKey(Schema.String), method: Schema.String, status: Schema.Number, url: Schema.String };
+const answer = {
+	bodyExcerpt: Schema.optionalKey(Schema.String),
+	errorBody: Schema.optionalKey(Schema.Unknown),
+	method: Schema.String,
+	status: Schema.Number,
+	url: Schema.String,
+};
 
 function describe(answered: { readonly bodyExcerpt?: string; readonly method: string; readonly status: number; readonly url: string }): string {
 	const url = new URL(answered.url);

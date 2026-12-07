@@ -24,6 +24,13 @@ class OwnedDocument extends Model.Class<OwnedDocument>("OwnedDocument")({
 	ownerId: Name,
 }) {}
 
+class Stamped extends Model.Class<Stamped>("Stamped")({
+	createdAt: Model.DateTimeInsertFromDate,
+	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
+	title: Schema.String,
+	updatedAt: Model.DateTimeUpdateFromDate,
+}) {}
+
 const program = Effect.gen(function* () {
 	const options = { idColumn: "id", spanPrefix: "Document", tableName: "documents" } as const;
 	const documents = yield* makeRepository(Document, { ...options, versionColumn: "lockVersion" });
@@ -35,6 +42,12 @@ const program = Effect.gen(function* () {
 	expectTypeOf<Effect.Services<ReturnType<typeof documents.insert>>>().toEqualTypeOf<Prefix>();
 	expectTypeOf<Effect.Services<ReturnType<typeof documents.insertVoid>>>().toEqualTypeOf<Prefix>();
 	documents.update(input);
+	const stamped = yield* makeRepository(Stamped, { idColumn: "id", spanPrefix: "Stamped", tableName: "stamped" });
+	stamped.insert({ title: "draft" });
+	stamped.insertMany([{ title: "draft" }]);
+	stamped.update({ id: 1, title: "draft" });
+	// @ts-expect-error Only generated fields may be left out of an insert.
+	stamped.insert({});
 	documents.delete(1, 0);
 	// @ts-expect-error Versioned delete requires the version that was read.
 	documents.delete(1);

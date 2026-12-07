@@ -39,3 +39,7 @@ export const ModelChoice = Schema.Struct({
 	name: Schema.String,
 });
 export type ModelChoice = typeof ModelChoice.Type;
+
+export function rawFor(source: string) {
+	return (kind: string, payload: unknown): typeof Raw.Type => ({ kind, payload: JSON.stringify(payload), source });
+}

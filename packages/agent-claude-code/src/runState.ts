@@ -2,8 +2,14 @@ import { Deferred, Effect, Exit, PubSub, Ref, Stream, type Take } from "effect";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
 import { type ReadFailure, UnknownAcceptance } from "@shivaedev/agent/failures.ts";
 import type { ExecutionState, Receipt } from "@shivaedev/agent/run.ts";
+import type { RunRegistry } from "@shivaedev/agent/runRegistry.ts";
 import type { SessionConnection } from "#SessionConnection.ts";
-export const makeRunState = Effect.fn("ClaudeCode.makeRunState")(function* (operationId: string, session: SessionConnection) {
+// The registry records acceptance here, at the acknowledgement itself, so a start whose caller stopped waiting still leaves evidence.
+export const makeRunState = Effect.fn("ClaudeCode.makeRunState")(function* (
+	operationId: string,
+	session: SessionConnection,
+	registry: Pick<RunRegistry<unknown>, "record">,
+) {
 	const acknowledged = yield* Deferred.make<Receipt, UnknownAcceptance>();
 	const history = yield* Ref.make<readonly RunEvent[]>([]);
 	const state = yield* Ref.make<typeof ExecutionState.Type>("accepted");
@@ -22,7 +28,10 @@ export const makeRunState = Effect.fn("ClaudeCode.makeRunState")(function* (oper
 					reference: { value: operationId, version: 1 },
 					session: { value: event.reference, version: 1 },
 				};
-				if (yield* Deferred.succeed(acknowledged, receipt)) {
+				// Evidence is recorded before the acknowledgement wakes the caller, so its first reconcile already reads it.
+				if (!(yield* Deferred.isDone(acknowledged))) {
+					yield* registry.record(operationId, { receipt, type: "accepted" });
+					yield* Deferred.succeed(acknowledged, receipt);
 					yield* publish({ receipt, type: "acknowledged" });
 				}
 			}
@@ -53,14 +62,16 @@ export const makeRunState = Effect.fn("ClaudeCode.makeRunState")(function* (oper
 				}),
 		}),
 		Effect.ensuring(
-			Deferred.fail(
-				acknowledged,
-				new UnknownAcceptance({
+			Effect.gen(function* () {
+				const unknown = new UnknownAcceptance({
 					backend: "claude-code",
 					message: "The provider ended before acknowledging its native session identity",
 					operationId,
-				}),
-			),
+				});
+				if (yield* Deferred.fail(acknowledged, unknown)) {
+					yield* registry.record(operationId, { operationId, reason: unknown.message, type: "uncertain" });
+				}
+			}),
 		),
 		Effect.onInterrupt(() => PubSub.end(hub, Exit.void)),
 	);

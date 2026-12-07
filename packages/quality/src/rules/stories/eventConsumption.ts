@@ -5,6 +5,9 @@ import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 export function eventConsumption(node: ts.Node, bindings: ReadonlyMap<string, ImportBinding>): boolean {
 	if (ts.isCallExpression(node)) {
 		const callee = unwrapped(node.expression);
+		if (ts.isIdentifier(callee) && bindsModule(bindings.get(callee.text), "untilTimer", ["@shivaedev/test-story/server/watchedClock.ts"])) {
+			return true;
+		}
 		if (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)) {
 			const binding = bindings.get(callee.expression.text);
 			const member = memberName(callee);
@@ -12,6 +15,7 @@ export function eventConsumption(node: ts.Node, bindings: ReadonlyMap<string, Im
 				(member === "take" && bindsModule(binding, "Queue", ["effect"]))
 				|| (member === "await" && bindsModule(binding, "Deferred", ["effect"]))
 				|| (member === "runCollect" && bindsModule(binding, "Stream", ["effect"]))
+				|| (member === "join" && bindsModule(binding, "Fiber", ["effect"]))
 			) {
 				return true;
 			}
