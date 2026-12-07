@@ -18,7 +18,7 @@ const routes = mcpRoutes({
 
 ## Using it
 
-Each request authenticates through identity's session policy. The route registers only the caller's permitted audiences with Effect's `McpServer`; discovery and dispatch use that same registry. Handlers receive `Identity` and `SessionUser` from the current request. A shared application Layer never retains a caller's identity.
+Each request authenticates through identity's session policy. The endpoint registers every audience once with Effect's `McpServer` and gates each audience that names a permission with `McpServer.visibility`, which checks the current request's `SessionUser`: a caller without that permission neither lists its tools nor reaches them by name. Handlers receive `Identity` and `SessionUser` from the current request. A shared application Layer never retains a caller's identity. The audiences share one registry, so each tool, prompt, resource and resource template needs a name or URI unique across the endpoint's audiences: an endpoint where two audiences register the same one dies when it starts with `DuplicateRegistration` from `@shivaedev/mcp/DuplicateRegistration.ts`, naming the registration and both audiences.
 
 ### Declare native tools and handlers
 
@@ -191,4 +191,4 @@ pnpm add better-auth @better-auth/oauth-provider
 
 Better Auth is an optional peer of MCP. Identity owns the optional `@better-auth/oauth-provider` peer and its edge exports; MCP's Better Auth adapter uses those exports for provider configuration and discovery. Core `routes.ts` reads identity's `SessionPolicy` from the Effect environment with the same identity and permission semantics; it runs without either OAuth peer installed. Provide the adapter's `sessions` Layer once through the host, or supply another `SessionPolicy` Layer.
 
-The endpoint uses Effect's request-scoped Streamable HTTP transport and MCP `2026-07-28`. Clients must support that protocol; earlier session-based versions and subscription streams are outside this adapter. Endpoint requests do not share registries, identities or MCP sessions. For browser clients, both the session policy's `origin` and the route's `allowedOrigins` must accept the Origin; non-browser clients can omit Origin when the session policy allows it.
+The endpoint uses Effect's request-scoped Streamable HTTP transport and MCP `2026-07-28`. Clients must support that protocol; earlier session-based versions and subscription streams are outside this adapter. Each endpoint built by `mcpRoutes` has its own registry, even beside another endpoint on the same host. Requests do not share identities or MCP sessions. For browser clients, both the session policy's `origin` and the route's `allowedOrigins` must accept the Origin; non-browser clients can omit Origin when the session policy allows it.
