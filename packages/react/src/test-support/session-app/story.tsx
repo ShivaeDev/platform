@@ -1,6 +1,7 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Cause, Effect, Predicate } from "effect";
+import { Cause, Clock, Effect, Layer, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -15,6 +16,7 @@ import { Host } from "#test/session-app/Host.tsx";
 import {
 	accountModule,
 	brokenModule,
+	clockModule,
 	countHomeModule,
 	countModule,
 	countShellModule,
@@ -33,6 +35,7 @@ interface State {
 	readonly backend: SessionBackend;
 	readonly caught: string[];
 	checks: number;
+	readonly clock: Clock.Clock;
 	connection?: AppConnection;
 	readonly headings: string[];
 	history?: RouterHistory | "browser";
@@ -78,10 +81,11 @@ function settled<A>(state: State, screen: Screen, action: () => Effect.Effect<A>
 export const sessionApps = storyKit(
 	screenKit(
 		"a session app routing its client modules",
-		(): State => ({
+		(clock): State => ({
 			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
 			caught: [],
 			checks: 0,
+			clock,
 			headings: [],
 			signedOut: false,
 			signOutResponse: Promise.withResolvers<void>(),
@@ -89,6 +93,7 @@ export const sessionApps = storyKit(
 		}),
 		(state, screen) => ({
 			caughtByApp: () => Effect.sync(() => [...state.caught]),
+			clock: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Clock"]')?.textContent ?? "no clock"),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
 			countReads: () => Effect.sync(() => state.backend.countReads),
 			deleteAccount: () =>
@@ -105,6 +110,10 @@ export const sessionApps = storyKit(
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
 			location: () => Effect.sync(() => opened(state).location().href),
+			minutePasses: () =>
+				settled(state, screen, () =>
+					screen.act("a minute passes", () => Effect.runPromise(TestClock.adjust("1 minute").pipe(Effect.provideService(Clock.Clock, state.clock)))),
+				),
 			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
@@ -131,6 +140,12 @@ export const sessionApps = storyKit(
 	),
 );
 
+function storyClockRuntime(clock: Clock.Clock) {
+	const runtime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() });
+	runtime.addGlobalLayer(Layer.succeed(Clock.Clock, clock));
+	return runtime;
+}
+
 const ROUTINGS = {
 	"a sign-in page at /login": { signIn: "/login" },
 	"its own not-found page": { notFound: NotFound },
@@ -143,6 +158,7 @@ const ROUTINGS = {
 type Routing = keyof typeof ROUTINGS;
 
 const SITES = {
+	"a clock page that reads no contract": { home: true, modules: [clockModule] },
 	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
 	"a home that needs a session and loads the count": { home: false, modules: [countHomeModule] },
 	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
@@ -184,6 +200,7 @@ export function openedAt(
 		state.backend.workspaceAnswers.push(...("workspace" in site ? site.workspace : []));
 		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
 			protocol: sessionBackendProtocol(state.backend),
+			runtime: storyClockRuntime(state.clock),
 			url: "memory://session-app",
 		});
 		const recorded = {

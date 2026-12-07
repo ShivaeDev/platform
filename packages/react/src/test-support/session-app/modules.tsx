@@ -6,7 +6,17 @@ import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
 import { Diary, Workspace } from "#test/session-app/backend.ts";
-import { Broken, DeleteAccountButton, DiaryView, Home, MarketingPage, SignIn, SignOutButton, WorkspacePage } from "#test/session-app/screens.tsx";
+import {
+	Broken,
+	ClockPage,
+	DeleteAccountButton,
+	DiaryView,
+	Home,
+	MarketingPage,
+	SignIn,
+	SignOutButton,
+	WorkspacePage,
+} from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
 
@@ -17,6 +27,10 @@ export const accountModule = clientModule({}, () => ({
 		createRoute({ component: SignIn, getParentRoute: () => root, path: "/login" }),
 		createRoute({ component: () => <SignIn title="Join" />, getParentRoute: () => root, path: "/join", staticData: { signedOut: true } }),
 	],
+}));
+
+export const clockModule = clientModule({}, (_clients, { runtime }) => ({
+	routes: (root) => [createRoute({ component: () => <ClockPage runtime={runtime} />, getParentRoute: () => root, path: "/clock" })],
 }));
 
 export const countModule = clientModule({ tally: Counter }, ({ tally }) => ({
