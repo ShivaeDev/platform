@@ -25,10 +25,9 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 		),
 	);
 	const template = yield* fs.readFileString(path.join(outDir, "index.html"));
-	const documents = yield* Effect.forEach(pages, (page) => {
-		const document = prerenderedDocument(template, page);
-		return typeof document === "string" ? Effect.fail(new BuildFailure({ message: document })) : Effect.succeed(document);
-	});
+	const documents = yield* Effect.forEach(pages, (page) =>
+		Effect.fromResult(prerenderedDocument(template, page)).pipe(Effect.mapError((message) => new BuildFailure({ message }))),
+	);
 	const folder = path.join(outDir, PRERENDERED_FOLDER);
 	yield* fs.remove(folder, { force: true, recursive: true });
 	yield* fs.makeDirectory(folder, { recursive: true });

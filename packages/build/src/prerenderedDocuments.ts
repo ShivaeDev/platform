@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Result, Schema } from "effect";
 
 export const RenderedPage = Schema.Struct({ body: Schema.String, head: Schema.String, path: Schema.String });
 export type RenderedPage = typeof RenderedPage.Type;
@@ -33,20 +33,20 @@ function rootContentEnd(html: string, start: number): number | undefined {
 }
 
 // The built index.html already names the hashed script and stylesheet, so each page is that document with its markup in the root element.
-export function prerenderedDocument(template: string, page: RenderedPage): PrerenderedDocument | string {
+export function prerenderedDocument(template: string, page: RenderedPage): Result.Result<PrerenderedDocument, string> {
 	const opening = ROOT_OPENING.exec(template);
 	if (opening === null) {
-		return 'index.html has no <div id="root">; the prerendered pages put their markup in the element the browser hydrates';
+		return Result.fail('index.html has no <div id="root">; the prerendered pages put their markup in the element the browser hydrates');
 	}
 	const start = opening.index + opening[0].length;
 	const end = rootContentEnd(template, start);
 	if (end === undefined) {
-		return 'index.html never closes its <div id="root">';
+		return Result.fail('index.html never closes its <div id="root">');
 	}
 	const marked = opening[0].replace(/>$/u, " data-prerendered>");
 	const withBody = `${template.slice(0, opening.index)}${marked}${page.body}${template.slice(end)}`;
 	const titled = /<title>/iu.test(page.head) ? withBody.replace(/<title>[\s\S]*?<\/title>/iu, "") : withBody;
-	return { file: fileOf(page.path), html: titled.replace(/<\/head>/iu, `${page.head}</head>`), path: page.path };
+	return Result.succeed({ file: fileOf(page.path), html: titled.replace(/<\/head>/iu, `${page.head}</head>`), path: page.path });
 }
 
 export function manifestOf(documents: readonly PrerenderedDocument[]): string {
