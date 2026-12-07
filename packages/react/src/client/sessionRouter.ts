@@ -107,7 +107,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	stringifySearch,
 }: SessionRouterOptions<TRoute, TShell>) {
 	const signedIn = session() !== null && session() !== undefined;
-	const root = sessionRoot({ hidden, modules: connection.modules, notFound, signedIn });
+	const root = sessionRoot({ hidden, notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
 	const routes = connection.routes(root);
 	refuseGuardedMarketing(routes);
 	const router = createRouter({
