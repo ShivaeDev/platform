@@ -65,6 +65,7 @@ export function exportedSchemas(program: ts.Program, file: string): (members: re
 		}
 		return found;
 	}
+	const checker = program.getTypeChecker();
 	return (members) =>
-		all().flatMap((schema) => (sameMembers(schema.type.isUnion() ? schema.type.types : [schema.type], members) ? [schema.declared] : []));
+		all().flatMap((schema) => (sameMembers(checker, schema.type.isUnion() ? schema.type.types : [schema.type], members) ? [schema.declared] : []));
 }

@@ -7,7 +7,7 @@ import { catalogProject, generatedOnce, generator } from "#test/generator.ts";
 const CATALOG = "src/generated/modules/catalog/catalog.ts";
 
 generator.it(
-	"a branded id, a branded template literal, a template, a union of names and a template, a union of a brand and a literal, and brands over a guarded unknown, a bare unknown and a struct travel as the schemas the catalog exports for them, the union of names also nullable and optional, a record keyed by a string brand as a record over that schema that checks every key, Effect's JSON types as its JSON schemas and string or number with boolean as a union",
+	"a branded id, a branded template literal, a template, a union of names and a template, a union of a brand and a literal, and brands over a guarded unknown, a bare unknown and a struct, the struct brand also through an alias written as its fields and brand, travel as the schemas the catalog exports for them, the union of names also nullable and optional, a record keyed by a string brand as a record over that schema that checks every key, Effect's JSON types as its JSON schemas and string or number with boolean as a union",
 	[catalogProject(), generatedOnce()],
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(CATALOG);
@@ -19,6 +19,7 @@ generator.it(
 			["stored", () => Effect.succeed(successOf(text, "stored")), "StoredComputed"],
 			["attachment", () => Effect.succeed(successOf(text, "attachment")), "Blob"],
 			["price", () => Effect.succeed(successOf(text, "price")), "ItemPrice"],
+			["handPrice, the operations' own alias of the price", () => Effect.succeed(successOf(text, "handPrice")), "ItemPrice"],
 			["node", () => Effect.succeed(successOf(text, "node")), "NodeId"],
 			[
 				"links",
@@ -54,7 +55,7 @@ generator.it(
 );
 
 generator.it(
-	"generate writes the catalog module's file and tsc compiles the project with it, so each schema's Type is the type run returns, also where run returns its own alias of the node id's union",
+	"generate writes the catalog module's file and tsc compiles the project with it, so each schema's Type is the type run returns, also where run returns its own alias of the node id's union or of the price brand",
 	[catalogProject()],
 	function* ({ compiles, generates }) {
 		const outcome = yield* generates();
@@ -81,6 +82,7 @@ generator.it(
 			["a stored total", "stored", { parts: [1, 2.5], total: 3.5 }],
 			["a blob of JSON", "attachment", { kind: ["a", 1, null, true] }],
 			["a price", "price", { cents: 250 }],
+			["a price through the operations' own alias", "handPrice", { cents: 99 }],
 			["the root node", "node", "root"],
 			["a named node", "node", "node-a"],
 			["links to no parent", "links", { parent: null }],

@@ -39,6 +39,10 @@ export const TwiceComputed = Schema.Unknown.pipe(Schema.refine(isComputed), Sche
 export type TwiceComputed = typeof TwiceComputed.Type;
 
 export const StoredTwice = Schema.Unknown.pipe(Schema.refine(isComputed), Schema.brand("TwiceComputed"));
+
+export const Tip = Schema.Struct({ cents: Schema.Number }).pipe(Schema.brand("Tip"));
+
+export type TipInDollars = { readonly dollars: number } & Brand.Brand<"Tip">;
 `,
 	"src/modules/refused/brands.ts": `import { Effect } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
@@ -53,6 +57,7 @@ import {
 	type NoteId,
 	noteId,
 	type Shelf,
+	type TipInDollars,
 	type TwiceComputed,
 	type UserId,
 } from "#modules/refused/branded.ts";
@@ -83,6 +88,13 @@ export const ReturnsTwiceExportedObjectBrand = query("returnsTwiceExportedObject
 	reads: () => [shared.list],
 	*run() {
 		return yield* Effect.succeed({ total: 1 } as TwiceComputed);
+	},
+});
+
+export const ReturnsAliasWithOtherFields = query("returnsAliasWithOtherFields", {
+	reads: () => [shared.list],
+	*run() {
+		return yield* Effect.succeed({ dollars: 1 } as TipInDollars);
 	},
 });
 

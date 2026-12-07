@@ -17,6 +17,8 @@ const REFUSALS = {
 		"refused.returnsAliasedEmptyRecord: run returns NoKeys at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
 	returnsAliasedLiteralBrandRecord:
 		"refused.returnsAliasedLiteralBrandRecord: run returns LetterRecord at success, which has no exact wire form; return a record keyed by string or a string brand, or an array of entries, since a mapped type whose keys come through a type parameter and that ends with no properties may have dropped branded literal keys, and write {} for an object meant to be empty",
+	returnsAliasWithOtherFields:
+		'refused.returnsAliasWithOtherFields: run returns TipInDollars at success, which has no exact wire form; export one schema for the brand Tip, built with Schema.brand("Tip"), from a module the operation imports',
 	returnsAny: "refused.returnsAny: run returns any at success, which has no exact wire form; decode the value with a schema, or give it a type",
 	returnsBrand:
 		'refused.returnsBrand: run returns NoteId at success, which has no exact wire form; export one schema for the brand NoteId, built with Schema.brand("NoteId"), from a module the operation imports',

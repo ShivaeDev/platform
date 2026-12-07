@@ -1,6 +1,7 @@
 // An application's catalog module. Its ids are branded, one imported through a renaming re-export; its lookup finds an item code or
 // none, its slug is a template and its node ids are a few names or a template that operations write as their own alias; its stored
-// totals, blobs and prices are brands over a guarded unknown, a bare unknown and a struct; and its items carry authored JSON. Each
+// totals, blobs and prices are brands over a guarded unknown, a bare unknown and a struct, a price also written as the operations'
+// own alias; and its items carry authored JSON. Each
 // operation returns a form the wire carries through a schema the module exports or one of Effect's.
 export const CATALOG_PROJECT: Readonly<Record<string, string>> = {
 	"src/modules/catalog/catalog.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
@@ -17,6 +18,7 @@ import {
 	Links,
 	Lookup,
 	Node,
+	HandPrice,
 	Price,
 	Prices,
 	Settings,
@@ -26,7 +28,7 @@ import {
 
 export const Catalog = defineModule({
 	name: "catalog",
-	operations: [Item, Code, Lookup, Slug, Node, Links, Stored, Attachment, Price, Prices, Document, Settings, History, Answer, Blank, Empties],
+	operations: [Item, Code, Lookup, Slug, Node, Links, Stored, Attachment, Price, HandPrice, Prices, Document, Settings, History, Answer, Blank, Empties],
 	wire: catalogWire,
 });
 `,
@@ -70,10 +72,12 @@ export const ItemSlug = Schema.TemplateLiteral(["slug-", Schema.String]);
 
 export const NodeId = Schema.Union([Schema.Literal("root"), Schema.Literal("trash"), Schema.TemplateLiteral(["node-", Schema.String])]);
 `,
-	"src/modules/catalog/operations.ts": `import { Effect, type Schema } from "effect";
+	"src/modules/catalog/operations.ts": `import { type Brand, Effect, type Schema } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
 import type { Id } from "#modules/catalog/ids.ts";
 import type { Blob, ItemCode, ItemPrice, StoredComputed } from "#modules/catalog/model.ts";
+
+type PriceOfItem = { cents: number } & Brand.Brand<"ItemPrice">;
 
 type NodeId = "root" | "trash" | \`node-\${string}\`;
 
@@ -157,6 +161,13 @@ export const Links = query("links", {
 	*run() {
 		const links = yield* Effect.succeed<Linked>({ parent: null });
 		return links;
+	},
+});
+
+export const HandPrice = query("handPrice", {
+	*run() {
+		const price = yield* Effect.succeed({ cents: 1 } as PriceOfItem);
+		return price;
 	},
 });
 
