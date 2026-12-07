@@ -55,3 +55,18 @@ reportApps.it(
 		]);
 	},
 );
+
+reportApps.it(
+	"a route on the browser contract the generator writes, whose wire lists ReportSyncing as transient, loads the report on its own after its first read fails with it",
+	[openedAt("/generated/report", "its default failure wording", "ReportSyncing")],
+	function* ({ heading, screenFailure, secondsPass }) {
+		expect(yield* screenFailure()).toStrictEqual(["The report source is still syncing Retry"]);
+
+		yield* secondsPass(2);
+
+		yield* outcomes([
+			["heading", () => heading(), "Quarterly report"],
+			["failure screen", () => screenFailure(), []],
+		]);
+	},
+);

@@ -5,7 +5,12 @@ function wireLine(text: string, operation: string): string {
 }
 
 export function successOf(text: string, operation: string): string {
-	return /success: (?<success>.*) \},$/u.exec(wireLine(text, operation))?.groups?.success ?? "no wire entry";
+	return /success: (?<success>.*?)(?:, transient: \[[^\]]*\])? \},$/u.exec(wireLine(text, operation))?.groups?.success ?? "no wire entry";
+}
+
+export function transientTagsOf(text: string, operation: string): readonly string[] {
+	const listed = /transient: \[(?<listed>[^\]]*)\] \},$/u.exec(wireLine(text, operation))?.groups?.listed ?? "";
+	return listed === "" ? [] : listed.split(", ").map((tag) => tag.slice(1, -1));
 }
 
 export function rejectionTagsOf(text: string, operation: string): readonly string[] {
