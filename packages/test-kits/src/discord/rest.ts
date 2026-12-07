@@ -1,15 +1,22 @@
 import { Effect, Schema } from "effect";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { discordDirectory } from "#discord/directory.ts";
+import { guildRoutes } from "#discord/guildRoutes.ts";
+import { botRequest } from "#discord/replies.ts";
+import { userRoutes } from "#discord/userRoutes.ts";
 
 const MessageBody = Schema.fromJsonString(Schema.Struct({ content: Schema.String }));
 
 export const discordRest = Effect.fnUntraced(function* () {
 	const messages = new Map<string, { "channel_id": string; content: string; id: string }>();
 	let nextId = 1000;
+	const directory = discordDirectory();
 	const server = yield* fakeHttpService({
-		guard: (request) => request.headers.authorization === "Bot story-discord-token",
 		routes: {
+			...guildRoutes(directory.state),
+			...userRoutes(directory.state),
 			create: {
+				guard: botRequest,
 				method: "POST",
 				path: "/channels/:channel/messages",
 				reply: (request) => {
@@ -21,6 +28,7 @@ export const discordRest = Effect.fnUntraced(function* () {
 				},
 			},
 			edit: {
+				guard: botRequest,
 				method: "PATCH",
 				path: "/channels/:channel/messages/:message",
 				reply: (request) => {
@@ -43,11 +51,13 @@ export const discordRest = Effect.fnUntraced(function* () {
 				reply: () => ({ body: { code: 10_062, message: "Unknown interaction" }, status: 404 }),
 			},
 			list: {
+				guard: botRequest,
 				method: "GET",
 				path: "/channels/:channel/messages",
 				reply: (request) => ({ body: [...messages.values()].filter((message) => message.channel_id === request.params.channel) }),
 			},
 			remove: {
+				guard: botRequest,
 				method: "DELETE",
 				path: "/channels/:channel/messages/:message",
 				reply: (request) => {
@@ -57,5 +67,5 @@ export const discordRest = Effect.fnUntraced(function* () {
 			},
 		},
 	});
-	return { server };
+	return { ...directory.controls, bot: directory.state.bot, server };
 });

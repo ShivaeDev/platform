@@ -5,7 +5,7 @@ import { GatewayTransport } from "@shivaedev/discord/GatewayTransport.ts";
 const Frame = Schema.Struct({ d: Schema.Unknown, op: Schema.Number });
 const Resume = Schema.Struct({ seq: Schema.Number, sessionId: Schema.String }).pipe(Schema.encodeKeys({ sessionId: "session_id" }));
 
-export const discordGateway = Effect.fnUntraced(function* () {
+export const discordGateway = Effect.fnUntraced(function* (user: { readonly id: string; readonly username: string }) {
 	const sent = yield* Queue.unbounded<typeof Frame.Type>();
 	const closures = yield* Queue.unbounded<void>();
 	const frames: (typeof Frame.Type)[] = [];
@@ -32,7 +32,7 @@ export const discordGateway = Effect.fnUntraced(function* () {
 	function identify() {
 		sessions += 1;
 		sessionId = `session-${sessions}`;
-		dispatch("READY", { "resume_gateway_url": "wss://resume.discord.test", "session_id": sessionId });
+		dispatch("READY", { "resume_gateway_url": "wss://resume.discord.test", "session_id": sessionId, user });
 	}
 	function resumeSession(data: unknown) {
 		const resume = Schema.decodeUnknownSync(Resume)(data);
