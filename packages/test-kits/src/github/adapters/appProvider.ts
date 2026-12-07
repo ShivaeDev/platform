@@ -26,7 +26,7 @@ function refusal(status: number, message: string) {
 
 export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>, options: AppProviderOptions) {
 	const clock = yield* Clock.Clock;
-	const lifetime = Duration.toMillis(options.tokenLifetime ?? "1 hour");
+	let lifetime = Duration.toMillis(options.tokenLifetime ?? "1 hour");
 	const installed = options.installations === undefined ? undefined : new Set([...options.installations, ...(options.suspended ?? [])]);
 	const suspended = new Set(options.suspended);
 	const state: { exchanges: number; jwts: (AppJwt | undefined)[]; tokenRequests: GitHubTokenRequest[] } = {
@@ -34,15 +34,19 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		jwts: [],
 		tokenRequests: [],
 	};
-	const tokens = new Map<string, number>();
+	const tokens = new Map<string, { readonly expiresAt: number; readonly installationId: number }>();
+	function live(request: FakeHttpRequest) {
+		const issued = tokens.get(request.headers.authorization ?? "");
+		return issued !== undefined && clock.currentTimeMillisUnsafe() < issued.expiresAt ? issued : undefined;
+	}
 	const access: GitHubAppAccess = {
 		appRequest: (request) => {
 			const jwt = credentials.appJwtOf(request.headers.authorization, clock.currentTimeMillisUnsafe());
 			state.jwts.push(jwt);
 			return credentials.signedByApp(jwt);
 		},
-		installationOf: (request) => tokens.get(request.headers.authorization ?? ""),
-		installationToken: (request) => tokens.has(request.headers.authorization ?? ""),
+		installationOf: (request) => live(request)?.installationId,
+		installationToken: (request) => live(request) !== undefined,
 	};
 	function exchange(request: FakeHttpRequest) {
 		const installationId = Number(request.params.installationId);
@@ -61,14 +65,27 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		state.tokenRequests.push({ installationId, outcome: "issued", ...scope.value });
 		state.exchanges += 1;
 		const token = `${credentials.tokenPrefix}-${state.exchanges}`;
-		tokens.set(`Bearer ${token}`, installationId);
+		const expiresAt = clock.currentTimeMillisUnsafe() + lifetime;
+		tokens.set(`Bearer ${token}`, { expiresAt, installationId });
 		return {
-			body: { "expires_at": new Date(clock.currentTimeMillisUnsafe() + lifetime).toISOString(), token },
+			body: { "expires_at": new Date(expiresAt).toISOString(), token },
 			status: HttpStatus.fromLiteral("Created"),
 		};
 	}
 	return {
 		access,
+		revoke: (installationId: number) =>
+			Effect.sync(() => {
+				for (const [authorization, issued] of tokens) {
+					if (issued.installationId === installationId) {
+						tokens.delete(authorization);
+					}
+				}
+			}),
+		setTokenLifetime: (tokenLifetime: Duration.Input) =>
+			Effect.sync(() => {
+				lifetime = Duration.toMillis(tokenLifetime);
+			}),
 		state,
 		suspend: (installationId: number) => Effect.sync(() => void suspended.add(installationId)),
 		token: {
