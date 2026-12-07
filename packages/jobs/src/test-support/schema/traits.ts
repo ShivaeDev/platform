@@ -90,7 +90,11 @@ export function rolledBackTo(schema: string, version: number) {
 			(client) =>
 				Effect.promise(async () => {
 					await client.start();
-					await client.getDb().executeSql(getRollbackPlans(schema, version + 1));
+					// Each rollback plan undoes one version, so step down from the installed one.
+					const current = (await client.schemaVersion()) ?? version;
+					for (const step of Array.from({ length: Math.max(current - version, 0) }, (_, index) => current - index)) {
+						await client.getDb().executeSql(getRollbackPlans(schema, step));
+					}
 				}),
 			(client) => Effect.promise(() => client.stop()),
 		),

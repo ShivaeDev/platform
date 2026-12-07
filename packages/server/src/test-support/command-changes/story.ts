@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Context, Effect, Layer, Logger, Redacted } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Logger, Redacted } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -42,10 +42,11 @@ export const commandChanges = storyKit({
 		const writer = yield* PgClient.make({ maxConnections: 4, url: database.url });
 		const reader = yield* PgClient.make({ maxConnections: 4, url: database.url });
 		const channel = `commands_${crypto.randomUUID().replaceAll("-", "")}`;
-		const state: { attempts: Array<readonly { title: string }[]>; broadcastFails: boolean; failures: number } = {
+		const state: { attempts: Array<readonly { title: string }[]>; broadcastFails: boolean; failures: number; hookDies: boolean } = {
 			attempts: [],
 			broadcastFails: false,
 			failures: 0,
+			hookDies: false,
 		};
 		const local = yield* host(writer, channel, state, "local-tab");
 		const remote = yield* host(reader, channel, { broadcastFails: false }, "remote-tab");
@@ -53,6 +54,9 @@ export const commandChanges = storyKit({
 		const services = Context.add(local.services, BeforeCommit, (keys) =>
 			Effect.gen(function* () {
 				state.attempts.push(yield* reader<{ title: string }>`select title from command_notes order by id`);
+				if (state.hookDies) {
+					return yield* Effect.die(new Error("before-commit hook defect"));
+				}
 				if (state.failures !== 0) {
 					state.failures -= 1;
 					yield* writer`select 1 / 0`;
@@ -138,6 +142,18 @@ export const commandChanges = storyKit({
 			return completePublication(engine.client["notes.save"]({ title }), retries, story.tell);
 		},
 		saveAnnounced: () => engine.client["notes.announce"]({ title: "Announced note" }),
+		saveAnnouncedAnswer: () => {
+			story.tell("save a note through a command that announces its key inside its own transaction");
+			return engine.client["notes.announce"]({ title: "Announced note" }).pipe(
+				Effect.exit,
+				Effect.map((exit) => {
+					if (Exit.isSuccess(exit)) {
+						return "saved";
+					}
+					return Cause.hasDies(exit.cause) ? "unexpected failure" : "declared failure";
+				}),
+			);
+		},
 		saveAs: (auth: "required" | "optional" | "user" | "accounts", caller: "alice" | "anonymous" = "alice") => {
 			story.tell(`${caller} saves a note through the ${auth}-auth command with a pre-resolved session`);
 			return engine[caller === "alice" ? "alice" : "client"][`${auth}.save`]({ title: "Alice's note" });
@@ -166,3 +182,7 @@ export const broadcastFails = commandChanges.trait(
 		engine.state.broadcastFails = true;
 	},
 );
+
+export const beforeCommitDies = commandChanges.trait("publication", "the change hook dies before the command's transaction commits", (engine) => {
+	engine.state.hookDies = true;
+});

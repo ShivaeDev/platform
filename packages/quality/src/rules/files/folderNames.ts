@@ -1,7 +1,6 @@
 import { posix } from "node:path";
-import { Effect, Order, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
-import { type IgnoreMatcher, ignorePatterns } from "#ignore.ts";
+import { Effect, Order, PathFilter, Schema } from "effect";
+import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { routeFiles } from "#inventory/routeFiles.ts";
 import { nativeNames } from "#naming/nativeNames.ts";
 import { packageLayout } from "#naming/packageLayout.ts";
@@ -59,11 +58,11 @@ function groupMessage(name: string): string | undefined {
 }
 
 interface Context {
-	readonly content: IgnoreMatcher;
+	readonly content: PathFilter.PathFilter;
 	readonly names: ReadonlyMap<string, string>;
 	readonly owned: ReadonlySet<string>;
 	readonly stems: ReadonlySet<string>;
-	readonly toolOwned: IgnoreMatcher;
+	readonly toolOwned: PathFilter.PathFilter;
 }
 
 function messageFor(folder: string, context: Context): string | undefined {
@@ -71,7 +70,7 @@ function messageFor(folder: string, context: Context): string | undefined {
 	if (name === "internal") {
 		return 'A folder named "internal" implies privacy that export maps do not enforce. Move its files into the parent folder or a folder named after their job.';
 	}
-	if (context.owned.has(folder) || context.toolOwned.ignores(`${folder}/`)) {
+	if (context.owned.has(folder) || PathFilter.excludes(context.toolOwned, folder, { directory: true })) {
 		return undefined;
 	}
 	const packageName = context.names.get(folder);
@@ -81,7 +80,7 @@ function messageFor(folder: string, context: Context): string | undefined {
 	if (isModule(folder, context.stems)) {
 		return undefined;
 	}
-	if (context.content.ignores(`${folder}/`)) {
+	if (PathFilter.excludes(context.content, folder, { directory: true })) {
 		return SNAKE.test(name) ? undefined : `"${name}" holds content, so it is named in snake_case, such as forest_path/.`;
 	}
 	return groupMessage(name);
@@ -93,11 +92,11 @@ export const folderNames = defineRule({
 			const layout = yield* packageLayout({ files, readText });
 			const routes = yield* routeFiles(root);
 			const context: Context = {
-				content: ignorePatterns([...globPatterns(options.content)]),
+				content: gitignoreGlobs(globPatterns(options.content)),
 				names: layout.names,
 				owned: new Set([...nativeNames(files).folders, ...routes.folders]),
 				stems: stemsIn(files),
-				toolOwned: ignorePatterns([...globPatterns(options.toolOwned)]),
+				toolOwned: gitignoreGlobs(globPatterns(options.toolOwned)),
 			};
 			return foldersIn(files).flatMap((folder): readonly Finding[] => {
 				const message = messageFor(folder, context);

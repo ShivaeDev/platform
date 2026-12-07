@@ -1,5 +1,5 @@
 import { Effect, FileSystem } from "effect";
-import { cacheConfig } from "#adapters/biome/cacheConfig.ts";
+import { cacheConfig } from "#biome/cacheConfig.ts";
 
 const EXEMPT = "(?:adapters|test-support)";
 

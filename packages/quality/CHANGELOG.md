@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.84.8 - 2026-12-07
+
+### Changed
+
+- Gitignore patterns in `.gitignore` files, `exclude` and the naming and suite glob options are matched with Effect's `IgnoreFile` and `PathFilter` modules, and the package no longer depends on `ignore`.
+
+### Fixed
+
+- Outside a Git repository, an anchored line of a `.gitignore`, such as `/packages/app/build/gen.ts`, now applies inside a folder that a nested `.gitignore` re-includes with `!build/`, as Git applies it. The inventory had listed such a file.
+
 ## 0.84.7 - 2026-12-06
 
 ### Fixed

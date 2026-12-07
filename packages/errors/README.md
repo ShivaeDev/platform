@@ -74,9 +74,20 @@ export const Handlers = Api.toLayer({
 
 ### Infrastructure failures
 
-A failure that states `isRetryable`, as Effect's `SqlError` does, comes from infrastructure: no operation declares it, and the boundary answers it. `infrastructure.ts` exports `InfrastructureFailure`, which is such a failure or Schema's `SchemaError`, and `infrastructureRejection(failure)`, which returns a `ServiceUnavailable` for a failure whose `isRetryable` is `true`, with the failure on its non-enumerable `cause`, and `undefined` for any other value. `SqlError` is retryable for connection loss, deadlocks, serialization failures, lock timeouts and statement timeouts; unique and constraint violations are not, and nothing turns them into `Conflict`: name the violation in the operation and fail with its declared rejection.
+A failure that states `isRetryable`, as Effect's `SqlError` does, comes from infrastructure: no operation declares it, and the boundary answers it. `infrastructure.ts` exports `InfrastructureFailure`, which is such a failure or Schema's `SchemaError`, and `infrastructureRejection(failure, message?)`, which returns a `ServiceUnavailable` for a failure whose `isRetryable` is `true`, with the failure on its non-enumerable `cause`, and `undefined` for any other value. Its message defaults to `The service is unavailable. Try again later.` `SqlError` is retryable for connection loss, deadlocks, serialization failures, lock timeouts and statement timeouts; unique and constraint violations are not, and nothing turns them into `Conflict`: name the violation in the operation and fail with its declared rejection.
 
 `rpcBoundary` applies this to failures the RPC does not declare. When the RPC's error schema holds `ServiceUnavailable`, a retryable failure answers it without an unexpected report, and the boundary logs an `RPC infrastructure failure` warning with the diagnostic-redacted cause so an operator still sees it; any other undeclared failure, retryable ones included when `ServiceUnavailable` is not declared, answers the unexpected rejection and is reported. A declared failure passes through unchanged, whether it states `isRetryable` or not.
+
+That `ServiceUnavailable` carries the generic `The service is unavailable. Try again later.` unless the boundary's `unavailable` option words it for the application. The wording is the application's own text, never the failure's, so the cause stays off the wire; credential-shaped strings in it are redacted like `message`. `message` words only the unexpected rejection:
+
+```ts
+const Rejection = Schema.Union([Conflict, ServiceUnavailable, InternalServerError]);
+const expose = rpcBoundary(Rejection, {
+	message: "Notes hit an unexpected problem.",
+	unavailable: "Notes couldn't save just now. Try again in a minute.",
+	unexpected: (message) => new InternalServerError({ message }),
+});
+```
 
 Apply boundary options to an entire handler registration with `rpcBoundaryHandlers(group, options, handlers)`:
 

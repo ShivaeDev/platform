@@ -60,3 +60,7 @@ export function browserErrors(options: BrowserErrorOptions) {
 		state.browserErrors = options;
 	});
 }
+
+export const browserTraces = host.trait("configured", "the host proxies browser traces to the collector", (state) => {
+	state.browserTraces = true;
+});
