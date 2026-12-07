@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.9 - 2026-12-07
+
+### Changed
+
+- The story-testing skill names `navigatedAway` as the wait for a page departure made outside React.
+
 ## 0.9.8 - 2026-12-07
 
 ### Changed

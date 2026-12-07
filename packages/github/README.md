@@ -426,7 +426,7 @@ const publishReport = report.pipe(
 );
 ```
 
-Other HTTP status failures use the typed `RemoteNotFound`, `RemoteUnauthorized` and other errors from `@shivaedev/http/errors.ts`. An oversized body fails with `ResponseBodyTooLarge`; invalid response data fails with `Schema.SchemaError`. Transport failures use `GitHubTransportError`, which contains only the request path.
+Other HTTP status failures use the typed `RemoteNotFound`, `RemoteUnauthorized` and other errors from `@shivaedev/http/errors.ts`. An oversized body fails with `ResponseBodyTooLarge`; invalid response data fails with `Schema.SchemaError`. Transport failures use `GitHubTransportError`, which contains only the request path. A REST response or body that GitHub has not delivered after thirty seconds also fails with `GitHubTransportError`, so a hung call never holds its caller forever.
 
 ### Install and limits
 

@@ -19,7 +19,7 @@ export interface PostgresMigrationOptions<R, E = never> {
 
 const migrate = Migrator.make({});
 
-export const migratePostgres = Effect.fn("EffectSql.migratePostgres")(function* <R, E = never>({
+export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E = never>({
 	loader,
 	components = [],
 	table = "effect_sql_migrations",

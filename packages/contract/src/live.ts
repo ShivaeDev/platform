@@ -18,6 +18,7 @@ export interface LiveStatus<E> {
 	readonly failure: Option.Option<Cause.Cause<E | QueryReadDenied>>;
 	readonly needsResync: boolean;
 	readonly pending: number;
+	readonly rereading: boolean;
 }
 export interface LiveOptions<E, R> {
 	readonly resume?: Atom.Atom<unknown>;
@@ -44,7 +45,7 @@ function wakeOnChange(get: Atom.AtomContext, atom: Atom.Atom<unknown>, wakes: ()
 
 export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeError>, options: LiveOptions<E, R>) {
 	const paused = Atom.make(false);
-	const status = Atom.make<LiveStatus<E>>({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0 });
+	const status = Atom.make<LiveStatus<E>>({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0, rereading: false });
 	const connection = runtime
 		.atom((get) =>
 			Effect.gen(function* () {
@@ -58,11 +59,11 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 				// A refresh or retry restarts a subscription that settled as failed or is between retries, so it is connecting again and the
 				// failure it shows is being read again.
 				if (get.once(status).connection !== "live") {
-					update({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0 });
+					update({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0, rereading: false });
 				}
 				get.addFinalizer(() => {
 					if (get.registry.getNodes().has(status)) {
-						update({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0 });
+						update({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0, rereading: false });
 					}
 				});
 				function resyncsOnResume() {
@@ -70,7 +71,7 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					if (get.once(paused) || (current.connection === "failed" && !Option.exists(current.failure, retriesLive))) {
 						return false;
 					}
-					update({ needsResync: true });
+					update({ needsResync: true, rereading: Option.isSome(current.failure) });
 					return true;
 				}
 				if (options.resume !== undefined) {
@@ -78,14 +79,22 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					yield* wakeOnChange(get, options.resume, resyncsOnResume, resumed);
 				}
 				const attempt = liveAttempt(options.stream, {
-					delivered: () => update({ connection: "live", failure: Option.none(), needsResync: false, pending: 0 }),
-					denied: (denial) => update({ connection: "failed", failure: Option.some(Cause.fail(denial)), needsResync: true, pending: 0 }),
+					delivered: () => update({ connection: "live", failure: Option.none(), needsResync: false, pending: 0, rereading: false }),
+					denied: (denial) =>
+						update({ connection: "failed", failure: Option.some(Cause.fail(denial)), needsResync: true, pending: 0, rereading: false }),
 					paused: () => get.once(paused),
-					queued: () => update({ connection: "live", needsResync: true, pending: Math.min(256, get.once(status).pending + 1) }),
+					queued: () => update({ connection: "live", needsResync: true, pending: Math.min(256, get.once(status).pending + 1), rereading: false }),
+				});
+				const reread = Effect.suspend(() => {
+					if (Option.isSome(get.once(status).failure)) {
+						update({ rereading: true });
+					}
+					return attempt;
 				});
 				yield* liveRetry(
-					attempt,
-					(failure, retry) => update({ connection: shownAsFailed(failure, retry) ? "failed" : "reconnecting", failure, needsResync: true }),
+					reread,
+					(failure, retry) =>
+						update({ connection: shownAsFailed(failure, retry) ? "failed" : "reconnecting", failure, needsResync: true, rereading: false }),
 					options.retryDelay,
 					resumed,
 				);

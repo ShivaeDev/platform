@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem, Option, Path } from "effect";
+import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { runCli } from "#test/cli.ts";
 import { type Fixture, makeFixture } from "#test/fixture.ts";
@@ -7,6 +7,11 @@ import { operations } from "#test/operations.ts";
 import { pushedCommit, runStep } from "#test/workflow.ts";
 
 export const MANIFEST = ".agents/skills/.shivaedev-skills.json";
+
+const decodeManifest = Schema.decodeUnknownEffect(
+	Schema.fromJsonString(Schema.Struct({ skills: Schema.Record(Schema.String, Schema.String), version: Schema.String })),
+	{ onExcessProperty: "error" },
+);
 
 export function outOfSync(...problems: readonly string[]) {
 	return `failed: The shared skills are out of sync:\n${problems.map((problem) => `- ${problem}`).join("\n")}\nRun \`shivaedev-skills sync\` and commit the result.`;
@@ -81,7 +86,7 @@ function verbs(engine: Fixture, tell: (line: string) => void) {
 		manifest: Effect.fn("SkillsStory.manifest")(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const file = yield* resolve(MANIFEST);
-			return (yield* fs.exists(file)) ? JSON.parse(yield* fs.readFileString(file)) : "missing";
+			return (yield* fs.exists(file)) ? yield* decodeManifest(yield* fs.readFileString(file)) : "missing";
 		}),
 		skillFolders: Effect.fn("SkillsStory.skillFolders")(function* () {
 			return {

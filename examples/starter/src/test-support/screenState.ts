@@ -1,13 +1,14 @@
 import { Effect } from "effect";
 import type { RootOptions } from "react-dom/client";
-import type { ClientActivity } from "@shivaedev/contract/clientActivity.ts";
+import type { ClientActivityState } from "@shivaedev/contract/clientActivity.ts";
 import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browserSessionMemory.ts";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { ScreenDriverOptions } from "@shivaedev/test-story/server/screenDriver.ts";
+import type { ScreenSignal } from "@shivaedev/test-story/server/screenSignal.ts";
 
 export interface ScreenSurface {
-	activities?: readonly ClientActivity[];
+	activity?: (settled?: (state: ClientActivityState) => boolean) => ScreenSignal;
 	pending?: () => boolean;
 	transport?: ScreenDriverOptions["transport"];
 	view: Rendered | undefined;

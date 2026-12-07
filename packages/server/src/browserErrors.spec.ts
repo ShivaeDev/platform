@@ -1,9 +1,9 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { browserErrors } from "#test/app-host/diagnostics.ts";
 import { host, sessionPolicy } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const examples = [
 	["contraction before a literal", "Can't parse 'yes, maybe later'", "Can't parse '<redacted>'", ["yes, maybe later"]],

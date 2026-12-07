@@ -1,8 +1,8 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector, flushable } from "#test/app-host/telemetry.ts";
 
 const leakyCollector = {
 	answer: "Unsupported content type; token=hidden-collector-token",
@@ -16,7 +16,7 @@ for (const [failure, options] of [
 ] as const) {
 	host.it(
 		`two exports failing with ${failure} warn once`,
-		[collector({ ...leakyCollector, ...options }), flushable()],
+		[collector({ ...leakyCollector, ...options })],
 		function* ({ exportWarnings, flushedRequest }) {
 			yield* flushedRequest();
 			yield* flushedRequest();
@@ -27,7 +27,7 @@ for (const [failure, options] of [
 
 	host.it(
 		`the warning for ${failure} carries neither the exporter's header nor the collector's token`,
-		[collector({ ...leakyCollector, ...options }), flushable()],
+		[collector({ ...leakyCollector, ...options })],
 		function* ({ exportWarnings, flushedRequest, logMentions }) {
 			yield* flushedRequest();
 
@@ -42,7 +42,7 @@ for (const [failure, options] of [
 for (const status of [HttpStatus.fromLiteral("BadRequest"), HttpStatus.fromLiteral("ServiceUnavailable")]) {
 	host.it(
 		`the warning for a ${status} answer names the status and the collector's redacted answer`,
-		[collector({ ...leakyCollector, status }), flushable()],
+		[collector({ ...leakyCollector, status })],
 		function* ({ exportWarnings, flushedRequest }) {
 			yield* flushedRequest();
 
@@ -55,7 +55,7 @@ for (const status of [HttpStatus.fromLiteral("BadRequest"), HttpStatus.fromLiter
 
 host.it(
 	"the warning for a collector that drops each connection names a transport failure",
-	[collector({ drops: true }), flushable()],
+	[collector({ drops: true })],
 	function* ({ exportWarnings, flushedRequest }) {
 		yield* flushedRequest();
 

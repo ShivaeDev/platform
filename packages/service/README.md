@@ -207,6 +207,35 @@ const testGreetings = Layer.succeed(Greetings, {
 
 The replacement provides the public operation interface, rather than owned state. The compiler rejects a replacement that leaves a required operation out. Keep the real service in tests of its behavior; use a replacement where the service represents an external boundary.
 
+### Provide a service inside a handler
+
+A handler that builds a service's Layer for each call leaves the service's requirements to whoever runs the handler. Name the requirement tuple once and hand it to both the definition and the handler's declaration, such as a native `effect/ai` tool's dependencies:
+
+```ts
+import { Effect, Schema } from "effect";
+import { Tool, Toolkit } from "effect/ai";
+import { defineService } from "@shivaedev/service/defineService.ts";
+import { count } from "#notes/count.ts";
+import { NoteRepository } from "#notes/NoteRepository.ts";
+
+const NOTES_REQUIREMENTS = [NoteRepository] as const;
+
+export const Notes = defineService({
+	id: "app/Notes",
+	initialize: Effect.void,
+	methods: () => ({ count }),
+	requires: NOTES_REQUIREMENTS,
+});
+
+const NoteTools = Toolkit.make(Tool.make("countNotes", { dependencies: [...NOTES_REQUIREMENTS], success: Schema.Number }));
+
+export const noteTools = NoteTools.toLayer({
+	countNotes: () => Effect.flatMap(Notes, (notes) => notes.count()).pipe(Effect.provide(Notes.layer)),
+});
+```
+
+A tool that also reads another service lists it beside the spread, such as `[Identity, ...NOTES_REQUIREMENTS]`. Leaving one of the service's requirements out of the dependencies is a compile error in `toLayer`.
+
 ### Preserve a generic method's signature
 
 Ordinary methods have one concrete signature. `genericMethod` marks a generic function so its success, failure and caller requirements remain related at each call:
