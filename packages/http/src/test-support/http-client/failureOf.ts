@@ -2,6 +2,7 @@ import { DateTime, Schema } from "effect";
 import {
 	InvalidBodyLimit,
 	PaginationLinkError,
+	RemoteForbidden,
 	RemoteGone,
 	RemoteHttpError,
 	RemoteNotFound,
@@ -23,6 +24,7 @@ function on<T>(type: abstract new (...args: never[]) => T, phrase: (error: T) =>
 export function failureOf(error: unknown, pathOf: (url: string) => string) {
 	const phrases = [
 		on(RemoteUnauthorized, () => "unauthorized"),
+		on(RemoteForbidden, () => "forbidden"),
 		on(RemoteNotFound, () => "not found"),
 		on(RemoteGone, () => "gone"),
 		on(RemoteRateLimited, ({ retryAfter }) => (retryAfter === undefined ? "rate limited" : `rate limited until ${instant(retryAfter)}`)),

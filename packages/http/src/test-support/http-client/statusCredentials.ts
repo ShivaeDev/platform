@@ -31,6 +31,7 @@ export const statusCredentials = storyKit({
 				story.tell(`the client requests an HTTP ${status} answer using URL credentials`);
 				return client.get(`${remote.url.replace("://", `://${userinfo}@`)}/answer/${status}?token=private#secret`).pipe(
 					Effect.catchTags({
+						RemoteForbidden: record,
 						RemoteGone: record,
 						RemoteHttpError: record,
 						RemoteNotFound: record,
