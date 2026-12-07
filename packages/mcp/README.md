@@ -62,6 +62,8 @@ const adminTools = McpServer.toolkit(AdminTools).pipe(
 );
 ```
 
+A handler that provides a request-scoped `defineService` Layer declares that service's requirements through the tuple the service was defined with, as in `dependencies: [Identity, ...NOTES_REQUIREMENTS]`; the [service README](https://github.com/ShivaeDev/platform/blob/main/packages/service/README.md#provide-a-service-inside-a-handler) shows the definition and the handler.
+
 Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
 
 ### Ask the caller before acting
