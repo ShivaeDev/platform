@@ -71,6 +71,9 @@ const postgresConnection = Effect.gen(function* () {
 	}
 	const sqlConnection = {
 		execute,
+		// Without it SqlClient.batch runs each statement as its own round trip and autocommit transaction.
+		executeBatch: (statements) =>
+			Effect.map(connection.batch(statements.map(([sql, params]) => ({ params, sql }))), (results) => results.map((result) => result.rows)),
 		executeRaw: (sql, params) => connection.query(sql, params),
 		executeStream: (sql, params, transformRows) => {
 			const stream = connection.stream(sql, params);
