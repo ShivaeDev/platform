@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.62.0 - 2026-12-07
+
+### Added
+
+- a query written with `run` can list in `transient` the rejections its run or read policy raises that a second read can change, and `clientContract` hands a wire entry's `transient` tags to the browser's query.
+- `defineModule` takes `unavailable`, and so does a `query` or `command` written with `run`. Each is the message an undeclared retryable failure, such as a `SqlError` for a lost connection, answers `ServiceUnavailable` with. An operation's own text comes first, then its module's, then the application's `BoundaryWording` from `appModules`' `wording`. A module can now drop hand-written maps from infrastructure failures to a worded `ServiceUnavailable`.
+- a query declared with `rejections` may list in `transient` those of its own rejections that a second read can change, such as an outside service the server could not reach. Its live query then reads again on its own on the capped backoff and at once on resume, as it does for `ServiceUnavailable`. `readsAgain(error, transient)` and `transientRejections(query)` from `@shivaedev/contract/transientRejections.ts` expose the same choice.
+
 ## 0.61.1 - 2026-12-07
 
 ### Fixed

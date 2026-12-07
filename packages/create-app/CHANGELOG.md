@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.53.2 - 2026-12-07
+
+### Changed
+
+- generated apps pin the runtime pieces that platform now carries.
+- runs git, npm, tar and pnpm through `@shivaedev/command`. A failed command now reports `create-app: git exited with code <n>: <stderr>` instead of `create-app: git <subcommand> failed: <stderr>`.
+
 ## 0.53.1 - 2026-12-07
 
 ### Changed

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.48.0 - 2026-12-07
+
+### Added
+
+- `DeleteUsers` (`users.delete`) in `@shivaedev/identity/roles.ts`, and `UserDirectory.deleteUser(userId)`, which needs `AccountDeletion`. Under the same transaction lock as `assignRole` it refuses to delete the final holder of `AssignRoles` with `LastRoleAssigner`, fails with `NotFound` for a missing user, and otherwise erases the person in one transaction exactly as their own account deletion does: hand-over, owned rows, auth rows, then the user, role and session announcements after commit.
+- `clientIpHeaderConfig` reads `AUTH_CLIENT_IP_HEADER` with its `x-forwarded-for` default, and `ClientAddressOptions` types `clientAddress`'s settings.
+- `clientAddress({ trustedProxy, clientIpHeader })` from `@shivaedev/identity/server/clientAddress.ts` resolves a request's client address from the transport peer and trusted forwarding headers. It removes forwarding headers that an untrusted peer sent.
+- `DirectoryUser` carries an optional `username` when the application's Better Auth options include the `username` plugin, in the spelling the user chose. `UserDirectory.list` returns it for users who have one.
+
+### Changed
+
+- account self-deletion runs through the same erasure as `UserDirectory.deleteUser` and now also announces the person's `roleKeys` item after commit.
+- `identity.account.delete` refuses the final holder of `AssignRoles` with `PreconditionFailed` while another user exists, so a person cannot leave the remaining users with no one who can assign roles. The only remaining user may still delete their account. The guard applies when the declaration given to `accountDeletion` has `roles`, which `accountDeletion(AppAuth)` passes for a `defineAuth` declaration with roles, and it takes the same transaction lock as `assignRole` and the Users page's delete.
+
+### Breaking
+
+- the `AccountDeletion` port gains `erase(user)`, and `UserDirectory` gains `deleteUser`. Another implementation of either port adds them.
+
 ## 0.47.0 - 2026-12-07
 
 ### Added
