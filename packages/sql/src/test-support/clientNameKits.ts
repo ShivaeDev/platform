@@ -170,4 +170,3 @@ function countedKit(name: string, options: object) {
 }
 
 export const snakeCaseJson = countedKit("snake_case SQL names over jsonb", clientOptions({}));
-export const renamedJson = countedKit("snake_case SQL names renaming jsonb keys", clientOptions({ transformJson: true }));

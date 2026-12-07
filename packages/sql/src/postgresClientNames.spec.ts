@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { customNames, datedRowExists, preservedNames, renamedJson, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
+import { customNames, datedRowExists, preservedNames, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
 
 const noon = new Date("2026-10-01T12:00:00.000Z");
 const nextNoon = new Date("2026-10-02T12:00:00.000Z");
@@ -160,15 +160,5 @@ snakeCaseJson.it(
 			["stored", () => storedCounts(), [cooked]],
 			["read back", () => readCounts(), cooked],
 		]);
-	},
-);
-
-renamedJson.it(
-	"with transformJson on, a jsonb column reads its snake_case keys back in camelCase as native PgClient does",
-	[],
-	function* ({ insertCounts, readCounts }) {
-		yield* insertCounts(cooked);
-
-		expect(yield* readCounts()).toStrictEqual({ "item:cookedFish": 1, "rawFish": 2 });
 	},
 );

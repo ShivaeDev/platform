@@ -4,7 +4,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
 import { auditQueue } from "#test/fixture.ts";
-import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
+import { type HandledJob, type InboxState, inboxState, retention, startHost } from "#test/host.ts";
 import { configured, postgresLayer } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
@@ -67,7 +67,7 @@ export const inbox = storyKit({
 			Effect.gen(function* () {
 				story.tell("the receipt retention schedule comes due");
 				const testing = yield* testingOf(state);
-				yield* testing.trigger(retentionOf(state).schedule);
+				yield* testing.trigger(retention.schedule);
 				yield* testing.waitForIdle;
 			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.sync(() => secretsSeenIn(state)),
@@ -178,6 +178,18 @@ export function receiptsReceived(receipts: ReadonlyArray<readonly [delivery: str
 						values ('github', ${delivery}, 'ping', now() - ${days} * interval '1 day', 'ignored', array[]::text[])`;
 				}
 			}),
+	);
+}
+
+export function manyReceiptsReceived(count: number, daysAgo: number) {
+	return inbox.trait("inbox", `the inbox holds ${count} ignored receipts received ${daysAgo} days ago`, (state) =>
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			const table = yield* receiptsTable(state);
+			yield* sql`insert into ${table} (source, delivery_id, event, received_at, outcome, job_ids)
+				select 'github', 'bulk-' || n, 'ping', now() - ${daysAgo} * interval '1 day', 'ignored', array[]::text[]
+				from generate_series(1, ${count}) as n`;
+		}),
 	);
 }
 

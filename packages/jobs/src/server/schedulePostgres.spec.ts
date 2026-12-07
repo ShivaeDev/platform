@@ -26,25 +26,16 @@ database.it(
 	},
 );
 
-const EveryFiveSeconds = defineSchedule({ cron: "*/5 * * * * *", name: "every-five-seconds", schedule: { precision: "second" } });
 const FiveSecondsByTheMinute = defineSchedule({ cron: "*/5 * * * * *", name: "five-seconds-by-the-minute" });
 
 database.it(
-	"a schedule with second precision sends a job for every second its cron expression names, and without it at most one a minute",
+	"a schedule whose cron expression names seconds sends at most one job a minute",
 	[],
-	function* ({ pgBossClockTicks, start, storedJobCount, storedSchedules }) {
-		yield* start("app", [scheduled(EveryFiveSeconds, "succeeds"), scheduled(FiveSecondsByTheMinute, "succeeds")], { controller: "none" });
+	function* ({ pgBossClockTicks, start, storedJobCount }) {
+		yield* start("app", [scheduled(FiveSecondsByTheMinute, "succeeds")], { controller: "none" });
 
 		yield* pgBossClockTicks("70 seconds");
 
-		yield* outcomes([
-			[
-				"stored schedule",
-				() => storedSchedules("every-five-seconds"),
-				[expect.objectContaining({ options: expect.objectContaining({ precision: "second" }) })],
-			],
-			["every-five-seconds jobs", () => storedJobCount("every-five-seconds"), 14],
-			["five-seconds-by-the-minute jobs", () => storedJobCount("five-seconds-by-the-minute"), 1],
-		]);
+		yield* outcomes([["five-seconds-by-the-minute jobs", () => storedJobCount("five-seconds-by-the-minute"), 1]]);
 	},
 );

@@ -16,7 +16,7 @@ import { webhookReceiptRetention } from "#server/receiptRetention.ts";
 import { webhookRoute } from "#server/route.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { deliveryQueue, type HandledDelivery } from "#test/deliveryMetadata.ts";
-import { auditQueue, issueQueue, Jobs, MAX_BODY_BYTES, RETENTION_AGE, RETENTION_BATCH_SIZE, sources, WEBHOOK_SECRET } from "#test/fixture.ts";
+import { auditQueue, issueQueue, Jobs, MAX_BODY_BYTES, RETENTION_AGE, sources, WEBHOOK_SECRET } from "#test/fixture.ts";
 import { issueLedger, type LedgerWatch, ledgerEvents, ledgerListener, ledgerWatch } from "#test/issueLedger.ts";
 import { mappingResources, resourceEvent } from "#test/mappingResources.ts";
 import { senderPreferences } from "#test/senderCheck.ts";
@@ -54,10 +54,7 @@ export interface InboxState {
 	readonly waiting: Deferred.Deferred<readonly string[]>;
 }
 
-// The kit's isolated database holds one receipts table, so the retention schedule follows the schema a story chooses.
-export function retentionOf(state: InboxState) {
-	return webhookReceiptRetention({ batchSize: RETENTION_BATCH_SIZE, olderThan: RETENTION_AGE, schema: state.receiptsSchema });
-}
+export const retention = webhookReceiptRetention({ olderThan: RETENTION_AGE });
 
 export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"]) {
 	const state: InboxState = {
@@ -152,7 +149,7 @@ export function hostLayer(state: InboxState) {
 							issueQueue.handle(recordHandled(state, issueQueue.name)),
 							auditQueue.handle(recordHandled(state, auditQueue.name)),
 							deliveryQueue.handle(recordDelivery(state)),
-							retentionOf(state),
+							retention,
 						],
 					}).pipe(Layer.provide(clientLayer));
 					return {
