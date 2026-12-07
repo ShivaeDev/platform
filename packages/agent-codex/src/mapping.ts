@@ -1,12 +1,11 @@
 import { Option, Schema } from "effect";
+import { rawFor } from "@shivaedev/agent/eventData.ts";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
 import { itemCompleted, itemStarted } from "#items.ts";
 import { ItemNotification, ModelReroutedNotification, ThreadStatusNotification, TokenUsageNotification, TurnNotification } from "#protocol.ts";
 import { RATE_LIMITS_METHOD, rateLimitEvents } from "#rateLimitEvents.ts";
 import type { RpcNotification } from "#rpc.ts";
-export function rawOf(kind: string, payload: unknown) {
-	return { kind, payload: JSON.stringify(payload), source: "codex" };
-}
+export const rawOf = rawFor("codex");
 function mapped<A, E>(schema: Schema.Codec<A, E>, notification: RpcNotification, project: (value: A) => RunEvent[]): RunEvent[] {
 	return Option.match(Schema.decodeUnknownOption(schema)(notification.params), {
 		onNone: () => [{ raw: rawOf(notification.method, notification.params), type: "raw" }],

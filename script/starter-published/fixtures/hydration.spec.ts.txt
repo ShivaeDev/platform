@@ -1,0 +1,46 @@
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Config, Effect, Layer } from "effect";
+import { expect } from "vitest";
+import { playwright } from "@shivaedev/browser-check/adapters/playwright.ts";
+import { Browser } from "@shivaedev/browser-check/Browser.ts";
+import { app } from "#modules/notes/test-support/application.ts";
+
+const site: { url?: string } = {};
+
+// browser-check downloads a missing Chromium; in CI that would hide a broken install step, so the check fails instead.
+const { chromium } = createRequire(import.meta.resolve("@shivaedev/browser-check/adapters/playwright.ts"))("playwright");
+if (Effect.runSync(Config.String("CI").pipe(Config.withDefault(""))) && !existsSync(chromium.executablePath())) {
+	throw new Error(`CI requires Chromium at ${chromium.executablePath()}; install it before the hydration check.`);
+}
+
+const servesTheBuild = app.trait("accounts", "the host serves the app's built pages", (engine) =>
+	Effect.sync(() => {
+		site.url = engine.host?.baseUrl;
+	}),
+);
+
+function inChromium(path: string, text: string) {
+	return Effect.gen(function* () {
+		const url = new URL(path, site.url).href;
+		const html = yield* Effect.promise(() => fetch(url).then((response) => response.text()));
+		const session = yield* (yield* Browser).open;
+		const page = yield* session.newPage;
+		yield* page.visit(url);
+		yield* page.checkText(text);
+		yield* page.checkText("Sign in");
+		return { prerendered: html.includes("data-prerendered"), uncaught: yield* page.uncaughtErrors };
+	}).pipe(Effect.scoped, Effect.provide(playwright.pipe(Layer.provide(NodeServices.layer))));
+}
+
+for (const [path, text] of [
+	["/", "Your app"],
+	["/about", "About"],
+] as const) {
+	app.it(`Chromium hydrates the prerendered ${path} without an uncaught error`, [servesTheBuild], function* () {
+		const visit = yield* inChromium(path, text);
+
+		expect(visit).toStrictEqual({ prerendered: true, uncaught: [] });
+	});
+}

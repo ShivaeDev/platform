@@ -75,6 +75,7 @@ export interface ModuleDefinition<
 	readonly name: TName & NoInfer<NameProof<TOperations, TWire>>;
 	readonly operations: TOperations;
 	readonly subject?: TSubject;
+	readonly unavailable?: string;
 	readonly wire: TWire;
 }
 
@@ -101,9 +102,16 @@ export function defineModule(definition: {
 	readonly name: string;
 	readonly operations: readonly ModuleOperation[];
 	readonly subject?: SubjectDeclaration;
+	readonly unavailable?: string;
 	readonly wire: Wire;
 }): unknown {
-	const operations = definition.operations.map((operation) => wired(operation, definition.wire[operation.name]));
+	const { unavailable } = definition;
+	const operations = definition.operations.map((operation) =>
+		wired(
+			operation.unavailable === undefined && unavailable !== undefined ? { ...operation, unavailable } : operation,
+			definition.wire[operation.name],
+		),
+	);
 	const group = declaredGroup(definition.name, {
 		annotations: Context.make(DefinedModule, definition.name),
 		commands: operations.filter((operation) => operation.kind === "command"),

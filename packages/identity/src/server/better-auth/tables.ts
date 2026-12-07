@@ -3,6 +3,10 @@ import { type BetterAuthDBSchema, getAuthTables } from "better-auth/db";
 
 export type AuthTableOptions = Pick<BetterAuthOptions, "user" | "account" | "plugins">;
 
+function optionalField(table: BetterAuthDBSchema[string] | undefined, name: string) {
+	return table?.fields[name] === undefined ? undefined : field(table, name);
+}
+
 function field(table: BetterAuthDBSchema[string] | undefined, name: string) {
 	return table?.fields[name]?.fieldName ?? name;
 }
@@ -18,11 +22,14 @@ export function tables(options: AuthTableOptions = {}) {
 		},
 		user: {
 			createdAt: field(schema.user, "createdAt"),
+			// Better Auth's username plugin adds displayUsername and username; without it the user table has neither.
+			displayUsername: optionalField(schema.user, "displayUsername"),
 			email: field(schema.user, "email"),
 			name: field(schema.user, "name"),
 			role: field(schema.user, "role"),
 			table: schema.user?.modelName ?? "user",
 			updatedAt: field(schema.user, "updatedAt"),
+			username: optionalField(schema.user, "username"),
 		},
 	};
 }

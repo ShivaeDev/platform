@@ -29,11 +29,25 @@ export const moduleStory = storyKit({
 				titled,
 			);
 		},
+		createWorded: (person: Person, title: string) => {
+			story.tell(`${person} creates a note titled ${title} over HTTP RPC on the module whose create and reads word their own outages`);
+			return answered(
+				Effect.flatMap(engine.overHttp(person, true), (client) => client("moduleNotes.create", { title })),
+				titled,
+			);
+		},
 		heardAnnouncements: () => Effect.sync(() => [...engine.heard]),
 		list: (person: Person) => {
 			story.tell(`${person} lists their notes over HTTP RPC`);
 			return answered(
 				Effect.flatMap(engine.overHttp(person), (client) => client("moduleNotes.list", undefined)),
+				(notes) => notes.map(titled).join(", "),
+			);
+		},
+		listWorded: (person: Person) => {
+			story.tell(`${person} lists their notes over HTTP RPC on the module whose create and reads word their own outages`);
+			return answered(
+				Effect.flatMap(engine.overHttp(person, true), (client) => client("moduleNotes.list", undefined)),
 				(notes) => notes.map(titled).join(", "),
 			);
 		},

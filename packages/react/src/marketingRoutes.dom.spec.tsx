@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
 
@@ -89,6 +90,22 @@ for (const history of [undefined, "the browser's own"] as const) {
 				["heading", () => heading(), "Welcome"],
 				["path", () => path(), "/"],
 				["in the shell", () => shelled(), false],
+			]);
+		},
+	);
+
+	sessionApps.it(
+		`a pending sign-out keeps the signed-in page, and its success leaves the landing to the signed-out app, so no signed-in route at / loads, in ${given}`,
+		[openedAt("/notes", "alice", { ...shown, routing: "a sign-in page at /login", site: "a home that needs a session and loads the count" })],
+		function* ({ countReads, headingsShown, path, signOut, signOutSucceeds }) {
+			yield* signOut();
+			expect(yield* headingsShown()).toStrictEqual(["Notes for alice"]);
+
+			yield* signOutSucceeds();
+
+			yield* outcomes([
+				["path", () => path(), "/login"],
+				["count reads", () => countReads(), 0],
 			]);
 		},
 	);

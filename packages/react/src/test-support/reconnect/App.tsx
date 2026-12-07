@@ -26,7 +26,7 @@ function Account({ client, auth, page, errors }: { client: Client; auth: Auth; p
 			<output data-live={status.connection} data-pending={query.pending}>
 				{Option.getOrElse(query.data, () => "Loading account")}
 			</output>
-			<button onClick={signOut.dispatch} type="button">
+			<button aria-busy={signOut.pending} onClick={signOut.dispatch} type="button">
 				Sign out
 			</button>
 		</main>

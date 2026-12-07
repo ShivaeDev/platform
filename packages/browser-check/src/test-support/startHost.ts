@@ -38,6 +38,9 @@ function pageContent(request: IncomingMessage) {
 	if (request.url === "/account") {
 		heading = request.headers.cookie?.includes("session=alice") ? "Alice's account" : "Sign in";
 	}
+	if (request.url === "/throws") {
+		return '<html><body><h1>Broken page</h1><script>console.error("Logged failure");throw new Error("Uncaught failure");</script></body></html>';
+	}
 	const hidden = request.url?.startsWith("/hidden") ? "<p hidden>Expected text</p>" : "";
 	const visible = request.url === "/hidden-first" ? "<p>Expected text</p><p>Expected text</p>" : "";
 	return `<html><body><h1>${heading}</h1>${hidden}${visible}</body></html>`;

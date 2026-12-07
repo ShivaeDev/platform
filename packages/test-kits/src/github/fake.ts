@@ -8,14 +8,18 @@ export interface GitHubAppAccess {
 	readonly appRequest: (request: FakeHttpRequest) => boolean;
 	readonly installationOf: (request: FakeHttpRequest) => number | undefined;
 	readonly installationToken: (request: FakeHttpRequest) => boolean;
+	readonly scopeOf: (request: FakeHttpRequest) => GitHubTokenScope | undefined;
 }
 
-export interface GitHubTokenRequest {
-	readonly installationId: number;
-	readonly outcome: "issued" | "not found" | "suspended";
+export interface GitHubTokenScope {
 	readonly permissions?: Readonly<Record<string, string>>;
 	readonly repositories?: readonly string[];
 	readonly repositoryIds?: readonly number[];
+}
+
+export interface GitHubTokenRequest extends GitHubTokenScope {
+	readonly installationId: number;
+	readonly outcome: "issued" | "not found" | "suspended";
 }
 
 export const fakeGitHubApp = Effect.fnUntraced(function* (

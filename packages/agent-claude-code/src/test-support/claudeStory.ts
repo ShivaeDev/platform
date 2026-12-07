@@ -74,7 +74,10 @@ export const claude = storyKit({
 		return {
 			beginQueue: (text: string) =>
 				Effect.gen(function* () {
-					pending = yield* agent().queuedInput.queue(receipt(), input(text)).pipe(Effect.forkScoped);
+					// The delivery must be pending inside the session before the verb returns, not merely scheduled.
+					pending = yield* agent()
+						.queuedInput.queue(receipt(), input(text))
+						.pipe(Effect.forkScoped({ startImmediately: true }));
 				}),
 			beginStart: () =>
 				Effect.gen(function* () {
@@ -145,6 +148,13 @@ export const claude = storyKit({
 					Effect.flatMap((facade) => facade.start({ cwd: "project", effort, input: input("Build"), operationId: "invalid-effort" })),
 					Effect.map(() => ({ outcome: "accepted" })),
 					Effect.catchTag("Rejected", (error) => Effect.succeed({ outcome: "rejected", reason: error.message })),
+				),
+			repeatStart: () =>
+				connect.pipe(
+					Effect.flatMap((facade) => facade.start({ cwd: "project", input: input("Build the app"), operationId: "build" })),
+					Effect.provideService(Scope.Scope, engine.scope),
+					Effect.as("accepted"),
+					Effect.catchTag("ProtocolFailure", (error) => Effect.succeed(error.message)),
 				),
 			requests: () =>
 				Effect.sync(() =>
