@@ -1,6 +1,6 @@
 import type { ServerResponse } from "node:http";
 import * as Effect from "effect/Effect";
-import { fakeHttpPause, fakeHttpSend } from "#server/adapters/fakeHttpSend.ts";
+import { fakeHttpSend } from "#server/adapters/fakeHttpSend.ts";
 import { fakeHttpGates } from "#server/fakeHttpGates.ts";
 import { fakeHttpScripts } from "#server/fakeHttpScripts.ts";
 import { fakeHttpSelection } from "#server/fakeHttpSelection.ts";
@@ -75,7 +75,7 @@ export function fakeHttpControls(tell: (line: string) => void, now: () => number
 				}
 			}),
 		hold: (route: string, options?: FakeHttpHoldOptions) => holds.make(route, options, options?.once),
-		pause: (route: string, request: FakeHttpRequest, response: ServerResponse) => fakeHttpPause(response, () => holds.get(route, request)?.enter()),
+		holdEntry: (route: string, request: FakeHttpRequest) => () => holds.get(route, request)?.enter(),
 		releaseOnArrival: (route: string, arrival: string, scope?: FakeHttpScope): Effect.Effect<void> =>
 			Effect.gen(function* () {
 				const hold = holds.at(route, scope);
