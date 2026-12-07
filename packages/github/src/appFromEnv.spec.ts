@@ -44,3 +44,13 @@ for (const [variables, missing] of [
 		},
 	);
 }
+
+appGithub.it(
+	"an App rejected for its GITHUB_APP_INSTALLATION_ID keeps its private key out of failures, logs and spans",
+	[],
+	function* ({ credentialsSeenIn, readWithEnvironment }) {
+		yield* readWithEnvironment({ ...APP, "GITHUB_APP_INSTALLATION_ID": "seven" });
+
+		expect(yield* credentialsSeenIn()).toStrictEqual({});
+	},
+);
