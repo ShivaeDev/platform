@@ -12,6 +12,7 @@ import type { initialize } from "#rest/initialize.ts";
 import { DiscordRestLimits } from "#rest-limits/service.ts";
 import { isEmpty, isRateLimited, isServerFailure } from "#restStatus.ts";
 import { routeKey } from "#routeKey.ts";
+import { tokenlessPath } from "#tokenlessPath.ts";
 
 // Discord answers in well under a second, so an exchange still open after ten has hung and must give its route's queue back.
 const EXCHANGE_TIMEOUT = "10 seconds";
@@ -35,6 +36,10 @@ export function request(queues: Effect.Success<typeof initialize>) {
 		const config = yield* DiscordConfig;
 		const rates = yield* DiscordRestLimits;
 		const { major, route } = routeKey(method, path);
+		const label = tokenlessPath(path);
+		const url = `${config.apiUrl}${label}`;
+		const tokenBearing = label !== path.split("?")[0];
+		const tracerDisabledWhen = yield* HttpClient.TracerDisabledWhen;
 		let input = HttpClientRequest.make(method)(`${config.apiUrl}${path}`).pipe(
 			HttpClientRequest.setHeader("Authorization", `Bot ${Redacted.value(token)}`),
 		);
@@ -42,20 +47,21 @@ export function request(queues: Effect.Success<typeof initialize>) {
 			input = yield* HttpClientRequest.bodyJson(input, body);
 		}
 		const exchange = Effect.gen(function* () {
-			const response = yield* client.execute(input);
+			const response = yield* client
+				.execute(input)
+				.pipe(Effect.provideService(HttpClient.TracerDisabledWhen, (sent) => tokenBearing || tracerDisabledWhen(sent)));
 			yield* rates.observe(route, major, response.headers);
 			if (isRateLimited(response.status)) {
 				const limit = yield* readBoundedJson(response, 64 * 1024, Limited);
 				yield* rates.refuse(route, major, limit.retryAfter, limit.global === true);
-				const url = new URL(input.url);
 				return yield* new RemoteRateLimited({
 					method,
 					retryAfter: DateTime.add(yield* DateTime.now, { milliseconds: Math.round(limit.retryAfter * 1000) }),
 					status: response.status,
-					url: `${url.origin}${url.pathname}`,
+					url,
 				});
 			}
-			yield* checkStatus(response, { errorSchema: DiscordErrorBody, excerptBytes: NESTED_ERRORS_EXCERPT_BYTES });
+			yield* checkStatus(response, { errorSchema: DiscordErrorBody, excerptBytes: NESTED_ERRORS_EXCERPT_BYTES, url });
 			return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES, Schema.Unknown);
 		}).pipe(
 			Effect.catchTag("HttpClientError", (error) =>

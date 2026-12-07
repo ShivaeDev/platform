@@ -14,7 +14,17 @@ export function redactedLabel(ast: SchemaAST.AST | undefined): { readonly label?
 	return representation.payload?.label === undefined ? {} : { label: representation.payload.label };
 }
 
-export function memberAt(ast: SchemaAST.AST | undefined, path: readonly PropertyKey[]): SchemaAST.AST | undefined {
+// An optional or nullable member is a Union with Undefined or Null, and the value it holds when present is that other member.
+function present(ast: SchemaAST.AST | undefined): SchemaAST.AST | undefined {
+	if (ast?._tag !== "Union") {
+		return ast;
+	}
+	const members = ast.types.filter((member) => member._tag !== "Undefined" && member._tag !== "Null");
+	return members.length === 1 ? present(members[0]) : ast;
+}
+
+export function memberAt(schema: SchemaAST.AST | undefined, path: readonly PropertyKey[]): SchemaAST.AST | undefined {
+	const ast = present(schema);
 	const [head, ...rest] = path;
 	if (head === undefined || ast === undefined) {
 		return ast;

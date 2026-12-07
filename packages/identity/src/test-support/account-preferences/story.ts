@@ -6,6 +6,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AccountPreferenceValues } from "#accountPreferenceValues.ts";
 import { AccountClock } from "#server/account-clock/service.ts";
+import { dayWindowVerbs } from "#test/account-preferences/dayWindowVerbs.ts";
 import { type PreferencesHost, preferencesHost } from "#test/account-preferences/host.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { databaseUrl, postgres } from "#test/postgres.ts";
@@ -51,6 +52,7 @@ export const preferences = storyKit({
 			return accounts[person].user.id;
 		}
 		return {
+			...dayWindowVerbs(host, id("alice"), story.tell),
 			backgroundDay: (person: Person, instant: string) => {
 				story.tell(`a program outside any request reads ${person}'s day`);
 				return host.background(Effect.flatMap(AccountClock, (clock) => clock.logicalDay(id(person), DateTime.makeUnsafe(instant))));

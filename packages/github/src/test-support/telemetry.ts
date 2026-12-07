@@ -1,21 +1,17 @@
-import { Layer, Logger, References, Tracer } from "effect";
+import { Effect, Layer, Logger, References } from "effect";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 
-export function telemetry() {
+// The GitHub kit reads rate-limit logs as well as spans, so it adds a recording logger beside the shared span recorder.
+export const telemetry = Effect.gen(function* () {
+	const recorder = yield* spanRecorder;
 	const logs: { readonly annotations: Readonly<Record<string, unknown>>; readonly message: unknown }[] = [];
-	const spans: Tracer.NativeSpan[] = [];
 	const logger = Logger.make(({ fiber, message }) => {
 		logs.push({ annotations: fiber.getRef(References.CurrentLogAnnotations), message });
 	});
-	const tracer = Tracer.make({
-		span: (options) => {
-			const span = new Tracer.NativeSpan(options);
-			spans.push(span);
-			return span;
-		},
-	});
 	return {
-		layer: Layer.mergeAll(Logger.layer([logger]), Layer.succeed(Tracer.Tracer, tracer), Layer.succeed(References.MinimumLogLevel, "All")),
+		layer: Layer.mergeAll(Logger.layer([logger]), recorder.layer, Layer.succeed(References.MinimumLogLevel, "All")),
 		logs,
-		spans,
+		names: recorder.names,
+		spans: recorder.spans,
 	};
-}
+});

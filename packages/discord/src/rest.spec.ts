@@ -232,6 +232,35 @@ discord.it("sending a message traces the request through the bot's REST pacing",
 	]);
 });
 
+discord.it(
+	"a bot whose token comes from DISCORD_TOKEN sends it as its Bot credential",
+	[],
+	function* ({ createMessageWithTokenFrom, credentialsSent }) {
+		const message = yield* createMessageWithTokenFrom({ "DISCORD_TOKEN": "story-discord-token" });
+
+		yield* outcomes([
+			["message", () => Effect.succeed(message), "from the environment"],
+			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
+		]);
+	},
+);
+
+for (const [variables, setting] of [
+	[{}, "missing"],
+	[{ "DISCORD_TOKEN": "" }, "empty"],
+] as const) {
+	discord.it(
+		`a bot built from an environment with DISCORD_TOKEN ${setting} fails as not configured before any request`,
+		[],
+		function* ({ createMessageWithTokenFrom, requests }) {
+			yield* outcomes([
+				["build", () => createMessageWithTokenFrom(variables), expect.stringMatching(/^not configured: .*DISCORD_TOKEN/su)],
+				["outbound requests", requests, []],
+			]);
+		},
+	);
+}
+
 discord.it("a rejected message carries Discord's whole error tree as a typed body", [invalidMessage], function* ({ createRejectedMessage }) {
 	expect(yield* createRejectedMessage("too long")).toStrictEqual({
 		code: 50_035,
@@ -253,3 +282,19 @@ discord.it("a call's body limit refuses a larger answer", [], function* ({ creat
 		["history within a kilobyte", () => historyWithin(1024), [{ channelId: "111", content: "hello" }]],
 	]);
 });
+
+const WEBHOOK_TOKEN = "secret-webhook-token";
+const INTERACTION_TOKEN = "secret-interaction-token";
+
+discord.it(
+	"a failed webhook execute and interaction callback keep their tokens out of the error and the trace",
+	[],
+	function* ({ answerUnknownInteraction, executeUnknownWebhook, spanAttributeValues }) {
+		const webhook = yield* executeUnknownWebhook(WEBHOOK_TOKEN);
+		const interaction = yield* answerUnknownInteraction(INTERACTION_TOKEN);
+		const traced = yield* spanAttributeValues();
+
+		expect([webhook.path, interaction.path]).toStrictEqual(["/webhooks/42/:token", "/interactions/5/:token/callback"]);
+		expect(JSON.stringify([webhook, interaction, traced])).not.toMatch(/secret-(?:webhook|interaction)-token/u);
+	},
+);

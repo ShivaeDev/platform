@@ -1,7 +1,7 @@
 import type { Context } from "effect";
-import { Clock, DateTime, Duration, Effect, Fiber, Schema, type Scope } from "effect";
+import { Clock, type Config, DateTime, Duration, Effect, Fiber, Schema, type Scope } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
+import type { RemoteNotFound, RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
@@ -18,6 +18,7 @@ const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String
 type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	context: Context.Context<Context.Service.Identifier<typeof DiscordRest> | Context.Service.Identifier<typeof DiscordGateway>>;
 	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
+	restFromEnvironment: (variables: Record<string, string>) => Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
 	silence: { hold?: FakeHttpHold };
 };
 
@@ -41,6 +42,10 @@ function rateLimitSeen({ method, retryAfter, status, url }: RemoteRateLimited) {
 	};
 }
 
+function failureSeen({ bodyExcerpt, message, url }: RemoteNotFound) {
+	return { bodyExcerpt, message, path: new URL(url).pathname };
+}
+
 export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	function history() {
 		return request("GET", "/channels/111/messages", Schema.Array(Message)).pipe(Effect.provide(engine.context));
@@ -52,6 +57,14 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	let queued: typeof pending;
 	let reading: Fiber.Fiber<Effect.Success<ReturnType<typeof history>>, Effect.Error<ReturnType<typeof history>>> | undefined;
 	return {
+		answerUnknownInteraction: (token: string) => {
+			tell("the bot answers an interaction Discord does not know");
+			return request("POST", `/interactions/5/${token}/callback`, Schema.Unknown, { type: 4 }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord accepted a call the story expected it to refuse")),
+				Effect.catchTag("RemoteNotFound", (error) => Effect.succeed(failureSeen(error))),
+			);
+		},
 		backoffsPass: () =>
 			Effect.gen(function* () {
 				if (reading === undefined) {
@@ -77,6 +90,16 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					return yield* request("POST", "/channels/111/messages", Message, { content }).pipe(Effect.provideService(DiscordRest, rest));
 				}),
 			),
+		createMessageWithTokenFrom: (variables: Record<string, string>) =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const rest = yield* engine.restFromEnvironment(variables);
+					const created = yield* request("POST", "/channels/111/messages", Message, { content: "from the environment" }).pipe(
+						Effect.provideService(DiscordRest, rest),
+					);
+					return created.content;
+				}),
+			).pipe(Effect.catchTag("ConfigError", (error) => Effect.succeed(`not configured: ${error.message}`))),
 		createRejectedMessage: (content: string) =>
 			send(content).pipe(
 				Effect.andThen(Effect.die("Discord accepted a message the story expected it to reject")),
@@ -88,6 +111,7 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 			),
 		createUndeliveredMessage: (content: string) =>
 			send(content).pipe(Effect.catchTag("DiscordTransportError", ({ cause }) => Effect.succeed({ cause: cause?.kind }))),
+		credentialsSent: () => Effect.sync(() => engine.server.requests.map(({ headers }) => headers.authorization)),
 		discordHoldsMessage: () => (engine.silence.hold === undefined ? Effect.die("Silence Discord first") : engine.silence.hold.waiting),
 		editMessage: (id: string, content: string) =>
 			request("PATCH", `/channels/111/messages/${id}`, Message, { content }).pipe(Effect.provide(engine.context)),
@@ -96,6 +120,14 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				Effect.provide(engine.context),
 				Effect.catchTag("RemoteNotFound", () => Effect.succeed("message not found")),
 			),
+		executeUnknownWebhook: (token: string) => {
+			tell("the bot executes a webhook Discord does not know");
+			return request("POST", `/webhooks/42/${token}?wait=true`, Schema.Unknown, { content: "hello" }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord accepted a call the story expected it to refuse")),
+				Effect.catchTag("RemoteNotFound", (error) => Effect.succeed(failureSeen(error))),
+			);
+		},
 		finalRetryIntervalPasses: () =>
 			pending === undefined
 				? Effect.die("Start a message first")

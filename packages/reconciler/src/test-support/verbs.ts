@@ -47,7 +47,8 @@ export function verbs(engine: Engine) {
 		loseFailureStorage: () => engine.sql`drop table failures`,
 		passes: (name: string) => Effect.sync(() => workerByName(engine, name).passes),
 		queries: (name: string) => Effect.sync(() => workerByName(engine, name).reads.map((rows) => rows.map((row) => row.title))),
-		reconcilerSpans: (name: string) => Effect.sync(() => workerByName(engine, name).spans.filter((span) => span.startsWith("Reconciler."))),
+		reconcilerSpans: (name: string) =>
+			Effect.map(workerByName(engine, name).spans(), (spans) => spans.filter((span) => span.startsWith("Reconciler."))),
 		recover: (name: string) =>
 			Effect.sync(() => {
 				workerByName(engine, name).failure = undefined;
