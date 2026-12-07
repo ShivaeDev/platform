@@ -1,8 +1,11 @@
 import type { AnyRoute } from "@tanstack/react-router";
 import { expectTypeOf } from "vitest";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
 import { clientModule } from "#client/module.ts";
+import type { SessionRouter } from "#client/sessionRouter.ts";
+import type { ShellBrand, ShellState } from "#client/shellQuery.ts";
 import { Counter, Profile } from "#test/client-app/backend.ts";
 
 export const counted = clientModule({ profile: Profile, tally: Counter }, ({ profile, tally }) => {
@@ -22,3 +25,11 @@ export const unnamed = clientModule({ tally: "Counter" }, () => ({}));
 export const unwarmed = clientModule({ tally: Counter }, ({ tally }) => ({ warm: [tally.count] }));
 
 export const app: ClientApp<AnyRoute> = clientApp([counted, unwarmed]);
+
+export const shelled = clientModule({ tally: Counter }, ({ tally }) => ({ shell: queryRoute(() => tally.count.query()) }));
+
+type ShellOf<TRouter> = TRouter extends ShellBrand<infer TShell> ? ShellState<TShell> : "not branded";
+const shellApp = clientApp([counted, shelled]);
+const bareApp = clientApp([counted]);
+expectTypeOf<ShellOf<SessionRouter<typeof shellApp>>["data"]>().toEqualTypeOf<number>();
+expectTypeOf<ShellOf<SessionRouter<typeof bareApp>>>().toBeNever();

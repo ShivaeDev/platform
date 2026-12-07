@@ -163,7 +163,7 @@ import { SessionBoundary } from "@shivaedev/react/client/sessionBoundary.ts";
 
 #### An application's client modules
 
-A client module is a feature's contracts and screens. `clientModule(contracts, (clients) => parts)` from `@shivaedev/react/client/module.ts` names the contracts its screens call, once, under the module's own short names, and receives a typed bound client for each, `ContractClient<typeof Notes>` from `@shivaedev/contract/makeClient.ts`. The parts it returns are what the application shell reads: `routes`, a function of the application's root route returning TanStack routes; `warm`, the bound queries the session keeps subscribed; `admin`, its admin pages for navigation; `menu` and `overlays`, arrays of React nodes; and `footer`, one React node. The module holds no Effect, registry, URL or socket:
+A client module is a feature's contracts and screens. `clientModule(contracts, (clients) => parts)` from `@shivaedev/react/client/module.ts` names the contracts its screens call, once, under the module's own short names, and receives a typed bound client for each, `ContractClient<typeof Notes>` from `@shivaedev/contract/makeClient.ts`. The parts it returns are what the application shell reads: `routes`, a function of the application's root route returning TanStack routes; `warm`, the bound queries the session keeps subscribed; `admin`, its admin pages for navigation; `menu` and `overlays`, arrays of React nodes; `footer`, one React node; and `shell`, the one query the application's `shell` reads, described in [Shell data](#shell-data). The module holds no Effect, registry, URL or socket:
 
 ```tsx
 import { createRoute } from "@tanstack/react-router";
@@ -273,6 +273,27 @@ declare module "@tanstack/react-router" {
 ```
 
 A story kit or host that holds a connection without a session boundary builds the same router with `sessionRouter({ ...routing, auth, connection, history, registry, session })` from `@shivaedev/react/client/sessionRouter.ts` and renders it with `RouterProvider`; `routing` is the object of `forbidden`, `home`, `shell` and the search codec, typed `SessionRouting`.
+
+#### Shell data
+
+One module may declare `shell`, a `queryRoute(buildQuery, options)` result, for the data the application's `shell` needs before any page renders, such as the viewer's workspace. The signed-in root route spreads it, so its loader runs beside the page's loader and the page first renders with the data already loaded. `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts` returns the query's state as a route's `useQuery()` does, typed through the router registered as `SessionRouter<typeof app>`, and `undefined` for a signed-out visitor:
+
+```tsx
+import { queryRoute } from "@shivaedev/react/client/adapters/queryRoute.ts";
+import { clientModule } from "@shivaedev/react/client/module.ts";
+import { useShellQuery } from "@shivaedev/react/client/shellQuery.ts";
+
+export const workspaceModule = clientModule({ workspace: Workspace }, ({ workspace }) => ({
+	shell: queryRoute(() => workspace.current.query()),
+}));
+
+function Shell({ children }: { readonly children: ReactNode }) {
+	const workspace = useShellQuery();
+	return <Layout workspace={workspace?.data}>{children}</Layout>;
+}
+```
+
+When the shell's first load fails, the router shows the `loadFailure` screen without the shell, with Retry, and Retry loads the shell and the page. A page no route matches renders `notFound` inside the shell with its data. Two modules that declare `shell` stop the app where it is built, with an error naming the contracts of both; an app whose shell needs two queries combines them in one Atom. `sessionRoot({ hidden, modules, notFound, signedIn })` from `@shivaedev/react/client/sessionRoot.ts` builds the root route `sessionRouter` uses, the shell's loader included, so a route tree built elsewhere starts from the same root.
 
 #### Marketing pages
 
