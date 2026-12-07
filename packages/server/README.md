@@ -276,6 +276,13 @@ const assets: AssetOptions = {
 };
 ```
 
+When the root holds a `prerendered/manifest.json`, which `@shivaedev/build` writes for an application's [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages), `assets` serves each listed page at its path instead of the app shell. A page other than `/` goes to every visitor with `Cache-Control: public, no-cache` and the document's frame headers. The path `/` depends on the visitor:
+
+- A request without a `Cookie` header gets the marketing home, and no session is looked up.
+- A request with cookies goes through the session policy's provider, the same lookup RPC uses. With no session the visitor gets the marketing home; with a session, or when the auth owner is unavailable, the visitor gets the app shell, which checks again in the browser.
+
+Both answers at `/` carry `Vary: Cookie`, and the marketing home there is `private, no-cache`. `assets.cacheControl` overrides either default. The build's own `/prerendered/...` paths answer 404, and a root without a manifest serves the app shell at every path as before.
+
 Static layers mounted manually through `routes` keep Effect's native behavior. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter) uses `routes` for static assets and Better Auth at `/api/auth/*`, with provider-owned cookies and the host's RPC session middleware.
 
 The listener uses `HOST` or `127.0.0.1`, uses `PORT` or 3000, and reads `DATABASE_URL`. Set overrides in the one `config` object: `host`, `port` (0 selects an ephemeral port), `trustedProxy`, `maxBodySize`, `databaseUrl` and `listenDatabaseUrl` (Effect `Redacted<string>` values), `applicationName`, and optional `changes`. Migration options accept `table` and `lockTimeout` (default `effect_sql_migrations` and five seconds). Native Layer failures remain in the build error channel; missing application dependencies remain in the requirement type.
