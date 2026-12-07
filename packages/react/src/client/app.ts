@@ -43,7 +43,7 @@ function connectModules(modules: readonly ClientModule[], options: ClientAppOpti
 	const made = makeClient(Object.fromEntries(unique.map((contract, index) => [`${index}`, contract])), { ...options, registry });
 	const bound = new Map<ClientContract, unknown>(unique.map((contract, index) => [contract, made.api[`${index}`]]));
 	const clientsFor = bindingsOf(bound);
-	const parts = modules.map((module) => module.connect(clientsFor));
+	const parts = modules.map((module) => module.connect(clientsFor, { runtime: made.runtime }));
 	refuseSecondShell(modules, parts);
 	return composeBindings(
 		{

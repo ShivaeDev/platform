@@ -188,6 +188,14 @@ declare module "@shivaedev/react/client/module.ts" {
 
 `AuthActions` and `AppSession` are the application's types: the auth actions need a `signOut` atom, and the session is a `PermissionSession` whose user has an `id`. Without the declaration, `auth` is `{ signOut }` and `session` that minimal session.
 
+The callback's second argument is the module's connection, whose `runtime` is the `AtomRuntime` the app's contract clients run on. A screen that reads only time, such as one that calls `useNow`, takes it from there, so it follows the clock the app's client runs on, a story's test clock included, without borrowing an operation it does not call:
+
+```tsx
+export const clockModule = clientModule({}, (_clients, { runtime }) => ({
+	routes: (root) => [createRoute({ component: () => <Countdown runtime={runtime} />, getParentRoute: () => root, path: "/countdown" })],
+}));
+```
+
 `clientApp(modules, options?)` from `@shivaedev/react/client/app.ts` turns the list into the session's connection. It makes one client over every module's contracts with `makeClient`, so the tab keeps one socket, one runtime and one client activity, and binds a contract that two modules name once: both modules hold the same binding and read the same live queries. It returns `connect` and `warm`, which [`SessionApp`](#mount-a-sessions-routes) passes to `SessionBoundary`:
 
 ```tsx
