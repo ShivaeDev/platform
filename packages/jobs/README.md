@@ -304,7 +304,7 @@ const PullRequestJobs = defineQueue({
 const refresh = Effect.flatMap(Jobs, (jobs) => jobs.enqueue(PullRequestJobs, { _tag: "Refresh", pullRequestId: 42 }));
 ```
 
-`queue.policy` accepts pg-boss's policy literals and rejects typos. `key: ["field", ...]` names the payload fields that make up pg-boss's `singletonKey`, so the policy's limit applies per key instead of to the whole queue. The `singleton` and `key_strict_fifo` policies require a key; `short`, `stately` and `exclusive` accept one; a `standard` queue takes none. Each part names a required scalar field in the decoded payload schema, so `pullRequestId` contributes its numeric value. `enqueue` supplies pg-boss's `singletonKey` automatically; callers cannot supply a conflicting key in send options. A keyless queue still accepts a `singletonKey` in send options.
+`queue.policy` accepts pg-boss's policy literals and rejects typos. `key: ["field", ...]` names the payload fields that make up pg-boss's `singletonKey`, so the policy's limit applies per key instead of to the whole queue. The `singleton` and `key_strict_fifo` policies require a key; `short`, `stately` and `exclusive` accept one; a `standard` queue takes none. Each part names a required scalar or `DateTime` field in the decoded payload schema, so `pullRequestId` contributes its numeric value. `enqueue` supplies pg-boss's `singletonKey` automatically; callers cannot supply a conflicting key in send options. A keyless queue still accepts a `singletonKey` in send options.
 
 The other keyed policies take the same `key`:
 
