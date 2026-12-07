@@ -81,7 +81,7 @@ Use `mcpStdio` from `@shivaedev/mcp/stdio.ts` when an MCP client starts your int
 
 ```ts
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Effect, Layer, Logger } from "effect";
+import { Effect, Layer } from "effect";
 import { McpServer } from "effect/ai";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { mcpStdio } from "@shivaedev/mcp/stdio.ts";
@@ -89,14 +89,12 @@ import { mcpStdio } from "@shivaedev/mcp/stdio.ts";
 const localUser = McpServer.middleware<{ provides: Identity }>()((effect) => Effect.provideService(effect, Identity, { id: "local-user" }));
 
 mcpStdio({ name: "Local integration", version: "1", tools: userTools.pipe(Layer.provide(localUser.layer)) }).pipe(
-	Layer.launch,
-	Effect.provideService(Logger.LogToStderr, true),
 	Effect.provide(NodeServices.layer),
 	NodeRuntime.runMain,
 );
 ```
 
-`userTools` is the toolkit Layer declared above. The stdio entry point requires Effect's `Stdio` service, supplied here by `NodeServices.layer` from `@effect/platform-node`. Keep stdout for MCP messages and direct application logs to stderr. The server supports MCP `2026-07-28` and `2025-11-25` over newline-delimited JSON-RPC. Its Layer scope owns the transport and handlers: cancelling a tool call releases its scoped resources, and closing the client interrupts in-flight tools, releases their resources and ends the child process with exit code 0.
+`userTools` is the toolkit Layer declared above. `mcpStdio` returns the server as an Effect that runs until the client closes. It requires Effect's `Stdio` service, supplied here by `NodeServices.layer` from `@effect/platform-node`. Stdout carries only MCP messages: logs go to stderr from the start, including while the toolkit Layer is built, and a Layer that fails at startup, such as one missing a setting, logs its failure on stderr, fails with `StdioServerFailed` and leaves stdout empty, so `runMain` exits with code 1 without echoing the failure to stdout. The server supports MCP `2026-07-28` and `2025-11-25` over newline-delimited JSON-RPC. Its Layer scope owns the transport and handlers: cancelling a tool call releases its scoped resources, and closing the client interrupts in-flight tools, releases their resources and ends the child process with exit code 0.
 
 Stdio uses the services supplied by the local application. It does not run the HTTP session policy or select permission-based audiences; the application chooses which toolkits to serve and supplies the identity its tools read. Services a tool declares in `dependencies` are request-level in Effect's `McpServer`: supply them through `McpServer.middleware` provided to the toolkit Layer, as `localUser` does here, because `Layer.provide` with the service itself does not satisfy them.
 
