@@ -4,6 +4,7 @@ import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { type InsertMany, makeInsertMany } from "#batchWrites.ts";
 import { type ConditionalUpsert, type ConditionalUpsertMany, makeConditionalUpsert } from "#conditionalUpsert.ts";
+import { encodeGenerated } from "#generatedValues.ts";
 import { type InsertFromSelect, makeInsertFromSelect } from "#insertFromSelect.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
@@ -11,6 +12,7 @@ import { sqlNameTransforms } from "#sqlNameTransforms.ts";
 import { storageSchema } from "#storageSchema.ts";
 import type { UpsertAssignment, UpsertColumn } from "#upsertColumns.ts";
 import { makeUpsertDecoder, upsertReturning } from "#upsertResult.ts";
+import type { WriteInput } from "#WriteInput.ts";
 
 export type InsertColumn<TModel extends Model.Any> = Extract<keyof TModel["insert"]["Type"] & keyof TModel["fields"], string>;
 export type ConflictColumns<TModel extends Model.Any> = readonly [InsertColumn<TModel>, ...InsertColumn<TModel>[]];
@@ -24,7 +26,7 @@ export interface ConflictWrites<TModel extends Model.Any, TExcluded extends Prop
 	readonly insertFromSelectOrIgnore: InsertFromSelect<TModel, TFilterServices>;
 	readonly insertManyOrIgnore: InsertMany<TModel, TFilterServices>;
 	readonly insertOrIgnore: (
-		input: TModel["insert"]["Type"],
+		input: WriteInput<TModel["insert"]>,
 	) => Effect.Effect<
 		Option.Option<TModel["Type"]>,
 		SqlError | Schema.SchemaError,
@@ -57,7 +59,7 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 	const nameTransforms = yield* sqlNameTransforms;
 	const { tableName, spanPrefix } = options;
 	const returning = yield* upsertReturning();
-	const encode = Schema.encodeEffect(storageSchema(model.insert, model.fields, nameTransforms));
+	const encode = encodeGenerated(model.insert, model.fields, nameTransforms);
 	const decode = Schema.decodeUnknownEffect(storageSchema(model, model.fields, nameTransforms));
 	const decodeUpsert = makeUpsertDecoder(model, nameTransforms);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));

@@ -392,6 +392,8 @@ Each call executes one `UPDATE … RETURNING` without a preliminary read, encode
 
 A selected row can be passed unchanged to `update` or `updateVoid`, including a model with native `Model.DateTimeUpdateFromDate`. Repository update inputs accept its ordinary read-back date-time value without requiring `Model.Override`; a supplied value is preserved.
 
+Inserts and complete updates may also leave out the fields that the model variant generates. The repository runs the variant's native constructor before encoding, so `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take `DateTime.now` from the fiber's `Clock` on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` does the same on `update`. A `TestClock` therefore pins the stored values. A value the caller passes is kept. Column-limited updates write only the columns they name and leave `updatedAt` as stored; use a complete `update` to set it from the clock.
+
 For lists, choose the fields the caller needs:
 
 ```ts
