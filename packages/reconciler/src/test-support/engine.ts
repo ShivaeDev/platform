@@ -1,7 +1,8 @@
-import { Cause, Context, Deferred, Effect, Queue, Schema, Scope, Stream, SubscriptionRef, Tracer } from "effect";
+import { Cause, Context, Deferred, Effect, Queue, Schema, Scope, Stream, SubscriptionRef } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { collection, type Key } from "@shivaedev/changes/keys.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { Reconciler } from "#Reconciler.ts";
 import { run } from "#run.ts";
 
@@ -23,7 +24,7 @@ export interface Worker {
 	readonly reads: Task[][];
 	readonly scope: Scope.Closeable;
 	readonly settled: Queue.Queue<void>;
-	readonly spans: string[];
+	readonly spans: () => Effect.Effect<string[]>;
 }
 
 export const makeEngine = Effect.gen(function* () {
@@ -41,13 +42,7 @@ export const open = Effect.fnUntraced(function* (
 	const readEntered = yield* Queue.unbounded<void>();
 	const passes: string[][] = [];
 	const reads: Task[][] = [];
-	const spans: string[] = [];
-	const tracer = Tracer.make({
-		span: (span) => {
-			spans.push(span.name);
-			return new Tracer.NativeSpan(span);
-		},
-	});
+	const { names: spans, tracer } = yield* spanRecorder;
 	const gate = options.blocked ? yield* Deferred.make<void>() : undefined;
 	const readGate = options.readBlocked ? yield* Deferred.make<void>() : undefined;
 	const scope = yield* Scope.fork(yield* Effect.scope);
