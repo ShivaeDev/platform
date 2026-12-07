@@ -21,10 +21,7 @@ export const waitScreen = storyKit({
 				window.location.href = previous;
 			}),
 		);
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(<WaitPage />)),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(<WaitPage />);
 		return { clock: yield* drivenClock, reportsPending: false, view };
 	},
 	inspect: ({ view }) => ({ location: window.location.href, screen: view.container.ownerDocument.body.innerHTML }),
@@ -53,7 +50,7 @@ export const waitScreen = storyKit({
 			startsFindingText: (text: string | RegExp) => waits.starts("wait", driver.findText(text), (element) => element.className),
 			startsGone: (target: ScreenTarget) => waits.starts("wait", driver.gone(target)),
 			startsNavigation: (prefix: string) => waits.starts("wait", driver.navigatedAway(prefix)),
-			unmount: () => Effect.promise(view.unmount),
+			unmount: () => view.unmount,
 		};
 	},
 });
@@ -63,7 +60,7 @@ export const pendingSignal = waitScreen.trait("screen", "the screen reports no p
 });
 
 export const duplicateText = waitScreen.trait("screen", "two visible readouts can have the same text", ({ view }) =>
-	Effect.promise(() => view.render(<WaitPage duplicate />)),
+	view.render(<WaitPage duplicate />),
 );
 
 export const openDialog = waitScreen.trait("screen", "Preferences is open in a portal", ({ view }) =>
@@ -76,6 +73,4 @@ export const openDialog = waitScreen.trait("screen", "Preferences is open in a p
 	}).click({ name: "Preferences", role: "button" }),
 );
 
-export const disabledSelect = waitScreen.trait("screen", "the plan select is disabled", ({ view }) =>
-	Effect.promise(() => view.render(<WaitPage disabled />)),
-);
+export const disabledSelect = waitScreen.trait("screen", "the plan select is disabled", ({ view }) => view.render(<WaitPage disabled />));

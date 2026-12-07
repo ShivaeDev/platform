@@ -49,7 +49,7 @@ export function themeScreenVerbs(engine: ScreenSurface, tell: (line: string) => 
 					select.dispatchEvent(new Event("change", { bubbles: true }));
 				});
 			}),
-		closeThemeControl: () => Effect.promise(() => screenView(engine).render(null)),
+		closeThemeControl: () => screenView(engine).render(null),
 		openThemeControl: () =>
 			Effect.gen(function* () {
 				tell("open the theme control");
@@ -58,7 +58,7 @@ export function themeScreenVerbs(engine: ScreenSurface, tell: (line: string) => 
 					yield* acquireScreen(engine);
 				}
 				const view = screenView(engine);
-				yield* Effect.promise(() => view.render(<ThemeToggle />));
+				yield* view.render(<ThemeToggle />);
 			}),
 		savedTheme: () => localStorage.getItem("theme"),
 		systemTheme: (dark: boolean) =>

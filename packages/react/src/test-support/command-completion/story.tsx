@@ -1,5 +1,4 @@
 import { Deferred, Effect } from "effect";
-import { startTransition } from "react";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -67,9 +66,9 @@ function commandVerbs(state: State, screen: Screen) {
 				})
 				.pipe(Effect.andThen(settle(state, screen, () => view(state).container.querySelector("[data-list]")?.textContent !== value))),
 		commit: (changes: Partial<CompletionScreen>, line: string) =>
-			screen.act(line, async () => {
+			screen.act(line, () => {
 				state.current = { ...state.current, ...changes };
-				await view(state).render(<CompletionView state={state.current} />);
+				return view(state).render(<CompletionView state={state.current} />);
 			}),
 		complete: (title: Title, value: string) =>
 			finish(state, screen, title, `the server completes ${title} with ${value}`, (gate) => Deferred.doneUnsafe(gate, Effect.succeed(value)), true),
@@ -129,9 +128,7 @@ export const commands = storyKit(
 				startAbandonedRender: () =>
 					screen.act("start a render with an uncommitted callback that never commits", () => {
 						const next = { ...state.current, callback: "uncommitted", suspend: new Promise<void>(() => undefined) };
-						startTransition(() => {
-							void view(state).render(<CompletionView state={next} />);
-						});
+						return view(state).render(<CompletionView state={next} />, { transition: true });
 					}),
 				switchCallback: (callback: string) => verbs.commit({ callback }, `commit a render whose completion callback is ${callback}`),
 			};

@@ -37,9 +37,9 @@ export function noticeVerbs(state: State, screen: Screen) {
 	}
 	function commit(changes: Partial<NoticeScreen>, line: string) {
 		return screen
-			.act(line, async () => {
+			.act(line, () => {
 				state.current = { ...state.current, ...changes };
-				await view(state).render(<NoticeView state={state.current} />);
+				return view(state).render(<NoticeView state={state.current} />);
 			})
 			.pipe(Effect.andThen(settle(state, screen)));
 	}

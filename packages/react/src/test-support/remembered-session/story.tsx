@@ -59,10 +59,11 @@ export const rememberedSessions = storyKit({
 				}),
 			refreshing: () => Effect.sync(() => opened(engine).container.querySelector("main")?.getAttribute("aria-busy") ?? "no shell"),
 			relaunches: () =>
-				engine.screen.act("the app launches again", async () => {
+				engine.screen.act("the app launches again", () => {
 					const view = opened(engine);
-					await view.render(null);
-					await view.render(<RememberedApp client={engine.client} session={engine.client.session()} />);
+					return view
+						.render(null)
+						.pipe(Effect.andThen(() => view.render(<RememberedApp client={engine.client} session={engine.client.session()} />)));
 				}),
 			remembered: () => engine.client.stored,
 			shown: () => Effect.sync(() => opened(engine).container.textContent),

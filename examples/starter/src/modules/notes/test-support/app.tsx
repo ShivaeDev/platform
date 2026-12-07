@@ -163,7 +163,7 @@ export function notesHostScreen(initial = "/sign-in") {
 			engine.activities = [clientActivity(connection)];
 		});
 
-		yield* Effect.promise(() => view.render(<App app={recorded} auth={engine.auth} history={engine.history} />));
+		yield* view.render(<App app={recorded} auth={engine.auth} history={engine.history} />);
 	});
 }
 
@@ -175,7 +175,7 @@ export function authScreen() {
 	return notesApp.trait("screen", "the sign-in screen uses the real auth host", function* (engine) {
 		const view = yield* acquireScreen(engine);
 		engine.pending = () => view.registry.get(engine.auth.actions.submit).waiting;
-		yield* Effect.promise(() => view.render(<LoginScreen auth={engine.auth.actions} onAuthenticated={() => undefined} />));
+		yield* view.render(<LoginScreen auth={engine.auth.actions} onAuthenticated={() => undefined} />);
 	});
 }
 

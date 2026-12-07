@@ -16,10 +16,7 @@ function remember(engine: Engine<RouteHost>, registry: AtomRegistry.AtomRegistry
 
 export const loaderRoute = Effect.fn("LoaderScreen.loaderRoute")(function* (engine: Engine<RouteHost>) {
 	const { host } = engine;
-	engine.view = yield* Effect.acquireRelease(
-		Effect.promise(() => render(null)),
-		(mounted) => Effect.promise(mounted.unmount),
-	);
+	engine.view = yield* render(null);
 	const root = createRootRoute();
 	const note = createRoute({
 		component: () => {
@@ -53,17 +50,15 @@ export const loaderRoute = Effect.fn("LoaderScreen.loaderRoute")(function* (engi
 	});
 	engine.router = router;
 	const view = engine.view;
-	yield* Effect.promise(() =>
-		view.render(
-			<SessionBoundary connect={() => host} identify={(id) => id} recheck={() => undefined} session="alice">
-				{() => (
-					<>
-						<SessionRegistry onRegistry={(found) => remember(engine, found)} />
-						<RouterProvider router={router} />
-					</>
-				)}
-			</SessionBoundary>,
-		),
+	yield* view.render(
+		<SessionBoundary connect={() => host} identify={(id) => id} recheck={() => undefined} session="alice">
+			{() => (
+				<>
+					<SessionRegistry onRegistry={(found) => remember(engine, found)} />
+					<RouterProvider router={router} />
+				</>
+			)}
+		</SessionBoundary>,
 	);
 	engine.pending = yield* screenPending({ router }).pipe(Effect.provideService(AtomRegistry.AtomRegistry, sessionRegistry(engine)));
 });

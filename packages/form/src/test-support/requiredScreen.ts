@@ -32,11 +32,7 @@ function makeRequiredForm() {
 
 export const requiredScreen = storyKit({
 	clock: "test",
-	create: () =>
-		Effect.acquireRelease(
-			Effect.promise(() => render(createElement(RequiredScreen, { order: makeRequiredForm() }))),
-			(view) => Effect.promise(() => view.unmount()),
-		),
+	create: () => render(createElement(RequiredScreen, { order: makeRequiredForm() })),
 	inspect: (view) => view.container.innerHTML,
 	name: "required name screen",
 	stages: ["screen"],

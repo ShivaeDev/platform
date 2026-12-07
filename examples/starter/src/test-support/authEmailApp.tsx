@@ -129,10 +129,8 @@ export const authEmailApp = storyKit({
 						history: createMemoryHistory({ initialEntries: [`${link.pathname}${link.search}`] }),
 						registry: view.registry,
 					});
-					yield* Effect.promise(async () => {
-						await view.render(<RouterProvider router={router} />);
-						await act(() => router.load());
-					});
+					yield* view.render(<RouterProvider router={router} />);
+					yield* Effect.promise(() => act(() => router.load()));
 					yield* driver.settle();
 				}),
 			requestsConfirmation: () => {

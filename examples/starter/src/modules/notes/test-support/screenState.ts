@@ -21,7 +21,7 @@ export interface Screen extends ScreenSurface {
 	};
 	router: AnyRouter | undefined;
 	signOutCalls: undefined[];
-	switchSession: ((id: string) => Promise<void>) | undefined;
+	switchSession: ((id: string) => Effect.Effect<void>) | undefined;
 	view: Rendered | undefined;
 }
 

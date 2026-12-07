@@ -5,13 +5,13 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
 import { act } from "react";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
-import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { connect } from "#test/automatic/connect.ts";
 import { Notes, Read } from "#test/automatic/screen.tsx";
 
-export async function openScreen(url: string, runtime: Atom.RuntimeFactory) {
+export const openScreen = Effect.fnUntraced(function* (url: string, runtime: Atom.RuntimeFactory) {
 	window.location.href = url;
 	const sockets: Socket.WebSocketLike[] = [];
 	const reconnected = Promise.withResolvers<void>();
@@ -29,10 +29,10 @@ export async function openScreen(url: string, runtime: Atom.RuntimeFactory) {
 		}),
 	).pipe(Layer.provide(layerWebSocketConstructor));
 	const client = connect(url, socketConstructor, runtime);
-	const separate: Awaited<ReturnType<typeof render>>[] = [];
+	const separate: Rendered[] = [];
 	let owner: AtomRegistry.AtomRegistry | undefined;
 	let separateOwner: AtomRegistry.AtomRegistry | undefined;
-	const view = await render(
+	const view = yield* render(
 		<SessionBoundary
 			connect={(_session, registry) => {
 				owner = registry;
@@ -79,9 +79,9 @@ export async function openScreen(url: string, runtime: Atom.RuntimeFactory) {
 				until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: "pushed query result" }),
 			);
 		},
-		openSeparate: async () => {
-			separate.push(
-				await render(
+		openSeparate: Effect.asVoid(
+			Effect.tap(
+				render(
 					<SessionBoundary
 						connect={(_session, registry) => {
 							separateOwner = registry;
@@ -94,8 +94,9 @@ export async function openScreen(url: string, runtime: Atom.RuntimeFactory) {
 						{() => <Read client={client} id={2} />}
 					</SessionBoundary>,
 				),
-			);
-		},
+				(root) => Effect.sync(() => separate.push(root)),
+			),
+		),
 		query: (id: number) => {
 			if (owner === undefined) {
 				throw new Error("The session registry is not mounted");
@@ -122,11 +123,5 @@ export async function openScreen(url: string, runtime: Atom.RuntimeFactory) {
 			}
 			return root.container;
 		},
-		unmount: async () => {
-			for (const root of separate) {
-				await root.unmount();
-			}
-			await view.unmount();
-		},
 	};
-}
+});

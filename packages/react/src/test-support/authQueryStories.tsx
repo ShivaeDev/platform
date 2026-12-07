@@ -53,7 +53,7 @@ export const authReads = storyKit(
 				screen.act("the auth client returns its REFUSED error", () =>
 					latest(state).resolve({ data: null, error: { code: "REFUSED", status: HttpStatus.fromLiteral("Forbidden") } }),
 				),
-			closeScreen: () => screen.act("close the screen", () => view(state).unmount()),
+			closeScreen: () => screen.act("close the screen", () => view(state).unmount),
 			connectionRejects: (reason: string) => screen.act(`the auth connection rejects with ${reason}`, () => latest(state).reject(reason)),
 			consentRead: () => Effect.sync(() => (latest(state).signal.aborted ? "aborted" : "open")),
 			requestedInputs: () => Effect.sync(() => state.requests.map(({ input }) => input)),

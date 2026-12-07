@@ -8,7 +8,7 @@ import { screenKit } from "#test/screenKit.ts";
 type ResultKind = "query" | "action";
 interface State {
 	answer: () => Effect.Effect<unknown, Unauthorized>;
-	view?: Awaited<ReturnType<typeof resultSession<unknown, Unauthorized>>>;
+	view?: Effect.Success<ReturnType<typeof resultSession<unknown, Unauthorized>>>;
 }
 function current(state: State) {
 	if (!state.view) {
@@ -43,7 +43,7 @@ function opened(kind: ResultKind, line: string, answer: State["answer"], unautho
 			answered += 1;
 			return unauthorizedAfterFirst && answered > 1 ? Effect.fail(new Unauthorized({ message: "Session expired" })) : answer();
 		};
-		state.view = yield* Effect.promise(() => resultSession(view, kind, () => state.answer()));
+		state.view = yield* resultSession(view, kind, () => state.answer());
 		if (kind === "action") {
 			yield* screen.act(verb(kind), () => current(state).execute());
 		}

@@ -45,7 +45,7 @@ export const activityPage = storyKit({
 		return {
 			...driver,
 			activity: () => activity.current,
-			closePage: () => Effect.promise(view.unmount),
+			closePage: () => view.unmount,
 			findTitle: (title: string) => driver.within("output").findText(title),
 			holdRefresh: () => Effect.sync(host.holdRead),
 			holdSave: () => Effect.sync(host.holdWrite),

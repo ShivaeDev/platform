@@ -30,10 +30,7 @@ const create = Effect.gen(function* () {
 });
 
 const openScreen = Effect.fnUntraced(function* (address: string, account: string, mode: Mode) {
-	const screen = yield* Effect.acquireRelease(
-		Effect.promise(() => render(null)),
-		(view) => Effect.promise(view.unmount),
-	);
+	const screen = yield* render(null);
 	const client = makeClient(
 		{ api: Api },
 		{
@@ -45,7 +42,7 @@ const openScreen = Effect.fnUntraced(function* (address: string, account: string
 		},
 	);
 	const query = client.api.api[mode].query({ id: 1 });
-	yield* Effect.promise(() => screen.render(createElement(Note, { query })));
+	yield* screen.render(createElement(Note, { query }));
 	yield* Effect.promise(() => act(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, query)))));
 	return { query, screen };
 });

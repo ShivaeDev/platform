@@ -1243,10 +1243,7 @@ export const notesScreen = storyKit({
 				),
 			);
 		}
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(createElement(NotesView))),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(createElement(NotesView));
 		const pending = yield* screenPending().pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
 		return { activity: clientActivity(connection), pending, view };
 	},
@@ -1289,7 +1286,7 @@ notesScreen.it("a command's change reaches the rendered notes through the live s
 
 `settle()` waits for the engine's pending work and flushes the resulting React render. Release held server responses with a Deferred or another engine completion signal, then settle the screen before reading it. Keep each verb to one action and let a missing target fail; the driver's `click` and `enter` require a rendered control. Keep expectations in the spec.
 
-`render(node, options?)` returns the attached `container`, its fresh native `registry`, `render(nextNode)` to update the same root and registry, and `unmount()` to release the root, registry and container. The options are React's own `RootOptions`, passed to `createRoot`, including `onCaughtError`, `onUncaughtError` and `onRecoverableError`. Acquire the view with `Effect.acquireRelease` so its scope releases it on success, failure or interruption. The screen driver's `act` adapter keeps component interactions and settling inside React's `act`. `expectNoReactWarnings()` registers a Vitest hook that fails a test if it logged to `console.error`.
+`yield* render(node, options?)` returns the attached `container`, its fresh native `registry`, a `render(nextNode)` Effect that updates the same root and registry, and an `unmount` Effect that releases the root, registry and container. The options are React's own `RootOptions`, passed to `createRoot`, including `onCaughtError`, `onUncaughtError` and `onRecoverableError`. The view belongs to the calling `Scope`, which unmounts it on success, failure or interruption, so a kit yields `unmount` only to show the screen after it closes. The screen driver's `act` adapter keeps component interactions and settling inside React's `act`. `expectNoReactWarnings()` registers a Vitest hook that fails a test if it logged to `console.error`.
 
 The kit runs the module's real operations, read policies included, and replaces only the service they yield and the session. `moduleHandlers` requires exactly the services the operations yield beyond the middleware, so the compiler names one the kit forgets. The fake middleware provides the viewer the default `signedIn` policy checks and the `Identity` the operations may yield; without a viewer, the list answers `QueryReadDenied`. The starter's [notes screen kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/client.ts) fakes its middleware the same way. A story about persistence or the real session runs the operations through the application host, as the starter's application kit does.
 

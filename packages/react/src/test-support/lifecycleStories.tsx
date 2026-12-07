@@ -1,7 +1,7 @@
 import { Deferred, Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { Activity, act, type ReactNode, StrictMode } from "react";
+import { Activity, type ReactNode, StrictMode } from "react";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
@@ -32,10 +32,7 @@ function rendered(view: Rendered | undefined) {
 }
 
 function show(view: Rendered | undefined, node: ReactNode) {
-	return act(async () => {
-		await rendered(view).render(node);
-		await Promise.resolve();
-	});
+	return Effect.suspend(() => rendered(view).render(node));
 }
 
 interface StrictState {
@@ -70,13 +67,10 @@ interface ActivityState {
 }
 
 function showActivity(state: ActivityState, mode: "visible" | "hidden") {
-	return async () => {
-		try {
-			await show(state.view, <Activity mode={mode}>{state.hoisted ?? boundary(state.registries, "s1")}</Activity>);
-		} catch (error) {
-			state.errors.push(error);
-		}
-	};
+	return () =>
+		show(state.view, <Activity mode={mode}>{state.hoisted ?? boundary(state.registries, "s1")}</Activity>).pipe(
+			Effect.catchDefect((error) => Effect.sync(() => state.errors.push(error))),
+		);
 }
 
 export const activitySessions = storyKit(
@@ -84,7 +78,7 @@ export const activitySessions = storyKit(
 		"Activity session screen",
 		(): ActivityState => ({ errors: [], registries: [] }),
 		(state, screen) => ({
-			close: () => screen.act("close the session screen", () => rendered(state.view).unmount()),
+			close: () => screen.act("close the session screen", () => rendered(state.view).unmount),
 			hideAndReveal: () =>
 				screen
 					.act("hide the session", showActivity(state, "hidden"))
@@ -159,7 +153,7 @@ export const hiddenSessions = storyKit(
 		},
 		(state, screen) => ({
 			builtResources: () => Effect.sync(() => [...state.built]),
-			close: () => screen.act("close the session screen", () => rendered(state.view).unmount()),
+			close: () => screen.act("close the session screen", () => rendered(state.view).unmount),
 			releasedResources: () => releasedResources(state, screen),
 			renderedRounds: () => Effect.sync(() => [...state.rounds]),
 		}),
