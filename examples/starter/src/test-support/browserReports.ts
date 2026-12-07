@@ -1,4 +1,5 @@
 import { DateTime, Effect } from "effect";
+import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -19,6 +20,17 @@ export const browserReports = storyKit({
 	runIf: configured,
 	stages: [],
 	verbs: ({ host, headers, user }, story) => ({
+		exportTraces: () => {
+			story.tell("the page exports its browser spans to the app");
+			return Effect.promise(async () => {
+				const response = await fetch(`${host.baseUrl}${BROWSER_TRACES_PATH}`, {
+					body: JSON.stringify({ resourceSpans: [] }),
+					headers: { "content-type": "application/json", origin: host.origin },
+					method: "POST",
+				});
+				return response.status;
+			});
+		},
 		recordedReports: () =>
 			Effect.sync(() =>
 				host.logs
