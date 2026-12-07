@@ -152,6 +152,8 @@ jobs:
           artifact-ids: ${{ needs.shard-plan.outputs.tests-artifact-id }}
           path: .ci/test-balancing
       - run: pnpm db:setup
+      - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
+        run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
       - name: Test workspace shard
         run: >-
           pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
@@ -191,6 +193,25 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+      # A shard that recovers a test on its rerun stays green, and a stall is one way a test fails once.
+      - name: Collect the PostgreSQL log when the shard failed or a test recovered
+        id: postgres-log
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" != success ] || [ -f .ci/flaky-tests.json ]; then
+            docker logs development-postgres > .ci/postgres.log 2>&1 && echo keep=true >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && steps.postgres-log.outputs.keep == 'true'
+        with:
+          overwrite: true
+          name: postgres-log-${{ matrix.shard }}
+          path: .ci/postgres.log
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
   consumers:
     if: github.event_name != 'push'
