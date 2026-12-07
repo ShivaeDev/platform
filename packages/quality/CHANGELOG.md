@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.89.0 - 2026-12-07
+
+### Added
+
+- `effect/inline-platform-provide` reports a platform service built inline in core code, such as `Path.Path.pipe(Effect.provide(NodePath.layer))`: `Effect.provide` or `Layer.provide` of an `@effect/platform-node` or `@effect/platform-bun` layer applied directly to an Effect service tag. Yield the tag from the environment and provide the layer once at the composition root. Entry modules, `adapters/`, `test-support/`, tests and tool configs are not checked; record existing debt with `quality baseline write --rule effect/inline-platform-provide`.
+
+### Breaking
+
+- Quality's exported Effects that work with paths, such as `loadConfig`, the hook, baseline and inventory helpers and the `RuleServices` a rule check may require, now read `Path.Path` from the environment instead of building Node's inline. A tool that calls them directly provides `NodePath.layer` (or `NodeServices.layer`) next to the `FileSystem` it already provides; the `quality` CLI and `QualityTesting.scanned` already do.
+
 ## 0.88.0 - 2026-12-07
 
 ### Added
