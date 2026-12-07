@@ -92,12 +92,12 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 				yield* quietly.submit();
 			}),
 		switchSession: (id: string) =>
-			Effect.promise(async () => {
+			Effect.suspend(() => {
 				tell(`the authentication owner switches to ${id}'s session`);
 				if (engine.switchSession === undefined) {
-					throw new Error("A session app is not open");
+					return Effect.die(new Error("A session app is not open"));
 				}
-				await engine.switchSession(id);
+				return engine.switchSession(id);
 			}),
 	};
 }

@@ -58,7 +58,7 @@ export const browserErrorsStory = storyKit({
 					.pipe(Effect.andThen(Effect.promise(() => Promise.all(pending)))),
 			received: () => Queue.take(received),
 			reports: () => Effect.sync(() => server.requests.map(({ body, method, path }) => ({ body: JSON.parse(body.toString()), method, path }))),
-			unmount: () => screen.act("the reporting component unmounts", view.unmount),
+			unmount: () => screen.act("the reporting component unmounts", () => view.unmount),
 		};
 	},
 });

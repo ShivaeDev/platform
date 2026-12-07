@@ -13,7 +13,7 @@ export function AdminSessions({
 	readonly client: ContractClient<typeof foundation.SessionsPage.contract>;
 	readonly currentSessionId: string | undefined;
 }) {
-	const signOut = useSignOut(auth.signOut, { signIn: "/sign-in" });
+	const signOut = useSignOut(auth.signOut);
 	return (
 		<SessionsView currentSessionId={currentSessionId} list={client.list.query} onCurrentSessionRevoked={signOut.dispatch} revoke={client.revoke} />
 	);

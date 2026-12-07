@@ -1,6 +1,6 @@
 import type { Effect, Option, Stream } from "effect";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
-import type { BackendFailure } from "@shivaedev/agent/failures.ts";
+import type { BackendFailure, ReadFailure } from "@shivaedev/agent/failures.ts";
 import type { Input, StartRequest } from "@shivaedev/agent/run.ts";
 import type { DirectTool } from "#tools.ts";
 export interface OpencodeOptions {
@@ -21,7 +21,7 @@ export interface OpenSessionOptions {
 	readonly tools: readonly DirectTool[];
 }
 export interface SessionHandle {
-	readonly events: Stream.Stream<RunEvent>;
+	readonly events: Stream.Stream<RunEvent, ReadFailure>;
 	readonly interrupt: Effect.Effect<void, BackendFailure>;
 	readonly nativeRef: Effect.Effect<Option.Option<string>>;
 	readonly queue: (input: Input) => Effect.Effect<void, BackendFailure>;

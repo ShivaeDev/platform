@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, FileSystem, Path } from "effect";
 import { fixAscii } from "#cli/fixAscii.ts";
 import { loadConfig } from "#config/load.ts";
@@ -13,7 +12,7 @@ const GROUPED =
 	"Consecutive assertions stop on the first failure; outcomes constructs rows eagerly, then lazily invokes each readout callback in row order before the grouped assertion. Rewrite these stories by hand to review that change in evaluation and failure order.";
 
 const rewriteJsx = Effect.fn("Cli.rewriteJsx")(function* (root: string, files: readonly SourceFile[]) {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 	const fs = yield* FileSystem.FileSystem;
 	let changed = 0;
 	for (const file of files) {

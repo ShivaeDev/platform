@@ -57,7 +57,7 @@ export const openRoute = Effect.fn("ScreenStory.openRoute")(function* (engine: S
 		session: () => (signedIn ? { user: { id: "alice" } } : undefined),
 	});
 	engine.router = router;
-	yield* Effect.promise(() => view.render(<RouterProvider router={router} />));
+	yield* view.render(<RouterProvider router={router} />);
 	if (signedIn) {
 		yield* settleQuery(engine);
 	}
@@ -91,15 +91,13 @@ export const openLogin = Effect.fn("ScreenStory.openLogin")(function* (engine: S
 	};
 	const view = yield* acquireScreen(engine);
 	engine.pending = () => view.registry.get(auth.submit).waiting;
-	yield* Effect.promise(() =>
-		view.render(
-			<LoginScreen
-				auth={auth}
-				onAuthenticated={() => {
-					engine.login.authenticated.push(engine.login.calls.at(-1)?.mode);
-				}}
-			/>,
-		),
+	yield* view.render(
+		<LoginScreen
+			auth={auth}
+			onAuthenticated={() => {
+				engine.login.authenticated.push(engine.login.calls.at(-1)?.mode);
+			}}
+		/>,
 	);
 });
 
@@ -114,7 +112,7 @@ export const openApp = Effect.fn("ScreenStory.openApp")(function* (engine: Scree
 			&& (engine.view.registry.get(fixture.auth.actions.submit).waiting || engine.view.registry.get(fixture.auth.actions.signOut).waiting));
 	const view = yield* acquireScreen(engine);
 	const history = createMemoryHistory({ initialEntries: [route] });
-	yield* Effect.promise(() => view.render(<App app={screenApp(engine)} auth={fixture.auth} history={history} />));
+	yield* view.render(<App app={screenApp(engine)} auth={fixture.auth} history={history} />);
 	yield* screenDriver({
 		act,
 		pending: () => fixture.sessionPending(view.registry),
@@ -133,7 +131,7 @@ function launchApp(engine: Screen, view: Rendered, check: "held" | "failing", ru
 	});
 	engine.auth = fixture;
 	engine.pending = () => check === "failing" && fixture.sessionPending(view.registry);
-	return Effect.promise(() => view.render(<App app={screenApp(engine)} auth={fixture.auth} history={createMemoryHistory()} />));
+	return view.render(<App app={screenApp(engine)} auth={fixture.auth} history={createMemoryHistory()} />);
 }
 
 export const openReturningApp = Effect.fn("ScreenStory.openReturningApp")(function* (engine: Screen, check: "held" | "failing") {
@@ -146,7 +144,7 @@ export const openReturningApp = Effect.fn("ScreenStory.openReturningApp")(functi
 
 export const relaunchApp = Effect.fn("ScreenStory.relaunchApp")(function* (engine: Screen) {
 	const view = screenView(engine);
-	yield* Effect.promise(() => view.render(null));
+	yield* view.render(null);
 	yield* launchApp(engine, view, "held", yield* storyRuntime);
 });
 
@@ -175,12 +173,10 @@ export const openNotes = Effect.fn("ScreenStory.openNotes")(function* (engine: S
 		tell: () => undefined,
 	}).settle();
 	const loaded = yield* Effect.promise(() => loadQuery(view.registry, live.notes.list.query(), { abortController: new AbortController() }));
-	yield* Effect.promise(() =>
-		view.render(
-			<Notices>
-				<LoadedScreen client={live.notes} loaded={loaded} signOut={signOut} />
-			</Notices>,
-		),
+	yield* view.render(
+		<Notices>
+			<LoadedScreen client={live.notes} loaded={loaded} signOut={signOut} />
+		</Notices>,
 	);
 	yield* settleQuery(engine);
 });
@@ -197,16 +193,18 @@ export const openSession = Effect.fn("ScreenStory.openSession")(function* (engin
 		return undefined;
 	}
 	const view = yield* acquireScreen(engine);
-	async function switchSession(id: string) {
+	function switchSession(id: string) {
 		engine.client = connection({ id });
-		await view.render(<SessionApp {...routing} app={screenApp(engine)} auth={auth} history={history} recheck={recheck} session={{ user: { id } }} />);
+		return view.render(
+			<SessionApp {...routing} app={screenApp(engine)} auth={auth} history={history} recheck={recheck} session={{ user: { id } }} />,
+		);
 	}
 	engine.switchSession = switchSession;
-	yield* Effect.promise(() => switchSession("alice"));
+	yield* switchSession("alice");
 	yield* settleQuery(engine);
 });
 
 export const openCodePreview = Effect.fn("ScreenStory.openCodePreview")(function* (engine: Screen, lines: readonly CodePreviewLine[]) {
 	const view = yield* acquireScreen(engine);
-	yield* Effect.promise(() => view.render(<CodePreview label="Note changes" lines={lines} />));
+	yield* view.render(<CodePreview label="Note changes" lines={lines} />);
 });

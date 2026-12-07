@@ -78,17 +78,15 @@ function fullScreenModule(stillLoading: ShellPath | undefined) {
 const openShell = Effect.fnUntraced(function* (engine: ScreenSurface, modules: readonly ClientModule[], path: string) {
 	const view = yield* acquireScreen(engine);
 	const auth = appAuth({ baseUrl: "http://shell.story.test" }).auth.actions;
-	yield* Effect.promise(() =>
-		view.render(
-			<SessionApp
-				{...routing}
-				app={clientApp([accountModule, ...modules])}
-				auth={auth}
-				history={createMemoryHistory({ initialEntries: [path] })}
-				recheck={() => undefined}
-				session={null}
-			/>,
-		),
+	yield* view.render(
+		<SessionApp
+			{...routing}
+			app={clientApp([accountModule, ...modules])}
+			auth={auth}
+			history={createMemoryHistory({ initialEntries: [path] })}
+			recheck={() => undefined}
+			session={null}
+		/>,
 	);
 });
 

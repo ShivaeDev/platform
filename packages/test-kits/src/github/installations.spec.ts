@@ -1,4 +1,7 @@
+import { Effect } from "effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { githubInstallations } from "#test/githubInstallations.ts";
 
 githubInstallations.it(
@@ -74,3 +77,50 @@ githubInstallations.it("a successful token exchange answers 201 Created, as GitH
 
 	expect(yield* exchangeStatuses()).toStrictEqual([201]);
 });
+
+githubInstallations.it(
+	"a revoked installation token answers 401, and the client exchanges a new token and repeats the read",
+	[],
+	function* ({ readAs, repositoryReads, revoke }) {
+		yield* readAs(7);
+		yield* revoke(7);
+
+		const read = yield* readAs(7);
+
+		yield* outcomes([
+			["the read after the revocation", () => Effect.succeed(read), "read as installation 7"],
+			["the repository reads", repositoryReads, ["installation token 1: 200", "installation token 1: 401", "installation token 2: 200"]],
+		]);
+	},
+);
+
+githubInstallations.it(
+	"a token lifetime changed during the story applies to the tokens minted after it",
+	[],
+	function* ({ exchangeStatuses, minutesPass, readWithScope, setTokenLifetime }) {
+		yield* readWithScope("widgets reader");
+		yield* setTokenLifetime(60);
+		yield* minutesPass(6);
+		yield* readWithScope("widgets reader");
+		expect(yield* exchangeStatuses()).toStrictEqual([201, 201]);
+
+		yield* minutesPass(30);
+		yield* readWithScope("widgets reader");
+
+		expect(yield* exchangeStatuses()).toStrictEqual([201, 201]);
+	},
+);
+
+githubInstallations.it(
+	"an installation token answers 401 once its ten-minute lifetime has passed, as GitHub does",
+	[],
+	function* ({ minutesPass, readAs, replaysFirstToken }) {
+		yield* readAs(7);
+		yield* minutesPass(9);
+		expect(yield* replaysFirstToken()).toBe(HttpStatus.fromLiteral("OK"));
+
+		yield* minutesPass(1);
+
+		expect(yield* replaysFirstToken()).toBe(HttpStatus.fromLiteral("Unauthorized"));
+	},
+);

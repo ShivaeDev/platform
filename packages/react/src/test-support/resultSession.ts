@@ -17,7 +17,7 @@ function Action<A, E>({ atom, held }: { readonly atom: Atom.AtomResultFn<void, A
 	held.current = useAction(atom);
 	return null;
 }
-export async function resultSession<A, E>(view: Rendered, kind: "query" | "action", run: () => Effect.Effect<A, E>) {
+export const resultSession = Effect.fnUntraced(function* <A, E>(view: Rendered, kind: "query" | "action", run: () => Effect.Effect<A, E>) {
 	const query = Atom.make(Effect.suspend(run));
 	const action = Atom.fn<void>()(run);
 	const rechecks: string[] = [];
@@ -35,7 +35,7 @@ export async function resultSession<A, E>(view: Rendered, kind: "query" | "actio
 			),
 		);
 	}
-	await render();
+	yield* render();
 	function current() {
 		if (held.current === undefined) {
 			throw new Error("The result hook did not render");
@@ -57,4 +57,4 @@ export async function resultSession<A, E>(view: Rendered, kind: "query" | "actio
 		rechecks,
 		rerender: render,
 	};
-}
+});

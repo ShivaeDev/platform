@@ -1,6 +1,6 @@
 import { Effect, Option, PubSub, type Scope, Stream } from "effect";
 import type { RunEvent as AgentEvent } from "@shivaedev/agent/events.ts";
-import type { BackendFailure } from "@shivaedev/agent/failures.ts";
+import type { BackendFailure, ReadFailure } from "@shivaedev/agent/failures.ts";
 import { servedTools } from "#adapters/servedTools.ts";
 import type { OpenSessionOptions, SessionHandle } from "#options.ts";
 import { Provider } from "#Provider.ts";
@@ -19,7 +19,7 @@ function eventsOfFrame(sessionId: string, projection: SessionProjection) {
 			}),
 		);
 }
-export const openOpencodeSession = Effect.fn("OpenCode.openOpencodeSession")(function* (
+export const openOpencodeSession = Effect.fn("AgentOpencode.openOpencodeSession")(function* (
 	options: OpenSessionOptions,
 ): Effect.fn.Return<SessionHandle, BackendFailure, Scope.Scope | Provider> {
 	const server = yield* Provider;
@@ -34,7 +34,7 @@ export const openOpencodeSession = Effect.fn("OpenCode.openOpencodeSession")(fun
 		() => Effect.sync(() => server.tools.forget(sessionId)),
 	);
 	const driver = yield* makeTurnDriver(yield* turnRequests(sessionId, options.cwd, settings));
-	yield* Effect.forkScoped(server.exited.pipe(Effect.andThen(driver.close)));
+	yield* Effect.forkScoped(server.exited.pipe(Effect.ignore, Effect.andThen(driver.close)));
 	yield* Effect.forkScoped(
 		Stream.fromSubscription(forDriver).pipe(
 			Stream.runForEach((frame) =>
@@ -46,7 +46,7 @@ export const openOpencodeSession = Effect.fn("OpenCode.openOpencodeSession")(fun
 		),
 	);
 	const projection = openSessionProjection(options.model);
-	const events: Stream.Stream<AgentEvent> = Stream.make(sessionOpened(route, response, sessionId)).pipe(
+	const events: Stream.Stream<AgentEvent, ReadFailure> = Stream.make(sessionOpened(route, response, sessionId)).pipe(
 		Stream.concat(Stream.fromSubscription(forEvents).pipe(Stream.flatMap(eventsOfFrame(sessionId, projection)))),
 		Stream.interruptWhen(server.exited),
 	);

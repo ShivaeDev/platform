@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, Fiber, Layer, Stream } from "effect";
+import { Effect, Fiber, Layer, Stream, Tracer } from "effect";
 import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import type { BackendFailure, ReadFailure } from "@shivaedev/agent/failures.ts";
@@ -9,6 +9,8 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import { opencode } from "#opencode.ts";
 import { scriptedPeer } from "#test/peer.ts";
 
+// The HTTP client names its own spans after the request method.
+const HTTP_METHOD = /^[A-Z]+$/u;
 function input(text: string) {
 	return { parts: [{ text, type: "text" as const }] as const };
 }
@@ -28,7 +30,14 @@ export const openCode = storyKit({
 	create: () =>
 		Effect.gen(function* () {
 			const peer = yield* scriptedPeer;
-			const context = yield* Layer.build(opencode({ cwd: "/project", url: peer.url }));
+			const spanNames: string[] = [];
+			const tracer = Tracer.make({
+				span: (options) => {
+					spanNames.push(options.name);
+					return new Tracer.NativeSpan(options);
+				},
+			});
+			const context = yield* Layer.build(opencode({ cwd: "/project", url: peer.url })).pipe(Effect.withTracer(tracer));
 			const backend = yield* Backend.pipe(Effect.provide(context));
 			const agent = yield* requireFeatures(["sessions", "queuedInput", "steering", "interruption", "models"]).pipe(
 				Effect.provideService(Backend, backend),
@@ -36,7 +45,7 @@ export const openCode = storyKit({
 			const receipts = new Map<string, Receipt>();
 			const deliveries = new Map<string, Fiber.Fiber<void, BackendFailure>>();
 			const listings: Fiber.Fiber<ModelListing>[] = [];
-			return { agent, deliveries, listings, peer, receipts };
+			return { agent, deliveries, listings, peer, receipts, spanNames, tracer };
 		}),
 	layer: NodeServices.layer,
 	name: "OpenCode protocol",
@@ -74,19 +83,32 @@ export const openCode = storyKit({
 						);
 			},
 			emit: engine.peer.emit,
+			emitOfSize: (session: string, type: string, mebibytes: number) => {
+				story.tell(`the peer sends ${session} a ${type} event padded to ${mebibytes} MiB`);
+				return engine.peer.emit(session, type, { padding: "x".repeat(mebibytes * 1024 * 1024) });
+			},
+			eventStream: (name: string) =>
+				engine.agent.events(receipt(name)).pipe(
+					Stream.takeUntil((event) => event.raw?.kind === "story.barrier"),
+					Stream.map((event) => event.raw?.kind ?? event.type),
+					Stream.runCollect,
+					Effect.map((kinds) => ({ kinds, outcome: "delivered" })),
+					Effect.catchTag("ProtocolFailure", (error) => Effect.succeed({ message: error.message, outcome: "protocol failure" })),
+				),
 			events: (name: string) =>
 				engine.agent.events(receipt(name)).pipe(
 					Stream.takeUntil((event) => event.raw?.kind === "story.barrier"),
 					Stream.runCollect,
 				),
 			inspect: (name: string) => engine.agent.inspect(receipt(name)),
-			listModels: () => listing(engine.agent.models.list),
+			listModels: () => listing(engine.agent.models.list).pipe(Effect.withTracer(engine.tracer)),
 			listModelsInFlight: () =>
 				Effect.gen(function* () {
 					story.tell("the application lists models");
 					engine.listings.push(yield* listing(engine.agent.models.list).pipe(Effect.forkScoped({ startImmediately: true })));
 				}),
 			models: () => engine.agent.models.list,
+			operationSpans: () => Effect.sync(() => engine.spanNames.filter((name) => !HTTP_METHOD.test(name))),
 			queue: (name: string, text: string) =>
 				Effect.gen(function* () {
 					story.tell(`${name} queues ${text}`);
@@ -118,6 +140,7 @@ export const openCode = storyKit({
 					});
 					engine.receipts.set(name, result);
 				}).pipe(
+					Effect.withTracer(engine.tracer),
 					Effect.catchTags({
 						"Rejected": (error) => Effect.succeed({ outcome: "refused", providerCode: error.providerCode }),
 						"UnknownAcceptance": (error) => Effect.succeed({ operationId: error.operationId, outcome: "acceptance unknown" }),

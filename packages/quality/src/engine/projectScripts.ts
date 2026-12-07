@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, Path } from "effect";
 import { SetupFailure } from "#failure.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
@@ -12,7 +11,7 @@ export interface ProjectScripts {
 const MANAGERS = ["npm", "pnpm", "yarn", "bun"];
 
 export const projectScripts = Effect.fn("Engine.projectScripts")(function* (root: string, wanted: readonly string[]) {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 
 	const file = join(root, "package.json");
 	const manifest = yield* readPackageManifest(yield* manifestReader(root), file);

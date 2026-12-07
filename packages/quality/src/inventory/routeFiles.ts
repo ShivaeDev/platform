@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, Path } from "effect";
 import { type RouterOptions, tanstackRoutes } from "#adapters/tanstackRoutes.ts";
 import { SetupFailure } from "#failure.ts";
@@ -29,7 +28,7 @@ function owns(file: string, folder: RouteFolder): boolean {
 }
 
 export const routeFiles = Effect.fn("Inventory.routeFiles")(function* (root: string) {
-	const { basename, dirname, relative, resolve } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { basename, dirname, relative, resolve } = yield* Path.Path;
 	const paths = yield* walk(root);
 	const configs = paths
 		.filter((path) => CONFIG.test(basename(path)))

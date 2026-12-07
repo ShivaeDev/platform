@@ -1,13 +1,13 @@
 import { type Cause, Effect, Option, Queue, Stream } from "effect";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
-import { ProtocolFailure, UnknownAcceptance } from "@shivaedev/agent/failures.ts";
+import { ProtocolFailure, type ReadFailure, UnknownAcceptance } from "@shivaedev/agent/failures.ts";
 import type { Observation, Receipt, StartRequest } from "@shivaedev/agent/run.ts";
 import { opencodeFailure } from "#failure.ts";
 import { openOpencodeSession } from "#openOpencodeSession.ts";
 import type { OpencodeOptions, SessionHandle } from "#options.ts";
 import { Provider } from "#Provider.ts";
 export interface OpenRun {
-	readonly events: Stream.Stream<RunEvent>;
+	readonly events: Stream.Stream<RunEvent, ReadFailure>;
 	readonly receipt: Receipt;
 	readonly session: SessionHandle;
 }
@@ -55,7 +55,7 @@ export const makeOperations = Effect.fnUntraced(function* (options: OpencodeOpti
 						: new UnknownAcceptance({ backend: "opencode", message: error.message, operationId: request.operationId }),
 				),
 			);
-		const output = yield* Queue.unbounded<RunEvent, Cause.Done>();
+		const output = yield* Queue.unbounded<RunEvent, ReadFailure | Cause.Done>();
 		observation.set(request.operationId, { state: "accepted", type: "known" });
 		function observe(event: RunEvent) {
 			return Effect.sync(() => {
@@ -69,8 +69,8 @@ export const makeOperations = Effect.fnUntraced(function* (options: OpencodeOpti
 			if (runs.has(request.operationId) && latest?.type === "known" && !["completed", "failed", "interrupted"].includes(latest.state)) {
 				observation.set(request.operationId, { reason: "provider event stream ended without terminal evidence", type: "missing" });
 			}
-		}).pipe(Effect.andThen(Queue.end(output)));
-		yield* Effect.forkScoped(session.events.pipe(Stream.runForEach(observe), Effect.ensuring(ended)));
+		});
+		yield* Effect.forkScoped(session.events.pipe(Stream.runForEach(observe), Effect.ensuring(ended), Queue.into(output)));
 		const events = Stream.fromQueue(output);
 		runs.set(request.operationId, { events, receipt, session });
 		receipts.set(request.operationId, receipt);

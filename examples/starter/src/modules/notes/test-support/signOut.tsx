@@ -58,11 +58,12 @@ export const signOut = storyKit({
 	verbs: (engine, story) => {
 		const driver = screenDriver({
 			act,
+			history: engine.history,
 			pending: () => screenView(engine).container.querySelector('[role="status"]') !== null,
 			root: () => screenView(engine).container,
 			tell: story.tell,
 		});
-		const becomeAnonymous = Effect.promise(() => {
+		const becomeAnonymous = Effect.suspend(() => {
 			story.tell("the session owner replaces alice's session with an anonymous one");
 			return engine.render(false);
 		});
@@ -83,6 +84,7 @@ export const signOut = storyKit({
 				}),
 			heading: () => Effect.sync(() => screenView(engine).container.querySelector("h1")?.textContent ?? "no heading"),
 			href: () => Effect.sync(() => engine.history.location.href),
+			navigatedAway: driver.navigatedAway,
 			settle: driver.settle,
 			startsSigningOut: () =>
 				Effect.gen(function* () {
@@ -94,7 +96,5 @@ export const signOut = storyKit({
 });
 
 export function signedInNotes() {
-	return signOut.trait("screen", "alice opens the notes route and the app holds her sign-out response", (engine) =>
-		Effect.promise(() => engine.render(true)),
-	);
+	return signOut.trait("screen", "alice opens the notes route and the app holds her sign-out response", (engine) => engine.render(true));
 }

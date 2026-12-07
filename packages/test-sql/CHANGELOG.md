@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.29.0 - 2026-12-07
+
+### Added
+
+- `postgresTestUrl(name)` returns a `requirement` that names the variable to set.
+
+### Changed
+
+- When `CI` is set, a missing PostgreSQL test URL now fails collection with `PostgreSQL kit not run in CI: set <NAME> to run it against PostgreSQL. CI never skips it, because a skipped test proves nothing.`, the same instruction the local notice gives, instead of `CI requires <NAME>; skipped PostgreSQL tests prove nothing.`
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
 ## 0.28.0 - 2026-12-07
 
 ### Breaking

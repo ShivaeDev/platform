@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { automatic } from "#test/automatic/automatic.ts";
 import { live } from "#test/automatic/engine.ts";
 import { automaticVerbs } from "#test/automatic/verbs.ts";
@@ -44,10 +43,10 @@ export function separateScreenOpen(firstClosed: boolean) {
 		`a second screen for note 2 runs in an independent registry beside alice's first screen${closed}`,
 		function* (engine) {
 			yield* live(engine);
-			yield* Effect.promise(engine.screen.openSeparate);
+			yield* engine.screen.openSeparate;
 			yield* automaticVerbs(engine).settle(engine.screen.separateContainer);
 			if (firstClosed) {
-				yield* Effect.promise(engine.screen.closePrimary);
+				yield* engine.screen.closePrimary;
 			}
 		},
 	);

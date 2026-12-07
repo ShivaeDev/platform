@@ -1,5 +1,5 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
@@ -12,7 +12,18 @@ import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { Host } from "#test/session-app/Host.tsx";
-import { accountModule, brokenModule, countModule, diaryModule, notesModule, ReadReports, reportsModule } from "#test/session-app/modules.tsx";
+import {
+	accountModule,
+	brokenModule,
+	countModule,
+	diaryModule,
+	guardedMarketingModule,
+	marketingModule,
+	notesModule,
+	ReadReports,
+	reportsModule,
+	signedInHomeModule,
+} from "#test/session-app/modules.tsx";
 import { NotFound } from "#test/session-app/screens.tsx";
 
 interface State {
@@ -23,6 +34,7 @@ interface State {
 	history?: RouterHistory | "browser";
 	signedOut: boolean;
 	readonly signOutResponse: PromiseWithResolvers<void>;
+	stopped?: string;
 	view?: Rendered;
 	readonly visits: string[];
 }
@@ -73,6 +85,13 @@ export const sessionApps = storyKit(
 		(state, screen) => ({
 			caughtByApp: () => Effect.sync(() => [...state.caught]),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
+			deleteAccount: () =>
+				settled(state, screen, () =>
+					Effect.suspend(() => {
+						state.signedOut = true;
+						return driver(state, screen).click({ name: "Delete account", role: "button" });
+					}),
+				),
 			diary: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Diary"]')?.textContent ?? "no diary"),
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
@@ -81,6 +100,7 @@ export const sessionApps = storyKit(
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
 			sessionChecks: () => Effect.sync(() => state.checks),
+			shelled: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]") !== null),
 			shellHeading: () => Effect.sync(() => opened(state).container.querySelector("[data-shell] h1")?.textContent ?? "no heading in the shell"),
 			shellText: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]")?.textContent ?? "no shell"),
 			signIn: () => settled(state, screen, () => driver(state, screen).click({ name: "Sign in", role: "button" })),
@@ -92,6 +112,7 @@ export const sessionApps = storyKit(
 						state.signOutResponse.resolve();
 					}),
 				),
+			stopped: () => Effect.sync(() => state.stopped ?? "the app did not stop"),
 			// Each path the app moved to after it opened, so a landing that took two moves shows both.
 			visits: () => Effect.sync(() => [...state.visits]),
 		}),
@@ -109,6 +130,14 @@ const ROUTINGS = {
 
 type Routing = keyof typeof ROUTINGS;
 
+const SITES = {
+	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
+	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
+	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
+	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule] },
+	"only its own home": { home: true, modules: [] },
+};
+
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
 	forbidden: isForbidden,
@@ -122,16 +151,19 @@ export function openedAt(
 		readonly checkAnswers?: "signed out";
 		readonly history?: "the browser's own";
 		readonly routing?: Routing;
+		readonly site?: keyof typeof SITES;
 	} = {},
 ) {
 	const routing = options.routing ?? "no routing options";
+	const site = SITES[options.site ?? "only its own home"];
+	const pages = options.site === undefined ? "" : `, ${options.site}`;
 	const checked = options.checkAnswers === undefined ? "" : ", and every session check answers signed out";
 	const caught = options.caught === undefined ? "" : `, where React catches ${options.caught}`;
 	const browser = options.history === undefined ? "" : ", passing it no history so it reads the browser's own";
-	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${browser}${checked}${caught}`;
+	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${pages}${browser}${checked}${caught}`;
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
-		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule], {
+		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
 			protocol: sessionBackendProtocol(state.backend),
 			url: "memory://session-app",
 		});
@@ -160,7 +192,7 @@ export function openedAt(
 				() => Effect.sync(() => window.history.replaceState(null, "", "/")),
 			);
 		}
-		state.view = yield* screen.open(
+		const open = screen.open(
 			<Host
 				answer={() => (state.signedOut || options.checkAnswers !== undefined ? null : VIEWERS.alice)}
 				app={recorded}
@@ -168,12 +200,25 @@ export function openedAt(
 					state.checks += 1;
 				}}
 				history={state.history === "browser" ? undefined : state.history}
+				home={site.home}
 				initial={viewer === undefined ? null : VIEWERS[viewer]}
 				routing={reported}
 				signOut={signOut}
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
+		if (options.site === "a marketing page that asks for a session") {
+			yield* open.pipe(
+				Effect.catchCause((cause) =>
+					Effect.sync(() => {
+						const error = Cause.squash(cause);
+						state.stopped = error instanceof Error ? error.message : String(error);
+					}),
+				),
+			);
+			return;
+		}
+		state.view = yield* open;
 		yield* driver(state, screen).settle();
 		const history = state.history;
 		if (history === "browser") {

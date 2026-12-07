@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Effect, type FileSystem } from "effect";
+import { Effect, type FileSystem, type Path } from "effect";
 import { type BaselineEntry, decodeBaseline } from "#baseline/format.ts";
 import { LEGACY_BASELINE } from "#baseline/legacy.ts";
 import { type Shard, shardOf, shardPaths } from "#baseline/shards.ts";
@@ -19,7 +19,7 @@ export function readInput(root: string, path: string): Effect.Effect<string | un
 
 export const readBaseline = Effect.fn("Engine.readBaseline")(function* (
 	config: ResolvedConfig,
-): Effect.fn.Return<BaselineFile, SetupFailure, FileSystem.FileSystem> {
+): Effect.fn.Return<BaselineFile, SetupFailure, FileSystem.FileSystem | Path.Path> {
 	const files = new Map<string, Shard>();
 	for (const path of yield* shardPaths(config).pipe(Effect.mapError((error) => new SetupFailure({ cause: error, message: error.message })))) {
 		const raw = yield* readInput(config.root, path);

@@ -5,7 +5,7 @@ import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
 import { Diary } from "#test/session-app/backend.ts";
-import { Broken, DiaryView, SignIn } from "#test/session-app/screens.tsx";
+import { Broken, DeleteAccountButton, DiaryView, Home, MarketingPage, SignIn, SignOutButton } from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
 
@@ -35,7 +35,16 @@ export const countModule = clientModule({ tally: Counter }, ({ tally }) => ({
 export const notesModule = clientModule({}, () => ({
 	routes: (root) => {
 		const notes = createRoute({
-			component: (): ReactElement => <h1>Notes for {notes.useRouteContext().session()?.user.id}</h1>,
+			component: (): ReactElement => {
+				const { auth, session } = notes.useRouteContext();
+				return (
+					<main>
+						<h1>Notes for {session()?.user.id}</h1>
+						<SignOutButton signOut={auth.signOut} />
+						<DeleteAccountButton />
+					</main>
+				);
+			},
 			getParentRoute: () => root,
 			path: "/notes",
 			staticData: { signedIn: true },
@@ -63,4 +72,34 @@ export const diaryModule = clientModule({ diary: Diary }, ({ diary }) => ({
 
 export const brokenModule = clientModule({}, () => ({
 	routes: (root) => [createRoute({ component: Broken, errorComponent: () => <h1>Broken</h1>, getParentRoute: () => root, path: "/broken" })],
+}));
+
+export const marketingModule = clientModule({}, () => ({
+	routes: (root) => [
+		createRoute({ component: () => <MarketingPage title="Welcome" />, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
+		createRoute({ component: () => <MarketingPage title="About" />, getParentRoute: () => root, path: "/about", staticData: { marketing: true } }),
+	],
+}));
+
+export const signedInHomeModule = clientModule({}, () => ({
+	routes: (root) => {
+		const home = createRoute({
+			component: (): ReactElement => <Home signOut={home.useRouteContext().auth.signOut} />,
+			getParentRoute: () => root,
+			path: "/",
+			staticData: { signedIn: true },
+		});
+		return [home];
+	},
+}));
+
+export const guardedMarketingModule = clientModule({}, () => ({
+	routes: (root) => [
+		createRoute({
+			component: () => <MarketingPage title="Pricing" />,
+			getParentRoute: () => root,
+			path: "/pricing",
+			staticData: { marketing: true, signedIn: true },
+		}),
+	],
 }));

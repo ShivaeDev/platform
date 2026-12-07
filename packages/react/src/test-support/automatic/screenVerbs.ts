@@ -12,14 +12,14 @@ export function screenVerbs(engine: Engine, story: { tell: (line: string) => voi
 		...verbs,
 		closeFirstScreen: () => {
 			story.tell("close the first screen and its registry");
-			return Effect.promise(engine.screen.closePrimary);
+			return engine.screen.closePrimary;
 		},
 		connection: () => Effect.sync(() => engine.screen.container.querySelector('[role="status"]')?.textContent),
 		notifications: () => engine.delivered,
 		notifiedKeys: () => Effect.map(engine.delivered, (notifications) => notifications.flat()),
 		openSeparateScreen: () => {
 			story.tell("open another screen for note 2 in an independent registry");
-			return Effect.promise(engine.screen.openSeparate).pipe(Effect.andThen(verbs.settle(engine.screen.separateContainer)));
+			return engine.screen.openSeparate.pipe(Effect.andThen(verbs.settle(engine.screen.separateContainer)));
 		},
 		publications: () => Effect.sync(() => [...engine.host.publications]),
 		queryValue: (id: number) => Effect.sync(() => (engine.screen.query(id) === engine.marked.get(id) ? "the same value" : "a new value")),

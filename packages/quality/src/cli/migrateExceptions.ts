@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, FileSystem, Path, type Result } from "effect";
 import { loadConfig } from "#config/load.ts";
 import { validOrFail } from "#decoded.ts";
@@ -42,8 +41,8 @@ export const migrateExceptions = Effect.fnUntraced(function* (
 	cwd: string,
 	configPath: string | undefined,
 	from: string | undefined,
-): Effect.fn.Return<void, SetupFailure, FileSystem.FileSystem> {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+): Effect.fn.Return<void, SetupFailure, FileSystem.FileSystem | Path.Path> {
+	const { join } = yield* Path.Path;
 
 	const config = yield* loadConfig(cwd, configPath);
 	const registryPath = from ?? config.registry;

@@ -13,7 +13,7 @@ const worker = yield* run({
 });
 ```
 
-`run` comes from `@shivaedev/reconciler/run.ts`. The application supplies `tasks`, its read, action and deadline calculation. Changes arriving during an action merge into one pending pass, which reads current state once.
+`run` comes from `@shivaedev/reconciler/run.ts`. The application supplies `tasks`, its read, action and deadline calculation. Changes arriving during an action merge into one pending pass, which reads current state once. Starting a reconciler is traced as `Reconciler.run` (`Reconciler.each` for keyed work), and every read-and-act pass as `Reconciler.pass`.
 
 ## Using it
 

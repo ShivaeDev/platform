@@ -39,10 +39,7 @@ export const pageRequests = storyKit({
 			Effect.sync(() => window.addEventListener("error", expectedError)),
 			() => Effect.sync(() => window.removeEventListener("error", expectedError)),
 		);
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(<ErrorPage />)),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(<ErrorPage />);
 		return { host, originalFetch, originalUrl, page, provider, scope, view };
 	},
 	inspect: ({ host }) => ({ requests: host.requests }),

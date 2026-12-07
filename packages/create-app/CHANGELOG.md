@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.0 - 2026-12-07
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
+### Breaking
+
+- `create-app resource` writes host and screen kits that import `testDatabase` from `#test-support/postgres.ts` and pass it as `runIf`, so a skipped kit names the variable it needs. In an app created earlier, add `export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");` to `src/test-support/postgres.ts`, read `testDatabase.url` where it read `url`, and replace `runIf: configured` with `runIf: testDatabase` in its kits.
+
 ## 0.52.23 - 2026-12-07
 
 ### Changed

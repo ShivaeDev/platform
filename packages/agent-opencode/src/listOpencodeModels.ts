@@ -28,7 +28,7 @@ function catalogue(response: unknown): Effect.Effect<readonly ModelChoice[], Bac
 		onSome: (listing) => Effect.succeed(catalogued(listing)),
 	});
 }
-export const listOpencodeModels = Effect.fn("OpenCode.listOpencodeModels")(function* () {
+export const listOpencodeModels = Effect.fn("AgentOpencode.listOpencodeModels")(function* () {
 	const server = yield* Provider;
 	return yield* server.get({ body: undefined, path: "/config/providers", query: {} }).pipe(Effect.flatMap(catalogue));
 });

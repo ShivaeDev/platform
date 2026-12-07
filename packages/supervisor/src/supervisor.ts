@@ -1,4 +1,4 @@
-import { Cause, Deferred, Duration, Effect, Exit, Fiber, type Scope, SubscriptionRef } from "effect";
+import { Cause, Deferred, Duration, Effect, Exit, Fiber, Schedule, type Scope, SubscriptionRef } from "effect";
 import type { Process } from "#Process.ts";
 import { ProcessExited } from "#ProcessExited.ts";
 import { ReadinessTimeout } from "#ReadinessTimeout.ts";
@@ -41,17 +41,17 @@ export const supervise = Effect.fn("Supervisor.supervise")(function* <A, E, TSta
 		}
 		return exit;
 	});
+	const restartDelay = Schedule.exponential(initial).pipe(
+		Schedule.modifyDelay(({ attempt: restarts, duration, input }: Schedule.Metadata<Duration.Duration, Exit.Exit<number, E>>) => {
+			const delay = Math.min(Duration.toMillis(duration), maximum);
+			return SubscriptionRef.set(state, { delay, exit: input, restarts, status: "backoff" }).pipe(Effect.as(delay));
+		}),
+	);
+	// The restart schedule never ends, so `await` keeps its never-succeeding type.
 	const watch = Effect.gen(function* () {
-		let restarts = 0;
-		let delay = Math.min(initial, maximum);
-		while (true) {
-			const exit = yield* Effect.scoped(attempt(restarts));
-			restarts += 1;
-			yield* SubscriptionRef.set(state, { delay, exit, restarts, status: "backoff" });
-			yield* Effect.sleep(delay);
-			delay = Math.min(delay * 2, maximum);
-		}
-	});
+		const { attempt: restarts } = yield* Schedule.CurrentMetadata;
+		return yield* Effect.scoped(attempt(restarts));
+	}).pipe(Effect.repeat(restartDelay), Effect.andThen(Effect.never));
 	const worker = yield* Effect.forkScoped(
 		watch.pipe(
 			Effect.onError((cause) => SubscriptionRef.set(state, { cause, status: "failed" })),

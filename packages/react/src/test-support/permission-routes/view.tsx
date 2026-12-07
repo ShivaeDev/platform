@@ -46,7 +46,7 @@ function ApplicationFailure() {
 }
 
 export function SignOutButton({ action }: { readonly action: Atom.AtomResultFn<void, undefined, unknown> }) {
-	const signOut = useSignOut(action, { signIn: "/login" });
+	const signOut = useSignOut(action);
 	return (
 		<button onClick={signOut.dispatch} type="button">
 			Sign out

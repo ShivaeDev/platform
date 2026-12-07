@@ -37,34 +37,27 @@ function checkedPost(response: HttpClientResponse.HttpClientResponse, request: O
 		orElse: (answered) => checkStatus(answered).pipe(Effect.as(answered)),
 	});
 }
-export const makeOpencodeServer = Effect.fn("OpenCode.makeOpencodeServer")(function* (
+export const makeOpencodeServer = Effect.fn("AgentOpencode.makeOpencodeServer")(function* (
 	url: string,
 	tools: ToolSessions,
 ): Effect.fn.Return<ProviderPort, ReadFailure, Scope.Scope | HttpClient.HttpClient> {
 	const native = yield* HttpClient.HttpClient;
 	const client = filterStatus(native);
 	const frames = yield* PubSub.unbounded<unknown>();
-	const exited = yield* Deferred.make<void>();
-	const ready = yield* Deferred.make<void, ReadFailure>();
+	const events = yield* HttpClient.withScope(client).get(new URL("/global/event", url).href).pipe(Effect.mapError(unavailable));
+	const exited = yield* Deferred.make<void, ReadFailure>();
 	const buffer = openSseBuffer(() => undefined);
-	const listen = client.get(new URL("/global/event", url).href).pipe(
-		Effect.mapError(unavailable),
-		Effect.flatMap((response) =>
-			Deferred.succeed(ready, undefined).pipe(
-				Effect.andThen(
-					response.stream.pipe(
-						Stream.decodeText,
-						Stream.flatMap((text) => Stream.fromIterable(buffer.take(text))),
-						Stream.runForEach((frame) => PubSub.publish(frames, frame)),
-					),
-				),
-			),
+	yield* Effect.forkScoped(
+		events.stream.pipe(
+			Stream.decodeText,
+			Stream.mapEffect(buffer.take),
+			Stream.flatMap((taken) => Stream.fromIterable(taken)),
+			Stream.runForEach((frame) => PubSub.publish(frames, frame)),
+			Effect.catchTag("ProtocolFailure", (failure) => Deferred.fail(exited, failure)),
+			Effect.ignore,
+			Effect.ensuring(Deferred.succeed(exited, undefined)),
 		),
-		Effect.catch((error) => Deferred.fail(ready, unavailable(error))),
-		Effect.ensuring(Deferred.succeed(exited, undefined)),
 	);
-	yield* Effect.forkScoped(listen);
-	yield* Deferred.await(ready);
 	function call(method: "GET" | "POST") {
 		return (request: OpencodeRequest) => {
 			const address = new URL(request.path, url);

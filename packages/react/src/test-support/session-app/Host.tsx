@@ -14,6 +14,7 @@ export function Host({
 	history,
 	initial,
 	countCheck,
+	home,
 	routing,
 	signOut,
 }: {
@@ -22,11 +23,12 @@ export function Host({
 	readonly history: RouterHistory | undefined;
 	readonly initial: SessionUser | null;
 	readonly countCheck: () => void;
+	readonly home: boolean;
 	readonly routing: SessionRouting;
 	readonly signOut: Atom.AtomResultFn<void, void>;
 }) {
 	const [session, setSession] = useState(initial);
-	const [home] = useState(() => () => <Home signIn={routing.signIn ?? "/sign-in"} signOut={signOut} />);
+	const [appHome] = useState(() => () => <Home signOut={signOut} />);
 	function handleCheck() {
 		countCheck();
 		setSession(answer());
@@ -38,7 +40,7 @@ export function Host({
 			auth={{ signOut }}
 			forbidden={<h1>Refused</h1>}
 			history={history}
-			home={home}
+			{...(home ? { home: appHome } : {})}
 			recheck={handleCheck}
 			session={session}
 			shell={Shell}

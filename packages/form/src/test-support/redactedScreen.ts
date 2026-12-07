@@ -68,10 +68,7 @@ function SecretScreen({ model }: { readonly model: Secrets }) {
 export const redactedScreen = storyKit({
 	create: () => {
 		const model = makeSecrets();
-		return Effect.acquireRelease(
-			Effect.promise(() => render(createElement(SecretScreen, { model }))).pipe(Effect.map((view) => ({ model, view }))),
-			({ view }) => Effect.promise(() => view.unmount()),
-		);
+		return render(createElement(SecretScreen, { model })).pipe(Effect.map((view) => ({ model, view })));
 	},
 	inspect: ({ view }) => view.container.innerHTML,
 	name: "redacted inputs",

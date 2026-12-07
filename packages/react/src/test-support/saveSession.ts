@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -69,26 +69,23 @@ function SaveControls({ held }: { readonly held: Held }) {
 		}),
 	);
 }
-export async function saveSession(view: Rendered, kind: "create" | "editor", dies = false) {
+export const saveSession = Effect.fnUntraced(function* (view: Rendered, kind: "create" | "editor", dies = false) {
 	const denied = new Unauthorized({ message: "Session expired before saving" });
 	const rechecks: string[] = [];
 	const held: Held = {};
 	function render() {
-		return act(async () => {
-			await view.render(
-				createElement(
-					UnstableSession,
-					{
-						onRecheck: () => {
-							rechecks.push("expired-session");
-						},
+		return view.render(
+			createElement(
+				UnstableSession,
+				{
+					onRecheck: () => {
+						rechecks.push("expired-session");
 					},
-					createElement(kind === "create" ? CreateProbe : EditorProbe, { denied, dies, held }),
-				),
-			);
-			await Promise.resolve();
-		});
+				},
+				createElement(kind === "create" ? CreateProbe : EditorProbe, { denied, dies, held }),
+			),
+		);
 	}
-	await render();
+	yield* render();
 	return { container: view.container, rechecks, render };
-}
+});
