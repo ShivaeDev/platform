@@ -1,6 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getAuthTables } from "better-auth/db";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BadRequest, PreconditionFailed } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "#identity.ts";
@@ -11,7 +11,7 @@ const MAX_PASSWORD_LENGTH = 128;
 
 const Credential = Schema.Struct({ password: Schema.String });
 
-export const confirmPassword = Effect.fn("Identity.confirmPassword")(function* (options: BetterAuthOptions, password: string) {
+export const confirmPassword = Effect.fn("Identity.confirmPassword")(function* (options: BetterAuthOptions, password: Redacted.Redacted<string>) {
 	const { id: userId } = yield* SessionUser;
 	const { account } = getAuthTables(options);
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
@@ -28,7 +28,8 @@ export const confirmPassword = Effect.fn("Identity.confirmPassword")(function* (
 		return yield* new PreconditionFailed({ message: "This account has no password to confirm its deletion with." });
 	}
 	const maximum = options.emailAndPassword?.maxPasswordLength ?? MAX_PASSWORD_LENGTH;
-	if (password.length === 0 || password.length > maximum) {
+	const length = Redacted.value(password).length;
+	if (length === 0 || length > maximum) {
 		return yield* new BadRequest({ field: "password", message: "Enter your current password." });
 	}
 	if (!(yield* passwordMatches(options, credential.value.password, password))) {

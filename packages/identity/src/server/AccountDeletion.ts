@@ -1,4 +1,4 @@
-import { Context, type Effect, type Schema } from "effect";
+import { Context, type Effect, type Redacted, type Schema } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import type { AuthUnavailable, BadRequest, PreconditionFailed, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import type { StoreError } from "@shivaedev/rate-limit/Store.ts";
@@ -9,7 +9,7 @@ export class AccountDeletion extends Context.Service<
 	AccountDeletion,
 	{
 		readonly delete: (
-			password: string,
+			password: Redacted.Redacted<string>,
 		) => Effect.Effect<
 			void,
 			AuthUnavailable | BadRequest | PreconditionFailed | Schema.SchemaError | SqlError | StoreError | TooManyRequests,

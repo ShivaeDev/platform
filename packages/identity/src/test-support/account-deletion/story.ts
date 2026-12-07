@@ -14,7 +14,7 @@ import { ownedModels } from "#test/better-auth/ownedModels.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
 import { databaseUrl } from "#test/postgres.ts";
-import { ORIGIN } from "#test/rpc/harness.ts";
+import { ORIGIN, recorder } from "#test/rpc/harness.ts";
 
 export type Person = "alice" | "bob";
 
@@ -23,6 +23,7 @@ interface Setup {
 	host: AccountDeletionHost | undefined;
 	readonly people: Map<Person, { headers: Headers; readonly id: string }>;
 	readonly plan: HandOverPlan["Service"];
+	readonly recorded: ReturnType<typeof recorder>;
 	storage: SessionStorage;
 }
 
@@ -53,7 +54,7 @@ function refusalWords(error: unknown) {
 export const accountDeletion = storyKit({
 	after: {
 		*hosting(setup: Setup) {
-			const host = yield* accountDeletionHost(setup.plan, setup.announced, setup.storage);
+			const host = yield* accountDeletionHost(setup.plan, setup.announced, setup.storage, setup.recorded);
 			setup.host = host;
 			const sql = yield* SqlClient.SqlClient;
 			yield* sql`create table notes (id serial primary key, title text not null, share_token text not null, user_id text not null)`;
@@ -72,7 +73,14 @@ export const accountDeletion = storyKit({
 	},
 	around: (effect) => withIdentityDatabase(effect.pipe(Effect.provide(collectRepositoryModels))),
 	clock: storyClock,
-	create: (): Setup => ({ announced: [], host: undefined, people: new Map(), plan: { mode: "none", receiver: "" }, storage: "database" }),
+	create: (): Setup => ({
+		announced: [],
+		host: undefined,
+		people: new Map(),
+		plan: { mode: "none", receiver: "" },
+		recorded: recorder(),
+		storage: "database",
+	}),
 	inspect: ({ announced, plan, storage }) => ({ announced, handOver: plan.mode, sessions: storage }),
 	layer: postgres,
 	name: "account deletion",
@@ -131,7 +139,7 @@ export const accountDeletion = storyKit({
 				return host()
 					.client(person(name).headers)
 					.pipe(
-						Effect.flatMap((rpc) => rpc["identity.account.delete"]({ password })),
+						Effect.flatMap((rpc) => rpc["identity.account.delete"]({ password: Redacted.make(password) })),
 						Effect.as("deleted"),
 						Effect.scoped,
 						(effect) => answered(effect, refusalWords),
@@ -147,6 +155,16 @@ export const accountDeletion = storyKit({
 					})
 					.pipe(Effect.map(({ status }) => status));
 			},
+			diagnostics: () =>
+				Effect.sync(() => {
+					story.tell("read every span's name, attributes and events and every log line the host recorded");
+					const { logs, spans } = engine.recorded;
+					return {
+						logs: JSON.stringify(logs.map(({ annotations, cause, message }) => [message, annotations, String(cause)])),
+						spanNames: spans.map(({ name }) => name),
+						spans: JSON.stringify(spans.map(({ attributes, events, name }) => [name, [...attributes], events])),
+					};
+				}),
 			removeThroughAdmin: (administrator: Person, name: Person) => {
 				story.tell(`${administrator}, an administrator, posts ${name}'s id to Better Auth's /admin/remove-user route`);
 				return host()
