@@ -51,5 +51,5 @@ export function verifyWebhook<TSchema extends Schema.Constraint>(
 	secret: Redacted.Redacted<string>,
 	schema?: TSchema,
 ) {
-	return verify(body, signature, secret, schema);
+	return verify(body, signature, secret, schema).pipe(Effect.withSpan("GitHub.verifyWebhook"));
 }

@@ -10,6 +10,7 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import type { GitHubAppOptions } from "#githubApp.ts";
 import { rateLimits } from "#rateLimits.ts";
+import { repository } from "#repositoryPaths.ts";
 import { resolveApiUrl } from "#resolveApiUrl.ts";
 import { githubMessage } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
@@ -30,10 +31,10 @@ export function appTokens(options: GitHubAppOptions) {
 			const { apiUrl } = yield* GitHubConfig;
 			let installationId = "installationId" in options ? options.installationId : undefined;
 			const request = appRequests(apiUrl);
-			const exchange = Effect.gen(function* () {
+			const installationToken = Effect.fn("GitHub.installationToken")(function* () {
 				const jwt = yield* signed;
 				if (installationId === undefined && "owner" in options && options.owner !== undefined) {
-					const path = `/repos/${encodeURIComponent(options.owner)}/${encodeURIComponent(options.repository)}/installation`;
+					const path = `${repository(options.owner, options.repository)}/installation`;
 					installationId = (yield* request("GET", path, jwt, Installation)).id;
 				}
 				const access = yield* request("POST", `/app/installations/${installationId}/access_tokens`, jwt, AccessToken, {
@@ -44,7 +45,7 @@ export function appTokens(options: GitHubAppOptions) {
 				const now = yield* Clock.currentTimeMillis;
 				return { ...access, timeToLive: Math.max(0, access.expiresAt.getTime() - now - 300_000) };
 			});
-			const cache = yield* Cache.makeWith((_: undefined) => Effect.provide(exchange, context), {
+			const cache = yield* Cache.makeWith((_: undefined) => Effect.provide(installationToken(), context), {
 				capacity: 1,
 				timeToLive: (exit) => (Exit.isSuccess(exit) ? exit.value.timeToLive : 0),
 			});

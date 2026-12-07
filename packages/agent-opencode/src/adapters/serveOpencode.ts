@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { Deferred, Effect, Fiber, Stream } from "effect";
+import { Effect, Fiber, Option, Predicate, Sink, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { unavailable } from "#failure.ts";
 import { listeningUrl } from "#listeningUrl.ts";
@@ -51,18 +51,10 @@ const complaintsOf = Effect.fnUntraced(function* (child: ChildProcessSpawner.Chi
 	return Effect.orElseSucceed(Fiber.join(said), () => "");
 });
 const addressPrintedBy = Effect.fnUntraced(function* (child: ChildProcessSpawner.ChildProcessHandle) {
-	const printed = yield* Deferred.make<string>();
-	yield* Effect.forkScoped(
-		Stream.runForEach(Stream.decodeText(child.stdout).pipe(Stream.splitLines), (chunk) =>
-			Effect.sync(() => {
-				const address = listeningUrl(chunk);
-				if (address !== undefined) {
-					Deferred.doneUnsafe(printed, Effect.succeed(address));
-				}
-			}),
-		),
-	);
-	return Deferred.await(printed);
+	const addresses = Stream.decodeText(child.stdout).pipe(Stream.splitLines, Stream.map(listeningUrl), Stream.filter(Predicate.isNotUndefined));
+	const [address, unread] = yield* Stream.peel(addresses, Sink.head());
+	yield* Effect.forkScoped(Stream.runDrain(unread));
+	return yield* Option.match(address, { onNone: () => Effect.never, onSome: Effect.succeed });
 });
 function exitedFirst(child: ChildProcessSpawner.ChildProcessHandle, complaints: Effect.Effect<string>) {
 	return Effect.flatMap(Effect.match(child.exitCode, { onFailure: String, onSuccess: String }), (reason) =>
@@ -82,8 +74,7 @@ export const serveOpencode = Effect.fnUntraced(function* (options: ServeOptions)
 		}),
 	);
 	const complaints = yield* complaintsOf(child);
-	const printed = yield* addressPrintedBy(child);
-	const address = yield* Effect.raceFirst(printed, exitedFirst(child, complaints)).pipe(
+	const address = yield* Effect.raceFirst(addressPrintedBy(child), exitedFirst(child, complaints)).pipe(
 		Effect.timeoutOrElse({
 			duration: START_PATIENCE_MILLIS,
 			orElse: () => Effect.fail(`opencode serve did not print its address on port ${port} in time`),

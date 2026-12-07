@@ -47,7 +47,8 @@ export const bridge = storyKit({
 				inputSchema: { properties: {}, type: "object" },
 				name: "answer",
 			};
-			const context = yield* Layer.build(
+			const backendScope = yield* Effect.flatMap(Effect.scope, Scope.fork);
+			const context = yield* Layer.buildWithScope(
 				opencode({
 					command,
 					constrainedPrompt: "Only use assigned tools",
@@ -55,6 +56,7 @@ export const bridge = storyKit({
 					sessionTools: (request) => [assignedTool(request.operationId, calls, tool)],
 					tools: [tool],
 				}),
+				backendScope,
 			);
 			const backend = yield* Backend.pipe(Effect.provide(context));
 			const config = yield* peer.configuration.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Configuration)));
@@ -71,7 +73,7 @@ export const bridge = storyKit({
 				Effect.promise(() => client.connect(transport)),
 				() => Effect.promise(() => client.close()),
 			);
-			return { backend, calls, client, hooks, peer, scopes };
+			return { backend, backendScope, calls, client, hooks, peer, scopes };
 		}),
 	layer: NodeServices.layer,
 	name: "OpenCode session tools",
@@ -89,7 +91,10 @@ export const bridge = storyKit({
 			const scope = engine.scopes.get(name);
 			return scope === undefined ? Effect.die("session never opened") : Scope.close(scope, Exit.succeed(undefined));
 		},
+		closeBackend: () => Scope.close(engine.backendScope, Exit.succeed(undefined)),
+		eventStreamsAfterClose: engine.peer.eventStreamsAfterClose,
 		request: () => engine.peer.request,
+		serverStopped: engine.peer.serverStopped,
 		start: (name: string) =>
 			Effect.gen(function* () {
 				const scope = yield* Effect.flatMap(Effect.scope, Scope.fork);

@@ -68,3 +68,12 @@ github.it(
 		});
 	},
 );
+
+github.it("an owner holding a path traversal stays in its own path segment for check runs and reports", [], function* ({ writeToRepositoryNamed }) {
+	expect(yield* writeToRepositoryNamed("acme/../evil")).toStrictEqual([
+		"POST /repos/acme%2F..%2Fevil/widgets/check-runs",
+		"PATCH /repos/acme%2F..%2Fevil/widgets/check-runs/1",
+		`GET /repos/acme%2F..%2Fevil/widgets/commits/${HEAD}/check-runs`,
+		"GET /repos/acme%2F..%2Fevil/widgets/issues/1/comments",
+	]);
+});

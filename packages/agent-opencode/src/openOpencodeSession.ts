@@ -19,7 +19,7 @@ function eventsOfFrame(sessionId: string, projection: SessionProjection) {
 			}),
 		);
 }
-export const openOpencodeSession = Effect.fn("OpenCode.openOpencodeSession")(function* (
+export const openOpencodeSession = Effect.fn("AgentOpencode.openOpencodeSession")(function* (
 	options: OpenSessionOptions,
 ): Effect.fn.Return<SessionHandle, BackendFailure, Scope.Scope | Provider> {
 	const server = yield* Provider;

@@ -1,7 +1,7 @@
 import { Effect, Path } from "effect";
 import type { AssetOptions } from "#AssetOptions.ts";
 
-function documentHeaders(options: AssetOptions): Record<string, string> {
+export function documentHeaders(options: AssetOptions): Record<string, string> {
 	const headers: Record<string, string> = {};
 	const ancestors = options.documentHeaders?.frameAncestors ?? "'none'";
 	const frames = options.documentHeaders?.xFrameOptions ?? "DENY";
@@ -25,3 +25,11 @@ export const assetHeaders = Effect.fnUntraced(function* (options: AssetOptions, 
 	const override = typeof options.cacheControl === "function" ? options.cacheControl(pathname) : options.cacheControl;
 	return { ...(document ? documentHeaders(options) : {}), "cache-control": override ?? defaultCache };
 });
+
+// A marketing page changes with each deploy, so a cache keeps it and asks again; `/` also differs by session, so it stays private.
+export function pageHeaders(options: AssetOptions, pathname: string): Record<string, string> {
+	const override = typeof options.cacheControl === "function" ? options.cacheControl(pathname) : options.cacheControl;
+	const shared =
+		pathname === "/" ? { "cache-control": override ?? "private, no-cache", vary: "Cookie" } : { "cache-control": override ?? "public, no-cache" };
+	return { ...documentHeaders(options), ...shared };
+}
