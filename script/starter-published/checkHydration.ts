@@ -11,7 +11,7 @@ export const checkHydration = Effect.fn("Published.checkHydration")(function* (c
 	yield* phase("build", command(cwd, "pnpm", ["run", "build"]));
 	const output = yield* Effect.acquireUseRelease(
 		fs.copyFile(path.join(fixtures, "hydration.spec.ts.txt"), spec),
-		() => command(cwd, "env", [`TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/hydration.spec.ts"]),
+		() => command(cwd, "env", ["NO_COLOR=1", `TEST_DATABASE_URL=${database}`, "pnpm", "run", "test", "src/hydration.spec.ts"]),
 		() => fs.remove(spec).pipe(Effect.orDie),
 	);
 	yield* requireThat(
