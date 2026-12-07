@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
 import { emitList } from "#emitList.ts";
+import { importOf } from "#importOf.ts";
 
 const HOLDS = "the server's module list";
 
 function item(name: string, specifier: string) {
-	return { name, preferred: name, specifier, typeOnly: false };
+	return importOf(specifier, name);
 }
 
 it("writes one import per item and the items as a constant tuple in the order given", () => {
@@ -38,11 +39,11 @@ it("gives two items that share a name distinct local names", () => {
 
 	expect(text.split("\n").slice(1)).toEqual([
 		'import { registration } from "#modules/notes/server/registration.ts";',
-		'import { registration as registration2 } from "#modules/tags/server/registration.ts";',
+		'import { registration as registration1 } from "#modules/tags/server/registration.ts";',
 		"",
 		"export const modules = [",
 		"\tregistration,",
-		"\tregistration2,",
+		"\tregistration1,",
 		"] as const;",
 		"",
 	]);
