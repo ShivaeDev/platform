@@ -64,10 +64,16 @@ export function request(queues: Effect.Success<typeof initialize>) {
 			yield* checkStatus(response, { errorSchema: DiscordErrorBody, excerptBytes: NESTED_ERRORS_EXCERPT_BYTES, url });
 			return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES, Schema.Unknown);
 		}).pipe(
-			Effect.catchTag("HttpClientError", (error) =>
-				Effect.fail(new DiscordTransportError({ cause: HttpClientError.HttpClientErrorSchema.fromHttpClientError(error) })),
+			Effect.catchTag("HttpClientError", ({ reason }) =>
+				Effect.fail(
+					new DiscordTransportError({
+						cause: new HttpClientError.HttpClientErrorSchema({ _tag: "HttpError", cause: reason.cause, kind: reason._tag }),
+						method,
+						url,
+					}),
+				),
 			),
-			Effect.timeoutOrElse({ duration: EXCHANGE_TIMEOUT, orElse: () => Effect.fail(new DiscordTransportError({})) }),
+			Effect.timeoutOrElse({ duration: EXCHANGE_TIMEOUT, orElse: () => Effect.fail(new DiscordTransportError({ method, url })) }),
 			Effect.scoped,
 		);
 		const queue = yield* RcMap.get(queues, `${route}:${major}`);

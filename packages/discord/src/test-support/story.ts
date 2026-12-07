@@ -152,3 +152,18 @@ export const sessionStartsUnreadable = discord.trait("provider", "Discord answer
 export const unavailableOnce = discord.trait("provider", "Discord answers the next message with 503", ({ server }) =>
 	server.scriptFault("create", unavailable),
 );
+
+export const droppedTokenCalls = discord.trait(
+	"provider",
+	"Discord drops the connection of the next webhook execute and interaction callback",
+	function* ({ server }) {
+		yield* server.scriptFault("executeWebhook", { kind: "drop" });
+		yield* server.scriptFault("interactionCallback", { kind: "drop" });
+	},
+);
+
+export const cutOffWebhookBody = discord.trait(
+	"provider",
+	"Discord resets the connection after the headers of the next webhook execute",
+	({ server }) => server.scriptFault("executeWebhook", { kind: "reset" }),
+);

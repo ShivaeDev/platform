@@ -1,5 +1,5 @@
 import type { Context } from "effect";
-import { Clock, type Config, DateTime, Duration, Effect, Fiber, Schema, type Scope } from "effect";
+import { Cause, Clock, type Config, DateTime, Duration, Effect, Fiber, Schema, type Scope } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import type { RemoteNotFound, RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
@@ -7,6 +7,7 @@ import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { passes, untilTimer, type WatchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { DiscordErrorBody } from "#DiscordErrorBody.ts";
+import type { DiscordTransportError } from "#errors.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import { request } from "#request.ts";
 import { DiscordRest } from "#rest/service.ts";
@@ -42,6 +43,12 @@ function rateLimitSeen({ method, retryAfter, status, url }: RemoteRateLimited) {
 	};
 }
 
+const Invocation = Schema.Struct({ id: Schema.String, token: Schema.String });
+
+function transportSeen(error: DiscordTransportError) {
+	return { cause: error.cause?.kind, rendered: [error.message, JSON.stringify(error), Cause.pretty(Cause.fail(error))].join("\n") };
+}
+
 function failureSeen({ bodyExcerpt, message, url }: RemoteNotFound) {
 	return { bodyExcerpt, message, path: new URL(url).pathname };
 }
@@ -57,6 +64,26 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	let queued: typeof pending;
 	let reading: Fiber.Fiber<Effect.Success<ReturnType<typeof history>>, Effect.Error<ReturnType<typeof history>>> | undefined;
 	return {
+		answerLostInteraction: (token: string) => {
+			tell("the bot answers an interaction");
+			return request("POST", `/interactions/5/${token}/callback`, Schema.Unknown, { type: 4 }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord answered a call the story expected it to drop")),
+				Effect.catchTag("DiscordTransportError", (error) => Effect.succeed(transportSeen(error))),
+			);
+		},
+		answerThenLoseFollowUp: () =>
+			Effect.gen(function* () {
+				tell("a user invokes the bot's command and the bot defers its answer");
+				const { id, token } = Schema.decodeUnknownSync(Invocation)(yield* engine.interact({ channel: "111", user: "100" }));
+				yield* request("POST", `/interactions/${id}/${token}/callback`, Schema.Unknown, { type: 5 }).pipe(Effect.provide(engine.context));
+				tell("the bot posts its follow-up through the interaction's webhook");
+				return yield* request("POST", `/webhooks/100/${token}?wait=true`, Schema.Unknown, { content: "done" }).pipe(
+					Effect.provide(engine.context),
+					Effect.andThen(Effect.die("Discord delivered a follow-up the story expected it to cut off")),
+					Effect.catchTag("DiscordTransportError", (error) => Effect.succeed({ token, ...transportSeen(error) })),
+				);
+			}),
 		answerUnknownInteraction: (token: string) => {
 			tell("the bot answers an interaction Discord does not know");
 			return request("POST", `/interactions/5/${token}/callback`, Schema.Unknown, { type: 4 }).pipe(
@@ -120,6 +147,14 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 				Effect.provide(engine.context),
 				Effect.catchTag("RemoteNotFound", () => Effect.succeed("message not found")),
 			),
+		executeLostWebhook: (token: string) => {
+			tell("the bot executes a webhook");
+			return request("POST", `/webhooks/42/${token}?wait=true`, Schema.Unknown, { content: "hello" }).pipe(
+				Effect.provide(engine.context),
+				Effect.andThen(Effect.die("Discord answered a call the story expected it to drop")),
+				Effect.catchTag("DiscordTransportError", (error) => Effect.succeed(transportSeen(error))),
+			);
+		},
 		executeUnknownWebhook: (token: string) => {
 			tell("the bot executes a webhook Discord does not know");
 			return request("POST", `/webhooks/42/${token}?wait=true`, Schema.Unknown, { content: "hello" }).pipe(
