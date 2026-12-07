@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Schema } from "effect";
+import { Clock, type DateTime, Duration, Effect, Schema } from "effect";
 import type { QueueDisplay, SubjectColumn } from "#display.ts";
 import { DEFAULT_MAX_DEFERRALS, nativeQueueOptions } from "#server/definitionOptions.ts";
 import type { ScheduleOptions } from "#server/enqueueOptions.ts";
@@ -77,9 +77,16 @@ export type RegistrationRequirements<TRegistrations extends readonly JobRegistra
 			: never
 	: never;
 
+type PayloadPart = string | number | boolean | null | DateTime.DateTime;
+
 export type PayloadParts<TPayload extends JobPayloadSchema> = readonly {
-	[TField in Extract<keyof TPayload["Type"], string>]: TPayload["Type"][TField] extends string | number | boolean | null ? TField : never;
+	[TField in Extract<keyof TPayload["Type"], string>]: TPayload["Type"][TField] extends PayloadPart ? TField : never;
 }[Extract<keyof TPayload["Type"], string>][];
+
+// These policies scope their uniqueness by singletonKey; a standard queue uses it only to throttle with singletonSeconds.
+type KeyedPolicy = Exclude<QueuePolicy, "standard">;
+// pg-boss rejects a key_strict_fifo job without a singletonKey, and a keyless singleton queue would run one job at a time queue-wide.
+type KeyRequiredPolicy = "singleton" | "key_strict_fifo";
 
 export type DefineQueueOptions<TName extends string, TPayload extends JobPayloadSchema> = {
 	readonly id?: PayloadParts<NoInfer<TPayload>>;
@@ -89,8 +96,8 @@ export type DefineQueueOptions<TName extends string, TPayload extends JobPayload
 	readonly subject?: readonly SubjectColumn<NoInfer<TPayload>>[];
 	readonly worker?: WorkerOptions;
 } & (
-	| { readonly key: PayloadParts<NoInfer<TPayload>>; readonly queue: QueueOptions & { readonly policy: "singleton" } }
-	| { readonly key?: never; readonly queue?: QueueOptions & { readonly policy?: Exclude<QueuePolicy, "singleton"> } }
+	| { readonly key: PayloadParts<NoInfer<TPayload>>; readonly queue: QueueOptions & { readonly policy: KeyedPolicy } }
+	| { readonly key?: never; readonly queue?: QueueOptions & { readonly policy?: Exclude<QueuePolicy, KeyRequiredPolicy> } }
 );
 
 export function defineQueue<
@@ -123,15 +130,6 @@ export function defineQueue<const TName extends string, const TPayload extends J
 		workerOptions: Object.freeze({ batchSize: 10, burstWhenBatchFull: true, ...options.worker }),
 	};
 	return Object.freeze(definition);
-}
-
-export interface DefineScheduleOptions<TName extends string> {
-	readonly cron: string;
-	readonly label?: string;
-	readonly name: TName;
-	readonly queue?: QueueOptions;
-	readonly schedule?: ScheduleOptions;
-	readonly worker?: WorkerOptions;
 }
 
 export function jobContext(job: WorkerJob<unknown>, deadline: number, deferralCount = 0): JobContext {

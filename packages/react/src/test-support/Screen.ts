@@ -28,7 +28,7 @@ export class Screen {
 			(view) => Effect.promise(view.unmount),
 		);
 	}
-	act(line: string, run: () => unknown | Promise<unknown>) {
+	act(line: string, run: () => unknown) {
 		this.tell(line);
 		return Effect.promise(async () => {
 			await act(async () => {

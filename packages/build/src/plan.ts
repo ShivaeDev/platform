@@ -79,7 +79,9 @@ const operationPlan = Effect.fn("Build.operationPlan")(function* (
 		packages.set(failure.declared.file, Option.getOrUndefined(Option.map(scope, ({ manifest }) => manifest.name)));
 	}
 	const { refusals, rejections } = rejectionsOf(label, operation.failures, (file) => packages.get(file));
-	refusals.forEach(refuse);
+	for (const refusal of refusals) {
+		refuse(refusal);
+	}
 	const refs = new Map<string, Codegen.Import>();
 	for (const declared of [...classesIn(operation.success), ...rejections.map((rejection) => rejection.declared)]) {
 		const ref = yield* classRef(placement, declared);

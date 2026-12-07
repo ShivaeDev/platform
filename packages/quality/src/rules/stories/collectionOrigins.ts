@@ -16,7 +16,7 @@ export type Origin =
 
 export function commonOrigin(values: readonly Origin[]): Origin {
 	const first = values[0];
-	if (values.length === 0 || values.every((value) => value === first)) {
+	if (values.every((value) => value === first)) {
 		return first;
 	}
 	if (typeof first !== "object" || !values.every((value) => typeof value === "object" && value.length === first.length)) {

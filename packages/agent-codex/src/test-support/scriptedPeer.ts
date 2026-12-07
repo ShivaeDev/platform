@@ -26,7 +26,7 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 	let loseAcknowledgement = false;
 	let drainRejection = false;
 	let noActiveTurn = false;
-	let startRejection: unknown | undefined;
+	let startRejection: unknown;
 	let turnCount = 0;
 	let toolCount = 0;
 	function notify(method: string, params: unknown) {
@@ -126,7 +126,7 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 		},
 		answered,
 		clearHistory: () => {
-			history.splice(0);
+			history.length = 0;
 		},
 		drainRejection: () => {
 			drainRejection = true;
