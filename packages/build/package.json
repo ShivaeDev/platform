@@ -55,6 +55,7 @@
 		"typescript": "catalog:compiler-api"
 	},
 	"devDependencies": {
+		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/changes": "workspace:*",
@@ -64,9 +65,12 @@
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
+		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
 		"@typescript/native": "catalog:",
 		"effect": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"
 	},
