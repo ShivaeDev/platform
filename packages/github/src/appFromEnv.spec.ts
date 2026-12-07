@@ -28,21 +28,19 @@ appGithub.it(
 	},
 );
 
-for (const [variables, missing] of [
-	[{ "GITHUB_APP_PRIVATE_KEY": PRIVATE_KEY }, "GITHUB_APP_ID"],
-	[{ "GITHUB_APP_ID": APP_ID }, "GITHUB_APP_PRIVATE_KEY"],
-	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "seven" }, "GITHUB_APP_INSTALLATION_ID"],
+for (const [variables, missing, problem] of [
+	[{ "GITHUB_APP_PRIVATE_KEY": PRIVATE_KEY }, "GITHUB_APP_ID", "missing"],
+	[{ "GITHUB_APP_ID": APP_ID }, "GITHUB_APP_PRIVATE_KEY", "missing"],
+	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "seven" }, "GITHUB_APP_INSTALLATION_ID", "not a number"],
+	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "0" }, "GITHUB_APP_INSTALLATION_ID", "zero"],
+	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "-7" }, "GITHUB_APP_INSTALLATION_ID", "negative"],
 ] as const) {
-	appGithub.it(
-		`an App whose ${missing} is missing or invalid fails as not configured before any request`,
-		[],
-		function* ({ readWithEnvironment, requests }) {
-			yield* outcomes([
-				["read", () => readWithEnvironment(variables), expect.stringMatching(new RegExp(`^not configured: .*${missing}`, "su"))],
-				["requests", requests, []],
-			]);
-		},
-	);
+	appGithub.it(`an App whose ${missing} is ${problem} fails as not configured before any request`, [], function* ({ readWithEnvironment, requests }) {
+		yield* outcomes([
+			["read", () => readWithEnvironment(variables), expect.stringMatching(new RegExp(`^not configured: .*${missing}`, "su"))],
+			["requests", requests, []],
+		]);
+	});
 }
 
 appGithub.it(
