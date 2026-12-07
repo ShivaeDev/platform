@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { runQuality } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
-import { linkWorkspace } from "@shivaedev/quality/testing/adapters/imports.ts";
+import { linkWorkspace } from "@shivaedev/quality/testing/adapters/linkWorkspace.ts";
 import { qualityTree } from "@shivaedev/quality/testing/adapters/qualityTree.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 

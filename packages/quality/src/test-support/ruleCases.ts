@@ -2,13 +2,14 @@ import { rmSync } from "node:fs";
 import { Effect, FileSystem, Path } from "effect";
 import { afterAll } from "vitest";
 import { storyKit, type Trait } from "@shivaedev/test-story/server/storyKit.ts";
+import { configureRegistered } from "#adapters/rule.ts";
 import { services } from "#adapters/runMain.ts";
 import type { Findings, Rule, RuleServices } from "#rule.ts";
 import { repositoryHas } from "#test/ruleStory.ts";
-import { scanned } from "#testing/adapters/imports.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 import type { RuleEngine } from "#testing/ruleChecks.ts";
 import { locationOf } from "#testing/ruleStory.ts";
+import { scanned } from "#testing/scanned.ts";
 
 type RepositoryTrait = Trait<RuleEngine, "repository", FileSystem.FileSystem | Path.Path>;
 
@@ -91,12 +92,12 @@ function repository(...given: readonly RepositoryTrait[]) {
 		if (known !== undefined) {
 			return known;
 		}
-		const configured = yield* Effect.promise(() => rule.configure(options));
+		const configured = yield* Effect.orDie(configureRegistered(rule, options));
 		if (configured._tag === "Invalid") {
 			return yield* Effect.die(new Error(`${rule.id} refused its options: ${configured.issues.join("; ")}`));
 		}
 		const directory = yield* seededRoot();
-		const findings = yield* configured.check(yield* Effect.promise(() => scanned(directory)));
+		const findings = yield* configured.check(yield* scanned(directory));
 		checks.set(key, findings);
 		return findings;
 	});
