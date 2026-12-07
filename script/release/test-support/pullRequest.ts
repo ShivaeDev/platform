@@ -39,6 +39,12 @@ export const releasePullRequest = storyKit({
 	name: "Release pull request automation",
 	stages: ["main"],
 	verbs: ({ api, context, git, github, hook, root, pushMain, registry, server }) => {
+		// GitHub orders runs and queue events by time; each recorded event happens a minute after the one before.
+		let minutes = 0;
+		function now() {
+			minutes += 1;
+			return new Date(Date.UTC(2026, 11, 7, 13, minutes)).toISOString();
+		}
 		const run = Effect.fn("ReleasePullRequest.run")(function* (date?: string) {
 			const clock = yield* Clock.Clock;
 			return yield* maintainPullRequest(root, github).pipe(
@@ -101,11 +107,20 @@ export const releasePullRequest = storyKit({
 					api.state.queued = true;
 				}),
 			readGitHub: () => Effect.sync(() => structuredClone(api.state)),
+			removeFromQueue: (conclusion: string | null) =>
+				Effect.sync(() => {
+					const head = git("rev-parse", "origin/release/next");
+					if (conclusion !== null) {
+						api.state.queueRun = { conclusion, createdAt: now(), headSha: `merge-group-of-${head}`, status: "completed" };
+					}
+					api.state.queued = false;
+					api.state.removedFromQueueAt = now();
+				}),
 			replyToSnapshot: (body: unknown, status: number) => server.scriptFault("graphql", { kind: "status", reply: { body, status } }),
 			run,
 			setCiRun: (status: string, conclusion: string | null = null) =>
 				Effect.sync(() => {
-					api.state.run = { conclusion, headSha: git("rev-parse", "origin/release/next"), status };
+					api.state.run = { conclusion, createdAt: now(), headSha: git("rev-parse", "origin/release/next"), status };
 				}),
 			startRun: () =>
 				run().pipe(
