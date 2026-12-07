@@ -1,7 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { textDiagnostics } from "#test/app-host/diagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const fields = ["attribute", "event", "event-attribute", "link-attribute", "span", "status"];
 const masked = fields.map((field) => `${field} at https://example.test/${field}?code=<redacted>&state=<redacted>#<redacted>`);

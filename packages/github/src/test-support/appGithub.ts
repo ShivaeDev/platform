@@ -35,6 +35,7 @@ const App = Schema.Struct({ appId: Schema.Number, slug: Schema.String }).pipe(Sc
 const Installation = Schema.Struct({ account: Schema.Struct({ login: Schema.String }), installationId: Schema.Number }).pipe(
 	Schema.encodeKeys({ installationId: "id" }),
 );
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 const PULL = "/repos/acme/widgets/pulls/1";
 const ZIP = "/repos/acme/widgets/actions/artifacts/7/zip";
 const EXCHANGE = "/app/installations/7/access_tokens";
@@ -154,7 +155,7 @@ export const appGithub = storyKit({
 					).pipe(Effect.provide(contexts.background)),
 				),
 			exchangeRequested: () =>
-				Effect.sync(() => server.requests.filter(({ path }) => path === EXCHANGE).map(({ body }) => JSON.parse(body.toString() || "{}"))),
+				Effect.sync(() => server.requests.filter(({ path }) => path === EXCHANGE).map(({ body }) => decodeJson(body.toString() || "{}"))),
 			listInstallations: () =>
 				attempt(
 					"the App lists its installations",
@@ -277,7 +278,7 @@ export const appGithub = storyKit({
 			tokensIssued: () =>
 				Effect.sync(() =>
 					server.requests
-						.filter(({ path, status }) => path === EXCHANGE && status === HttpStatus.fromLiteral("OK"))
+						.filter(({ path, status }) => path === EXCHANGE && status === HttpStatus.fromLiteral("Created"))
 						.map((_, index) => `installation token ${index + 1}`),
 				),
 			transportFailures: () => Effect.sync(() => [...transportFailures]),

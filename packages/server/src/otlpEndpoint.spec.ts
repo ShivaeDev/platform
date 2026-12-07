@@ -1,6 +1,6 @@
 import { expect } from "vitest";
+import { collector } from "#test/app-host/collector.ts";
 import { environment, host, startupFails } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const invalid of ["not a URL", "", "http://", "http://localhost:invalid", "localhost:4318", "ftp://collector/v1/traces"]) {
 	for (const base of [undefined, "http://127.0.0.1:4318"]) {

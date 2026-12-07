@@ -1,4 +1,5 @@
-import { type Cause, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
+import { type HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
 import type { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUserSchema } from "#identity.ts";
@@ -10,8 +11,8 @@ const SessionPayload = Schema.NullOr(Schema.StructWithRest(Schema.Struct({ user:
 export const sessionPermissions = Effect.fn("Identity.sessionPermissions")(function* (
 	response: Response,
 	roles: RoleSet,
-): Effect.fn.Return<Response, Cause.UnknownError | Schema.SchemaError | Forbidden> {
-	const payload = yield* Schema.decodeUnknownEffect(SessionPayload)(yield* Effect.tryPromise(() => response.json()));
+): Effect.fn.Return<Response, HttpClientError.HttpClientError | Schema.SchemaError | Forbidden> {
+	const payload = yield* HttpClientResponse.schemaBodyJson(SessionPayload)(HttpClientResponse.fromWeb(HttpClientRequest.get(response.url), response));
 	if (payload === null) {
 		return Response.json(null, response);
 	}

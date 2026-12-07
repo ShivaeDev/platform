@@ -1,6 +1,6 @@
 import { Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
 import { answerOf, buildOutcomeOf, builtCounter, builtWrapper, type ServiceEngine, serviceLayer } from "#test/serviceEngine.ts";
-import { CallerFailure, CallerNumber, type CountingMethod, Greeting } from "#test/serviceFixtures.ts";
+import { CallerFailure, CallerNumber, type CountingMethod, Greeting, greetingHandlers, greetingToolkit } from "#test/serviceFixtures.ts";
 
 function present<TValue>(value: TValue | undefined, missing: string) {
 	return value === undefined ? Effect.die(new Error(missing)) : Effect.succeed(value);
@@ -24,6 +24,17 @@ export function serviceVerbs(engine: ServiceEngine, tell: (line: string) => void
 				tell(`the caller calls ${method}`);
 				const service = yield* builtCounter(engine);
 				engine.answers.push(answerOf(yield* Effect.exit(service[method]())));
+			}),
+		callGreetingTool: (greeting: string) =>
+			Effect.gen(function* () {
+				tell(`a request that provides the greeting "${greeting}" calls the greet tool, whose handler provides the service's Layer`);
+				const toolkit = greetingToolkit();
+				const handled = Effect.gen(function* () {
+					const handlers = yield* toolkit;
+					return yield* Stream.runCollect(yield* handlers.handle("greet", {}));
+				});
+				const results = yield* handled.pipe(Effect.provide(greetingHandlers(engine.counter, toolkit)), Effect.provideService(Greeting, greeting));
+				return results.map(({ isFailure, result }) => (isFailure ? `failed with ${String(result)}` : result));
 			}),
 		closeCallerScope: () =>
 			Effect.gen(function* () {
