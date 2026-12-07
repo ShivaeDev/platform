@@ -19,7 +19,7 @@ readApis.it("POST searches that differ in body or headers each reach the outside
 	yield* searchesByCriteria("usda", { ...APPLES, query: "pear" });
 	yield* searchesByCriteria("usda", APPLES, "de");
 
-	expect(yield* searchCriteria()).toEqual([
+	expect(yield* searchCriteria()).toStrictEqual([
 		'* {"pageSize":5,"query":"apple"}',
 		'* {"pageSize":5,"query":"pear"}',
 		'de {"pageSize":5,"query":"apple"}',
@@ -34,7 +34,7 @@ readApis.it(
 		yield* timeToLivePasses();
 		yield* searchesByCriteria("usda", APPLES);
 
-		expect(yield* searchCriteria()).toEqual(['* {"pageSize":5,"query":"apple"}', '* {"pageSize":5,"query":"apple"}']);
+		expect(yield* searchCriteria()).toStrictEqual(['* {"pageSize":5,"query":"apple"}', '* {"pageSize":5,"query":"apple"}']);
 	},
 );
 
@@ -59,7 +59,7 @@ readApis.it(
 		yield* searchesByCriteria("withings", APPLES);
 		yield* searchesByCriteria("withings", APPLES);
 
-		expect(yield* searchCriteria()).toEqual(['* {"pageSize":5,"query":"apple"}', '* {"pageSize":5,"query":"apple"}']);
+		expect(yield* searchCriteria()).toStrictEqual(['* {"pageSize":5,"query":"apple"}', '* {"pageSize":5,"query":"apple"}']);
 	},
 );
 

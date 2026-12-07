@@ -27,7 +27,7 @@ readApis.it(
 	"two HTTP 503 token refreshes open withings' circuit, so the third fails as circuit-open without an outside request",
 	[outsideReply({ error: "unavailable" }, 503)],
 	function* ({ refreshesToken, tokenRequests }) {
-		expect([yield* refreshesToken(), yield* refreshesToken()]).toEqual(["withings: status 503", "withings: status 503"]);
+		expect([yield* refreshesToken(), yield* refreshesToken()]).toStrictEqual(["withings: status 503", "withings: status 503"]);
 
 		const third = yield* refreshesToken();
 
