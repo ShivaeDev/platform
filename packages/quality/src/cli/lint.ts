@@ -1,4 +1,3 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { Console, Effect, Path } from "effect";
 import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { looseStagedEntries } from "#baseline/looseStagedEntries.ts";
@@ -48,7 +47,6 @@ export const reportLint = Effect.fn("Cli.reportLint")(
 	(effect) =>
 		withHeavyLock(effect, { command: "quality lint" }).pipe(
 			Effect.catchTag("HeavyLockError", (cause) => new SetupFailure({ cause, message: cause.message })),
-			Effect.provide(NodeCrypto.layerSecureRandom),
 		),
 );
 
