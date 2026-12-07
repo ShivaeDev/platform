@@ -45,7 +45,7 @@ export const databaseSetup = storyKit({
 			},
 			prepareDatabasesWithout: (missing: Setting) => {
 				story.tell(`the application prepares its databases without ${missing}`);
-				delete state.env[missing];
+				state.env = Object.fromEntries(Object.entries(state.env).filter(([setting]) => setting !== missing));
 				return answered(prepare, (error) =>
 					error instanceof Config.ConfigError
 						? `a config error about ${/at \["(?<setting>[^"]+)"\]/u.exec(error.message)?.groups?.setting ?? error.message}`

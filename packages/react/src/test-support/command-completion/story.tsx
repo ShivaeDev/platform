@@ -127,7 +127,7 @@ export const commands = storyKit(
 				renderedCallbacks: () => Effect.sync(() => [...state.current.attempts]),
 				startAbandonedRender: () =>
 					screen.act("start a render with an uncommitted callback that never commits", () => {
-						const next = { ...state.current, callback: "uncommitted", suspend: new Promise<void>(() => undefined) };
+						const next = { ...state.current, callback: "uncommitted", suspend: Promise.withResolvers<void>().promise };
 						return view(state).render(<CompletionView state={next} />, { transition: true });
 					}),
 				switchCallback: (callback: string) => verbs.commit({ callback }, `commit a render whose completion callback is ${callback}`),

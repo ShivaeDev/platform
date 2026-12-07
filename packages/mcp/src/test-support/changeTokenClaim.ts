@@ -10,10 +10,6 @@ export const changeTokenClaim = Effect.fnUntraced(function* (engine: Engine, nam
 	const claims = yield* Effect.promise(() =>
 		verifyJwsAccessToken(token, { jwksFetch: engine.jwks.keys, verifyOptions: { audience: engine.resource, issuer: engine.issuer } }),
 	);
-	if (value === undefined) {
-		delete claims[claim];
-	} else {
-		claims[claim] = value;
-	}
-	engine.tokens.set(name, engine.signToken(claims));
+	const changed = value === undefined ? Object.fromEntries(Object.entries(claims).filter(([key]) => key !== claim)) : { ...claims, [claim]: value };
+	engine.tokens.set(name, engine.signToken(changed));
 });

@@ -65,11 +65,18 @@ export function rememberedClient(clock: Clock.Clock) {
 			authSession(
 				readSession(
 					(_signal) =>
-						new Promise<{ readonly data: ProviderSession | null; readonly error: null }>((resolve, reject) => reads.push({ reject, resolve })),
+						new Promise<{ readonly data: ProviderSession | null; readonly error: null }>((resolve, reject) => {
+							reads.push({ reject, resolve });
+						}),
 				),
 				{ remember: memory, runtime },
 			),
-		signOutRequest: Effect.promise(() => new Promise<void>((resolve) => signOuts.push(resolve))),
+		signOutRequest: Effect.promise(
+			() =>
+				new Promise<void>((resolve) => {
+					signOuts.push(resolve);
+				}),
+		),
 		stored: Effect.gen(function* () {
 			const store = yield* SessionMemory;
 			return yield* store.read;

@@ -1,30 +1,19 @@
-import { Effect } from "effect";
+import { Effect, MutableRef, Option, PubSub, Stream } from "effect";
 
-export function queueSignal() {
-	let revision = 0;
-	const listeners = new Set<(revision: number) => void>();
+// pg-boss and LISTEN callbacks report changes synchronously, so a change publishes without suspending; the replayed latest revision lets a waiter that subscribes after a change still see it.
+export const queueSignal = Effect.gen(function* () {
+	const revision = MutableRef.make(0);
+	const changes = yield* PubSub.unbounded<number>({ replay: 1 });
 	return {
-		changed() {
-			revision += 1;
-			// A resumed waiter can wait again synchronously; it must wait for the next change, not this one.
-			const waiting = [...listeners];
-			listeners.clear();
-			for (const listener of waiting) {
-				listener(revision);
-			}
+		changedUnsafe: () => {
+			PubSub.publishUnsafe(changes, MutableRef.incrementAndGet(revision));
 		},
-		revision: Effect.sync(() => revision),
+		revision: Effect.sync(() => MutableRef.get(revision)),
 		waitForChange: (after: number): Effect.Effect<number> =>
-			Effect.callback((resume) => {
-				if (revision !== after) {
-					resume(Effect.succeed(revision));
-					return;
-				}
-				function listener(current: number) {
-					resume(Effect.succeed(current));
-				}
-				listeners.add(listener);
-				return Effect.sync(() => listeners.delete(listener));
-			}),
+			Stream.fromPubSub(changes).pipe(
+				Stream.filter((current) => current !== after),
+				Stream.runHead,
+				Effect.map(Option.getOrElse(() => MutableRef.get(revision))),
+			),
 	};
-}
+});

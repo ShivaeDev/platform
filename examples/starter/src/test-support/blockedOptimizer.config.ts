@@ -18,7 +18,7 @@ export default defineConfig({
 				{
 					async buildStart() {
 						writeSync(1, "dependency optimizer blocked\n");
-						await new Promise(() => undefined);
+						await Promise.withResolvers<never>().promise;
 					},
 					name: "blocked-optimizer",
 				},

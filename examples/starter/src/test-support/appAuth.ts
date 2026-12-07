@@ -50,7 +50,11 @@ export function appAuth(options: {
 					status: sessionFailure ? HttpStatus.fromLiteral("InternalServerError") : HttpStatus.fromLiteral("OK"),
 				});
 			}
-			return options.sessionHeld ? new Promise((resolve) => heldChecks.push(() => resolve(answer()))) : Promise.resolve(answer());
+			return options.sessionHeld
+				? new Promise((resolve) => {
+						heldChecks.push(() => resolve(answer()));
+					})
+				: Promise.resolve(answer());
 		}
 		if (url.pathname === "/api/auth/sign-in/email") {
 			session = signedInSession;
