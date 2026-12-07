@@ -32,7 +32,7 @@ app.it("a rejected write rolls back and publishes nothing", [aliceHasOrder("pape
 app.it("Bob cannot read Alice's order", [aliceHasOrder("paper")], function* ({ answers, readAsBob }) {
 	yield* readAsBob("paper");
 
-	expect(yield* answers()).toEqual(["rejected as OrderNotFound"]);
+	expect(yield* answers()).toStrictEqual(["rejected as OrderNotFound"]);
 });
 
 app.it(

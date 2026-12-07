@@ -45,7 +45,7 @@ inbox.it(
 		yield* deliver("a delivery requiring sender opt-in");
 
 		yield* outcomes([
-			["answer", () => answer(), "503 Service Unavailable"],
+			["answer", () => answer(), "503 Service Unavailable problem"],
 			["error logs", () => errorLogs(), [expect.objectContaining({ annotations: expect.objectContaining({ errorTag: "SenderCheckFailed" }) })]],
 			["handled jobs", () => handledJobs(), []],
 			["request spans", () => requestOutcomes(), [{ failure: expect.stringContaining("SenderCheckFailed"), outcome: "failed", response: 503 }]],

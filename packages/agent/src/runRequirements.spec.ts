@@ -14,7 +14,7 @@ for (const requirement of ["steering", "transcript", "sessions", "imageInput", "
 				outcome: "unsupported",
 				requirement,
 			});
-			expect(yield* providerCalls()).toEqual([]);
+			expect(yield* providerCalls()).toStrictEqual([]);
 		},
 	);
 }
@@ -26,7 +26,7 @@ agent.it(
 		const result = yield* request(["queuedInput", "steering"]);
 
 		expect(result).toMatchObject({ outcome: "unsupported", requirement: "steering" });
-		expect(yield* providerCalls()).toEqual([]);
+		expect(yield* providerCalls()).toStrictEqual([]);
 	},
 );
 
@@ -53,14 +53,14 @@ agent.it("queued input reaches the queue implementation", [supporting("queuedInp
 agent.it("a descriptor exposes feature support without implementations", [supporting("steering")], function* ({ descriptor }) {
 	const available = yield* descriptor();
 
-	expect(available.features.steering).toEqual({ support: "supported" });
+	expect(available.features.steering).toStrictEqual({ support: "supported" });
 });
 
 agent.it("start forwards the caller identity and acknowledges without reading completion", [], function* ({ start, providerCalls }) {
 	const receipt = yield* start();
 
 	expect(receipt).toMatchObject({ backend: "scripted", operationId: "change", reference: { value: "run:change", version: 1 } });
-	expect(yield* providerCalls()).toEqual([
+	expect(yield* providerCalls()).toStrictEqual([
 		{ argument: { cwd: "/project", input: { parts: [{ text: "keep the public API", type: "text" }] }, operationId: "change" }, method: "start" },
 	]);
 });
@@ -70,12 +70,12 @@ agent.it(
 	[lostAcknowledgement],
 	function* ({ start, reconcile, providerCalls }) {
 		const accepted = yield* start();
-		expect(accepted).toEqual({ outcome: "unknown acceptance", providerCode: "LOST_ACK" });
+		expect(accepted).toStrictEqual({ outcome: "unknown acceptance", providerCode: "LOST_ACK" });
 
 		const result = yield* reconcile();
 
 		expect(result).toMatchObject({ operationId: "change", type: "uncertain" });
-		expect((yield* providerCalls()).map((call) => call.method)).toEqual(["start", "reconcile"]);
+		expect((yield* providerCalls()).map((call) => call.method)).toStrictEqual(["start", "reconcile"]);
 	},
 );
 
@@ -84,27 +84,27 @@ agent.it("reconciliation returns the acknowledged receipt without resubmitting",
 
 	const result = yield* reconcile();
 
-	expect(result).toEqual({ receipt, type: "accepted" });
-	expect((yield* providerCalls()).map((call) => call.method)).toEqual(["start", "reconcile"]);
+	expect(result).toStrictEqual({ receipt, type: "accepted" });
+	expect((yield* providerCalls()).map((call) => call.method)).toStrictEqual(["start", "reconcile"]);
 });
 
 agent.it("reconciliation preserves proof of non-acceptance without starting work", [rejectionProof], function* ({ reconcile, providerCalls }) {
 	const result = yield* reconcile();
 
-	expect(result).toEqual({ evidence: "operation refused before dispatch", operationId: "change", type: "not-accepted" });
-	expect((yield* providerCalls()).map((call) => call.method)).toEqual(["reconcile"]);
+	expect(result).toStrictEqual({ evidence: "operation refused before dispatch", operationId: "change", type: "not-accepted" });
+	expect((yield* providerCalls()).map((call) => call.method)).toStrictEqual(["reconcile"]);
 });
 
 agent.it("missing execution evidence remains distinct from an execution state", [missingEvidence], function* ({ inspectRun }) {
 	const observation = yield* inspectRun();
 
-	expect(observation).toEqual({ reason: "history expired", type: "missing" });
+	expect(observation).toStrictEqual({ reason: "history expired", type: "missing" });
 });
 
 agent.it("an unavailable inspect remains a failed read with its provider code", [failedRead], function* ({ inspectRun }) {
 	const observation = yield* inspectRun();
 
-	expect(observation).toEqual({ outcome: "read unavailable", providerCode: "OFFLINE" });
+	expect(observation).toStrictEqual({ outcome: "read unavailable", providerCode: "OFFLINE" });
 });
 
 agent.it(
@@ -119,7 +119,7 @@ agent.it(
 	function* ({ readEvents }) {
 		const events = yield* readEvents();
 
-		expect(events).toEqual([
+		expect(events).toStrictEqual([
 			{ raw: { kind: "future.event", payload: '{"future":true}', source: "codex" }, type: "raw" },
 			{ detail: "child stream ended early", kind: "stream-detached", type: "gap" },
 			{ inputTokens: 7, scope: "delta", type: "usage", unit: "turn" },

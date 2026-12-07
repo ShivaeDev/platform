@@ -27,7 +27,7 @@ for (const [method, ending] of [
 			yield* call(method);
 			yield* call("count");
 
-			expect(yield* answers()).toEqual([ending, 2]);
+			expect(yield* answers()).toStrictEqual([ending, 2]);
 		},
 	);
 }

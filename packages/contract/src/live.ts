@@ -55,8 +55,9 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 				function update(value: Partial<LiveStatus<E>>) {
 					get.set(status, { ...get.once(status), ...value });
 				}
-				// A refresh or retry restarts a subscription that settled as failed, so it is connecting again.
-				if (get.once(status).connection === "failed") {
+				// A refresh or retry restarts a subscription that settled as failed or is between retries, so it is connecting again and the
+				// failure it shows is being read again.
+				if (get.once(status).connection !== "live") {
 					update({ connection: "connecting", failure: Option.none(), needsResync: true, pending: 0 });
 				}
 				get.addFinalizer(() => {

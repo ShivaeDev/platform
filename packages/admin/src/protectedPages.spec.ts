@@ -99,7 +99,7 @@ for (const [role, answer] of [
 	["operator", ["mail-42"]],
 ] as const) {
 	adminStory.it(`a ${role}'s live jobs read uses the page grant`, [signedInAs(role)], function* ({ liveFailedJobs }) {
-		expect(yield* liveFailedJobs()).toEqual(answer);
+		expect(yield* liveFailedJobs()).toStrictEqual(answer);
 	});
 }
 

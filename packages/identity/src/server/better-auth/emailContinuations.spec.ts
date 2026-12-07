@@ -6,7 +6,7 @@ emailContinuations.it("alice's sign-up email continues to the invitation page af
 
 	const page = yield* followEmail("ConfirmAccount");
 
-	expect(page).toEqual({ body: "Continue to the invitation", page: "/invite?code=team%2Fone", status: 200 });
+	expect(page).toStrictEqual({ body: "Continue to the invitation", page: "/invite?code=team%2Fone", status: 200 });
 });
 
 emailContinuations.it(

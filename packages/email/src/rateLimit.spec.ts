@@ -16,7 +16,7 @@ email.it(
 		yield* retry();
 		expect((yield* nextEmail()).idempotencyKey).toBe(id);
 		yield* untilIdle();
-		expect(yield* providerRequests()).toEqual([
+		expect(yield* providerRequests()).toStrictEqual([
 			{ idempotencyKey: id, status: 429 },
 			{ idempotencyKey: id, status: 200 },
 		]);
@@ -50,7 +50,7 @@ for (const header of [undefined, "invalid"] as const) {
 
 			expect((yield* nextEmail()).idempotencyKey).toBe(id);
 			yield* untilIdle();
-			expect(yield* providerRequests()).toEqual([
+			expect(yield* providerRequests()).toStrictEqual([
 				{ idempotencyKey: id, status: 429 },
 				{ idempotencyKey: id, status: 200 },
 			]);

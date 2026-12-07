@@ -29,6 +29,6 @@ export class Local implements LocalReporter { onTestCaseResult(testCase: ViteDev
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings).toEqual([expect.objectContaining({ file: "src/adapters/reporter.ts", line: 5 })]);
+		expect(findings).toStrictEqual([expect.objectContaining({ file: "src/adapters/reporter.ts", line: 5 })]);
 	},
 );

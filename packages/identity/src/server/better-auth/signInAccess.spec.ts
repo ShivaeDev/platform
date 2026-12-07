@@ -40,7 +40,7 @@ signInPolicy.it(
 	"removing bob from the list refuses his next request and his next sign-in, ends both his sessions, and leaves alice signed in",
 	[allowed("alice", "bob"), admittedSession("alice"), admittedSession("bob", ["laptop", "phone"])],
 	function* ({ remove, request, signIn, storedSessions }) {
-		expect(yield* storedSessions("bob")).toEqual(["laptop", "phone"]);
+		expect(yield* storedSessions("bob")).toStrictEqual(["laptop", "phone"]);
 
 		yield* remove("bob");
 
@@ -71,7 +71,7 @@ signInPolicy.it(
 	"once the recheck finds alice outside the organization, her stored session ends and her next sign-in is refused",
 	[organizationRule, admittedSession("alice")],
 	function* ({ leaveOrganization, recheckIntervalPasses, request, signIn, storedSessions }) {
-		expect(yield* storedSessions("alice")).toEqual(["browser"]);
+		expect(yield* storedSessions("alice")).toStrictEqual(["browser"]);
 
 		yield* leaveOrganization("alice");
 		yield* recheckIntervalPasses();
@@ -168,11 +168,11 @@ signInPolicy.it(
 	function* ({ remove, revocation, revoke }) {
 		yield* remove("bob");
 		yield* revoke();
-		expect(yield* revocation()).toEqual({ sessions: 1, users: 1 });
+		expect(yield* revocation()).toStrictEqual({ sessions: 1, users: 1 });
 
 		yield* revoke();
 
-		expect(yield* revocation()).toEqual({ sessions: 0, users: 0 });
+		expect(yield* revocation()).toStrictEqual({ sessions: 0, users: 0 });
 	},
 );
 

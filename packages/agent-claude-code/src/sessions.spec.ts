@@ -32,7 +32,7 @@ claude.it("ordinary input has no priority while steering carries priority now", 
 claude.it("resume sends the native identity back to Claude", [], function* ({ resume, requests }) {
 	const receipt = yield* resume(NATIVE_SESSION);
 
-	expect(receipt.session).toEqual({ value: NATIVE_SESSION, version: 1 });
+	expect(receipt.session).toStrictEqual({ value: NATIVE_SESSION, version: 1 });
 	expect(yield* requests()).toMatchObject([{ resume: NATIVE_SESSION }]);
 });
 claude.it("interruption reaches the active provider query", [], function* ({ start, interrupt, counters }) {
@@ -60,6 +60,6 @@ claude.it(
 claude.it("an unknown effort is rejected before provider dispatch", [], function* ({ rejectEffort, requests }) {
 	const outcome = yield* rejectEffort("turbo");
 
-	expect(outcome).toEqual({ outcome: "rejected", reason: "Unsupported Claude effort: turbo" });
-	expect(yield* requests()).toEqual([]);
+	expect(outcome).toStrictEqual({ outcome: "rejected", reason: "Unsupported Claude effort: turbo" });
+	expect(yield* requests()).toStrictEqual([]);
 });

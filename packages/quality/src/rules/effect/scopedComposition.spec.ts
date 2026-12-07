@@ -32,7 +32,7 @@ export const ambient = Effect.gen(function* () {
 			}),
 		],
 		function* ({ check }) {
-			expect(yield* check(contextCapture)).toEqual([expect.objectContaining({ file: "src/application-story.ts", line: 12 })]);
+			expect(yield* check(contextCapture)).toStrictEqual([expect.objectContaining({ file: "src/application-story.ts", line: 12 })]);
 		},
 	);
 }

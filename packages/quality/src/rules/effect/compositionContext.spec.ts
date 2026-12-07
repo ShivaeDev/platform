@@ -14,7 +14,7 @@ for (const path of ["apps/server/src/fixture-main.ts", "apps/testing/src/applica
 			function* ({ check }) {
 				const findings = yield* check(contextCapture);
 
-				expect(findings).toEqual(assembled ? [] : [expect.objectContaining({ file: path })]);
+				expect(findings).toStrictEqual(assembled ? [] : [expect.objectContaining({ file: path })]);
 			},
 		);
 	}
@@ -28,7 +28,7 @@ for (const [name, provision, accepted] of [
 		`context capture distinguishes ${name} from an ambient service environment`,
 		[repository.has(compositionFiles("src/application.ts", false, provision))],
 		function* ({ check }) {
-			expect(yield* check(contextCapture)).toEqual(accepted ? [] : [expect.objectContaining({ file: "src/application.ts" })]);
+			expect(yield* check(contextCapture)).toStrictEqual(accepted ? [] : [expect.objectContaining({ file: "src/application.ts" })]);
 		},
 	);
 }

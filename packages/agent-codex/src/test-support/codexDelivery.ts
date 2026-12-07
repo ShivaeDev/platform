@@ -58,5 +58,7 @@ export function codexDelivery(state: CodexState, tell: (line: string) => void) {
 					parts: [{ text: "keep the API", type: "text" }],
 				}),
 			),
+		steerWithoutId: () =>
+			attempt(supported(state.backend.features.steering).steer(currentReceipt(state), { parts: [{ text: "keep the API", type: "text" }] })),
 	};
 }

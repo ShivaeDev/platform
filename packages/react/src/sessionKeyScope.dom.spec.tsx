@@ -20,7 +20,7 @@ for (const credential of ["bearer", "cookie"] as const) {
 		`switching from alice to bob shows bob's note, gives the server only bob's stream and empties alice's registry (${credential})`,
 		[signedInPrivately(credential, ["alice"])],
 		function* ({ heldAtoms, shown, signIn, subscribers }) {
-			expect(yield* subscribers()).toEqual(["alice"]);
+			expect(yield* subscribers()).toStrictEqual(["alice"]);
 
 			yield* signIn("bob");
 
@@ -36,7 +36,7 @@ for (const credential of ["bearer", "cookie"] as const) {
 		`signing out releases bob's private stream, empties his registry and shows Signed out (${credential})`,
 		[signedInPrivately(credential, ["alice", "bob"])],
 		function* ({ heldAtoms, shown, signOut, subscribers }) {
-			expect(yield* subscribers()).toEqual(["bob"]);
+			expect(yield* subscribers()).toStrictEqual(["bob"]);
 
 			yield* signOut();
 

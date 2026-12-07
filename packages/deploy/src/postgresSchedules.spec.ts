@@ -11,14 +11,14 @@ postgresSchedules.it("a check reports matching backup kinds and auto-update wind
 	const report = yield* check();
 
 	expect(report.clean).toBe(true);
-	expect(yield* changes()).toEqual([]);
+	expect(yield* changes()).toStrictEqual([]);
 });
 
 postgresSchedules.it("an apply leaves matching Railway schedules untouched", [], function* ({ apply, changes }) {
 	const report = yield* apply();
 
 	expect(report.clean).toBe(true);
-	expect(yield* changes()).toEqual([]);
+	expect(yield* changes()).toStrictEqual([]);
 });
 
 postgresSchedules.it(
@@ -27,9 +27,9 @@ postgresSchedules.it(
 	function* ({ apply, changes }) {
 		const report = yield* apply();
 
-		expect(report.backupKinds.missing).toEqual([]);
+		expect(report.backupKinds.missing).toStrictEqual([]);
 		expect(report.backupKinds.schedules).toContainEqual(expect.objectContaining({ kind: "DAILY", retentionSeconds: 86_400 }));
-		expect(yield* changes()).toEqual(["backup kinds: DAILY,WEEKLY,MONTHLY"]);
+		expect(yield* changes()).toStrictEqual(["backup kinds: DAILY,WEEKLY,MONTHLY"]);
 	},
 );
 
@@ -40,7 +40,7 @@ postgresSchedules.it(
 		const report = yield* apply();
 
 		expect(report.autoUpdates.status).toBe("match");
-		expect(yield* changes()).toEqual(["auto-update windows"]);
+		expect(yield* changes()).toStrictEqual(["auto-update windows"]);
 	},
 );
 
@@ -52,7 +52,7 @@ postgresSchedules.it(
 
 		expect(report.clean).toBe(true);
 		expect(report.backupKinds.schedules[0]).toMatchObject({ kind: "DAILY", retentionSeconds: 86_400 });
-		expect(yield* changes()).toEqual([]);
+		expect(yield* changes()).toStrictEqual([]);
 	},
 );
 
@@ -63,7 +63,7 @@ postgresSchedules.it(
 		const report = yield* check();
 
 		expect(report.autoUpdates.status).toBe("unknown");
-		expect(yield* changes()).toEqual([]);
+		expect(yield* changes()).toStrictEqual([]);
 	},
 );
 
@@ -74,6 +74,6 @@ postgresSchedules.it(
 		const report = yield* apply();
 
 		expect(report.autoUpdates.status).toBe("match");
-		expect(yield* changes()).toEqual(["auto-update windows"]);
+		expect(yield* changes()).toStrictEqual(["auto-update windows"]);
 	},
 );

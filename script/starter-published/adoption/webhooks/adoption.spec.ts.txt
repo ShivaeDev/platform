@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { webhooksStory } from "#adoption/webhooks/test-support/story.ts";
 
 webhooksStory.it("a signed delivery indexes issue 42 once even when github retries it", [], function* ({ deliver, answer, indexedIssues }) {
-	expect(yield* indexedIssues()).toEqual([]);
+	expect(yield* indexedIssues()).toStrictEqual([]);
 
 	yield* deliver();
 
@@ -27,7 +27,14 @@ webhooksStory.it(
 		yield* deliver("invalid");
 
 		yield* outcomes([
-			["refusal", () => answer(), { body: "", status: 401 }],
+			[
+				"refusal",
+				() => answer(),
+				{
+					body: '{"status":401,"title":"Unauthorized","type":"about:blank","detail":"The delivery signature did not verify"}',
+					status: 401,
+				},
+			],
 			["worker results after refusal", () => indexedIssues(), []],
 		]);
 

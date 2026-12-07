@@ -25,7 +25,7 @@ for (const [protocol, kit] of [
 stdioStory.it("HTTP and stdio expose the same native toolkit definitions", [], function* ({ httpDefinitions, definitions }) {
 	const http = yield* httpDefinitions();
 
-	expect(yield* definitions()).toEqual(http);
+	expect(yield* definitions()).toStrictEqual(http);
 });
 
 stdioStory.it(

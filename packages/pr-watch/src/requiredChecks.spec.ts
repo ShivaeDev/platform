@@ -25,7 +25,7 @@ for (const status of ["completed", "in_progress"]) {
 
 			yield* poll();
 
-			expect(yield* printed()).toEqual(["PR 1 queued"]);
+			expect(yield* printed()).toStrictEqual(["PR 1 queued"]);
 		},
 	);
 }
@@ -41,7 +41,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 	},
 );
 
@@ -69,7 +69,7 @@ for (const state of ["failure", "error", "pending"]) {
 
 			yield* poll();
 
-			expect(yield* printed()).toEqual([]);
+			expect(yield* printed()).toStrictEqual([]);
 		},
 	);
 }
@@ -83,7 +83,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 	},
 );
 

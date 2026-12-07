@@ -105,7 +105,7 @@ changes.it(
 
 		yield* completeUndo("first");
 
-		expect(yield* activations()).toEqual(["build-b"]);
+		expect(yield* activations()).toStrictEqual(["build-b"]);
 	},
 );
 

@@ -28,13 +28,13 @@ boundaryStory.it(
 	"a command a client made from the contract runs over HTTP counts as on the screen when its reply arrives",
 	[],
 	function* ({ saveSignals }) {
-		expect(yield* saveSignals()).toEqual(["sent", "accepted", "reflected"]);
+		expect(yield* saveSignals()).toStrictEqual(["sent", "accepted", "reflected"]);
 	},
 );
 
 for (const failure of ["unexpected", "defect"] as const) {
 	boundaryStory.it(`the group boundary maps a wrapped stream's late ${failure} failure after delivering its first note`, [], function* ({ follow }) {
-		expect(yield* follow(failure)).toEqual({ ending: "failed with internal server error: Notes unavailable", notes: ["first note"] });
+		expect(yield* follow(failure)).toStrictEqual({ ending: "failed with internal server error: Notes unavailable", notes: ["first note"] });
 	});
 }
 
@@ -52,9 +52,9 @@ for (const [operation, rejection] of [
 }
 
 boundaryStory.it("the wrapped stream keeps its own declared rejection after delivering its first note over HTTP", [], function* ({ follow }) {
-	expect(yield* follow("declared")).toEqual({ ending: "failed with not found", notes: ["first note"] });
+	expect(yield* follow("declared")).toStrictEqual({ ending: "failed with not found", notes: ["first note"] });
 });
 
 boundaryStory.it("the wrapped stream masks another operation's rejection after delivering its first note over HTTP", [], function* ({ follow }) {
-	expect(yield* follow("undeclared")).toEqual({ ending: "failed with internal server error: Notes unavailable", notes: ["first note"] });
+	expect(yield* follow("undeclared")).toStrictEqual({ ending: "failed with internal server error: Notes unavailable", notes: ["first note"] });
 });

@@ -6,14 +6,14 @@ import { answer } from "#test-support/answers.ts";
 app.it("alice's auth client reads her session from the app host", [signedIn("alice")], function* ({ authClientSession }) {
 	const session = yield* authClientSession("alice");
 
-	expect(session).toEqual({ account: "alice", email: "alice@app.test" });
+	expect(session).toStrictEqual({ account: "alice", email: "alice@app.test" });
 });
 
 app.it(
 	"signing out through the auth client ends alice's session and her access to notes",
 	[signedIn("alice")],
 	function* ({ authClientSession, notesOf, signsOutThroughAuthClient }) {
-		expect(yield* answer(notesOf("alice").list())).toEqual([]);
+		expect(yield* answer(notesOf("alice").list())).toStrictEqual([]);
 
 		yield* signsOutThroughAuthClient("alice");
 

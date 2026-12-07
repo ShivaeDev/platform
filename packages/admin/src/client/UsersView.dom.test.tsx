@@ -65,7 +65,7 @@ for (const [screen, mapping] of [
 		`the ${mapping} users page moves from twenty users to the twenty-first user, where next users is disabled`,
 		[twentyOneUsers, viewOpen],
 		function* ({ nextUsers, nextUsersButton, shownNames }) {
-			expect(yield* shownNames()).toEqual(firstPage);
+			expect(yield* shownNames()).toStrictEqual(firstPage);
 
 			yield* nextUsers();
 
@@ -80,11 +80,11 @@ for (const [screen, mapping] of [
 		`the ${mapping} users page returns from the last page to the first twenty users`,
 		[twentyOneUsers, viewOpen, onLastPage],
 		function* ({ previousUsers, shownNames }) {
-			expect(yield* shownNames()).toEqual(["d18"]);
+			expect(yield* shownNames()).toStrictEqual(["d18"]);
 
 			yield* previousUsers();
 
-			expect(yield* shownNames()).toEqual(firstPage);
+			expect(yield* shownNames()).toStrictEqual(firstPage);
 		},
 	);
 }
@@ -95,7 +95,7 @@ usersScreen.it(
 	function* ({ shownUsers }) {
 		const [first] = yield* shownUsers();
 
-		expect(first).toEqual({ ...alice, signedUp: "20 Oct 2026, 21:34:56 GMT+9" });
+		expect(first).toStrictEqual({ ...alice, signedUp: "20 Oct 2026, 21:34:56 GMT+9" });
 	},
 );
 
@@ -103,7 +103,7 @@ usersScreen.it(
 	"alice makes bob an auditor and sees his saved role with the role control enabled again",
 	[viewOpen],
 	function* ({ chooseRole, roleControl, shownUsers }) {
-		expect(yield* shownUsers()).toEqual([alice, bob, carol]);
+		expect(yield* shownUsers()).toStrictEqual([alice, bob, carol]);
 
 		yield* chooseRole("bob", "auditor");
 
@@ -118,12 +118,12 @@ usersScreen.it(
 	"alice's refreshed users view shows dave, who registered after it opened",
 	[viewOpen],
 	function* ({ refreshUsers, registerPastTheApp, shownNames }) {
-		expect(yield* shownNames()).toEqual(["alice", "bob", "carol"]);
+		expect(yield* shownNames()).toStrictEqual(["alice", "bob", "carol"]);
 		yield* registerPastTheApp("dave");
 
 		yield* refreshUsers();
 
-		expect(yield* shownNames()).toEqual(["alice", "bob", "carol", "dave"]);
+		expect(yield* shownNames()).toStrictEqual(["alice", "bob", "carol", "dave"]);
 	},
 );
 

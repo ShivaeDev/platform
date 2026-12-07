@@ -10,7 +10,7 @@ function problems(path: string, source: string): string[] {
 
 it("ignores import-like text in a template literal after a regex holding a quote", () => {
 	const source = ["const pattern = /[\"']/u, kit = `", 'import { startHost } from "#test-support/host.ts";', "`;"].join("\n");
-	expect(problems("dist/cli.js", source)).toEqual([]);
+	expect(problems("dist/cli.js", source)).toStrictEqual([]);
 });
 
 for (const [form, path, source] of [
@@ -26,15 +26,15 @@ for (const [form, path, source] of [
 	["a module augmentation", "dist/cli.d.ts", 'export {};\ndeclare module "#test-support/host.ts" {}'],
 ] as const) {
 	it(`reports ${form} of an unpacked target`, () => {
-		expect(problems(path, source)).toEqual([`${path} ${NOT_PACKED}`]);
+		expect(problems(path, source)).toStrictEqual([`${path} ${NOT_PACKED}`]);
 	});
 }
 
 it("reports a real import after a regex holding a quote", () => {
 	const source = 'const pattern = /["\']/u;\nimport { startHost } from "#test-support/host.ts";';
-	expect(problems("dist/cli.js", source)).toEqual([`dist/cli.js ${NOT_PACKED}`]);
+	expect(problems("dist/cli.js", source)).toStrictEqual([`dist/cli.js ${NOT_PACKED}`]);
 });
 
 it("leaves a package import and a computed dynamic import alone", () => {
-	expect(problems("dist/cli.js", 'import "effect";\nconst name = "#test-support/host.ts";\nawait import(name);')).toEqual([]);
+	expect(problems("dist/cli.js", 'import "effect";\nconst name = "#test-support/host.ts";\nawait import(name);')).toStrictEqual([]);
 });

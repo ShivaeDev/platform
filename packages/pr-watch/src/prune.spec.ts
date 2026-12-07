@@ -10,7 +10,7 @@ for (const [verb, event] of [
 	watch.it(`once PR 1 ${verb}, a restart sends GitHub no request for it`, [openPr(1), watching(1), baselineSaved], function* (story) {
 		yield* story[verb](1);
 		yield* story.poll();
-		expect(yield* story.printed()).toEqual([`PR 1 ${event}`]);
+		expect(yield* story.printed()).toStrictEqual([`PR 1 ${event}`]);
 
 		yield* story.restart();
 
@@ -30,7 +30,7 @@ watch.it(
 
 		yield* restart();
 
-		expect(yield* lastRoundRequests()).toEqual(["GET /repos/acme/project/pulls?state=open&per_page=100 200"]);
+		expect(yield* lastRoundRequests()).toStrictEqual(["GET /repos/acme/project/pulls?state=open&per_page=100 200"]);
 	},
 );
 

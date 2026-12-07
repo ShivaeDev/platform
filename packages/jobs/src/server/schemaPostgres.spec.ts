@@ -59,7 +59,7 @@ schemaKit.it(
 		yield* start("app", [worker(Preserved, "succeeds")], { migrate: false });
 		yield* untilJob("job", "completed");
 
-		expect(yield* attempts(Preserved)).toEqual(["job"]);
+		expect(yield* attempts(Preserved)).toStrictEqual(["job"]);
 	},
 );
 

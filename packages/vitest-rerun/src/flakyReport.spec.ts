@@ -22,7 +22,7 @@ rerunStory.it(
 		const recovered = (yield* junitResults())
 			.filter((test) => test.classname === "|first| flaky.spec.ts" && test.name === "checkout > recovers only in a fresh process")
 			.map(({ classname, file, name }) => ({ classname, file, name }));
-		expect(identities).toEqual(recovered);
+		expect(identities).toStrictEqual(recovered);
 	},
 );
 
@@ -33,7 +33,7 @@ rerunStory.it(
 		yield* run("--reruns", "2");
 
 		const { attempts } = yield* testDurations("checkout > recovers only in a fresh process", 3);
-		expect(yield* flakyTests()).toEqual([
+		expect(yield* flakyTests()).toStrictEqual([
 			{
 				attempts: 3,
 				classname: "flaky.spec.ts",
@@ -49,7 +49,7 @@ rerunStory.it(
 rerunStory.it("a recovered test prints a Flaky line to the job summary", [failsTimes(1)], function* ({ run, summary }) {
 	yield* run();
 
-	expect(yield* summary()).toEqual(["- Flaky: flaky.spec.ts — checkout > recovers only in a fresh process"]);
+	expect(yield* summary()).toStrictEqual(["- Flaky: flaky.spec.ts — checkout > recovers only in a fresh process"]);
 });
 
 rerunStory.it(

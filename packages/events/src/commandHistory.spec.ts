@@ -9,14 +9,14 @@ events.it(
 		const ending = yield* append("rename", ["Repeated"], 0, "bob");
 
 		expect(ending).toBe("already done");
-		expect(yield* history("bob")).toEqual([]);
+		expect(yield* history("bob")).toStrictEqual([]);
 	},
 );
 
 events.it("events round-trip Schema values through their JSON codec", [], function* ({ appendCount, storedCounts }) {
 	yield* appendCount(5n);
 
-	expect(yield* storedCounts()).toEqual([5n]);
+	expect(yield* storedCounts()).toStrictEqual([5n]);
 });
 
 events.it("a command appends a batch in stream order and projects its rows", [], function* ({ append, history, storedRows }) {
@@ -51,7 +51,7 @@ events.it("a rolled back command leaves its request id and stream version availa
 	const ending = yield* append("rename", ["Recovered"]);
 
 	expect(ending).toBe("appended");
-	expect(yield* history()).toEqual([{ name: "Recovered" }]);
+	expect(yield* history()).toStrictEqual([{ name: "Recovered" }]);
 });
 
 events.it(
@@ -71,21 +71,21 @@ events.it(
 events.it("two concurrent requests for one stream append once and return a typed version conflict once", [], function* ({ storedRows, writersRace }) {
 	const endings = yield* writersRace();
 
-	expect(endings).toEqual(["appended", "conflict at 1, expected 0"]);
+	expect(endings).toStrictEqual(["appended", "conflict at 1, expected 0"]);
 	const rows = yield* storedRows();
-	expect(rows).toEqual([{ name: expect.stringMatching(/^(?:alice|bob)$/u), stream: "shared" }]);
+	expect(rows).toStrictEqual([{ name: expect.stringMatching(/^(?:alice|bob)$/u), stream: "shared" }]);
 });
 
 events.it("concurrent repeats of a request append once and recognise the other as already done", [], function* ({ writersRace }) {
 	const endings = yield* writersRace(true);
 
-	expect(endings).toEqual(["already done", "appended"]);
+	expect(endings).toStrictEqual(["already done", "appended"]);
 });
 
 events.it("a live query refreshes after the command commits its projection", [], function* ({ append, liveRows }) {
-	expect(yield* liveRows()).toEqual([]);
+	expect(yield* liveRows()).toStrictEqual([]);
 
 	yield* append("rename", ["Published"]);
 
-	expect(yield* liveRows()).toEqual([{ name: "Published", stream: "alice" }]);
+	expect(yield* liveRows()).toStrictEqual([{ name: "Published", stream: "alice" }]);
 });

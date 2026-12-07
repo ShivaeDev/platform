@@ -9,7 +9,7 @@ const VARIANTS = ["plain", "fails", "only", "skip", "runIf true", "runIf false",
 storyRunner.it("skips every story of a disabled kit, the focused one included", [], function* ({ results, run }) {
 	yield* run("disabledStories", BAKERY_TAGS);
 
-	expect(yield* results()).toEqual(VARIANTS.map((variant) => `Bakery Story: ${variant} [bakery-story]: skipped`));
+	expect(yield* results()).toStrictEqual(VARIANTS.map((variant) => `Bakery Story: ${variant} [bakery-story]: skipped`));
 });
 
 storyRunner.it("skips a story of a kit that extends a disabled kit without running its setup", [], function* ({ lifetime, results, run }) {
@@ -24,7 +24,7 @@ storyRunner.it("skips a story of a kit that extends a disabled kit without runni
 storyRunner.it("never acquires a disabled kit's layer or runs its around, creation, traits or bodies", [], function* ({ lifetime, run }) {
 	yield* run("disabledStories", BAKERY_TAGS);
 
-	expect(yield* lifetime()).toEqual([]);
+	expect(yield* lifetime()).toStrictEqual([]);
 });
 
 for (const [variant, outcome] of [
@@ -61,5 +61,5 @@ for (const variant of ["skip", "runIf false", "skipIf true"]) {
 storyRunner.it("runs only the focused story of an enabled kit", [], function* ({ results, run }) {
 	yield* run("onlyStories", { ...BAKERY_TAGS, allowOnly: true });
 
-	expect(yield* results()).toEqual(["Bakery Story: focused [bakery-story]: passed", "Bakery Story: plain [bakery-story]: skipped"]);
+	expect(yield* results()).toStrictEqual(["Bakery Story: focused [bakery-story]: passed", "Bakery Story: plain [bakery-story]: skipped"]);
 });

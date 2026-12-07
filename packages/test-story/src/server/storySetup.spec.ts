@@ -28,7 +28,7 @@ bakery.it(
 	"tells one given line per trait in the order the test names them, opening a bundle in place",
 	[hasDough(2), morningShift()],
 	({ story }) => {
-		expect(story.lines).toEqual(["the baker has 2 balls of dough", "the oven is lit", "the bakery has 1 bowls"]);
+		expect(story.lines).toStrictEqual(["the baker has 2 balls of dough", "the oven is lit", "the bakery has 1 bowls"]);
 	},
 );
 
@@ -127,7 +127,7 @@ for (const [given, options, tags] of taggedTests) {
 		`a test given ${given} carries the tags ${tags.join(" and ")}`,
 		[],
 		(_bakery, { task }) => {
-			expect(task.tags).toEqual(tags);
+			expect(task.tags).toStrictEqual(tags);
 		},
 		options,
 	);

@@ -7,10 +7,11 @@ const sleepers = new Map<() => void, number>();
 process.on("message", (time: number) => {
 	now = time;
 	for (const [wake, at] of sleepers) {
-		if (at <= now) {
-			sleepers.delete(wake);
-			wake();
+		if (!(at <= now)) {
+			continue;
 		}
+		sleepers.delete(wake);
+		wake();
 	}
 	if (sleepers.size === 0) {
 		process.channel?.unref();

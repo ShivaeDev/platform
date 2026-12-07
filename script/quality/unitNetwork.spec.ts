@@ -16,9 +16,9 @@ for (const [name, imports, expected] of [
 		function* ({ check }) {
 			const findings = yield* check(storySpecs);
 			if (expected === 0) {
-				expect(findings).toEqual([]);
+				expect(findings).toStrictEqual([]);
 			} else {
-				expect(findings).toEqual([expect.objectContaining({ message: expect.stringContaining("reaches the network (node:net)") })]);
+				expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("reaches the network (node:net)") })]);
 			}
 		},
 	);

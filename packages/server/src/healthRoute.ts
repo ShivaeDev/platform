@@ -1,7 +1,10 @@
 import { Effect, Fiber, Option } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import { SqlClient } from "effect/sql";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 
 export const healthRoute = HttpRouter.use((router) =>
 	Effect.gen(function* () {
@@ -22,7 +25,15 @@ export const healthRoute = HttpRouter.use((router) =>
 		yield* router.add(
 			"GET",
 			"/health",
-			Effect.map(probe, (status) => HttpServerResponse.empty({ headers: { "cache-control": "no-store" }, status })),
+			Effect.map(probe, (status) =>
+				status === HttpStatus.fromLiteral("OK")
+					? HttpServerResponse.empty({ headers: { "cache-control": "no-store" }, status })
+					: HttpServerResponse.setHeader(
+							ProblemDetails.toResponse(problemDetails(new ServiceUnavailable({ message: "The database did not answer" }))),
+							"cache-control",
+							"no-store",
+						),
+			),
 		);
 	}),
 );

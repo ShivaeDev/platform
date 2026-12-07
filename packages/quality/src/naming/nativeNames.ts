@@ -27,13 +27,14 @@ function xcodeFolders(files: readonly string[]): ReadonlySet<string> {
 			if (BUNDLE.test(folder) || CATALOG.test(`${folder}/`)) {
 				folders.add(folder);
 			}
-			if (folder.endsWith(".xcodeproj")) {
-				const parent = posix.dirname(folder);
-				folders.add(parent);
-				const source = posix.join(parent, posix.basename(folder, ".xcodeproj"));
-				folders.add(source);
-				projects.add(source);
+			if (!folder.endsWith(".xcodeproj")) {
+				continue;
 			}
+			const parent = posix.dirname(folder);
+			folders.add(parent);
+			const source = posix.join(parent, posix.basename(folder, ".xcodeproj"));
+			folders.add(source);
+			projects.add(source);
 		}
 	}
 	return new Set([...folders, ...localisationFolders(files, projects)]);
@@ -45,12 +46,13 @@ function swiftFolders(files: readonly string[]): ReadonlySet<string> {
 	for (const file of files) {
 		for (const root of packages) {
 			const sources = posix.join(root, "Sources");
-			if (file.startsWith(`${sources}/`)) {
-				folders.add(sources);
-				const target = file.slice(sources.length + 1).split("/")[0];
-				if (target !== undefined && file.slice(sources.length + 1).includes("/")) {
-					folders.add(`${sources}/${target}`);
-				}
+			if (!file.startsWith(`${sources}/`)) {
+				continue;
+			}
+			folders.add(sources);
+			const target = file.slice(sources.length + 1).split("/")[0];
+			if (target !== undefined && file.slice(sources.length + 1).includes("/")) {
+				folders.add(`${sources}/${target}`);
 			}
 		}
 	}

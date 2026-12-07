@@ -17,7 +17,7 @@ for (const limit of [undefined, 8]) {
 			yield* client.postsWithCredentials(Buffer.alloc(9));
 
 			const failures = yield* route.recordedFailures();
-			expect(failures).toEqual([{ hasRequest: false, kind: "request body too large", limit: limit ?? 0, serialized: expect.any(String) }]);
+			expect(failures).toStrictEqual([{ hasRequest: false, kind: "request body too large", limit: limit ?? 0, serialized: expect.any(String) }]);
 			expect(failures[0]?.serialized).not.toMatch(/private-token|private-session/u);
 		},
 	);
@@ -41,7 +41,7 @@ requestBody.it(
 	function* ({ client, route }) {
 		yield* client.postsChunked(Buffer.alloc(4), Buffer.alloc(5));
 
-		expect(yield* route.failures()).toEqual(["request body over 8 bytes"]);
+		expect(yield* route.failures()).toStrictEqual(["request body over 8 bytes"]);
 	},
 );
 
@@ -51,14 +51,14 @@ requestBody.it(
 	function* ({ client, route }) {
 		yield* client.declaresLength(9);
 
-		expect(yield* route.failures()).toEqual(["request body over 8 bytes"]);
+		expect(yield* route.failures()).toStrictEqual(["request body over 8 bytes"]);
 	},
 );
 
 requestBody.it("an 8-byte body that is not UTF-8 comes back byte for byte at an 8-byte limit", [routeEchoesUpTo(8)], function* ({ client }) {
 	const notUtf8 = Buffer.from([255, 254, 0, 1, 2, 3, 4, 5]);
 
-	expect(yield* client.postsWithLength(notUtf8)).toEqual(notUtf8);
+	expect(yield* client.postsWithLength(notUtf8)).toStrictEqual(notUtf8);
 });
 
 requestBody.it(
@@ -69,7 +69,7 @@ requestBody.it(
 
 		yield* client.postsChunked(splitInsideAnE.subarray(0, 3), splitInsideAnE.subarray(3));
 
-		expect(yield* client.exchanges()).toEqual([
+		expect(yield* client.exchanges()).toStrictEqual([
 			{ connection: "connection 1", reply: "413 Payload Too Large" },
 			{ connection: "connection 1", reply: splitInsideAnE },
 		]);

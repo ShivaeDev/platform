@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { authStorage, mintedAccounts } from "#test/better-auth/database.ts";
 
 authStorage.it("the test database lists each stored user by id and email only", [mintedAccounts()], function* ({ storedUserRows, userId }) {
-	expect(yield* storedUserRows()).toEqual([
+	expect(yield* storedUserRows()).toStrictEqual([
 		{ email: "alice@storage.test", id: yield* userId("alice") },
 		{ email: "bob@storage.test", id: yield* userId("bob") },
 	]);
@@ -13,7 +13,7 @@ authStorage.it(
 	"the test database lists each stored session by its id and its owner's id and email only",
 	[mintedAccounts()],
 	function* ({ storedSessionRows, userId }) {
-		expect(yield* storedSessionRows()).toEqual([
+		expect(yield* storedSessionRows()).toStrictEqual([
 			{ email: "alice@storage.test", id: expect.any(String), userId: yield* userId("alice") },
 			{ email: "bob@storage.test", id: expect.any(String), userId: yield* userId("bob") },
 		]);

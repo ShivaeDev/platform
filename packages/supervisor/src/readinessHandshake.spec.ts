@@ -46,7 +46,7 @@ processes.it(
 		yield* begin("postgres");
 		const postgres = yield* started("postgres");
 		yield* begin("server", { after: "postgres" });
-		expect(yield* pids()).toEqual([postgres.pid]);
+		expect(yield* pids()).toStrictEqual([postgres.pid]);
 
 		yield* release(postgres.pid);
 		const server = yield* started("server");

@@ -30,6 +30,9 @@ merged.runtime.fn(merged.api.notes.rename.run);
 expectTypeOf(merged.api.notes.get.run).parameter(0).toEqualTypeOf<{ readonly id: number }>();
 expectTypeOf<Effect.Success<ReturnType<typeof merged.api.notes.get.run>>>().toEqualTypeOf<Note>();
 expectTypeOf<NoteMissing | MissingReadPolicy | WebSocketRequired>().toExtend<Atom.Failure<ReturnType<typeof merged.api.notes.get.query>>>();
+// A query's live subscription reruns only that query, so another query's rejection never reaches its atom.
+expectTypeOf<NoteMissing>().not.toExtend<Atom.Failure<ReturnType<typeof merged.api.notes.list.query>>>();
+expectTypeOf<MissingReadPolicy | WebSocketRequired>().toExtend<Atom.Failure<ReturnType<typeof merged.api.notes.list.query>>>();
 expectTypeOf<ReturnType<typeof merged.api.notes.list.query>>().toExtend<Atom.Atom<AsyncResult.AsyncResult<readonly Note[], unknown>>>();
 merged.api.notes.get.query({ id: 1 }, { subject: "bob" });
 // @ts-expect-error A subject names an account by its id.

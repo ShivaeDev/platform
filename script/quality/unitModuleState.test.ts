@@ -79,7 +79,7 @@ for (const [shape, files, state] of [
 	ruleKit.it(`a unit spec's shared modules report ${shape}`, [repositoryHas(...files)], function* ({ check }) {
 		const findings = yield* check(unitModuleState);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: state.file,
 				line: state.line,
@@ -150,6 +150,6 @@ for (const [shape, files] of [
 	],
 ] as const) {
 	ruleKit.it(`a unit spec's shared modules accept ${shape}`, [repositoryHas(...files)], function* ({ check }) {
-		expect(yield* check(unitModuleState)).toEqual([]);
+		expect(yield* check(unitModuleState)).toStrictEqual([]);
 	});
 }

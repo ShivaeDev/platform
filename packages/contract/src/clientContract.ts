@@ -87,7 +87,7 @@ export function clientContract(definition: {
 	readonly keyScope?: "session";
 	readonly middleware?: RpcMiddleware.AnyService;
 	readonly name: string;
-	readonly payloads?: { readonly [operation: string]: Schema.Top | Schema.Struct.Fields | undefined };
+	readonly payloads?: Readonly<Record<string, Schema.Top | Schema.Struct.Fields | undefined>>;
 	readonly queries?: readonly string[];
 	readonly subject?: SubjectDeclaration;
 	readonly wire: Wire;

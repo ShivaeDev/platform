@@ -63,7 +63,7 @@ groupReaders.it(
 	function* ({ start, nextAlice, singleTablePurge, passBatchPause, finish }) {
 		const rowBudget = 5;
 		yield* start(rowBudget);
-		expect(yield* nextAlice()).toEqual([2, 3]);
+		expect(yield* nextAlice()).toStrictEqual([2, 3]);
 
 		const skipped = yield* singleTablePurge();
 

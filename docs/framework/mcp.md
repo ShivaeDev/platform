@@ -36,7 +36,7 @@ const routes = mcpRoutes({
 }).pipe(HttpRouter.provideRequest(oauth.sessions));
 ```
 
-Grant `ManageTools.any` to the administrator role in the application's `RoleSet`. A signed-in user sees `whoami`; an administrator also sees `adminIdentity`. A user cannot invoke the admin tool by naming it directly, because it is absent from that request's native MCP registry.
+Grant `ManageTools.any` to the administrator role in the application's `RoleSet`. A signed-in user sees `whoami`; an administrator also sees `adminIdentity`. A user cannot invoke the admin tool by naming it directly, because a native `McpServer.visibility` check on the user's permission hides it from both discovery and dispatch for that request.
 
 Pass `Layer.mergeAll(mounted.routes, oauth.routes, routes)` as `appHost`'s `routes` with its own cookie session policy Layer; the MCP routes resolve their OAuth policy from the explicitly provided `oauth.sessions` Layer. `mounted` comes from identity's `betterAuthMount`; `oauth` comes from `betterAuthMcp` in `@shivaedev/mcp/adapters/betterAuth.ts`. The [complete OAuth setup](../../packages/mcp/README.md#connect-oauth-to-identity-and-the-host) includes provider registration, the JWT plugin, roles, discovery routes, login and consent URLs, and the host.
 

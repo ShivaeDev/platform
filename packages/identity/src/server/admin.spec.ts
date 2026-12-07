@@ -59,7 +59,7 @@ for (const [caller, traits, refusal, status] of [
 	auth.it(`an RPC refused as ${refusal} for ${caller} never runs its handler`, traits, function* ({ adminHandlerRequests, callAdminTools }) {
 		yield* callAdminTools();
 
-		expect(yield* adminHandlerRequests()).toEqual([]);
+		expect(yield* adminHandlerRequests()).toStrictEqual([]);
 	});
 }
 

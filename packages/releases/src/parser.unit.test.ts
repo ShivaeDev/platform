@@ -10,8 +10,8 @@ describe("changeset parsing", () => {
 				text: "---\r\n# Explicit bumps\r\n'@scope/one': 'minor' # breaking\r\n\"@scope/two\": \"patch\"\r\nplain-package: major\r\n---\r\n\r\n### Breaking\r\n\r\n- `plain-package`: A breaking change.\r\n  With a continuation.\r\n",
 			}),
 		);
-		expect(parsed.packages).toEqual({ "@scope/one": "minor", "@scope/two": "patch", "plain-package": "major" });
-		expect(parsed.entries).toEqual([{ package: "plain-package", section: "Breaking", text: "- A breaking change.\n  With a continuation." }]);
+		expect(parsed.packages).toStrictEqual({ "@scope/one": "minor", "@scope/two": "patch", "plain-package": "major" });
+		expect(parsed.entries).toStrictEqual([{ package: "plain-package", section: "Breaking", text: "- A breaking change.\n  With a continuation." }]);
 	});
 	it("returns malformed YAML in the error channel with the parser's reason and its original non-enumerable cause", () => {
 		const error = refusal('"\\q": patch');
@@ -25,10 +25,10 @@ describe("changeset parsing", () => {
 		expect(refusal("# no packages yet").message).toBe("broken.md: name at least one package and its explicit bump in frontmatter.");
 	});
 	it("reads YAML double-quoted escapes in package names", () => {
-		expect(packages('"@scope/\\x6Fne": minor')).toEqual({ "@scope/one": "minor" });
+		expect(packages('"@scope/\\x6Fne": minor')).toStrictEqual({ "@scope/one": "minor" });
 	});
 	it("reads a flow mapping of packages", () => {
-		expect(packages('{ "@scope/one": minor }')).toEqual({ "@scope/one": "minor" });
+		expect(packages('{ "@scope/one": minor }')).toStrictEqual({ "@scope/one": "minor" });
 	});
 	it("treats an empty flow mapping like empty frontmatter", () => {
 		expect(refusal("{}").message).toBe("broken.md: name at least one package and its explicit bump in frontmatter.");
@@ -37,7 +37,7 @@ describe("changeset parsing", () => {
 		expect(refusal('"": patch').message).toBe("broken.md: name each package once in frontmatter.");
 	});
 	it("ends a bump at a comment only after white space", () => {
-		expect(packages("@scope/one: minor # note")).toEqual({ "@scope/one": "minor" });
+		expect(packages("@scope/one: minor # note")).toStrictEqual({ "@scope/one": "minor" });
 		expect(refusal("plain-package: minor#note").message).toBe("broken.md: plain-package needs an explicit patch, minor or major bump.");
 	});
 	it("asks for the bump of a package named without one", () => {

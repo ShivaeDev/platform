@@ -10,11 +10,11 @@ for (const { locked, sources } of [
 		`with lock paths from ${sources.join(", ")}, ready locks only the ${locked} path`,
 		[lockPathsFrom(sources)],
 		function* ({ lock, starts }) {
-			expect(yield* lock.lockedPaths()).toEqual([]);
+			expect(yield* lock.lockedPaths()).toStrictEqual([]);
 
 			yield* starts("ready");
 
-			expect(yield* lock.lockedPaths()).toEqual([locked]);
+			expect(yield* lock.lockedPaths()).toStrictEqual([locked]);
 		},
 	);
 }

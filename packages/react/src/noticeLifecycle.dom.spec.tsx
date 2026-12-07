@@ -7,23 +7,23 @@ import { conflictingUndoWaiting, undoHeldAcrossSessionChange, undoInterruptedByC
 const ONE_MINUTE = 60_000;
 
 noticesStory.it("each held removal publishes its own notice when it completes", [twoRemovalsHeld(true)], function* ({ completeRemove, notices }) {
-	expect(yield* notices()).toEqual(["Removed second"]);
+	expect(yield* notices()).toStrictEqual(["Removed second"]);
 
 	yield* completeRemove("first");
 
-	expect(yield* notices()).toEqual(["Removed second", "Removed first"]);
+	expect(yield* notices()).toStrictEqual(["Removed second", "Removed first"]);
 });
 
 noticesStory.it("closing the screens inside the notice host keeps their notices", [twoRemovalNotices()], function* ({ closeScreens, notices }) {
 	yield* closeScreens();
 
-	expect(yield* notices()).toEqual(["Removed second", "Removed first"]);
+	expect(yield* notices()).toStrictEqual(["Removed second", "Removed first"]);
 });
 
 noticesStory.it("dismissing a notice removes only that notice", [twoRemovalNotices()], function* ({ dismiss, notices }) {
 	yield* dismiss("Removed second");
 
-	expect(yield* notices()).toEqual(["Removed first"]);
+	expect(yield* notices()).toStrictEqual(["Removed first"]);
 });
 
 noticesStory.it(
@@ -85,7 +85,7 @@ noticesStory.it(
 	function* ({ notices, reopenHost }) {
 		yield* reopenHost();
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -128,7 +128,7 @@ noticesStory.it(
 	"an Undo that finishes after bob's session replaced alice's publishes nothing",
 	[undoHeldAcrossSessionChange()],
 	function* ({ completeRestore, notices, restoresReleased }) {
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 
 		yield* completeRestore("first");
 
@@ -158,18 +158,18 @@ noticesStory.it(
 	"a query's failed first load publishes once, even across renders",
 	[noticeScreen({ queryFailure: true })],
 	function* ({ notices, renderAgain }) {
-		expect(yield* notices()).toEqual(["Initial load failed"]);
+		expect(yield* notices()).toStrictEqual(["Initial load failed"]);
 
 		yield* renderAgain();
 
-		expect(yield* notices()).toEqual(["Initial load failed"]);
+		expect(yield* notices()).toStrictEqual(["Initial load failed"]);
 	},
 );
 
 noticesStory.it("a failed command publishes the notice its failures handler words", [noticeScreen()], function* ({ notices, remove }) {
 	yield* remove("blocked");
 
-	expect(yield* notices()).toEqual(["Command failed"]);
+	expect(yield* notices()).toStrictEqual(["Command failed"]);
 });
 
 noticesStory.it(
@@ -178,6 +178,6 @@ noticesStory.it(
 	function* ({ notices, submitForm }) {
 		yield* submitForm();
 
-		expect(yield* notices()).toEqual(["Command failed"]);
+		expect(yield* notices()).toStrictEqual(["Command failed"]);
 	},
 );

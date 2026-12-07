@@ -14,7 +14,7 @@ for (const [change, verb, printed] of [
 
 		yield* story.poll();
 
-		expect(yield* story.printed()).toEqual(printed);
+		expect(yield* story.printed()).toStrictEqual(printed);
 	});
 }
 
@@ -26,7 +26,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printedTransitions()).toEqual([{ branch: "feature-1", event: "merged", head: "sha1", number: 1, title: "Change 1" }]);
+		expect(yield* printedTransitions()).toStrictEqual([{ branch: "feature-1", event: "merged", head: "sha1", number: 1, title: "Change 1" }]);
 	},
 );
 
@@ -39,7 +39,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printedTransitions()).toEqual([
+		expect(yield* printedTransitions()).toStrictEqual([
 			{ branch: "new-branch", event: "conflict", head: "new-head", number: 1, title: "Changed\ntitle" },
 			{ branch: "new-branch", event: "stuck", head: "new-head", number: 1, title: "Changed\ntitle" },
 		]);
@@ -69,7 +69,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 stuck"]);
 	},
 );
 
@@ -86,7 +86,7 @@ for (const [state, verb] of [
 
 			yield* story.poll();
 
-			expect(yield* story.printed()).toEqual(["PR 1 merged"]);
+			expect(yield* story.printed()).toStrictEqual(["PR 1 merged"]);
 		},
 	);
 }
@@ -100,6 +100,6 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 merged", "PR 2 auto-merge-off"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "PR 2 auto-merge-off"]);
 	},
 );

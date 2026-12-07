@@ -35,7 +35,7 @@ runtime.it(
 	function* ({ ask, sent }) {
 		yield* ask("app", "enqueue email 42", (jobs) => jobs.enqueue(Emails, { id: 42 }));
 
-		expect(yield* sent()).toEqual([{ data: { id: "42" }, name: "emails", options: undefined }]);
+		expect(yield* sent()).toStrictEqual([{ data: { id: "42" }, name: "emails", options: undefined }]);
 	},
 );
 
@@ -45,6 +45,6 @@ runtime.it(
 	function* ({ applicationLog, enqueueUsingCallerServices }) {
 		yield* enqueueUsingCallerServices("app");
 
-		expect(yield* applicationLog()).toEqual(["caller encoded 42"]);
+		expect(yield* applicationLog()).toStrictEqual(["caller encoded 42"]);
 	},
 );

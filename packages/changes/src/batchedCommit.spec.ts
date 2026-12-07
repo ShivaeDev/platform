@@ -13,7 +13,7 @@ changes.it(
 				withCommittedSink(
 					inTransaction(function* () {
 						yield* write("bob's order", change("bob"));
-						expect(yield* committedSinkReceived()).toEqual([]);
+						expect(yield* committedSinkReceived()).toStrictEqual([]);
 					}),
 				),
 			);
@@ -25,7 +25,7 @@ changes.it(
 			]);
 		});
 
-		expect(yield* published()).toEqual([["ada:orders"]]);
+		expect(yield* published()).toStrictEqual([["ada:orders"]]);
 	},
 );
 
@@ -58,7 +58,7 @@ for (const rollsBack of [false, true]) {
 				inTransaction(function* () {
 					yield* write("ada's order", change("ada"));
 					yield* batch(inTransaction(write("bob's order", change("bob"))));
-					expect(yield* committedSinkReceived()).toEqual([]);
+					expect(yield* committedSinkReceived()).toStrictEqual([]);
 					if (rollsBack) {
 						yield* rollback();
 					}

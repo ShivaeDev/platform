@@ -21,5 +21,6 @@ export type QueueEnqueueOptions<TQueue extends QueueDefinition> = Omit<EnqueueOp
 export interface ScheduleOptions extends EnqueueOptions {
 	readonly key?: string;
 	readonly missed?: "skip" | "once";
+	readonly precision?: "minute" | "second";
 	readonly tz?: string;
 }

@@ -20,7 +20,7 @@ for (const measured of [false, true]) {
 					});
 				}
 				const names = yield* testNames();
-				expect(names).toEqual([
+				expect(names).toStrictEqual([
 					"fixture:dom:shared.test.ts",
 					"fixture:heavy:heavy.test.ts",
 					"fixture:unit:new.test.ts",
@@ -30,12 +30,12 @@ for (const measured of [false, true]) {
 				const groups: string[][] = [];
 				for (let index = 1; index <= count; index += 1) {
 					const group = yield* sequence(count, index);
-					expect(group).toEqual(yield* sequence(count, index, true));
+					expect(group).toStrictEqual(yield* sequence(count, index, true));
 					groups.push(group);
 				}
-				expect(groups.flat().sort()).toEqual(names);
+				expect(groups.flat().sort((left, right) => left.localeCompare(right))).toStrictEqual(names);
 				if (measured && count === 2) {
-					expect(groups).toEqual([
+					expect(groups).toStrictEqual([
 						["fixture:heavy:heavy.test.ts"],
 						["fixture:dom:shared.test.ts", "fixture:unit:shared.test.ts", "fixture:unit:new.test.ts", "fixture:unit:small.test.ts"],
 					]);

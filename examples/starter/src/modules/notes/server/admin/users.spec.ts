@@ -9,7 +9,7 @@ adminHost.it(
 	function* ({ userPages }) {
 		const pages = yield* userPages("operator", 1);
 
-		expect(pages).toEqual({ emails: ["operator@app.test", "reader@app.test"], pages: 2 });
+		expect(pages).toStrictEqual({ emails: ["operator@app.test", "reader@app.test"], pages: 2 });
 	},
 );
 
@@ -19,7 +19,7 @@ adminHost.it(
 	function* ({ users }) {
 		const page = yield* users("operator");
 
-		expect(page).toEqual({
+		expect(page).toStrictEqual({
 			canChangeRoles: false,
 			users: [
 				{ email: "operator@app.test", role: "admin" },
@@ -62,11 +62,11 @@ adminHost.it(
 	"the app logs olivia's role change with who changed whom, the new role and when",
 	[adminAccount("olivia", "owner"), adminAccount("reader")],
 	function* ({ changesRole, recordedRoleChanges }) {
-		expect(yield* recordedRoleChanges()).toEqual([]);
+		expect(yield* recordedRoleChanges()).toStrictEqual([]);
 
 		yield* changesRole("olivia", "reader", "admin");
 
-		expect(yield* recordedRoleChanges()).toEqual([{ by: "olivia", role: "admin", stamped: "with a time", user: "reader" }]);
+		expect(yield* recordedRoleChanges()).toStrictEqual([{ by: "olivia", role: "admin", stamped: "with a time", user: "reader" }]);
 	},
 );
 

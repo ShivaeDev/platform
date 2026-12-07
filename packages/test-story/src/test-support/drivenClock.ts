@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Fiber, Queue } from "effect";
+import { Clock, Effect, Fiber, Queue } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import { watchedClock } from "#server/watchedClock.ts";
 
@@ -6,7 +6,6 @@ export const drivenClock = Effect.gen(function* () {
 	const initialTime = yield* Clock.currentTimeMillis;
 	const deadlines = yield* TestClock.make();
 	const starts = yield* Queue.unbounded<void>();
-	const pending = new Map<symbol, number>();
 	// A plain Clock is the external time boundary captured by nested TestClocks.
 	const boundary: Clock.Clock = {
 		currentTimeMillis: deadlines.currentTimeMillis,
@@ -15,19 +14,7 @@ export const drivenClock = Effect.gen(function* () {
 		currentTimeNanosUnsafe: deadlines.currentTimeNanosUnsafe,
 		monotonicTimeNanos: deadlines.monotonicTimeNanos,
 		monotonicTimeNanosUnsafe: deadlines.monotonicTimeNanosUnsafe,
-		sleep: (duration) =>
-			Effect.gen(function* () {
-				const timer = Symbol("deadline");
-				pending.set(timer, deadlines.currentTimeMillisUnsafe() + Duration.toMillis(duration));
-				yield* Queue.offer(starts, undefined);
-				return yield* deadlines.sleep(duration).pipe(
-					Effect.ensuring(
-						Effect.sync(() => {
-							pending.delete(timer);
-						}),
-					),
-				);
-			}),
+		sleep: (duration) => Queue.offer(starts, undefined).pipe(Effect.andThen(deadlines.sleep(duration))),
 	};
 	const source = yield* TestClock.make().pipe(Effect.provideService(Clock.Clock, boundary));
 	yield* source.setTime(initialTime);
@@ -39,7 +26,10 @@ export const drivenClock = Effect.gen(function* () {
 		return Effect.gen(function* () {
 			const fiber = yield* run(effect).pipe(Effect.forkScoped({ startImmediately: true }));
 			const advance = Queue.take(starts).pipe(
-				Effect.flatMap(() => (pending.size === 0 ? Effect.void : deadlines.setTime(Math.min(...pending.values())))),
+				Effect.flatMap(() => {
+					const next = deadlines.stateUnsafe().sleeps[0];
+					return next === undefined ? Effect.void : deadlines.setTime(next[0]);
+				}),
 				Effect.forever,
 			);
 			return yield* Effect.raceFirst(Fiber.join(fiber), advance);

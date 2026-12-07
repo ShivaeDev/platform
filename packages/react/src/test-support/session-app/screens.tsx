@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Option } from "effect";
+import type * as Atom from "effect/reactivity/Atom";
 import type { ReactElement, ReactNode } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { useSignOut } from "#client/adapters/useSignOut.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import type { Diary } from "#test/session-app/backend.ts";
@@ -21,11 +23,16 @@ export function SignIn(): ReactElement {
 	);
 }
 
-export function Home(): ReactElement {
+// Home is open to signed-out visitors too, so no route policy sends a visitor who signs out here anywhere else.
+export function Home({ signIn, signOut }: { readonly signIn: string; readonly signOut: Atom.AtomResultFn<void, void> }): ReactElement {
+	const signOutState = useSignOut(signOut, { signIn });
 	return (
 		<main>
 			<h1>Home</h1>
 			<Link to="/notes">Notes</Link>
+			<button onClick={signOutState.dispatch} type="button">
+				Sign out
+			</button>
 		</main>
 	);
 }

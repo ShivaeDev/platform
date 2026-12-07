@@ -26,7 +26,7 @@ database.it(
 	"a handler's follow-up job runs on its own queue and enqueues a producer job that decodes",
 	[chained],
 	function* ({ enqueue, handled, storedPayloads, untilFinished, pollNow }) {
-		expect(yield* storedPayloads(Producer)).toEqual([]);
+		expect(yield* storedPayloads(Producer)).toStrictEqual([]);
 
 		yield* enqueue("app", Source, { id: 42 }, { as: "job 42" });
 		yield* pollNow("app", Source);
@@ -51,7 +51,7 @@ database.it(
 		}),
 	],
 	function* ({ askTesting, handled, untilFinished, pollNow }) {
-		expect(yield* handled(Message)).toEqual([]);
+		expect(yield* handled(Message)).toStrictEqual([]);
 
 		yield* askTesting("app", "trigger the hourly schedule", (testing) => testing.trigger(Hourly));
 		yield* pollNow("app", Hourly);
@@ -59,6 +59,6 @@ database.it(
 		yield* pollNow("app", Message);
 		yield* untilFinished(Message, 1);
 
-		expect(yield* handled(Message)).toEqual([{ message: SCHEDULED_MESSAGE }]);
+		expect(yield* handled(Message)).toStrictEqual([{ message: SCHEDULED_MESSAGE }]);
 	},
 );

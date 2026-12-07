@@ -18,7 +18,7 @@ for (const [name, content] of [
 		function* ({ check }) {
 			const findings = yield* check(contextCapture);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				expect.objectContaining({
 					file: "src/run.ts",
 					message: expect.stringContaining("Declare service requirements once and yield dependencies and the caller from the environment."),
@@ -35,7 +35,7 @@ for (const path of ["src/adapters/run.ts", "src/test-support/run.ts"]) {
 		function* ({ check }) {
 			const findings = yield* check(contextCapture);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -49,7 +49,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(contextCapture);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -62,6 +62,6 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(contextCapture);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

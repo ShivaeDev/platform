@@ -15,7 +15,7 @@ database.it(
 
 		yield* ask("app", "report worker queue health", (jobs) => jobs.health([Second]));
 
-		expect(yield* answered()).toEqual({
+		expect(yield* answered()).toStrictEqual({
 			activeTotal: 1,
 			deadLetteredTotal: 1,
 			failedTotal: 1,
@@ -37,7 +37,7 @@ database.it(
 		yield* monitorPasses(First.name, Second.name, "health-1-dlq", "health-2-dlq");
 		yield* ask("app", "report health", (jobs) => jobs.health());
 
-		expect(yield* answered()).toEqual({
+		expect(yield* answered()).toStrictEqual({
 			activeTotal: 3,
 			deadLetteredTotal: 3,
 			failedTotal: 3,

@@ -11,9 +11,7 @@ export interface WireEntry {
 	readonly success: Schema.Top;
 }
 
-export interface Wire {
-	readonly [operation: string]: WireEntry;
-}
+export type Wire = Readonly<Record<string, WireEntry>>;
 
 export type WireEntryOf<TWire, TName> = TName extends keyof TWire ? (TWire[TName] extends WireEntry ? TWire[TName] : undefined) : undefined;
 

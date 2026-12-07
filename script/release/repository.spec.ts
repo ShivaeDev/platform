@@ -45,7 +45,7 @@ repository.it("applying a release repairs the pnpm pin alongside starter package
 	const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)))(
 		yield* read("examples/starter/package.json"),
 	);
-	expect(manifest).toEqual({ name: "@shivaedev/starter", packageManager: "pnpm@12.13.0", private: true, version: "0.0.0" });
+	expect(manifest).toStrictEqual({ name: "@shivaedev/starter", packageManager: "pnpm@12.13.0", private: true, version: "0.0.0" });
 	const pins = Schema.decodeUnknownSync(Versions)(yield* read("examples/starter/published-versions.json"));
 	expect(pins["@shivaedev/platform"]).toBe("0.15.1");
 	expect(yield* check()).toBeUndefined();

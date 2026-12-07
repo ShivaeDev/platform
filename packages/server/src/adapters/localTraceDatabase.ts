@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Cause, Data, Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { type LocalTraceRow, traceJson } from "#localTraceRow.ts";
 
 const SQLITE_BUSY = 5;
@@ -28,14 +28,20 @@ function attempt(path: string, run: () => void): Effect.Effect<void, TraceStoreB
 	});
 }
 
-export function localTraceDatabase(path: string, retainedRuns: number, indexedAttributes: readonly string[], startedAtMillis: number) {
-	return Effect.try({
+export const localTraceDatabase = Effect.fnUntraced(function* (
+	path: string,
+	retainedRuns: number,
+	indexedAttributes: readonly string[],
+	startedAtMillis: number,
+) {
+	const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+	return yield* Effect.try({
 		catch: (error) => (isBusy(error) ? new TraceStoreBusy({ path }) : new Cause.UnknownError(error)),
-		try: () => open(path, retainedRuns, indexedAttributes, startedAtMillis),
+		try: () => open(path, runId, retainedRuns, indexedAttributes, startedAtMillis),
 	});
-}
+});
 
-function open(path: string, retainedRuns: number, indexedAttributes: readonly string[], startedAtMillis: number) {
+function open(path: string, runId: string, retainedRuns: number, indexedAttributes: readonly string[], startedAtMillis: number) {
 	mkdirSync(dirname(path), { recursive: true });
 	// No busy timeout: the recorder waits for another process's write on its own maintenance clock.
 	const db = new DatabaseSync(path, { timeout: 0 });
@@ -60,7 +66,6 @@ function open(path: string, retainedRuns: number, indexedAttributes: readonly st
 				SELECT run_id, trace_id, parent_span_id AS span_id, started_at_millis AS at_millis,
 					json_extract(data, '$.events[0].attributes') AS data FROM spans WHERE name = 'effect.log';
 		`);
-		const runId = randomUUID();
 		db.prepare("INSERT INTO runs(id, started_at_millis) VALUES (?, ?)").run(runId, startedAtMillis);
 		const complete = db.prepare("UPDATE runs SET completed = (SELECT coalesce(max(completed), 0) + 1 FROM runs) WHERE id = ?");
 		const prune = db.prepare(

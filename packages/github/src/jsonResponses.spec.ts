@@ -15,14 +15,14 @@ for (const operation of ["read", "list", "write"] as const) {
 	);
 
 	jsonResponses.it(`a ${operation} answered with 3 MiB decodes through a client with a 16 MiB cap`, [], function* ({ raisedClient }) {
-		expect(yield* raisedClient(operation)).toEqual(decoded);
+		expect(yield* raisedClient(operation)).toStrictEqual(decoded);
 	});
 
 	jsonResponses.it(
 		`a ${operation} answered with 3 MiB decodes through the default client with a 16 MiB request cap`,
 		[],
 		function* ({ defaultClient }) {
-			expect(yield* defaultClient(operation, 16 * MEBIBYTE)).toEqual(decoded);
+			expect(yield* defaultClient(operation, 16 * MEBIBYTE)).toStrictEqual(decoded);
 		},
 	);
 

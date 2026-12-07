@@ -48,7 +48,7 @@ for (const { line, module, repair, server } of [
 		function* ({ check }) {
 			const findings = yield* check(rawServers);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{ file: "src/test-support/host.ts", line, message: `Starts a ${module} server with listen in test-support. ${repair}` },
 			]);
 		},
@@ -66,7 +66,7 @@ ruleCases.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(rawServers)).toEqual([]);
+		expect(yield* check(rawServers)).toStrictEqual([]);
 	},
 );
 
@@ -88,7 +88,7 @@ ruleCases.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(rawServers)).toEqual([]);
+		expect(yield* check(rawServers)).toStrictEqual([]);
 	},
 );
 
@@ -106,7 +106,7 @@ ruleCases.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(rawServers)).toEqual([]);
+		expect(yield* check(rawServers)).toStrictEqual([]);
 	},
 );
 
@@ -125,7 +125,7 @@ ruleCases.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(rawServers)).toEqual([]);
+		expect(yield* check(rawServers)).toStrictEqual([]);
 	},
 );
 
@@ -139,7 +139,7 @@ ruleCases.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(rawServers)).toEqual([]);
+		expect(yield* check(rawServers)).toStrictEqual([]);
 	},
 );
 
@@ -160,6 +160,6 @@ ruleCases.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(rawServers)).toEqual([]);
+		expect(yield* check(rawServers)).toStrictEqual([]);
 	},
 );

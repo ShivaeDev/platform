@@ -94,7 +94,7 @@ invoices.it("a second Save while one waits sends nothing more", [editorSaveHeld(
 	yield* save();
 	yield* finishHeld();
 
-	expect(yield* savedDrafts()).toEqual([{ expectedVersion: 1, id: 1, name: "  blue stapler ", quantity: 150 }]);
+	expect(yield* savedDrafts()).toStrictEqual([{ expectedVersion: 1, id: 1, name: "  blue stapler ", quantity: 150 }]);
 });
 
 invoices.it("a field rejection attaches to its field without an alert", [lineEdited("quantity", "9000")], function* ({ alerts, fieldError, save }) {

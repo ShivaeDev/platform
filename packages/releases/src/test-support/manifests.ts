@@ -21,15 +21,16 @@ export const manifests = Effect.fn("ReleasesStory.manifests")(function* (root: s
 		const names = (yield* fs.exists(join(root, parent))) ? yield* fs.readDirectory(join(root, parent)) : [];
 		for (const name of names.sort()) {
 			const file = join(root, parent, name, "package.json");
-			if (yield* fs.exists(file)) {
-				const text = yield* fs.readFileString(file);
-				found.push({
-					directory: `${parent}/${name}`,
-					json: Schema.decodeUnknownSync(Json)(text),
-					manifest: Schema.decodeUnknownSync(Manifest)(text),
-					text,
-				});
+			if (!(yield* fs.exists(file))) {
+				continue;
 			}
+			const text = yield* fs.readFileString(file);
+			found.push({
+				directory: `${parent}/${name}`,
+				json: Schema.decodeUnknownSync(Json)(text),
+				manifest: Schema.decodeUnknownSync(Manifest)(text),
+				text,
+			});
 		}
 	}
 	return found;

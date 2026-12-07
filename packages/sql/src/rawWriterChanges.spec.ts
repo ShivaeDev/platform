@@ -32,7 +32,7 @@ changeFeed.it(
 	function* ({ declareRowChange, inTransaction, insertRowWithRawSql, nextLiveRows, published, recordRowChange, watchRowsInParent }) {
 		const changed = yield* declareRowChange(1, 1);
 		yield* watchRowsInParent(1);
-		expect(yield* nextLiveRows()).toEqual([]);
+		expect(yield* nextLiveRows()).toStrictEqual([]);
 
 		yield* inTransaction(function* () {
 			yield* insertRowWithRawSql(1, 1);
@@ -80,7 +80,7 @@ for (const publication of ["shared", "local"] as const) {
 			}, changed);
 
 			expect(result).toBe("covered");
-			expect(yield* storedRows()).toEqual([1]);
+			expect(yield* storedRows()).toStrictEqual([1]);
 		},
 	);
 }

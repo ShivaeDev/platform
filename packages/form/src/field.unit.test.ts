@@ -10,5 +10,5 @@ it("encodes optional null as blank and populated numbers as text", () => {
 
 it("a list without a minimum accepts an empty encoded array", () => {
 	const decode = Schema.decodeSync(Field.list(Field.number(), { max: 5 }));
-	expect(decode([])).toEqual([]);
+	expect(decode([])).toStrictEqual([]);
 });

@@ -23,7 +23,7 @@ for (const binding of [
 				{ content: binding, path: "src/test-support/document.ts" },
 				unitSpec('import { body } from "./test-support/document.ts"; export const value = body;'),
 			);
-			expect(yield* check(storySpecs)).toEqual([]);
+			expect(yield* check(storySpecs)).toStrictEqual([]);
 		},
 	);
 }

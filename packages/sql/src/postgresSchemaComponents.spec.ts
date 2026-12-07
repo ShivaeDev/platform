@@ -54,7 +54,7 @@ migrationRuns.it(
 	"a run with no pending migrations applies a pending schema component again",
 	[applied(["1_create_orders"], { components: ["order index"] }), orderIndexDropped()],
 	function* ({ migrate, pendingWork, runs }) {
-		expect(yield* pendingWork(["1_create_orders"], { components: ["order index"] })).toEqual({
+		expect(yield* pendingWork(["1_create_orders"], { components: ["order index"] })).toStrictEqual({
 			components: [{ detail: "index missing", name: "order index" }],
 			migrations: [],
 		});

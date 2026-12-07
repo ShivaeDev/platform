@@ -30,7 +30,7 @@ for (const { attempt, outcome } of poisons) {
 		`${outcome} in one job of a batch of ten fails only that job`,
 		[batch],
 		function* ({ attemptCounts, job, start, storedStates, untilSettled }) {
-			expect(Object.values(yield* storedStates("settlement"))).toEqual(ids.map(() => "created"));
+			expect(Object.values(yield* storedStates("settlement"))).toStrictEqual(ids.map(() => "created"));
 
 			yield* start("app", [workerBy(Settled, ({ id }) => (id === 4 ? attempt : "succeeds"))]);
 			yield* untilSettled(Settled, ids.length);

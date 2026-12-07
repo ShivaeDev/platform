@@ -5,17 +5,17 @@ collectionStory.it(
 	"an admin's live collection page loads and refreshes after writes commit in different tenants",
 	[signedInAs("admin", "admin"), livePage],
 	function* ({ insert, shown, untilRefreshed }) {
-		expect(yield* shown()).toEqual([]);
+		expect(yield* shown()).toStrictEqual([]);
 
 		yield* insert("tenant one", "One");
 		yield* untilRefreshed();
 
-		expect(yield* shown()).toEqual(["tenant one: One"]);
+		expect(yield* shown()).toStrictEqual(["tenant one: One"]);
 
 		yield* insert("tenant two", "Two");
 		yield* untilRefreshed();
 
-		expect(yield* shown()).toEqual(["tenant one: One", "tenant two: Two"]);
+		expect(yield* shown()).toStrictEqual(["tenant one: One", "tenant two: Two"]);
 	},
 );
 

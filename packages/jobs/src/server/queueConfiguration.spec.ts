@@ -17,7 +17,7 @@ runtime.it(
 	function* ({ start, updatedQueues }) {
 		yield* start("second", [scheduled(Initial, "succeeds")]);
 
-		expect(yield* updatedQueues()).toEqual([]);
+		expect(yield* updatedQueues()).toStrictEqual([]);
 	},
 );
 
@@ -27,7 +27,7 @@ runtime.it(
 	function* ({ start, updatedQueues }) {
 		yield* start("second", [scheduled(Changed, "succeeds")]);
 
-		expect(yield* updatedQueues()).toEqual([
+		expect(yield* updatedQueues()).toStrictEqual([
 			{ name: "cleanup", options: { deadLetter: "cleanup-dlq", notify: false, retryBackoff: false, retryLimit: 0 } },
 		]);
 	},

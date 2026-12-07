@@ -7,13 +7,13 @@ failures.it(
 	function* ({ answerReread, notices, press, serverAnswers }) {
 		yield* serverAnswers("Conflict");
 		yield* press("Rename");
-		expect(yield* notices()).toEqual(["Someone else saved this draft"]);
+		expect(yield* notices()).toStrictEqual(["Someone else saved this draft"]);
 		yield* serverAnswers("Renamed");
 		yield* answerReread();
 
 		yield* press("Rename");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -23,13 +23,13 @@ failures.it(
 	function* ({ answerReread, notices, press, serverAnswers }) {
 		yield* serverAnswers("Conflict");
 		yield* press("Save form");
-		expect(yield* notices()).toEqual(["Someone else saved this draft"]);
+		expect(yield* notices()).toStrictEqual(["Someone else saved this draft"]);
 		yield* serverAnswers("Renamed");
 		yield* answerReread();
 
 		yield* press("Save form");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -44,7 +44,7 @@ failures.it(
 
 		yield* press("Rename with its own wording");
 
-		expect(yield* notices()).toEqual(["Someone else saved this draft"]);
+		expect(yield* notices()).toStrictEqual(["Someone else saved this draft"]);
 	},
 );
 
@@ -54,12 +54,12 @@ failures.it(
 	function* ({ notices, outageEnds, outageIs, press }) {
 		yield* outageIs("ServiceUnavailable");
 		yield* press("Rename during an outage");
-		expect(yield* notices()).toEqual(["Drafts are down for maintenance"]);
+		expect(yield* notices()).toStrictEqual(["Drafts are down for maintenance"]);
 		yield* outageEnds();
 
 		yield* press("Rename during an outage");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -74,6 +74,6 @@ failures.it(
 
 		yield* press("Show drafts");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );

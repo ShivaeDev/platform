@@ -53,7 +53,7 @@ runtime.it(
 runtime.it("a producer-only registration creates its queues with no worker", [], function* ({ clientCalls, start }) {
 	yield* start("app", [Emails]);
 
-	expect(yield* clientCalls()).toEqual(["start", "create queue emails-dlq", "create queue emails"]);
+	expect(yield* clientCalls()).toStrictEqual(["start", "create queue emails-dlq", "create queue emails"]);
 });
 
 runtime.it(

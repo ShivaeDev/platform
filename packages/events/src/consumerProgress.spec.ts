@@ -12,12 +12,12 @@ events.it(
 	[earlyWriterHeld, laterWriterCommitted],
 	function* ({ catchUp, commitEarlyWriter, storedRows }) {
 		yield* catchUp();
-		expect(yield* storedRows()).toEqual([{ name: "Later", stream: "beta" }]);
+		expect(yield* storedRows()).toStrictEqual([{ name: "Later", stream: "beta" }]);
 
 		yield* commitEarlyWriter();
 		yield* catchUp();
 
-		expect(yield* storedRows()).toEqual([
+		expect(yield* storedRows()).toStrictEqual([
 			{ name: "Early", stream: "alpha" },
 			{ name: "Later", stream: "beta" },
 		]);
@@ -27,5 +27,5 @@ events.it(
 events.it("catching up after append does not apply a projection twice", [saved("rename", "Original")], function* ({ catchUp, storedRows }) {
 	yield* catchUp();
 
-	expect(yield* storedRows()).toEqual([{ name: "Original", stream: "alice" }]);
+	expect(yield* storedRows()).toStrictEqual([{ name: "Original", stream: "alice" }]);
 });

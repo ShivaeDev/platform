@@ -114,21 +114,21 @@ A service the mapping calls can write through `transact` on the host's SQL clien
 
 ### Answers and retries
 
-| Request                                    | Status | Body               |
-| ------------------------------------------ | ------ | ------------------ |
-| Registered event maps to jobs              | 202    | `queued`           |
-| Unlisted event, or mapping returns no jobs | 200    | `ignored`          |
-| Source and delivery ID already recorded    | 200    | `already queued`   |
-| Unregistered source                        | 404    | Empty              |
-| Missing or wrong signature                 | 401    | Empty              |
-| Missing delivery ID or event header        | 400    | `Invalid delivery` |
-| Payload rejected by its Schema             | 400    | Empty              |
-| Body exceeds the host limit                | 413    | Empty              |
-| Mapping, database or enqueue failure       | 503    | Empty              |
+| Request                                    | Status | Body                                                   |
+| ------------------------------------------ | ------ | ------------------------------------------------------ |
+| Registered event maps to jobs              | 202    | `queued`                                               |
+| Unlisted event, or mapping returns no jobs | 200    | `ignored`                                              |
+| Source and delivery ID already recorded    | 200    | `already queued`                                       |
+| Unregistered source                        | 404    | Problem: `Unknown webhook source`                      |
+| Missing or wrong signature                 | 401    | Problem: `The delivery signature did not verify`       |
+| Missing delivery ID or event header        | 400    | Problem: `Invalid delivery`                            |
+| Payload rejected by its Schema             | 400    | Problem: `The delivery payload did not decode`         |
+| Body exceeds the host limit                | 413    | Problem: `Request bodies are limited to <limit> bytes` |
+| Mapping, database or enqueue failure       | 503    | Problem without detail                                 |
 
-Refused requests create no receipt and no jobs. Signatures are checked before decoding; unlisted events are verified and recorded without decoding. The signing key, signature and raw body stay out of responses, logs and spans.
+A refusal's body is an RFC 9457 `application/problem+json` problem from `@shivaedev/errors`, whose `detail` is the text shown. Refused requests create no receipt and no jobs. Signatures are checked before decoding; unlisted events are verified and recorded without decoding. The signing key, signature and raw body stay out of responses, logs and spans.
 
-Mapping, database and enqueue failures log `Webhook receipt failed` and `errorTag` at error level before the empty 503 response. The HTTP request span records the failure with its original tag. Receiving a delivery runs under the `Webhooks.receive` span.
+Mapping, database and enqueue failures log `Webhook receipt failed` and `errorTag` at error level before the 503 problem response. The HTTP request span records the failure with its original tag. Receiving a delivery runs under the `Webhooks.receive` span.
 
 `webhookEvent` wraps payload decoding failures in `WebhookPayloadError` from `@shivaedev/webhooks/server/WebhookPayloadError.ts`, retaining the original `SchemaError` in `cause`. Direct callers catch `WebhookPayloadError` for invalid payloads. Custom `WebhookEvent.decode` implementations wrap only payload schema failures in `new WebhookPayloadError({ cause })`; application failures keep their original types. An application `SchemaError` receives a logged 503, and frozen tagged failures retain their tag in diagnostics without being mutated.
 

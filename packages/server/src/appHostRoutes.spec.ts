@@ -8,7 +8,7 @@ host.it("an application HTTP route answers from an application service", [applic
 });
 
 host.it("an application route answers a foreign-origin preflight with its own CORS policy", [applicationRoutes()], function* ({ preflight }) {
-	expect(yield* preflight("/.well-known/app", "GET")).toEqual({
+	expect(yield* preflight("/.well-known/app", "GET")).toStrictEqual({
 		allowedMethods: "GET",
 		allowedOrigin: "*",
 		status: HttpStatus.fromLiteral("NoContent"),
@@ -24,7 +24,11 @@ for (const [nativeOrigins, listed] of [
 			`a foreign-origin preflight to ${path} is forbidden without CORS headers with ${listed}`,
 			[applicationRoutes(nativeOrigins === undefined ? {} : { nativeOrigins })],
 			function* ({ preflight }) {
-				expect(yield* preflight(path, "POST")).toEqual({ allowedMethods: null, allowedOrigin: null, status: HttpStatus.fromLiteral("Forbidden") });
+				expect(yield* preflight(path, "POST")).toStrictEqual({
+					allowedMethods: null,
+					allowedOrigin: null,
+					status: HttpStatus.fromLiteral("Forbidden"),
+				});
 			},
 		);
 	}

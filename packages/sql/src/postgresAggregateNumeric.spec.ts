@@ -14,7 +14,7 @@ queries.it(
 			],
 		});
 
-		expect(groups).toEqual([
+		expect(groups).toStrictEqual([
 			{ average: 20, file: "a.test.ts", longest: 20, project: "api", shortest: 20 },
 			{ average: 2.5, file: "a.test.ts", longest: 3, project: "web", shortest: 2 },
 			{ average: 9, file: "b.test.ts", longest: 9, project: "web", shortest: 9 },
@@ -33,7 +33,7 @@ queries.it(
 			orderBy: [{ direction: "asc", field: "file" }],
 		});
 
-		expect(groups).toEqual([
+		expect(groups).toStrictEqual([
 			{ file: "a.test.ts", first: "api", last: "web" },
 			{ file: "b.test.ts", first: "web", last: "web" },
 			{ file: "c.test.ts", first: "api", last: "api" },
@@ -51,7 +51,7 @@ queries.it(
 			orderBy: [{ direction: "asc", field: "file" }],
 		});
 
-		expect(groups).toEqual([
+		expect(groups).toStrictEqual([
 			{
 				average: "decimal 4503599627370496.625",
 				file: "a.test.ts",

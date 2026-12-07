@@ -50,7 +50,7 @@ for (const { name, where } of [
 			const deleted = yield* deleteUnknownPayments(where);
 
 			expect(deleted).toBe("failed with a schema error");
-			expect(yield* paymentNotes()).toEqual([{ note: "paid" }, { note: "late" }]);
+			expect(yield* paymentNotes()).toStrictEqual([{ note: "paid" }, { note: "late" }]);
 		},
 	);
 }

@@ -9,7 +9,7 @@ rerunStory.it(
 	function* ({ runExecutable, timesRan }) {
 		yield* runExecutable("--exclude", "other.spec.ts");
 
-		expect(yield* timesRan()).toEqual({ "kept.spec.ts": 1 });
+		expect(yield* timesRan()).toStrictEqual({ "kept.spec.ts": 1 });
 	},
 );
 
@@ -19,7 +19,7 @@ rerunStory.it(
 	function* ({ runExecutable, timesRan }) {
 		yield* runExecutable(`${LOCATED}:${SECOND_LINE}`);
 
-		expect(yield* timesRan()).toEqual({ "second": 1 });
+		expect(yield* timesRan()).toStrictEqual({ "second": 1 });
 	},
 );
 
@@ -29,7 +29,7 @@ rerunStory.it(
 	function* ({ jsonResults, runExecutable }) {
 		yield* runExecutable("--typecheck.only");
 
-		expect(yield* jsonResults()).toEqual({ "types.test-d.ts > types hold": "passed" });
+		expect(yield* jsonResults()).toStrictEqual({ "types.test-d.ts > types hold": "passed" });
 	},
 );
 
@@ -39,7 +39,7 @@ rerunStory.it(
 	function* ({ runExecutable, timesRan }) {
 		yield* runExecutable("--standalone", "kept.spec.ts");
 
-		expect(yield* timesRan()).toEqual({ "kept.spec.ts": 1 });
+		expect(yield* timesRan()).toStrictEqual({ "kept.spec.ts": 1 });
 	},
 );
 
@@ -54,7 +54,7 @@ for (const mode of ["--clearCache", "--listTags", "--mergeReports"]) {
 				["exit code", () => exitCode(), 2],
 				["diagnostic", () => printedError(), `${mode} runs no tests, so vitest-rerun cannot run it; run vitest ${mode} directly`],
 			]);
-			expect(yield* timesRan()).toEqual({});
+			expect(yield* timesRan()).toStrictEqual({});
 		},
 	);
 }

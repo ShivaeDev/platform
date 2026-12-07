@@ -31,7 +31,7 @@ for (const [route, operation, refused, success] of [
 			function* (verbs) {
 				yield* verbs[operation]();
 				const refusal = refused.replace(" 403 ", limit === "secondary" ? " 429 " : " 403 ");
-				expect(yield* verbs.requests()).toEqual([refusal]);
+				expect(yield* verbs.requests()).toStrictEqual([refusal]);
 				yield* verbs.timePasses(`${seconds - 1} seconds`);
 
 				yield* outcomes([
@@ -41,7 +41,7 @@ for (const [route, operation, refused, success] of [
 
 				yield* verbs.timePasses("1 second");
 
-				expect(yield* verbs[operation]()).toEqual(success);
+				expect(yield* verbs[operation]()).toStrictEqual(success);
 			},
 		);
 	}

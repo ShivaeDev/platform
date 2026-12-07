@@ -21,10 +21,11 @@ export function pollPacing(observations: readonly RateLimitObservation[], interv
 			continue;
 		}
 		const paced = budget.remaining === 0 ? untilReset : Math.min(untilReset, Math.ceil((untilReset * requests) / budget.remaining));
-		if (paced > interval && paced >= delay) {
-			delay = paced;
-			message = `GitHub quota pacing (${quotaMessage(budget)})`;
+		if (!(paced > interval && paced >= delay)) {
+			continue;
 		}
+		delay = paced;
+		message = `GitHub quota pacing (${quotaMessage(budget)})`;
 	}
 	return { delay, message };
 }

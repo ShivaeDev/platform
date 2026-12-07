@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { adminSessions, adminSessionsOpen, withoutSessionsPermission } from "#test-support/admin/sessions.tsx";
 
 adminSessions.it("the Sessions page lists every signed-in user and marks alice's own session", [adminSessionsOpen], function* ({ sessions }) {
-	expect(yield* sessions()).toEqual(["alice@app.test (current session)", "bob@app.test"]);
+	expect(yield* sessions()).toStrictEqual(["alice@app.test (current session)", "bob@app.test"]);
 });
 
 adminSessions.it("revoking bob's session removes it from the Sessions page", [adminSessionsOpen], function* ({ revokesSession, sessions }) {
@@ -11,7 +11,7 @@ adminSessions.it("revoking bob's session removes it from the Sessions page", [ad
 
 	yield* revokesSession("bob@app.test");
 
-	expect(yield* sessions()).toEqual(["alice@app.test (current session)"]);
+	expect(yield* sessions()).toStrictEqual(["alice@app.test (current session)"]);
 });
 
 adminSessions.it("revoking her own session takes alice to sign-in", [adminSessionsOpen], function* ({ heading, revokesSession, sessions }) {

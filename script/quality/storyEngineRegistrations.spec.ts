@@ -18,7 +18,7 @@ for (const registration of [
 		`the origin tracer recognizes a story that ignores its kit: ${registration}`,
 		[repositoryHas(...kitFiles, spec(`import { app as orders } from "#test/index.ts";\n${registration}`))],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
+			expect(yield* check(storyEngine)).toStrictEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
 		},
 	);
 }
@@ -36,7 +36,7 @@ for (const factory of [
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
+			expect(yield* check(storyEngine)).toStrictEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
 		},
 	);
 }
@@ -45,7 +45,7 @@ ruleKit.it(
 	"a plain registrar is left to story-specs",
 	[repositoryHas(spec('const orders = { it() {} };\norders.it("adds", [], () => { expect(add(1, 2)).toBe(3); });'))],
 	function* ({ check }) {
-		expect(yield* check(storyEngine)).toEqual([]);
+		expect(yield* check(storyEngine)).toStrictEqual([]);
 	},
 );
 
@@ -61,7 +61,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(storyEngine)).toEqual([
+		expect(yield* check(storyEngine)).toStrictEqual([
 			expect.objectContaining({ file: "src/arithmetic.test.ts", line: 2, message: expect.stringContaining("arithmetic.unit.test.ts") }),
 			expect.objectContaining({ file: "src/arithmetic.test.ts", line: 3 }),
 		]);

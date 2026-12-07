@@ -11,7 +11,7 @@ jobsScreen.it(
 	"after a lost connection, refresh keeps the last jobs while the view reconnects, then shows newly failed mail from PostgreSQL",
 	[signedInAs("operator"), mailFails(42), jobsViewOpen],
 	function* ({ alerts, shownJobs, sendMail, workersFinish, loseNextConnection, reconnects, refreshWhileReconnecting, pagination }) {
-		expect((yield* shownJobs()).map(({ job }) => job)).toEqual(["mail 42"]);
+		expect((yield* shownJobs()).map(({ job }) => job)).toStrictEqual(["mail 42"]);
 		yield* sendMail(7);
 		yield* workersFinish();
 		yield* loseNextConnection();

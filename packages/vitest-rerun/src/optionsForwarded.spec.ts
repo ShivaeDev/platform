@@ -6,5 +6,5 @@ argumentStory.it("arguments after -- reach Vitest unchanged, including wrapper o
 
 	const options = yield* parse("--", ...forwarded);
 
-	expect(options.vitestArgs).toEqual(forwarded);
+	expect(options.vitestArgs).toStrictEqual(forwarded);
 });

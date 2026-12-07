@@ -18,10 +18,11 @@ export function shortestPath(
 			if (goal(next)) {
 				return [...trail(previous, node), next];
 			}
-			if (!previous.has(next)) {
-				previous.set(next, node);
-				queue.push(next);
+			if (previous.has(next)) {
+				continue;
 			}
+			previous.set(next, node);
+			queue.push(next);
 		}
 	}
 	return undefined;

@@ -7,7 +7,7 @@ changeFeed.it(
 	function* ({ insertGeneratedRowVoid, published }) {
 		yield* insertGeneratedRowVoid();
 
-		expect(yield* published()).toEqual([["generated", "generated:1"]]);
+		expect(yield* published()).toStrictEqual([["generated", "generated:1"]]);
 	},
 );
 
@@ -19,7 +19,7 @@ changeFeed.it(
 		yield* renameDocumentVoid("Published");
 		yield* deleteDocument();
 
-		expect(yield* published()).toEqual([
+		expect(yield* published()).toStrictEqual([
 			["documents", "documents:1"],
 			["documents", "documents:1"],
 			["documents", "documents:1"],
@@ -37,6 +37,6 @@ changeFeed.it(
 			yield* deleteReading("meter", 1);
 		});
 
-		expect(yield* published()).toEqual([["readings", 'readings:["meter","1"]']]);
+		expect(yield* published()).toStrictEqual([["readings", 'readings:["meter","1"]']]);
 	},
 );

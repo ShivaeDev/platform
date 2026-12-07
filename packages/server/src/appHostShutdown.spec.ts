@@ -7,7 +7,7 @@ shutdownHost.it(
 	[],
 	function* ({ hostDisposes, httpAnswer, lifecycle, openStream }) {
 		yield* openStream();
-		expect(yield* lifecycle()).toEqual([]);
+		expect(yield* lifecycle()).toStrictEqual([]);
 
 		yield* hostDisposes();
 

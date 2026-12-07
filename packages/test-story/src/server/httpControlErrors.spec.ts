@@ -89,7 +89,7 @@ httpFaultApp.it("tells the story about a one-shot reply and a stall", [], functi
 
 	yield* paused.release;
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"fake HTTP data will fault status before reply once",
 		"fake HTTP data body will stall",
 		"client sends GET /data",
@@ -109,7 +109,7 @@ httpFaultApp.it("tells the story about an arrival release and a fault", [], func
 	yield* fault("data", { kind: "drop" });
 	yield* asks("/trigger");
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"fake HTTP data held",
 		"fake HTTP data will release when trigger arrives",
 		"client sends GET /data",

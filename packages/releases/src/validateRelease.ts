@@ -65,11 +65,12 @@ export const validateRelease = Effect.fn("Changesets.validateRelease")(function*
 		const old = previousPackage(before, declarations, pkg);
 		const release = plan.releases.find((candidate) => candidate.name === pkg.manifest.name);
 		const headingDate = yield* validatePackage(pkg, old, release, plan);
-		if (headingDate !== undefined) {
-			if (date !== undefined && date !== headingDate) {
-				return yield* new ChangesetError({ message: "Use the same UTC release date in every new changelog heading; rerun releases apply." });
-			}
-			date = headingDate;
+		if (!(headingDate !== undefined)) {
+			continue;
 		}
+		if (date !== undefined && date !== headingDate) {
+			return yield* new ChangesetError({ message: "Use the same UTC release date in every new changelog heading; rerun releases apply." });
+		}
+		date = headingDate;
 	}
 });

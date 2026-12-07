@@ -28,6 +28,7 @@ export interface SessionRouting extends SessionRootOptions {
 	readonly onCatch?: ((error: unknown, errorInfo: ErrorInfo) => void) | undefined;
 	readonly parseSearch?: SearchParser;
 	readonly shell?: ComponentType<{ readonly children: ReactNode }>;
+	readonly signIn?: string | undefined;
 	readonly stringifySearch?: SearchSerializer;
 }
 
@@ -90,6 +91,7 @@ export function sessionRouter<TRoute extends AnyRoute>({
 	registry,
 	session = () => undefined,
 	shell = PassThrough,
+	signIn = SIGN_IN,
 	stringifySearch,
 }: SessionRouterOptions<TRoute>) {
 	const root = sessionRoot({ hidden, notFound });
@@ -100,7 +102,7 @@ export function sessionRouter<TRoute extends AnyRoute>({
 			auth,
 			modules: connection.modules,
 			navigate: (href: string) => navigateTo(router, href),
-			redirects: { signedOut: signInRedirect(SIGN_IN) },
+			redirects: { signedOut: signInRedirect(signIn) },
 			registry,
 			session,
 		},

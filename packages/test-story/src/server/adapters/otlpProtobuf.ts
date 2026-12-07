@@ -2,9 +2,7 @@ import { type WireValue, wireFields } from "#server/adapters/otlpWire.ts";
 
 type Scalar = "string" | "hex" | "base64" | "number" | "integer" | "boolean" | "double" | "fixed64";
 type Field = readonly [name: string, type: Scalar | (() => Descriptor), repeated?: boolean];
-interface Descriptor {
-	readonly [field: number]: Field;
-}
+type Descriptor = Readonly<Record<number, Field>>;
 const keyValue: Descriptor = { 1: ["key", "string"], 2: ["value", () => anyValue] };
 const anyValue: Descriptor = {
 	1: ["stringValue", "string"],

@@ -8,6 +8,6 @@ customIssuerMcp.it(
 	function* ({ call, connects }) {
 		yield* connects("alice");
 
-		expect(yield* call("alice", "whoami")).toEqual({ answered: "alice" });
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
 	},
 );

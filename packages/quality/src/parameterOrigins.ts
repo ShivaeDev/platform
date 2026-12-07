@@ -13,11 +13,12 @@ export function parameterOrigins(checker: ts.TypeChecker, sources: readonly ts.S
 				const declaration = checker.getResolvedSignature(node)?.declaration;
 				for (const [index, parameter] of (declaration?.parameters ?? []).entries()) {
 					const argument = node.arguments[index];
-					if (ts.isParameter(parameter)) {
-						const values = arguments_.get(parameter) ?? [];
-						values.push(argument);
-						arguments_.set(parameter, values);
+					if (!ts.isParameter(parameter)) {
+						continue;
 					}
+					const values = arguments_.get(parameter) ?? [];
+					values.push(argument);
+					arguments_.set(parameter, values);
 				}
 			}
 			ts.forEachChild(node, visit);

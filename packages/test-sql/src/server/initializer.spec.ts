@@ -6,7 +6,7 @@ for (const [kit, initializer] of [
 	[clientInitializer, "an initializer Effect using the supplied SQL client"],
 ] as const) {
 	kit.it(`${initializer} prepares the story's starting state, and the fixtures run after it`, [], function* ({ appState }) {
-		expect(yield* appState()).toEqual(["ready"]);
+		expect(yield* appState()).toStrictEqual(["ready"]);
 	});
 }
 
@@ -15,9 +15,9 @@ urlInitializer.it("the initializer's resources are released before a story start
 });
 
 urlInitializer.it("every story sees the initializer and the fixtures run once for the whole worker", [], function* ({ preparationRuns }) {
-	expect(yield* preparationRuns()).toEqual({ fixtures: 1, initializer: 1 });
+	expect(yield* preparationRuns()).toStrictEqual({ fixtures: 1, initializer: 1 });
 });
 
 urlInitializer.it("a first-deployment story on the empty template has no tables", [firstDeployment], function* ({ tables }) {
-	expect(yield* tables()).toEqual([]);
+	expect(yield* tables()).toStrictEqual([]);
 });

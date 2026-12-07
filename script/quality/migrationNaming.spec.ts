@@ -1,8 +1,5 @@
-import { afterEach, expect } from "vitest";
-import { removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { expect } from "vitest";
 import { migrationFiles, namingFiles } from "#quality/test-support/migrationFiles.ts";
-
-afterEach(removeSeededTrees);
 
 const SOURCE = "export function applySchema(): number { return 1; }\n";
 
@@ -17,7 +14,7 @@ migrationFiles.it(
 	],
 	function* ({ checkNames, violations }) {
 		yield* checkNames();
-		expect(violations()).toEqual([]);
+		expect(violations()).toStrictEqual([]);
 	},
 );
 
@@ -38,7 +35,7 @@ migrationFiles.it(
 	],
 	function* ({ checkNames, violations }) {
 		yield* checkNames();
-		expect(violations()).toEqual([
+		expect(violations()).toStrictEqual([
 			{ file: "src/migrations/0006_add_labels.ts", rule: "files/named-after-export" },
 			{ file: "src/server/migrations/00003_create_labels.ts", rule: "files/named-after-export" },
 			{ file: "src/server/migrations/0002-create-labels.ts", rule: "files/named-after-export" },

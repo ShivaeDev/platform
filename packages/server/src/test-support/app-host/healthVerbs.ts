@@ -8,7 +8,12 @@ export function healthVerbs(state: HostState, tell: (line: string) => void) {
 		tell("the health monitor probes the host");
 		return io(async () => {
 			const response = await fetch(`${state.url}/health`, { headers: { origin: "https://health-monitor.example" } });
-			return { body: await response.text(), cacheControl: response.headers.get("cache-control"), status: response.status };
+			return {
+				body: await response.text(),
+				cacheControl: response.headers.get("cache-control"),
+				contentType: response.headers.get("content-type"),
+				status: response.status,
+			};
 		});
 	}
 	return {

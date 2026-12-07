@@ -17,7 +17,7 @@ for (const [name, rule, content, subject] of [
 		function* ({ check }) {
 			const findings = yield* check(rule);
 
-			expect(findings.filter((finding) => finding.subject === subject)).toEqual([
+			expect(findings.filter((finding) => finding.subject === subject)).toStrictEqual([
 				expect.objectContaining({ message: expect.stringContaining(REPAIR) }),
 			]);
 			expect(findings.find((finding) => finding.subject === subject)?.message).toContain("Config");
@@ -40,7 +40,7 @@ for (const rule of [biome, adapterImports]) {
 
 			expect(
 				findings.filter(({ subject }) => subject === undefined || subject === "lint/correctness/noProcessGlobal" || subject === "plugin"),
-			).toEqual([]);
+			).toStrictEqual([]);
 		},
 	);
 }

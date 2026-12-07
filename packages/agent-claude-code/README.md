@@ -7,7 +7,8 @@ Run Claude Code through Platform's shared agent port. Keep native sessions, queu
 An application can continue a native Claude session and steer its active work without translating provider messages itself.
 
 ```ts
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { claudeCodeLayer } from "@shivaedev/agent-claude-code/claudeCode.ts";
 
@@ -23,12 +24,12 @@ const work = Effect.gen(function* () {
 	});
 });
 
-const program = work.pipe(Effect.scoped, Effect.provide(claudeCodeLayer()));
+const program = work.pipe(Effect.scoped, Effect.provide(claudeCodeLayer().pipe(Layer.provide(SecureRandom.layerWebCrypto))));
 ```
 
 ## Working with the adapter
 
-`claudeCodeLayer(options)` provides the shared `Backend` service. Each start belongs to the caller's Effect scope, which closes the query and rejects input that Claude has not pulled. `start` acknowledges a native session identity; it does not wait for the turn to finish. Consume `agent.events(receipt)` while the scope is open. Native scope cancellation remains Effect interruption.
+`claudeCodeLayer(options)` provides the shared `Backend` service and reads `SecureRandom` from Effect's environment for the UUIDs of the input it sends, so a seeded `SecureRandom` makes them repeatable in tests. The server's app host provides `SecureRandom`; elsewhere provide `SecureRandom.layerWebCrypto` or `NodeCrypto.layer`. Each start belongs to the caller's Effect scope, which closes the query and rejects input that Claude has not pulled. `start` acknowledges a native session identity; it does not wait for the turn to finish. Consume `agent.events(receipt)` while the scope is open. Native scope cancellation remains Effect interruption.
 
 The adapter declares sessions, queued input, steering, interruption and transcript reads as supported. Image input and model discovery are unsupported. Pass a model directly in `StartRequest.model`; `effort` accepts `low`, `medium`, `high`, `xhigh` or `max`. Invalid effort is rejected before dispatch.
 

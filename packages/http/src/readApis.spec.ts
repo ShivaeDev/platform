@@ -5,7 +5,7 @@ import { outsideReply, readApis, withheldRead } from "#test/http-client/readApis
 
 readApis.it("a repeated search returns the cached success without another outside request", [], function* ({ answer, read, searches }) {
 	yield* read();
-	expect(yield* answer()).toEqual({ name: "paper" });
+	expect(yield* answer()).toStrictEqual({ name: "paper" });
 
 	yield* read();
 
@@ -21,7 +21,7 @@ readApis.it("a success expires after its time to live and fetches a fresh answer
 	yield* timeToLivePasses();
 	yield* read();
 
-	expect(yield* searches()).toEqual(["private search", "private search"]);
+	expect(yield* searches()).toStrictEqual(["private search", "private search"]);
 });
 
 readApis.it("different search queries keep separate cached answers", [], function* ({ read, searches }) {
@@ -30,7 +30,7 @@ readApis.it("different search queries keep separate cached answers", [], functio
 
 	yield* read("food", "apple");
 
-	expect(yield* searches()).toEqual(["apple", "pear"]);
+	expect(yield* searches()).toStrictEqual(["apple", "pear"]);
 });
 
 readApis.it("the cache evicts the least recently read success at capacity", [], function* ({ read, searches }) {
@@ -41,7 +41,7 @@ readApis.it("the cache evicts the least recently read success at capacity", [], 
 	yield* read("food", "plum");
 	yield* read("food", "pear");
 
-	expect(yield* searches()).toEqual(["apple", "pear", "plum", "pear"]);
+	expect(yield* searches()).toStrictEqual(["apple", "pear", "plum", "pear"]);
 });
 
 for (const source of ["food", "usda"] as const) {
@@ -99,12 +99,12 @@ for (const phase of ["headers", "body"] as const) {
 
 for (const energy of ["bad", null, { value: 42 }]) {
 	readApis.it(`a malformed energy field ${JSON.stringify(energy)} reads as missing`, [outsideReply({ energy, name: "apple" })], function* ({ read }) {
-		expect(yield* read()).toEqual({ name: "apple" });
+		expect(yield* read()).toStrictEqual({ name: "apple" });
 	});
 }
 
 readApis.it("a valid optional energy field survives decoding", [outsideReply({ energy: 42, name: "apple" })], function* ({ read }) {
-	expect(yield* read()).toEqual({ energy: 42, name: "apple" });
+	expect(yield* read()).toStrictEqual({ energy: 42, name: "apple" });
 });
 
 readApis.it("the request log records the source and path without query text", [], function* ({ read, recordedLogs, recordedLogText, remoteUrl }) {

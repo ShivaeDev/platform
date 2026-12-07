@@ -6,7 +6,7 @@ readPolicyStory.it("a PostgreSQL failure checking alice's live read reaches her 
 
 	yield* failDatabase();
 
-	expect(yield* liveRead()).toBe("failed with service unavailable");
+	expect(yield* liveRead()).toBe("failed with service unavailable: Database unavailable");
 });
 
 readPolicyStory.it(
@@ -18,7 +18,7 @@ readPolicyStory.it(
 
 		yield* announce();
 
-		expect(yield* subscriptionEnd()).toBe("failed with service unavailable");
+		expect(yield* subscriptionEnd()).toBe("failed with service unavailable: Database unavailable");
 	},
 );
 
@@ -28,6 +28,6 @@ readPolicyStory.it(
 	function* ({ failDatabase, subscribe }) {
 		yield* failDatabase();
 
-		expect(yield* subscribe()).toBe("failed with service unavailable");
+		expect(yield* subscribe()).toBe("failed with service unavailable: Database unavailable");
 	},
 );

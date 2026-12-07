@@ -14,13 +14,13 @@ watch.it(
 	function* ({ answers, closes, printed, recovers, startWatch, timePasses }) {
 		yield* answers(reads.detail(1), unavailable);
 		yield* startWatch();
-		expect(yield* printed()).toEqual(["error"]);
+		expect(yield* printed()).toStrictEqual(["error"]);
 
 		yield* recovers(reads.detail(1));
 		yield* closes(1);
 		yield* timePasses("1 minute");
 
-		expect(yield* printed()).toEqual(["error", "PR 1 closed"]);
+		expect(yield* printed()).toStrictEqual(["error", "PR 1 closed"]);
 	},
 );
 
@@ -97,7 +97,7 @@ for (const status of [HttpStatus.fromLiteral("Forbidden"), HttpStatus.fromLitera
 
 			yield* timePasses("3 minutes");
 
-			expect(yield* pollTimes(1)).toEqual(["00:00:00", "00:02:00"]);
+			expect(yield* pollTimes(1)).toStrictEqual(["00:00:00", "00:02:00"]);
 		},
 	);
 }
@@ -111,7 +111,7 @@ for (const status of [HttpStatus.fromLiteral("TooManyRequests"), HttpStatus.from
 
 			yield* runOnce();
 
-			expect(yield* lastRoundRequests()).toEqual([]);
+			expect(yield* lastRoundRequests()).toStrictEqual([]);
 		},
 	);
 }
@@ -122,7 +122,7 @@ watch.it(
 	function* ({ cooldowns, runOnce }) {
 		yield* runOnce();
 
-		expect(yield* cooldowns()).toEqual(["00:00:00 until 00:02:00: GitHub rate limit (core)"]);
+		expect(yield* cooldowns()).toStrictEqual(["00:00:00 until 00:02:00: GitHub rate limit (core)"]);
 	},
 );
 
@@ -133,13 +133,13 @@ watch.it(
 		yield* merges(1);
 		yield* answers(reads.detail(2), replies.status(HttpStatus.fromLiteral("InternalServerError")));
 		yield* startWatch();
-		expect(yield* printed()).toEqual(["PR 1 merged", "error"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "error"]);
 
 		yield* recovers(reads.detail(2));
 		yield* merges(2);
 		yield* timePasses("1 minute");
 
-		expect(yield* printed()).toEqual(["PR 1 merged", "error", "PR 2 merged"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged", "error", "PR 2 merged"]);
 	},
 );
 
@@ -155,7 +155,7 @@ watch.it(
 		yield* answers(reads.detail(1), badGateway);
 		yield* timePasses("2 minutes");
 
-		expect(yield* pollTimes(1)).toEqual(["00:00:00", "00:01:00", "00:03:00", "00:04:00", "00:05:00"]);
+		expect(yield* pollTimes(1)).toStrictEqual(["00:00:00", "00:01:00", "00:03:00", "00:04:00", "00:05:00"]);
 	},
 );
 
@@ -167,7 +167,7 @@ watch.it(
 
 		yield* timePasses("17 minutes");
 
-		expect(yield* cooldownLengths()).toEqual(["120 s", "240 s", "300 s", "300 s", "300 s"]);
+		expect(yield* cooldownLengths()).toStrictEqual(["120 s", "240 s", "300 s", "300 s", "300 s"]);
 	},
 );
 
@@ -197,6 +197,6 @@ watch.it(
 	function* ({ cooldowns, startWatch }) {
 		yield* startWatch();
 
-		expect(yield* cooldowns()).toEqual(["00:00:00 until 01:00:00: Retrying: GitHub rate limit (core); GitHub retry-after"]);
+		expect(yield* cooldowns()).toStrictEqual(["00:00:00 until 01:00:00: Retrying: GitHub rate limit (core); GitHub retry-after"]);
 	},
 );

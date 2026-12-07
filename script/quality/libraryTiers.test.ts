@@ -23,7 +23,7 @@ for (const key of ["dependencies", "devDependencies", "optionalDependencies", "p
 		function* ({ check }) {
 			const findings = yield* check(libraryTiers);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "packages/sql/package.json",
 					message: expect.stringContaining("declares each piece it imports"),
@@ -64,6 +64,6 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(libraryTiers);
 
-		expect(findings.map((finding) => finding.file)).toEqual(["package.json"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["package.json"]);
 	},
 );

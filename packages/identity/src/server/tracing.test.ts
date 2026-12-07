@@ -18,13 +18,13 @@ tracing.it("a caller's request id reaches the handler", [], function* ({ echo })
 tracing.it("a caller's request id annotates the handler's logs", [], function* ({ echo, echoLogs }) {
 	yield* echo("trace-7f3a");
 
-	expect(yield* echoLogs()).toEqual([{ requestId: "trace-7f3a", "rpc.method": "Echo" }]);
+	expect(yield* echoLogs()).toStrictEqual([{ requestId: "trace-7f3a", "rpc.method": "Echo" }]);
 });
 
 tracing.it("a caller's request id annotates the RPC server span", [], function* ({ echo, serverSpanAttributes }) {
 	yield* echo("trace-7f3a");
 
-	expect(yield* serverSpanAttributes()).toEqual([{ "request.id": "trace-7f3a", "rpc.method": "Echo" }]);
+	expect(yield* serverSpanAttributes()).toStrictEqual([{ "request.id": "trace-7f3a", "rpc.method": "Echo" }]);
 });
 
 for (const [reason, requestId] of [
@@ -61,26 +61,26 @@ tracing.it("a declared field rejection reaches the caller as a conflict on the e
 tracing.it("a declared rejection is logged once as an RPC failure tagged with its type and method", [], function* ({ failureLogs, register }) {
 	yield* register();
 
-	expect(yield* failureLogs()).toEqual([{ failure: "Conflict", method: "Register" }]);
+	expect(yield* failureLogs()).toStrictEqual([{ failure: "Conflict", method: "Register" }]);
 });
 
 tracing.it("the RPC failure log carries the payload with its secrets redacted", [], function* ({ failureLogPayloads, register }) {
 	yield* register();
 
-	expect(yield* failureLogPayloads()).toEqual([REDACTED_REGISTRATION]);
+	expect(yield* failureLogPayloads()).toStrictEqual([REDACTED_REGISTRATION]);
 });
 
 tracing.it("the RPC defect log carries the payload with its secrets redacted", [], function* ({ crash, defectLogs }) {
 	yield* crash();
 
-	expect(yield* defectLogs()).toEqual([{ method: "Crash", payload: REDACTED_REGISTRATION }]);
+	expect(yield* defectLogs()).toStrictEqual([{ method: "Crash", payload: REDACTED_REGISTRATION }]);
 });
 
 tracing.it("no log annotation carries a plaintext secret from a rejected or crashed call", [], function* ({ crash, register, secretsInLogs }) {
 	yield* register();
 	yield* crash();
 
-	expect(yield* secretsInLogs()).toEqual([]);
+	expect(yield* secretsInLogs()).toStrictEqual([]);
 });
 
 tracing.it(
@@ -89,7 +89,7 @@ tracing.it(
 	function* ({ failureLogPayloads, register }) {
 		yield* register();
 
-		expect(yield* failureLogPayloads()).toEqual([{ ...REDACTED_REGISTRATION, email: "<redacted>" }]);
+		expect(yield* failureLogPayloads()).toStrictEqual([{ ...REDACTED_REGISTRATION, email: "<redacted>" }]);
 	},
 );
 
@@ -100,7 +100,7 @@ tracing.it("an untagged external failure reaches the caller as its own value", [
 tracing.it("an untagged external failure is logged once as an unknown RPC failure", [], function* ({ externalRejection, failureLogs }) {
 	yield* externalRejection();
 
-	expect(yield* failureLogs()).toEqual([{ failure: "unknown", method: "ExternalRejection" }]);
+	expect(yield* failureLogs()).toStrictEqual([{ failure: "unknown", method: "ExternalRejection" }]);
 });
 
 tracing.it("a cancelled request stays interrupted", [], function* ({ cancel }) {

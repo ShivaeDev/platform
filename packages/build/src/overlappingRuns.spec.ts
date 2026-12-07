@@ -25,7 +25,7 @@ generator.it(
 			],
 		]);
 		yield* removesTheCache();
-		expect(yield* generatesWithCheck()).toEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generatesWithCheck()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
 	},
 );
 
