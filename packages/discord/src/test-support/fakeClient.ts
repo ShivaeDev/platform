@@ -1,0 +1,56 @@
+import { Context, Effect, Layer, Queue, Redacted, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import type { HttpMethod } from "effect/http/HttpMethod";
+import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
+import { DiscordConfig } from "#DiscordConfig.ts";
+import { DiscordToken } from "#DiscordToken.ts";
+import { GatewayTransport } from "#GatewayTransport.ts";
+import { DiscordGateway } from "#gateway/service.ts";
+import type { GatewayDispatch } from "#gatewayProtocol.ts";
+import { request } from "#request.ts";
+import { layer as restLayer } from "#rest/layer.ts";
+import { DiscordRest } from "#rest/service.ts";
+
+const Refusal = Schema.fromJsonString(Schema.Struct({ code: Schema.Number, message: Schema.String }));
+
+export const fakeWithClient = Effect.fnUntraced(function* () {
+	const fake = yield* fakeDiscord();
+	const context = yield* Layer.build(
+		Layer.mergeAll(restLayer, DiscordGateway.layer).pipe(
+			Layer.provide(
+				Layer.mergeAll(
+					FetchHttpClient.layer,
+					Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url, gatewayUrl: "wss://gateway.discord.test", intents: 513 }),
+					Layer.succeed(DiscordToken)(Redacted.make("story-discord-token")),
+					Layer.succeed(GatewayTransport)(fake.gateway.transport),
+				),
+			),
+		),
+	);
+	const events = yield* Queue.unbounded<GatewayDispatch>();
+	return { ...fake, context, events };
+});
+
+type Engine = Effect.Success<ReturnType<typeof fakeWithClient>>;
+
+export function clientCalls(engine: Engine, tell: (line: string) => void) {
+	function refusal(error: { readonly bodyExcerpt?: string; readonly status: number }) {
+		return Effect.succeed({ refused: error.status, ...Schema.decodeUnknownSync(Refusal)(error.bodyExcerpt) });
+	}
+	return {
+		call: (method: HttpMethod, path: string, body?: unknown) =>
+			request(method, path, Schema.Unknown, body).pipe(
+				Effect.provideService(DiscordRest, Context.get(engine.context, DiscordRest)),
+				Effect.catchTags({ RemoteForbidden: refusal, RemoteHttpError: refusal, RemoteNotFound: refusal }),
+			),
+		connect: () =>
+			Effect.gen(function* () {
+				tell("the bot connects to the Discord gateway");
+				yield* Context.get(engine.context, DiscordGateway)
+					.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid))
+					.pipe(Effect.forkScoped);
+				return (yield* Queue.take(engine.events)).data;
+			}),
+		nextEvent: () => Queue.take(engine.events),
+	};
+}
