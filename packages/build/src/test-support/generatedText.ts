@@ -14,7 +14,9 @@ export function rejectionTagsOf(text: string, operation: string): readonly strin
 }
 
 export function importSourceOf(text: string, local: string): string {
-	const line = text.split("\n").find((each) => each.startsWith("import ") && new RegExp(`[{,] (?:\\w+ as )?${local}[,} ]`, "u").test(each));
+	const line = text
+		.split("\n")
+		.find((each) => each.startsWith("import ") && new RegExp(`[{,] (?:type )?(?:\\w+ as )?${local}(?:,| \\})`, "u").test(each));
 	return /from "(?<source>[^"]+)";$/u.exec(line ?? "")?.groups?.source ?? `no import of ${local}`;
 }
 
