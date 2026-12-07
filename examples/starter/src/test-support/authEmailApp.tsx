@@ -20,7 +20,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";
 import { startHost } from "#test-support/host.ts";
 import { testPoolSizes } from "#test-support/poolSizes.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { acquireScreen, type ScreenSurface, screenView } from "#test-support/screenState.ts";
 
 const decodeSession = Schema.decodeUnknownSync(Schema.Struct({ user: Schema.Struct({ emailVerified: Schema.Boolean }) }));
@@ -57,7 +57,7 @@ export const authEmailApp = storyKit({
 	},
 	layer: postgres,
 	name: "auth emails",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		const { host, mail, testing, surface, auth } = engine;

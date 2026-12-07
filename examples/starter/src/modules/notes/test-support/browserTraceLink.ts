@@ -8,7 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesHttp } from "#modules/notes/test-support/http.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 const BROWSER_SPAN = "browser lists notes";
 const SERVER_KIND = 2;
@@ -50,7 +50,7 @@ export const browserTraceLink = storyKit({
 	inspect: ({ receiver }) => ({ spans: receiver.spans.map((span) => `${serviceOf(span)}: ${span.name}`) }),
 	layer: postgres,
 	name: "browser trace link",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ client, receiver, tracing }, story) => ({
 		listNotes: () => {

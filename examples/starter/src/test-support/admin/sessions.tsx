@@ -10,7 +10,7 @@ import type { AppAccess } from "#AppAccess.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 
 const warnings = expectNoReactWarnings();
@@ -30,7 +30,7 @@ export const adminSessions = storyKit({
 	inspect: (engine) => ({ text: engine.view?.container.textContent }),
 	layer: postgres,
 	name: "admin sessions page",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["viewer", "screen"],
 	verbs: (engine, story) => {
 		function driver() {

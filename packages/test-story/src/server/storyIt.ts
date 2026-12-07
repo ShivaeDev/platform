@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer";
 import * as Random from "effect/Random";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
 import type { EffectTest } from "@shivaedev/test/types.ts";
+import { announce } from "#server/adapters/announce.ts";
 import { declareGenre } from "#server/adapters/declareGenre.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
@@ -13,6 +14,7 @@ import { freshDocument, inDom } from "#server/domDocument.ts";
 import { type Genre, genreOf } from "#server/genre.ts";
 import { type AnyEffect, hooked } from "#server/hooked.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
+import { kitRuns, skipNotice } from "#server/runCondition.ts";
 import type { StoryTestOptions } from "#server/storyOptions.ts";
 import { withWatchedClock } from "#server/withWatchedClock.ts";
 
@@ -66,8 +68,21 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 		layer: definition.layer ?? Layer.empty,
 		makeHarness: () => Effect.void,
 	});
-	function register(declare: EffectTest<unknown, unknown>) {
-		return declaring(definition, genre, definition.runIf === false ? effectApp.skip : declare);
+	const runs = kitRuns(definition.runIf);
+	const notice = skipNotice(definition.name, definition.runIf);
+	const announced = { done: false };
+	function register(declare: EffectTest<unknown, unknown>): LooseTest {
+		const test = declaring(definition, genre, runs ? declare : effectApp.skip);
+		if (notice === undefined) {
+			return test;
+		}
+		return (name, given, body, options) => {
+			if (!announced.done) {
+				announced.done = true;
+				announce(notice);
+			}
+			test(name, given, body, options);
+		};
 	}
 	return Object.assign(register(effectApp), {
 		fails: register(effectApp.fails),

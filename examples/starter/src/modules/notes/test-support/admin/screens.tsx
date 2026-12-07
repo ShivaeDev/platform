@@ -15,7 +15,7 @@ import { openScreen } from "#modules/notes/test-support/admin/openScreen.tsx";
 import { notesHttp } from "#modules/notes/test-support/http.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
@@ -35,7 +35,7 @@ export const adminScreens = storyKit({
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], baseUrl: engine.host.baseUrl, text: engine.view?.container.textContent }),
 	layer: postgres,
 	name: "admin screen",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["accounts", "notes", "screen"],
 	verbs: (engine, story) => {
 		const ui = uiScreenVerbs(engine, story.tell);

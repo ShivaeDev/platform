@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { deployChild } from "#test-support/deployChild.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 const assetLayer = Layer.merge(postgres, NodeServices.layer);
 
@@ -30,7 +30,7 @@ export const assets = storyKit({
 	inspect: ({ url }) => ({ url }),
 	layer: assetLayer,
 	name: "assets",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["accounts"],
 	verbs: (engine, story) => ({
 		request: (pathname: string, name = "visitor") => {
