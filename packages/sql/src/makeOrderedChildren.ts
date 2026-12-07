@@ -2,12 +2,14 @@ import { type Cause, Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient, SqlSchema } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import { encodeGenerated } from "#generatedValues.ts";
 import { type ChildOrderError, orderedChildStatements } from "#orderedChildStatements.ts";
 import { repositoryChanges } from "#repositoryChanges.ts";
 import { type RepositoryKey, resolveRepositoryOptions } from "#repositoryCollection.ts";
 import { sqlNameTransforms } from "#sqlNameTransforms.ts";
 import { storageSchema } from "#storageSchema.ts";
 import type { IdColumn, VersionColumn } from "#versionedRepository.ts";
+import type { WriteInput } from "#WriteInput.ts";
 
 type Column<TModel extends Model.Any> = Extract<keyof TModel["fields"] & keyof TModel["insert"]["Type"], string>;
 type Position<TModel extends Model.Any> = {
@@ -35,12 +37,12 @@ export const makeOrderedChildren = Effect.fn("Sql.makeOrderedChildren")(function
 	const resolved = { ...resolveRepositoryOptions(options), parentIdColumn: options.parentIdColumn ?? "id" };
 	const changes = yield* repositoryChanges(model, resolved.tableName, [resolved.idColumn]);
 	const statements = yield* orderedChildStatements(model, resolved, changes);
-	const encode = Schema.encodeEffect(storageSchema(model.insert, model.fields, nameTransforms));
+	const encode = encodeGenerated(model.insert, model.fields, nameTransforms);
 	const decode = Schema.decodeUnknownEffect(storageSchema(model, model.fields, nameTransforms));
 	const { parentColumn, positionColumn, versionColumn, tableName, spanPrefix } = resolved;
 	function append(
 		parent: TModel["fields"][TParent]["Type"],
-		input: Omit<TModel["insert"]["Type"], TParent | TPosition>,
+		input: Omit<WriteInput<TModel["insert"]>, TParent | TPosition>,
 	): Effect.Effect<
 		TModel["Type"],
 		SqlError | Schema.SchemaError | Cause.NoSuchElementError,

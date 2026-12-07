@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { restrictingFilter } from "#deleteFilter.ts";
+import { generatedValues } from "#generatedValues.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 import { selectedUpdate } from "#repositoryUpdate.ts";
@@ -49,6 +50,8 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 		Result: storageSchema(model, model.fields, nameTransforms),
 	});
 	const updateVoid = SqlSchema.void({ execute: update, Request: storageSchema(model.update, model.fields, nameTransforms) });
+	const inserted = generatedValues(model.insert);
+	const updated = generatedValues(model.update);
 	function selected(input: unknown, columns: readonly string[], returning: boolean) {
 		return Effect.gen(function* () {
 			const row = yield* record(input);
@@ -87,17 +90,19 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	return {
 		delete: (id: unknown) => changes.write(remove(id)).pipe(Effect.withSpan(`${spanPrefix}.delete`)),
 		insert: (input: unknown) =>
-			changes.write(insertRow(input).pipe(Effect.catchTag("NoSuchElementError", Effect.die))).pipe(Effect.withSpan(`${spanPrefix}.insert`)),
-		insertVoid: (input: unknown) => changes.write(insertVoid(input)).pipe(Effect.withSpan(`${spanPrefix}.insertVoid`)),
+			changes
+				.write(Effect.flatMap(inserted(input), insertRow).pipe(Effect.catchTag("NoSuchElementError", Effect.die)))
+				.pipe(Effect.withSpan(`${spanPrefix}.insert`)),
+		insertVoid: (input: unknown) => changes.write(Effect.flatMap(inserted(input), insertVoid)).pipe(Effect.withSpan(`${spanPrefix}.insertVoid`)),
 		update: (input: unknown, settings?: { readonly onMissing?: "fail"; readonly columns?: readonly string[] }) => {
-			const result = settings?.columns === undefined ? updateRow(input) : selected(input, settings.columns, true);
+			const result = settings?.columns === undefined ? Effect.flatMap(updated(input), updateRow) : selected(input, settings.columns, true);
 			return changes
 				.write(settings?.onMissing === "fail" ? result : result.pipe(Effect.catchTag("NoSuchElementError", Effect.die)))
 				.pipe(Effect.withSpan(`${spanPrefix}.update`));
 		},
 		updateVoid: (input: unknown, settings?: { readonly columns: readonly string[] }) =>
 			changes
-				.write(settings === undefined ? updateVoid(input) : selected(input, settings.columns, false))
+				.write(settings === undefined ? Effect.flatMap(updated(input), updateVoid) : selected(input, settings.columns, false))
 				.pipe(Effect.withSpan(`${spanPrefix}.updateVoid`)),
 	};
 });

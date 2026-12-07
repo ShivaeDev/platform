@@ -13,6 +13,7 @@ import { repositoryWrites } from "#repositoryWrites.ts";
 import { sqlNameTransforms } from "#sqlNameTransforms.ts";
 import { storageSchema } from "#storageSchema.ts";
 import type { IdColumn, NativeRepository } from "#versionedRepository.ts";
+import type { WriteInput } from "#WriteInput.ts";
 
 export type CompositeKey<TModel extends Model.Any> = readonly [IdColumn<TModel>, IdColumn<TModel>, ...IdColumn<TModel>[]];
 export type PrimaryKey<TModel extends Model.Any> = IdColumn<TModel> | CompositeKey<TModel>;
@@ -24,15 +25,25 @@ type Deleted<TModel extends Model.Any> = Effect.Effect<
 type DeleteWhere<TModel extends Model.Any> = ((where: DeleteFilter<TModel>) => Deleted<TModel>) &
 	((where: FindManyFilter<TModel> & DefinedEntryRequired) => Deleted<TModel>);
 
+interface Inserts<TModel extends Model.Any> {
+	readonly insert: (
+		input: WriteInput<TModel["insert"]>,
+	) => Effect.Effect<TModel["Type"], SqlError | Schema.SchemaError, TModel["DecodingServices"] | TModel["insert"]["EncodingServices"]>;
+	readonly insertVoid: (
+		input: WriteInput<TModel["insert"]>,
+	) => Effect.Effect<void, SqlError | Schema.SchemaError, TModel["insert"]["EncodingServices"]>;
+}
+
 export type Repository<TModel extends Model.Any, TId extends PrimaryKey<TModel>> = BatchedDelete<TModel> &
+	Inserts<TModel> &
 	([TId] extends [IdColumn<TModel>]
-		? Omit<NativeRepository<TModel, Extract<TId, IdColumn<TModel>>>, "delete" | "update" | "updateVoid"> & {
+		? Omit<NativeRepository<TModel, Extract<TId, IdColumn<TModel>>>, "delete" | "insert" | "insertVoid" | "update" | "updateVoid"> & {
 				readonly delete: NativeRepository<TModel, Extract<TId, IdColumn<TModel>>>["delete"] & DeleteWhere<TModel>;
 				readonly update: Update<TModel, TId extends readonly PropertyKey[] ? TId[number] : Extract<TId, PropertyKey>>;
 				readonly updateVoid: UpdateVoid<TModel, TId extends readonly PropertyKey[] ? TId[number] : Extract<TId, PropertyKey>>;
 			}
 		: TId extends CompositeKey<TModel>
-			? Omit<NativeRepository<TModel, TId[number]>, "findById" | "delete" | "update" | "updateVoid"> & {
+			? Omit<NativeRepository<TModel, TId[number]>, "findById" | "delete" | "insert" | "insertVoid" | "update" | "updateVoid"> & {
 					readonly update: Update<TModel, TId extends readonly PropertyKey[] ? TId[number] : Extract<TId, PropertyKey>>;
 					readonly updateVoid: UpdateVoid<TModel, TId extends readonly PropertyKey[] ? TId[number] : Extract<TId, PropertyKey>>;
 					readonly findById: (
