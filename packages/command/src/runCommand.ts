@@ -40,10 +40,10 @@ function stdinOf(options: CommandOptions) {
 	return options.interactive === true ? "inherit" : "ignore";
 }
 
-export const startCommand = Effect.fn("Command.startCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
+const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly string[], options: CommandOptions) {
 	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const output = options.inherit === true ? "inherit" : "pipe";
-	const child = yield* spawner.spawn(
+	return yield* spawner.spawn(
 		ChildProcess.make(command, args, {
 			...(options.cwd === undefined ? {} : { cwd: options.cwd }),
 			...(options.env === undefined ? {} : { env: { ...options.env } }),
@@ -53,19 +53,26 @@ export const startCommand = Effect.fn("Command.startCommand")(function* (command
 			stdout: output,
 		}),
 	);
-	// Reading starts with the child, so a caller working while it runs cannot stall it on a full pipe.
-	const collected = yield* Effect.forkScoped(
-		options.inherit === true
-			? Effect.map(child.exitCode, (exitCode) => ({ exitCode: Number(exitCode), stderr: "", stdout: "" }))
-			: Effect.map(
-					Effect.all([text(child.stdout), text(child.stderr), child.exitCode], { concurrency: "unbounded" }),
-					([stdout, stderr, exitCode]) => ({
-						exitCode: Number(exitCode),
-						stderr,
-						stdout,
-					}),
-				),
+});
+
+function collect(child: ChildProcessSpawner.ChildProcessHandle, options: CommandOptions): Effect.Effect<CommandResult, PlatformError.PlatformError> {
+	if (options.inherit === true) {
+		return Effect.map(child.exitCode, (exitCode) => ({ exitCode: Number(exitCode), stderr: "", stdout: "" }));
+	}
+	return Effect.map(
+		Effect.all([text(child.stdout), text(child.stderr), child.exitCode], { concurrency: "unbounded" }),
+		([stdout, stderr, exitCode]) => ({
+			exitCode: Number(exitCode),
+			stderr,
+			stdout,
+		}),
 	);
+}
+
+export const startCommand = Effect.fn("Command.startCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
+	const child = yield* spawnChild(command, args, options);
+	// Reading starts with the child, so a caller working while it runs cannot stall it on a full pipe.
+	const collected = yield* Effect.forkScoped(collect(child, options));
 	return {
 		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
 		result: Fiber.join(collected),
@@ -73,7 +80,7 @@ export const startCommand = Effect.fn("Command.startCommand")(function* (command
 });
 
 export const runCommand = Effect.fn("Command.runCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
-	return yield* Effect.scoped(Effect.flatMap(startCommand(command, args, options), (running) => running.result));
+	return yield* Effect.scoped(Effect.flatMap(spawnChild(command, args, options), (child) => collect(child, options)));
 });
 
 export const commandOutput = Effect.fn("Command.commandOutput")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
