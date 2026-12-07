@@ -32,6 +32,16 @@ export const discordRest = Effect.fnUntraced(function* () {
 					return { body: message };
 				},
 			},
+			executeWebhook: {
+				method: "POST",
+				path: "/webhooks/:app/:token",
+				reply: () => ({ body: { code: 10_015, message: "Unknown Webhook" }, status: 404 }),
+			},
+			interactionCallback: {
+				method: "POST",
+				path: "/interactions/:interaction/:token/callback",
+				reply: () => ({ body: { code: 10_062, message: "Unknown interaction" }, status: 404 }),
+			},
 			list: {
 				method: "GET",
 				path: "/channels/:channel/messages",
