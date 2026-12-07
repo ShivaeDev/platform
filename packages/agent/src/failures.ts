@@ -30,6 +30,5 @@ export function failuresFor(backend: string) {
 		protocol: (detail: unknown) => new ProtocolFailure({ backend, message: describe(detail) }),
 		rejected: (detail: unknown) => new Rejected({ backend, message: describe(detail) }),
 		unavailable: (detail: unknown) => new BackendUnavailable({ backend, message: describe(detail) }),
-		unknownAcceptance: (operationId: string, detail: unknown) => new UnknownAcceptance({ backend, message: describe(detail), operationId }),
 	};
 }

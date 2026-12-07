@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { fetchRoutes } from "#test/app-host/fetchRoutes.ts";
-import { configuration, host } from "#test/app-host/story.ts";
+import { configuration, environment, host } from "#test/app-host/story.ts";
 
 const FORGED = { forwarded: "for=198.51.100.99", "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" };
 
@@ -34,6 +34,31 @@ host.it(
 		expect(yield* postToFetchRoute("forwarded", { "x-forwarded-for": "198.51.100.99, 203.0.113.20, 127.0.0.1" })).toMatchObject({
 			client: { address: "203.0.113.20", source: "forwarded" },
 			forwarded: { "x-forwarded-for": "198.51.100.99, 203.0.113.20, 127.0.0.1" },
+		});
+	},
+);
+
+const customHeader = environment({ "AUTH_CLIENT_IP_HEADER": "cf-connecting-ip" });
+
+host.it(
+	"a trusted proxy's address in the auth client-IP header becomes the client address",
+	[fetchRoutes, configuration({ trustedProxy: "127.0.0.1" }), customHeader],
+	function* ({ postToFetchRoute }) {
+		expect(yield* postToFetchRoute("custom", { "cf-connecting-ip": "203.0.113.30", "x-forwarded-for": "198.51.100.99" })).toMatchObject({
+			client: { address: "203.0.113.30", source: "forwarded" },
+		});
+	},
+);
+
+host.it(
+	"an untrusted peer's auth client-IP header is gone from the handler's Request",
+	[fetchRoutes, customHeader],
+	function* ({ postToFetchRoute }) {
+		expect(yield* postToFetchRoute("forged", { ...FORGED, "cf-connecting-ip": "203.0.113.30" })).toStrictEqual({
+			body: "forged",
+			client: { address: "127.0.0.1", source: "peer" },
+			forwarded: {},
+			method: "POST",
 		});
 	},
 );

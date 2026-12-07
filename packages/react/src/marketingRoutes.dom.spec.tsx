@@ -39,6 +39,23 @@ for (const history of [undefined, "the browser's own"] as const) {
 		);
 	}
 
+	for (const [viewer, page, shell] of [
+		[undefined, "Welcome", false],
+		["alice", "Home", true],
+	] as const) {
+		sessionApps.it(
+			`${viewer ?? "a signed-out visitor"} at / of an app whose module owns / under a pathless signed-in layout sees ${page}, in ${given}`,
+			[openedAt("/", viewer, { ...shown, site: "a marketing home and a module home under a pathless signed-in layout" })],
+			function* ({ heading, path, shelled }) {
+				yield* outcomes([
+					["heading", () => heading(), page],
+					["path", () => path(), "/"],
+					["in the shell", () => shelled(), shell],
+				]);
+			},
+		);
+	}
+
 	sessionApps.it(
 		`signing out of a module that owns / lands on / and shows the marketing home, in ${given}`,
 		[openedAt("/", "alice", { ...shown, site: "a marketing home and a module home that needs a session" })],

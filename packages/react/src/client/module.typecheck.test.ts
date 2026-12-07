@@ -1,6 +1,7 @@
 import type { AnyRoute } from "@tanstack/react-router";
+import type * as Atom from "effect/reactivity/Atom";
 import { expectTypeOf } from "vitest";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
 import { clientModule } from "#client/module.ts";
@@ -23,6 +24,12 @@ export const unnamed = clientModule({ tally: "Counter" }, () => ({}));
 
 // @ts-expect-error warm takes atoms.
 export const unwarmed = clientModule({ tally: Counter }, ({ tally }) => ({ warm: [tally.count] }));
+
+export const clocked = clientModule({ tally: Counter }, ({ tally }, { runtime }) => {
+	expectTypeOf(runtime).toEqualTypeOf<Atom.AtomRuntime<ContractsClient>>();
+	expectTypeOf(runtime).toEqualTypeOf(tally.count.runtime);
+	return {};
+});
 
 export const app: ClientApp<AnyRoute> = clientApp([counted, unwarmed]);
 

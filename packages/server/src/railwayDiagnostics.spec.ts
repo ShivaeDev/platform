@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { reportedDiagnostics } from "#test/app-host/diagnostics.ts";
-import { configuration, host, sessionPolicy } from "#test/app-host/story.ts";
+import { configuration, environment, host, sessionPolicy } from "#test/app-host/story.ts";
 
 for (const protocol of ["http/json", "http/protobuf"]) {
 	host.it(
@@ -85,22 +85,27 @@ host.it("without an exporter the host serves HTTP and accepts browser reports", 
 	]);
 });
 
-host.it(
-	"a second client behind a trusted proxy keeps its own browser reporting budget",
-	[sessionPolicy, configuration({ trustedProxy: "127.0.0.1" })],
-	function* ({ reportBrowserError }) {
-		for (let index = 0; index < 20; index += 1) {
-			yield* reportBrowserError("first client", { headers: { "x-real-ip": "203.0.113.1" } });
-		}
-		expect((yield* reportBrowserError("first client", { headers: { "x-real-ip": "203.0.113.1" } })).status).toBe(
-			HttpStatus.fromLiteral("TooManyRequests"),
-		);
+for (const [header, env] of [
+	["x-forwarded-for", {}],
+	["x-real-ip", { "AUTH_CLIENT_IP_HEADER": "x-real-ip" }],
+] as const) {
+	host.it(
+		`a second client behind a trusted proxy keeps its own browser reporting budget by ${header}`,
+		[sessionPolicy, configuration({ trustedProxy: "127.0.0.1" }), environment(env)],
+		function* ({ reportBrowserError }) {
+			for (let index = 0; index < 20; index += 1) {
+				yield* reportBrowserError("first client", { headers: { [header]: "203.0.113.1" } });
+			}
+			expect((yield* reportBrowserError("first client", { headers: { [header]: "203.0.113.1" } })).status).toBe(
+				HttpStatus.fromLiteral("TooManyRequests"),
+			);
 
-		const response = yield* reportBrowserError("second client", { headers: { "x-real-ip": "203.0.113.2" } });
+			const response = yield* reportBrowserError("second client", { headers: { [header]: "203.0.113.2" } });
 
-		expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
-	},
-);
+			expect(response.status).toBe(HttpStatus.fromLiteral("Accepted"));
+		},
+	);
+}
 
 host.it(
 	"host startup logs outside request spans reach OTLP",

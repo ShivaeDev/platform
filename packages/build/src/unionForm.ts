@@ -1,6 +1,8 @@
 import ts from "typescript";
+import { exportedForm, isBranded } from "#brandForm.ts";
 import { byText } from "#byText.ts";
 import type { Literal, WireForm } from "#facts.ts";
+import { isJson } from "#isJson.ts";
 import { declaredIn, literalOf, type TypeReading } from "#typeReading.ts";
 
 type Read = (type: ts.Type, path: string) => WireForm | undefined;
@@ -41,28 +43,6 @@ function optionValue(reading: TypeReading, members: readonly ts.Type[]): ts.Type
 	const none = members.find((member) => member.getSymbol()?.name === "None" && declaredIn(member, "Option"));
 	const value = some?.getProperty("value");
 	return none === undefined || value === undefined ? undefined : reading.checker.getTypeOfSymbol(value);
-}
-
-const JSON_MEMBERS = ["JsonArray", "JsonObject", "Number", "String", "false", "null", "true"];
-
-function jsonMember(reading: TypeReading, member: ts.Type): string | undefined {
-	if (member.flags & ts.TypeFlags.Null) {
-		return "null";
-	}
-	if (member.flags & (ts.TypeFlags.String | ts.TypeFlags.Number)) {
-		return member.flags & ts.TypeFlags.String ? "String" : "Number";
-	}
-	if (member.flags & ts.TypeFlags.BooleanLiteral) {
-		return String(literalOf(reading.checker, member));
-	}
-	const name = member.getSymbol()?.name;
-	return (name === "JsonArray" || name === "JsonObject") && declaredIn(member, "Schema") ? name : undefined;
-}
-
-// Effect's Json, also when an optional property's undefined is taken off it and it is no longer the alias.
-function isJson(reading: TypeReading, members: readonly ts.Type[]): boolean {
-	const names = members.map((member) => jsonMember(reading, member));
-	return names.length === JSON_MEMBERS.length && JSON_MEMBERS.every((name) => names.includes(name));
 }
 
 function primitiveUnion(reading: TypeReading, type: ts.Type, members: readonly ts.Type[], path: string): WireForm | undefined {
@@ -112,6 +92,13 @@ function withoutNull(reading: TypeReading, type: ts.Type, all: readonly ts.Type[
 	}
 	if (members.some((member) => member.flags & ts.TypeFlags.Undefined)) {
 		return reading.refuse(type, path, "return null instead of undefined, or make the property optional");
+	}
+	return severalMembers(reading, type, members, path, read);
+}
+
+function severalMembers(reading: TypeReading, type: ts.Type, members: readonly ts.Type[], path: string, read: Read): WireForm | undefined {
+	if (members.some((member) => member.flags & (ts.TypeFlags.TemplateLiteral | ts.TypeFlags.StringMapping) || isBranded(member))) {
+		return exportedForm(reading, type, members, path);
 	}
 	const values = members.map((member) => literalOf(reading.checker, member));
 	if (values.every((value) => value !== undefined)) {

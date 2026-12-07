@@ -162,7 +162,7 @@ Provide `githubApp` as the `GitHubToken` Layer. With just the App ID and a PEM p
 
 The Layer signs with `Signature` from `effect/crypto`, so it requires that service. The application host provides it through `NodeCrypto.layer`; elsewhere, such as a CLI or script, provide `NodeCrypto.layerSignature` from `@effect/platform-node/NodeCrypto`. The private key is the PKCS#1 PEM that GitHub issues, or the same key as PKCS#8.
 
-To read the credentials from configuration, provide `githubAppFromEnv` from `githubApp.ts` in place of `githubApp(credentials)`. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not an integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
+To read the credentials from configuration, provide `githubAppFromEnv` from `githubApp.ts` in place of `githubApp(credentials)`. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
 
 ```ts
 import { Layer, Redacted, Schema, Stream } from "effect";
@@ -218,6 +218,8 @@ const bothInstallations = Effect.all([withInstallation(7, repositories), withIns
 Provide `app(privateKey)` once around `bothInstallations` or the application. `githubApp` supplies the `GitHubClients` provider required by `GitHubApp.layer`; consumers do not assemble installation-client Layers themselves. Each installation has its own full-access token, conditional representations and rate-limit state. A 401 refreshes only that installation's rejected token; a rate limit blocks only that installation's resource. Existing scoped single-installation Layers remain available for access checks.
 
 The shared cache holds at most 100 installation clients and evicts the least recently used client when full. Selecting a client renews its 30-minute idle lifetime; a client idle for that interval is replaced on its next selection. Expiry is lazy, with no background timer. Eviction discards the client's token and request state, and its next request exchanges a new token. Keep operations inside `withInstallation` so each selection uses the cache's current client.
+
+To narrow an installation's token, pass a scope: `withInstallation(7, repositories, { scope: { permissions: { contents: "read" }, repositories: ["widgets"] } })`, or `GitHubApp.installation(7, { scope })`. The scope takes the same `permissions`, `repositories` and `repositoryIds` as the single-installation Layer below and goes into the token exchange's request body. Clients are cached per installation and scope, so a full-access client and each scoped client of one installation keep separate tokens, conditional representations and rate-limit state; a scope written with its keys or repositories in another order selects the same client. A scoped client's token is exchanged again with the same scope when it expires. Scoped clients share the 100-client limit and 30-minute idle lifetime above.
 
 ### Repositories visible to an account
 

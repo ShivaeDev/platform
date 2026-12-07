@@ -4,8 +4,10 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
-import { AssignRoles, LastRoleAssigner } from "#roles.ts";
+import { AssignRoles } from "#roles.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
+import { guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
+import { lockUserRoles } from "#server/better-auth/lockUserRoles.ts";
 import { tables } from "#server/better-auth/tables.ts";
 import { roleKeys, userKeys } from "#users.ts";
 
@@ -18,13 +20,12 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 	userId: string,
 	role: NoInfer<TRole>,
 ) {
-	const access = auth.roles;
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { user } = tables(auth.options);
 	const existing = yield* Effect.serviceOption(Reactivity.Reactivity);
 	const reactivity = Option.isSome(existing) ? existing.value : yield* Reactivity.make;
 	return yield* Effect.gen(function* () {
-		yield* sql`select pg_advisory_xact_lock(hashtext('platform.auth.user-roles'))`;
+		yield* lockUserRoles;
 		const readTarget = SqlSchema.findOneOption({
 			execute: (id) => sql`select id, ${sql(user.role)} as role from ${sql(user.table)} where id = ${id} for update`,
 			Request: Schema.String,
@@ -37,17 +38,8 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 		if (target.value.role === role) {
 			return false;
 		}
-		const assigners = access.Role.literals.filter((candidate) => access.hasPermission(candidate, AssignRoles));
-		if (assigners.some((candidate) => candidate === target.value.role) && !access.hasPermission(role, AssignRoles)) {
-			const readHolders = SqlSchema.findAll({
-				execute: () => sql`select id from ${sql(user.table)} where ${sql(user.role)} in ${sql.in(assigners)}`,
-				Request: Schema.Void,
-				Result: Schema.Struct({ id: Schema.String }),
-			});
-			const holders = yield* readHolders(undefined).pipe(Effect.mapError(unavailable));
-			if (holders.length === 1) {
-				return yield* Effect.fail(new LastRoleAssigner({ userId }));
-			}
+		if (!auth.roles.hasPermission(role, AssignRoles)) {
+			yield* guardLastAssigner(auth, userId, target.value.role);
 		}
 		yield* sql`update ${sql(user.table)} set ${sql(user.role)} = ${role}, ${sql(user.updatedAt)} = now() where id = ${userId}`;
 		yield* invalidateOnCommit(invalidationKeys([userKeys.item(userId), roleKeys.item(userId)]));

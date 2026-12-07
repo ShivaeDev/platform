@@ -6,6 +6,7 @@ import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
 import type { AuthSchemaDeclaration } from "#server/better-auth/define.ts";
 import { deleteAccount } from "#server/better-auth/deleteAccount.ts";
+import { eraseAccount } from "#server/better-auth/eraseAccount.ts";
 
 export interface AccountHandOver<E> {
 	readonly handOver: (userId: string) => Effect.Effect<void, E>;
@@ -38,6 +39,8 @@ export function accountDeletion<TIdentifier = never, E = never>(
 						Effect.provideService(Reactivity.Reactivity, reactivity),
 						Effect.provideService(Store, store),
 					),
+				erase: (user) =>
+					eraseAccount(user).pipe(Effect.provideService(AccountDeletionPolicy, policy), Effect.provideService(Reactivity.Reactivity, reactivity)),
 			});
 		}),
 	);

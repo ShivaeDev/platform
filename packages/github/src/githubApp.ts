@@ -1,4 +1,4 @@
-import { Config, Effect, Layer, Option } from "effect";
+import { Config, Effect, Layer, Option, Schema } from "effect";
 import { appTokens } from "#adapters/appTokens.ts";
 import { GitHubApp } from "#app/service.ts";
 import type { AppCredentials } from "#appJwt.ts";
@@ -26,9 +26,12 @@ export function githubApp(options: GitHubAppOptions) {
 	);
 }
 
+// GitHub numbers installations from 1, so zero or a negative ID can only be a configuration mistake.
+const InstallationId = Schema.Int.check(Schema.isGreaterThan(0));
+
 const environmentApp = Config.all({
 	appId: Config.NonEmptyString("GITHUB_APP_ID"),
-	installationId: Config.option(Config.Int("GITHUB_APP_INSTALLATION_ID")),
+	installationId: Config.option(Config.schema(InstallationId, "GITHUB_APP_INSTALLATION_ID")),
 	privateKey: Config.Redacted("GITHUB_APP_PRIVATE_KEY"),
 });
 

@@ -73,27 +73,59 @@ function brandName(reading: TypeReading, type: ts.IntersectionType): string | un
 	return keys.length === 0 ? undefined : [...new Set(keys)].sort(byText).join(" & ");
 }
 
-// A brand travels as the one schema the application exports for it, which checks the brand again when the browser decodes it.
-export function brandForm(reading: TypeReading, type: ts.IntersectionType, path: string): WireForm | undefined {
-	const schemas = [...reading.schemasOf(type)].sort((left, right) => byText(`${left.file} ${left.className}`, `${right.file} ${right.className}`));
+function schemaPart(reading: TypeReading, member: ts.Type): string {
+	if (member.isStringLiteral()) {
+		return "Schema.Literal(...)";
+	}
+	if (member.flags & (ts.TypeFlags.TemplateLiteral | ts.TypeFlags.StringMapping)) {
+		return "Schema.TemplateLiteral([...])";
+	}
+	return (member.isIntersection() ? brandName(reading, member) : undefined) ?? reading.checker.typeToString(member);
+}
+
+function exampleOf(reading: TypeReading, members: readonly ts.Type[]): string {
+	const parts = [...new Set(members.map((member) => schemaPart(reading, member)))];
+	const [only] = parts;
+	return only !== undefined && members.length === 1 ? only : `Schema.Union([${parts.join(", ")}])`;
+}
+
+function unionText(reading: TypeReading, members: readonly ts.Type[]): string {
+	return members
+		.map((member) => {
+			const text = reading.checker.typeToString(member);
+			return members.length > 1 && member.isIntersection() ? `(${text})` : text;
+		})
+		.join(" | ");
+}
+
+// A brand, or an id the type system cannot check by itself such as names and a template, travels as the one schema the application
+// exports whose Type has exactly these members, which checks the value again when the browser decodes it. The members are the type's
+// own, or a union's without the null or undefined the wire already carries.
+export function exportedForm(reading: TypeReading, type: ts.Type, members: readonly ts.Type[], path: string): WireForm | undefined {
+	const schemas = [...reading.schemasOf(members)].sort((left, right) => byText(`${left.file} ${left.className}`, `${right.file} ${right.className}`));
 	const [only] = schemas;
 	if (only !== undefined && schemas.length === 1) {
 		return { declared: only, form: "exported" };
 	}
-	const name = brandName(reading, type);
+	const branded = members.length === 1 && type.isIntersection();
+	const brand = branded ? brandName(reading, type) : undefined;
+	const wanted = brand === undefined ? `whose Type is ${unionText(reading, members)}` : `for the brand ${brand}`;
 	if (only !== undefined) {
 		const listed = schemas.map((schema) => `${schema.className} in ${schema.file}`).join(" and ");
+		return reading.refuse(type, path, `export one schema ${wanted}, not ${schemas.length}: ${listed}`);
+	}
+	if (brand !== undefined) {
 		return reading.refuse(
 			type,
 			path,
-			`export one schema for the brand ${name ?? reading.checker.typeToString(type)}, not ${schemas.length}: ${listed}`,
+			`export one schema for the brand ${brand}, built with Schema.brand("${brand}"), from a module the operation imports`,
 		);
 	}
 	return reading.refuse(
 		type,
 		path,
-		name === undefined
+		branded
 			? "return the unbranded type, or build the brand with Schema.brand and export its schema from a module the operation imports"
-			: `export one schema for the brand ${name}, built with Schema.brand("${name}"), from a module the operation imports`,
+			: `export one schema ${wanted}, such as ${exampleOf(reading, members)}, from a module the operation imports`,
 	);
 }

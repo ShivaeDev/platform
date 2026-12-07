@@ -57,6 +57,7 @@ export const discord = storyKit({
 	verbs: (engine, story) => ({
 		...gatewayVerbs(engine, story.tell),
 		...restVerbs(engine, story.tell),
+		spanAttributeValues: () => Effect.sync(engine.recording.attributeValues),
 		spanPaths: () => Effect.sync(engine.recording.paths),
 	}),
 });
@@ -115,4 +116,15 @@ export const invalidMessage = discord.trait(
 
 export const droppedMessage = discord.trait("provider", "Discord drops the connection of the next message", ({ server }) =>
 	server.scriptFault("create", { kind: "drop" }),
+);
+
+const unavailable = { kind: "status", reply: { body: { code: 0, message: "503: Service Unavailable" }, status: 503 } } as const;
+
+export const unavailableTwice = discord.trait("provider", "Discord answers the next two history reads with 503", function* ({ server }) {
+	yield* server.scriptFault("list", unavailable);
+	yield* server.scriptFault("list", unavailable);
+});
+
+export const unavailableOnce = discord.trait("provider", "Discord answers the next message with 503", ({ server }) =>
+	server.scriptFault("create", unavailable),
 );

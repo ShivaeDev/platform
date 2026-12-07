@@ -1,6 +1,7 @@
 import { Config, ConfigProvider, Effect, Option, Result, Schema } from "effect";
 import * as NetAddress from "effect/net/NetAddress";
 import { TrustedProxy } from "@shivaedev/identity/server/adapters/trustedProxy.ts";
+import { clientIpHeaderConfig } from "@shivaedev/identity/server/clientAddress.ts";
 import { TrustedProxyRequired } from "#TrustedProxyRequired.ts";
 
 interface Options {
@@ -44,5 +45,5 @@ export const hostTransport = Effect.fn("Server.hostTransport")(function* (option
 	if (!socketOnly && options.policy !== "loopback" && !loopback && trustedProxy === undefined) {
 		return yield* Effect.fail(new TrustedProxyRequired());
 	}
-	return { bodySize, host, trustedProxy };
+	return { bodySize, client: { clientIpHeader: yield* clientIpHeaderConfig, trustedProxy }, host, trustedProxy };
 });
