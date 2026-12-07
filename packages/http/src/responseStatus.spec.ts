@@ -1,12 +1,13 @@
 import { DateTime, Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
-import { isRemoteStatusError, RemoteHttpError, RemoteNotFound } from "#errors.ts";
+import { isRemoteStatusError, RemoteForbidden, RemoteHttpError, RemoteNotFound } from "#errors.ts";
 import { clockReadsTenSeconds, remoteAnswers } from "#test/http-client/answers.ts";
 import { httpClient, usingClient } from "#test/http-client/story.ts";
 
 for (const transport of ["fetch", "node"] as const) {
 	for (const [status, errorType] of [
+		[403, RemoteForbidden],
 		[404, RemoteNotFound],
 		[503, RemoteHttpError],
 	] as const) {
