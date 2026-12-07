@@ -34,7 +34,7 @@ socialApp.it(
 	"Bob's signed-in GitHub account reaches the provider-accounts RPC",
 	[mintedSocialSession([{ accountId: "123", providerId: "github" }])],
 	function* ({ providerAccounts }) {
-		expect(yield* providerAccounts()).toEqual([{ accountId: "123", providerId: "github" }]);
+		expect(yield* providerAccounts()).toStrictEqual([{ accountId: "123", providerId: "github" }]);
 	},
 );
 
@@ -42,7 +42,7 @@ socialApp.it(
 	"an account lookup outage fails Bob's provider-accounts read as auth unavailable",
 	[mintedSocialSession()],
 	function* ({ failAccountLookup, providerAccounts }) {
-		expect(yield* providerAccounts()).toEqual([]);
+		expect(yield* providerAccounts()).toStrictEqual([]);
 
 		yield* failAccountLookup();
 
@@ -64,7 +64,7 @@ socialApp.it(
 	"after Bob signs out, his provider-accounts read fails as unauthorized",
 	[mintedSocialSession()],
 	function* ({ providerAccounts, signOut }) {
-		expect(yield* providerAccounts()).toEqual([]);
+		expect(yield* providerAccounts()).toStrictEqual([]);
 
 		yield* signOut();
 
@@ -92,7 +92,7 @@ socialApp.it(
 		yield* providerAccounts();
 		yield* providerAccounts();
 
-		expect(yield* accountLookupUsers()).toEqual(["Bob", "Bob"]);
+		expect(yield* accountLookupUsers()).toStrictEqual(["Bob", "Bob"]);
 	},
 );
 
@@ -105,7 +105,7 @@ socialApp.it(
 
 		yield* providerAccounts();
 
-		expect(yield* accountLookupUsers()).toEqual(["Bob", "Carol"]);
+		expect(yield* accountLookupUsers()).toStrictEqual(["Bob", "Carol"]);
 	},
 );
 

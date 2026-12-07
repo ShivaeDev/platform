@@ -15,14 +15,14 @@ for (const role of ["admin", "owner"] as const) {
 foundationAdmin.it("an admin sees the auth-email and session-sweep queues", [foundationAccount("operator", "admin")], function* ({ jobQueues }) {
 	const queues = yield* jobQueues("operator");
 
-	expect(queues).toEqual(expect.arrayContaining(["email.auth-emails", "sweep-expired-auth-sessions"]));
+	expect(queues).toStrictEqual(expect.arrayContaining(["email.auth-emails", "sweep-expired-auth-sessions"]));
 });
 
 foundationAdmin.it(
 	"an admin inspects a failed password-reset email through Jobs administration with its link masked",
 	[foundationAccount("operator", "admin"), failedEmailDelivery],
 	function* ({ failedJobs, jobDetail, requestsPasswordReset, workerGivesUpOnTheEmail }) {
-		expect(yield* failedJobs("operator", "email.auth-emails")).toEqual([]);
+		expect(yield* failedJobs("operator", "email.auth-emails")).toStrictEqual([]);
 
 		yield* requestsPasswordReset("operator");
 		yield* workerGivesUpOnTheEmail();

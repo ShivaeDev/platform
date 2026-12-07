@@ -2,11 +2,11 @@ import { expect } from "vitest";
 import { appGithub } from "#test/appGithub.ts";
 
 appGithub.it("the App reads /app, which GitHub accepts only with an App JWT", [], function* ({ readApp }) {
-	expect(yield* readApp()).toEqual({ appId: 123_456, slug: "widgets-app" });
+	expect(yield* readApp()).toStrictEqual({ appId: 123_456, slug: "widgets-app" });
 });
 
 appGithub.it("the App lists the installations on both pages, each page accepted only with an App JWT", [], function* ({ listInstallations }) {
-	expect(yield* listInstallations()).toEqual([
+	expect(yield* listInstallations()).toStrictEqual([
 		{ account: { login: "acme" }, installationId: 7 },
 		{ account: { login: "other" }, installationId: 8 },
 	]);
@@ -20,6 +20,6 @@ for (const [scope, description, requested] of [
 	appGithub.it(`the ${scope} client asks GitHub for ${description}`, [], function* ({ exchangeRequested, readPullThrough }) {
 		yield* readPullThrough(scope);
 
-		expect(yield* exchangeRequested()).toEqual([requested]);
+		expect(yield* exchangeRequested()).toStrictEqual([requested]);
 	});
 }

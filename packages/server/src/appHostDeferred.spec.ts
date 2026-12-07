@@ -19,11 +19,11 @@ for (const mode of ["migrate", "check"] as const) {
 		`closing a host in migration mode ${mode} releases the deferred application's scope`,
 		[deferred(mode)],
 		function* ({ close, serviceLifecycle }) {
-			expect(yield* serviceLifecycle()).toEqual(["migrated", "constructing", "constructed"]);
+			expect(yield* serviceLifecycle()).toStrictEqual(["migrated", "constructing", "constructed"]);
 
 			yield* close();
 
-			expect(yield* serviceLifecycle()).toEqual(["migrated", "constructing", "constructed", "released"]);
+			expect(yield* serviceLifecycle()).toStrictEqual(["migrated", "constructing", "constructed", "released"]);
 		},
 	);
 

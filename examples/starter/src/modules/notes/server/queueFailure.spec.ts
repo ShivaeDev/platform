@@ -35,7 +35,7 @@ app.it(
 		yield* workerCountsQueuedNotes();
 		yield* workerStops();
 		const counted = yield* notesOf("alice").open(note);
-		expect(counted).toEqual({ ...note, version: 1, wordCount: 2 });
+		expect(counted).toStrictEqual({ ...note, version: 1, wordCount: 2 });
 		yield* queueRefusesNextWordCount();
 
 		const edited = yield* answer(notesOf("alice").edit(counted, "Not edited"));

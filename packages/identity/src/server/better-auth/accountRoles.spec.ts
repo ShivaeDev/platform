@@ -70,11 +70,11 @@ accountRoles.it(
 	[listedAccounts("github:1001"), existingAccount("alice")],
 	function* ({ boot, observeUsers, observedStoredRoles }) {
 		yield* observeUsers();
-		expect(yield* observedStoredRoles()).toEqual([{ email: "alice@github.test", role: "user" }]);
+		expect(yield* observedStoredRoles()).toStrictEqual([{ email: "alice@github.test", role: "user" }]);
 
 		yield* boot();
 
-		expect(yield* observedStoredRoles()).toEqual([{ email: "alice@github.test", role: "operator" }]);
+		expect(yield* observedStoredRoles()).toStrictEqual([{ email: "alice@github.test", role: "operator" }]);
 	},
 );
 

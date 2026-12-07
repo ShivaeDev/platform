@@ -11,7 +11,7 @@ conflicts.it(
 	function* ({ insertAccountOrIgnore, returned }) {
 		yield* insertAccountOrIgnore("one", one);
 
-		expect(yield* returned()).toEqual([{ ...one, createdAt: "a database-generated date", externalKey: "one", id: 1 }]);
+		expect(yield* returned()).toStrictEqual([{ ...one, createdAt: "a database-generated date", externalKey: "one", id: 1 }]);
 	},
 );
 
@@ -49,7 +49,7 @@ for (const write of ["insertOrIgnore", "upsert"] as const) {
 		function* ({ endings, insertAccountOrIgnore, upsertAccount }) {
 			yield* write === "upsert" ? upsertAccount("two", one) : insertAccountOrIgnore("two", one);
 
-			expect(yield* endings()).toEqual(["failed with a unique violation (SQLSTATE 23505)"]);
+			expect(yield* endings()).toStrictEqual(["failed with a unique violation (SQLSTATE 23505)"]);
 		},
 	);
 

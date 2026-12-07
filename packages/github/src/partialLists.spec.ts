@@ -20,7 +20,7 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 	const shape = arrayKey ?? "top-level array";
 
 	github.it(`a ${shape} list decodes both pages using the Schema's required service`, twoPages, function* ({ streamPaged }) {
-		expect(yield* streamPaged({ arrayKey })).toEqual([
+		expect(yield* streamPaged({ arrayKey })).toStrictEqual([
 			{ title: "Decoded: First" },
 			{ title: "Decoded: Second" },
 			{ title: "Decoded: Third" },
@@ -30,12 +30,12 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 	github.it(`taking one ${shape} item requests only the first page`, twoPages, function* ({ requests, streamPaged }) {
 		yield* streamPaged({ arrayKey }, 1);
 
-		expect(yield* requests()).toEqual(["GET /paged 200"]);
+		expect(yield* requests()).toStrictEqual(["GET /paged 200"]);
 	});
 	github.it(`a ${shape} list retains pacing before both page requests`, twoPages, function* ({ collectPaged, pagedPacingCalls }) {
 		yield* collectPaged({ arrayKey });
 
-		expect(yield* pagedPacingCalls()).toEqual(["core", "core"]);
+		expect(yield* pagedPacingCalls()).toStrictEqual(["core", "core"]);
 	});
 	github.it(`a pacing refusal stops a ${shape} list before requesting its second page`, twoPages, function* ({ collectPaged, requests }) {
 		const result = yield* collectPaged({ arrayKey }, 10, 2);
@@ -66,7 +66,7 @@ for (const arrayKey of [undefined, "check_runs", "artifacts"]) {
 		]);
 	});
 	github.it(`a ${shape} page stream reports skipped counts separately for each page`, malformedPages, function* ({ streamPages }) {
-		expect(yield* streamPages({ arrayKey, onDecodeError: "skip" })).toEqual([
+		expect(yield* streamPages({ arrayKey, onDecodeError: "skip" })).toStrictEqual([
 			{ hasNext: true, items: [{ title: "Decoded: First" }], skipped: 1 },
 			{ hasNext: true, items: [{ title: "Decoded: Fourth" }], skipped: 1 },
 			{ hasNext: false, items: [{ title: "Decoded: Fifth" }], skipped: 0 },
@@ -94,7 +94,7 @@ github.it(
 		githubAnswers("/paged?page=2", { body: [{ title: "Last" }] }),
 	],
 	function* ({ collectPaged }) {
-		expect(yield* collectPaged({ onDecodeError: "skip" })).toEqual({ items: [{ title: "Decoded: Last" }], skipped: 2, truncated: false });
+		expect(yield* collectPaged({ onDecodeError: "skip" })).toStrictEqual({ items: [{ title: "Decoded: Last" }], skipped: 2, truncated: false });
 	},
 );
 
@@ -105,7 +105,7 @@ github.it(
 		githubAnswers("/paged?page=2", { body: { artifacts: [{ title: "Last" }] } }),
 	],
 	function* ({ collectPaged }) {
-		expect(yield* collectPaged({ arrayKey: "artifacts" })).toEqual({ items: [{ title: "Decoded: Last" }], skipped: 0, truncated: false });
+		expect(yield* collectPaged({ arrayKey: "artifacts" })).toStrictEqual({ items: [{ title: "Decoded: Last" }], skipped: 0, truncated: false });
 	},
 );
 

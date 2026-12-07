@@ -7,7 +7,7 @@ databaseSetup.it.runIf(hasTestDatabase)(
 	function* ({ connectedDatabases, prepareDatabases }) {
 		yield* prepareDatabases();
 
-		expect(yield* connectedDatabases()).toEqual({ "DATABASE_URL": "local_<unique>", "TEST_DATABASE_URL": "specs_<unique>" });
+		expect(yield* connectedDatabases()).toStrictEqual({ "DATABASE_URL": "local_<unique>", "TEST_DATABASE_URL": "specs_<unique>" });
 	},
 );
 

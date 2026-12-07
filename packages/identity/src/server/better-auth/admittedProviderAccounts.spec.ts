@@ -20,7 +20,7 @@ signInPolicy.it(
 	"admitted alice reads her linked GitHub account ID through her session",
 	[allowed("alice"), withProviderAccounts, mintedSession("alice")],
 	function* ({ providerAccounts }) {
-		expect(yield* providerAccounts("alice")).toEqual([{ accountId: "1001", providerId: "github" }]);
+		expect(yield* providerAccounts("alice")).toStrictEqual([{ accountId: "1001", providerId: "github" }]);
 	},
 );
 
@@ -28,7 +28,7 @@ signInPolicy.it(
 	"after alice leaves the allowlist, her provider-account request is refused",
 	[allowed("alice", "bob"), withProviderAccounts, mintedSession("alice")],
 	function* ({ providerAccounts, remove }) {
-		expect(yield* providerAccounts("alice")).toEqual([{ accountId: "1001", providerId: "github" }]);
+		expect(yield* providerAccounts("alice")).toStrictEqual([{ accountId: "1001", providerId: "github" }]);
 
 		yield* remove("alice");
 
@@ -53,6 +53,6 @@ signInPolicy.it(
 	"without an account lookup, the mount keeps the admitted viewer's base profile",
 	[allowed("alice"), mintedSession("alice")],
 	function* ({ sessionFields }) {
-		expect(yield* sessionFields("alice")).toEqual(["email", "emailVerified", "id", "name"]);
+		expect(yield* sessionFields("alice")).toStrictEqual(["email", "emailVerified", "id", "name"]);
 	},
 );

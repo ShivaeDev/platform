@@ -7,7 +7,7 @@ authMigrationTransactions.it(
 	"a numbered migration reads and writes alice's auth row through one connection without deadlocking after auth DDL",
 	[],
 	function* ({ migrate, storedUsers, storedMigrationRegistrations }) {
-		expect(yield* storedUsers()).toEqual([]);
+		expect(yield* storedUsers()).toStrictEqual([]);
 
 		const applied = yield* migrate();
 

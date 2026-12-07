@@ -14,7 +14,7 @@ const enqueuesTarget: Attempt = { enqueues: (jobs) => jobs.enqueue(Target, { not
 runtime.it("every registered queue exists before the first worker starts", [], function* ({ clientCalls, start }) {
 	yield* start("app", [worker(Source, "succeeds"), Target]);
 
-	expect(yield* clientCalls()).toEqual([
+	expect(yield* clientCalls()).toStrictEqual([
 		"start",
 		"create queue source-dlq",
 		"create queue source",

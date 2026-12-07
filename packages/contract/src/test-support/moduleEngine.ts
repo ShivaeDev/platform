@@ -5,6 +5,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { invalidationKeys, readKeys } from "@shivaedev/changes/keys.ts";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { moduleHandlers } from "#moduleHandlers.ts";
@@ -12,6 +13,12 @@ import { CurrentViewer } from "#readPolicy.ts";
 import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable } from "#test/moduleNotes.ts";
 
 export type Person = "alice" | "bob" | "anonymous";
+// The notes app words its own outages once, as an application host does for every module it serves.
+const outageWording = Layer.succeed(BoundaryWording, {
+	message: "The notes store broke. We have been told.",
+	unavailable: "The notes store is resting. Try again in a minute.",
+});
+
 export type Outage = "none" | "unavailable" | "defect";
 
 export const moduleEngine = Effect.gen(function* () {
@@ -75,7 +82,7 @@ export const moduleEngine = Effect.gen(function* () {
 		appHost({
 			config: { port: 0 },
 			group: Notes,
-			handlers: Layer.merge(moduleHandlers(Notes).pipe(Layer.provide(Layer.succeed(NotesStore, store))), caller),
+			handlers: Layer.merge(moduleHandlers(Notes).pipe(Layer.provide([Layer.succeed(NotesStore, store), outageWording])), caller),
 			policy: "loopback",
 			services: liveServerLayer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity))),
 		}).pipe(Layer.provide(Layer.succeed(Tracer.Tracer, tracer))),

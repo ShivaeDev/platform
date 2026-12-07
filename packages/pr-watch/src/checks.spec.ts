@@ -14,7 +14,7 @@ for (const conclusion of ["failure", "timed_out", "cancelled", "action_required"
 
 			yield* poll();
 
-			expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+			expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 		},
 	);
 }
@@ -28,7 +28,7 @@ for (const conclusion of ["neutral", "skipped", "success", null]) {
 
 			yield* poll();
 
-			expect(yield* printed()).toEqual([]);
+			expect(yield* printed()).toStrictEqual([]);
 		},
 	);
 }
@@ -41,7 +41,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual([]);
+		expect(yield* printed()).toStrictEqual([]);
 	},
 );
 
@@ -54,7 +54,7 @@ for (const state of ["failure", "error"]) {
 
 			yield* poll();
 
-			expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+			expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 		},
 	);
 }
@@ -63,12 +63,12 @@ watch.it(
 	"PR 1's check run failing again after it recovered prints checks-failed and stuck again",
 	[openPr(1), watching(1), baselineSaved, sawChecksFailAndRecover(1)],
 	function* ({ checkConcludes, poll, printed }) {
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 
 		yield* checkConcludes(1, { conclusion: "failure", status: "completed" });
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck", "PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck", "PR 1 checks-failed", "PR 1 stuck"]);
 	},
 );
 
@@ -81,7 +81,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 	},
 );
 
@@ -93,7 +93,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 	},
 );
 
@@ -137,6 +137,6 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 checks-failed", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 checks-failed", "PR 1 stuck"]);
 	},
 );

@@ -21,7 +21,7 @@ for (const list of ["Failed", "Dead-lettered"] as const) {
 				["first page controls", () => pagination(), { nextDisabled: false, page: "Page 1", previousDisabled: true }],
 			]);
 			if (list === "Failed") {
-				expect(first).toEqual(["mail 12", "mail 11", "mail 10", "mail 9", "mail 8", "mail 7", "mail 6", "mail 5", "mail 4", "mail 3"]);
+				expect(first).toStrictEqual(["mail 12", "mail 11", "mail 10", "mail 9", "mail 8", "mail 7", "mail 6", "mail 5", "mail 4", "mail 3"]);
 			}
 			yield* openJob(first[0] ?? "missing first job");
 			expect(yield* shownDetail()).toBeDefined();
@@ -34,7 +34,7 @@ for (const list of ["Failed", "Dead-lettered"] as const) {
 				["last page controls", () => pagination(), { nextDisabled: true, page: "Page 2", previousDisabled: false }],
 				["detail after paging forward", () => shownDetail(), undefined],
 			]);
-			expect([...first, ...second].toSorted((left, right) => left.localeCompare(right))).toEqual(
+			expect([...first, ...second].toSorted((left, right) => left.localeCompare(right))).toStrictEqual(
 				ids
 					.map((id) => (list === "Failed" ? `mail ${id}` : `the dead-letter copy of mail ${id}`))
 					.toSorted((left, right) => left.localeCompare(right)),
@@ -50,7 +50,7 @@ for (const list of ["Failed", "Dead-lettered"] as const) {
 				["detail after paging back", () => shownDetail(), undefined],
 			]);
 			yield* nextPage();
-			expect((yield* shownJobs()).map(({ job }) => job)).toEqual(second);
+			expect((yield* shownJobs()).map(({ job }) => job)).toStrictEqual(second);
 		},
 	);
 }

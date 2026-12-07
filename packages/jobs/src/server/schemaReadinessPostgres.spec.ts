@@ -19,7 +19,7 @@ for (const schema of ["pgboss", "jobs_test"]) {
 				yield* removeDeferralArtifact(schema, artifact);
 
 				yield* checkSchema(schema);
-				expect(yield* answered()).toEqual(expect.stringContaining(`schema ${schema}, missing ${name}`));
+				expect(yield* answered()).toStrictEqual(expect.stringContaining(`schema ${schema}, missing ${name}`));
 
 				yield* migrateSchema(schema);
 
@@ -42,7 +42,7 @@ for (const schema of ["pgboss", "jobs_test"]) {
 				yield* removeInspectionArtifact(schema, artifact);
 
 				yield* checkSchema(schema);
-				expect(yield* answered()).toEqual(expect.stringContaining(`schema ${schema}, missing ${name}`));
+				expect(yield* answered()).toStrictEqual(expect.stringContaining(`schema ${schema}, missing ${name}`));
 
 				yield* migrateSchema(schema);
 

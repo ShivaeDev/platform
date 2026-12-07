@@ -15,7 +15,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(namedAfterExport, { toolOwned: [{ glob: "src/generated/", reason: "The generator owns these file names." }] });
-		expect(findings.map((finding) => finding.file)).toEqual(["src/fetch.ts"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["src/fetch.ts"]);
 	},
 );
 
@@ -31,7 +31,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(otherNames, { toolOwned: [{ glob: "generated/", reason: "The generator owns these file names." }] });
-		expect(findings.map((finding) => finding.file)).toEqual(["assets/ToolData.json"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["assets/ToolData.json"]);
 	},
 );
 
@@ -50,6 +50,6 @@ ruleKit.it(
 				{ glob: "!src/generated/manual.ts", reason: "Application authors maintain this module." },
 			],
 		});
-		expect(findings.map((finding) => finding.file)).toEqual(["src/generated/manual.ts"]);
+		expect(findings.map((finding) => finding.file)).toStrictEqual(["src/generated/manual.ts"]);
 	},
 );

@@ -82,7 +82,7 @@ queries.it(
 			),
 		});
 
-		expect(yield* tupleIndexPlan()).toEqual([{ condition: expect.stringMatching(/a = .* AND .*b = /u), index: "tuple_idx" }]);
+		expect(yield* tupleIndexPlan()).toStrictEqual([{ condition: expect.stringMatching(/a = .* AND .*b = /u), index: "tuple_idx" }]);
 	},
 );
 

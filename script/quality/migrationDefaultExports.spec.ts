@@ -20,7 +20,7 @@ migrationFiles.it(
 	],
 	function* ({ defaultExports, lintDefaultExports }) {
 		yield* lintDefaultExports();
-		expect(defaultExports()).toEqual([
+		expect(defaultExports()).toStrictEqual([
 			"src/migrations/0006_add_labels.ts",
 			"src/notes.ts",
 			"src/server/migrations/00003_create_labels.ts",

@@ -9,7 +9,7 @@ httpFaultApp.it("records each request with the status it was answered with", [],
 	yield* asks("/trigger", { headers: { authorization: "rejected" } });
 	yield* asks("/missing");
 
-	expect(yield* requests()).toEqual(["GET /data 200", "GET /trigger 401", "GET /missing 404"]);
+	expect(yield* requests()).toStrictEqual(["GET /data 200", "GET /trigger 401", "GET /missing 404"]);
 });
 
 for (const [kind, gate] of [
@@ -23,7 +23,7 @@ for (const [kind, gate] of [
 			const paused = yield* { hold, stall }[gate]("data");
 			yield* sends("client");
 			yield* paused.waiting;
-			expect(yield* requests()).toEqual(["GET /data pending"]);
+			expect(yield* requests()).toStrictEqual(["GET /data pending"]);
 
 			yield* fault("data", { kind });
 
@@ -40,11 +40,11 @@ for (const gate of ["hold", "stall"] as const) {
 		const paused = yield* { hold, stall }[gate]("data");
 		yield* sends("client");
 		yield* paused.waiting;
-		expect(yield* requests()).toEqual(["GET /data pending"]);
+		expect(yield* requests()).toStrictEqual(["GET /data pending"]);
 
 		yield* abandons("client");
 
-		expect(yield* requests()).toEqual(["GET /data unanswered"]);
+		expect(yield* requests()).toStrictEqual(["GET /data unanswered"]);
 	});
 }
 
@@ -54,7 +54,7 @@ httpFaultApp.it("keeps every unscoped request held until one release answers the
 	yield* paused.waiting;
 	yield* sends("second");
 	yield* asks("/trigger");
-	expect(yield* requests()).toEqual(["GET /data pending", "GET /data pending", "GET /trigger 200"]);
+	expect(yield* requests()).toStrictEqual(["GET /data pending", "GET /data pending", "GET /trigger 200"]);
 
 	yield* paused.release;
 
@@ -72,7 +72,7 @@ httpFaultApp.it("holds only the first unscoped request when the hold is once", [
 
 	yield* asks("/data");
 
-	expect(yield* requests()).toEqual(["GET /data pending", "GET /data 200"]);
+	expect(yield* requests()).toStrictEqual(["GET /data pending", "GET /data 200"]);
 });
 
 for (const kind of ["drop", "reset"] as const) {

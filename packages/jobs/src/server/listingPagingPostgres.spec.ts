@@ -20,7 +20,7 @@ database.it("failed jobs created together page by descending id without skipping
 
 	const rest = yield* remainingPages();
 
-	expect([first, ...rest]).toEqual([["job 3"], ["job 2"], ["job 1"]]);
+	expect([first, ...rest]).toStrictEqual([["job 3"], ["job 2"], ["job 1"]]);
 });
 
 database.it("dead-letter copies created together appear once across single-job pages", tiedFailures, function* ({ firstPage, remainingPages }) {
@@ -28,5 +28,9 @@ database.it("dead-letter copies created together appear once across single-job p
 
 	const rest = yield* remainingPages();
 
-	expect([...first, ...rest.flat()].sort((left, right) => left.localeCompare(right))).toEqual(["copy of job 1", "copy of job 2", "copy of job 3"]);
+	expect([...first, ...rest.flat()].sort((left, right) => left.localeCompare(right))).toStrictEqual([
+		"copy of job 1",
+		"copy of job 2",
+		"copy of job 3",
+	]);
 });

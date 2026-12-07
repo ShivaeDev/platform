@@ -78,11 +78,11 @@ sessionStory.it(
 	"unmounting alice's preferences closes their live subscription and keeps the one for her preference 1",
 	[watching("alice", "preferences", "preference 1")],
 	function* ({ subscriptions, unmount }) {
-		expect(yield* subscriptions("alice")).toEqual(["preferences", "preference 1"]);
+		expect(yield* subscriptions("alice")).toStrictEqual(["preferences", "preference 1"]);
 
 		yield* unmount("alice", "preferences");
 
-		expect(yield* subscriptions("alice")).toEqual(["preference 1"]);
+		expect(yield* subscriptions("alice")).toStrictEqual(["preference 1"]);
 	},
 );
 
@@ -90,11 +90,11 @@ sessionStory.it(
 	"disposing alice's registry closes her live subscriptions",
 	[watching("alice", "preferences")],
 	function* ({ dispose, subscriptions }) {
-		expect(yield* subscriptions("alice")).toEqual(["preferences"]);
+		expect(yield* subscriptions("alice")).toStrictEqual(["preferences"]);
 
 		yield* dispose("alice");
 
-		expect(yield* subscriptions("alice")).toEqual([]);
+		expect(yield* subscriptions("alice")).toStrictEqual([]);
 	},
 );
 

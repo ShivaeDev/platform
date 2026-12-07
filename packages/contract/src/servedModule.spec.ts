@@ -16,20 +16,28 @@ moduleStory.it("each served operation runs in a span named after its module and 
 	yield* create("alice", "Groceries");
 	yield* list("alice");
 
-	expect(yield* operationSpans()).toEqual(["ModuleNotes.create", "ModuleNotes.list"]);
+	expect(yield* operationSpans()).toStrictEqual(["ModuleNotes.create", "ModuleNotes.list"]);
 });
 
 moduleStory.it("a declared rejection raised in run reaches the client as that rejection", [noteStored("alice", "Groceries")], function* ({ create }) {
 	expect(yield* create("alice", "Groceries")).toBe("failed with title taken: You already have a note with that title");
 });
 
-moduleStory.it("an undeclared retryable store failure answers ServiceUnavailable", [storeFails("unavailable")], function* ({ create }) {
-	expect(yield* create("alice", "Groceries")).toBe("failed with service unavailable");
-});
+moduleStory.it(
+	"an undeclared retryable store failure answers ServiceUnavailable in the words the app chose for its outages",
+	[storeFails("unavailable")],
+	function* ({ create }) {
+		expect(yield* create("alice", "Groceries")).toBe("failed with service unavailable: The notes store is resting. Try again in a minute.");
+	},
+);
 
-moduleStory.it("a defect in the store answers InternalServerError", [storeFails("defect")], function* ({ create }) {
-	expect(yield* create("alice", "Groceries")).toBe("failed with internal server error: Internal server error");
-});
+moduleStory.it(
+	"a defect in the store answers InternalServerError in the words the app chose for unexpected failures",
+	[storeFails("defect")],
+	function* ({ create }) {
+		expect(yield* create("alice", "Groceries")).toBe("failed with internal server error: The notes store broke. We have been told.");
+	},
+);
 
 moduleStory.it("a query without a readPolicy denies an anonymous viewer and answers alice", [noteStored("alice", "Groceries")], function* ({ list }) {
 	yield* outcomes([
@@ -66,7 +74,7 @@ moduleStory.it(
 	"a retryable store failure in the read policy of a direct read answers ServiceUnavailable",
 	[noteStored("alice", "Groceries"), storeFails("unavailable")],
 	function* ({ read }) {
-		expect(yield* read("alice", 1)).toBe("failed with service unavailable");
+		expect(yield* read("alice", 1)).toBe("failed with service unavailable: The notes store is resting. Try again in a minute.");
 	},
 );
 
@@ -87,7 +95,7 @@ moduleStory.it(
 	function* ({ create, heardAnnouncements }) {
 		yield* create("alice", "Groceries");
 
-		expect(yield* heardAnnouncements()).toEqual(["note 1"]);
+		expect(yield* heardAnnouncements()).toStrictEqual(["note 1"]);
 	},
 );
 
@@ -108,6 +116,6 @@ moduleStory.it(
 	"a retryable store failure in the read policy of a live subscription answers ServiceUnavailable",
 	[noteStored("alice", "Groceries"), storeFails("unavailable")],
 	function* ({ subscribe }) {
-		expect(yield* subscribe("alice", 1)).toBe("failed with service unavailable");
+		expect(yield* subscribe("alice", 1)).toBe("failed with service unavailable: The notes store is resting. Try again in a minute.");
 	},
 );

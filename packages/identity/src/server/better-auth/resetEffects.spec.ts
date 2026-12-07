@@ -7,7 +7,7 @@ passwordResets.it(
 	"bob's reset runs the native callback before the application Effect using bob's request service",
 	[bobAccount, bobResetEmail],
 	function* ({ recordedResetHooks, resetPassword }) {
-		expect(yield* recordedResetHooks()).toEqual([]);
+		expect(yield* recordedResetHooks()).toStrictEqual([]);
 
 		const response = yield* resetPassword("bob");
 

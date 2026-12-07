@@ -31,7 +31,7 @@ watch.it(
 	function* ({ credentialsSent, runCli }) {
 		yield* runCli("--once");
 
-		expect(yield* credentialsSent()).toEqual(["Bearer gh-token"]);
+		expect(yield* credentialsSent()).toStrictEqual(["Bearer gh-token"]);
 	},
 );
 

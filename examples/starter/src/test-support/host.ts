@@ -15,26 +15,31 @@ export const PUBLIC_URL = "https://app.example";
 export interface HostOptions {
 	readonly deployed?: boolean;
 	readonly jobsTesting?: PgBossTesting;
+	readonly otlpEndpoint?: string;
 	readonly ownerAccounts?: string;
 	readonly publicUrl?: "unset";
 	readonly replacements?: Layer.Layer<never>;
 	readonly trustedProxy?: string | undefined;
 }
 
+function hostEnv(options: HostOptions, deployed: boolean) {
+	const entries = {
+		"AUTH_OWNER_ACCOUNTS": options.ownerAccounts,
+		"BETTER_AUTH_SECRET": AUTH_TEST_SECRET,
+		"HOST": deployed ? "0.0.0.0" : undefined,
+		"OTEL_EXPORTER_OTLP_ENDPOINT": options.otlpEndpoint,
+		"PORT": deployed ? "0" : undefined,
+		"PUBLIC_URL": deployed && options.publicUrl !== "unset" ? PUBLIC_URL : undefined,
+		"TRUSTED_PROXY": options.trustedProxy,
+	};
+	return Object.fromEntries(Object.entries(entries).filter((entry): entry is [string, string] => entry[1] !== undefined));
+}
+
 export const startHost = Effect.fn("AppStory.startHost")(function* (options: HostOptions = {}) {
 	const deployed = options.deployed === true;
 	const jobsTesting = options.jobsTesting ?? makePgBossTesting();
 	const database = yield* PostgresTestDatabase;
-	const env: Record<string, string> = { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET, ...(deployed ? { "HOST": "0.0.0.0", "PORT": "0" } : {}) };
-	if (options.ownerAccounts !== undefined) {
-		env.AUTH_OWNER_ACCOUNTS = options.ownerAccounts;
-	}
-	if (deployed && options.publicUrl !== "unset") {
-		env.PUBLIC_URL = PUBLIC_URL;
-	}
-	if (options.trustedProxy !== undefined) {
-		env.TRUSTED_PROXY = options.trustedProxy;
-	}
+	const env = hostEnv(options, deployed);
 	const host = applicationHost({
 		databaseUrl: database.url,
 		poolSizes: testPoolSizes,

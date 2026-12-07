@@ -32,7 +32,7 @@ sharedRepositories.it(
 			}),
 		);
 
-		expect(yield* storedPot()).toEqual([{ amount: 15, pending: 0 }]);
+		expect(yield* storedPot()).toStrictEqual([{ amount: 15, pending: 0 }]);
 	},
 );
 
@@ -50,7 +50,7 @@ sharedRepositories.it(
 		);
 
 		expect(ending).toBe("failed with cancelled");
-		expect(yield* storedPot()).toEqual([{ amount: 10, pending: 2 }]);
+		expect(yield* storedPot()).toStrictEqual([{ amount: 10, pending: 2 }]);
 	},
 );
 
@@ -67,7 +67,7 @@ sharedRepositories.it(
 			}),
 		);
 
-		expect(yield* storedPot()).toEqual([{ amount: 10, pending: 5 }]);
+		expect(yield* storedPot()).toStrictEqual([{ amount: 10, pending: 5 }]);
 	},
 );
 

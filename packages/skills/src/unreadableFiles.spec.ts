@@ -14,7 +14,7 @@ skills.it(
 	function* ({ failureDetails, sync }) {
 		yield* sync();
 
-		expect(yield* failureDetails()).toEqual({
+		expect(yield* failureDetails()).toStrictEqual({
 			cause: { enumerable: false, message: expect.stringContaining("PermissionDenied:") },
 			message: expect.stringContaining("Could not read <repository>/package.json: PermissionDenied:"),
 		});
@@ -42,6 +42,6 @@ skills.it(
 	[selected("alpha"), synced, unreadable(".agents/skills/alpha/SKILL.md")],
 	function* ({ cli }) {
 		const result = yield* cli.check();
-		expect(result).toEqual({ exit: 1, stderr: "", stdout: expect.stringContaining("PermissionDenied:") });
+		expect(result).toStrictEqual({ exit: 1, stderr: "", stdout: expect.stringContaining("PermissionDenied:") });
 	},
 );

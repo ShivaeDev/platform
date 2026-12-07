@@ -24,7 +24,7 @@ readoutScreen.it("reads the whole screen without hidden text", [], ({ text }) =>
 
 for (const label of ["Ready deliveries", /ready deliveries/iu]) {
 	readoutScreen.it(`reads the table named by ${String(label)} as visible rows of cell text`, [], ({ table }) => {
-		expect(table(label)).toEqual([
+		expect(table(label)).toStrictEqual([
 			["City", "Status"],
 			["London", "Ready"],
 			["Paris", "In transit"],

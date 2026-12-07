@@ -6,7 +6,7 @@ sessions.it(
 	"when alice and bob call at the same time, each request answers with its own caller",
 	[browserOrigins, mintedSessions("alice", "bob")],
 	function* ({ aliceAndBobCallAtOnce }) {
-		expect(yield* aliceAndBobCallAtOnce()).toEqual({
+		expect(yield* aliceAndBobCallAtOnce()).toStrictEqual({
 			"alice-1": "alice",
 			"alice-2": "alice",
 			"alice-3": "alice",
@@ -23,7 +23,7 @@ sessions.it(
 	function* ({ aliceAndBobCallAtOnce, handledLogsByRequest }) {
 		yield* aliceAndBobCallAtOnce();
 
-		expect(yield* handledLogsByRequest()).toEqual({
+		expect(yield* handledLogsByRequest()).toStrictEqual({
 			"alice-1": { method: "Whoami", user: "alice" },
 			"alice-2": { method: "Whoami", user: "alice" },
 			"alice-3": { method: "Whoami", user: "alice" },
@@ -40,7 +40,7 @@ sessions.it(
 	function* ({ aliceAndBobCallAtOnce, spansByRequest }) {
 		yield* aliceAndBobCallAtOnce();
 
-		expect(yield* spansByRequest()).toEqual({
+		expect(yield* spansByRequest()).toStrictEqual({
 			"alice-1": { name: "Whoami", user: "alice" },
 			"alice-2": { name: "Whoami", user: "alice" },
 			"alice-3": { name: "Whoami", user: "alice" },
@@ -181,5 +181,5 @@ sessions.it(
 sessions.it("session resolution and provider spans name identity", [browserOrigins, mintedSessions("alice")], function* ({ whoami, operationSpans }) {
 	yield* whoami("alice");
 
-	expect(yield* operationSpans()).toEqual(["Identity.resolveSession", "Identity.betterAuthSession"]);
+	expect(yield* operationSpans()).toStrictEqual(["Identity.resolveSession", "Identity.betterAuthSession"]);
 });

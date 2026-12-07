@@ -20,7 +20,7 @@ postgres.it(
 	"preparing the app database again succeeds and keeps its rows",
 	[realPostgres(), appDatabaseWithRow()],
 	function* ({ appRows, outcome, prepareAppDatabase }) {
-		expect(yield* appRows()).toEqual(["existing data"]);
+		expect(yield* appRows()).toStrictEqual(["existing data"]);
 
 		yield* prepareAppDatabase();
 

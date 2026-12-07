@@ -10,7 +10,7 @@ forbiddenScreens.it("the no-access screen uses the application's wording, destin
 		to: "/notes",
 	});
 
-	expect(yield* page()).toEqual({
+	expect(yield* page()).toStrictEqual({
 		className: "no-access",
 		description: "Ask your owner for access.",
 		heading: "Access unavailable",

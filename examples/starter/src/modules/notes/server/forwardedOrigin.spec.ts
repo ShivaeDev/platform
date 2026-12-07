@@ -4,11 +4,11 @@ import { app, behindHttpsProxy, signedIn } from "#modules/notes/test-support/app
 
 for (const publicUrl of ["with PUBLIC_URL", "without PUBLIC_URL"] as const) {
 	app.it(`behind an HTTPS proxy ${publicUrl}, alice creates a note`, [behindHttpsProxy(publicUrl), signedIn("alice")], function* ({ notesOf }) {
-		expect(yield* notesOf("alice").list()).toEqual([]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([]);
 
 		const note = yield* notesOf("alice").create("A note behind TLS");
 
-		expect(yield* notesOf("alice").list()).toEqual([note]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([note]);
 	});
 
 	app.it(

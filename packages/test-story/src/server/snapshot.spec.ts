@@ -7,7 +7,7 @@ const LONG_ORDER = "rye".repeat(50);
 snapshotPrinter.it("prints the error an inspect hook throws in place of the bakery", [], function* ({ printedLines, prints }) {
 	yield* prints(inspectThatThrows("inventory is closed"));
 
-	expect(yield* printedLines()).toEqual(["The bakery when the test failed is unknown: its inspect hook threw inventory is closed"]);
+	expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed is unknown: its inspect hook threw inventory is closed"]);
 });
 
 snapshotPrinter.it("prints native runtime values in words and marks repeated references", [], function* ({ heading, printedValue, prints }) {
@@ -35,7 +35,7 @@ snapshotPrinter.it("prints native runtime values in words and marks repeated ref
 snapshotPrinter.it("prints an inspect hook that returns nothing as undefined", [], function* ({ printedLines, prints }) {
 	yield* prints(() => undefined);
 
-	expect(yield* printedLines()).toEqual(["The bakery when the test failed: undefined"]);
+	expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed: undefined"]);
 });
 
 snapshotPrinter.it("wraps a long collection between its complete JSON members", [], function* ({ printedLines, prints }) {
@@ -43,7 +43,7 @@ snapshotPrinter.it("wraps a long collection between its complete JSON members", 
 
 	yield* prints(() => orders);
 
-	expect(yield* printedLines()).toEqual(["The bakery when the test failed:", `["${orders[0]}",`, `"${orders[1]}",`, `"${orders[2]}"]`]);
+	expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed:", `["${orders[0]}",`, `"${orders[1]}",`, `"${orders[2]}"]`]);
 });
 
 for (const [shape, value] of [
@@ -54,6 +54,6 @@ for (const [shape, value] of [
 	snapshotPrinter.it(`keeps ${shape} on one line though it exceeds the terminal width`, [], function* ({ printedLines, prints }) {
 		yield* prints(() => value);
 
-		expect(yield* printedLines()).toEqual(["The bakery when the test failed:", JSON.stringify(value)]);
+		expect(yield* printedLines()).toStrictEqual(["The bakery when the test failed:", JSON.stringify(value)]);
 	});
 }

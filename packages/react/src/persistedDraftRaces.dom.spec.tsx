@@ -29,13 +29,13 @@ drafts.it("a refresh during a save does not store the accepted submission", [sav
 drafts.it("hiding Activity keeps the stored draft", [draftTyped("name", "Retained")], function* ({ activity, stored }) {
 	yield* activity("hidden");
 
-	expect(yield* stored()).toEqual({ name: "Retained", quantity: "300" });
+	expect(yield* stored()).toStrictEqual({ name: "Retained", quantity: "300" });
 });
 
 drafts.it("revealing Activity shows the retained draft", [activityDraft("hidden")], function* ({ activity, fields }) {
 	yield* activity("visible");
 
-	expect(yield* fields()).toEqual({ name: "Retained", quantity: "300" });
+	expect(yield* fields()).toStrictEqual({ name: "Retained", quantity: "300" });
 });
 
 drafts.it("a session change after Activity was revealed still drops the draft", [activityDraft("revealed")], function* ({ session, stored }) {

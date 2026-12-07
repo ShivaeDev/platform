@@ -16,7 +16,7 @@ for (const operation of counterWrites) {
 		`${operation} adds to the stored counter, keeps its label on null, replaces its note and returns the saved values`,
 		[counterStored(10)],
 		function* ({ counter, returned, upsertCounter }) {
-			expect(yield* counter()).toEqual({ count: 10, label: "saved", note: "original" });
+			expect(yield* counter()).toStrictEqual({ count: 10, label: "saved", note: "original" });
 
 			yield* upsertCounter(operation, 3, null);
 
@@ -33,7 +33,7 @@ for (const operation of counterWrites) {
 		function* ({ publishedKeys, upsertCounter }) {
 			yield* upsertCounter(operation, 3, null);
 
-			expect(yield* publishedKeys()).toEqual([
+			expect(yield* publishedKeys()).toStrictEqual([
 				'["bucket","counters","count",10]',
 				'["bucket","counters","count",13]',
 				'["bucket","counters","label","saved"]',
@@ -49,7 +49,7 @@ for (const operation of counterWrites) {
 		function* ({ counter, upsertCounter }) {
 			yield* upsertCounter(operation, 0, null);
 
-			expect(yield* counter()).toEqual({ count: 10, label: null, note: "incoming" });
+			expect(yield* counter()).toStrictEqual({ count: 10, label: null, note: "incoming" });
 		},
 	);
 
@@ -60,7 +60,7 @@ for (const operation of counterWrites) {
 			function* ({ counter, upsertCounter }) {
 				yield* upsertCounter(operation, -2, "new");
 
-				expect(yield* counter()).toEqual({ count: 8, label: "new", note: "incoming" });
+				expect(yield* counter()).toStrictEqual({ count: 8, label: "new", note: "incoming" });
 			},
 		);
 	}
@@ -88,6 +88,6 @@ counters.it(
 	function* ({ counter, incrementConcurrently }) {
 		yield* incrementConcurrently([3, 5, 7], 2);
 
-		expect(yield* counter()).toEqual({ count: 27, label: "saved", note: "concurrent" });
+		expect(yield* counter()).toStrictEqual({ count: 27, label: "saved", note: "concurrent" });
 	},
 );

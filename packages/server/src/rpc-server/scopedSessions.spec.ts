@@ -41,14 +41,14 @@ for (const boundary of ["account", "profile", "providers", "admin", "owner", "cu
 	sessionKeys.it(`through ${boundary}, alice's save publishes the plain theme key for other hosts`, [], function* ({ published, save }) {
 		yield* save("alice", "blue", { boundary });
 
-		expect(yield* published()).toEqual(["preferences:theme and preferences"]);
+		expect(yield* published()).toStrictEqual(["preferences:theme and preferences"]);
 	});
 }
 
 sessionKeys.it("a save that also announces its change inside the transaction publishes it once", [], function* ({ published, save }) {
 	yield* save("alice", "committed", { announce: true });
 
-	expect(yield* published()).toEqual(["preferences:theme and preferences"]);
+	expect(yield* published()).toStrictEqual(["preferences:theme and preferences"]);
 });
 
 sessionKeys.it(
@@ -57,7 +57,7 @@ sessionKeys.it(
 	function* ({ hintsUntilOwnBarrier, published, read, save, subscribe }) {
 		yield* save("alice", "committed", { announce: true });
 		yield* subscribe("second");
-		expect(yield* published()).toEqual(["preferences:theme and preferences"]);
+		expect(yield* published()).toStrictEqual(["preferences:theme and preferences"]);
 
 		const answer = yield* save("alice", "rolled back", { announce: true, reject: true });
 

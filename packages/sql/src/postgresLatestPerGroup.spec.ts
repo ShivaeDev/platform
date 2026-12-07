@@ -61,7 +61,7 @@ for (const { direction, expected } of tieBreaks) {
 				where: { name: "A" },
 			});
 
-			expect(latest).toEqual(expected.map((id) => ({ amount: id === 4 ? 2 : 1, id, name: "A", note: null })));
+			expect(latest).toStrictEqual(expected.map((id) => ({ amount: id === 4 ? 2 : 1, id, name: "A", note: null })));
 		},
 	);
 }
@@ -79,7 +79,7 @@ queries.it("latestPerGroup returns every line of a group smaller than the limit"
 
 	const latest = yield* latestLines({ ...newestPerName, limit: 3 });
 
-	expect(latest).toEqual([
+	expect(latest).toStrictEqual([
 		{ amount: 2, id: 2, name: "A", note: null },
 		{ amount: 1, id: 1, name: "A", note: null },
 		{ amount: 3, id: 3, name: "B", note: null },
@@ -91,7 +91,7 @@ queries.it("latestPerGroup with a zero limit returns no lines", [queryTables("li
 
 	const latest = yield* latestLines({ ...newestPerName, limit: 0 });
 
-	expect(latest).toEqual([]);
+	expect(latest).toStrictEqual([]);
 });
 
 queries.it(
@@ -114,7 +114,7 @@ queries.it(
 			where: { amount: 1, name: { in: ["A", "B"] }, note: null },
 		});
 
-		expect(latest).toEqual([
+		expect(latest).toStrictEqual([
 			{ amount: 1, id: 1, name: "A", note: null },
 			{ amount: 1, id: 2, name: "B", note: null },
 		]);
@@ -197,7 +197,7 @@ for (const { groups, matches, name, partitionBy, where } of pins) {
 
 			const pinned = yield* latestRuns({ ...newestTwenty, partitionBy, where });
 
-			expect(pinned).toEqual(rankedOfPinnedGroups);
+			expect(pinned).toStrictEqual(rankedOfPinnedGroups);
 		},
 	);
 
@@ -207,7 +207,7 @@ for (const { groups, matches, name, partitionBy, where } of pins) {
 		function* ({ latestRuns, readPlan }) {
 			yield* latestRuns({ ...newestTwenty, partitionBy, where });
 
-			expect(yield* readPlan()).toEqual({ rankedByWindow: false, rowsRead: 20 * groups, scans: ["Index Scan"] });
+			expect(yield* readPlan()).toStrictEqual({ rankedByWindow: false, rowsRead: 20 * groups, scans: ["Index Scan"] });
 		},
 	);
 }
@@ -262,7 +262,7 @@ queries.it(
 	function* ({ latestRuns }) {
 		const latest = yield* latestRuns({ ...latestThreePerWorkflow, where: { repository: 1, status: "completed" } });
 
-		expect(latest).toEqual([
+		expect(latest).toStrictEqual([
 			{ ...completed, id: 3000, workflow: "build" },
 			{ ...completed, id: 2998, workflow: "build" },
 			{ ...completed, id: 2996, workflow: "build" },
@@ -282,7 +282,7 @@ queries.it(
 	function* ({ latestRuns }) {
 		const latest = yield* latestRuns({ ...latestThreePerWorkflow, where: { repository: 1, status: "completed", workflow: null } });
 
-		expect(latest).toEqual([
+		expect(latest).toStrictEqual([
 			{ ...completed, id: 9000, workflow: null },
 			{ ...completed, id: 8998, workflow: null },
 			{ ...completed, id: 8996, workflow: null },

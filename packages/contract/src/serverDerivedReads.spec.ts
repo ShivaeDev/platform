@@ -10,12 +10,12 @@ for (const adapter of [{ name: "through querySubscription", traits: [] }]) {
 			`a scope-only timeline refreshes when record ${id} in a server-discovered list changes ${adapter.name}`,
 			[...adapter.traits, viewingTimeline],
 			function* ({ edit, shown, waitForBody }) {
-				expect(yield* shown()).toEqual(before);
+				expect(yield* shown()).toStrictEqual(before);
 
 				yield* edit(id, "Changed");
 
 				yield* waitForBody("Changed");
-				expect(yield* shown()).toEqual(after);
+				expect(yield* shown()).toStrictEqual(after);
 			},
 		);
 	}
@@ -48,12 +48,12 @@ for (const empty of [false, true]) {
 		`the ${empty ? "empty" : "populated"} timeline includes a list created after subscribing through its membership key`,
 		[...(empty ? [emptyTimeline] : []), viewingTimeline],
 		function* ({ create, shown, waitForBody }) {
-			expect(yield* shown()).toEqual(empty ? [] : ["First", "Second"]);
+			expect(yield* shown()).toStrictEqual(empty ? [] : ["First", "Second"]);
 
 			yield* create("alice", 4, "New list");
 
 			yield* waitForBody("New list");
-			expect(yield* shown()).toEqual(empty ? ["New list"] : ["First", "Second", "New list"]);
+			expect(yield* shown()).toStrictEqual(empty ? ["New list"] : ["First", "Second", "New list"]);
 		},
 	);
 }

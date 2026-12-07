@@ -12,7 +12,7 @@ screens.it(
 	"the notes screen shows loading until the first list arrives",
 	[heldNotesList(), notesRoute()],
 	function* ({ addNoteForm, releaseNotesList, settle, shownNotes }) {
-		expect(yield* shownNotes()).toEqual(["loading"]);
+		expect(yield* shownNotes()).toStrictEqual(["loading"]);
 
 		yield* releaseNotesList();
 		yield* settle();
@@ -48,7 +48,7 @@ screens.it(
 	[notesRoute()],
 	function* ({ alert, draft, enter, listReads, settle, shownNotes, submitNewNote }) {
 		yield* settle();
-		expect(yield* shownNotes()).toEqual(["no notes yet"]);
+		expect(yield* shownNotes()).toStrictEqual(["no notes yet"]);
 		yield* enter("First note");
 
 		yield* submitNewNote();
@@ -71,12 +71,12 @@ for (const [count, shown] of [
 		`a live hint for a finished count of ${count} shows "${shown}" beside the note`,
 		[listedNote(), notesRoute()],
 		function* ({ finishWordCount, sync, wordCounts }) {
-			expect(yield* wordCounts()).toEqual(["First note: Counting words…"]);
+			expect(yield* wordCounts()).toStrictEqual(["First note: Counting words…"]);
 
 			yield* finishWordCount(count);
 			yield* sync();
 
-			expect(yield* wordCounts()).toEqual([`First note: ${shown}`]);
+			expect(yield* wordCounts()).toStrictEqual([`First note: ${shown}`]);
 		},
 	);
 }
@@ -91,7 +91,7 @@ for (const { given, trigger, shown } of [
 		given,
 		function* ({ click, startWordCount, holdNotesList, refreshButton, settle, shownNotes, waitForList }) {
 			yield* settle();
-			expect(yield* shownNotes()).toEqual(shown);
+			expect(yield* shownNotes()).toStrictEqual(shown);
 			yield* holdNotesList();
 
 			if (trigger === "Refresh") {

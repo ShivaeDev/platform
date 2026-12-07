@@ -14,7 +14,7 @@ for (const [collector, traits] of [
 		function* ({ exportedDrainSpans, finalizers, launch, openWebSocket, shutdownDuration, sigterm }) {
 			yield* launch();
 			yield* openWebSocket();
-			expect(yield* finalizers()).toEqual([]);
+			expect(yield* finalizers()).toStrictEqual([]);
 
 			yield* sigterm();
 

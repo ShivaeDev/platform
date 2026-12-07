@@ -10,7 +10,7 @@ for (const [name, lifetime] of [
 		[staysOpenUntilLifetime, ...lifetime],
 		function* ({ backend, backendIsConnected, lifetimePasses, untilBackendCloses }) {
 			const before = yield* backend();
-			expect(before).toEqual(expect.any(Number));
+			expect(before).toStrictEqual(expect.any(Number));
 
 			yield* lifetimePasses();
 
@@ -50,7 +50,7 @@ for (const [name, listener] of [
 		function* ({ lifetimePasses, listenerBackend, nextHint, noteIsWritten, subscribe }) {
 			yield* subscribe();
 			const before = yield* listenerBackend();
-			expect(before).toEqual(expect.any(Number));
+			expect(before).toStrictEqual(expect.any(Number));
 			yield* noteIsWritten(1);
 			expect(yield* nextHint()).toBe("changed 1");
 

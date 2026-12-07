@@ -28,7 +28,7 @@ export const local: Local = { configureServer(server) { void server.close(); } }
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({ file: "src/adapters/plugin.ts", line: 4 }),
 			expect.objectContaining({ file: "src/adapters/plugin.ts", line: 5 }),
 		]);

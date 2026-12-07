@@ -8,7 +8,7 @@ for (const mode of ["action", "create", "editor"] as const) {
 		function* ({ click, traceSpans }) {
 			yield* click();
 
-			expect(yield* traceSpans("trace 1")).toEqual({
+			expect(yield* traceSpans("trace 1")).toStrictEqual({
 				enqueues: 2,
 				"SQL queries": 2,
 				"server RPCs": 2,
@@ -22,11 +22,11 @@ for (const mode of ["action", "create", "editor"] as const) {
 		`each click on the ${mode} screen sends its own trace in every RPC it makes`,
 		[writeClicked(mode)],
 		function* ({ click, rpcTraces }) {
-			expect(yield* rpcTraces()).toEqual(["trace 1", "trace 1"]);
+			expect(yield* rpcTraces()).toStrictEqual(["trace 1", "trace 1"]);
 
 			yield* click();
 
-			expect(yield* rpcTraces()).toEqual(["trace 1", "trace 1", "trace 2", "trace 2"]);
+			expect(yield* rpcTraces()).toStrictEqual(["trace 1", "trace 1", "trace 2", "trace 2"]);
 		},
 		20_000,
 	);
@@ -35,14 +35,14 @@ for (const mode of ["action", "create", "editor"] as const) {
 		`a worker attempt for a job from the ${mode} screen runs in its own trace linked to the enqueue span`,
 		[writeClicked(mode)],
 		function* ({ workerAttempts, workerRuns }) {
-			expect(yield* workerAttempts()).toEqual([
+			expect(yield* workerAttempts()).toStrictEqual([
 				{ enqueue: 1, trace: "trace 1", workers: [] },
 				{ enqueue: 2, trace: "trace 1", workers: [] },
 			]);
 
 			yield* workerRuns();
 
-			expect(yield* workerAttempts()).toEqual([
+			expect(yield* workerAttempts()).toStrictEqual([
 				{ enqueue: 1, trace: "trace 1", workers: ["another trace"] },
 				{ enqueue: 2, trace: "trace 1", workers: ["another trace"] },
 			]);

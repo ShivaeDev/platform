@@ -46,7 +46,7 @@ appGithub.it(
 	[rejectsMutation("putLabel")],
 	function* ({ writeMutation, mutationRequests }) {
 		yield* writeMutation("PUT", LABELS, { labels: ["ready"] }, true);
-		expect(yield* mutationRequests()).toEqual([
+		expect(yield* mutationRequests()).toStrictEqual([
 			{ body: '{"labels":["ready"]}', credential: "installation token 1", method: "PUT", path: LABELS, status: 401 },
 			{ body: '{"labels":["ready"]}', credential: "installation token 2", method: "PUT", path: LABELS, status: 200 },
 		]);

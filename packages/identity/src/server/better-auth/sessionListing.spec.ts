@@ -8,7 +8,7 @@ sessionAdmin.it(
 	function* ({ list, listedSessions }) {
 		yield* list();
 
-		expect(yield* listedSessions()).toEqual([
+		expect(yield* listedSessions()).toStrictEqual([
 			{
 				expiresAt: "2100-01-01T00:00:00.000Z",
 				id: "bobPhone",
@@ -40,12 +40,12 @@ sessionAdmin.it(
 	function* ({ list, listedDevices, nextCursor, hasNextPage }) {
 		yield* list({ limit: 1 });
 
-		expect(yield* listedDevices()).toEqual(["bobPhone"]);
+		expect(yield* listedDevices()).toStrictEqual(["bobPhone"]);
 		const firstCursor = yield* nextCursor();
 
 		yield* list({ cursor: firstCursor, limit: 1 });
 
-		expect(yield* listedDevices()).toEqual(["bobLaptop"]);
+		expect(yield* listedDevices()).toStrictEqual(["bobLaptop"]);
 		const secondCursor = yield* nextCursor();
 
 		yield* list({ cursor: secondCursor, limit: 1 });
@@ -67,7 +67,7 @@ sessionAdmin.it(
 
 		yield* list({ cursor, limit: 1 });
 
-		expect([...first, ...(yield* listedDevices())].sort((left, right) => left.localeCompare(right))).toEqual(["bobLaptop", "bobPhone"]);
+		expect([...first, ...(yield* listedDevices())].sort((left, right) => left.localeCompare(right))).toStrictEqual(["bobLaptop", "bobPhone"]);
 	},
 );
 
@@ -76,18 +76,18 @@ sessionAdmin.it(
 	[],
 	function* ({ list, listedDevices, nextCursor, revoke }) {
 		yield* list({ limit: 1 });
-		expect(yield* listedDevices()).toEqual(["bobPhone"]);
+		expect(yield* listedDevices()).toStrictEqual(["bobPhone"]);
 		const cursor = yield* nextCursor();
 
 		yield* revoke("bobPhone");
 		yield* list({ cursor, limit: 1 });
 
-		expect(yield* listedDevices()).toEqual(["bobLaptop"]);
+		expect(yield* listedDevices()).toStrictEqual(["bobLaptop"]);
 	},
 );
 
 sessionAdmin.it("alice's active sessions list excludes bob's expired phone session", [expiredPhone], function* ({ list, listedDevices }) {
 	yield* list();
 
-	expect(yield* listedDevices()).toEqual(["bobLaptop", "alice"]);
+	expect(yield* listedDevices()).toStrictEqual(["bobLaptop", "alice"]);
 });

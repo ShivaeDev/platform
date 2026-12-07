@@ -6,7 +6,7 @@ columns.it(
 	[],
 	function* ({ createTable, dropColumn, readColumns }) {
 		yield* createTable();
-		expect(yield* readColumns("items")).toEqual([
+		expect(yield* readColumns("items")).toStrictEqual([
 			{ name: "id", type: "integer" },
 			{ name: "removed", type: "boolean" },
 			{ name: "unit_price", type: "numeric(10,2)" },
@@ -14,7 +14,7 @@ columns.it(
 
 		yield* dropColumn();
 
-		expect(yield* readColumns("items")).toEqual([
+		expect(yield* readColumns("items")).toStrictEqual([
 			{ name: "id", type: "integer" },
 			{ name: "unit_price", type: "numeric(10,2)" },
 		]);
@@ -27,7 +27,7 @@ columns.it(
 	function* ({ createQuotedTable, readColumns }) {
 		yield* createQuotedTable();
 
-		expect(yield* readColumns('public."Items"')).toEqual([
+		expect(yield* readColumns('public."Items"')).toStrictEqual([
 			{ name: "displayName", type: "character varying(30)" },
 			{ name: "run_id", type: "bigint" },
 		]);

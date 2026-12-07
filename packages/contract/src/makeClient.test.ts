@@ -6,7 +6,7 @@ notesStory.it(
 	"renaming note 1 refreshes note 1 and the list and leaves note 2 unread",
 	[watching("note 1", "note 2", "the list")],
 	function* ({ rename, serverReads, shown, timesRead }) {
-		expect(yield* serverReads()).toEqual(["get:1", "get:2", "list"]);
+		expect(yield* serverReads()).toStrictEqual(["get:1", "get:2", "list"]);
 
 		yield* rename(1, "Uno");
 
@@ -60,5 +60,5 @@ notesStory.it(
 );
 
 notesStory.it("the bound rename command carries its declared payload schema, which names the note's id and title", [], function* ({ renamePayload }) {
-	expect(yield* renamePayload()).toEqual(["id", "title"]);
+	expect(yield* renamePayload()).toStrictEqual(["id", "title"]);
 });

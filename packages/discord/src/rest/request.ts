@@ -29,27 +29,19 @@ export function request(lock: Effect.Success<typeof initialize>) {
 			if (body !== undefined) {
 				input = yield* HttpClientRequest.bodyJson(input, body);
 			}
-			for (let attempt = 0; ; attempt += 1) {
+			// Each retry first waits in the limits service for the reset that the refused attempt recorded.
+			return yield* Effect.gen(function* () {
 				yield* rates.wait(route, major);
-				const answer = yield* Effect.gen(function* () {
-					const response = yield* client.execute(input);
-					yield* rates.observe(route, major, response.headers);
-					if (isRateLimited(response.status)) {
-						const limit = yield* readBoundedJson(response, 64 * 1024, Limited);
-						yield* rates.refuse(route, major, limit.retryAfter, limit.global === true);
-						if (attempt === 3) {
-							return yield* new DiscordRateLimited({ retryAfter: limit.retryAfter });
-						}
-						return { retry: true, value: undefined };
-					}
-					yield* checkStatus(response);
-					const value = isEmpty(response.status) ? undefined : yield* readBoundedJson(response, 1024 * 1024, Schema.Unknown);
-					return { retry: false, value };
-				}).pipe(Effect.scoped);
-				if (!answer.retry) {
-					return answer.value;
+				const response = yield* client.execute(input);
+				yield* rates.observe(route, major, response.headers);
+				if (isRateLimited(response.status)) {
+					const limit = yield* readBoundedJson(response, 64 * 1024, Limited);
+					yield* rates.refuse(route, major, limit.retryAfter, limit.global === true);
+					return yield* new DiscordRateLimited({ retryAfter: limit.retryAfter });
 				}
-			}
+				yield* checkStatus(response);
+				return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, 1024 * 1024, Schema.Unknown);
+			}).pipe(Effect.scoped, Effect.retry({ times: 3, while: (error) => error._tag === "DiscordRateLimited" }));
 		},
 		lock.withPermit,
 		Effect.catchTag("HttpClientError", () => Effect.fail(new DiscordTransportError({}))),

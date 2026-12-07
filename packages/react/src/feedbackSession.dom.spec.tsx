@@ -78,7 +78,7 @@ feedback.it(
 	function* ({ dismissRetainedNotice, notices }) {
 		yield* dismissRetainedNotice();
 
-		expect(yield* notices()).toEqual(["Removed first"]);
+		expect(yield* notices()).toStrictEqual(["Removed first"]);
 	},
 );
 

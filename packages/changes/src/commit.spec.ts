@@ -10,7 +10,7 @@ changes.it(
 	function* ({ inTransaction, write, published, committedRows }) {
 		yield* inTransaction(function* () {
 			yield* write("ada's order", change("ada"));
-			expect(yield* published()).toEqual([]);
+			expect(yield* published()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
@@ -29,7 +29,7 @@ changes.it(
 			yield* record(change("ada"), change("ada", "invoices"), change("bob"));
 		});
 
-		expect(yield* published()).toEqual([["ada:orders", "bob:orders", "ada:invoices"]]);
+		expect(yield* published()).toStrictEqual([["ada:orders", "bob:orders", "ada:invoices"]]);
 	},
 );
 
@@ -56,10 +56,10 @@ changes.it(
 		yield* inTransaction(function* () {
 			yield* write("ada's order", change("ada"));
 			yield* inTransaction(write("bob's order", change("bob")));
-			expect(yield* published()).toEqual([]);
+			expect(yield* published()).toStrictEqual([]);
 		});
 
-		expect(yield* published()).toEqual([["ada:orders", "bob:orders"]]);
+		expect(yield* published()).toStrictEqual([["ada:orders", "bob:orders"]]);
 	},
 );
 
@@ -92,14 +92,14 @@ changes.it(
 			Effect.forEach(subjects, (subject) => Effect.andThen(Effect.yieldNow, record(change(subject))), { concurrency: "unbounded" }),
 		);
 
-		expect(yield* publishedInAnyOrder()).toEqual([Array.from({ length: 10 }, (_, index) => `subject ${index}:orders`)]);
+		expect(yield* publishedInAnyOrder()).toStrictEqual([Array.from({ length: 10 }, (_, index) => `subject ${index}:orders`)]);
 	},
 );
 
 changes.it("a write outside any transaction publishes its changes at once, each only once", [], function* ({ write, published }) {
 	yield* write("ada's order", change("ada"), change("bob"), change("ada"));
 
-	expect(yield* published()).toEqual([["ada:orders", "bob:orders"]]);
+	expect(yield* published()).toStrictEqual([["ada:orders", "bob:orders"]]);
 });
 
 changes.it(
@@ -107,7 +107,7 @@ changes.it(
 	[commitWaits()],
 	function* ({ startSavingOrder, interruptOrder, finishCommit, orderIsSaving, orderEnding, committedRows, published }) {
 		yield* startSavingOrder("ada");
-		expect(yield* published()).toEqual([]);
+		expect(yield* published()).toStrictEqual([]);
 
 		yield* interruptOrder();
 

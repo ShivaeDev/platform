@@ -5,6 +5,7 @@ import type { AdminPage } from "@shivaedev/admin/page.ts";
 import type { AdminRegistry, AnyAdminRegistry } from "@shivaedev/admin/registry.ts";
 import { mergeAdminRegistrations } from "@shivaedev/admin/server/mergeAdminRegistrations.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import type { AppModule, ModuleAdmin, ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
@@ -12,6 +13,11 @@ import type { MigrationOptions } from "#MigrationOptions.ts";
 import { moduleQueues } from "#moduleQueues.ts";
 import type { ProvidedModules } from "#providedModules.ts";
 import type { GlobalServices } from "#requestServices.ts";
+
+interface ModuleOptions {
+	readonly replacements?: ModuleLayer;
+	readonly wording?: typeof BoundaryWording.Service;
+}
 
 type ModuleField<TModules, TKey extends PropertyKey> = TModules extends unknown ? (TKey extends keyof TModules ? TModules[TKey] : never) : never;
 type Layers<TModules extends readonly AppModule[], TKey extends "handlers" | "services" | "ports" | "workers" | "requestServices"> = Extract<
@@ -54,7 +60,7 @@ export function appModules<const TModules extends readonly AppModule[], R = neve
 		GlobalServices<Layer.Services<Services<NoInfer<TModules>>>, Layer.Success<RequestServices<NoInfer<TModules>>>> &
 		ExactModules<NoInfer<TModules>> &
 		ProvidedModules<NoInfer<TModules>>,
-	options?: { readonly replacements?: Layer.Layer<R, E, TRequirements> },
+	options?: { readonly replacements?: Layer.Layer<R, E, TRequirements>; readonly wording?: typeof BoundaryWording.Service },
 ): Effect.Effect<
 	{
 		readonly workers: Layer.Layer<
@@ -85,7 +91,7 @@ export function appModules<const TModules extends readonly AppModule[], R = neve
 >;
 export function appModules(
 	modules: readonly AppModule[],
-	options?: { readonly replacements?: ModuleLayer },
+	options?: ModuleOptions,
 ): Effect.Effect<
 	{
 		readonly workers: ModuleLayer;
@@ -102,7 +108,7 @@ export function appModules(
 	return composeModules(modules, options);
 }
 
-const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[], options?: { readonly replacements?: ModuleLayer }) {
+const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[], options?: ModuleOptions) {
 	const queues = yield* moduleQueues(modules);
 	const registrations = modules.flatMap((module) => (module.admin === undefined ? [] : [module.admin]));
 	const admin = mergeAdminRegistrations(...registrations);
@@ -111,7 +117,9 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 	return {
 		admin,
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
-		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)),
+		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(
+			Layer.provide(Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue())),
+		),
 		migrations: {
 			components: modules.flatMap((module) => module.migrations?.components ?? []),
 			loader: Effect.all(modules.flatMap((module) => (module.migrations === undefined ? [] : [module.migrations.loader]))).pipe(

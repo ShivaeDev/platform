@@ -4,11 +4,11 @@ import { socketIdleStory } from "#test/socket-idle/story.ts";
 socketIdleStory.it("four idle streams on one hosted socket share one session lookup per interval", [], function* ({ intervalPasses, lookupCount }) {
 	yield* intervalPasses();
 
-	expect(lookupCount()).toEqual({ sessionLookups: 1 });
+	expect(lookupCount()).toStrictEqual({ sessionLookups: 1 });
 
 	yield* intervalPasses();
 
-	expect(lookupCount()).toEqual({ sessionLookups: 2 });
+	expect(lookupCount()).toStrictEqual({ sessionLookups: 2 });
 });
 
 socketIdleStory.it(
@@ -19,7 +19,7 @@ socketIdleStory.it(
 
 		yield* intervalPasses();
 
-		expect(yield* streamEnds()).toEqual(new Array(4).fill("failed with unauthorized"));
+		expect(yield* streamEnds()).toStrictEqual(new Array(4).fill("failed with unauthorized"));
 	},
 );
 
@@ -31,6 +31,6 @@ socketIdleStory.it(
 
 		yield* intervalPasses();
 
-		expect(yield* streamEnds()).toEqual(new Array(4).fill("failed with auth unavailable"));
+		expect(yield* streamEnds()).toStrictEqual(new Array(4).fill("failed with auth unavailable"));
 	},
 );

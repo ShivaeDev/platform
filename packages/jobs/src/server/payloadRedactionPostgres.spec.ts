@@ -14,7 +14,7 @@ database.it("a worker receives the real one-time link, redacted note and token",
 	yield* untilJob("confirmation", "failed");
 
 	const received = yield* handled(Mail);
-	expect(receivedValues(received)).toEqual([{ links: [LINK], note: "private note", token: payload.token }]);
+	expect(receivedValues(received)).toStrictEqual([{ links: [LINK], note: "private note", token: payload.token }]);
 });
 
 database.it("failed and dead-letter listings and job details mask payload secrets", queued, function* ({ listed, job, untilDeadLettered }) {
@@ -22,10 +22,10 @@ database.it("failed and dead-letter listings and job details mask payload secret
 
 	for (const listing of ["failed", "dead-lettered"] as const) {
 		const page = yield* listed("app", listing, Mail);
-		expect(page.jobs.map(({ data }) => data)).toEqual([masked]);
+		expect(page.jobs.map(({ data }) => data)).toStrictEqual([masked]);
 	}
 	const detail = yield* job("confirmation");
-	expect(detail === "missing" ? detail : detail.data).toEqual(masked);
+	expect(detail === "missing" ? detail : detail.data).toStrictEqual(masked);
 });
 
 database.it(

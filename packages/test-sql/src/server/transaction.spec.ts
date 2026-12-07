@@ -25,7 +25,7 @@ for (const [ending, outcome] of [
 		`a rollback test that ${ending} ends ${outcome} and rolls back its write`,
 		[rollbackTestOpen(), itemWritten("temporary", "the rollback test")],
 		function* ({ blockOutcome, end, items }) {
-			expect(yield* items("the rollback test")).toEqual(["temporary"]);
+			expect(yield* items("the rollback test")).toStrictEqual(["temporary"]);
 
 			yield* end("the rollback test", ending);
 
@@ -41,7 +41,7 @@ database.it(
 	"an interrupted rollback test ends interrupted and rolls back its write",
 	[rollbackTestOpen(), itemWritten("temporary", "the rollback test")],
 	function* ({ blockOutcome, interrupt, items }) {
-		expect(yield* items("the rollback test")).toEqual(["temporary"]);
+		expect(yield* items("the rollback test")).toStrictEqual(["temporary"]);
 
 		yield* interrupt("the rollback test");
 
@@ -56,11 +56,11 @@ database.it(
 	"a nested transaction that fails rolls back to its savepoint and keeps the rollback test's earlier write",
 	[rollbackTestOpen(), itemWritten("outer", "the rollback test")],
 	function* ({ items, nestedTransactionFails }) {
-		expect(yield* items("the rollback test")).toEqual(["outer"]);
+		expect(yield* items("the rollback test")).toStrictEqual(["outer"]);
 
 		yield* nestedTransactionFails("nested", "the rollback test");
 
-		expect(yield* items("the rollback test")).toEqual(["outer"]);
+		expect(yield* items("the rollback test")).toStrictEqual(["outer"]);
 	},
 );
 
@@ -70,6 +70,6 @@ database.it(
 	function* ({ end, publishedInvalidations }) {
 		yield* end("the rollback test", "succeeds");
 
-		expect(yield* publishedInvalidations()).toEqual([]);
+		expect(yield* publishedInvalidations()).toStrictEqual([]);
 	},
 );

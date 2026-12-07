@@ -52,7 +52,7 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 
 					yield* close();
 
-					expect(yield* exportMentions("public diagnostic", "<redacted>", secret)).toEqual(["public diagnostic", "<redacted>"]);
+					expect(yield* exportMentions("public diagnostic", "<redacted>", secret)).toStrictEqual(["public diagnostic", "<redacted>"]);
 				},
 			);
 		}

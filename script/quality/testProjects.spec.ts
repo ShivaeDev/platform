@@ -15,7 +15,7 @@ const { it } = projectKit;
 it("excludes worktree spec copies from every project", [withWorktrees], function* ({ run, testResults }) {
 	const result = yield* run("--project", "*");
 	expect(result.status, result.output).toBe(0);
-	expect(testResults()).toEqual(["src/b.spec.ts passed"]);
+	expect(testResults()).toStrictEqual(["src/b.spec.ts passed"]);
 });
 
 it(
@@ -24,7 +24,7 @@ it(
 	function* ({ run, testResults, hasCoverage }) {
 		const result = yield* run();
 		expect(result.status, result.output).toBe(0);
-		expect(testResults()).toEqual([
+		expect(testResults()).toStrictEqual([
 			"e2e/smoke.spec.ts passed",
 			"src/document.dom.test.tsx passed",
 			"src/double.unit.spec.ts passed",
@@ -41,19 +41,19 @@ it(
 it("selects heavy files alone on request", [], function* ({ run, testResults }) {
 	const result = yield* run("--project", "heavy");
 	expect(result.status, result.output).toBe(0);
-	expect(testResults()).toEqual(["src/toolchain.heavy.spec.ts passed"]);
+	expect(testResults()).toStrictEqual(["src/toolchain.heavy.spec.ts passed"]);
 });
 
 it("runs slow tests alone when requested", [], function* ({ run, testResults }) {
 	const result = yield* run("--project", "slow");
 	expect(result.status, result.output).toBe(0);
-	expect(testResults()).toEqual(["src/long.slow.test.ts passed"]);
+	expect(testResults()).toStrictEqual(["src/long.slow.test.ts passed"]);
 });
 
 it("runs Node-only repositories without installing the DOM plugin", [nodeOnly], function* ({ run, testResults }) {
 	const result = yield* run();
 	expect(result.status, result.output).toBe(0);
-	expect(testResults()).toEqual([
+	expect(testResults()).toStrictEqual([
 		"e2e/smoke.spec.ts passed",
 		"src/double.unit.spec.ts passed",
 		"src/double.unit.test.ts passed",
@@ -66,7 +66,7 @@ it("runs Node-only repositories without installing the DOM plugin", [nodeOnly], 
 it("collects executed and unvisited source coverage while leaving test fixtures out", [collectingCoverage], function* ({ run, coverageFiles }) {
 	const result = yield* run();
 	expect(result.status, result.output).toBe(0);
-	expect(coverageFiles()).toEqual([
+	expect(coverageFiles()).toStrictEqual([
 		{ hits: [expect.any(Number)], path: "src/double.ts" },
 		{ hits: [expect.any(Number)], path: "src/label.ts" },
 		{ hits: [0], path: "src/unvisited.ts" },
@@ -78,20 +78,20 @@ it("collects executed and unvisited source coverage while leaving test fixtures 
 it("accepts native Vitest coverage options in the shared config", [customCoverage], function* ({ run, coverageFiles }) {
 	const result = yield* run();
 	expect(result.status, result.output).toBe(0);
-	expect(coverageFiles()).toEqual([{ hits: [expect.any(Number)], path: "src/double.ts" }]);
+	expect(coverageFiles()).toStrictEqual([{ hits: [expect.any(Number)], path: "src/double.ts" }]);
 	expect(coverageFiles()[0]?.hits[0]).toBeGreaterThan(0);
 });
 
 it("selects pure unit files alone on request", [], function* ({ run, testResults }) {
 	const result = yield* run("--project", "pure");
 	expect(result.status, result.output).toBe(0);
-	expect(testResults()).toEqual(["src/double.unit.spec.ts passed", "src/double.unit.test.ts passed"]);
+	expect(testResults()).toStrictEqual(["src/double.unit.spec.ts passed", "src/double.unit.test.ts passed"]);
 });
 
 it("keeps ordinary Node files in the existing unit project", [], function* ({ run, testResults }) {
 	const result = yield* run("--project", "unit");
 	expect(result.status, result.output).toBe(0);
-	expect(testResults()).toEqual(["e2e/smoke.spec.ts passed", "src/flow.spec.ts passed", "src/unit.test.ts passed"]);
+	expect(testResults()).toStrictEqual(["e2e/smoke.spec.ts passed", "src/flow.spec.ts passed", "src/unit.test.ts passed"]);
 });
 
 for (const { call, name, source } of unitIoCases) {

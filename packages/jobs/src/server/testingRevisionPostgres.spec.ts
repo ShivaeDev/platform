@@ -33,7 +33,7 @@ for (const changeNotificationsWaitFor of [undefined, "notifications"]) {
 		`a deferral signals the testing controller while the rest of its batch still runs${changeNotificationsWaitFor === undefined ? "" : " before PostgreSQL notifications arrive"}`,
 		batchOfTwo,
 		function* ({ deferrals, markRevision, open, revisionSinceMark, storedStates, untilWaiting }) {
-			expect(yield* storedStates("revised")).toEqual({ "job 0": "active", "job 1": "active" });
+			expect(yield* storedStates("revised")).toStrictEqual({ "job 0": "active", "job 1": "active" });
 
 			yield* markRevision("app");
 			expect(yield* revisionSinceMark("app")).toBe("unchanged since the mark");

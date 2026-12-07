@@ -16,10 +16,10 @@ it("an empty required field reads as Required while an explicit schema message t
 			}),
 		),
 	);
-	expect(messagesByField(issue)).toEqual({
-		berth: "Enter a berth",
-		role: "Required",
-	});
+	expect(Object.entries(messagesByField(issue))).toStrictEqual([
+		["berth", "Enter a berth"],
+		["role", "Required"],
+	]);
 });
 
 it("a form-level refinement does not invent a field for its error", () => {
@@ -27,11 +27,11 @@ it("a form-level refinement does not invent a field for its error", () => {
 		Schema.makeFilter((value) => value.password === value.confirmation, { message: "Passwords must match" }),
 	);
 	const issue = Result.getOrThrow(Result.flip(SchemaParser.decodeUnknownResult(Validation)({ confirmation: "second", password: "first" })));
-	expect(messagesByField(issue)).toEqual({});
+	expect(Object.entries(messagesByField(issue))).toStrictEqual([]);
 });
 
 it("multiple nested failures keep the first message for their top-level field", () => {
 	const Validation = Schema.Struct({ profile: Fields });
 	const issue = Result.getOrThrow(Result.flip(SchemaParser.decodeUnknownResult(Validation, { errors: "all" })({ profile: { berth: "", role: "" } })));
-	expect(messagesByField(issue)).toEqual({ profile: "Enter a berth" });
+	expect(Object.entries(messagesByField(issue))).toStrictEqual([["profile", "Enter a berth"]]);
 });

@@ -39,7 +39,7 @@ for (const fault of ["fails", "crashes"] as const) {
 		function* ({ save, tracedCause }) {
 			yield* save();
 
-			expect(yield* tracedCause()).toEqual(["Storage failed with password=private-value"]);
+			expect(yield* tracedCause()).toStrictEqual(["Storage failed with password=private-value"]);
 		},
 	);
 }
@@ -47,7 +47,7 @@ for (const fault of ["fails", "crashes"] as const) {
 rejections.it("a declared rejection is logged once at INFO", [nameTaken], function* ({ save, requestLogs }) {
 	yield* save();
 
-	expect(yield* requestLogs()).toEqual([{ level: "Info", message: ["RPC failure"], stacks: [] }]);
+	expect(yield* requestLogs()).toStrictEqual([{ level: "Info", message: ["RPC failure"], stacks: [] }]);
 });
 
 for (const fault of ["fails", "crashes"] as const) {
@@ -57,7 +57,7 @@ for (const fault of ["fails", "crashes"] as const) {
 		function* ({ save, requestLogs }) {
 			yield* save();
 
-			expect(yield* requestLogs()).toEqual([
+			expect(yield* requestLogs()).toStrictEqual([
 				{
 					level: "Error",
 					message: ["RPC defect"],
@@ -75,7 +75,7 @@ for (const fault of ["fails", "crashes"] as const) {
 		function* ({ save, reportedFailures }) {
 			yield* save();
 
-			expect(yield* reportedFailures()).toEqual([{ beforeReply: true, message: "Storage failed with password=<redacted>", severity: "Error" }]);
+			expect(yield* reportedFailures()).toStrictEqual([{ beforeReply: true, message: "Storage failed with password=<redacted>", severity: "Error" }]);
 		},
 	);
 }
@@ -86,6 +86,6 @@ rejections.it(
 	function* ({ save, reportedFailures }) {
 		yield* save();
 
-		expect(yield* reportedFailures()).toEqual([{ beforeReply: true, message: "Storage failed with password=<redacted>", severity: "Error" }]);
+		expect(yield* reportedFailures()).toStrictEqual([{ beforeReply: true, message: "Storage failed with password=<redacted>", severity: "Error" }]);
 	},
 );

@@ -9,11 +9,11 @@ app.it(
 	"alice imports the title supplied by the host's replacement source",
 	[replacementPorts("Replacement source title"), signedIn("alice")],
 	function* ({ notesOf }) {
-		expect(yield* notesOf("alice").list()).toEqual([]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([]);
 
 		const note = yield* notesOf("alice").import(7);
 
-		expect(yield* notesOf("alice").list()).toEqual([{ ...note, title: "Replacement source title" }]);
+		expect(yield* notesOf("alice").list()).toStrictEqual([{ ...note, title: "Replacement source title" }]);
 	},
 );
 

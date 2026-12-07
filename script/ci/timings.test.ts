@@ -10,8 +10,8 @@ planning.it("merges complete main reports, balances measured work, and includes 
 	expect(snapshot.runId).toBe("42");
 	expect(snapshot.sha).toBe("main-sha");
 	const shards = planMeasured(["small", "new", "large"], 2, snapshot);
-	expect(shards).toEqual([["large"], ["new", "small"]]);
-	expect(snapshot).toEqual(mergeReports([...reports].reverse()));
+	expect(shards).toStrictEqual([["large"], ["new", "small"]]);
+	expect(snapshot).toStrictEqual(mergeReports([...reports].reverse()));
 });
 
 planning.it("rejects incomplete shards, duplicate packages, and invalid durations", [], ({ mergeReports, readEstimates, readSnapshot }) => {
@@ -22,7 +22,7 @@ planning.it("rejects incomplete shards, duplicate packages, and invalid duration
 	for (const durationMs of [-1, 0, Number.NaN, Number.POSITIVE_INFINITY, "1000"]) {
 		expect(() => readSnapshot({ runId: "42", sha: "sha", timings: [{ durationMs, name: "sample" }] })).toThrow(/Invalid/u);
 	}
-	expect(readEstimates(readSnapshot({ runId: "", sha: "", timings: [] }))).toEqual({});
+	expect(readEstimates(readSnapshot({ runId: "", sha: "", timings: [] }))).toStrictEqual({});
 });
 
 planning.it("accepts legacy timing artifacts but rejects unsafe shard counts", [], ({ readSnapshot }) => {

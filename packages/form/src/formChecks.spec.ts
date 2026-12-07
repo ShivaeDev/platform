@@ -16,11 +16,11 @@ checkedNames.it(
 	"with zero debounce, changing a name starts its check before the change returns",
 	[nameChecked("first")],
 	function* ({ checkedNamesSoFar, enter }) {
-		expect(yield* checkedNamesSoFar()).toEqual(["first"]);
+		expect(yield* checkedNamesSoFar()).toStrictEqual(["first"]);
 
 		yield* enter("name", "second");
 
-		expect(yield* checkedNamesSoFar()).toEqual(["first", "second"]);
+		expect(yield* checkedNamesSoFar()).toStrictEqual(["first", "second"]);
 	},
 );
 
@@ -83,6 +83,6 @@ checkedNames.it(
 
 		yield* enterName("abc");
 
-		expect(yield* checkedNamesSoFar()).toEqual(["abc"]);
+		expect(yield* checkedNamesSoFar()).toStrictEqual(["abc"]);
 	},
 );
