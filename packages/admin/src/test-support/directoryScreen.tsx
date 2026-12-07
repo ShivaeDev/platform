@@ -27,6 +27,7 @@ const openDirectory = Effect.fnUntraced(function* (mapping: AuthTableOptions) {
 	const view = yield* render(
 		<UsersView
 			changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}
+			deleteUser={client.api.users.delete}
 			list={client.api.users.list.query}
 			roles={Access.Role.literals}
 		/>,

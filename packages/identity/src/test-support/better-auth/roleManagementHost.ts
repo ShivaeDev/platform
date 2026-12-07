@@ -17,6 +17,7 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { hostChanges } from "@shivaedev/server/hostChanges.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { AssignRoles } from "#roles.ts";
+import { accountDeletion } from "#server/better-auth/accountDeletion.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
@@ -57,6 +58,7 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		.pipe(Layer.provideMerge(registration.handlers))
 		.pipe(
 			Layer.provide(betterAuthUserDirectory({ roles: Access })),
+			Layer.provide(accountDeletion({ options }).pipe(Layer.provide(memoryStore))),
 			Layer.provide([Layer.succeed(LiveServer, live), Layer.succeed(SqlClient.SqlClient, sql), Reactivity.layer]),
 		);
 	const rpcRoutes = RpcServer.layerHttp({ group: registration.group, path: "/rpc", protocol: "http" }).pipe(
