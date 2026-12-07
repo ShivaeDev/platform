@@ -2,12 +2,19 @@ import * as Effect from "effect/Effect";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
 
-function importReact() {
+type ReactModules = readonly [
+	typeof import("@effect/atom-react"),
+	typeof import("effect/reactivity/AtomRegistry"),
+	typeof import("react-dom/client"),
+	typeof import("react"),
+];
+
+function importReact(): Promise<ReactModules> {
 	return Promise.all([import("@effect/atom-react"), import("effect/reactivity/AtomRegistry"), import("react-dom/client"), import("react")]);
 }
-let loaded: ReturnType<typeof importReact> | undefined;
+let loaded: Promise<ReactModules> | undefined;
 // The optional React peers load once, so later renders and act calls add no import round trip.
-export const reactModules = Effect.promise(() => {
+export const reactModules: Effect.Effect<ReactModules> = Effect.promise(() => {
 	loaded ??= importReact();
 	return loaded;
 });
