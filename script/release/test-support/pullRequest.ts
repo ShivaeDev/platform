@@ -78,9 +78,33 @@ export const releasePullRequest = storyKit({
 					Effect.flip,
 					Effect.map((failure) => failure._tag),
 				),
+			failMergeGroup: () =>
+				Effect.sync(() => {
+					const head = git("rev-parse", "origin/release/next");
+					api.state.queueRun = { conclusion: "failure", createdAt: now(), headSha: `merge-group-of-${head}`, status: "completed" };
+					api.state.queued = false;
+				}),
+			failureMessage: () =>
+				run().pipe(
+					Effect.flip,
+					Effect.map((failure) => `${failure._tag}: ${failure.message}`),
+				),
 			fixtureRegistry: () => Effect.succeed(registry.url),
 			foreignMachine,
 			git: (...args: readonly string[]) => Effect.sync(() => git(...args)),
+			otherMergeGroups: (count: number, bytes: number) =>
+				Effect.sync(() => {
+					for (let index = 0; index < count; index += 1) {
+						api.state.otherQueueRuns.push({
+							branch: `gh-readonly-queue/main/pr-${100 + index}-base`,
+							conclusion: "success",
+							createdAt: now(),
+							headSha: `merge-group-${index}`,
+							padding: bytes,
+							status: "completed",
+						});
+					}
+				}),
 			preparePush: (before: string) => preparePublish(root, git("rev-parse", "HEAD"), before),
 			publish: (before: string) =>
 				Effect.gen(function* () {
