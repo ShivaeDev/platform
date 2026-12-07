@@ -4,10 +4,10 @@ import { type PgBoss, TestClock } from "pg-boss";
 import type { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
+import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import type { JobPayloadSchema } from "#server/definition.ts";
 import type { PgBossService } from "#server/service.ts";
-import { recordingTracer } from "#test/recordingTracer.ts";
 import { type WorkLog, workLog } from "#test/workers.ts";
 
 export interface Runtime {
@@ -76,13 +76,13 @@ export interface DatabaseEngine {
 	readonly startups: Map<string, string>;
 	readonly stopping: Map<string, Fiber.Fiber<void>>;
 	readonly timeline: string[];
-	readonly trace: ReturnType<typeof recordingTracer>;
+	readonly trace: SpanRecorder;
 	readonly url: Redacted.Redacted<string>;
 	readonly wakes: Map<string, string[]>;
 	readonly work: WorkLog;
 }
 
-export function databaseEngine(url: Redacted.Redacted<string>, sql: SqlClient.SqlClient, now: number): DatabaseEngine {
+export function databaseEngine(url: Redacted.Redacted<string>, sql: SqlClient.SqlClient, now: number, trace: SpanRecorder): DatabaseEngine {
 	const work = workLog();
 	const timeline: string[] = [];
 	const labels = new Map<string, string>();
@@ -121,7 +121,7 @@ export function databaseEngine(url: Redacted.Redacted<string>, sql: SqlClient.Sq
 		startups: new Map(),
 		stopping: new Map(),
 		timeline,
-		trace: recordingTracer(),
+		trace,
 		url,
 		wakes: new Map(),
 		work,

@@ -21,7 +21,9 @@ function startup(exit: Exit.Exit<unknown, unknown>) {
 export const schemaInbox = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
-	create: () => inboxState("check"),
+	*create() {
+		return yield* inboxState("check");
+	},
 	layer: postgresLayer,
 	name: "webhook receipt migrations",
 	runIf: configured,
