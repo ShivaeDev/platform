@@ -40,4 +40,4 @@ Only applications depend on platform. A library, or an application published for
 
 ### Which package owns which job
 
-The framework guide's [application path](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md#the-application-path) names the package that owns each job and where its boundary lies. Platform depends on every runtime package there; the test packages reach an application through its `@shivaedev/test-story` development dependency.
+The framework guide's [application path](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md#the-application-path) names the package that owns each job and where its boundary lies. Platform depends on every runtime package there. It carries no tooling, which an application takes as a development dependency where it uses it: test-story and its test packages, Quality, build, skills, browser-check, heavy-lock, vitest-rerun, script, releases, pr-watch, create-app, and deploy, whose Railway configuration runs at deploy time rather than in the application.
