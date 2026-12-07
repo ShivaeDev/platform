@@ -1,6 +1,7 @@
 import { createRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { permission } from "@shivaedev/access/permission.ts";
+import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
@@ -103,4 +104,11 @@ export const guardedMarketingModule = clientModule({}, () => ({
 			staticData: { marketing: true, signedIn: true },
 		}),
 	],
+}));
+
+export const countHomeModule = clientModule({ tally: Counter }, ({ tally }) => ({
+	routes: (root) => {
+		const count = queryRoute(() => tally.count.query());
+		return [createRoute({ component: () => <h1>Count home</h1>, getParentRoute: () => root, ...count, path: "/", staticData: { signedIn: true } })];
+	},
 }));

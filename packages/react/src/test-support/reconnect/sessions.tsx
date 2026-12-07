@@ -39,6 +39,7 @@ export const reconnectSessions = storyKit({
 	verbs: ({ accounts, auth, clock, errors, history, host, run, screen, view }, story) => {
 		screen.tell = story.tell;
 		return {
+			accountReads: () => Effect.sync(() => accounts.reads.length),
 			checkIntervals: () => Effect.sync(() => auth.state.checks.slice(2).map(({ at }, index) => at - (auth.state.checks[index + 1]?.at ?? at))),
 			checks: () => Effect.sync(() => auth.state.checks.map(({ operation }) => operation)),
 			dropSocket: () => screen.act("the server drops the socket", () => Effect.runPromise(host.drop)),
@@ -102,6 +103,7 @@ export const reconnectSessions = storyKit({
 					accounts.authorized = false;
 					auth.signOutResponse.resolve();
 				}),
+			signOutBusy: () => Effect.sync(() => view.container.querySelector('button[aria-busy="true"]')?.textContent === "Sign out"),
 			signOutIntent: () => Effect.sync(() => (history.location.state.__platformSignOut ? "explicit sign-out" : "ordinary visit")),
 			signOutRefused: () => screen.act("the auth server refuses sign-out", () => auth.signOutResponse.reject("Sign-out unavailable")),
 			visitSignIn: () => screen.act("the route moves to sign-in before the refetch answers", () => history.push("/sign-in")),
