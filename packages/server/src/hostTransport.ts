@@ -1,4 +1,4 @@
-import { Config, Effect, Option, Result, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Option, Result, Schema } from "effect";
 import * as NetAddress from "effect/net/NetAddress";
 import { TrustedProxy } from "@shivaedev/identity/server/adapters/trustedProxy.ts";
 import { TrustedProxyRequired } from "#TrustedProxyRequired.ts";
@@ -13,18 +13,26 @@ interface Options {
 	};
 	readonly policy?: "loopback" | undefined;
 }
+const BodySize = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const DEFAULT_BODY_SIZE = 1024 * 1024;
+
+// An explicit option is held to the schema of its environment variable and fails with the same config error.
+function configured<T>(schema: Schema.ConstraintCodec<T, unknown>, value: unknown) {
+	return Config.schema(schema).parse(ConfigProvider.fromUnknown(value, { preserveEmptyStrings: true }));
+}
+
+const configuredTrustedProxy = Effect.fnUntraced(function* (explicit: string | undefined) {
+	return explicit === undefined
+		? Option.getOrUndefined(yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(Config.option))
+		: yield* configured(TrustedProxy, explicit);
+});
+
 export const hostTransport = Effect.fn("Server.hostTransport")(function* (options: Options) {
-	const maxBodySize = options.config?.maxBodySize ?? (yield* Config.Int("MAX_BODY_SIZE").pipe(Config.withDefault(1024 * 1024)));
-	const bodySize = yield* Schema.decodeUnknownEffect(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)))(maxBodySize).pipe(
-		Effect.mapError((cause) => new Config.ConfigError(cause)),
-	);
-	const trustedProxy =
-		options.policy === "loopback"
-			? undefined
-			: (options.config?.trustedProxy ?? Option.getOrUndefined(yield* Config.String("TRUSTED_PROXY").pipe(Config.option)));
-	if (trustedProxy !== undefined) {
-		yield* Schema.decodeUnknownEffect(TrustedProxy)(trustedProxy).pipe(Effect.mapError((cause) => new Config.ConfigError(cause)));
-	}
+	const bodySize =
+		options.config?.maxBodySize === undefined
+			? yield* Config.schema(BodySize, "MAX_BODY_SIZE").pipe(Config.withDefault(DEFAULT_BODY_SIZE))
+			: yield* configured(BodySize, options.config.maxBodySize);
+	const trustedProxy = options.policy === "loopback" ? undefined : yield* configuredTrustedProxy(options.config?.trustedProxy);
 	const socketOnly = options.config?.socketPath !== undefined && options.config.port === undefined;
 	const host = options.config?.host ?? (yield* Config.String("HOST").pipe(Config.withDefault("127.0.0.1")));
 	const loopback =

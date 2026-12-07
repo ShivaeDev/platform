@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement } from "react";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -13,12 +13,9 @@ interface State {
 	view?: Rendered;
 }
 
-interface Shown {
-	readonly error: boolean;
-	readonly loading: boolean;
-	readonly saving: boolean;
-	readonly titles: readonly string[];
-}
+const Shown = Schema.fromJsonString(
+	Schema.Struct({ error: Schema.Boolean, loading: Schema.Boolean, saving: Schema.Boolean, titles: Schema.Array(Schema.String) }),
+);
 
 function current(state: State) {
 	if (!state.view) {
@@ -27,12 +24,12 @@ function current(state: State) {
 	return state.view;
 }
 
-function shown(state: State): Shown {
+function shown(state: State) {
 	const output = current(state).container.querySelector("output");
 	if (output === null) {
 		throw new Error("The notes screen shows no state");
 	}
-	return JSON.parse(output.textContent ?? "");
+	return Schema.decodeUnknownSync(Shown)(output.textContent ?? "");
 }
 
 function settle(state: State, screen: Screen) {
