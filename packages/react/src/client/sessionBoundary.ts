@@ -20,6 +20,7 @@ export interface SessionBoundaryProps<TSession, TClient> {
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
 	readonly identify: (session: TSession) => string;
 	readonly navigate?: ((href: string) => void) | undefined;
+	readonly pending?: boolean | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly queryRetention?: QueryRetentionOptions | undefined;
 	readonly recheck: (() => void) | Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
@@ -54,6 +55,7 @@ export function SessionBoundary<TSession, TClient>({
 	signOut,
 	redirectTo,
 	navigate,
+	pending = false,
 	persist,
 	warm,
 	children,
@@ -62,7 +64,7 @@ export function SessionBoundary<TSession, TClient>({
 	const id = session === undefined ? undefined : identify(session);
 	const current = useDraftOwner(id);
 	const shared = useSharedRecheck(recheck);
-	useStoredQueryWipes(persist, id);
+	useStoredQueryWipes(persist, id, pending);
 	const wipe = useDeviceWipe(persist);
 	if (session === undefined) {
 		return createElement(RecheckContext.Provider, { value: shared }, signedOut);

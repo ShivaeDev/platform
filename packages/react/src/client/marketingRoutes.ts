@@ -1,4 +1,4 @@
-import type { AnyRoute } from "@tanstack/react-router";
+import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
 
 export function childrenOf(route: AnyRoute): readonly AnyRoute[] {
 	return Array.isArray(route.children) ? route.children : [];
@@ -31,4 +31,9 @@ export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 		return [...others, ...appHome];
 	}
 	return signedIn && (appHome.length > 0 || claimsHome(others)) ? [...others, ...appHome] : [...others, publicHome];
+}
+
+// Before a router has loaded it has no matches, so the routes its location will match decide.
+export function marketingLocation(router: AnyRouter, pathname: string): boolean {
+	return router.getMatchedRoutes(pathname)[0].some(marketing);
 }

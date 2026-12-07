@@ -47,6 +47,7 @@ function Screen({ client, controls }: { readonly client: Client; readonly contro
 	return <Note client={client} id={id} key={id} />;
 }
 export function App({
+	checking = false,
 	client,
 	controls,
 	persist,
@@ -58,10 +59,17 @@ export function App({
 	readonly controls: Controls;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly retention: QueryRetentionOptions;
+	// Launches before the auth owner has answered.
+	readonly checking?: boolean;
 	readonly signedIn?: string | null;
 	readonly warm: readonly string[];
 }) {
-	const [user, session] = useState<string | undefined>(signedIn ?? undefined);
+	const [user, setUser] = useState<string | undefined>(signedIn ?? undefined);
+	const [pending, setPending] = useState(checking);
+	function session(next: string | undefined) {
+		setUser(next);
+		setPending(false);
+	}
 	const [warmIds, setWarm] = useState(warm);
 	controls.session = session;
 	controls.warm = setWarm;
@@ -72,6 +80,7 @@ export function App({
 				return client;
 			}}
 			identify={(id) => id}
+			pending={pending}
 			persist={persist}
 			queryRetention={retention}
 			recheck={() => undefined}

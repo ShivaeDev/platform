@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { persisted, policy, recentQueries, signedIn, signedOutAnswer, storedOnDevice } from "#test/recent-queries/story.tsx";
+import { checkPending, persisted, policy, recentQueries, signedIn, signedOutAnswer, storedOnDevice } from "#test/recent-queries/story.tsx";
 
 recentQueries.it(
 	"a reload shows the stored note in its first render, marked updating, then the subscription's result",
@@ -165,5 +165,17 @@ recentQueries.it(
 	[storedOnDevice(["alice", "one", "Alice's note"]), signedOutAnswer],
 	function* ({ stored }) {
 		expect(yield* stored()).toStrictEqual({});
+	},
+);
+
+recentQueries.it(
+	"the stored notes survive a launch whose session check is still running and stay once it answers alice",
+	[storedOnDevice(["alice", "one", "Alice's note"]), checkPending],
+	function* ({ session, stored }) {
+		expect(yield* stored()).toStrictEqual({ alice: ["Alice's note"] });
+
+		yield* session("alice");
+
+		expect(yield* stored()).toStrictEqual({ alice: ["Alice's note"] });
 	},
 );
