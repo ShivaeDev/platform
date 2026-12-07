@@ -1,4 +1,5 @@
 import { Deferred, Effect, Schema, Semaphore } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { type BackendFailure, BackendUnavailable, Rejected, UnknownAcceptance } from "@shivaedev/agent/failures.ts";
 import type { ImageInput, Input } from "@shivaedev/agent/run.ts";
 import { AppServer } from "#adapters/server.ts";
@@ -12,6 +13,7 @@ export const delivery = Effect.fn("Codex.delivery")(function* (
 	remember: (operationId: string) => void,
 ) {
 	const server = yield* AppServer;
+	const random = yield* SecureRandom.SecureRandom;
 	const { state, gate, close, queue } = yield* deliveryState;
 	const requests = yield* turnRequests(threadId, settings);
 	function closedError() {
@@ -52,7 +54,7 @@ export const delivery = Effect.fn("Codex.delivery")(function* (
 		if (next === undefined) {
 			return;
 		}
-		yield* start(next.input, next.input.id ?? crypto.randomUUID()).pipe(
+		yield* start(next.input, next.input.id ?? (yield* random.uuidV4())).pipe(
 			Effect.matchEffect({
 				onFailure: (error) => Deferred.fail(next.accepted, error),
 				onSuccess: () => Deferred.succeed(next.accepted, undefined),
@@ -126,7 +128,7 @@ export const delivery = Effect.fn("Codex.delivery")(function* (
 					if (state.active !== expected) {
 						return yield* new Rejected({ backend: "codex", message: "The expected turn is no longer active" });
 					}
-					const operationId = input.id ?? crypto.randomUUID();
+					const operationId = input.id ?? (yield* random.uuidV4());
 					remember(operationId);
 					yield* requests.steer(expected, input, operationId);
 				}),

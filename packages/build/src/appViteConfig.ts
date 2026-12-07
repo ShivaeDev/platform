@@ -17,6 +17,8 @@ export function appViteConfig(
 		plugins: [...plugins, ...buildPlugin(build)],
 		resolve: { conditions, tsconfigPaths: true },
 		server: {
+			// A plugin may not load any module, not only a file, from outside the allowed paths.
+			fs: { strict: "extended" as const },
 			host: "127.0.0.1",
 			port: webPort,
 			proxy: Object.fromEntries(

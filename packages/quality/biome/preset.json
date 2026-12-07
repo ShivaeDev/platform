@@ -293,12 +293,19 @@
 				"useYield": "error"
 			},
 			"nursery": {
+				"noArrayDelete": "error",
 				"noBaseToString": "error",
+				"noBufferConstructor": "error",
+				"noCanvasToImage": "error",
+				"noConfusingArraySplice": "error",
+				"noDynamicRequire": "error",
 				"noExtendNative": "error",
 				"noFloatingPromises": { "fix": "none", "level": "error" },
+				"noImmediateMutation": "error",
 				"noInvalidFileInputAccept": "error",
 				"noInvalidPropertyInitValue": "error",
 				"noJsonUnsafeValues": "error",
+				"noLateCurrentTargetAccess": "error",
 				"noMisplacedListElements": "error",
 				"noMisusedPromises": { "fix": "none", "level": "error" },
 				"noNegationInEqualityCheck": "error",
@@ -306,13 +313,23 @@
 				"noObsoleteTags": "error",
 				"noReactObjectTypeAsDefaultProp": "error",
 				"noSelfImport": "error",
+				"noTailwindConflictingClasses": "error",
 				"noThisOutsideOfClass": "error",
+				"noTripleSlashReference": "error",
 				"noUndeclaredClasses": "off",
 				"noUnmodifiedLoopCondition": "error",
 				"noUnsafeIframeSandbox": "error",
 				"noUnsafePlusOperands": "error",
+				"noUnsafeSqliteInterpolation": "error",
 				"noUnsafeTypeAssertion": "error",
+				"noUselessBind": "error",
+				"noUselessDefaultAssignment": "error",
+				"noUselessNestedTernary": "error",
+				"noUselessSetConstruction": "error",
 				"noUselessTypeConversion": "error",
+				"noYamlEmptyMapKeys": "error",
+				"noYamlEmptyMapValues": "error",
+				"noYamlEmptySequenceEntries": "error",
 				"useBetterDomTraversing": "error",
 				"useConsistentFunctionStyle": {
 					"level": "error",
@@ -320,9 +337,11 @@
 						"style": "declaration"
 					}
 				},
+				"useConsistentIndexedObjectStyle": "error",
 				"useConsistentObjectKeys": "error",
 				"useControlLabel": "error",
 				"useDisposables": "error",
+				"useEarlyContinue": "error",
 				"useExhaustiveSwitchCases": {
 					"fix": "none",
 					"level": "error",
@@ -332,12 +351,15 @@
 				},
 				"useIncludes": { "fix": "none", "level": "error" },
 				"useNamedLayer": "error",
+				"usePackageJsonValidLicense": "error",
 				"usePromiseRejectErrors": "error",
 				"useReactNamingConvention": "error",
 				"useRegexpExec": "error",
 				"useStringStartsEndsWith": "error",
 				"useTailwindShorthandClasses": "error",
-				"useTailwindSortedClasses": { "fix": "safe", "level": "error" }
+				"useTailwindSortedClasses": { "fix": "safe", "level": "error" },
+				"useTopLevelRequire": "error",
+				"useValidNamespaceImports": "error"
 			},
 			"performance": {
 				"noAccumulatingSpread": "error",
@@ -619,6 +641,15 @@
 			"linter": {
 				"rules": {
 					"nursery": {
+						"noExpectToHaveBeenCalledOnce": "error",
+						"noReturnInTest": "error",
+						"noTestGlobals": "error",
+						"useCalledWith": "error",
+						"useExpectEqualityMatcher": "error",
+						"useExpectToHaveBeenCalled": "error",
+						"useExpectToHaveBeenCalledTimes": "error",
+						"useExpectToHaveLength": "error",
+						"useSpyOn": "error",
 						"useValidTestTitle": "error"
 					}
 				}
@@ -667,6 +698,9 @@
 			"includes": ["**/*.test.*", "**/*.spec.*"],
 			"linter": {
 				"rules": {
+					"nursery": {
+						"noTestHooks": "error"
+					},
 					"style": {
 						"useComponentExportOnlyModules": "off"
 					}

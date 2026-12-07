@@ -1,6 +1,8 @@
 import { Effect, Option } from "effect";
-import { Headers, HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { Headers, HttpMiddleware, HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { accountPreferenceHeaders } from "@shivaedev/identity/accountPreferenceHeaders.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -20,9 +22,7 @@ export function nativeClientOrigins(trustedProxy: string | undefined, route: "au
 			const allowed = localTransport(trustedProxy, [...native, ...declared]);
 			const guarded = request.method === "OPTIONS" || (auth && policy?.nativeOrigins !== undefined);
 			if (guarded && !allowed(request)) {
-				return HttpServerResponse.text("Local same-origin requests only", {
-					status: HttpStatus.fromLiteral("Forbidden"),
-				});
+				return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
 			}
 			return yield* withClientCors(effect, native, declared, auth);
 		}),

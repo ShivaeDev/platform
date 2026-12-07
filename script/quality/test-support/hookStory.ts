@@ -1,15 +1,17 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, constants, existsSync, readFileSync, realpathSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { Effect } from "effect";
 import { qualityArgs } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { isolatedEnvironment } from "@shivaedev/quality/testing/adapters/git.ts";
 import { hookPath } from "@shivaedev/quality/testing/adapters/hookPath.ts";
 import { checksLog, hookMode, hookRepository, logs, withScripts, writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
-import { seedTree } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { removeSeededTrees, seedTree } from "@shivaedev/quality/testing/adapters/tree.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 export const hookStory = storyKit({
-	create: () => {
+	*create() {
+		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
 		const repository = hookRepository({ folder: "app", scripts: { typecheck: logs("quality") } });
 		const global = join(seedTree([]), "global config");
 		writes(global, "gitconfig", "");

@@ -47,10 +47,11 @@ export function routerClient() {
 				"routerNotes.get": ({ id, page }) => {
 					calls.push({ id, page });
 					for (const waiter of [...waiting]) {
-						if (calls.length >= waiter.count) {
-							waiting.delete(waiter);
-							waiter.arrived();
+						if (!(calls.length >= waiter.count)) {
+							continue;
 						}
+						waiting.delete(waiter);
+						waiter.arrived();
 					}
 					return Deferred.await(gate(id, page));
 				},

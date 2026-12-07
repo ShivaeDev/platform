@@ -12,7 +12,7 @@ import { type Feed, followHints } from "#test/rpc/followHints.ts";
 import { openSessionKeysHost } from "#test/rpc/openSessionKeysHost.ts";
 import { postChanges } from "#test/rpc/postChanges.ts";
 import type { Boundary } from "#test/rpc/sessionKeysApi.ts";
-import { upgrade } from "#test/rpc/upgrade.ts";
+import { upgrade, upgradeAnswer } from "#test/rpc/upgrade.ts";
 
 type Caller = "alice" | "bob" | "second";
 
@@ -171,6 +171,12 @@ export const sessionKeys = storyKit({
 					);
 					const host = yield* openSessionKeysHost(state.provider, trustedProxy);
 					return yield* upgrade(host.url, { cookie: state.alice.cookie, ...headers });
+				}),
+			upgradeAnswer: (headers: Readonly<Record<string, string>>) =>
+				Effect.gen(function* () {
+					story.tell(`alice opens a WebSocket with ${JSON.stringify(headers)} and reads the refusal`);
+					const host = yield* openSessionKeysHost(state.provider);
+					return yield* upgradeAnswer(host.url, { cookie: state.alice.cookie, ...headers });
 				}),
 		};
 	},

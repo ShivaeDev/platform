@@ -48,8 +48,11 @@ for (const boundary of ["account", "profile", "providers", "admin", "owner", "cu
 
 const forwarded = { host: "internal.example", origin: "https://app.example", "x-forwarded-host": "app.example", "x-forwarded-proto": "https" };
 
-sessionKeys.it("a WebSocket upgrade from a foreign origin is forbidden", [], function* ({ upgrade }) {
-	expect(yield* upgrade({ origin: "https://attacker.example" })).toBe(HttpStatus.fromLiteral("Forbidden"));
+sessionKeys.it("a WebSocket upgrade from a foreign origin is forbidden with a problem body", [], function* ({ upgradeAnswer }) {
+	expect(yield* upgradeAnswer({ origin: "https://attacker.example" })).toEqual({
+		contentType: "application/problem+json",
+		status: HttpStatus.fromLiteral("Forbidden"),
+	});
 });
 
 sessionKeys.it("a forwarded WebSocket upgrade from a peer that is not the trusted proxy is forbidden", [], function* ({ upgrade }) {

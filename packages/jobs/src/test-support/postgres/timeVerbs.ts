@@ -22,6 +22,10 @@ export function timeVerbs(engine: DatabaseEngine, tell: (line: string) => void) 
 				yield* Effect.promise(() => engine.clock.setTime(now + Duration.toMillis(Duration.fromInputUnsafe(duration))));
 				yield* Effect.promise(() => engine.clock.tick(0));
 			}),
+		pgBossClockTicks: (duration: Duration.Input) => {
+			tell(`pg-boss's clock ticks through ${Duration.format(Duration.fromInputUnsafe(duration))}, firing each of its timers when it falls due`);
+			return Effect.promise(() => engine.clock.tick(Duration.toMillis(Duration.fromInputUnsafe(duration))));
+		},
 		runtimeClockCatchesUp: (duration: Duration.Input) => {
 			tell(`the runtime clock catches up by ${Duration.format(Duration.fromInputUnsafe(duration))}`);
 			return TestClock.adjust(duration);

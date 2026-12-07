@@ -128,6 +128,14 @@ export function requests(state: HostState, tell: (line: string) => void) {
 				})),
 			);
 		},
+		problem: (path: string, init?: RequestInit) => {
+			tell(`${init?.method ?? "GET"} ${path} and read the problem it answers`);
+			return Effect.map(fetched(path, init), ({ body, headers, status }) => ({
+				contentType: headers.get("content-type"),
+				problem: body === "" ? undefined : JSON.parse(body),
+				status,
+			}));
+		},
 		publicFailure: (payload: Parameters<typeof callPublicFailure>[1]) => {
 			tell("the native RPC client calls an RPC that fails with public data");
 			return io(() => callPublicFailure(state.url, payload)).pipe(

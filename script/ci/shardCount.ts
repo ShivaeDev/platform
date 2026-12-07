@@ -26,13 +26,14 @@ export function jobDurations(value: unknown, name: RegExp, count: number): Resul
 	}
 	const durations: number[] = [];
 	for (const job of value.jobs) {
-		if (jobRecord(job) && name.test(job.name)) {
-			const duration = Date.parse(String(job.completed_at)) - Date.parse(String(job.started_at));
-			if (job.conclusion !== "success" || !Number.isFinite(duration) || duration <= 0) {
-				return Result.fail(new CiFailure({ message: `Invalid job timing: ${job.name}` }));
-			}
-			durations.push(duration);
+		if (!(jobRecord(job) && name.test(job.name))) {
+			continue;
 		}
+		const duration = Date.parse(String(job.completed_at)) - Date.parse(String(job.started_at));
+		if (job.conclusion !== "success" || !Number.isFinite(duration) || duration <= 0) {
+			return Result.fail(new CiFailure({ message: `Invalid job timing: ${job.name}` }));
+		}
+		durations.push(duration);
 	}
 	if (durations.length !== count) {
 		return Result.fail(new CiFailure({ message: `Job timings must cover every ${name.source} job` }));

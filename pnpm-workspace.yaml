@@ -35,7 +35,7 @@ catalog:
   tailwindcss: 4.3.5
   class-variance-authority: 0.7.1
   lucide-react: 1.84.0
-  "@biomejs/biome": 2.6.7
+  "@biomejs/biome": 2.6.9
   "@effect/vitest": 4.2.0
   "@effect/atom-react": 4.2.0
   "@effect/platform-node": 4.2.0
@@ -51,7 +51,7 @@ catalog:
   dom-accessibility-api: 0.7.1
   knip: 6.49.0
   sort-package-json: 4.1.0
-  "@types/node": 24.19.2
+  "@types/node": 24.19.4
   "@typescript/native": npm:typescript@7.0.2
   effect: 4.2.0
   esbuild: 0.28.2
@@ -60,8 +60,8 @@ catalog:
   pg-boss: 12.40.0
   typescript: 7.0.2
   yaml: 2.9.1
-  vitest: 5.1.0
-  "@vitest/coverage-v8": 5.1.0
+  vitest: 5.1.2
+  "@vitest/coverage-v8": 5.1.2
 
 catalogs:
   claude-code:

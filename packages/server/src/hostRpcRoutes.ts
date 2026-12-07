@@ -1,9 +1,11 @@
 import { ByteSize, Effect, Layer } from "effect";
-import { HttpEffect, HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { HttpEffect, HttpIncomingMessage, HttpRouter, HttpServerRequest } from "effect/http";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import { type Rpc, type RpcGroup, RpcSerialization } from "effect/rpc";
 import { validateReadPolicies } from "@shivaedev/contract/validateReadPolicies.ts";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import type { schemaSensitiveKeys } from "@shivaedev/errors/schemaSensitiveKeys.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localRpcGuard } from "@shivaedev/identity/server/adapters/local.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";
@@ -99,9 +101,7 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements,
 			yield* router.add(
 				"OPTIONS",
 				options.rpcPath ?? "/rpc",
-				HttpServerResponse.text("Local same-origin requests only", {
-					status: HttpStatus.fromLiteral("Forbidden"),
-				}),
+				ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" }))),
 			);
 			yield* router.add("GET", options.rpcPath ?? "/rpc", () =>
 				boundedRpcSocket(bodySize, options.rpcPath ?? "/rpc").pipe(

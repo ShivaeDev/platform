@@ -52,12 +52,13 @@ const importGraph = Effect.fn("Build.importGraph")(function* (project: Project, 
 	const seen = new Map<string, string>();
 	const pending = [module];
 	for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
-		if (!seen.has(file)) {
-			const text = yield* fs.readFileString(file);
-			seen.set(file, text);
-			const imports = yield* resolvedImports(project.config, file, text);
-			pending.push(...imports.filter((imported) => !(imported.includes("/node_modules/") || imported.startsWith(project.generated))));
+		if (seen.has(file)) {
+			continue;
 		}
+		const text = yield* fs.readFileString(file);
+		seen.set(file, text);
+		const imports = yield* resolvedImports(project.config, file, text);
+		pending.push(...imports.filter((imported) => !(imported.includes("/node_modules/") || imported.startsWith(project.generated))));
 	}
 	return seen;
 });

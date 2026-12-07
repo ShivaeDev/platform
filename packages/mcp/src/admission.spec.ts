@@ -6,13 +6,13 @@ import { pendingAdmission } from "#test/pendingAdmission.ts";
 import { holdsToken } from "#test/traits.ts";
 
 admittedMcp.it(
-	"alice's denied bearer token receives 401 with an OAuth challenge for GET, POST, DELETE, PUT, PATCH, HEAD and OPTIONS",
+	"alice's denied bearer token receives a 401 problem with an OAuth challenge for GET, POST, DELETE, PUT, PATCH, HEAD and OPTIONS",
 	[admittedUser("alice"), holdsToken("alice")],
 	function* ({ deniesAdmission, requestsMcp }) {
 		yield* deniesAdmission("alice");
 
 		for (const method of ["GET", "POST", "DELETE", "PUT", "PATCH", "HEAD", "OPTIONS"]) {
-			expect(yield* requestsMcp("alice", method)).toEqual({ challenge: true, status: 401 });
+			expect(yield* requestsMcp("alice", method)).toEqual({ challenge: true, problem: true, status: 401 });
 		}
 	},
 );
@@ -41,12 +41,12 @@ admittedMcp.it(
 );
 
 admittedMcp.it(
-	"an admission service failure answers alice's MCP request with 503 and no OAuth challenge",
+	"an admission service failure answers alice's MCP request with a 503 problem and no OAuth challenge",
 	[admittedUser("alice"), holdsToken("alice")],
 	function* ({ admissionServiceFails, requestsMcp }) {
 		yield* admissionServiceFails();
 
-		expect(yield* requestsMcp("alice", "POST")).toEqual({ challenge: false, status: 503 });
+		expect(yield* requestsMcp("alice", "POST")).toEqual({ challenge: false, problem: true, status: 503 });
 	},
 );
 

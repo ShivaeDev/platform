@@ -1,10 +1,7 @@
-import { afterEach, expect } from "vitest";
+import { expect } from "vitest";
 import { CLI_EXIT } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
 import { chainingPreCommit, pushDestination, RECORDING_COMMIT_MESSAGE, RECORDING_PUSH } from "#quality/test-support/globalHookFixtures.ts";
 import { globalHook, hookStory } from "#quality/test-support/hookStory.ts";
-
-afterEach(removeSeededTrees);
 
 hookStory.it(
 	"keeps commit-msg and pre-push guards running with their arguments and input",
