@@ -1359,6 +1359,19 @@ The package needs Node 24 or newer.
 - Query identity and action concurrency remain native atom policies. Put the registry at the lifetime boundary those policies need.
 - The package has no SSR registry/hydration adapter, offline write queue or optimistic reconciliation policy.
 
+## Browser traces
+
+`browserTracing(options?)` from `@shivaedev/react/client/adapters/browserTracing.ts` is a Layer that provides Effect's OTLP tracer, exporting JSON to `appHost`'s browser trace route at the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names. Add it to every atom runtime once at startup, before the first atom runs:
+
+```ts
+import * as Atom from "effect/reactivity/Atom";
+import { browserTracing } from "@shivaedev/react/client/adapters/browserTracing.ts";
+
+Atom.runtime.addGlobalLayer(browserTracing({ serviceName: "web" }));
+```
+
+The page's atom registry is never disposed, so the layer flushes buffered spans when the page fires `pagehide` or becomes hidden, and sends each export with `keepalive` so it can finish after the tab closes. `serviceName` defaults to `browser`; `serviceVersion` and `exportInterval` pass to the tracer. `fetch` replaces the global fetch for the export, so a DOM story can route it. Turn on `browserTraces` on `appHost`: a host without an OTLP endpoint answers the route with 204 and drops the spans, so the layer needs no switch for environments that do not export. The starter's host turns `browserTraces` on, and its `main.tsx` adds the layer.
+
 ## Browser errors
 
 Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component, outside the signed-in subtree. It forwards uncaught window errors and unhandled promise rejections to `appHost`'s `POST /_platform/errors` route, using the current page URL and available message and stack. Unmounting removes both listeners. Failed reporting requests are discarded. The starter mounts it by default.

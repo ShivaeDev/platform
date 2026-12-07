@@ -2,13 +2,13 @@ import { ByteSize, Effect, Layer, Option, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { OtlpProxy } from "effect/observability";
+import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
 import { otlpHeaders, otlpRequestTimeout, otlpTracesEndpoint } from "#otlpExportConfig.ts";
 import { otlpHttpClient } from "#otlpHttpClient.ts";
 import { OtlpTraceRequest, redactTraceRequest } from "#otlpTraceRequest.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
 
-export const BROWSER_TRACES_PATH = "/_platform/otlp/v1/traces";
 const MAX_BODY = ByteSize.kibibytes(512);
 const TraceRequestJson = Schema.fromJsonString(OtlpTraceRequest);
 
@@ -39,8 +39,17 @@ const redactedExport = Effect.gen(function* () {
 export function browserTraceRoute(trustedProxy?: string) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
+			const admission = yield* browserAdmission("traces", trustedProxy, 60);
 			const endpoint = yield* otlpTracesEndpoint;
 			if (endpoint === undefined) {
+				yield* router.add(
+					"POST",
+					BROWSER_TRACES_PATH,
+					Effect.map(
+						admission,
+						Option.getOrElse(() => HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NoContent") })),
+					),
+				);
 				return;
 			}
 			const timeout = yield* otlpRequestTimeout;
@@ -48,7 +57,6 @@ export function browserTraceRoute(trustedProxy?: string) {
 			const proxy = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
 				Effect.provide(otlpHttpClient(timeout)),
 			);
-			const admission = yield* browserAdmission("traces", trustedProxy, 60);
 			yield* router.add(
 				"POST",
 				BROWSER_TRACES_PATH,

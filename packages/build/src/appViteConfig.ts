@@ -20,7 +20,7 @@ export function appViteConfig(
 			host: "127.0.0.1",
 			port: webPort,
 			proxy: Object.fromEntries(
-				["/api/auth", "/rpc", ...proxyPaths].map((path) => [
+				["/_platform", "/api/auth", "/rpc", ...proxyPaths].map((path) => [
 					path,
 					{ changeOrigin: false, target: `http://127.0.0.1:${apiPort}`, ws: path === "/rpc" },
 				]),
