@@ -24,23 +24,20 @@ const announce = Effect.fnUntraced(function* (keys: readonly Key[]) {
 	);
 });
 
-type Row = { readonly id: string } | null;
-
-// Better Auth hands an update's after hook null when the update matched no row, as when a refreshing session was deleted meanwhile.
-function announceRow(row: Row, keys: (id: string) => readonly Key[]) {
-	return row === null ? Effect.void : announce(keys(row.id));
+interface Row {
+	readonly id: string;
 }
 
 function userCreated(user: Row) {
-	return announceRow(user, (id) => [userKeys.item(id)]);
+	return announce([userKeys.item(user.id)]);
 }
 
 function userChanged(user: Row) {
-	return announceRow(user, (id) => [userKeys.item(id), sessionKeys.list]);
+	return announce([userKeys.item(user.id), sessionKeys.list]);
 }
 
 function sessionChanged(session: Row) {
-	return announceRow(session, (id) => [sessionKeys.item(id)]);
+	return announce([sessionKeys.item(session.id)]);
 }
 
 export const changeHooks: BetterAuthDatabaseHooks = {

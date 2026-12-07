@@ -1,7 +1,6 @@
 import * as NodePath from "@effect/platform-node/NodePath";
-import { Effect, Path, Result, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
-import { ignorePatterns } from "#ignore.ts";
+import { Effect, Path, PathFilter, Result, Schema } from "effect";
+import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { FilesystemFailure, readRequiredText } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { walk } from "#inventory/walk.ts";
@@ -33,8 +32,8 @@ export const toolOwnedFiles = Effect.fn("Inventory.toolOwnedFiles")(function* (r
 			if (problems.length > 0) {
 				return yield* new FilesystemFailure({ message: `${path}: ${problems.join("; ")}`, path });
 			}
-			const matcher = ignorePatterns([...globPatterns(declarations)]);
-			return files.filter((file) => matcher.ignores(file)).map((file) => posix(relative(root, join(directory, file))));
+			const matcher = gitignoreGlobs(globPatterns(declarations));
+			return files.filter((file) => PathFilter.excludes(matcher, file)).map((file) => posix(relative(root, join(directory, file))));
 		}),
 	);
 	return [...new Set(owned.flat())];

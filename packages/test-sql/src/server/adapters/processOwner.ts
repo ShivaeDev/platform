@@ -1,12 +1,13 @@
-import { createHash } from "node:crypto";
 import { hostname } from "node:os";
 import process from "node:process";
 import { Effect } from "effect";
+import { Digest } from "effect/crypto";
 
-export const processOwner = Effect.sync(() => ({
-	host: createHash("sha256").update(hostname()).digest("hex").slice(0, 8),
-	pid: process.pid,
-}));
+export const processOwner = Effect.gen(function* () {
+	const digest = yield* Digest.Digest.pipe(Effect.provide(Digest.layerWebCrypto));
+	const host = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(hostname()));
+	return { host: host.slice(0, 8), pid: process.pid };
+});
 
 export function processIsAbsent(pid: number) {
 	return Effect.sync(() => {

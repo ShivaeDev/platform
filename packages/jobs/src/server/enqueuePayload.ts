@@ -1,20 +1,21 @@
 import { Effect, Redacted, Schema } from "effect";
-import { payloadJobId, payloadKey } from "#server/adapters/payloadIdentity.ts";
 import type { JobPayloadSchema, QueueDefinition } from "#server/definition.ts";
 import type { EnqueueOptions, QueueEnqueueOptions } from "#server/enqueueOptions.ts";
 import { PgBossPayloadError } from "#server/error.ts";
+import { payloadJobId, payloadKey } from "#server/payloadIdentity.ts";
 import { PgBossOperations } from "#server/services/operations/service.ts";
 import { capturePayload } from "#server/tracing.ts";
 
-function identityOptions(queue: Pick<QueueDefinition, "id" | "key" | "name">, payload: object, options?: EnqueueOptions) {
-	return queue.id === undefined && queue.key === undefined
-		? options
-		: {
-				...options,
-				...(queue.id === undefined ? {} : { id: payloadJobId(queue.name, queue.id, payload) }),
-				...(queue.key === undefined ? {} : { singletonKey: payloadKey(queue.key, payload) }),
-			};
-}
+const identityOptions = Effect.fnUntraced(function* (queue: Pick<QueueDefinition, "id" | "key" | "name">, payload: object, options?: EnqueueOptions) {
+	if (queue.id === undefined && queue.key === undefined) {
+		return options;
+	}
+	return {
+		...options,
+		...(queue.id === undefined ? {} : { id: yield* payloadJobId(queue.name, queue.id, payload) }),
+		...(queue.key === undefined ? {} : { singletonKey: payloadKey(queue.key, payload) }),
+	};
+});
 
 export const enqueuePayload = Effect.fnUntraced(function* <
 	const TName extends string,
@@ -33,6 +34,6 @@ export const enqueuePayload = Effect.fnUntraced(function* <
 		});
 	}
 	const data = yield* capturePayload(encoded);
-	const sendOptions = identityOptions(queue, payload, options);
+	const sendOptions = yield* identityOptions(queue, payload, options);
 	return yield* operations.enqueue(queue.name, data, sendOptions);
 });
