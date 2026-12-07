@@ -49,7 +49,7 @@ export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (e
 			handlers: Layer.merge(handlers, authenticatedUserWithProviderAccountsLayer()),
 			routes: mounted.routes,
 			sessions: Layer.succeed(SessionPolicy, sessions),
-		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
+		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test", ...env } })))),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {

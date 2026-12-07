@@ -26,6 +26,7 @@
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/email": "workspace:*",
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/github": "workspace:*",

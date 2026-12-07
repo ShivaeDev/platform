@@ -86,7 +86,7 @@ export const aliceSignedInWithGitHub = adminSetup.trait(
 	"alice signed in with GitHub account 1001 before any owner was configured",
 	function* (engine) {
 		const auth = yield* storyAuth(AppAuth, { origin: "http://127.0.0.1" }).pipe(
-			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test" } }))),
 		);
 		const session = yield* signedInUser(auth, {
 			email: "alice@github.test",

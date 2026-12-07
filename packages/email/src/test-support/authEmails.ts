@@ -172,6 +172,16 @@ export const queueUnavailable = authEmails.trait("queue", "the auth email queue 
 	started(engine).jobs.failNextSend(authEmailJobs),
 );
 
+export function deployedWithoutPublicUrl(nodeEnvironment: string | undefined) {
+	return authEmails.trait(
+		"configured",
+		`the host runs ${nodeEnvironment === undefined ? "without NODE_ENV" : `with NODE_ENV=${nodeEnvironment}`} and without PUBLIC_URL`,
+		(engine) => {
+			engine.env = nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment };
+		},
+	);
+}
+
 export function production(publicUrl?: string) {
 	return authEmails.trait(
 		"configured",

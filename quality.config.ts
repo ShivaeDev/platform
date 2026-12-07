@@ -137,6 +137,11 @@ export default defineConfig({
 				],
 			},
 		},
+		"boundaries/node-env": {
+			options: {
+				owners: [{ glob: "packages/environment/src/deployment.ts", reason: "This module is the one reading of NODE_ENV, and it fails closed." }],
+			},
+		},
 	},
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

@@ -15,7 +15,7 @@ export const admittedApp = storyKit({
 		const provider = yield* github.provider;
 		yield* routeOutbound({ "api.github.com": provider.url, "github.com": provider.url });
 		const env = { "AUTH_ALLOWED_ACCOUNTS": "github:1001,github:1003", "AUTH_RATE_LIMIT_ENABLED": "false" };
-		const host = yield* admittedHost(env).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+		const host = yield* admittedHost(env).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test", ...env } }))));
 		return { cookies: new Map<string, string>(), env, github, host, signIns: new Map<string, string>() };
 	},
 	layer: postgres,
@@ -39,7 +39,7 @@ export const admittedApp = storyKit({
 			}),
 		revoke: () => {
 			story.tell("the operator revokes sessions no longer admitted by the allowlist");
-			return engine.host.revoke.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
+			return engine.host.revoke.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test", ...engine.env } }))));
 		},
 		signIn: (person: "alice" | "bob") =>
 			Effect.promise(async () => {

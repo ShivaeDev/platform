@@ -74,7 +74,10 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 		});
 		const env = engine.traces === undefined ? {} : { "OTEL_EXPORTER_OTLP_ENDPOINT": engine.traces.url };
 		const scope = yield* Scope.fork(yield* Scope.Scope);
-		const context = yield* Layer.buildWithScope(worker.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))), scope);
+		const context = yield* Layer.buildWithScope(
+			worker.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test", ...env } })))),
+			scope,
+		);
 		engine.worker = { context, jobs, stop: Scope.close(scope, Exit.void) };
 		return engine.worker;
 	});

@@ -693,6 +693,6 @@ Install the optional peers for the selected integration:
 - The package needs Node 24 or newer.
 - `appHost` adds tracing last on its server-side copy of the group. When composing a native RPC server directly, add `RequestTracing` last on the group so it wraps authentication too; see the [native-server example](https://github.com/ShivaeDev/platform/blob/main/docs/framework/request-context.md#request-id-identity-and-logging). Middleware outside that tracing boundary is responsible for its own diagnostics.
 - Redaction recognizes declared field names and common credential shapes. Mark sensitive fields in RPC schemas and configure extra names once with `config.sensitiveKeys`. Keep sensitive values out of ordinary prose.
-- A development cache key is ignored when `NODE_ENV` is `production`. The application owns runtime disposal.
+- A development cache key applies only under `NODE_ENV=development` or `test`; in a deployment, unset `NODE_ENV` and `staging` included, it is ignored. The application owns runtime disposal.
 
 The [framework request-context guide](https://github.com/ShivaeDev/platform/blob/main/docs/framework/request-context.md) explains the browser and native-client Origin choices.

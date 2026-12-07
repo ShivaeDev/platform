@@ -8,6 +8,7 @@
 	"@shivaedev/deploy": "0.10.3",
 	"@shivaedev/discord": "0.6.0",
 	"@shivaedev/email": "0.10.13",
+	"@shivaedev/environment": "0.0.0",
 	"@shivaedev/errors": "0.17.0",
 	"@shivaedev/form": "0.22.0",
 	"@shivaedev/github": "0.21.0",

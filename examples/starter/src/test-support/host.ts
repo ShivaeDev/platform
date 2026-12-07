@@ -45,7 +45,7 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: Hos
 		poolSizes: testPoolSizes,
 		replacements: Layer.merge(Layer.succeed(JobsClientFactory, jobsTesting.clientFactory), options.replacements ?? Layer.empty),
 		...(deployed ? {} : { port: 0 }),
-	}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+	}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test", ...env } }))));
 	const logs: { level: string; message: unknown; annotations: Record<string, unknown> }[] = [];
 	const logger = Logger.make((entry) => {
 		logs.push({

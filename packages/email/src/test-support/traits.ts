@@ -34,10 +34,21 @@ export const rejected = email.trait("provider", "Resend rejects every attempt an
 });
 
 export const development = email.trait("provider", "the worker uses the development log mailer", (engine) => {
-	engine.useLog = true;
+	engine.mailer = "log";
 });
 
 export const production = email.trait("provider", "the worker runs the development log mailer with NODE_ENV=production", (engine) => {
-	engine.useLog = true;
-	engine.nodeEnvironment = "production";
+	engine.mailer = "log";
+	engine.environment = { "NODE_ENV": "production" };
 });
+
+export function hostedWith(nodeEnvironment: string | undefined) {
+	const named = nodeEnvironment === undefined ? "no NODE_ENV" : `NODE_ENV=${nodeEnvironment}`;
+	return email.trait("provider", `the worker picks its mailer with ${named}, EMAIL_FROM and no RESEND_API_KEY`, (engine) => {
+		engine.mailer = "selected";
+		engine.environment = {
+			"EMAIL_FROM": "App <app@example.test>",
+			...(nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment }),
+		};
+	});
+}
