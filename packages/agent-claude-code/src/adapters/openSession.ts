@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import type { EffortLevel, SessionStore } from "@anthropic-ai/claude-agent-sdk";
 import { type Cause, Effect, Queue, type Scope, Stream } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { BackendUnavailable } from "@shivaedev/agent/failures.ts";
 import type { Input, StartRequest } from "@shivaedev/agent/run.ts";
 import { consumeSession } from "#adapters/consumeSession.ts";
@@ -14,6 +14,29 @@ import type { SessionConnection } from "#SessionConnection.ts";
 import { type Delivery, openSessionLanes } from "#sessionLanes.ts";
 import { sessionOptions } from "#sessionOptions.ts";
 
+type ProviderUuid = `${string}-${string}-${string}-${string}-${string}`;
+
+// The provider SDK types message ids as dashed strings, which SecureRandom's UUIDv4 always is.
+function isProviderUuid(value: string): value is ProviderUuid {
+	return /^[^-]+-[^-]+-[^-]+-[^-]+-[^-]+$/u.test(value);
+}
+
+function sendInput(input: InputQueue, inputIds: Map<string, string>, uuid: string, value: Input, priority: "now" | undefined) {
+	if (!isProviderUuid(uuid)) {
+		return Effect.die(new Error(`SecureRandom returned ${uuid}, which is not a UUID`));
+	}
+	if (value.id !== undefined) {
+		inputIds.set(uuid, value.id);
+	}
+	return input.push({
+		message: { content: value.parts.map((part) => part.text).join("\n"), role: "user" },
+		"parent_tool_use_id": null,
+		type: "user",
+		uuid,
+		...(priority === undefined ? {} : { priority }),
+	});
+}
+
 function unavailable(error: unknown) {
 	return new BackendUnavailable({ backend: "claude-code", message: String(error) });
 }
@@ -23,15 +46,17 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (
 	config: ClaudeOptions,
 	effort: EffortLevel | undefined,
 	resume: string | undefined,
-): Effect.fn.Return<SessionConnection, BackendUnavailable, ClaudeProvider | Scope.Scope> {
+): Effect.fn.Return<SessionConnection, BackendUnavailable, ClaudeProvider | SecureRandom.SecureRandom | Scope.Scope> {
 	const peer = yield* ClaudeProvider;
+	const random = yield* SecureRandom.SecureRandom;
 	const deliveries = yield* Queue.unbounded<Delivery, BackendUnavailable | Cause.Done>();
 	const tools = config.tools ?? [];
 	const server =
 		tools.length === 0
 			? undefined
-			: yield* Effect.acquireRelease(Effect.tryPromise({ catch: unavailable, try: () => makeToolServer(tools) }), (instance) =>
-					Effect.promise(() => instance.close()),
+			: yield* Effect.acquireRelease(
+					Effect.flatMap(random.uuidV4(), (namespace) => Effect.tryPromise({ catch: unavailable, try: () => makeToolServer(tools, namespace) })),
+					(instance) => Effect.promise(() => instance.close()),
 				);
 	return yield* Effect.acquireRelease(
 		Effect.try({
@@ -81,19 +106,7 @@ export const openSession = Effect.fn("ClaudeCode.openSession")(function* (
 					},
 					events: Stream.fromQueue(deliveries).pipe(Stream.map(openSessionLanes().deliver), Stream.flattenIterable),
 					interrupt: Effect.tryPromise({ catch: unavailable, try: () => live.interrupt() }).pipe(Effect.asVoid),
-					queue: (value: Input, priority?: "now") => {
-						const uuid = randomUUID();
-						if (value.id !== undefined) {
-							inputIds.set(uuid, value.id);
-						}
-						return input.push({
-							message: { content: value.parts.map((part) => part.text).join("\n"), role: "user" },
-							"parent_tool_use_id": null,
-							type: "user",
-							uuid,
-							...(priority === undefined ? {} : { priority }),
-						});
-					},
+					queue: (value: Input, priority?: "now") => Effect.flatMap(random.uuidV4(), (uuid) => sendInput(input, inputIds, uuid, value, priority)),
 				};
 			},
 		}),

@@ -122,6 +122,11 @@ claude.it("spilled tool output retains its preview and declares the missing full
 		]),
 	);
 });
+claude.it("outgoing user input carries a UUID drawn from SecureRandom", [], function* ({ start, inputs }) {
+	yield* start();
+
+	expect((yield* inputs()).map((input) => input.uuid)).toEqual(["30db7efd-387a-497c-940b-3a28b7249f7e"]);
+});
 claude.it("outgoing user input and its provider mirror share a UUID and appear once", [], function* ({ start, inputs, mirror, messages }) {
 	yield* start();
 	const sent = (yield* inputs())[0];
