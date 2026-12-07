@@ -2,12 +2,9 @@ import { type AnyRouter, createMemoryHistory, type RouterHistory } from "@tansta
 import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
-import { act } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
-import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
 import { timesWords } from "#test/outcomeWords.ts";
 import { type Answer, type LocalAnswer, type ReportBackend, reportProtocol } from "#test/query-failures/backend.ts";
@@ -19,7 +16,6 @@ import { screenKit } from "#test/screenKit.ts";
 
 interface State {
 	readonly backend: ReportBackend;
-	readonly clock: ScreenClock;
 	connection?: AppConnection;
 	history?: RouterHistory;
 	router?: AnyRouter;
@@ -37,21 +33,6 @@ function opened(state: State) {
 function driver(state: State, screen: Screen, settledWhen?: typeof isClientIdle) {
 	const { connection, container } = opened(state);
 	return screen.driver(container, activityScreenSignal(clientActivity(connection), settledWhen));
-}
-
-function retryingDriver(state: State, screen: Screen) {
-	const { connection, container } = opened(state);
-	return screenDriver({
-		act,
-		activity: activityScreenSignal(clientActivity(connection), isClientIdle),
-		clock: state.clock,
-		root: container,
-		tell: screen.tell,
-	});
-}
-
-function isScreenClock(clock: Clock.Clock): clock is ScreenClock {
-	return "advanceNext" in clock;
 }
 
 function routeLoaded(router: AnyRouter) {
@@ -103,10 +84,7 @@ export const reportApps = storyKit(
 		(clock): State => {
 			const runtime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() });
 			runtime.addGlobalLayer(Layer.succeed(Clock.Clock, clock));
-			if (!isScreenClock(clock)) {
-				throw new Error("The report app needs the story's watched test clock");
-			}
-			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, clock, runtime };
+			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, runtime };
 		},
 		(state, screen) => ({
 			browserResumes: (event: "online" | "visibilitychange") =>
@@ -128,12 +106,6 @@ export const reportApps = storyKit(
 			pressRetry: () => pressAndAwaitRead(state, screen, "Retry"),
 			reads: () => Effect.sync(() => timesWords(state.backend.reads)),
 			retryOffered: () => Effect.sync(() => texts(state, "button").includes("Retry")),
-			retryShows: (text: string) => {
-				screen.tell(`the query's retry waits pass until the screen shows ${text}`);
-				return retryingDriver(state, screen)
-					.findText(text)
-					.pipe(Effect.andThen(settle(state, screen, isClientIdle)));
-			},
 			screenFailure: () => Effect.sync(() => texts(state, "[role='alert']:not([data-notice])")),
 			secondsPass: (seconds: number) =>
 				Effect.forEach(
@@ -151,10 +123,6 @@ export const reportApps = storyKit(
 					screen.tell(`the report is renamed to ${title} on the server`);
 					state.backend.title = title;
 				}),
-			shows: (text: string) =>
-				driver(state, screen, isClientIdle)
-					.findText(text)
-					.pipe(Effect.andThen(settle(state, screen, isClientIdle))),
 			summaryAnswers: (...answers: readonly LocalAnswer[]) =>
 				Effect.sync(() => {
 					screen.tell(`the browser's next summary reads answer ${answers.join(", then ")}`);

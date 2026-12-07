@@ -64,7 +64,22 @@ export interface FakeHttpHold {
 	readonly waiting: Effect.Effect<void>;
 }
 
+const checkRestParameters = Effect.fnUntraced(function* (routes: FakeHttpServiceOptions["routes"]) {
+	for (const [name, route] of Object.entries(routes)) {
+		const segments = route.path.split("/");
+		const rest = segments.findIndex((segment) => segment.startsWith(":") && segment.endsWith("*"));
+		if (rest !== -1 && rest !== segments.length - 1) {
+			return yield* Effect.die(
+				new Error(
+					`Fake HTTP route "${name}" has rest parameter "${segments[rest]}" before the last segment of "${route.path}".\nhelp: Move the rest parameter to the end of the path, or use a plain ":name" for one segment.`,
+				),
+			);
+		}
+	}
+});
+
 export const fakeHttpService = Effect.fnUntraced(function* (options: FakeHttpServiceOptions) {
+	yield* checkRestParameters(options.routes);
 	let narrate = options.tell;
 	function tell(line: string) {
 		narrate?.(line);

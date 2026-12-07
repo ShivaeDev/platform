@@ -9,7 +9,7 @@ import type { Files, Task } from "#tasks.ts";
 type File = Files[number];
 
 interface Outcome {
-	readonly failures: Record<string, FailureHistory>;
+	readonly failures: Map<string, FailureHistory>;
 	readonly flaky: FlakyTest[];
 	readonly root: string;
 	readonly summary: (line: string) => void;
@@ -57,14 +57,14 @@ function recordAttempts(file: File, retried: Task[], outcome: Outcome) {
 	const classname = junitClassname(path, file.projectName ?? "");
 	for (const { name, task } of testcases(file.tasks).filter((testcase) => testcase.task.result?.state === "fail")) {
 		const again = retried.find((item) => item.id === task.id);
-		const prior = outcome.failures[task.id] ?? { attempts: 1, durations: [task.result?.duration ?? 0], messages: [failureMessage(task)] };
+		const prior = outcome.failures.get(task.id) ?? { attempts: 1, durations: [task.result?.duration ?? 0], messages: [failureMessage(task)] };
 		const durations = [...prior.durations, again?.result?.duration ?? 0];
 		if (again?.result?.state === "pass") {
-			delete outcome.failures[task.id];
+			outcome.failures.delete(task.id);
 			outcome.flaky.push({ attempts: prior.attempts + 1, classname, durations, file: path, messages: prior.messages, name });
 			outcome.summary(`- Flaky: ${classname} — ${name}`);
 		} else if (again?.result?.state === "fail") {
-			outcome.failures[task.id] = { attempts: prior.attempts + 1, durations, messages: [...prior.messages, failureMessage(again)] };
+			outcome.failures.set(task.id, { attempts: prior.attempts + 1, durations, messages: [...prior.messages, failureMessage(again)] });
 		}
 	}
 }
@@ -129,7 +129,7 @@ export const mergeAttempt = Effect.fn("VitestRerun.mergeAttempt")(function* (
 	if (refused !== undefined) {
 		return yield* new VitestRerunError({ message: refused });
 	}
-	const outcome: Outcome = { failures: { ...previous.failures }, flaky: [...previous.flaky], root, summary };
+	const outcome: Outcome = { failures: new Map(Object.entries(previous.failures)), flaky: [...previous.flaky], root, summary };
 	const files = previous.files.map((file) => {
 		const next = rerun.find((item) => item.id === file.id);
 		if (next === undefined) {
@@ -138,6 +138,6 @@ export const mergeAttempt = Effect.fn("VitestRerun.mergeAttempt")(function* (
 		mergeFile(file, next, outcome);
 		return next;
 	});
-	const merged: Merged = { failures: outcome.failures, files, flaky: outcome.flaky };
+	const merged: Merged = { failures: Object.fromEntries(outcome.failures), files, flaky: outcome.flaky };
 	return merged;
 });

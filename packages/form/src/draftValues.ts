@@ -16,13 +16,7 @@ function sameField(left: Entries, right: Entries, name: string): boolean {
 
 export function settledBaseline<TValues>(held: Draft<TValues>): TValues;
 export function settledBaseline({ baseline, settled }: Draft<Entries>): Entries {
-	const result = { ...baseline, ...settled };
-	for (const name of Object.keys(settled)) {
-		if (settled[name] === omitted) {
-			delete result[name];
-		}
-	}
-	return result;
+	return Object.fromEntries(Object.entries({ ...baseline, ...settled }).filter(([, value]) => value !== omitted));
 }
 
 export function untouched({ baseline, current, settled }: Draft<Entries>, name: string): boolean {

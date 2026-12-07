@@ -61,7 +61,7 @@ export class FakeClient implements PgBossClient {
 				if (text.includes("job_now()")) {
 					this.clockReads += 1;
 					if (this.stallsLaterClockReads && this.clockReads > 1) {
-						return new Promise<never>(() => undefined);
+						return Promise.withResolvers<never>().promise;
 					}
 				}
 				return Promise.resolve({ rows: [{ count: "0", now: this.databaseNow ?? this.now() }] });
@@ -110,7 +110,7 @@ export class FakeClient implements PgBossClient {
 	findJobs(name: string, options?: FindJobsOptions) {
 		this.claimReads += 1;
 		if (this.stallsClaimReads) {
-			return new Promise<readonly JobWithMetadata<unknown>[]>(() => undefined);
+			return Promise.withResolvers<readonly JobWithMetadata<unknown>[]>().promise;
 		}
 		const jobs = [...this.stored.values()].filter((stored) => stored.name === name && (options?.id === undefined || stored.id === options.id));
 		return Promise.resolve(jobs);

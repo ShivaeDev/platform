@@ -39,3 +39,12 @@ contract("duplicate", { streams: [Subscribe, Subscribe] });
 stream("missing", { reads: () => [] });
 // @ts-expect-error A stream handler cannot return an undeclared rejection.
 Notes.of({ "notes.$changes": () => Stream.never, "notes.subscribe": () => Stream.fail(new Undeclared()) });
+
+command("rename", {
+	// @ts-expect-error A command written with run has no result in invalidates; keys from its result go through commandResult in run.
+	invalidates: (_payload, renamed: { readonly id: number }) => [notes.item(renamed.id)],
+	payload: { id: Schema.Number },
+	*run({ id }) {
+		return yield* Effect.succeed({ id });
+	},
+});

@@ -16,7 +16,7 @@ export function openThreadClaims(): ThreadClaims {
 		isNode: (threadId) => owners.has(threadId),
 		ownerOf: (threadId) => owners.get(threadId),
 		release: (rootThreadId) => {
-			for (const [threadId, owner] of [...owners]) {
+			for (const [threadId, owner] of owners) {
 				if (owner === rootThreadId) {
 					owners.delete(threadId);
 				}
