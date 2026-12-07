@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-07
+
+### Breaking
+
+- The `@earendil-works/pi-coding-agent` peer moves from 1.5.2 to 1.7.0. Install `@earendil-works/pi-coding-agent@1.7.0`.
+
 ## 0.7.1 - 2026-12-06
 
 ### Changed
