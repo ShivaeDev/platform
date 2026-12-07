@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/command-changes/fixture.ts";
-import { broadcastFails, commandChanges, publicationFails } from "#test/command-changes/story.ts";
+import { beforeCommitDies, broadcastFails, commandChanges, publicationFails } from "#test/command-changes/story.ts";
 
 commandChanges.it(
 	"declared keys use the final command result and reach both hosts after the handler commits",
@@ -114,5 +114,17 @@ commandChanges.it(
 		yield* saveNaming("Bo's note", "remote-tab", 9);
 
 		expect(yield* hintsThrough("remote", 9)).toEqual(["synced 9"]);
+	},
+);
+
+commandChanges.it(
+	"a defect in the before-commit change hook fails the command as an unexpected failure, rolls its write back and publishes nothing",
+	[beforeCommitDies],
+	function* ({ publishedChanges, read, saveAnnouncedAnswer }) {
+		yield* outcomes([
+			["answer", () => saveAnnouncedAnswer(), "unexpected failure"],
+			["saved notes", () => read(), []],
+			["published changes", () => publishedChanges(), []],
+		]);
 	},
 );
