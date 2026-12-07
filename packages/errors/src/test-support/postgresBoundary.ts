@@ -55,6 +55,23 @@ const handlers = Notes.toLayer(
 	),
 );
 
+const Worded = RpcGroup.make(Rpc.make("RenameShoppingWorded", rename));
+const wordedHandlers = Worded.toLayer(
+	rpcBoundaryHandlers(
+		Worded,
+		{ unavailable: "Notes couldn't save just now. Try again in a minute.", unexpected: (message) => new InternalServerError({ message }) },
+		{ RenameShoppingWorded: ({ title }) => renameShopping(title) },
+	),
+);
+const SecretWorded = RpcGroup.make(Rpc.make("RenameShoppingWordedWithSecret", rename));
+const secretWordedHandlers = SecretWorded.toLayer(
+	rpcBoundaryHandlers(
+		SecretWorded,
+		{ unavailable: "Notes couldn't reach password=hunter2 just now.", unexpected: (message) => new InternalServerError({ message }) },
+		{ RenameShoppingWordedWithSecret: ({ title }) => renameShopping(title) },
+	),
+);
+
 export const postgresBoundary = storyKit({
 	around: withIsolatedDatabase,
 	*create() {
@@ -73,14 +90,16 @@ export const postgresBoundary = storyKit({
 		});
 		const observed = Layer.mergeAll(ErrorReporter.layer([recording.reporter]), Logger.layer([logger]));
 		const client = yield* RpcTest.makeClient(Notes).pipe(Effect.provide(handlers.pipe(Layer.provide(observed))));
+		const worded = yield* RpcTest.makeClient(Worded).pipe(Effect.provide(wordedHandlers.pipe(Layer.provide(observed))));
+		const secretWorded = yield* RpcTest.makeClient(SecretWorded).pipe(Effect.provide(secretWordedHandlers.pipe(Layer.provide(observed))));
 		const answers: unknown[] = [];
-		return { answers, client, reports: recording.reports, sql, warnings };
+		return { answers, client, reports: recording.reports, secretWorded, sql, warnings, worded };
 	},
 	layer: database,
 	name: "RPC boundary on PostgreSQL",
 	runIf: configured,
 	stages: ["rows"],
-	verbs: ({ answers, client, reports, warnings }, story) => {
+	verbs: ({ answers, client, reports, secretWorded, warnings, worded }, story) => {
 		function call(request: Effect.Effect<void, unknown>) {
 			return request.pipe(
 				Effect.match({ onFailure: (rejection) => rejection, onSuccess: () => "renamed" }),
@@ -103,6 +122,14 @@ export const postgresBoundary = storyKit({
 			renameShoppingOrConflict: (title: string) => {
 				story.tell(`the client renames Shopping to ${title} through the RPC that declares a taken title as Conflict`);
 				return call(client.RenameShoppingOrConflict({ title }));
+			},
+			renameShoppingWorded: (title: string) => {
+				story.tell(`the client renames Shopping to ${title} through the RPC whose boundary words its outages as "Notes couldn't save just now"`);
+				return call(worded.RenameShoppingWorded({ title }));
+			},
+			renameShoppingWordedWithSecret: (title: string) => {
+				story.tell(`the client renames Shopping to ${title} through the RPC whose outage wording names password=hunter2`);
+				return call(secretWorded.RenameShoppingWordedWithSecret({ title }));
 			},
 		};
 	},

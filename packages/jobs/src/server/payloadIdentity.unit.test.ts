@@ -1,13 +1,5 @@
 import { expect, it } from "vitest";
-import { payloadJobId, payloadKey } from "#server/adapters/payloadIdentity.ts";
-
-it("only declared parts affect the deterministic job id", () => {
-	expect(payloadJobId("notes", ["id"], { id: 42, note: "old" })).toBe(payloadJobId("notes", ["id"], { id: 42, note: "new" }));
-});
-
-it("queue names namespace deterministic job ids", () => {
-	expect(payloadJobId("notes", ["id"], { id: 42 })).not.toBe(payloadJobId("other-notes", ["id"], { id: 42 }));
-});
+import { payloadKey } from "#server/payloadIdentity.ts";
 
 for (const { label, left, right } of [
 	{ label: "separator boundaries", left: { first: "a:b", second: "c" }, right: { first: "a", second: "b:c" } },
@@ -20,7 +12,6 @@ for (const { label, left, right } of [
 	});
 }
 
-it("empty parts give all payloads the same queue-wide id and key", () => {
-	expect(payloadJobId("notes", [], { id: 42 })).toBe(payloadJobId("notes", [], { id: 99 }));
+it("empty parts give all payloads the same queue-wide key", () => {
 	expect(payloadKey([], { id: 42 })).toBe(payloadKey([], { id: 99 }));
 });

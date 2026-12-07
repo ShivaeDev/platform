@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/github",
-	"version": "0.20.2",
+	"version": "0.20.3",
 	"description": "Typed GitHub REST requests, conditional reads and resource budgets for Effect applications",
 	"keywords": [
 		"effect"

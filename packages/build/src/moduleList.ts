@@ -2,6 +2,7 @@ import { Effect, FileSystem, Path } from "effect";
 import { clientModulesOf, registrationsOf } from "#adapters/typeScript.ts";
 import { byText } from "#byText.ts";
 import { emitList } from "#emitList.ts";
+import { importOf } from "#importOf.ts";
 import type { Project } from "#inputs.ts";
 import { sourceFiles } from "#project.ts";
 import type { RegistrationParts } from "#registrationParts.ts";
@@ -84,7 +85,7 @@ export const moduleList = Effect.fn("Build.moduleList")(function* (project: Proj
 		return { inputs, outcomes: [], refusals };
 	}
 	const items = yield* Effect.forEach(inPathOrder(found), ({ file, name }) =>
-		Effect.map(specifierFor(project.root, output, file), (specifier) => ({ name, preferred: name, specifier: specifier ?? file, typeOnly: false })),
+		Effect.map(specifierFor(project.root, output, file), (specifier) => importOf(specifier ?? file, name)),
 	);
 	const content = emitList({ holds: source.holds, items, name: "modules" });
 	const outcomes: readonly ListOutcome[] = [{ output: relative, status: yield* settle(check, output, content) }];

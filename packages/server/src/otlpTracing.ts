@@ -3,25 +3,15 @@ import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { redactingDiagnostics } from "#adapters/redactingDiagnostics.ts";
 import { traceDiagnostics } from "#adapters/traceDiagnostics.ts";
 import { localTracing } from "#localTracing.ts";
+import { otlpHeaders, otlpRequestTimeout, otlpTracesEndpoint } from "#otlpExportConfig.ts";
 import { otlpHttpClient } from "#otlpHttpClient.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
 import { redactingTracer } from "#redactingTracer.ts";
 import { safeOtlpSerialization } from "#safeOtlpSerialization.ts";
 
-const endpointUrl = Schema.URL.check(Schema.makeFilter((url) => url.protocol === "http:" || url.protocol === "https:"));
-
 export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectContext(
 	Effect.gen(function* () {
-		const tracesEndpoint = yield* Config.schema(endpointUrl, "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT").pipe(Config.withDefault(undefined));
-		const endpoint =
-			tracesEndpoint
-			?? (yield* Config.schema(endpointUrl, "OTEL_EXPORTER_OTLP_ENDPOINT").pipe(
-				Config.map((url) => {
-					url.pathname = `${url.pathname.replace(/\/$/u, "")}/v1/traces`;
-					return url;
-				}),
-				Config.withDefault(undefined),
-			));
+		const endpoint = yield* otlpTracesEndpoint;
 		if (endpoint === undefined) {
 			const mode = yield* Config.String("NODE_ENV").pipe(Config.withDefault("production"));
 			if (mode === "development") {
@@ -55,11 +45,8 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 		).pipe(Config.withDefault({}));
 		const serviceName = yield* Config.String("OTEL_SERVICE_NAME").pipe(Config.withDefault(attributes["service.name"] ?? "unknown_service"));
 		const serviceVersion = yield* Config.String("OTEL_SERVICE_VERSION").pipe(Config.withDefault(undefined));
-		const headers = yield* Config.Record(Schema.String, Schema.StringFromUriComponent, "OTEL_EXPORTER_OTLP_HEADERS").pipe(Config.withDefault({}));
-		const requestTimeout = yield* Config.Int("OTEL_EXPORTER_OTLP_TRACES_TIMEOUT").pipe(
-			Config.orElse(() => Config.Int("OTEL_EXPORTER_OTLP_TIMEOUT")),
-			Config.withDefault(10_000),
-		);
+		const headers = yield* otlpHeaders;
+		const requestTimeout = yield* otlpRequestTimeout;
 		const exportInterval = yield* Config.Int("OTEL_BSP_SCHEDULE_DELAY").pipe(Config.withDefault(5000));
 		const maxBatchSize = yield* Config.Int("OTEL_BSP_MAX_EXPORT_BATCH_SIZE").pipe(Config.withDefault(1000));
 		const exportTimeout = yield* Config.Int("OTEL_BSP_EXPORT_TIMEOUT").pipe(Config.withDefault(3000));

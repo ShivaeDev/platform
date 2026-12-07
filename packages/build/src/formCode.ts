@@ -1,64 +1,73 @@
-import { type Code, code, type ImportRef, joined, SCHEMA } from "#code.ts";
-import type { Field, WireForm } from "#facts.ts";
+import { Codegen } from "effect";
+import type { DeclaredClass, Field, WireForm } from "#facts.ts";
+import { importOf } from "#importOf.ts";
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
+export const SCHEMA = importOf("effect", "Schema");
 
-function schema(member: string, ...inner: readonly (string | ImportRef | Code)[]): Code {
-	return inner.length === 0 ? code(SCHEMA, `.${member}`) : code(SCHEMA, `.${member}(`, ...inner, ")");
+type Classes = ReadonlyMap<DeclaredClass, Codegen.Import>;
+
+function schema(file: Codegen.Module, member: string, ...inner: readonly Codegen.CodeHole[]): Codegen.Fragment {
+	const binding = file.addImport(SCHEMA);
+	return inner.length === 0 ? Codegen.code`${binding}.${member}` : Codegen.code`${binding}.${member}(${inner})`;
 }
 
-function mutableWhen(mutable: boolean, inner: Code): Code {
-	return mutable ? schema("mutable", inner) : inner;
+function mutableWhen(file: Codegen.Module, mutable: boolean, inner: Codegen.Fragment): Codegen.Fragment {
+	return mutable ? schema(file, "mutable", inner) : inner;
 }
 
-type ExportedRef = (form: Extract<WireForm, { form: "exported" }>) => ImportRef;
-
-function fieldCode(field: Field, classRef: ExportedRef): Code {
-	const value = formCode(field.form, classRef);
-	const optional = field.optional ? schema("optionalKey", value) : value;
-	const key = IDENTIFIER.test(field.name) ? field.name : JSON.stringify(field.name);
-	return code(`${key}: `, field.mutable ? schema("mutableKey", optional) : optional);
+function fieldCode(field: Field, file: Codegen.Module, classes: Classes): Codegen.Fragment {
+	const value = formCode(field.form, file, classes);
+	const optional = field.optional ? schema(file, "optionalKey", value) : value;
+	return Codegen.code`${Codegen.propertyKey(field.name)}: ${field.mutable ? schema(file, "mutableKey", optional) : optional}`;
 }
 
-export function formCode(form: WireForm, classRef: ExportedRef): Code {
+// A class the plan could not import is refused before anything is written, so a class missing from `classes` never reaches a file.
+function classCode(declared: DeclaredClass, file: Codegen.Module, classes: Classes): Codegen.Fragment {
+	const imported = classes.get(declared);
+	return Codegen.code`${imported === undefined ? declared.className : file.addImport(imported)}`;
+}
+
+export function formCode(form: WireForm, file: Codegen.Module, classes: Classes): Codegen.Fragment {
 	function inner(each: WireForm) {
-		return formCode(each, classRef);
+		return formCode(each, file, classes);
 	}
 	switch (form.form) {
 		case "primitive":
-			return schema(form.primitive);
+			return schema(file, form.primitive);
 		case "literals":
 			return form.values.length === 1
-				? schema("Literal", JSON.stringify(form.values[0]))
-				: schema("Literals", `[${form.values.map((value) => JSON.stringify(value)).join(", ")}]`);
+				? schema(file, "Literal", Codegen.literal(form.values[0]))
+				: schema(file, "Literals", `[${form.values.map(Codegen.literal).join(", ")}]`);
 		case "array":
-			return mutableWhen(form.mutable, schema("Array", inner(form.item)));
+			return mutableWhen(file, form.mutable, schema(file, "Array", inner(form.item)));
 		case "tuple":
-			return mutableWhen(form.mutable, schema("Tuple", "[", joined(form.elements.map(inner), ", "), "]"));
+			return mutableWhen(file, form.mutable, schema(file, "Tuple", "[", Codegen.join(form.elements.map(inner), ", "), "]"));
 		case "struct":
 			return form.fields.length === 0
-				? schema("Struct", "{}")
+				? schema(file, "Struct", "{}")
 				: schema(
+						file,
 						"Struct",
 						"{ ",
-						joined(
-							form.fields.map((field) => fieldCode(field, classRef)),
+						Codegen.join(
+							form.fields.map((field) => fieldCode(field, file, classes)),
 							", ",
 						),
 						" }",
 					);
 		case "record": {
 			// Schema.Record drops a key its key schema rejects; the check makes the encoder fail on it instead.
-			const record = schema("Record", inner(form.key), ", ", form.mutable ? schema("mutableKey", inner(form.value)) : inner(form.value));
-			return form.key.form === "exported" ? code(record, ".check(", schema("isPropertyNames", inner(form.key)), ")") : record;
+			const value = form.mutable ? schema(file, "mutableKey", inner(form.value)) : inner(form.value);
+			const record = schema(file, "Record", inner(form.key), ", ", value);
+			return form.key.form === "exported" ? Codegen.code`${record}.check(${schema(file, "isPropertyNames", inner(form.key))})` : record;
 		}
 		case "union":
-			return schema("Union", "[", joined(form.members.map(inner), ", "), "]");
+			return schema(file, "Union", "[", Codegen.join(form.members.map(inner), ", "), "]");
 		case "nullOr":
-			return schema("NullOr", inner(form.inner));
+			return schema(file, "NullOr", inner(form.inner));
 		case "option":
-			return schema("Option", inner(form.inner));
+			return schema(file, "Option", inner(form.inner));
 		case "exported":
-			return code(classRef(form));
+			return classCode(form.declared, file, classes);
 	}
 }

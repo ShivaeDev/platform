@@ -49,6 +49,26 @@ inventoryStory.it(
 	},
 );
 
+// git check-ignore ignores only packages/z/build/gen.ts here.
+const ANCHORED = [
+	{ content: "build/\n/packages/z/build/gen.ts\n", path: ".gitignore" },
+	{ content: "!build/\n", path: "packages/z/.gitignore" },
+	...["packages/z/build/gen.ts", "packages/z/build/keep.ts", "packages/z/build/sub/gen.ts"].map((path) => ({
+		content: "export const value = 1;\n",
+		path,
+	})),
+];
+
+inventoryStory.it(
+	"the inventory leaves out a file an anchored root .gitignore line names inside a folder a nested .gitignore re-includes",
+	[repositoryHas(...ANCHORED)],
+	function* ({ collects, sourcePaths }) {
+		yield* collects({ extensions: [".ts"] });
+
+		yield* assertThat(yield* sourcePaths(), (actual) => actual.toEqual(["packages/z/build/keep.ts", "packages/z/build/sub/gen.ts"]));
+	},
+);
+
 inventoryStory.it(
 	"the inventory leaves out node_modules without a .gitignore",
 	[

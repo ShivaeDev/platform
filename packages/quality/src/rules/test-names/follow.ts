@@ -1,7 +1,6 @@
 import { posix } from "node:path";
-import { Effect, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
-import { ignorePatterns } from "#ignore.ts";
+import { Effect, PathFilter, Schema } from "effect";
+import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { packageTests } from "#naming/packageTests.ts";
 import { ENVIRONMENTS, type TestName, testName } from "#naming/testName.ts";
 import { CAMEL } from "#naming/words.ts";
@@ -86,9 +85,9 @@ export const testsFollow = defineRule({
 	check: Effect.fn("Tests.check")(function* (inputs) {
 		const { files, options, sources } = inputs;
 		const trees = yield* packageTests(inputs);
-		const suites = ignorePatterns([...globPatterns(options.suites)]);
+		const suites = gitignoreGlobs(globPatterns(options.suites));
 		const siblings = siblingsIn(files);
-		return sources.filter((source) => !suites.ignores(source.path)).flatMap((source) => findingsOf(source, siblings, trees.sourcePath));
+		return sources.filter((source) => !PathFilter.excludes(suites, source.path)).flatMap((source) => findingsOf(source, siblings, trees.sourcePath));
 	}),
 	description:
 		"A .test file follows the file beside it, a .spec names a behaviour of its folder, the only suffix is one modifier of dom, heavy, slow, typecheck and unit, and a test that uses the DOM is a .dom test.",
