@@ -2,7 +2,7 @@ import { type Cause, ConfigProvider, Effect, Layer, Logger, Option, Predicate } 
 import * as Base64 from "effect/encoding/Base64";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { COLUMN_KEY_CONFIG } from "@shivaedev/sql/ColumnKey.ts";
+import { COLUMN_KEY_CONFIG, ColumnKeyError } from "@shivaedev/sql/ColumnKey.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
@@ -47,6 +47,10 @@ interface State {
 	wording: { readonly unavailable?: string };
 }
 
+function columnKeyRefusal(defect: unknown) {
+	return defect instanceof ColumnKeyError ? Effect.succeed(`dies with ${defect._tag}: ${defect.message}`) : Effect.die(defect);
+}
+
 export const definedModulesHost = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (state: State) {
@@ -89,10 +93,7 @@ export const definedModulesHost = storyKit({
 			);
 			if (state.host === "worker") {
 				const worker = workerHost({ postgresSettings: {}, ...modules, config: { databaseUrl: database.url }, services: modules.services });
-				state.startup = yield* Layer.build(worker.pipe(Layer.provide(configured))).pipe(
-					Effect.as("started"),
-					Effect.catchTag("ColumnKeyError", (refusal) => Effect.succeed(refusal.message)),
-				);
+				state.startup = yield* Layer.build(worker.pipe(Layer.provide(configured))).pipe(Effect.as("started"), Effect.catchDefect(columnKeyRefusal));
 				return;
 			}
 			const config = { databaseUrl: database.url, port: 0 };
@@ -117,12 +118,13 @@ export const definedModulesHost = storyKit({
 					: Layer.build(appHost({ postgresSettings: {}, ...modules, config, sessions }).pipe(Layer.provide(configured)));
 			const started = yield* Effect.suspend(() => host).pipe(
 				Effect.map(Option.some),
+				Effect.catchDefect((defect) =>
+					Effect.map(columnKeyRefusal(defect), (refusal) => {
+						state.startup = refusal;
+						return Option.none();
+					}),
+				),
 				Effect.catchTags({
-					ColumnKeyError: (refusal) =>
-						Effect.sync(() => {
-							state.startup = refusal.message;
-							return Option.none();
-						}),
 					HandWrittenModuleHandlers: (refusal) =>
 						Effect.sync(() => {
 							state.startup = refusal.message;
