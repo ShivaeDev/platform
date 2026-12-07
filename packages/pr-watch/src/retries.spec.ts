@@ -40,7 +40,7 @@ watch.it(
 );
 
 watch.it(
-	"a request that GitHub never answers times out after 30 seconds and the watch keeps going",
+	"a request that GitHub never answers fails as a network error after 30 seconds and the watch keeps going",
 	[openPr(1), watching(1), heartbeatsOff],
 	function* ({ errors, howItStopped, stalledRequestWaits, startWatch, transportStalls }) {
 		yield* transportStalls();
@@ -49,7 +49,7 @@ watch.it(
 		yield* stalledRequestWaits("30 seconds");
 
 		yield* outcomes([
-			["errors", () => errors(), ["GitHub request timed out after 30 seconds"]],
+			["errors", () => errors(), ["GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/"]],
 			["stop", () => howItStopped(), "still running"],
 		]);
 	},
