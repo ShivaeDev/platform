@@ -1,4 +1,4 @@
-import { Cause, ConfigProvider, Context, Deferred, Effect, type Fiber, Layer, Logger, Redacted, References, Tracer } from "effect";
+import { type ByteSize, Cause, ConfigProvider, Context, Deferred, Effect, type Fiber, Layer, Logger, Redacted, References, Tracer } from "effect";
 import { HttpServer } from "effect/http";
 import { RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
@@ -11,10 +11,11 @@ import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
+import { webhookReceiptRetention } from "#server/receiptRetention.ts";
 import { webhookRoute } from "#server/route.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { deliveryQueue, type HandledDelivery } from "#test/deliveryMetadata.ts";
-import { auditQueue, issueQueue, Jobs, MAX_BODY_BYTES, sources, WEBHOOK_SECRET } from "#test/fixture.ts";
+import { auditQueue, issueQueue, Jobs, MAX_BODY_BYTES, RETENTION_AGE, RETENTION_BATCH_SIZE, sources, WEBHOOK_SECRET } from "#test/fixture.ts";
 import { issueLedger, type LedgerWatch, ledgerEvents, ledgerListener, ledgerWatch } from "#test/issueLedger.ts";
 import { mappingResources, resourceEvent } from "#test/mappingResources.ts";
 import { recordingTracer } from "#test/recordingTracer.ts";
@@ -44,12 +45,18 @@ export interface InboxState {
 	receiptsSchema: string | undefined;
 	receiver?: Effect.Success<ReturnType<typeof otlpReceiver>>;
 	readonly resources: ReturnType<typeof mappingResources>;
+	routeMaxBodySize: ByteSize.ByteSize | undefined;
 	readonly sent: Sent[];
 	signingKey: string | undefined;
 	readonly telemetry: ReturnType<typeof recordingTracer>;
 	testing: PgBossTesting | undefined;
 	url: string;
 	readonly waiting: Deferred.Deferred<readonly string[]>;
+}
+
+// The kit's isolated database holds one receipts table, so the retention schedule follows the schema a story chooses.
+export function retentionOf(state: InboxState) {
+	return webhookReceiptRetention({ batchSize: RETENTION_BATCH_SIZE, olderThan: RETENTION_AGE, schema: state.receiptsSchema });
 }
 
 export function inboxState(mode: InboxState["mode"]): InboxState {
@@ -64,6 +71,7 @@ export function inboxState(mode: InboxState["mode"]): InboxState {
 		mode,
 		receiptsSchema: undefined,
 		resources: mappingResources(),
+		routeMaxBodySize: undefined,
 		sent: [],
 		signingKey: WEBHOOK_SECRET,
 		telemetry: recordingTracer(),
@@ -143,6 +151,7 @@ export function hostLayer(state: InboxState) {
 							issueQueue.handle(recordHandled(state, issueQueue.name)),
 							auditQueue.handle(recordHandled(state, auditQueue.name)),
 							deliveryQueue.handle(recordDelivery(state)),
+							retentionOf(state),
 						],
 					}).pipe(Layer.provide(clientLayer));
 					return {
@@ -153,6 +162,7 @@ export function hostLayer(state: InboxState) {
 						routes: webhookRoute({
 							basePath: "/hooks",
 							jobs: Jobs,
+							maxBodySize: state.routeMaxBodySize,
 							receiptsSchema: state.receiptsSchema,
 							sources: registeredSources,
 						}).pipe(Layer.provide(jobs), Layer.provide(Layer.succeed(SqlClient.SqlClient, sql))),

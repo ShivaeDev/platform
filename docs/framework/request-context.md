@@ -8,11 +8,11 @@ Applications tend to carry their own copies of the same error classes, request i
 
 ## Errors
 
-`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `AuthUnavailable`, `InternalServerError` and `ServiceUnavailable` in `@shivaedev/errors/taxonomy.ts` are `Schema.TaggedError` classes. Use them directly as native RPC error schemas or as contract rejections. `AuthUnavailable` tells a provider outage apart from a signed-out user. The message is for diagnostics and a fallback display; applications choose their own wording per tag.
+`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge`, `UnsupportedMediaType`, `AuthUnavailable`, `InternalServerError` and `ServiceUnavailable` in `@shivaedev/errors/taxonomy.ts` are `Schema.TaggedError` classes. Use them directly as native RPC error schemas or as contract rejections. Outside RPC, `problemDetails(failure)` from `@shivaedev/errors/problemDetails.ts` turns one into an RFC 9457 problem for Effect's `ProblemDetails.toResponse`; only a request rejection carries its message to the caller as `detail`. `AuthUnavailable` tells a provider outage apart from a signed-out user. The message is for diagnostics and a fallback display; applications choose their own wording per tag.
 
 `rejectedField` is the canonical definition of a field rejection: a value with a string `_tag`, a string `field` and a string `message`, as an instance or as encoded JSON. An untagged `{ field, message }` is not one, so a defect or an arbitrary thrown object with those keys is never shown as a field message. Code that maps rejections to form fields starts from this check and keeps only fields the form has.
 
-Unexpected failures stay defects rather than declared errors carrying a server-written message. Native RPC sends them as defects, and request tracing redacts and logs them.
+An unexpected failure never reaches the client with its own text. A defined module's boundary, and `rpcBoundary` from `@shivaedev/errors/boundary.ts` in a hand-written handler, answers a retryable infrastructure failure with `ServiceUnavailable` and anything else undeclared with `InternalServerError`, and reports the original cause. The application words both answers once with `appModules(modules, { wording: { message, unavailable } })`, which the boundaries read from `BoundaryWording`. An RPC served without a boundary sends a defect, which request tracing redacts and logs.
 
 ## Request id, identity and logging
 

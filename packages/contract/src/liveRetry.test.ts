@@ -60,3 +60,66 @@ liveRetryStory.it(
 		expect((yield* refresh())[0]).toBe("connecting");
 	},
 );
+
+liveRetryStory.it(
+	"a subscription the server answers with a declared ServiceUnavailable shows it as failed, asks again with increasing backoff and goes live once the service recovers",
+	[],
+	function* ({ attempts, connection, drop, restore, retryIntervals, secondsPass }) {
+		yield* drop("declared outage");
+		yield* secondsPass(6);
+
+		const intervals = yield* retryIntervals();
+		expect(intervals.length).toBeGreaterThanOrEqual(2);
+		expect(intervals[1]).toBeGreaterThan(intervals[0] ?? 0);
+		expect(yield* connection()).toBe("failed");
+		const beforeRecovery = yield* attempts();
+
+		yield* restore();
+		yield* secondsPass(30);
+
+		yield* outcomes([
+			["attempts", () => attempts(), beforeRecovery + 1],
+			["connection", () => connection(), "live"],
+		]);
+	},
+);
+
+liveRetryStory.it(
+	"resume asks a subscription failed with a declared ServiceUnavailable again at once, without waiting for its backoff",
+	[],
+	function* ({ attempts, drop, restore, resume, secondsPass }) {
+		yield* drop("declared outage");
+		yield* secondsPass(60);
+		const beforeResume = yield* attempts();
+
+		yield* restore();
+		yield* resume();
+
+		expect(yield* attempts()).toBe(beforeResume + 1);
+	},
+);
+
+liveRetryStory.it(
+	"a subscription the server answers with a declared NotFound stays failed through time and resume, and asks again only when refreshed",
+	[],
+	function* ({ attempts, connection, drop, failure, refresh, restore, resumeSettled, secondsPass }) {
+		yield* drop("missing record");
+		const settled = yield* attempts();
+
+		yield* secondsPass(60);
+		yield* resumeSettled();
+		yield* secondsPass(1);
+
+		yield* outcomes([
+			["attempts", () => attempts(), settled],
+			["connection", () => connection(), "failed"],
+			["failure", () => failure(), expect.stringContaining("NotFound")],
+		]);
+
+		yield* restore();
+		yield* refresh();
+		yield* secondsPass(1);
+
+		expect(yield* connection()).toBe("live");
+	},
+);
