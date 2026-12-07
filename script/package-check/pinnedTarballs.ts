@@ -1,12 +1,12 @@
-import { Config, Effect, Order, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { Config, Effect, Option, Order, Schema } from "effect";
+import { HttpClientRequest } from "effect/http";
+import { makeReadClient } from "@shivaedev/http/readClient.ts";
 import type { ReleasePlan, WorkspacePackage } from "@shivaedev/releases/model.ts";
 import { parseChangeset } from "@shivaedev/releases/parser.ts";
 import { computePlan, publishedDependencies } from "@shivaedev/releases/planner.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { declarationChanges, declarationDriftChangeset } from "#lib/declarationChanges.ts";
-import { command, requireThat } from "#package-check/io.ts";
+import { command } from "#package-check/io.ts";
 import { decodeManifest, type Package, Versions } from "#package-check/model.ts";
 import config from "#release-config";
 
@@ -30,17 +30,26 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 	packages: readonly Package[],
 	pins: Readonly<Record<string, string>>,
 ) {
-	const client = yield* HttpClient.HttpClient;
 	const registry = yield* Config.String("npm_config_registry").pipe(Config.withDefault("https://registry.npmjs.org"));
+	// Abbreviated packuments list every published version, so a long-lived package's document reaches several megabytes.
+	const packuments = yield* makeReadClient({
+		bodyLimit: 32 * 1024 * 1024,
+		capacity: 256,
+		notFound: "none",
+		schema: RegistryPackage,
+		source: "npm registry",
+		timeout: "30 seconds",
+		timeToLive: "10 minutes",
+	});
 	const publishedVersion = Effect.fn("Packed.publishedVersion")(function* ({ name, version }: { name: string; version: string }) {
-		const response = yield* client.get(`${registry}/${encodeURIComponent(name)}`, {
-			headers: { accept: "application/vnd.npm.install-v1+json" },
-		});
-		if (response.status === HttpStatus.fromLiteral("NotFound")) {
-			return undefined;
-		}
-		yield* requireThat(response.status === HttpStatus.fromLiteral("OK"), `npm lookup for ${name} failed with HTTP ${response.status}.`);
-		return (yield* HttpClientResponse.schemaBodyJson(RegistryPackage)(response)).versions[version];
+		const packument = yield* packuments
+			.query(HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")))
+			.pipe(
+				Effect.mapError(
+					({ reason, status }) => new Error(`npm lookup for ${name} failed ${status === undefined ? `(${reason})` : `with HTTP ${status}`}.`),
+				),
+			);
+		return Option.getOrUndefined(packument)?.versions[version];
 	});
 	const archives = new Map(packages.map((pkg) => [pkg.manifest.name, pkg]));
 	const generator = archives.get(GENERATOR)?.manifest;

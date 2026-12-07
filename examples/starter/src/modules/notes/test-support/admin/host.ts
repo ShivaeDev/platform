@@ -18,7 +18,7 @@ import { answer } from "#test-support/answers.ts";
 import { developmentServer } from "#test-support/developmentServer.ts";
 import { type RunningHost, startHost } from "#test-support/host.ts";
 import { testPoolSizes } from "#test-support/poolSizes.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 interface AdminEngine {
 	readonly cookies: Map<string, string>;
@@ -51,7 +51,7 @@ export const adminHost = storyKit({
 	inspect: ({ host, url }) => ({ baseUrl: host.baseUrl, url }),
 	layer: postgres,
 	name: "admin host",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["accounts", "development"],
 	verbs: (engine, story) => {
 		const adminOf = Effect.fn("AdminStory.adminOf")(function* (name: string) {

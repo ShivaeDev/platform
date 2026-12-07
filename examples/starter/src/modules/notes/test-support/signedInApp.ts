@@ -8,7 +8,7 @@ import { screenActions } from "#modules/notes/test-support/screenActions.ts";
 import { screenObservations } from "#modules/notes/test-support/screenObservations.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const signedInApp = storyKit({
@@ -23,7 +23,7 @@ export const signedInApp = storyKit({
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
 	layer: postgres,
 	name: "signed-in app",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		...screenActions(engine, story.tell),

@@ -1,7 +1,6 @@
 import { fileURLToPath } from "node:url";
 
 const vitest = JSON.stringify(fileURLToPath(import.meta.resolve("vitest")));
-const compileCache = fileURLToPath(import.meta.resolve("@shivaedev/quality/adapters/compileCache.config.ts"));
 
 export const RAN = "ran.txt";
 export const NODE_ENV_SEEN = "node-env.txt";
@@ -41,7 +40,7 @@ export function vitestConfig(
 		? `, coverage: { enabled: true, provider: 'v8', include: ['covered.ts'], reporter: ['lcov'], reportOnFailure: true, reportsDirectory: 'coverage'${thresholds} }`
 		: "";
 	const setup = globalSetup === undefined ? "" : `, globalSetup: ${JSON.stringify(globalSetup)}`;
-	const workerArguments = `, execArgv: ${JSON.stringify(["--import", compileCache, ...(execArgv ?? [])])}`;
+	const workerArguments = execArgv === undefined ? "" : `, execArgv: ${JSON.stringify(execArgv)}`;
 	const typecheck = typechecker === undefined ? "" : `, typecheck: { checker: ${JSON.stringify(typechecker)} }`;
 	const records = recordsEnvironment === true ? `import { writeFileSync } from 'node:fs';\n${recordEnvironment("config")}\n` : "";
 	return `${records}export default { root: ${JSON.stringify(root)}, cacheDir: '.vite', test: { ${tests}${coverageOptions}${setup}${workerArguments}${typecheck} } };\n`;

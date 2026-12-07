@@ -1,18 +1,17 @@
 import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { advisoryXactLock } from "@shivaedev/sql/advisoryXactLock.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { Store, StoreError, type WindowRequest } from "#Store.ts";
+import { Store, StoreError, tooManyRequests, type WindowRequest } from "#Store.ts";
 
 export const postgresStore = Layer.effect(Store)(
 	Effect.gen(function* () {
 		const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 		const reactivity = yield* Reactivity.Reactivity;
 		return {
-			consume: ({ key, per, windowMillis }: WindowRequest) =>
-				Effect.gen(function* () {
+			consume: Effect.fn("RateLimit.consume")(
+				function* ({ key, per, windowMillis }: WindowRequest) {
 					yield* advisoryXactLock(`@shivaedev/rate-limit:${key}`).pipe(Effect.catchTag("AdvisoryLockOutsideTransaction", Effect.die));
 					const [clock] = yield* sql<{ now: number }>`select extract(epoch from clock_timestamp())::double precision * 1000 as now`;
 					if (clock === undefined) {
@@ -33,12 +32,12 @@ export const postgresStore = Layer.effect(Store)(
 					if (entry === undefined) {
 						return yield* Effect.die(new Error("Rate limit window disappeared while locked"));
 					}
-					return yield* new TooManyRequests({ key, message: "Too many attempts. Wait a moment and try again.", retryAt: entry.expiresAt });
-				}).pipe(
-					transact({ onSqlError: (cause) => new StoreError({ cause }) }),
-					Effect.provideService(SqlClient.SqlClient, sql),
-					Effect.provideService(Reactivity.Reactivity, reactivity),
-				),
+					return yield* tooManyRequests(key, entry.expiresAt);
+				},
+				transact({ onSqlError: (cause) => new StoreError({ cause }) }),
+				Effect.provideService(SqlClient.SqlClient, sql),
+				Effect.provideService(Reactivity.Reactivity, reactivity),
+			),
 		};
 	}),
 );

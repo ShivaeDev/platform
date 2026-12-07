@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { PubSub, Schema } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { STATELY_DEFERRAL_POLICY } from "#server/deferral.ts";
 import type { JobAttempt } from "#server/engine.ts";
@@ -54,8 +54,9 @@ export async function settleDeferral(client: PgBossClient, schema: string, job: 
 	);
 	const settled = Schema.decodeUnknownSync(Settlement)(rows[0]);
 	if (settled.deferred) {
-		for (const changed of localInspectionChanges.get(db) ?? []) {
-			changed(schema, job.name);
+		const local = localInspectionChanges.get(db);
+		if (local !== undefined) {
+			PubSub.publishUnsafe(local, { queue: job.name, schema });
 		}
 	}
 	return settled;

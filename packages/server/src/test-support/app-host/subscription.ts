@@ -39,7 +39,9 @@ export function subscriptionVerbs(state: HostState, tell: (line: string) => void
 				if (incoming === undefined || incoming.closed) {
 					return;
 				}
-				await new Promise<void>((resolve) => incoming.once("close", resolve));
+				await new Promise<void>((resolve) => {
+					incoming.once("close", resolve);
+				});
 			});
 		},
 		disconnect: () => {

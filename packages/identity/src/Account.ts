@@ -6,7 +6,7 @@ import { AuthenticatedUser } from "#middleware.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 
 const DeleteAccount = command("delete", {
-	payload: { password: Schema.String },
+	payload: { password: Schema.Redacted(Schema.String) },
 	*run({ password }) {
 		yield* (yield* AccountDeletion).delete(password);
 	},

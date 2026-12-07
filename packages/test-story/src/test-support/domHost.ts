@@ -5,7 +5,13 @@ import { Effect } from "effect";
 export const domHost = Effect.fnUntraced(function* (listener: RequestListener) {
 	const server = yield* Effect.acquireRelease(
 		Effect.sync(() => createServer(listener)),
-		(listening) => Effect.promise(() => new Promise<void>((resolve, reject) => listening.close((error) => (error ? reject(error) : resolve())))),
+		(listening) =>
+			Effect.promise(
+				() =>
+					new Promise<void>((resolve, reject) => {
+						listening.close((error) => (error ? reject(error) : resolve()));
+					}),
+			),
 	);
 	yield* Effect.promise(async () => {
 		server.listen(0, "127.0.0.1");

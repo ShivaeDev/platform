@@ -140,12 +140,12 @@ releasePullRequest.it("a failed standing release lookup reaches the caller as a 
 	expect(failure).toBe("GitError");
 });
 
-releasePullRequest.it("an undated standing changelog reaches the caller as a typed ChangesetError", [], function* ({ pushMain, failedComparison }) {
+releasePullRequest.it("an undated standing changelog reaches the caller as a typed ReleaseError", [], function* ({ pushMain, failedComparison }) {
 	yield* pushMain("packages/platform/CHANGELOG.md", "# Changelog\n\n## Undated release\n");
 
 	const failure = yield* failedComparison("HEAD");
 
-	expect(failure).toBe("ChangesetError");
+	expect(failure).toBe("ReleaseError");
 });
 
 releasePullRequest.it(

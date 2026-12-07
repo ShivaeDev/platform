@@ -18,8 +18,7 @@ function refused(message: string) {
 }
 
 const columnKey = Effect.gen(function* () {
-	const load = yield* ColumnKey;
-	return yield* Effect.mapError(load, (error) => refused(error.message));
+	return yield* yield* ColumnKey;
 });
 
 const seal = Effect.fnUntraced(function* (text: string) {

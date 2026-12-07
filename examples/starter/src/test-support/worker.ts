@@ -10,7 +10,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";
 import { SweepExpiredSessions } from "#server/foundationWorker.ts";
 import { testPoolSizes } from "#test-support/poolSizes.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const worker = storyKit({
 	around: withIsolatedDatabase,
@@ -23,7 +23,7 @@ export const worker = storyKit({
 	inspect: () => ({}),
 	layer: postgres,
 	name: "foundation worker",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configuration", "sessions"],
 	verbs: (engine, story) => ({
 		schedules: () => engine.testing.schedules(),
@@ -57,13 +57,13 @@ export const worker = storyKit({
 
 export function productionWithout(variable: "EMAIL_FROM" | "RESEND_API_KEY") {
 	return worker.trait("configuration", `production has no ${variable}`, (engine) => {
-		engine.env = {
+		const production = {
 			"EMAIL_FROM": "Accounts <accounts@app.test>",
 			"NODE_ENV": "production",
 			"PUBLIC_URL": "https://app.test",
 			"RESEND_API_KEY": "re_story",
 		};
-		delete engine.env[variable];
+		engine.env = Object.fromEntries(Object.entries(production).filter(([name]) => name !== variable));
 	});
 }
 

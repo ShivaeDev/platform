@@ -3,14 +3,14 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
-import { recheckUnauthorized } from "#adapters/sessionRecheck.ts";
+import { recheckUnauthorized } from "#sessionRecheck.ts";
 
 export const mountLive = Effect.fn("Live.mountLive")(function* (client: unknown) {
 	const registry = yield* AtomRegistry.AtomRegistry;
 	function recheckFailure(failure: Option.Option<Cause.Cause<unknown>>) {
 		const error = Option.flatMap(failure, Cause.findErrorOption);
 		if (Option.isSome(error)) {
-			void recheckUnauthorized(registry, error.value);
+			recheckUnauthorized(registry, error.value);
 		}
 	}
 

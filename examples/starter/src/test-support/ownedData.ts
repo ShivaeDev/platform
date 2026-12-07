@@ -5,7 +5,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const ownedData = storyKit({
 	around: withIsolatedDatabase,
@@ -13,7 +13,7 @@ export const ownedData = storyKit({
 	create: () => ({}),
 	layer: postgres,
 	name: "owned account data",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (_engine, story) => ({
 		coverage: () => {

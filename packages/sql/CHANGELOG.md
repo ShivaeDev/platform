@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.59.1 - 2026-12-07
+
+### Changed
+
+- spans outside a service use the `Sql.` prefix; the `WorkerRelease` service keeps naming its operations after itself. Update dashboards and alerts that match these names:
+  - `EffectSql.advisoryXactLock` → `Sql.advisoryXactLock`
+  - `EffectSql.assertPostgresMigrations` → `Sql.assertPostgresMigrations`
+  - `EffectSql.coordinateWorkerRelease` → `Sql.coordinateWorkerRelease`
+  - `EffectSql.makeWorkerRelease` → `Sql.makeWorkerRelease`
+  - `EffectSql.migratePostgres` → `Sql.migratePostgres`
+  - `EffectSql.pendingPostgresMigrations` → `Sql.pendingPostgresMigrations`
+  - `EffectSql.readPostgresRelease` → `Sql.readPostgresRelease`
+  - `EffectSql.releaseWorkers` → `Sql.releaseWorkers`
+  - `PostgresChanges.listenForChanges` → `Sql.listenForChanges`
+  - `PostgresChanges.notify` → `Sql.notify`
+  - `PostgresChanges.publish` → `Sql.publish`
+  - `Transact.transact` → `Sql.transact`
+  - `Transact.invalidateOnCommit` → `Sql.invalidateOnCommit`
+- the per-value helpers `PostgresChanges.encodeKeys`, `Sql.compositeRecordKey` and `WorkerRelease.registerClock` no longer open spans; their work appears under the calling operation's span.
+
 ## 0.59.0 - 2026-12-07
 
 ### Breaking

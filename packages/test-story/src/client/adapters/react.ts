@@ -120,3 +120,10 @@ export async function render(node: ReactNode, options?: RootOptions): Promise<Re
 	}
 	return { container, registry, render: update, unmount };
 }
+
+export function renderScoped(node: ReactNode, options?: RootOptions) {
+	return Effect.acquireRelease(
+		Effect.promise(() => render(node, options)),
+		(mounted) => Effect.promise(mounted.unmount),
+	);
+}
