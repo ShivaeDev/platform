@@ -124,6 +124,10 @@ export default defineConfig({
 						glob: "packages/identity/src/client/adapters/authCall.ts",
 						reason: "This Better Auth client adapter translates HTTP rate limits into typed AuthFailure errors.",
 					},
+					{
+						glob: "packages/react/src/client/adapters/browserTracing.ts",
+						reason: "The browser trace exporter reads a 404 from the host's trace route as a host without the route.",
+					},
 				],
 			},
 		},
