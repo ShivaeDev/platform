@@ -6,7 +6,7 @@ You are changing Platform's persistence and migration path for native Effect app
 
 When goals conflict, they win in this order:
 
-1. **Native Effect owns the database lifecycle.** Keep `SqlClient`, model variants, typed failures, scopes, interruption, transactions and savepoints visible. Do not create a second pool, transaction engine or migration engine. Preserve native update shapes, savepoints and migration-body defects instead of turning them into partial patches or ordinary typed failures.
+1. **Native Effect owns the database lifecycle.** Keep `SqlClient`, model variants, typed failures, scopes, interruption, transactions and savepoints visible. Do not create a second pool, transaction engine or migration engine. Preserve native update shapes, savepoints and the native Migrator's `MigrationError` instead of turning them into partial patches or a failure of our own.
 2. **Changes follow the committing database.** Keep one change owner per native client. Announce keys after its outermost commit, discard rolled-back keys, and refuse a transaction whose commit cannot be observed. A publication failure must not make a committed write look safe to retry.
 3. **One model and one SQL path.** Derive inputs, filters and results from the model's schemas. Add a repository helper only for repeated application work; keep explicit SQL available for joins and exceptional queries. Authorization, tenant policy and SQL DDL remain with the application.
 4. **A codec claim has database evidence.** Match the values the driver actually returns. A SQLite test does not prove PostgreSQL behavior, a type test does not prove runtime behavior, and a skipped integration test proves nothing.
