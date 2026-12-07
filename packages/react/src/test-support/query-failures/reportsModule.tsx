@@ -23,6 +23,7 @@ export function reportsModule(backend: ReportBackend) {
 					getParentRoute: () => root,
 					...report,
 					path: "/report/edit",
+					staticData: { title: "Edit report" },
 				}),
 			];
 		},

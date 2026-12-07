@@ -76,6 +76,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const loadFailed = useMatch({ select: (match) => match.status === "error" && match.error === error, strict: false });
 	const routeId = useMatch({ select: (match) => match.routeId, strict: false });
 	const retrying = useMatch({ select: (match) => match.isFetching !== false, strict: false });
+	const heading = useMatch({ select: (match) => match.staticData.title, strict: false });
 	const retry = useQueryRetry((match) => refreshRouteQuery(router, match));
 	const word = useFailureWording();
 	useTransientRecovery(error, loadFailed);
@@ -90,5 +91,6 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const offered = defaultRetry(error, () => {
 		void retry();
 	});
-	return createElement(screen, offered === undefined ? { message, retrying } : { message, retry: offered, retrying });
+	const layout = { error, heading, message, retrying };
+	return createElement(screen, offered === undefined ? layout : { ...layout, retry: offered });
 }

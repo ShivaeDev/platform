@@ -6,6 +6,8 @@ import type { QueryState } from "#client/resultState.ts";
 import { useFailureWording } from "#client/useFailureWording.ts";
 
 export interface FailureLayout {
+	readonly error: unknown;
+	readonly heading?: string | undefined;
 	readonly message: ReactNode;
 	readonly retry?: () => void;
 	readonly retrying: boolean;
@@ -16,7 +18,7 @@ export interface QueryViewRenderers {
 	readonly loading: (query: QueryState<unknown, unknown>) => ReactNode;
 }
 
-export function FailureMessage({ message, retry, retrying }: FailureLayout): ReactNode {
+function failureParagraph({ message, retry, retrying }: Omit<FailureLayout, "error" | "heading">): ReactNode {
 	if (retry === undefined) {
 		return createElement("p", { role: "alert" }, message);
 	}
@@ -27,6 +29,12 @@ export function FailureMessage({ message, retry, retrying }: FailureLayout): Rea
 		" ",
 		createElement("button", { disabled: retrying, onClick: retry, type: "button" }, "Retry"),
 	);
+}
+
+export function FailureMessage({ heading, ...failure }: Omit<FailureLayout, "error">): ReactNode {
+	return heading === undefined
+		? failureParagraph(failure)
+		: createElement(Fragment, null, createElement("h1", null, heading), failureParagraph(failure));
 }
 
 export const defaultQueryViewRenderers: QueryViewRenderers = {
@@ -67,7 +75,7 @@ export function QueryView<A, E>(props: QueryViewProps<A, E>): ReactNode {
 	});
 	function failure({ cause, refusal }: { readonly cause: Cause.Cause<E>; readonly refusal: Exclude<E, { readonly _tag: "RpcClientError" }> }) {
 		return props.failure === undefined
-			? defaults.failure({ message: word(cause), retry: query.refresh, retrying: query.pending })
+			? defaults.failure({ error: refusal, message: word(cause), retry: query.refresh, retrying: query.pending })
 			: props.failure(refusal, query);
 	}
 	return createElement(
