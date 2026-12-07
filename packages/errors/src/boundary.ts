@@ -40,7 +40,7 @@ function reportUnexpected(cause: Cause.Cause<unknown>): Effect.Effect<void> {
 		),
 	);
 }
-function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown) => value is E) {
+function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown) => value is E, unavailable: string | undefined) {
 	const reasons: Cause.Reason<E>[] = [];
 	const infrastructure: Cause.Reason<unknown>[] = [];
 	for (const reason of cause.reasons) {
@@ -51,7 +51,7 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 		if (!Cause.isFailReason(reason)) {
 			return undefined;
 		}
-		const rejection = declared(reason.error) ? undefined : infrastructureRejection(reason.error);
+		const rejection = declared(reason.error) ? undefined : infrastructureRejection(reason.error, unavailable);
 		const answer = rejection ?? reason.error;
 		if (!declared(answer)) {
 			return undefined;
@@ -65,16 +65,18 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 }
 export interface RpcBoundaryOptions<E> {
 	readonly message?: string;
+	readonly unavailable?: string;
 	readonly unexpected: (message: string) => E;
 }
 export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema, options: RpcBoundaryOptions<TSchema["Type"]>) {
 	const declared = Schema.is(schema);
+	const unavailable = options.unavailable === undefined ? undefined : redactText(options.unavailable, isSensitiveKey);
 	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"], R> =>
 		Effect.catchCause(self, (cause) => {
 			if (Cause.hasInterruptsOnly(cause)) {
 				return Effect.failCause(Cause.fromReasons(cause.reasons.filter(Cause.isInterruptReason)));
 			}
-			const expected = declaredCause(cause, declared);
+			const expected = declaredCause(cause, declared, unavailable);
 			if (expected !== undefined) {
 				// Retryable failures are not bugs, so they skip the error reporter, but an operator still needs to see them.
 				const warned =
