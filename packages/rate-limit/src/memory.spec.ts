@@ -73,3 +73,7 @@ memory.it("the JSON RPC client decodes a rate-limit refusal as the shared TooMan
 		retryAt: started + 60_000,
 	});
 });
+
+memory.it("an attempt is traced as RateLimit.consume", [], function* ({ spanNamesOfAttempt }) {
+	expect(yield* spanNamesOfAttempt()).toStrictEqual(expect.arrayContaining(["RateLimit.consume"]));
+});
