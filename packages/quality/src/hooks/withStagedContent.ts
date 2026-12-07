@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { SetupFailure } from "#failure.ts";
@@ -40,8 +39,8 @@ function notice(root: string, copies: readonly WorkingCopy[]): string {
 const setAside = Effect.fn("Hooks.setAside")(function* (
 	root: string,
 	path: string,
-): Effect.fn.Return<WorkingCopy, SetupFailure, FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner> {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+): Effect.fn.Return<WorkingCopy, SetupFailure, FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner | Path.Path> {
+	const { join } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
 	const at = join(root, path);
@@ -67,7 +66,7 @@ const setAsideAll = Effect.fn("Hooks.setAsideAll")(function* (root: string, path
 });
 
 const putBack = Effect.fn("Hooks.putBack")(function* (root: string, copy: WorkingCopy) {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
 	const at = join(root, copy.path);

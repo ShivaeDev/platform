@@ -35,7 +35,7 @@ function settle(state: State, screen: Screen) {
 function configurationVerbs(state: State, screen: Screen) {
 	return {
 		reconfigure: (change: Change) =>
-			screen.act(`rerender the form with ${change} changed`, async () => {
+			screen.act(`rerender the form with ${change} changed`, () => {
 				state.props = {
 					...state.props,
 					fields: change === "the schema" ? NormalizedName : state.props.fields,
@@ -43,7 +43,7 @@ function configurationVerbs(state: State, screen: Screen) {
 					revision: "after",
 					runtime: change === "the runtime" ? secondRuntime : state.props.runtime,
 				};
-				await view(state).render(<ConfigurationView {...state.props} />);
+				return view(state).render(<ConfigurationView {...state.props} />);
 			}),
 		save: () => screen.driver(view(state).container).click({ name: "Save", role: "button" }),
 		type: (value: string) => screen.driver(view(state).container).enter('input[name="name"]', value),

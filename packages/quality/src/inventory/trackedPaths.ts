@@ -1,10 +1,9 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, Path } from "effect";
 import { SetupFailure } from "#failure.ts";
 import { run } from "#git/command.ts";
 
 const listedPaths = Effect.fn("Inventory.listedPaths")(function* (directory: string, options: readonly string[], paths: readonly string[] = ["."]) {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 
 	const result = yield* run(directory, ["ls-files", "-z", ...options, "--", ...paths]);
 	if (result.code !== 0) {
@@ -28,7 +27,7 @@ export const ignoredTrackedPaths = Effect.fn("Inventory.ignoredTrackedPaths")(fu
 });
 
 export const ignoredPaths = Effect.fn("Inventory.ignoredPaths")(function* (directory: string) {
-	const { resolve } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { resolve } = yield* Path.Path;
 
 	const paths = yield* listedPaths(directory, ["--others", "--ignored", "--exclude-standard", "--directory"]);
 	return paths?.map((path) => resolve(path));

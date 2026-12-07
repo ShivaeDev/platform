@@ -36,11 +36,8 @@ export const fetchScreen = storyKit({
 			}),
 		);
 		const fetch = domFetch(url);
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() =>
-				render(<FetchPage controller={new AbortController()} fetch={fetch} loaded={(name) => requests.get(name)?.loaded.resolve()} />),
-			),
-			(mounted) => Effect.promise(mounted.unmount),
+		const view = yield* render(
+			<FetchPage controller={new AbortController()} fetch={fetch} loaded={(name) => requests.get(name)?.loaded.resolve()} />,
 		);
 		return { fetch, requests, view };
 	},

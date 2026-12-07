@@ -24,21 +24,19 @@ export const watch = Effect.fnUntraced(function* <TValue, E, R>(
 		(release) => Effect.sync(release),
 	);
 	yield* Queue.offer(pending, undefined);
-	const consume = Effect.forever(
-		Effect.gen(function* () {
-			yield* Queue.take(pending);
-			yield* FiberHandle.clear(timer);
-			yield* state.running;
-			const value = yield* work.read;
-			yield* work.act(value, (cause) => Deferred.failCause(failed, cause));
-			const now = yield* Clock.currentTimeMillis;
-			const reported = work.due?.(value, now);
-			const nextDue = reported !== undefined && reported > now ? reported : undefined;
-			if (nextDue !== undefined) {
-				yield* FiberHandle.run(timer, Effect.andThen(Effect.sleep(nextDue - now), Queue.offer(pending, undefined)).pipe(Effect.asVoid));
-			}
-			yield* state.waiting(nextDue);
-		}),
-	);
+	const pass = Effect.fn("Reconciler.pass")(function* () {
+		yield* FiberHandle.clear(timer);
+		yield* state.running;
+		const value = yield* work.read;
+		yield* work.act(value, (cause) => Deferred.failCause(failed, cause));
+		const now = yield* Clock.currentTimeMillis;
+		const reported = work.due?.(value, now);
+		const nextDue = reported !== undefined && reported > now ? reported : undefined;
+		if (nextDue !== undefined) {
+			yield* FiberHandle.run(timer, Effect.andThen(Effect.sleep(nextDue - now), Queue.offer(pending, undefined)).pipe(Effect.asVoid));
+		}
+		yield* state.waiting(nextDue);
+	});
+	const consume = Effect.forever(Effect.andThen(Queue.take(pending), pass()));
 	return yield* Effect.raceFirst(consume, Deferred.await(failed));
 });

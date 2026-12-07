@@ -1,5 +1,4 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { clientModules } from "#client/modules.ts";
 import { routing } from "#client/routing.tsx";
@@ -14,17 +13,15 @@ export function defaultSessionScreen(signedIn: boolean) {
 		function* (engine) {
 			const view = yield* acquireScreen(engine);
 			const auth = appAuth({ baseUrl: "http://modules.story.test" }).auth.actions;
-			yield* Effect.promise(() =>
-				view.render(
-					<SessionApp
-						{...routing}
-						app={clientModules}
-						auth={auth}
-						history={createMemoryHistory({ initialEntries: ["/reset-password"] })}
-						recheck={() => undefined}
-						session={signedIn ? { user: { id: "alice" } } : null}
-					/>,
-				),
+			yield* view.render(
+				<SessionApp
+					{...routing}
+					app={clientModules}
+					auth={auth}
+					history={createMemoryHistory({ initialEntries: ["/reset-password"] })}
+					recheck={() => undefined}
+					session={signedIn ? { user: { id: "alice" } } : null}
+				/>,
 			);
 		},
 	);

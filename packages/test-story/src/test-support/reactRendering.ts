@@ -3,9 +3,9 @@ import { Clock, Deferred, Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act, createElement, type ReactNode } from "react";
+import { createElement, act as reactAct } from "react";
 import { afterAll, vi } from "vitest";
-import { expectNoReactWarnings, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { act, expectNoReactWarnings, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
@@ -29,12 +29,6 @@ function second(state: State) {
 		throw new Error("No second screen");
 	}
 	return state.second;
-}
-function open(node: ReactNode) {
-	return Effect.acquireRelease(
-		Effect.promise(() => render(node)),
-		(view) => Effect.promise(view.unmount),
-	);
 }
 function Probe({ label, value }: { readonly label: string; readonly value: Atom.Atom<number> }) {
 	return createElement("output", null, label, useAtomValue(value));
@@ -65,33 +59,46 @@ export const testing = storyKit({
 	name: "React render helper",
 	stages: ["screen"],
 	verbs: (state, story) => {
-		function run(line: string, action: () => void | Promise<void>) {
-			story.tell(line);
-			return Effect.promise(async () => {
-				await act(action);
-			});
+		function run<E>(line: string, action: Effect.Effect<void, E>) {
+			return Effect.sync(() => story.tell(line)).pipe(Effect.andThen(act(action)));
 		}
 		return {
-			answer: (value: string) => run(`the atom receives ${value}`, () => Effect.runPromise(Deferred.succeed(state.gate, value).pipe(Effect.asVoid))),
+			answer: (value: string) => run(`the atom receives ${value}`, Deferred.succeed(state.gate, value).pipe(Effect.asVoid)),
 			attachment: (mount: "first" | "second") =>
 				Effect.sync(() => ((mount === "first" ? first(state) : second(state)).container.isConnected ? "attached" : "detached")),
-			closeFirst: () => run("unmount the first screen", () => first(state).unmount()),
-			closeSecond: () => run("unmount the second screen", () => second(state).unmount()),
+			closeFirst: () =>
+				run(
+					"unmount the first screen",
+					Effect.suspend(() => first(state).unmount),
+				),
+			closeSecond: () =>
+				run(
+					"unmount the second screen",
+					Effect.suspend(() => second(state).unmount),
+				),
 			registrySharing: () => Effect.sync(() => (first(state).registry === second(state).registry ? "shared" : "isolated")),
 			relabel: (label: string) =>
-				run("rerender the first mount", () => {
-					if (!state.value) {
-						throw new Error("No tracked atom");
-					}
-					return first(state).render(createElement(Probe, { label, value: state.value }));
-				}),
+				run(
+					"rerender the first mount",
+					Effect.suspend(() => {
+						if (!state.value) {
+							return Effect.die(new Error("No tracked atom"));
+						}
+						return first(state).render(createElement(Probe, { label, value: state.value }));
+					}),
+				),
 			resources: () => Effect.sync(() => ({ acquired: state.acquired, released: state.released })),
 			settle: () => {
 				const view = first(state);
 				if (!state.pending) {
 					throw new Error("No pending result screen");
 				}
-				return screenDriver({ act, pending: AtomRegistry.toStream(view.registry, state.pending), root: view.container, tell: story.tell }).settle();
+				return screenDriver({
+					act: reactAct,
+					pending: AtomRegistry.toStream(view.registry, state.pending),
+					root: view.container,
+					tell: story.tell,
+				}).settle();
 			},
 			shown: (mount: "first" | "second" = "first") => Effect.sync(() => (mount === "first" ? first(state) : second(state)).container.textContent),
 			storyTime: () => Clock.currentTimeMillis,
@@ -102,7 +109,7 @@ export function pendingResultScreen() {
 	return testing.trait("screen", "a native atom awaiting a result", function* (state) {
 		const value = Atom.make(Deferred.await(state.gate));
 		state.pending = Atom.map(value, (result) => result.waiting);
-		state.first = yield* open(createElement(ResultProbe, { value }));
+		state.first = yield* render(createElement(ResultProbe, { value }));
 	});
 }
 export function isolatedMounts() {
@@ -117,7 +124,7 @@ export function isolatedMounts() {
 			}),
 		);
 		state.value = value;
-		state.first = yield* open(createElement(Probe, { label: "first:", value }));
-		state.second = yield* open(createElement(Probe, { label: "second:", value }));
+		state.first = yield* render(createElement(Probe, { label: "first:", value }));
+		state.second = yield* render(createElement(Probe, { label: "second:", value }));
 	});
 }

@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { baseFromReleaseBranch, mainAdvanced, recordedReleaseBase, squashedRelease } from "#test/mainAdvanced.ts";
+import { baseFromReleaseBranch, mainAdvanced, pushedWithLaterChangeset, recordedReleaseBase, squashedRelease } from "#test/mainAdvanced.ts";
 import { applied, changelogEdited, changeset, changesetDeleted, changesetEdited, laterChangeset, onMain, pending } from "#test/traits.ts";
 import { workspace } from "#test/workspace.ts";
 
@@ -44,6 +44,27 @@ for (const [state, traits, base] of [
 		},
 	);
 }
+
+for (const order of ["after the release", "before the release"] as const) {
+	workspace.it(
+		`a release and a changeset merged ${order} in one push leave that changeset pending`,
+		[pending(), onMain, recordedReleaseBase, applied, pushedWithLaterChangeset(order)],
+		function* ({ check, changesetText }) {
+			yield* outcomes([
+				["publishing check", () => check("main"), "valid"],
+				["later input", () => changesetText("later.md"), expect.stringContaining("A later fix.")],
+			]);
+		},
+	);
+}
+
+workspace.it(
+	"a pushed release commit cannot add a changeset it leaves outside its notes",
+	[pending(), onMain, recordedReleaseBase, applied, pushedWithLaterChangeset("in the release commit")],
+	function* ({ check }) {
+		expect(yield* check("main")).toContain("Release leaves pending changesets outside its notes: later.md.");
+	},
+);
 
 const FIX = "### Fixed\n\n- A second fix.\n";
 const originalFix = changeset("second", { "@test/core": "patch" }, FIX);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 - 2026-12-07
+
+### Added
+
+- `tooManyRequests(key, retryAt)` from `@shivaedev/rate-limit/Store.ts` builds the `TooManyRequests` refusal the built-in stores return, so a custom store can refuse with the same message.
+
+### Changed
+
+- both built-in stores trace `consume` as `RateLimit.consume`. The memory store's span was `MemoryStore.consume`, and the PostgreSQL store had no span of its own; update dashboards and alerts that match `MemoryStore.consume`.
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
 ## 0.8.9 - 2026-12-07
 
 ### Changed

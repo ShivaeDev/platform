@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { act, type ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
-import { expectNoReactWarnings, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { expectNoReactWarnings, type Rendered, render, act as renderedAct } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenSignal } from "@shivaedev/test-story/server/screenSignal.ts";
 
@@ -18,23 +18,18 @@ export class Screen {
 		return screenDriver({ act, ...(activity === undefined ? {} : { activity }), root, tell: this.tell });
 	}
 	open(node: ReactNode = null, options?: RootOptions) {
-		const roots = this.roots;
-		return Effect.acquireRelease(
-			Effect.promise(async () => {
-				const view = await render(node, options);
-				roots.push(view);
-				return view;
-			}),
-			(view) => Effect.promise(view.unmount),
-		);
+		return render(node, options).pipe(Effect.tap((view) => Effect.sync(() => this.roots.push(view))));
 	}
+	act<A, E, R>(line: string, run: () => Effect.Effect<A, E, R>): Effect.Effect<void, E, R>;
+	act(line: string, run: () => unknown): Effect.Effect<void>;
 	act(line: string, run: () => unknown) {
 		this.tell(line);
-		return Effect.promise(async () => {
-			await act(async () => {
-				await run();
-			});
-		});
+		return renderedAct(
+			Effect.suspend(() => {
+				const result = run();
+				return Effect.isEffect(result) ? Effect.asVoid(result) : Effect.promise(async () => void (await result));
+			}),
+		);
 	}
 	inspect() {
 		return {

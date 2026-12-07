@@ -62,10 +62,10 @@ function QueryProbe({ atom, options }: { readonly atom: Query; readonly options:
 	return createElement("button", { onClick: query.refresh, type: "button" }, JSON.stringify(shown));
 }
 
-export async function queryView(view: Rendered, atom: Query, options: QueryOptions = {}, feedback = false) {
+export const queryView = Effect.fnUntraced(function* (view: Rendered, atom: Query, options: QueryOptions = {}, feedback = false) {
 	const { registry, container } = view;
-	async function render(next: Query, nextOptions = options, owner = registry) {
-		await view.render(
+	function render(next: Query, nextOptions = options, owner = registry) {
+		return view.render(
 			createElement(
 				RegistryContext.Provider,
 				{ value: owner },
@@ -73,7 +73,7 @@ export async function queryView(view: Rendered, atom: Query, options: QueryOptio
 			),
 		);
 	}
-	await render(atom);
+	yield* render(atom);
 	return {
 		container,
 		invalidate: async (invalidation: Atom.AtomResultFn<void, void>) => {
@@ -84,4 +84,4 @@ export async function queryView(view: Rendered, atom: Query, options: QueryOptio
 		shown: () => Schema.decodeUnknownSync(ShownText)(container.querySelector("button")?.textContent ?? ""),
 		unmount: view.unmount,
 	};
-}
+});

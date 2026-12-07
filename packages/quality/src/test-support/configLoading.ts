@@ -1,9 +1,9 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { NodeFileSystem } from "@effect/platform-node";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#adapters/runMain.ts";
 import { loadConfig, type ResolvedConfig } from "#config/load.ts";
 import type { SetupFailure } from "#failure.ts";
 import { linkPackage } from "#testing/adapters/tree.ts";
@@ -39,7 +39,7 @@ export const configLoading = storyKit({
 			(engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true })),
 		),
 	inspect: ({ problem }) => ({ problem: problem?.message }),
-	layer: NodeFileSystem.layer,
+	layer: services,
 	name: "Quality config",
 	stages: ["repository"],
 	verbs: (engine, story) => ({

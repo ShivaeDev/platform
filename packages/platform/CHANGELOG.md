@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.49.0 - 2026-12-07
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
+### Breaking
+
+- `@shivaedev/react`: `@shivaedev/react/adapters/sessionRecheck.ts` moved to `@shivaedev/react/sessionRecheck.ts`, and its `recheckUnauthorized` returns `void` instead of a `Promise<void>`, because the session recheck it starts is synchronous. Update the import path and drop any `await` on the call.
+- `@shivaedev/identity`: The account module's `identity.account.delete` command now takes `{ password: Redacted<string> }`; the JSON on the wire is unchanged. Clients wrap the typed password with `Redacted.make(password)` from `effect` before they send it. A form built with `useCreate(client.delete, ...)` holds the field as a `Redacted<string>`: start it at `Redacted.make("")`, give the input `Redacted.value(field.value)` and call `field.onChange(Redacted.make(event.target.value))`.
+- `@shivaedev/identity`: `AccountDeletion.delete` takes a `Redacted<string>` password, and `MachineTokens.resolve`, returned as `machines` by `localOwner`, takes a `Redacted<string>` token. Wrap the value with `Redacted.make` where it arrives. The password and token are unwrapped only where they are verified or hashed. A deletion with a wrong or correct password puts neither value into a span name, attribute or event, or into a log line.
+- `@shivaedev/jobs`: `queueSignal` from `@shivaedev/jobs/server/queueSignal.ts` is now an Effect that builds the signal on a replaying `PubSub`, instead of a function that returns one. Replace `queueSignal()` with `yield* queueSignal`, and call `changedUnsafe()` where you called `changed()`: it still publishes synchronously, so it can run inside a library callback. `revision` and `waitForChange` are unchanged.
+- `@shivaedev/react`: `useSignOut(action)` takes no options, and a sign-out under `SessionApp` lands on `/` instead of the `signIn` path. Remove the `{ signIn }` argument at each call. Declare a marketing route at `/` for a public page to land on; an app whose `/` needs a session still sends the visitor on to its `signIn` path, with nothing to return to. Outside `SessionApp`, the hook navigates to `/` after a successful sign-out. `SessionApp`'s `signIn` and the router's `redirects.signedOut` keep sending signed-out visitors of signed-in routes to sign-in with `returnTo`, unchanged. An account deletion that navigated to sign-in itself calls `useLeaveSession()` and then its session check instead.
+- `@shivaedev/sql`: A missing or malformed `COLUMN_ENCRYPTION_KEY` now dies with `ColumnKeyError` instead of failing with it. The `ColumnKey` service's loading Effect no longer has an error type, and `makeRepository`, `makeOrderedChildren` and `RepositoryBuild` of a model with an encrypted field drop `ColumnKeyError` from their error channel, so an operation that builds such a repository as it runs no longer carries it and `shivaedev-build generate` no longer refuses it for failing with a class that is not a Schema error. Sealing or opening an encrypted field without a valid key also dies with `ColumnKeyError` instead of failing with a `SchemaError`. A host whose models declare an encrypted field still refuses to start without the key, now with the defect. Delete any `Effect.orDie`, `catchTag("ColumnKeyError", ...)` or `ColumnKeyError` in a declared error type around a repository build; code that observed the error, such as a startup test, reads it as a defect with `Effect.catchDefect` and `instanceof ColumnKeyError`. A custom `ColumnKey` layer provides an `Effect<Aead.Key<ColumnKeyAlgorithm>>` that dies rather than fails.
+
 ## 0.48.0 - 2026-12-07
 
 ### Added

@@ -1,11 +1,12 @@
-import { Effect, Redacted, Schema } from "effect";
+import { DateTime, Effect, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import type { HttpMethod } from "effect/http/HttpMethod";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
+import { RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordToken } from "#DiscordToken.ts";
-import { DiscordRateLimited, DiscordTransportError } from "#errors.ts";
+import { DiscordTransportError } from "#errors.ts";
 import type { initialize } from "#rest/initialize.ts";
 import { DiscordRestLimits } from "#rest-limits/service.ts";
 import { isEmpty, isRateLimited } from "#restStatus.ts";
@@ -37,7 +38,13 @@ export function request(lock: Effect.Success<typeof initialize>) {
 				if (isRateLimited(response.status)) {
 					const limit = yield* readBoundedJson(response, 64 * 1024, Limited);
 					yield* rates.refuse(route, major, limit.retryAfter, limit.global === true);
-					return yield* new DiscordRateLimited({ retryAfter: limit.retryAfter });
+					const url = new URL(input.url);
+					return yield* new RemoteRateLimited({
+						method,
+						retryAfter: DateTime.add(yield* DateTime.now, { milliseconds: Math.round(limit.retryAfter * 1000) }),
+						status: response.status,
+						url: `${url.origin}${url.pathname}`,
+					});
 				}
 				yield* checkStatus(response);
 				return isEmpty(response.status) ? undefined : yield* readBoundedJson(response, 1024 * 1024, Schema.Unknown);
@@ -45,7 +52,7 @@ export function request(lock: Effect.Success<typeof initialize>) {
 			// Each retry first waits in the limits service for the reset that the refused attempt recorded.
 			return yield* rates
 				.wait(route, major)
-				.pipe(Effect.andThen(exchange), Effect.retry({ times: 3, while: (error) => error._tag === "DiscordRateLimited" }));
+				.pipe(Effect.andThen(exchange), Effect.retry({ times: 3, while: (error) => error._tag === "RemoteRateLimited" }));
 		},
 		lock.withPermit,
 		Effect.catchTag("HttpClientError", () => Effect.fail(new DiscordTransportError({}))),

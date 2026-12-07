@@ -1,5 +1,6 @@
 import type { Context } from "effect";
-import { Effect, Fiber, Schema, type Scope } from "effect";
+import { DateTime, Effect, Fiber, Schema, type Scope } from "effect";
+import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -16,6 +17,15 @@ type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
 	silence: { hold?: FakeHttpHold };
 };
+
+function rateLimitSeen({ method, retryAfter, status, url }: RemoteRateLimited) {
+	return {
+		method,
+		path: new URL(url).pathname,
+		retryAfter: retryAfter === undefined ? undefined : DateTime.formatIso(retryAfter),
+		status,
+	};
+}
 
 export function restVerbs(engine: Engine, tell: (line: string) => void) {
 	function send(content: string, channel = "111") {
@@ -42,10 +52,7 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 		finalRetryIntervalPasses: () =>
 			pending === undefined
 				? Effect.die("Start a message first")
-				: passes(
-						"2 seconds",
-						Fiber.join(pending).pipe(Effect.catchTag("DiscordRateLimited", (error) => Effect.succeed({ retryAfter: error.retryAfter }))),
-					),
+				: passes("2 seconds", Fiber.join(pending).pipe(Effect.catchTag("RemoteRateLimited", (limited) => Effect.succeed(rateLimitSeen(limited))))),
 		history: () => request("GET", "/channels/111/messages", Schema.Array(Message)).pipe(Effect.provide(engine.context)),
 		rateLimitIntervalPasses: () => {
 			tell("two seconds pass before Discord accepts the next request");

@@ -10,7 +10,7 @@ draftStorage();
 
 interface State {
 	firstForm?: NonNullable<ViewEditor["form"]>;
-	view?: Awaited<ReturnType<typeof suspendedDraftView>>;
+	view?: Effect.Success<ReturnType<typeof suspendedDraftView>>;
 }
 
 function current(state: State) {
@@ -78,7 +78,7 @@ export function suspendedDraft(step: Step = "typed") {
 	return suspended.trait("screen", described[step], function* ({ screen, state }) {
 		const view = yield* screen.open();
 		const persistence = yield* browserPersistence;
-		state.view = yield* Effect.promise(() => suspendedDraftView(view, persistence));
+		state.view = yield* suspendedDraftView(view, persistence);
 		state.firstForm = state.view.editor().form;
 		const verbs = suspendedVerbs(state, screen);
 		const steps = order.includes(step) ? order : hiddenOrder;

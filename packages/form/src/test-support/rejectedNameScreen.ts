@@ -41,15 +41,10 @@ function NameScreen({ model }: { readonly model: ReturnType<typeof makeNameForm>
 
 export const rejectedNameScreen = storyKit({
 	clock: "test",
-	create: () =>
-		Effect.acquireRelease(
-			Effect.promise(async () => {
-				const model = makeNameForm();
-				const view = await render(createElement(NameScreen, { model }));
-				return { model, view };
-			}),
-			({ view }) => Effect.promise(() => view.unmount()),
-		),
+	create: () => {
+		const model = makeNameForm();
+		return Effect.map(render(createElement(NameScreen, { model })), (view) => ({ model, view }));
+	},
 	inspect: ({ view }) => view.container.innerHTML,
 	name: "rejected name screen",
 	stages: ["screen"],

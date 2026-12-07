@@ -1,4 +1,4 @@
-import { Cause, Context, Deferred, Effect, Queue, Schema, Scope, Stream, SubscriptionRef } from "effect";
+import { Cause, Context, Deferred, Effect, Queue, Schema, Scope, Stream, SubscriptionRef, Tracer } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { collection, type Key } from "@shivaedev/changes/keys.ts";
@@ -23,6 +23,7 @@ export interface Worker {
 	readonly reads: Task[][];
 	readonly scope: Scope.Closeable;
 	readonly settled: Queue.Queue<void>;
+	readonly spans: string[];
 }
 
 export const makeEngine = Effect.gen(function* () {
@@ -40,6 +41,13 @@ export const open = Effect.fnUntraced(function* (
 	const readEntered = yield* Queue.unbounded<void>();
 	const passes: string[][] = [];
 	const reads: Task[][] = [];
+	const spans: string[] = [];
+	const tracer = Tracer.make({
+		span: (span) => {
+			spans.push(span.name);
+			return new Tracer.NativeSpan(span);
+		},
+	});
 	const gate = options.blocked ? yield* Deferred.make<void>() : undefined;
 	const readGate = options.readBlocked ? yield* Deferred.make<void>() : undefined;
 	const scope = yield* Scope.fork(yield* Effect.scope);
@@ -75,8 +83,8 @@ export const open = Effect.fnUntraced(function* (
 			}
 			return rows;
 		}),
-	}).pipe(Effect.provideService(WorkerName, name), Scope.provide(scope));
-	worker = { entered, failure: undefined, gate, handle, passes, readEntered, readGate, reads, scope, settled };
+	}).pipe(Effect.provideService(WorkerName, name), Scope.provide(scope), Effect.withTracer(tracer));
+	worker = { entered, failure: undefined, gate, handle, passes, readEntered, readGate, reads, scope, settled, spans };
 	engine.workers.set(name, worker);
 	yield* SubscriptionRef.changes(handle.state).pipe(
 		Stream.runForEach((state) => (state.status === "waiting" ? Queue.offer(settled, undefined).pipe(Effect.asVoid) : Effect.void)),
