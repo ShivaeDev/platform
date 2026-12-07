@@ -19,7 +19,7 @@
 		"dev": "pnpm db:setup && pnpm generate && pnpm migrate && node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/dev.ts",
 		"format": "quality fix",
 		"generate": "shivaedev-build generate",
-		"lint": "node --conditions=@shivaedev/source tooling/heavy.ts -- sh -c 'pnpm lint:skills && quality lint'",
+		"lint": "node --conditions=@shivaedev/source tooling/heavy.ts -- sh -c 'pnpm audit engines && pnpm lint:skills && quality lint'",
 		"lint:skills": "shivaedev-skills check",
 		"migrate": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local src/server/migrate.ts",
 		"prepare": "pnpm generate",
@@ -71,7 +71,7 @@
 		"vite": "catalog:",
 		"vitest": "catalog:"
 	},
-	"packageManager": "pnpm@12.21.0",
+	"packageManager": "pnpm@12.25.1",
 	"engines": {
 		"node": ">=24"
 	},
