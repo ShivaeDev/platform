@@ -5,7 +5,7 @@ import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.t
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { createCookieHost } from "#test-support/createCookieHost.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 const decodeSession = Schema.decodeUnknownSync(Schema.NullOr(Schema.Struct({ user: Schema.Struct({ email: Schema.String }) })));
 
@@ -18,7 +18,7 @@ export const cookieApp = storyKit({
 	inspect: () => ({ authentication: "cookie session" }),
 	layer: postgres,
 	name: "cookie auth",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["account"],
 	verbs: (engine, story) => {
 		const { baseUrl, fetch } = engine;

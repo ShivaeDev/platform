@@ -13,7 +13,7 @@ import userForeignKey from "#modules/notes/server/migrations/0003_user_foreign_k
 import { AppAuth } from "#server/AppAuth.ts";
 import { migrations } from "#server/migrations.ts";
 import { secret } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 // The notes migrations run before the stored-role migration, so these mounts leave the role out.
 const preRoleOptions = { ...AppAuth.options, plugins: [testUtils()], secret: Redacted.value(secret) };
@@ -26,7 +26,7 @@ export const migration = storyKit({
 	},
 	layer: postgres,
 	name: "notes schema",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["database", "schema"],
 	verbs: (engine, story) => ({
 		addNotes: Effect.fn("NotesStory.addNotes")(function* () {

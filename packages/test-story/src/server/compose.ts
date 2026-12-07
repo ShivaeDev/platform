@@ -5,6 +5,7 @@ import { engineSummary } from "#server/adapters/engineSummary.ts";
 import type { LooseDefinition } from "#server/adapters/seed.ts";
 import { type KitList, kitDefinition } from "#server/compositionTypes.ts";
 import { hooked } from "#server/hooked.ts";
+import { composedCondition } from "#server/runCondition.ts";
 import { runUntil } from "#server/runUntil.ts";
 
 export function compose(name: string, kits: KitList): LooseDefinition {
@@ -34,7 +35,7 @@ export function compose(name: string, kits: KitList): LooseDefinition {
 		name,
 		outbound: Object.assign({}, ...definitions.map((definition) => definition.outbound)),
 		outboundPassthrough: definitions.some((definition) => definition.outboundPassthrough === true),
-		runIf: definitions.every((definition) => definition.runIf !== false),
+		runIf: composedCondition(definitions.map((definition) => definition.runIf)),
 		stages: definitions.flatMap((definition) => definition.stages),
 		verbs: (engine, story) => {
 			const verbs = {};

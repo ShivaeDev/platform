@@ -5,7 +5,7 @@ import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { admittedHost } from "#test-support/admittedHost.ts";
 import { gitHub, gitHubSignIn } from "#test-support/gitHub.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const admittedApp = storyKit({
 	around: withIsolatedDatabase,
@@ -20,7 +20,7 @@ export const admittedApp = storyKit({
 	},
 	layer: postgres,
 	name: "admitted accounts",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		allowAliceAgain: () =>

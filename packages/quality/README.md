@@ -770,7 +770,7 @@ const { configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const integration = test.skipIf(!configured);
 ```
 
-Declare the real PostgreSQL tests with `integration(name, body)`, or pass `configured` as a story kit's `runIf`. CI must supply the URL for every such test; a green run with missing URLs gives no PostgreSQL evidence.
+Declare the real PostgreSQL tests with `integration(name, body)`, or pass the whole `postgresTestUrl(name)` result as a story kit's `runIf`, which prints a notice naming the kit when it skips. CI must supply the URL for every such test; a green run with missing URLs gives no PostgreSQL evidence.
 
 #### Configuration limits
 

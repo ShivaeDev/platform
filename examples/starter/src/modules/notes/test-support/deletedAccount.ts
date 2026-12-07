@@ -6,7 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesHttp } from "#modules/notes/test-support/http.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { accountScreen, accountVerbs } from "#test-support/accountDeletion.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 const NoteRow = Schema.Struct({ title: Schema.String, userId: Schema.String });
 
@@ -28,7 +28,7 @@ export const deletedAccountNotes = storyKit({
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.ownerDocument.body.textContent }),
 	layer: postgres,
 	name: "notes of a deleted account",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		...accountVerbs(engine, story.tell),

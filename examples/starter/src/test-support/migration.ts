@@ -11,7 +11,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { migrations } from "#server/migrations.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 const migrationStepsWithApp = Effect.fn("AppStory.migrationStepsWithApp")(function* () {
 	return yield* migrationSteps({ ...(yield* migrations()), lockTimeout: "5 seconds" });
@@ -25,7 +25,7 @@ export const migration = storyKit({
 	},
 	layer: postgres,
 	name: "app authentication schema",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["database", "schema"],
 	verbs: (_engine, story) => ({
 		authSchemaCheck: () => answered(Effect.as(assertBetterAuthSchema(AppAuth), "accepted")),

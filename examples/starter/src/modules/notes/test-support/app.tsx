@@ -22,7 +22,7 @@ import { screenObservations } from "#modules/notes/test-support/screenObservatio
 import { AppAuth } from "#server/AppAuth.ts";
 import { credentials } from "#test-support/authHttp.ts";
 import { createCookieHost } from "#test-support/createCookieHost.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { acquireScreen, type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { sessionRequests } from "#test-support/sessionRequests.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
@@ -56,7 +56,7 @@ export const notesApp = storyKit({
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view?.container.textContent }),
 	layer: postgres,
 	name: "notes app",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["account", "transport", "screen"],
 	verbs: (engine, story) => {
 		const quietly = screenActions(engine, () => undefined);
