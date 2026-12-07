@@ -95,6 +95,15 @@ waitScreen.it(
 	},
 );
 
+waitScreen.it("waits for a same-site page departure named by its path", [], function* ({ startsNavigation, click, finished, location }) {
+	yield* startsNavigation("/inside");
+
+	yield* click({ name: "Internal page", role: "button" });
+
+	expect(yield* finished()).toBe("succeeded");
+	expect(location()).toBe("http://localhost:3000/inside");
+});
+
 waitScreen.it("recognizes navigation that already happened", [], function* ({ click, navigatedAway }) {
 	yield* click({ name: "Sign in", role: "button" });
 
