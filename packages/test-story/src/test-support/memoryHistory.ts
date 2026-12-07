@@ -15,7 +15,7 @@ export function memoryHistory(initial: string): MemoryHistory {
 		},
 		push: (path) => {
 			href = path;
-			for (const listener of [...listeners]) {
+			for (const listener of listeners) {
 				listener();
 			}
 		},
