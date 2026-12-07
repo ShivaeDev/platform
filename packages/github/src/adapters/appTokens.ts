@@ -5,6 +5,7 @@ import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { appJwt } from "#appJwt.ts";
 import { authenticatedRequest } from "#authenticatedRequest.ts";
 import { GitHubAppError } from "#errors.ts";
+import { exchangeTimeout } from "#exchangeTimeout.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import type { GitHubAppOptions } from "#githubApp.ts";
@@ -94,6 +95,7 @@ function appRequests(apiUrl: string) {
 			);
 		return yield* readBoundedJson(response, 64 * 1024, schema).pipe(
 			Effect.mapError((cause) => new GitHubAppError({ reason: cause._tag === "HttpClientError" ? "transport" : "response" }, { cause })),
+			exchangeTimeout(() => new GitHubAppError({ reason: "transport" })),
 		);
 	}, Effect.scoped);
 }

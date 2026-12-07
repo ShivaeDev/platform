@@ -111,6 +111,8 @@ For contract clients, wire `activityScreenSignal(clientActivity(client))` from `
 
 A command's reply arrives before the live queries it changed are updated, so `settle()` waits until each of the story's own commands is reflected: every live query open on the screen shows the server's state after it. A command that changes nothing settles too. For a write the screen's client did not make, such as another viewer's save or a finished job, pass `screenSync(client, registry)` from `@shivaedev/contract/screenSync.ts` as the driver's `sync` option and call `sync()` after the write; it returns once the open live queries show every change committed before it, then settles. Both need a host that confirms commands: the application host does, and a hand-built fake must install the command guard and serve the sync command as the starter's notes fake does. Neither says which update arrived: to assert that, read the transport's hints through the kit.
 
+An application rendered through `SessionApp` connects its client inside the session boundary, so a screen kit has no client to pass. Wrap the `clientApp` with `connectionActivity` from `@shivaedev/test-kits/contract/adapters/connectionActivity.ts`, render the `app` it returns and pass its `activity()` to the same `screenDriver` as the kit's pending and transport signals; never collect connections or settle each signal in turn in the kit.
+
 Screen settling also observes the whole document, so portalled sheets and dialogs settle without extra kit setup.
 
 A redirect made outside React, such as Better Auth assigning `location.href`, is a page departure that no pending signal reports. Wait on it with the screen driver's `navigatedAway(destination)`, which takes the destination's URL or its same-site path, then read the location.
@@ -118,6 +120,8 @@ A redirect made outside React, such as Better Auth assigning `location.href`, is
 A deadline bounds a failure but never proves completion. Put it around a wait for a real completion signal; reaching the deadline must fail the story, never count as a settled engine or proof that nothing happened.
 
 PostgreSQL catalog waits are the one sanctioned polling exception: catalog views such as `pg_stat_activity` send no completion signal. Use `observeUntil` from `@shivaedev/test-sql/server/observeUntil.ts` for these waits, with a predicate for the required state. Do not write a local polling loop or use this exception to poll application rows, job storage or UI state.
+
+Telemetry an application host exports is an outside observation too. Point the host's OTLP endpoint at an `otlpReceiver` from `@shivaedev/test-story/server/otlpReceiver.ts` and flush the running host in a kit verb with `receiver.flushHost`, provided the context the host was built into, instead of shortening the export interval or stopping the host to see its spans.
 
 A kit verb names the interval, advances the controlled clock and waits for the work it triggers. In this session kit, the real engine offers to `checked` after revalidation, and `request` calls its public boundary:
 

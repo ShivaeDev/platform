@@ -13,7 +13,7 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 
 			expect(yield* requests(base)).toStrictEqual([
 				`GET ${prefix}/repos/acme/widgets/installation 200`,
-				`POST ${prefix}/app/installations/7/access_tokens 200`,
+				`POST ${prefix}/app/installations/7/access_tokens 201`,
 				`GET ${prefix}/repos/acme/widgets/pulls/1 200`,
 			]);
 		},

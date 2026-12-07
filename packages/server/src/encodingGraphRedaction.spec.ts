@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { declarationOrder, flattenedEncoding, unionEncoding } from "#test/app-host/encodingGraph.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const json = collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" } });
 

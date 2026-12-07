@@ -1,9 +1,9 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { nativeTracing } from "#test/app-host/nativeTracing.ts";
 import { schemaDiagnostics } from "#test/app-host/schemaDiagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const VISIBLE = "ordinary prose stays visible";
 const hiddenPayload = {

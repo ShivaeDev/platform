@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import { writeJson } from "#package-check/io.ts";
 import { consumers } from "#package-check/test-support/consumers.ts";
 
@@ -34,12 +34,24 @@ function drainGitAtCleanup(directory: string, writes: string[]) {
 	});
 }
 
+const decodeTraceEvent = Schema.decodeUnknownSync(
+	Schema.fromJsonString(
+		Schema.Struct({
+			category: Schema.optionalKey(Schema.String),
+			event: Schema.String,
+			label: Schema.optionalKey(Schema.String),
+			name: Schema.optionalKey(Schema.String),
+			sid: Schema.String,
+		}),
+	),
+);
+
 function packingFinished(trace: string) {
 	function events() {
 		return readFileSync(trace, "utf8")
 			.trim()
 			.split("\n")
-			.map((line) => JSON.parse(line));
+			.map((line) => decodeTraceEvent(line));
 	}
 	const session = events().find((event) => event.event === "cmd_name" && event.name === "maintenance")?.sid;
 	return new Promise<void>((resolve, reject) => {

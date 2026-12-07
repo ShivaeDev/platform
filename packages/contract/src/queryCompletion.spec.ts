@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { completionStory, failed, held, refused, watching } from "#test/completionStory.ts";
+import { completionStory, failed, held, refused, unavailable, watching } from "#test/completionStory.ts";
 
 completionStory.it(
 	"a query signals completion after its first value arrives over the socket",
@@ -105,6 +105,48 @@ completionStory.it(
 		yield* outcomes([
 			["completed request", () => signals(), { completed: 1, pending: false }],
 			["shown value", () => shown(), "First"],
+			["waiting", () => waiting(), false],
+		]);
+	},
+);
+
+completionStory.it(
+	"a resume that reads a ServiceUnavailable failure again keeps the client busy until the answer shows",
+	[unavailable, watching()],
+	function* ({ idle, recovers, resume, shown }) {
+		expect(yield* shown()).toBe("failed with service unavailable: Records are resting.");
+
+		recovers();
+		resume();
+		yield* idle();
+
+		expect(yield* shown()).toBe("First");
+	},
+);
+
+completionStory.it(
+	"a retry that reads a ServiceUnavailable failure again keeps the client busy until the answer shows",
+	[unavailable, watching()],
+	function* ({ idle, recovers, secondsPass, shown }) {
+		expect(yield* shown()).toBe("failed with service unavailable: Records are resting.");
+
+		recovers();
+		yield* secondsPass(2);
+		yield* idle();
+
+		expect(yield* shown()).toBe("First");
+	},
+);
+
+completionStory.it(
+	"a retry the service still refuses settles the query on its failure again, so the client goes idle",
+	[unavailable, watching()],
+	function* ({ idle, secondsPass, shown, waiting }) {
+		yield* secondsPass(2);
+		yield* idle();
+
+		yield* outcomes([
+			["shown failure", () => shown(), "failed with service unavailable: Records are resting."],
 			["waiting", () => waiting(), false],
 		]);
 	},
