@@ -10,7 +10,7 @@ export const ReadRecorder = Context.Reference<(keys: readonly Key[], options: Re
 	{ defaultValue: () => () => Effect.void },
 );
 
-export const recordRead = Effect.fn("ReadRecorder.recordRead")(function* (keys: readonly Key[], options: RecordReadOptions = {}) {
+export const recordRead = Effect.fn("Changes.recordRead")(function* (keys: readonly Key[], options: RecordReadOptions = {}) {
 	const record = yield* ReadRecorder;
 	yield* record(keys, options);
 });
