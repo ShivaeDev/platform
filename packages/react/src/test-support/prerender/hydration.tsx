@@ -38,7 +38,9 @@ function acted(line: string, tell: (line: string) => void, run: () => void) {
 	return Effect.promise(() =>
 		act(async () => {
 			run();
-			await new Promise<void>((resolve) => queueMicrotask(resolve));
+			await new Promise<void>((resolve) => {
+				queueMicrotask(resolve);
+			});
 		}),
 	);
 }
@@ -121,7 +123,9 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 					state.root = createRoot(container, { onRecoverableError });
 					state.root.render(element);
 				}
-				await new Promise<void>((resolve) => queueMicrotask(resolve));
+				await new Promise<void>((resolve) => {
+					queueMicrotask(resolve);
+				});
 			}),
 		),
 		() =>
