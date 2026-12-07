@@ -17,6 +17,11 @@ function sessionProperties(session: string, type: string, properties: Readonly<R
 	return { ...properties, "sessionID": session };
 }
 
+function closeOf(stream: ServerResponse) {
+	return new Promise((resolve) => {
+		stream.once("close", resolve);
+	});
+}
 export interface RequestRecord {
 	readonly body: unknown;
 	readonly directory: string | null;
@@ -26,6 +31,8 @@ export interface RequestRecord {
 export const scriptedPeer = Effect.gen(function* () {
 	const requests = yield* Queue.unbounded<RequestRecord>();
 	const streams = new Set<ServerResponse>();
+	// The provider holds this request open for its lifetime, so its close marks the process gone.
+	const serverGone = Promise.withResolvers<void>();
 	let nextSession = 0;
 	let promptResponse: "accept" | "drop" | "refuse" = "accept";
 	let catalogueResponse: "answer" | "oversized" | "stall" = "answer";
@@ -76,6 +83,12 @@ export const scriptedPeer = Effect.gen(function* () {
 
 	const server = createServer(async (request, response) => {
 		const address = new URL(request.url ?? "/", "http://localhost");
+		if (address.pathname === "/peer/alive") {
+			response.writeHead(200);
+			response.flushHeaders();
+			response.on("close", () => serverGone.resolve());
+			return;
+		}
 		if (address.pathname === "/global/event") {
 			response.writeHead(200, { "content-type": "text/event-stream" });
 			response.write(": connected\n\n");
@@ -114,10 +127,12 @@ export const scriptedPeer = Effect.gen(function* () {
 					stream.write(`data: ${frame}\n\n`);
 				}
 			}),
+		eventStreamsAfterClose: () => Effect.promise(() => Promise.all([...streams].map(closeOf))).pipe(Effect.map(() => streams.size)),
 		promptResponse: (mode: "accept" | "drop" | "refuse") => {
 			promptResponse = mode;
 		},
 		request: Queue.take(requests),
+		serverStopped: () => Effect.promise(() => serverGone.promise).pipe(Effect.as("stopped")),
 		url: origin,
 	};
 });
