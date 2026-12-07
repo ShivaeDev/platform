@@ -6,6 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
 import { Answer } from "#test/Answer.ts";
 import { call, connect, tool } from "#test/requests/client.ts";
+import { confirmTools } from "#test/requests/confirmTools.ts";
 import { audiencesSharing, type Registration, search } from "#test/requests/duplicates.ts";
 import { greetings } from "#test/requests/greetings.ts";
 import { endpointRoutes, serveRoutes, startServer } from "#test/requests/startServer.ts";
@@ -19,7 +20,12 @@ const start = Effect.fnUntraced(function* () {
 	const file = join(directory, "resource.txt");
 	yield* Effect.promise(() => writeFile(file, "resource contents"));
 	const tools = yield* requestTools(file);
-	const host = yield* startServer({ first: [{ tools: tools.tools }], greetings: [{ tools: greetings }], second: [{ tools: tools.otherTools }] });
+	const host = yield* startServer({
+		confirm: [{ tools: confirmTools }],
+		first: [{ tools: tools.tools }],
+		greetings: [{ tools: greetings }],
+		second: [{ tools: tools.otherTools }],
+	});
 	const first = `${host}/first`;
 	const second = `${host}/second`;
 	const clients = {
@@ -28,7 +34,9 @@ const start = Effect.fnUntraced(function* () {
 		greetings: yield* connect(`${host}/greetings`, "alice"),
 		second: yield* connect(second, "alice"),
 	};
-	return { ...tools, clients };
+	const elicits = { elicitation: { form: {} } };
+	const confirming = { alice: yield* connect(`${host}/confirm`, "alice", elicits), bob: yield* connect(`${host}/confirm`, "bob", elicits) };
+	return { ...tools, clients, confirming };
 });
 
 type Engine = Effect.Success<ReturnType<typeof start>>;
@@ -41,10 +49,24 @@ export const requestsStory = storyKit({
 	verbs: (engine: Engine, story) => {
 		const calls = new Map<Person, Fiber.Fiber<typeof CallerAnswer.Type, unknown>>();
 		let pending: Fiber.Fiber<unknown, unknown> | undefined;
+		const states = new Map<Person, string>();
 		return {
 			abortResourceCall: () => {
 				story.tell("alice aborts the in-flight call");
 				return pending === undefined ? Effect.die("Resource call has not started") : Fiber.interrupt(pending);
+			},
+			asksToDelete: (name: Person, note: string) => {
+				story.tell(`${name} calls deleteNote for ${note}`);
+				return engine.confirming[name].callTool({ arguments: { note }, tool: tool("deleteNote") }).pipe(
+					Effect.as("answered without asking"),
+					Effect.catchReason("McpClientError", "InputRequiredError", ({ result }) => {
+						const request = result.inputRequests?.confirm;
+						if (result.requestState !== undefined) {
+							states.set(name, result.requestState);
+						}
+						return Effect.succeed(request?.method === "elicitation/create" ? String(request.params.message) : "asked for something else");
+					}),
+				);
 			},
 			builds: () => Effect.map(Ref.get(engine.builds), (count) => (count === 1 ? "built once" : `built ${count} times`)),
 			callerAnswer: (name: Person) => {
@@ -54,6 +76,22 @@ export const requestsStory = storyKit({
 			callOn: (server: "first" | "second", name: string) => {
 				story.tell(`alice calls ${name} on the ${server} server`);
 				return call(server === "first" ? engine.clients.alice : engine.clients.second, name);
+			},
+			confirmsWithStateOf: (name: Person, owner: Person) => {
+				story.tell(`${name} confirms deleteNote with the request state ${owner}'s call returned`);
+				const requestState = states.get(owner);
+				if (requestState === undefined) {
+					return Effect.die(`${owner} has not been asked to confirm`);
+				}
+				const inputResponses = { confirm: { action: "accept", content: {} } } as const;
+				const answer = engine.confirming[name].callTool({
+					arguments: { note: "ignored" },
+					inputResponses,
+					requestState,
+					schema: Answer,
+					tool: tool("deleteNote"),
+				});
+				return Effect.map(answer, ({ text }) => text);
 			},
 			endpointStartFor: (registration: Registration) => {
 				story.tell(`an endpoint starts whose two audiences both register the same ${registration}`);

@@ -91,6 +91,19 @@ requestsStory.it("one mcpRoutes value built into two hosts starts both and each 
 });
 
 requestsStory.it(
+	"a confirmation continues as whoever sends it, so bob replaying alice's request state deletes as bob",
+	[],
+	function* ({ asksToDelete, confirmsWithStateOf }) {
+		expect(yield* asksToDelete("alice", "note-1")).toBe("Delete note-1?");
+
+		yield* outcomes([
+			["alice confirms her own request", () => confirmsWithStateOf("alice", "alice"), "alice deleted note-1"],
+			["bob replays alice's request state", () => confirmsWithStateOf("bob", "alice"), "bob deleted note-1"],
+		]);
+	},
+);
+
+requestsStory.it(
 	"a struct success advertises an output schema that alice's client decodes, while a plain string success answers text the schema cannot read",
 	[],
 	function* ({ greetingAnswer }) {

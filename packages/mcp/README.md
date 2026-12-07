@@ -67,6 +67,12 @@ Application roles and grants come from `@shivaedev/access`; identity resolves th
 
 Give a tool a `Schema.Struct` success, even for one string. Effect then advertises its `outputSchema` and answers with `structuredContent`, which a client decodes with `callTool({ schema, tool })`. A plain `Schema.String` success answers one text block with no output schema and no `structuredContent`, so the client's schema cannot read it.
 
+### Ask the caller before acting
+
+A tool that needs a confirmation or more input fails with Effect's `McpSchema.InputRequired`, naming its input requests and a `requestState`; declare `failure: McpSchema.InputRequired` and `McpSchema.McpRequestContext` among its dependencies. The client answers by calling the tool again with `inputResponses` and that `requestState`, and the handler reads both from `McpRequestContext`. The client must declare the capability it answers with, such as `elicitation: { form: {} }`.
+
+Each answer is a new request that authenticates on its own, so the handler sees the `Identity` of whoever sends it. The `requestState` comes back from the client unsigned: treat it as untrusted input and authorize the action against the current `Identity` when you perform it, never against a caller recorded in the state.
+
 ### Run a local stdio server
 
 Use `mcpStdio` from `@shivaedev/mcp/stdio.ts` when an MCP client starts your integration as a child process. Pass the same native toolkit Layer used for HTTP; combine several toolkits with `Layer.mergeAll`. Provide the handlers' application services through Layers.
