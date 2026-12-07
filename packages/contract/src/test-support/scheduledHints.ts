@@ -1,8 +1,7 @@
-import { Effect, Queue, Scheduler, Stream } from "effect";
+import { Effect, Scheduler, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { LiveHint } from "#live.ts";
 import { makeLiveServer } from "#makeLiveServer.ts";
 import { hintWords, times } from "#test/answers.ts";
 import { notes } from "#test/notes.ts";
@@ -26,13 +25,11 @@ const scheduledHintsEngine = Effect.gen(function* () {
 			shouldYield: (fiber) => scheduler.shouldYield(fiber),
 		}),
 	);
-	const hints = yield* Queue.unbounded<LiveHint>();
-	yield* server.stream([notes.item(1), notes.item(2)]).pipe(
-		Stream.runForEach((hint) => Queue.offer(hints, hint)),
-		Effect.forkScoped,
-	);
-	yield* Queue.take(hints);
-	return { dispatcher, hints, reactivity, tasks };
+	// The stream's consumer reads only when a story asks for the next hint, so dispatched hints wait behind a stalled subscription.
+	const pull = yield* Stream.toPull(server.stream([notes.item(1), notes.item(2)]));
+	const nextHint = Effect.map(pull, (hints) => hints[0]);
+	yield* nextHint;
+	return { dispatcher, nextHint, reactivity, tasks };
 });
 
 export const scheduledHints = storyKit({
@@ -40,16 +37,28 @@ export const scheduledHints = storyKit({
 	layer: Reactivity.layer,
 	name: "runtime-scheduled live hints",
 	stages: [],
-	verbs: ({ dispatcher, hints, reactivity, tasks }, story) => ({
+	verbs: ({ dispatcher, nextHint, reactivity, tasks }, story) => ({
 		change: (id: number) => {
 			story.tell(`note ${id} changes while the runtime scheduler holds dispatch`);
 			return reactivity.invalidate(invalidationKeys([notes.item(id)]));
+		},
+		changeEachDispatched: (count: number) => {
+			story.tell(`notes 1 and 2 change in turn ${count} times, each change dispatched before the subscription reads its hints`);
+			return Effect.forEach(
+				Array.from({ length: count }, (_, index) => (index % 2) + 1),
+				(id) =>
+					Effect.andThen(
+						reactivity.invalidate(invalidationKeys([notes.item(id)])),
+						Effect.sync(() => dispatcher.flush()),
+					),
+				{ discard: true },
+			);
 		},
 		dispatch: () => {
 			story.tell("the runtime scheduler dispatches its pending work");
 			return Effect.sync(() => dispatcher.flush());
 		},
-		nextHint: () => Effect.map(Queue.take(hints), hintWords),
+		nextHint: () => Effect.map(nextHint, hintWords),
 		scheduledBatches: () => Effect.sync(() => `scheduled ${times(tasks.length)}`),
 	}),
 });
