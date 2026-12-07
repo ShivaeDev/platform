@@ -13,10 +13,11 @@ for (const context of [require, createRequire(require.resolve("@shivaedev/mcp/ro
     assert.throws(() => context.resolve(peer), { code: "MODULE_NOT_FOUND" });
   }
 }
-const Tools = Toolkit.make(Tool.make("caller", { dependencies: [Identity, SessionUser], success: Schema.String }));
+const Caller = Schema.Struct({ caller: Schema.String });
+const Tools = Toolkit.make(Tool.make("caller", { dependencies: [Identity, SessionUser], success: Caller }));
 const tools = McpServer.toolkit(Tools).pipe(Layer.provide(Tools.toLayer({
   caller: () => Effect.gen(function* () {
-    return `${(yield* Identity).id}: ${(yield* SessionUser).email}`;
+    return { caller: `${(yield* Identity).id}: ${(yield* SessionUser).email}` };
   }),
 })));
 const sessions = Layer.succeed(SessionPolicy, {
@@ -38,8 +39,8 @@ try {
         headers: { "x-app-key": "app-secret" }, protocol: McpProtocol.v2026_07_28, url: "https://app.test/mcp",
       })),
     );
-    const result = yield* client.callTool({ tool: new McpSchema.Tool({ name: "caller", inputSchema: { type: "object" } }) });
-    return result.content.map((block) => (block.type === "text" ? block.text : "")).join("");
+    const result = yield* client.callTool({ schema: Caller, tool: new McpSchema.Tool({ name: "caller", inputSchema: { type: "object" } }) });
+    return result.caller;
   }).pipe(
     Effect.provide(FetchHttpClient.layer),
     Effect.provideService(FetchHttpClient.Fetch, (input, init) => app.handler(new Request(input, init))),
