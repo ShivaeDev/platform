@@ -1,18 +1,18 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ciEnvironment, outputPolicyStory } from "#test/outputPolicyStory.ts";
+import { ciEnvironment, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
-outputPolicyStory.it("in CI, a passing test's diagnostic stays in the output", [ciEnvironment("true")], function* ({ output, runsPassingTest }) {
-	yield* runsPassingTest();
+vitestProjectsStory.it("in CI, a passing test's diagnostic stays in the output", [ciEnvironment("true")], function* ({ output, runsTests }) {
+	yield* runsTests();
 
 	yield* assertThat(yield* output(), (actual) => actual.toContain("diagnostic from a passing test"));
 });
 
-outputPolicyStory.it(
+vitestProjectsStory.it(
 	"outside CI, the output reports the passing test but hides its diagnostic",
 	[ciEnvironment("")],
-	function* ({ output, runsPassingTest }) {
-		yield* runsPassingTest();
+	function* ({ output, runsTests }) {
+		yield* runsTests();
 
 		yield* withMatchers((expect) =>
 			outcomes([
