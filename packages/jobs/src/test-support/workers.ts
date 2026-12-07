@@ -90,7 +90,7 @@ export function workLog() {
 export type WorkLog = ReturnType<typeof workLog>;
 
 export function notifyWork(log: WorkLog) {
-	for (const listener of [...log.changed]) {
+	for (const listener of log.changed) {
 		listener();
 	}
 }

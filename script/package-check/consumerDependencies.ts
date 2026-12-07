@@ -21,19 +21,18 @@ export const consumerDependencies = Effect.fn("Packed.consumerDependencies")(fun
 	}
 	const tarballs = Object.fromEntries([...closure.values()].map((entry) => [entry.manifest.name, entry.tarball]));
 	for (const [name, tarball] of Object.entries(tarballs)) {
-		if (shell && name !== pkg.manifest.name) {
-			delete dependencies[name];
-		} else {
-			dependencies[name] = `file:${tarball}`;
-		}
+		dependencies[name] = `file:${tarball}`;
 	}
+	const declared = shell
+		? Object.fromEntries(Object.entries(dependencies).filter(([name]) => !(name in tarballs) || name === pkg.manifest.name))
+		: dependencies;
 	for (const name of imports) {
 		yield* requireThat(
-			name in dependencies || name in (pkg.manifest.dependencies ?? {}) || name.startsWith("node:"),
+			name in declared || name in (pkg.manifest.dependencies ?? {}) || name.startsWith("node:"),
 			`${pkg.manifest.name}: fixture import ${name} is not declared`,
 		);
 	}
-	return { dependencies, tarballs };
+	return { dependencies: declared, tarballs };
 });
 
 function workspaceClosure(pkg: Package, packages: readonly Package[], imports: ReadonlySet<string>, omitOptionalPeers: boolean) {

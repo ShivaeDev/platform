@@ -33,26 +33,27 @@ export function rowMapping(fields: Schema.Struct.Fields, names?: SqlNameTransfor
 	return {
 		expand: (row: Readonly<Record<string, unknown>>) => {
 			const expanded: Record<string, unknown> = { ...row };
+			const folded = new Set<string>();
 			for (const { key, member, column } of columns) {
 				if (!(member !== undefined && Object.hasOwn(row, returnedName(column)))) {
 					continue;
 				}
 				const held = expanded[key];
 				expanded[key] = { ...(typeof held === "object" && held !== null ? held : {}), [member]: row[returnedName(column)] };
-				delete expanded[returnedName(column)];
+				folded.add(returnedName(column));
 			}
-			return expanded;
+			return Object.fromEntries(Object.entries(expanded).filter(([name]) => !folded.has(name)));
 		},
 		flatten: (row: unknown) => {
 			if (!Predicate.isObject(row)) {
 				return {};
 			}
-			const flat: Record<string, unknown> = { ...row };
+			const grouped = new Set(columns.flatMap(({ key, member }) => (member === undefined ? [] : [key])));
+			const flat: Record<string, unknown> = Object.fromEntries(Object.entries(row).filter(([name]) => !grouped.has(name)));
 			for (const { key, member, column } of columns) {
 				if (member === undefined) {
 					continue;
 				}
-				delete flat[key];
 				const value = row[key];
 				if (Predicate.isObject(value) && Object.hasOwn(value, member)) {
 					flat[column] = Reflect.get(value, member);

@@ -22,7 +22,10 @@ export function sessionClient(runtime: SessionRuntime) {
 	const reads: Read[] = [];
 	const session = authSession(
 		readSession(
-			(signal) => new Promise<{ data: Session | null; error: Refused | null }>((resolve, reject) => reads.push({ reject, resolve, signal })),
+			(signal) =>
+				new Promise<{ data: Session | null; error: Refused | null }>((resolve, reject) => {
+					reads.push({ reject, resolve, signal });
+				}),
 		),
 		{ runtime },
 	);

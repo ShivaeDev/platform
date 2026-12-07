@@ -9,12 +9,11 @@ export function defaultClientFactory(options: ClientOptions): EngineClient {
 		...options,
 		stream: () => {
 			const socket = new Socket();
-			const closed = new Promise<void>((resolve) =>
-				socket.once("close", () => {
-					disconnected.delete(closed);
-					resolve();
-				}),
-			);
+			const { promise: closed, resolve } = Promise.withResolvers<void>();
+			socket.once("close", () => {
+				disconnected.delete(closed);
+				resolve();
+			});
 			disconnected.add(closed);
 			return socket;
 		},
@@ -25,7 +24,7 @@ export function defaultClientFactory(options: ClientOptions): EngineClient {
 		await stop(stopOptions);
 		// pg-boss's pool shutdown does not wait for its transports to disconnect.
 		if (stopOptions?.close !== false) {
-			await Promise.all([...disconnected]);
+			await Promise.all(disconnected);
 		}
 	};
 	return client;

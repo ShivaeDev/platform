@@ -3,7 +3,9 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import type { FakeHttpFault, FakeHttpReply } from "#server/fakeHttpService.ts";
 
 export function fakeHttpConnection(response: ServerResponse) {
-	const closed = new Promise<undefined>((resolve) => response.once("close", () => resolve(undefined)));
+	const closed = new Promise<undefined>((resolve) => {
+		response.once("close", () => resolve(undefined));
+	});
 	return {
 		closed,
 		pause: async (pending: Promise<void> | undefined) => {
@@ -22,7 +24,9 @@ async function sendChunks(response: ServerResponse, chunks: NonNullable<FakeHttp
 			if (!next || next.done) {
 				break;
 			}
-			await new Promise<void>((resolve, reject) => response.write(next.value, (error) => (error ? reject(error) : resolve())));
+			await new Promise<void>((resolve, reject) => {
+				response.write(next.value, (error) => (error ? reject(error) : resolve()));
+			});
 		}
 	} finally {
 		void Promise.resolve(iterator.return?.()).catch(() => response.destroy());
@@ -60,7 +64,9 @@ export async function fakeHttpStrike(response: ServerResponse, fault: Exclude<Fa
 	if (fault.kind === "reset") {
 		response.writeHead(reply.status ?? HttpStatus.fromLiteral("OK"), { "content-type": "application/json", ...reply.headers });
 		response.flushHeaders();
-		await new Promise<void>((resolve) => response.write("", () => resolve()));
+		await new Promise<void>((resolve) => {
+			response.write("", () => resolve());
+		});
 	}
 	response.destroy();
 }

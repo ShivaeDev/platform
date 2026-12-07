@@ -17,7 +17,10 @@ function droppingCollector() {
 				return;
 			}
 			resolve({
-				close: () => new Promise<void>((closed, failed) => server.close((error) => (error ? failed(error) : closed()))),
+				close: () =>
+					new Promise<void>((closed, failed) => {
+						server.close((error) => (error ? failed(error) : closed()));
+					}),
 				url: `http://127.0.0.1:${address.port}`,
 			});
 		});

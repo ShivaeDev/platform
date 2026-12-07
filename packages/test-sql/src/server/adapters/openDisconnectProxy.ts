@@ -87,7 +87,9 @@ export async function openDisconnectProxy(destination: string, options: Disconne
 		allHeld: allHeld.promise,
 		close: async () => {
 			disconnect();
-			await new Promise<void>((resolve) => server.close(() => resolve()));
+			await new Promise<void>((resolve) => {
+				server.close(() => resolve());
+			});
 		},
 		disconnect,
 		disconnecting: disconnecting.promise,
