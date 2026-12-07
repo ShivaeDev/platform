@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/discord` from 0.5.6 to 0.6.0.
+- Update `@shivaedev/server` from 0.50.1 to 0.51.0.
+- Update `@shivaedev/test-story` from 0.55.0 to 0.56.0.
+- Update `@shivaedev/webhooks` from 0.14.3 to 0.14.4.
+
 ## 0.21.0 - 2026-12-07
 
 ### Added

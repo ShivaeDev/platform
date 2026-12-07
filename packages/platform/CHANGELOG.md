@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.10 to 0.30.11.
+- Update `@shivaedev/github` from 0.20.6 to 0.21.0.
+- Update `@shivaedev/react` from 0.62.0 to 0.62.1.
+- Update `@shivaedev/server` from 0.50.1 to 0.51.0.
+- Update `@shivaedev/webhooks` from 0.14.3 to 0.14.4.
+
 ## 0.49.0 - 2026-12-07
 
 ### Fixed

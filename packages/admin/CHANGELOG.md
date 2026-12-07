@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.11 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/react` from 0.62.0 to 0.62.1.
+
 ## 0.30.10 - 2026-12-07
 
 ### Fixed
