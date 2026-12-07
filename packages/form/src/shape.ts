@@ -85,6 +85,7 @@ export interface Form<TFields extends Fields, A, E, TRuntimeError> {
 	readonly omitAt: <const TPath extends Path<Name<TFields>> & OptionalPath<Encoded<TFields>>>(path: TPath) => void;
 	readonly receive: (values: Encoded<TFields>) => void;
 	readonly revert: () => void;
+	readonly schema: Schema.Struct<TFields>;
 	readonly submit: Atom.AtomResultFn<void, A, E | TRuntimeError | FieldFailure | Invalid>;
 	readonly submitting: Atom.Atom<boolean>;
 	readonly validate: Atom.AtomResultFn<void, Snapshot<TFields>, TRuntimeError | Invalid>;

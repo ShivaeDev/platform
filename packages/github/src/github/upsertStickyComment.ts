@@ -2,6 +2,7 @@ import { Effect, Option, Schema, Stream } from "effect";
 import { list } from "#github/list.ts";
 import { write } from "#github/write.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
+import { repository } from "#repositoryPaths.ts";
 import { PullRequestComment, StickyComment } from "#stickyCommentSchemas.ts";
 
 const CommentBody = Schema.Struct({ body: Schema.String });
@@ -9,7 +10,7 @@ export function upsertStickyComment(state: GitHubState) {
 	return Effect.fn("GitHub.upsertStickyComment")(function* (input: typeof StickyComment.Type) {
 		const { owner, repo, number, marker, body, author, appId } = yield* Schema.decodeUnknownEffect(StickyComment)(input);
 		const hiddenMarker = `<!-- ${marker} -->`;
-		const root = `/repos/${owner}/${repo}/issues`;
+		const root = `${repository(owner, repo)}/issues`;
 		const pages = yield* list(state)(`${root}/${number}/comments`);
 		const existing = yield* pages.pipe(
 			Stream.mapEffect((page) => page.decode(Schema.Array(PullRequestComment))),

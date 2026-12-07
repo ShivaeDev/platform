@@ -1108,7 +1108,7 @@ PostgreSQL sees only foreign keys, so a table whose owner column has none is cov
 
 ### Delete an account
 
-`Account` from `@shivaedev/identity/Account.ts` is a defined module, which is server code: register it as `module: Account` with `services: accountDeletion(AppAuth)`, using `accountDeletion` from `@shivaedev/identity/server/better-auth/accountDeletion.ts`. Its `identity.account.delete({ password })` command deletes the signed-in person's account; the password is a `Redacted<string>`, so a client wraps it with `Redacted.make` and the JSON on the wire stays a plain string. The command needs the `AuthenticatedUser` middleware, the application's `SqlClient` and `Reactivity`, which `appHost` provides, the rate-limit `Store` the application declares once in one registration's `ports`, and the owned models the host collects. Browser code imports the client contract under the same name from `@shivaedev/identity/generated/Account.ts`; give the command to a form hook such as React's `useCreate`, so a refused password shows on the password field. The form then holds the password as a `Redacted<string>`, so the input shows `Redacted.value(field.value)` and its change handler passes `Redacted.make(event.target.value)`.
+`Account` from `@shivaedev/identity/Account.ts` is a defined module, which is server code: register it as `module: Account` with `services: accountDeletion(AppAuth)`, using `accountDeletion` from `@shivaedev/identity/server/better-auth/accountDeletion.ts`. Its `identity.account.delete({ password })` command deletes the signed-in person's account; the password is a `Redacted<string>`, so a client wraps it with `Redacted.make` and the JSON on the wire stays a plain string. The command needs the `AuthenticatedUser` middleware, the application's `SqlClient` and `Reactivity`, which `appHost` provides, the rate-limit `Store` the application declares once in one registration's `ports`, and the owned models the host collects. Browser code imports the client contract under the same name from `@shivaedev/identity/generated/Account.ts`; give the command to a form hook such as React's `useCreate`, so a refused password shows on the password field. The form holds the password as a `Redacted<string>` and `useField` binds it as the plain string, as the form guide's [secret inputs](https://github.com/ShivaeDev/platform/tree/main/packages/form#secret-inputs) show; start it with `initialValues: { password: Redacted.make("") }`.
 
 The command runs these steps in order:
 
@@ -1179,9 +1179,10 @@ The Effect returns Better Auth's login result: the user, session, signed request
 
 Call `yield* signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` to mint a fresh session for an existing user after a long story clock jump. It returns the same login shape as `signedInUser` and sets expiry from the caller’s Effect Clock and the configured session lifetime. Replace the visitor’s request headers or seed the returned browser cookies.
 
-Run `yield* storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
+Use `storedProviderAccounts(auth, userId)` from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts` to observe credential storage through Better Auth's internal adapter. It returns account and provider IDs with `hasAccessToken`, `hasRefreshToken`, `hasIdToken` and `hasPassword` booleans. It never returns token values, passwords or password hashes. A DOM story kit that exposes its test auth instance and a session readout can use both helpers:
 
 ```ts
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -1198,7 +1199,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
-	const accounts = yield* storedProviderAccounts(story.engine.auth, user.id);
+	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
 	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",

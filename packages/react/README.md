@@ -221,7 +221,7 @@ import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 />;
 ```
 
-`auth`, `Home`, `Shell`, `parseSearch`, `stringifySearch` and `deviceStorage` belong to the application; `session` is the auth owner's current session, `null` or `undefined` when signed out. The routes all come from the modules, the application's own sign-in and password reset screens included, written as one more `clientModule`. `home` is the signed-in home at `/` while no other module route claims it. `shell` wraps every route except marketing pages (TanStack's `InnerWrap`) and reads the modules' parts from `useRouter().options.context.modules`; `forbidden` is the screen a refused route shows inside it, `<Forbidden to="/" />` by default; `loadFailure` is the component every route shows when its loader fails, described below; `parseSearch` and `stringifySearch` go to `createRouter` unchanged. `notFound` is the root route's `notFoundComponent`: an unknown path renders it inside the shell. `onCatch` is the router's `defaultOnCatch`: it receives each error a route's error boundary catches, once. `hidden: true` turns the root guard's refusal of a signed-in viewer into TanStack's not-found result, so a refused route renders `notFound` at its URL instead of `forbidden`, or TanStack's default not-found screen when the app names no `notFound`; signed-out visitors still go to sign-in. `history` replaces the browser history for a story or a native shell. `signIn` names the sign-in path, `/sign-in` by default.
+`auth`, `Home`, `Shell`, `parseSearch`, `stringifySearch` and `deviceStorage` belong to the application; `session` is the auth owner's current session, `null` when signed out and `undefined` while the auth owner has not answered its first check. Until it answers, a [marketing page](#marketing-pages) renders at once and any other location renders `checking`, the application's waiting screen (nothing by default); no guard runs and no stored result is wiped until the answer arrives. The routes all come from the modules, the application's own sign-in and password reset screens included, written as one more `clientModule`. `home` is the signed-in home at `/` while no other module route claims it. `shell` wraps every route except marketing pages (TanStack's `InnerWrap`) and reads the modules' parts from `useRouter().options.context.modules`; `forbidden` is the screen a refused route shows inside it, `<Forbidden to="/" />` by default; `loadFailure` is the component every route shows when its loader fails, described below; `parseSearch` and `stringifySearch` go to `createRouter` unchanged. `notFound` is the root route's `notFoundComponent`: an unknown path renders it inside the shell. `onCatch` is the router's `defaultOnCatch`: it receives each error a route's error boundary catches, once. `hidden: true` turns the root guard's refusal of a signed-in viewer into TanStack's not-found result, so a refused route renders `notFound` at its URL instead of `forbidden`, or TanStack's default not-found screen when the app names no `notFound`; signed-out visitors still go to sign-in. `history` replaces the browser history for a story or a native shell. `signIn` names the sign-in path, `/sign-in` by default.
 
 `SessionApp` renders a [`SessionBoundary`](#own-the-registry-and-the-session) with the app's `connect` and `warm`, identifies each generation by `session.user.id`, signs out through `auth.signOut`, and passes `recheck` and `persist` through. A signed-out visitor gets the app connected with no session and the same routes, so public routes read their contracts; a route that declares `staticData: { signedIn: true }` or a `permission` sends them to sign-in with the requested location in `returnTo`. The sign-in route is the `signIn` path, `/sign-in` unless the app names another; one of the modules serves it. Its screen calls `useSessionRecheck()` from `@shivaedev/react/client/sessionBoundary.ts` once the auth owner has signed in; when the session arrives at the sign-in path, the boundary continues to `returnTo`, or `/`. A signed-in session that lacks a route's permission sees `forbidden` at the requested URL, and so does one that lacks the permission of a module's admin page at a location that matches the page's path or detail path, whatever route renders it there; the bare `/admin` needs the first admin page's permission. The root route's context, typed through `Register`, carries `adminPages`, `auth`, `modules`, `navigate(path)`, `redirects.signedOut`, the session's `registry` and `session()`, which reads the current session. The router keeps the current route on screen while the next one loads (`defaultPendingMs: Infinity`), shows a refused route's `forbidden` screen and a failed loader's failure screen from its default error component, and lets an error thrown while a route renders reach the application (`disableGlobalCatchBoundary`).
 
@@ -273,6 +273,26 @@ declare module "@tanstack/react-router" {
 ```
 
 A story kit or host that holds a connection without a session boundary builds the same router with `sessionRouter({ ...routing, auth, connection, history, registry, session })` from `@shivaedev/react/client/sessionRouter.ts` and renders it with `RouterProvider`; `routing` is the object of `forbidden`, `home`, `shell` and the search codec, typed `SessionRouting`.
+
+#### Marketing pages
+
+The [marketing pages](#mount-a-sessions-routes) declared with `staticData: { marketing: true }` are also rendered to static HTML at build time. A page's native `head` option gives it a title and meta tags:
+
+```tsx
+createRoute({
+	component: About,
+	getParentRoute: () => root,
+	head: () => ({ meta: [{ title: "About Tally" }, { content: "What Tally is for", name: "description" }] }),
+	path: "/about",
+	staticData: { marketing: true },
+});
+```
+
+A marketing page renders before any session exists: at build time on a server with no request, and in the browser before the session check answers. It reads no contract, has no loader, no path parameter, no `signedIn` or `permission` requirement on itself or a parent route, and must render without throwing.
+
+`prerenderPages(modules, { ...routing, auth })` from `@shivaedev/react/client/prerender.ts` renders each marketing route the way `SessionApp` renders it while its session check runs, through the same function that builds the signed-out router, with React's `prerender` from `react-dom/static`. It returns one `{ path, head, body }` per page, sorted by path: `body` is what `SessionApp` renders in the root element and `head` the page's `<title>` and `<meta>` tags. A page that breaks a rule above fails with a `PrerenderFailure` (from `@shivaedev/react/client/PrerenderFailure.ts`) that names the route and the rule, including a page that sends a request to the server while it renders. `routing` holds the application's own `SessionRouting` and `auth`, the same props it passes `SessionApp`, so the route context a page reads at build time is the one it reads in the browser. `@shivaedev/build` calls it during `vite build`, and `@shivaedev/server`'s `hostAssets` serves the pages; no other module of this package imports `prerender.ts` or `react-dom`, which an import fence of this package proves, so a browser bundle reaches them only by importing `prerender.ts` itself.
+
+In the browser, hydrate the page the server sent instead of rendering over it, with `hydrateRoot` when the root element carries the prerendered markup, and render the same `SessionApp` with `session` `undefined` until the auth owner answers. `SessionApp` loads the marketing location's routes before it renders them, suspending until they have loaded, so React keeps the server's markup on screen and attaches to it without a mismatch. A signed-out answer keeps the same page and its markup; a signed-in answer mounts the session's routes at the same address. Links on the page navigate in the browser as soon as it has hydrated.
 
 #### Resume from a native shell
 
@@ -1365,7 +1385,8 @@ pnpm add @tanstack/react-router
 The package needs Node 24 or newer.
 
 - Query identity and action concurrency remain native atom policies. Put the registry at the lifetime boundary those policies need.
-- The package has no SSR registry/hydration adapter, offline write queue or optimistic reconciliation policy.
+- Server rendering stops at build-time marketing pages: the package renders no route per request, carries no registry state into the browser and has no offline write queue or optimistic reconciliation policy.
+- `prerenderPages` needs the optional `react-dom` peer, which every browser application already has.
 
 ## Browser traces
 

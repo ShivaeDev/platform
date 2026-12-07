@@ -70,9 +70,9 @@ function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<
 							autoComplete="current-password"
 							id={passwordId}
 							onBlur={password.onBlur}
-							onChange={(event) => password.onChange(Redacted.make(event.target.value))}
+							onChange={(event) => password.onChange(event.target.value)}
 							type="password"
-							value={Redacted.value(password.value)}
+							value={password.value}
 						/>
 					</div>
 					{passwordError}

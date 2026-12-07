@@ -40,16 +40,19 @@ export function useStoredQueries(
 	return opened !== undefined;
 }
 
-export function useStoredQueryWipes(persist: Layer.Layer<QueryStorageProvider> | undefined, identity: string | undefined) {
+export function useStoredQueryWipes(persist: Layer.Layer<QueryStorageProvider> | undefined, identity: string | undefined, pending = false) {
 	const previousRef = useRef(identity);
 	useEffect(() => {
+		if (pending) {
+			return;
+		}
 		const before = previousRef.current;
 		previousRef.current = identity;
 		if (persist === undefined || (identity !== undefined && (before === undefined || before === identity))) {
 			return;
 		}
 		Effect.runFork(clearStoredQueries(identity === undefined ? undefined : before).pipe(Effect.provide(persist)));
-	}, [persist, identity]);
+	}, [persist, identity, pending]);
 }
 
 // A storage Layer that also supplies the remembered session forgets it in the same wipe, so a sign-out through the boundary leaves neither behind.

@@ -1,4 +1,4 @@
-import type { AnyRoute } from "@tanstack/react-router";
+import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
 
 export function childrenOf(route: AnyRoute): readonly AnyRoute[] {
 	return Array.isArray(route.children) ? route.children : [];
@@ -18,7 +18,7 @@ export function marketing(route: AnyRoute): boolean {
 	return route.options.staticData?.marketing === true;
 }
 
-// TanStack keeps the last route registered at a path, so the signed-out tree lists the marketing home after the routes that also claim /.
+// TanStack refuses a second route with the id /, so the signed-out tree leaves out a module route at / and the marketing home takes its place.
 export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 	routes: readonly TRoute[],
 	homeBeside: (others: readonly TRoute[]) => readonly THome[],
@@ -30,5 +30,12 @@ export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 	if (publicHome === undefined) {
 		return [...others, ...appHome];
 	}
-	return signedIn && (appHome.length > 0 || claimsHome(others)) ? [...others, ...appHome] : [...others, publicHome];
+	if (signedIn && (appHome.length > 0 || claimsHome(others))) {
+		return [...others, ...appHome];
+	}
+	return [...others.filter((route) => pathOf(route) !== "/"), publicHome];
+}
+
+export function marketingLocation(router: AnyRouter, pathname: string): boolean {
+	return router.getMatchedRoutes(pathname)[0].some(marketing);
 }
