@@ -4,7 +4,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { readBoundedText } from "@shivaedev/http/body.ts";
 import { BODY_EXCERPT_BYTES, bodyExcerpt } from "@shivaedev/http/bodyExcerpt.ts";
 import { checkStatus as checkResponseStatus } from "@shivaedev/http/checkStatus.ts";
-import { RemoteHttpError, type RemoteStatusError } from "@shivaedev/http/errors.ts";
+import { RemoteForbidden, type RemoteStatusError } from "@shivaedev/http/errors.ts";
 import { parseRetryAfter } from "@shivaedev/http/parseRetryAfter.ts";
 import { GitHubConversationLocked, GitHubPermissionDenied, GitHubRateLimited } from "#errors.ts";
 
@@ -49,9 +49,9 @@ const forbiddenBody = Effect.fnUntraced(function* (response: HttpClientResponse.
 });
 
 function withExcerpt(error: RemoteStatusError, excerpt: string | undefined) {
-	return excerpt === undefined || error._tag !== "RemoteHttpError"
+	return excerpt === undefined || error._tag !== "RemoteForbidden"
 		? error
-		: new RemoteHttpError({ bodyExcerpt: excerpt, method: error.method, status: error.status, url: error.url });
+		: new RemoteForbidden({ bodyExcerpt: excerpt, method: error.method, status: error.status, url: error.url });
 }
 
 function githubRefusal(message: string | undefined, path: string) {

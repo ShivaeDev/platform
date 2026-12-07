@@ -48,3 +48,12 @@ bridge.it(
 		]);
 	},
 );
+
+bridge.it("a tool call that asks for progress hears it before the answer", [], function* ({ callReportingProgress, start }) {
+	yield* start("alice");
+
+	const { progress, reply } = yield* callReportingProgress("session-1", "alice-call");
+
+	expect(progress).toStrictEqual([0]);
+	expect(reply).toMatchObject({ content: [{ text: "alice", type: "text" }], isError: false });
+});

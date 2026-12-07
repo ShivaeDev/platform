@@ -2,6 +2,7 @@ import { Effect, Option, Schema, Stream } from "effect";
 import { CheckRun, FindCheckRun } from "#checkRunSchemas.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
 import { decodedPages } from "#pagedLists.ts";
+import { repository } from "#repositoryPaths.ts";
 
 export function findLatestCheckRun(state: GitHubState) {
 	return Effect.fn("GitHub.findLatestCheckRun")(function* (owner: string, repo: string, input: typeof FindCheckRun.Type) {
@@ -10,7 +11,7 @@ export function findLatestCheckRun(state: GitHubState) {
 		if (name !== undefined) {
 			query.set("check_name", name);
 		}
-		const pages = decodedPages(state, `/repos/${owner}/${repo}/commits/${encodeURIComponent(headSha)}/check-runs?${query}`, CheckRun, {
+		const pages = decodedPages(state, `${repository(owner, repo)}/commits/${encodeURIComponent(headSha)}/check-runs?${query}`, CheckRun, {
 			arrayKey: "check_runs",
 		});
 		return yield* pages.pipe(

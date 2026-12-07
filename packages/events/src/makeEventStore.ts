@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
+import { SqlClient, SqlSchema } from "effect/sql";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { append } from "#append.ts";
 import { projectStream } from "#projectStream.ts";
@@ -8,9 +8,11 @@ import type { Append, EventStoreOptions } from "#types.ts";
 
 const streams = Effect.fn("Events.streams")(function* (name: string) {
 	const sql = yield* SqlClient.SqlClient;
-	return yield* sql`select stream from events_streams where store = ${name} order by stream`.pipe(
-		Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ stream: Schema.String })))),
-	);
+	return yield* SqlSchema.findAll({
+		execute: (store) => sql`select stream from events_streams where store = ${store} order by stream`,
+		Request: Schema.String,
+		Result: Schema.Struct({ stream: Schema.String }),
+	})(name);
 });
 
 export const makeEventStore = Effect.fn("Events.makeEventStore")(function* <A, E = never, TUpcastError = never>(
@@ -26,7 +28,7 @@ export const makeEventStore = Effect.fn("Events.makeEventStore")(function* <A, E
 				}),
 			);
 		}
-	});
+	}).pipe(Effect.withSpan("Events.catchUp"));
 	const rebuild = transact(
 		Effect.gen(function* () {
 			yield* sql`lock table events_streams in exclusive mode`;
@@ -38,7 +40,7 @@ export const makeEventStore = Effect.fn("Events.makeEventStore")(function* <A, E
 				yield* projectStream(options, stream);
 			}
 		}),
-	);
+	).pipe(Effect.withSpan("Events.rebuild"));
 	return {
 		append: (command: Append<A>) => append(options, command),
 		catchUp,

@@ -219,49 +219,32 @@ Start an in-process host in `create` or a stage's `after` hook, such as `after: 
 
 This lets an application's story assert that a request starts its own trace: a request without trace headers starts a root trace, and a request with `traceparent` continues that trace. Host startup and cleanup do not join the story's trace.
 
-A kit can collect spans with a native in-memory tracer, or start a fake OTLP receiver and point the application's exporter at it. Expose collection, exporter flush and any bounded wait as separate verbs. Assert only after the request span has ended. This small in-memory kit uses Effect's Web Request handler as its host:
+A kit can collect spans with `spanRecorder` from `@shivaedev/test-story/server/spanRecorder.ts`, or start a fake OTLP receiver and point the application's exporter at it. Expose collection, exporter flush and any bounded wait as separate verbs. Assert only after the request span has ended. `yield* spanRecorder` in the kit's scoped `create` acquires a native in-memory tracer for that story, and recording stops when the acquiring Scope closes, so a fiber that outlives its story adds nothing to the story's readouts. It gives `tracer`, `layer` (the tracer as a Layer), the recorded `spans`, and the readouts `names()`, `paths()` (each span as `parent > child`) and `spansNamed(name)`. This small kit uses Effect's Web Request handler as its host:
 
 ```ts
-import { Effect, Option, Tracer } from "effect";
+import { Effect } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
 import { expect } from "vitest";
+import { describeSpan, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-
-function describeSpan(span: Tracer.NativeSpan) {
-	const status = span.status._tag === "Ended" ? "ended" : "still open";
-	if (Option.isNone(span.parent)) {
-		return `a root span, ${status}`;
-	}
-	const parent = span.parent.value;
-	return parent._tag === "ExternalSpan"
-		? `under external span ${parent.spanId} in trace ${parent.traceId}, ${status}`
-		: `under "${parent.name}", ${status}`;
-}
 
 const app = storyKit({
 	around: (effect) => effect.pipe(Effect.withSpan("story")),
 	*create() {
-		const spans: Tracer.NativeSpan[] = [];
-		const tracer = Tracer.make({
-			span: (options) => {
-				const span = new Tracer.NativeSpan(options);
-				spans.push(span);
-				return span;
-			},
-		});
-		const context = yield* Effect.context<never>().pipe(Effect.withTracer(tracer));
+		const recorder = yield* spanRecorder;
+		const context = yield* Effect.context<never>().pipe(Effect.withTracer(recorder.tracer));
 		const handler = HttpEffect.toWebHandlerWith(context)(Effect.succeed(HttpServerResponse.text("ok")));
-		return { handler, spans };
+		return { handler, recorder };
 	},
 	name: "traced application",
 	stages: ["ready"],
-	verbs: ({ handler, spans }, story) => ({
+	verbs: ({ handler, recorder }, story) => ({
 		sendsRequest: (headers: HeadersInit = {}) =>
 			Effect.promise(async () => {
 				story.tell("a caller sends a request");
 				await (await handler(new Request("http://app.test/", { headers }))).text();
 			}),
-		serverSpans: () => Effect.sync(() => spans.filter((span) => span.kind === "server").map(describeSpan)),
+		serverSpans: () => Effect.sync(() => recorder.spans.filter((span) => span.kind === "server").map(describeSpan)),
 	}),
 });
 
@@ -278,7 +261,7 @@ app.it("continues the trace context a request's headers carry", [], function* ({
 });
 ```
 
-`describeSpan` turns each span into words once in the kit, so the specs compare sentences instead of reading span fields and tags. Detachment only removes the incoming parent: spans that application startup explicitly creates still follow native Effect semantics.
+`describeSpan` turns each span into words, so the specs compare sentences instead of reading span fields and tags. Detachment only removes the incoming parent: spans that application startup explicitly creates still follow native Effect semantics.
 
 #### Visiting an app over HTTP
 

@@ -19,6 +19,11 @@ export class RemoteUnauthorized extends Schema.TaggedError<RemoteUnauthorized>()
 		return describe(this);
 	}
 }
+export class RemoteForbidden extends Schema.TaggedError<RemoteForbidden>()("RemoteForbidden", answer) {
+	override get message(): string {
+		return describe(this);
+	}
+}
 export class RemoteNotFound extends Schema.TaggedError<RemoteNotFound>()("RemoteNotFound", answer) {
 	override get message(): string {
 		return describe(this);
@@ -43,7 +48,7 @@ export class RemoteHttpError extends Schema.TaggedError<RemoteHttpError>()("Remo
 	}
 }
 
-const RemoteStatusError = Schema.Union([RemoteUnauthorized, RemoteNotFound, RemoteGone, RemoteRateLimited, RemoteHttpError]);
+const RemoteStatusError = Schema.Union([RemoteUnauthorized, RemoteForbidden, RemoteNotFound, RemoteGone, RemoteRateLimited, RemoteHttpError]);
 export type RemoteStatusError = typeof RemoteStatusError.Type;
 export const isRemoteStatusError = Schema.is(RemoteStatusError);
 

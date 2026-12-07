@@ -1,4 +1,4 @@
-import { Effect, Queue, type Schema } from "effect";
+import { Effect, Queue, type Schema, Tracer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlError } from "effect/sql/SqlError";
 import { readKeys } from "@shivaedev/changes/keys.ts";
@@ -56,6 +56,18 @@ export const events = storyKit({
 					Effect.succeed(`unsupported version ${error.storedVersion}, current ${error.currentVersion}`),
 				),
 			),
+		replaySpans: () =>
+			Effect.gen(function* () {
+				const names: string[] = [];
+				const tracer = Tracer.make({
+					span: (span) => {
+						names.push(span.name);
+						return new Tracer.NativeSpan(span);
+					},
+				});
+				yield* Effect.all([engine.store.catchUp, engine.store.rebuild]).pipe(Effect.withTracer(tracer));
+				return names;
+			}),
 		storedAudit: () => engine.audit.findMany().pipe(Effect.map((rows) => rows.map(({ name }) => name))),
 		storedCounts: () => engine.counts.read("counter").pipe(Effect.map((entries) => entries.map(({ value }) => value.count))),
 		storedRows: () => engine.storedRows,
