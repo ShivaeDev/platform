@@ -23,7 +23,7 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 	let current: EngineClient | undefined;
 	let fetches: TestingFetches | undefined;
 	let schema = "pgboss";
-	const signal = testingSignal();
+	const signal = Effect.runSync(testingSignal);
 	let observed: PgBossInspectionService | undefined;
 	const work: TestingWork = { batches: new Set(), queues: new Set() };
 	const controls = {
