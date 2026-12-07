@@ -83,3 +83,10 @@ demoSeedStory.it(
 		]);
 	},
 );
+
+demoSeedStory.it("alice's seed run reads rows with the application's snake_case to camelCase names", [], function* ({ seededIds, storedUsers }) {
+	const read = yield* seededIds();
+
+	const [alice] = yield* storedUsers();
+	expect(read).toEqual([{ seededUserId: alice?.id }]);
+});
