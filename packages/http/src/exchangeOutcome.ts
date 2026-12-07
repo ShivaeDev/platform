@@ -1,10 +1,10 @@
 import { Exit, Option } from "effect";
 import { CircuitBreaker } from "effect/persistence";
-import type { ReadClientError } from "#readClient.ts";
+import type { ApiClientError } from "#apiClient.ts";
 
-// Mirrors HttpClient.circuitBreakerClassifier for a read that already ended as a ReadClientError, so a timeout of
-// the whole read, including its body, counts against the source.
-export function readOutcome<A>(exit: Exit.Exit<A, ReadClientError>): CircuitBreaker.Outcome {
+// Mirrors HttpClient.circuitBreakerClassifier for an exchange that already ended as an ApiClientError, so a timeout of
+// the whole exchange, including its body, counts against the source.
+export function exchangeOutcome<A>(exit: Exit.Exit<A, ApiClientError>): CircuitBreaker.Outcome {
 	if (Exit.isSuccess(exit)) {
 		return CircuitBreaker.success;
 	}
