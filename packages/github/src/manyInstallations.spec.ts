@@ -104,3 +104,17 @@ manyInstallations.it(
 		]);
 	},
 );
+
+manyInstallations.it(
+	"an application graph that also provides the App's GitHub client reads an installation with its installation token",
+	[],
+	function* ({ readBesideAppClient, repositoryRequests, tokenExchanges }) {
+		const repositories = yield* readBesideAppClient(7);
+
+		yield* outcomes([
+			["installation 7 repositories", () => Effect.succeed(repositories), { repositories: [{ id: 7, name: "repository-7" }] }],
+			["token exchanges", () => tokenExchanges(), [{ installation: 7, status: 201 }]],
+			["requests reaching GitHub", () => repositoryRequests(), [{ status: 200 }]],
+		]);
+	},
+);
