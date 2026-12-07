@@ -1,15 +1,15 @@
 import { Context, Effect, Layer, Queue, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { HttpMethod } from "effect/http/HttpMethod";
-import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
-import { DiscordConfig } from "#DiscordConfig.ts";
-import { DiscordToken } from "#DiscordToken.ts";
-import { GatewayTransport } from "#GatewayTransport.ts";
-import { DiscordGateway } from "#gateway/service.ts";
-import type { GatewayDispatch } from "#gatewayProtocol.ts";
-import { request } from "#request.ts";
-import { layer as restLayer } from "#rest/layer.ts";
-import { DiscordRest } from "#rest/service.ts";
+import { DiscordConfig } from "@shivaedev/discord/DiscordConfig.ts";
+import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
+import { GatewayTransport } from "@shivaedev/discord/GatewayTransport.ts";
+import { DiscordGateway } from "@shivaedev/discord/gateway/service.ts";
+import type { GatewayDispatch } from "@shivaedev/discord/gatewayProtocol.ts";
+import { request } from "@shivaedev/discord/request.ts";
+import { layer as restLayer } from "@shivaedev/discord/rest/layer.ts";
+import { DiscordRest } from "@shivaedev/discord/rest/service.ts";
+import { fakeDiscord } from "#discord/fake.ts";
 
 const Refusal = Schema.fromJsonString(Schema.Struct({ code: Schema.Number, message: Schema.String }));
 

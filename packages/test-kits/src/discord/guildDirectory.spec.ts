@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { directoryStory, storyGuild } from "#test/directoryStory.ts";
+import { directoryStory, storyGuild } from "#test/discord/directoryStory.ts";
 
 const alice = { avatar: null, discriminator: "0", "global_name": "Alice", id: "201", username: "alice" };
 const bob = { avatar: null, discriminator: "0", "global_name": null, id: "202", username: "bob" };

@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { clientCalls, fakeWithClient } from "#test/fakeClient.ts";
+import { clientCalls, fakeWithClient } from "#test/discord/fakeClient.ts";
 
 const Message = Schema.Struct({
 	attachments: Schema.Array(Schema.Unknown),

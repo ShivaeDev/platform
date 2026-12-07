@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { chatHistory, messageStory } from "#test/messageStory.ts";
+import { chatHistory, messageStory } from "#test/discord/messageStory.ts";
 
 const ROW = { components: [{ "custom_id": "approve", label: "Approve", style: 1, type: 2 }], type: 1 };
 const plain = { attachments: [], components: [], editedTimestamp: null, embeds: [], flags: 0, type: 0 };
