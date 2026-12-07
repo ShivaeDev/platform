@@ -54,21 +54,24 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 	requests: { count: number },
 ) {
 	const registry = AtomRegistry.make();
+	// The build renders without a document, where the router leaves out the Suspense boundary its browser tree puts around the matches, and hydration matches boundaries by position.
 	const rendered = createElement(
-		RegistryContext.Provider,
-		{ value: registry },
-		createElement(SessionApp, {
-			...routing,
-			app,
-			history: createMemoryHistory({ initialEntries: [path] }),
-			recheck: () => undefined,
-			session: undefined,
-		}),
+		Suspense,
+		{ fallback: null },
+		createElement(
+			RegistryContext.Provider,
+			{ value: registry },
+			createElement(SessionApp, {
+				...routing,
+				app,
+				history: createMemoryHistory({ initialEntries: [path] }),
+				recheck: () => undefined,
+				session: undefined,
+			}),
+		),
 	);
-	// Without a document the router renders its server tree, which leaves out the Suspense boundary its browser tree puts around the matches, and hydration matches boundaries by position.
-	const page = typeof document === "undefined" ? createElement(Suspense, { fallback: null }, rendered) : rendered;
 	const before = requests.count;
-	const body = yield* staticMarkup(path, page).pipe(Effect.ensuring(Effect.sync(() => registry.dispose())));
+	const body = yield* staticMarkup(path, rendered).pipe(Effect.ensuring(Effect.sync(() => registry.dispose())));
 	if (requests.count > before) {
 		return yield* new PrerenderFailure({
 			message: `the marketing page ${path} reads the server; a marketing page renders at build time, where no server answers`,

@@ -75,10 +75,24 @@ export const hydrations = storyKit({
 	}),
 });
 
+function inNodeLikeTheBuild<A, E>(effect: Effect.Effect<A, E>) {
+	const descriptor = Object.getOwnPropertyDescriptor(globalThis, "document");
+	return Effect.acquireUseRelease(
+		Effect.sync(() => Reflect.deleteProperty(globalThis, "document")),
+		() => effect,
+		() =>
+			Effect.sync(() => {
+				if (descriptor !== undefined) {
+					Object.defineProperty(globalThis, "document", descriptor);
+				}
+			}),
+	);
+}
+
 const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: string, served: "prerendered" | "app shell") {
 	const container = document.createElement("div");
 	if (served === "prerendered") {
-		const pages = yield* prerenderPages([marketingModule, appModule], { auth });
+		const pages = yield* inNodeLikeTheBuild(prerenderPages([marketingModule, appModule], { auth }));
 		container.innerHTML = pages.find((page) => page.path === path)?.body ?? "";
 	}
 	document.body.append(container);
