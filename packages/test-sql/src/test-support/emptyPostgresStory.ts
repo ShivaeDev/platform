@@ -2,7 +2,7 @@ import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { emptyPostgres } from "#server/emptyPostgres.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 
 export const emptyPostgresStory = storyKit({
 	around: withIsolatedDatabase,
@@ -14,7 +14,7 @@ export const emptyPostgresStory = storyKit({
 	},
 	layer: emptyPostgres(adminUrl),
 	name: "consumer-selected PostgreSQL template",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ sql }, story) => ({
 		notes: () => sql<{ body: string }>`select body from notes order by body`,

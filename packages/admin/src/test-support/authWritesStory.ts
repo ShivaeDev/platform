@@ -9,7 +9,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { answered } from "#test/answers.ts";
 import { authWritesHost } from "#test/authWritesHost.ts";
-import { postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 
 type Engine = Effect.Success<typeof authWritesHost>;
 type List = "sessions" | "users";
@@ -61,7 +61,7 @@ export const authWritesStory = storyKit({
 	create: () => authWritesHost,
 	layer: postgresLayer,
 	name: "admin lists after Better Auth writes",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["accounts", "page"],
 	verbs: (engine, story) => {
 		const before = new Map<List, unknown>();

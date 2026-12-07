@@ -7,7 +7,7 @@ import type { AuthTableOptions } from "#server/better-auth/tables.ts";
 import { directoryHost } from "#test/better-auth/directoryHost.ts";
 import { mappedTables, pluginMappedTables } from "#test/better-auth/pluginMappedTables.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
 function directoryKit(mapping: AuthTableOptions = {}, standalone = false) {
@@ -17,7 +17,7 @@ function directoryKit(mapping: AuthTableOptions = {}, standalone = false) {
 		create: () => directoryHost(mapping, standalone),
 		layer: postgres,
 		name: "identity user directory",
-		runIf: databaseUrl !== undefined,
+		runIf: testDatabase,
 		stages: ["accounts"],
 		verbs: (host, story) => ({
 			assignRole: (id: string, role: string) => {

@@ -18,9 +18,9 @@ import { jobsClient } from "#test/jobsClient.ts";
 import { Mail, Private, pages, queues, Sync } from "#test/jobsPages.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
-const { url, configured: postgresConfigured } = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { postgresConfigured };
 export const postgresLayer = emptyPostgres(Redacted.make(url ?? "postgresql://integration-tests-disabled"));
 
 class WorkerRejected extends Data.TaggedError("WorkerRejected")<{ readonly id: number }> {

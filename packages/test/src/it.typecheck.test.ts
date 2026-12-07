@@ -37,3 +37,8 @@ it.effect.skipIf(false)("keeps the context type behind a condition", function* (
 	expectTypeOf(task.name).toEqualTypeOf<string>();
 	return yield* Effect.void;
 });
+
+it.effect.runIf({ configured: true, requirement: "set TEST_URL to run it" })("runs behind a requirement that names what it needs", () => Effect.void);
+
+// @ts-expect-error A skipped test names what it needs, so runIf takes a requirement, never a bare boolean.
+it.effect.runIf(true)("rejects a bare boolean condition", () => Effect.void);

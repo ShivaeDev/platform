@@ -16,7 +16,8 @@ import { oauthVerbs } from "#test/oauthVerbs.ts";
 import { tokenVerbs } from "#test/tokenVerbs.ts";
 import { withControlledDate } from "#test/withControlledDate.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 const postgres = makePostgresTestLayer({
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 	url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
@@ -28,7 +29,7 @@ const definition = {
 	inspect: ({ people, refusal, resource }: Engine) => ({ people: [...people.keys()], refusal, resource }),
 	layer: postgres,
 	name: "MCP on the application host",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["people", "tokens", "connections"] as const,
 	verbs: (engine: Engine, story: { readonly tell: (line: string) => void }) => ({
 		...adminVerbs(engine, story.tell),

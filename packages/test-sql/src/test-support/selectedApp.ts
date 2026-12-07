@@ -4,7 +4,7 @@ import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { PostgresTestDatabase, type PostgresTestTemplate } from "#server/database.ts";
 import { storyDatabase } from "#server/storyDatabase.ts";
-import { configured, secondClient, setup } from "#test/postgres.ts";
+import { secondClient, setup, testDatabase } from "#test/postgres.ts";
 
 export interface AppObservation {
 	clients?: { readonly pg: readonly string[]; readonly sql: readonly string[] };
@@ -58,7 +58,7 @@ export function selectedApp(template?: PostgresTestTemplate) {
 		inspect: () => Effect.flatMap(App, (app) => app.tables()),
 		layer: setup().layer,
 		name: `selected ${template ?? "migrated"} database`,
-		runIf: configured,
+		runIf: testDatabase,
 		stages: ["database", "app", "ready"],
 		verbs: (_engine, story) => ({
 			observeStartup: () => {

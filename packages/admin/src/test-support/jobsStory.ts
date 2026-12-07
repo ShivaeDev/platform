@@ -2,7 +2,7 @@ import { Deferred, Effect, Option, Queue, Redacted, Ref, Schema } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Access } from "#test/Access.ts";
-import { HELD_MAIL, jobsEngine, postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { HELD_MAIL, jobsEngine, postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import {
 	describeCopy,
 	describeJob,
@@ -31,7 +31,7 @@ export const jobsStory = storyKit({
 	inspect: ({ deliveries, names }) => ({ deliveries: deliveries.map((id) => names.get(id) ?? id), jobs: [...names.values()] }),
 	layer: postgresLayer,
 	name: "admin jobs",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["session", "jobs", "statistics", "views"],
 	verbs: (engine, story) => {
 		const { client } = engine;

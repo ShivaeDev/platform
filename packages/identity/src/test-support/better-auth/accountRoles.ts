@@ -5,7 +5,7 @@ import type { AuthTableOptions } from "#server/better-auth/tables.ts";
 import { accountRoleHost, type Person, type SeedRole } from "#test/better-auth/accountRoleHost.ts";
 import { mappedTables, pluginMappedTables } from "#test/better-auth/pluginMappedTables.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { fakeGitHub } from "#test/sign-in-policy/fakeGitHub.ts";
 
 function accountRolesKit(mapping: AuthTableOptions = {}) {
@@ -19,7 +19,7 @@ function accountRolesKit(mapping: AuthTableOptions = {}) {
 		},
 		layer: postgres,
 		name: "configured account roles",
-		runIf: databaseUrl !== undefined,
+		runIf: testDatabase,
 		stages: ["accounts", "users"],
 		verbs: (host, story) => ({
 			boot: () => {

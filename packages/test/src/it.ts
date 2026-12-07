@@ -1,17 +1,22 @@
 import { it as effectIt, type TestContext, type TestOptions } from "@effect/vitest";
 import { Effect, type Scope } from "effect";
 import type { TestAPI } from "vitest";
+import { announce } from "#adapters/announce.ts";
 import { runEffectTest } from "#adapters/runEffectTest.ts";
 import { type Body, effectOf } from "#effectOf.ts";
-import type { EffectClock, EffectIt, EffectItTest, EffectItTester } from "#types.ts";
+import type { EffectClock, EffectIt, EffectItTest, EffectItTester, RunRequirement } from "#types.ts";
 
 function testOptions(options?: number | TestOptions): TestOptions {
 	return typeof options === "number" ? { timeout: options } : (options ?? {});
 }
 
-function bodyTest(register: TestAPI["fails"], clock: EffectClock): EffectItTest<Scope.Scope> {
-	return (name: string, body: Body<[context: TestContext], Scope.Scope>, options?: number | TestOptions) =>
+function bodyTest(register: TestAPI["fails"], clock: EffectClock, unmet?: RunRequirement): EffectItTest<Scope.Scope> {
+	return (name: string, body: Body<[context: TestContext], Scope.Scope>, options?: number | TestOptions) => {
 		register(name, testOptions(options), (context) => runEffectTest(effectOf(body)(context), context, clock));
+		if (unmet !== undefined) {
+			announce(`${name} skipped: ${unmet.requirement}`);
+		}
+	};
 }
 
 function bodyTester(register: TestAPI, clock: EffectClock): EffectItTester<Scope.Scope> {
@@ -22,7 +27,7 @@ function bodyTester(register: TestAPI, clock: EffectClock): EffectItTester<Scope
 				register.for(cases)(name, testOptions(options), (item, context) => runEffectTest(Effect.asVoid(effectOf(body)(item)), context, clock)),
 		fails: bodyTest(register.fails, clock),
 		only: bodyTest(register.only, clock),
-		runIf: (condition: unknown) => bodyTest(register.runIf(condition), clock),
+		runIf: (requirement: RunRequirement) => (requirement.configured ? bodyTest(register, clock) : bodyTest(register.skip, clock, requirement)),
 		skip: bodyTest(register.skip, clock),
 		skipIf: (condition: unknown) => bodyTest(register.skipIf(condition), clock),
 	});

@@ -1,9 +1,9 @@
 import { Effect, Layer } from "effect";
-import type { RunCondition } from "#server/runCondition.ts";
+import type { RunRequirement } from "@shivaedev/test/types.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { noteLifetime } from "#test/lifetimeLog.ts";
 
-export function conditionalKit(runIf: RunCondition, name = "bakery") {
+export function conditionalKit(runIf: RunRequirement, name = "bakery") {
 	const kit = storyKit({
 		around: (effect) => noteLifetime("around").pipe(Effect.andThen(effect)),
 		*create() {
@@ -19,3 +19,6 @@ export function conditionalKit(runIf: RunCondition, name = "bakery") {
 	const given = [kit.trait("pantry", "records setup", () => noteLifetime("trait"))];
 	return { given, kit };
 }
+
+export const MET: RunRequirement = { configured: true, requirement: "set BAKERY_OVEN to bake" };
+export const UNMET: RunRequirement = { configured: false, requirement: "set BAKERY_OVEN to bake" };

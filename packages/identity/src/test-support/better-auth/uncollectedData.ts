@@ -3,7 +3,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { accountData } from "#server/better-auth/accountData.ts";
 import { ownedModels } from "#test/better-auth/ownedModels.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 // A job or script that calls identity without the host's collector, unlike ownedData whose stories each provide one.
 export const uncollectedData = storyKit({
@@ -12,7 +12,7 @@ export const uncollectedData = storyKit({
 	create: () => ({ data: accountData({ options: {} }) }),
 	layer: postgres,
 	name: "account data outside a host",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["repositories"],
 	verbs: (engine, story) => ({
 		check: () => {

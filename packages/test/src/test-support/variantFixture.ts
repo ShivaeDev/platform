@@ -20,14 +20,14 @@ for (const [name, tester] of testers) {
 				return tester.fails;
 			case "only":
 				return tester.only;
-			case "runIf":
-				return tester.runIf(true);
+			case "runIf met":
+				return tester.runIf({ configured: true, requirement: "set nothing, since it is met" });
 			case "skipIf":
 				return tester.skipIf(false);
 			case "skip":
 				return tester.skip;
-			case "runIf(false)":
-				return tester.runIf(false);
+			case "runIf unmet":
+				return tester.runIf({ configured: false, requirement: "set VARIANT_TEST_URL to run it" });
 			case "skipIf(true)":
 				return tester.skipIf(true);
 			default:

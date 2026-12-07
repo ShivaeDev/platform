@@ -1,6 +1,6 @@
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { configured, database } from "#test/database.ts";
+import { database, testDatabase } from "#test/database.ts";
 import { makeEngine } from "#test/engine.ts";
 import { verbs } from "#test/verbs.ts";
 
@@ -9,7 +9,7 @@ export const reconciliation = storyKit({
 	create: () => makeEngine,
 	layer: database,
 	name: "PostgreSQL reconciliation",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs,
 });

@@ -40,7 +40,7 @@ const FIXTURES = {
 
 export type FixtureTestName = keyof typeof FIXTURES;
 export type Fixture = (typeof FIXTURES)[FixtureTestName] | "sharedLayerFixture" | "variantFixture";
-export type TesterVariant = "default" | "fails" | "only" | "runIf" | "skipIf" | "skip" | "runIf(false)" | "skipIf(true)";
+export type TesterVariant = "default" | "fails" | "only" | "runIf met" | "skipIf" | "skip" | "runIf unmet" | "skipIf(true)";
 
 export function fixtureOf(tests: readonly FixtureTestName[]): Fixture {
 	const files = new Set(tests.map((test) => FIXTURES[test]));

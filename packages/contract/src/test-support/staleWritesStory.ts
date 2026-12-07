@@ -3,7 +3,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { answered } from "#test/answers.ts";
 import { engine, type Writer } from "#test/stale-writes/engine.ts";
-import { configured, database } from "#test/stale-writes/fixture.ts";
+import { database, testDatabase } from "#test/stale-writes/fixture.ts";
 
 export const staleWritesStory = storyKit({
 	around: withIsolatedDatabase,
@@ -11,7 +11,7 @@ export const staleWritesStory = storyKit({
 	create: () => engine,
 	layer: database,
 	name: "two writers of one versioned note in a defined module over PostgreSQL",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (current, story) => ({
 		opens: (writer: Writer) =>

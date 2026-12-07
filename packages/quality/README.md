@@ -766,17 +766,16 @@ A skipped test proves nothing. `noSkippedTests` reports unconditional skips as e
 
 `tests/database-url` reports direct `Config` string, redacted and URL reads and `process.env` reads of names ending in `DATABASE_URL` inside `test-support/`. It follows imports and static const aliases, including bracket access and environment destructuring. Use `postgresTestUrl` instead. Environment writes, child-app source strings and forwarding the environment to a generated app are accepted.
 
-The **PostgreSQL URL gate** is the only permitted skip convention: a test that needs real PostgreSQL registers conditionally on its `PLATFORM_*_TEST_DATABASE_URL`. Use `postgresTestUrl(name)` from `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts` at collection time. It returns `{ url, configured }`, treats absent and empty URLs as missing, and throws when a URL is missing and `CI` is nonempty. With a URL, execute the body against PostgreSQL and let connection or setup failures fail the test. Nothing else may skip. Keep the condition next to the database setup, either in the test file or its shared `test-support` module:
+The **PostgreSQL URL gate** is the only permitted skip convention: a test that needs real PostgreSQL registers conditionally on its `PLATFORM_*_TEST_DATABASE_URL`. Use `postgresTestUrl(name)` from `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts` at collection time. It returns `{ url, configured, requirement }`, treats absent and empty URLs as missing, and throws when a URL is missing and `CI` is nonempty. With a URL, execute the body against PostgreSQL and let connection or setup failures fail the test. Nothing else may skip. Keep the condition next to the database setup, either in the test file or its shared `test-support` module:
 
 ```ts
-import { test } from "vitest";
+import { it } from "@shivaedev/test/it.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 
-const { configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const integration = test.skipIf(!configured);
+const integration = it.effect.runIf(postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL"));
 ```
 
-Declare the real PostgreSQL tests with `integration(name, body)`, or pass the whole `postgresTestUrl(name)` result as a story kit's `runIf`, which prints a notice naming the kit when it skips. CI must supply the URL for every such test; a green run with missing URLs gives no PostgreSQL evidence.
+Declare the real PostgreSQL tests with `integration(name, body)`, or pass the whole `postgresTestUrl(name)` result as a story kit's `runIf`. Either prints a notice naming the test or kit when it skips. CI must supply the URL for every such test; a green run with missing URLs gives no PostgreSQL evidence.
 
 #### Configuration limits
 

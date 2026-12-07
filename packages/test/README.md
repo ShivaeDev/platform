@@ -142,6 +142,16 @@ effectApp.each(["alpha", "beta"])("checks %s", function* (item, harness, context
 
 This uses the token fixture from the first example. Case and harness types are inferred. A synchronous DOM fixture test can return `Effect.sync(() => expect(harness.token).toBe("from-layer"))`; the harness, services and per-test Scope are the same for both body forms.
 
+`it.effect`, `it.live` and a fixture's `effectApp` also take `fails`, `only`, `skip` and `skipIf(condition)` as Vitest does. `runIf` takes a requirement `{ configured, requirement }` that names what the test needs, never a bare boolean, so a skip is never silent:
+
+```ts
+it.effect.runIf({ configured: process.getuid?.() === 0, requirement: "run it as root" })("hands a folder to another user", function* () {
+	// ...
+});
+```
+
+When `configured` is false, the test is skipped and declaring it writes `<test name> skipped: <requirement>` to stderr, which Vitest shows even though the file passes. Test-sql's `postgresTestUrl(name)` returns such a requirement for a PostgreSQL URL.
+
 ### Choosing which clock runs the test
 
 `it.effect` uses TestClock; `it.live` uses live time. A fixture defaults to `clock: "test"`. Its factory may choose `clock: "live"`, and a single test may override the factory in either direction:
