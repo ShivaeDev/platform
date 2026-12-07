@@ -17,5 +17,6 @@ export function aggregateLiveStatus(values: readonly LiveStatus<unknown>[]): Liv
 		failure: values.find((value) => Option.isSome(value.failure))?.failure ?? Option.none(),
 		needsResync: values.some((value) => value.needsResync),
 		pending: values.reduce((sum, value) => sum + value.pending, 0),
+		rereading: values.some((value) => value.rereading),
 	};
 }
