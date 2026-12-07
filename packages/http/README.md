@@ -55,7 +55,33 @@ const makeFoodSource = Effect.gen(function* () {
 
 `get(url)` checks the status with `filterStatus` and decodes through `readBoundedJson`. The timeout covers the request and body read, including decoding. The cache is bounded by `capacity` entries, keys by the complete URL, evicts the least recently read entry, and keeps only successful decoded values for `timeToLive`. A failed read is fetched again on the next call.
 
-Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, and `bodyExcerpt` when the status failure has one. They retain no raw request, response body or decoding cause. Each cache miss emits an Effect debug log with the source, GET method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+### Calls that must not be cached
+
+Leave out `capacity` and `timeToLive` for an API whose answers must not be reused, such as a provider's measurements or account state. Every `get` then reaches the outside API. `send(request)` takes any native `HttpClientRequest`, such as a token refresh or a write, and is never cached, also on a client built with cache options:
+
+```ts
+import { Effect, Schema } from "effect";
+import { HttpClientRequest } from "effect/http";
+import { makeReadClient } from "@shivaedev/http/readClient.ts";
+
+const refreshToken = Effect.fn(function* (refreshToken: string) {
+	const tokens = yield* makeReadClient({
+		source: "withings",
+		schema: Schema.Struct({ access_token: Schema.String, refresh_token: Schema.String }),
+		timeout: "5 seconds",
+		bodyLimit: 64 * 1024,
+	});
+	return yield* tokens.send(
+		HttpClientRequest.post("https://api.example/oauth2/token").pipe(
+			HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token: refreshToken }),
+		),
+	);
+});
+```
+
+Both paths share everything else: the status check, the bounded JSON read, the timeout, the `ReadClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A timed-out `send` may still have reached the API, so retry a write only when the API makes it idempotent. A cached client's request log and spans use the context it was built in; an uncached call's use its caller's.
+
+Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
 
 ### Guarding a flaky outside API with a circuit breaker
 
