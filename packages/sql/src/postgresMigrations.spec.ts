@@ -6,7 +6,7 @@ migrationRuns.it(
 	"an upgrade applies only the migrations above the ledger and leaves the applied ones unrun",
 	[applied(["1_create_orders", "2_add_order_two", "3_append_three"])],
 	function* ({ bodiesRun, ledger, migrate, orders, runs }) {
-		expect(yield* orders()).toEqual(["two-three"]);
+		expect(yield* orders()).toStrictEqual(["two-three"]);
 
 		yield* migrate(["4_append_four", "1_create_orders", "2_add_order_two", "3_append_three"]);
 

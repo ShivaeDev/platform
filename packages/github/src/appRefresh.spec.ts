@@ -10,7 +10,7 @@ appGithub.it(
 	function* ({ pullReads, readPull }) {
 		yield* readPull();
 
-		expect(yield* pullReads()).toEqual(["installation token 1: 200", "installation token 1: 401", "installation token 2: 200"]);
+		expect(yield* pullReads()).toStrictEqual(["installation token 1: 200", "installation token 1: 401", "installation token 2: 200"]);
 	},
 );
 
@@ -28,7 +28,7 @@ appGithub.it(
 	function* ({ pullReads, readPull }) {
 		yield* readPull();
 
-		expect(yield* pullReads()).toEqual(["installation token 1: 200", "installation token 1: 401", "installation token 2: 401"]);
+		expect(yield* pullReads()).toStrictEqual(["installation token 1: 200", "installation token 1: 401", "installation token 2: 401"]);
 	},
 );
 
@@ -36,7 +36,7 @@ appGithub.it(
 	"six reads GitHub rejects together for installation token 1 share one exchange of token 2 and all succeed with it",
 	[holdsInstallationToken],
 	function* ({ pullReadTally, readConcurrentlyAfterRejection, tokensIssued }) {
-		expect(yield* tokensIssued()).toEqual(["installation token 1"]);
+		expect(yield* tokensIssued()).toStrictEqual(["installation token 1"]);
 
 		yield* readConcurrentlyAfterRejection(6);
 

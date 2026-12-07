@@ -33,7 +33,7 @@ for (const { caller, name, traits, status, refusal } of [
 ] satisfies { caller: AdminCaller; name: string; refusal: string; status: number; traits: unknown[] }[]) {
 	for (const path of adminPages) {
 		host.it(`the ${name} receives an empty uncacheable ${status} from ${path}`, [adminApplication, ...traits], function* ({ visit }) {
-			expect(yield* visit(path, caller)).toEqual({ body: "", cacheControl: "private, no-store", status });
+			expect(yield* visit(path, caller)).toStrictEqual({ body: "", cacheControl: "private, no-store", status });
 		});
 	}
 
@@ -71,7 +71,7 @@ host.it(
 	"an admin member's admin RPC answers with their email in an uncacheable response",
 	[adminApplication, adminRole("admin")],
 	function* ({ adminRpc }) {
-		expect(yield* adminRpc(["adminRead"], "member")).toEqual({
+		expect(yield* adminRpc(["adminRead"], "member")).toStrictEqual({
 			answers: { adminRead: "member@example.test" },
 			cacheControl: "private, no-store",
 			status: HttpStatus.fromLiteral("OK"),
@@ -91,7 +91,7 @@ host.it(
 
 		yield* memberLosesAdmin();
 
-		expect(yield* visit("/admin/jobs/detail", "member")).toEqual({
+		expect(yield* visit("/admin/jobs/detail", "member")).toStrictEqual({
 			body: "",
 			cacheControl: "private, no-store",
 			status: HttpStatus.fromLiteral("Forbidden"),
@@ -104,7 +104,7 @@ host.it(
 	[adminApplication, adminRole("admin")],
 	function* ({ adminRpc, handledCalls, memberLosesAdmin, responseCacheControl, rpcAnswers }) {
 		yield* adminRpc(["adminRead"], "member");
-		expect(yield* rpcAnswers()).toEqual({ adminRead: "member@example.test" });
+		expect(yield* rpcAnswers()).toStrictEqual({ adminRead: "member@example.test" });
 
 		yield* memberLosesAdmin();
 

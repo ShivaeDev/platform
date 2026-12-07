@@ -75,7 +75,7 @@ inbox.it(
 	[mappingWaitsForResource],
 	function* ({ answer, cancelResourceDelivery, deliver, handledJobs, resourceLifecycle, resourcesBecomeAvailable, startResourceDelivery }) {
 		yield* startResourceDelivery();
-		expect(yield* resourceLifecycle()).toEqual(["opened for issue 42"]);
+		expect(yield* resourceLifecycle()).toStrictEqual(["opened for issue 42"]);
 
 		yield* cancelResourceDelivery();
 		yield* resourcesBecomeAvailable();

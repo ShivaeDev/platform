@@ -13,7 +13,7 @@ planning.it(
 	({ mergeConsumers }) => {
 		const snapshot = mergeConsumers(reports, 240_000);
 		expect(snapshot).toMatchObject({ shardCount: 4 });
-		expect(snapshot.timings.map((item) => item.name)).toEqual(["large", "small"]);
+		expect(snapshot.timings.map((item) => item.name)).toStrictEqual(["large", "small"]);
 	},
 );
 
@@ -26,5 +26,5 @@ planning.it(
 );
 
 planning.it("retains previous timings when build timings are unavailable", [workflowJobs({ "packed consumers (1)": 200 })], ({ mergeConsumers }) => {
-	expect(mergeConsumers(reports, 240_000)).toEqual({ runId: "42", sha: "main-sha", timings: [] });
+	expect(mergeConsumers(reports, 240_000)).toStrictEqual({ runId: "42", sha: "main-sha", timings: [] });
 });

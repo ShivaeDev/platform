@@ -24,11 +24,11 @@ for (const source of ["migrations", "services"] as const) {
 		`health answers an empty uncacheable 503 once PostgreSQL from ${source} goes down`,
 		[databaseHealth(source)],
 		function* ({ databaseGoesDown, health }) {
-			expect(yield* health()).toEqual(healthy);
+			expect(yield* health()).toStrictEqual(healthy);
 
 			yield* databaseGoesDown();
 
-			expect(yield* health()).toEqual(unavailable);
+			expect(yield* health()).toStrictEqual(unavailable);
 		},
 	);
 
@@ -37,11 +37,11 @@ for (const source of ["migrations", "services"] as const) {
 		[databaseHealth(source)],
 		function* ({ databaseGoesDown, databaseRecovers, health }) {
 			yield* databaseGoesDown();
-			expect(yield* health()).toEqual(unavailable);
+			expect(yield* health()).toStrictEqual(unavailable);
 
 			yield* databaseRecovers();
 
-			expect(yield* health()).toEqual(healthy);
+			expect(yield* health()).toStrictEqual(healthy);
 		},
 	);
 
@@ -49,7 +49,7 @@ for (const source of ["migrations", "services"] as const) {
 		`health answers 503 when PostgreSQL from ${source} stops answering`,
 		[databaseHealth(source)],
 		function* ({ databaseStopsAnswering, health, healthAfterProbeDeadline }) {
-			expect(yield* health()).toEqual(healthy);
+			expect(yield* health()).toStrictEqual(healthy);
 
 			yield* databaseStopsAnswering();
 

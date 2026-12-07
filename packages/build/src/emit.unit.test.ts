@@ -26,7 +26,7 @@ const planned: PlannedModule = {
 it("writes a module's subject and key scope into the browser's contract as written, and lists its queries and commands by name", () => {
 	const text = emit(planned);
 
-	expect(text.split("\n").filter((line) => /keyScope|subject|queries|commands|selfSubject"/u.test(line))).toEqual([
+	expect(text.split("\n").filter((line) => /keyScope|subject|queries|commands|selfSubject"/u.test(line))).toStrictEqual([
 		'import { selfSubject } from "@shivaedev/identity/subject.ts";',
 		'\tcommands: ["create"],',
 		'\tkeyScope: "session",',

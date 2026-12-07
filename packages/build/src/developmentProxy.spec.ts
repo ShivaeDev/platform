@@ -10,7 +10,7 @@ for (const path of ["/health?probe=dev", "/api/auth/session", "/rpc"]) {
 
 			const received = yield* hostReceived();
 			const host = yield* viteHost();
-			expect(received).toEqual({ host, path });
+			expect(received).toStrictEqual({ host, path });
 		},
 	);
 }

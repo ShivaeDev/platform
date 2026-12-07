@@ -32,7 +32,7 @@ for (const [code, reason] of [
 		function* ({ check }) {
 			const findings = yield* check(storyEngine);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "src/orders.spec.ts",
 					line: 7,
@@ -53,7 +53,7 @@ for (const [code, parameters] of [
 		`tests/story-engine follows engine access through its body parameters: ${parameters}`,
 		[repositoryHas(...kitFiles, engineBody(code, parameters, "[]"))],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([
+			expect(yield* check(storyEngine)).toStrictEqual([
 				expect.objectContaining({ file: "src/orders.spec.ts", line: 7, message: expect.stringContaining("Reads story.engine") }),
 			]);
 		},
@@ -76,7 +76,7 @@ for (const code of [
 		`tests/story-engine accepts kit verbs, native data and transaction blocks: ${code}`,
 		[repositoryHas(...kitFiles, ...engineBodyFiles, engineBody(code, "{ save }", "[]"))],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([]);
+			expect(yield* check(storyEngine)).toStrictEqual([]);
 		},
 	);
 }
@@ -85,7 +85,7 @@ ruleStory.it(
 	"tests/story-engine accepts the constructor as the subject in its colocated spec without other kit inputs",
 	[repositoryHas(...kitFiles, ...engineBodyFiles, engineBody("expect(makeOrders()).toEqual({});", "", "[]", "src/runtime.spec.ts"))],
 	function* ({ check }) {
-		expect(yield* check(storyEngine)).toEqual([]);
+		expect(yield* check(storyEngine)).toStrictEqual([]);
 	},
 );
 
@@ -105,7 +105,7 @@ for (const [code, reason] of [
 		function* ({ check }) {
 			const findings = yield* check(storyEngine);
 
-			expect(findings).toEqual(
+			expect(findings).toStrictEqual(
 				reason === undefined ? [] : [expect.objectContaining({ file: file.path, line: 7, message: expect.stringContaining(reason) })],
 			);
 		},

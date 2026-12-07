@@ -24,7 +24,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(sharedErrorClasses);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -40,7 +40,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(sharedErrorClasses);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/adapters/limit.ts",
 				line: 2,
@@ -73,7 +73,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(sharedErrorClasses);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/limit.ts",
 				line: 2,
@@ -96,7 +96,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(sharedErrorClasses);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/limit.ts",
 				line: 2,
@@ -118,7 +118,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(sharedErrorClasses);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/limit.ts",
 				line: 2,

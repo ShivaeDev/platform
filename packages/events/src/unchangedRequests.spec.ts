@@ -14,7 +14,7 @@ events.it(
 
 		const result = yield* observeName("unchanged", "Original");
 
-		expect(result).toEqual({ name: "Original", version: 1 });
+		expect(result).toStrictEqual({ name: "Original", version: 1 });
 		yield* outcomes([
 			["history after", () => history(), [{ name: "Original" }]],
 			["rows after", () => storedRows(), [{ name: "Original", stream: "alice" }]],
@@ -33,8 +33,8 @@ events.it(
 
 		const repeated = yield* observeName("unchanged", "Original");
 
-		expect(original).toEqual({ name: "Original", version: 1 });
-		expect(repeated).toEqual(original);
+		expect(original).toStrictEqual({ name: "Original", version: 1 });
+		expect(repeated).toStrictEqual(original);
 		yield* outcomes([
 			["history", () => history(), [{ name: "Original" }, { name: "Newer" }]],
 			[
@@ -58,7 +58,7 @@ events.it(
 
 		const result = yield* observeName("changed", "Newer");
 
-		expect(result).toEqual({ name: "Newer", version: 2 });
+		expect(result).toStrictEqual({ name: "Newer", version: 2 });
 		yield* outcomes([
 			["history", () => history(), [{ name: "Original" }, { name: "Newer" }]],
 			[
@@ -80,7 +80,7 @@ events.it(
 	function* ({ history, observeName, storedRows }) {
 		const result = yield* observeName("unchanged", "Rejected");
 
-		expect(result).toEqual({ name: "Rejected", version: 2 });
+		expect(result).toStrictEqual({ name: "Rejected", version: 2 });
 		yield* outcomes([
 			["history", () => history(), [{ name: "Original" }, { name: "Rejected" }]],
 			["projected rows", () => storedRows(), [{ name: "Original", stream: "alice" }]],
@@ -117,6 +117,6 @@ events.it(
 		expect(stale).toBe("conflict at 1, expected 0");
 		expect(corrected).toBe("appended");
 		expect(repeated).toBe("already done");
-		expect(yield* history()).toEqual([{ name: "Original" }]);
+		expect(yield* history()).toStrictEqual([{ name: "Original" }]);
 	},
 );

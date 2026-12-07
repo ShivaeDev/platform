@@ -20,7 +20,7 @@ purgeReaders.it(
 		const afterFirstBatch = yield* nextBucket();
 		expect([[first], [second]]).toContainEqual(afterFirstBatch);
 		if (!afterFirstBatch.includes(first)) {
-			expect(yield* nextItem()).toEqual([]);
+			expect(yield* nextItem()).toStrictEqual([]);
 		}
 
 		yield* nextBatch();
@@ -31,7 +31,7 @@ purgeReaders.it(
 			["collection access after retention", () => collectionAccess(), "denied"],
 		]);
 		if (afterFirstBatch.includes(first)) {
-			expect(yield* nextItem()).toEqual([]);
+			expect(yield* nextItem()).toStrictEqual([]);
 		}
 	},
 );

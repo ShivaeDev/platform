@@ -16,7 +16,7 @@ memoryGroups.it(
 memoryGroups.it("a group whose RPC hides the field everywhere is served in memory and answers its handler's sets", [], function* ({ readSets }) {
 	const answer = yield* readSets("a group whose sets all hide their reps");
 
-	expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+	expect(answer).toStrictEqual({ best: { reps: 12 }, logged: { reps: 8 } });
 });
 
 memoryGroups.it(
@@ -25,7 +25,7 @@ memoryGroups.it(
 	function* ({ readSets }) {
 		const answer = yield* readSets("a group whose best set shows reps that its logged set hides", ["reps"]);
 
-		expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+		expect(answer).toStrictEqual({ best: { reps: 12 }, logged: { reps: 8 } });
 	},
 );
 
@@ -47,6 +47,6 @@ memoryGroups.it(
 	function* ({ readModuleSets }) {
 		const answer = yield* readModuleSets();
 
-		expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
+		expect(answer).toStrictEqual({ best: { reps: 12 }, logged: { reps: 8 } });
 	},
 );

@@ -31,7 +31,7 @@ migrationHost.it(
 	"check mode fails naming the missing deferral table even when the pg-boss version is current",
 	[withJobsSchema("without deferrals")],
 	function* ({ checkStartup }) {
-		expect(yield* checkStartup()).toEqual({
+		expect(yield* checkStartup()).toStrictEqual({
 			error: "migration error",
 			kind: "BadState",
 			message: expect.stringMatching(/component pg-boss:.*missing effect_job_deferral/u),
@@ -43,7 +43,7 @@ migrationHost.it(
 	"check mode fails naming the pending pg-boss component with its installed and required versions",
 	[withJobsSchema("older")],
 	function* ({ checkStartup }) {
-		expect(yield* checkStartup()).toEqual({
+		expect(yield* checkStartup()).toStrictEqual({
 			error: "migration error",
 			kind: "BadState",
 			message: expect.stringMatching(/component pg-boss:.*installed version 45, required version 46/u),

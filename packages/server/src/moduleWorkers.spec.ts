@@ -15,7 +15,7 @@ moduleWorkers.it(
 		yield* index("A task");
 		yield* complete();
 
-		expect(yield* published()).toEqual(["Published: A note", "Published: A task"]);
+		expect(yield* published()).toStrictEqual(["Published: A note", "Published: A task"]);
 	},
 );
 
@@ -29,13 +29,13 @@ moduleWorkers.it(
 		yield* index("A task");
 		yield* complete();
 
-		expect(yield* published()).toEqual(["Replacement: A note", "Replacement: A task"]);
+		expect(yield* published()).toStrictEqual(["Replacement: A note", "Replacement: A task"]);
 	},
 );
 
 for (const kind of ["shared", "separate", "within"] as const) {
 	moduleWorkers.it(`composition rejects ${kind} duplicate queues and names their owners`, [duplicateQueue(kind)], function* ({ queueConflict }) {
-		expect(yield* queueConflict()).toEqual({
+		expect(yield* queueConflict()).toStrictEqual({
 			firstModule: "publishing",
 			queue: "notes.publish",
 			secondModule: kind === "within" ? "publishing" : "indexing",

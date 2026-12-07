@@ -10,8 +10,8 @@ describe("changeset parsing", () => {
 				text: "---\r\n# Explicit bumps\r\n'@scope/one': 'minor' # breaking\r\n\"@scope/two\": \"patch\"\r\nplain-package: major\r\n---\r\n\r\n### Breaking\r\n\r\n- `plain-package`: A breaking change.\r\n  With a continuation.\r\n",
 			}),
 		);
-		expect(parsed.packages).toEqual({ "@scope/one": "minor", "@scope/two": "patch", "plain-package": "major" });
-		expect(parsed.entries).toEqual([{ package: "plain-package", section: "Breaking", text: "- A breaking change.\n  With a continuation." }]);
+		expect(parsed.packages).toStrictEqual({ "@scope/one": "minor", "@scope/two": "patch", "plain-package": "major" });
+		expect(parsed.entries).toStrictEqual([{ package: "plain-package", section: "Breaking", text: "- A breaking change.\n  With a continuation." }]);
 	});
 	it("returns malformed quoted scalars in the error channel with their original non-enumerable cause", () => {
 		const error = Result.getOrThrow(Result.flip(parseChangeset({ name: "broken.md", text: '---\n"\\q": patch\n---\n\n### Fixed\n\n- A fix.\n' })));

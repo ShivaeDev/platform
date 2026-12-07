@@ -26,7 +26,7 @@ schemaKit.it(
 	oneVersionBehind,
 	function* ({ answered, checkSchema, indexes, migrateSchema, schemaVersion }) {
 		yield* checkSchema("jobs_test");
-		expect(yield* answered()).toEqual(expect.stringContaining("installed version 45, required version 46"));
+		expect(yield* answered()).toStrictEqual(expect.stringContaining("installed version 45, required version 46"));
 
 		yield* migrateSchema("jobs_test");
 
@@ -44,11 +44,11 @@ schemaKit.it(
 	oneVersionBehind,
 	function* ({ attempts, migrateSchema, start, untilJob }) {
 		yield* migrateSchema("jobs_test");
-		expect(yield* attempts(Upgraded)).toEqual([]);
+		expect(yield* attempts(Upgraded)).toStrictEqual([]);
 
 		yield* start("app", [worker(Upgraded, "succeeds")], { migrate: false, schema: "jobs_test" });
 		yield* untilJob("job", "completed");
 
-		expect(yield* attempts(Upgraded)).toEqual(["job"]);
+		expect(yield* attempts(Upgraded)).toStrictEqual(["job"]);
 	},
 );

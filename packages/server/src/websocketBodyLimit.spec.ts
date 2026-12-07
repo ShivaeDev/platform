@@ -127,7 +127,7 @@ for (const path of ["/rpc", "/rpc?auth=frame"]) {
 				],
 				["handled calls", () => handledCalls(), []],
 			]);
-			expect(yield* recordedWarnings()).toEqual([refusalWarning(0, 1)]);
+			expect(yield* recordedWarnings()).toStrictEqual([refusalWarning(0, 1)]);
 		},
 	);
 }

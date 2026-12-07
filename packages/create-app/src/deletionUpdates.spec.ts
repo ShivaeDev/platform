@@ -14,7 +14,7 @@ updates.it(
 		starterAt020("deletes custom file.txt", { "custom file.txt": null }),
 	],
 	function* ({ answer, conflictedFiles, exitCode, file, generationRecord, uncommittedChanges, update }) {
-		expect(yield* generationRecord()).toEqual({ minimal: true, name: "my-app", version: "0.1.0" });
+		expect(yield* generationRecord()).toStrictEqual({ minimal: true, name: "my-app", version: "0.1.0" });
 
 		yield* update();
 

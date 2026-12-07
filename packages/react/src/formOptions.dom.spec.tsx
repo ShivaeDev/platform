@@ -12,14 +12,14 @@ for (const kind of ["editor", "create"] as const) {
 		`a ${kind} form keeps a rejection on its keyed answer after reorder`,
 		[optionsShown(kind), rejectedAnswers(kind)],
 		function* ({ reverse, rows }) {
-			expect(yield* rows()).toEqual([
+			expect(yield* rows()).toStrictEqual([
 				{ id: "first", message: "none" },
 				{ id: "second", message: "Answer is closed" },
 			]);
 
 			yield* reverse();
 
-			expect(yield* rows()).toEqual([
+			expect(yield* rows()).toStrictEqual([
 				{ id: "second", message: "Answer is closed" },
 				{ id: "first", message: "none" },
 			]);

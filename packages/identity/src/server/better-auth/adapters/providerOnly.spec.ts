@@ -40,30 +40,30 @@ const closedEndpoints = [
 
 for (const [path, method] of closedEndpoints) {
 	providerOnly.it(`the provider-only mount refuses ${method} ${path} even for an administrator`, [], function* ({ call }) {
-		expect(yield* call(path, method)).toEqual({ body: "Not Found", status: 404 });
+		expect(yield* call(path, method)).toStrictEqual({ body: "Not Found", status: 404 });
 	});
 }
 
 providerOnly.it("an app can explicitly re-enable the admin user list", [adminListEnabled], function* ({ listUsers }) {
-	expect(yield* listUsers()).toEqual({ names: ["alice"], status: 200 });
+	expect(yield* listUsers()).toStrictEqual({ names: ["alice"], status: 200 });
 });
 
 providerOnly.it(
 	"an app's disabled path remains closed even when it is a preset exception",
 	[adminListEnabled, adminListDisabled],
 	function* ({ call }) {
-		expect(yield* call("/admin/list-users", "GET")).toEqual({ body: "Not Found", status: 404 });
+		expect(yield* call("/admin/list-users", "GET")).toStrictEqual({ body: "Not Found", status: 404 });
 	},
 );
 
 providerOnly.it("the admin user list stays available when no preset is selected", [withoutPreset], function* ({ listUsers }) {
-	expect(yield* listUsers()).toEqual({ names: ["alice"], status: 200 });
+	expect(yield* listUsers()).toStrictEqual({ names: ["alice"], status: 200 });
 });
 
 providerOnly.it("reopening the email endpoint still leaves password authentication disabled", [emailEndpointEnabled], function* ({ call }) {
 	const answer = yield* call("/sign-in/email", "POST", { email: "alice@admin.test", password: "story-password" });
 
-	expect(answer).toEqual({ body: { code: "EMAIL_PASSWORD_DISABLED", message: "Email and password is not enabled" }, status: 400 });
+	expect(answer).toStrictEqual({ body: { code: "EMAIL_PASSWORD_DISABLED", message: "Email and password is not enabled" }, status: 400 });
 });
 
 const credentials = [

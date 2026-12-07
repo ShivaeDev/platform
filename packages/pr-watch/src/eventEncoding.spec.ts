@@ -14,7 +14,7 @@ watch.it(
 
 		yield* runCli("--once");
 
-		expect((yield* cliStdout()).split("\n")).toEqual([
+		expect((yield* cliStdout()).split("\n")).toStrictEqual([
 			'{"branch":"new-branch","event":"merged","head":"new-head","number":1,"title":"Changed\\n\\"title\\""}',
 			expect.stringMatching(/^\{"at":".+","event":"stopped","reason":"completed"\}$/u),
 			"",
@@ -51,7 +51,7 @@ watch.it(
 
 		yield* cliPrints("heartbeat");
 
-		expect(yield* cliEvents()).toEqual(
+		expect(yield* cliEvents()).toStrictEqual(
 			expect.arrayContaining([
 				{ branch: "feature-1", event: "conflict", head: "sha1", number: 1, title: "Change 1" },
 				{ branch: "feature-1", event: "stuck", head: "sha1", number: 1, title: "Change 1" },

@@ -4,7 +4,7 @@ import { emptyDatabase, existingNotes, migration } from "#modules/notes/test-sup
 migration.it("the notes migration adds the final notes columns to the foundation schema", [emptyDatabase], function* ({ addNotes }) {
 	const columns = yield* addNotes();
 
-	expect(columns).toEqual([
+	expect(columns).toStrictEqual([
 		{ name: "id", type: "integer" },
 		{ name: "title", type: "text" },
 		{ name: "user_id", type: "text" },
@@ -18,10 +18,10 @@ migration.it(
 	[emptyDatabase, existingNotes],
 	function* ({ addUserReference, aliceIsDeleted, storedNoteTitles }) {
 		yield* addUserReference();
-		expect(yield* storedNoteTitles()).toEqual(["Alice note", "Legacy note"]);
+		expect(yield* storedNoteTitles()).toStrictEqual(["Alice note", "Legacy note"]);
 
 		yield* aliceIsDeleted();
 
-		expect(yield* storedNoteTitles()).toEqual(["Legacy note"]);
+		expect(yield* storedNoteTitles()).toStrictEqual(["Legacy note"]);
 	},
 );

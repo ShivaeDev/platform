@@ -37,7 +37,7 @@ generator.it(
 	"a checkout inside a folder named modules generates its list, and its foundation's registration function in src/server is no module's registration file",
 	[projectInsideModulesFolder(), registrationsProject()],
 	function* ({ generates }) {
-		expect(yield* generates()).toEqual({ files: { [LIST]: "written" }, problems: [], programBuilt: false, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [LIST]: "written" }, problems: [], programBuilt: false, result: "succeeded" });
 	},
 );
 
@@ -175,7 +175,7 @@ generator.it(
 	function* ({ addsPartsOnly, generates }) {
 		yield* addsPartsOnly("src/server/listening.ts", "listening", ["ports"], "no mark");
 
-		expect(yield* generates()).toEqual({
+		expect(yield* generates()).toStrictEqual({
 			files: { [LIST]: "refused" },
 			problems: [`src/server/listening.ts: listening carries ports, ${CARRIES} ports key or stop exporting it`],
 			programBuilt: false,

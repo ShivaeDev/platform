@@ -23,7 +23,7 @@ github.it("a caller can raise the ratio cap for compressible logs", [], function
 
 	const files = yield* downloadExtracted({ compressionRatioLimit: 1000 });
 
-	expect(files).toEqual([{ bytes: new TextEncoder().encode(content), path: "logs.txt" }]);
+	expect(files).toStrictEqual([{ bytes: new TextEncoder().encode(content), path: "logs.txt" }]);
 });
 
 github.it("a zero total-size cap accepts an empty file", [], function* ({ writeArchive, downloadExtracted }) {
@@ -31,7 +31,7 @@ github.it("a zero total-size cap accepts an empty file", [], function* ({ writeA
 
 	const files = yield* downloadExtracted({ totalSizeLimit: 0 });
 
-	expect(files).toEqual([{ bytes: new Uint8Array(), path: "empty" }]);
+	expect(files).toStrictEqual([{ bytes: new Uint8Array(), path: "empty" }]);
 });
 
 github.it("extraction counts all files toward the total size cap", [], function* ({ writeArchive, downloadExtracted }) {
@@ -53,7 +53,7 @@ github.it("extraction accepts files exactly at the total size and ratio caps", [
 
 	const files = yield* downloadExtracted({ compressionRatioLimit: 1, totalSizeLimit: 6 });
 
-	expect(files).toEqual([
+	expect(files).toStrictEqual([
 		{ bytes: new TextEncoder().encode("123"), path: "one" },
 		{ bytes: new TextEncoder().encode("456"), path: "two" },
 	]);

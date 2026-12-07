@@ -8,7 +8,7 @@ rerunStory.it(
 	function* ({ junitResults, run }) {
 		yield* run();
 
-		expect(yield* junitResults()).toEqual([
+		expect(yield* junitResults()).toStrictEqual([
 			{ classname: "flaky.spec.ts", file: "flaky.spec.ts", name: "checkout > passes beside it", result: "passed" },
 			{ classname: "flaky.spec.ts", file: "flaky.spec.ts", name: "checkout > recovers only in a fresh process", result: "passed" },
 			{ classname: "passing.spec.ts", file: "passing.spec.ts", name: "passes", result: "passed" },
@@ -22,7 +22,7 @@ rerunStory.it(
 	function* ({ jsonResults, run }) {
 		yield* run();
 
-		expect(yield* jsonResults()).toEqual({
+		expect(yield* jsonResults()).toStrictEqual({
 			"checkout > passes beside it": "passed",
 			"checkout > recovers only in a fresh process": "passed",
 			passes: "passed",
@@ -36,7 +36,7 @@ rerunStory.it(
 	function* ({ junitResults, run }) {
 		yield* run();
 
-		expect(yield* junitResults()).toEqual([
+		expect(yield* junitResults()).toStrictEqual([
 			{ classname: "|first| flaky.spec.ts", file: "flaky.spec.ts", name: "checkout > passes beside it", result: "passed" },
 			{ classname: "|first| flaky.spec.ts", file: "flaky.spec.ts", name: "checkout > recovers only in a fresh process", result: "passed" },
 			{ classname: "|second| flaky.spec.ts", file: "flaky.spec.ts", name: "checkout > passes beside it", result: "passed" },
@@ -62,7 +62,7 @@ rerunStory.it("the final duration of the recovered test adds up both attempts", 
 rerunStory.it("a rerun keeps the reports of each attempt beside the final ones", [failsTimes(1)], function* ({ reports, run }) {
 	yield* run();
 
-	expect(yield* reports()).toEqual([
+	expect(yield* reports()).toStrictEqual([
 		"flaky-tests.json",
 		"tests.attempt-1.json",
 		"tests.attempt-1.junit.xml",
@@ -108,11 +108,11 @@ rerunStory.it(
 );
 
 rerunStory.it("a run deletes the reports an earlier run left in its output directory", [staleReports(), passes()], function* ({ reports, run }) {
-	expect(yield* reports()).toEqual(STALE_REPORTS);
+	expect(yield* reports()).toStrictEqual(STALE_REPORTS);
 
 	yield* run();
 
-	expect(yield* reports()).toEqual(["tests.json", "tests.junit.xml"]);
+	expect(yield* reports()).toStrictEqual(["tests.json", "tests.junit.xml"]);
 });
 
 rerunStory.it(
@@ -121,6 +121,6 @@ rerunStory.it(
 	function* ({ coveredFunctions, run }) {
 		yield* run();
 
-		expect(yield* coveredFunctions()).toEqual(["alsoCovered", "covered"]);
+		expect(yield* coveredFunctions()).toStrictEqual(["alsoCovered", "covered"]);
 	},
 );

@@ -649,6 +649,7 @@
 						"useExpectToHaveBeenCalled": "error",
 						"useExpectToHaveBeenCalledTimes": "error",
 						"useExpectToHaveLength": "error",
+						"useExpectToStrictEqual": "error",
 						"useSpyOn": "error",
 						"useValidTestTitle": "error"
 					}

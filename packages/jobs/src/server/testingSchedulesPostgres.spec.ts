@@ -42,7 +42,7 @@ for (const { jobs, listed, runtime } of runtimes) {
 			yield* start("app", jobs, { controller: "test retries", schedule: false });
 			yield* askTesting("app", "list the registered schedules", (testing) => testing.schedules());
 
-			expect(yield* answered()).toEqual(listed);
+			expect(yield* answered()).toStrictEqual(listed);
 		},
 	);
 }
@@ -53,12 +53,12 @@ for (const { jobs, runtime, triggered } of runtimes) {
 		[],
 		function* ({ answered, attempts, start, triggerRun, untilIdle }) {
 			yield* start("app", jobs, { controller: "test retries", schedule: false });
-			expect(yield* attempts(Daily)).toEqual([]);
+			expect(yield* attempts(Daily)).toStrictEqual([]);
 
 			yield* triggerRun("app", Daily, "daily run");
 			yield* untilIdle("app");
 
-			expect({ answer: yield* answered(), runs: yield* attempts(Daily) }).toEqual(triggered);
+			expect({ answer: yield* answered(), runs: yield* attempts(Daily) }).toStrictEqual(triggered);
 		},
 	);
 }

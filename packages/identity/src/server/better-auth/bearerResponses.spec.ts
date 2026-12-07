@@ -12,6 +12,6 @@ for (const { name, body, contentType, status } of [
 	bearerResponses.it(`preserves ${name} and its response metadata`, [providerResponds(body, contentType, status)], function* ({ request }) {
 		const response = yield* request();
 
-		expect(response).toEqual({ body: body ?? "", contentType, cookie: "application-cookie=value; HttpOnly", location: "/callback", status });
+		expect(response).toStrictEqual({ body: body ?? "", contentType, cookie: "application-cookie=value; HttpOnly", location: "/callback", status });
 	});
 }

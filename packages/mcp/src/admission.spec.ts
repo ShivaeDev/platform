@@ -12,7 +12,7 @@ admittedMcp.it(
 		yield* deniesAdmission("alice");
 
 		for (const method of ["GET", "POST", "DELETE", "PUT", "PATCH", "HEAD", "OPTIONS"]) {
-			expect(yield* requestsMcp("alice", method)).toEqual({ challenge: true, status: 401 });
+			expect(yield* requestsMcp("alice", method)).toStrictEqual({ challenge: true, status: 401 });
 		}
 	},
 );
@@ -46,7 +46,7 @@ admittedMcp.it(
 	function* ({ admissionServiceFails, requestsMcp }) {
 		yield* admissionServiceFails();
 
-		expect(yield* requestsMcp("alice", "POST")).toEqual({ challenge: false, status: 503 });
+		expect(yield* requestsMcp("alice", "POST")).toStrictEqual({ challenge: false, status: 503 });
 	},
 );
 

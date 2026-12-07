@@ -114,6 +114,6 @@ rerunStory.it(
 	function* ({ resultsCaches, run }) {
 		yield* run();
 
-		expect(yield* resultsCaches()).toEqual([".vite", "test-results/vite-rerun"]);
+		expect(yield* resultsCaches()).toStrictEqual([".vite", "test-results/vite-rerun"]);
 	},
 );

@@ -7,13 +7,15 @@ import { pullBreaksSchema, pullMissing, repositoryHasPullRequests } from "#test/
 const NumberAsText = Schema.Struct({ number: Schema.String });
 
 github.it("reading pull request 1 returns it decoded with the caller's Schema", [], function* ({ readPull }) {
-	expect(yield* readPull()).toEqual({ number: 1, title: "Pull request 1" });
+	expect(yield* readPull()).toStrictEqual({ number: 1, title: "Pull request 1" });
 });
 
 github.it("a read sends GitHub's JSON media type, API version and the configured token", [], function* ({ headersSent, readPull }) {
 	yield* readPull();
 
-	expect(yield* headersSent()).toEqual([{ accept: "application/vnd.github+json", apiVersion: "2022-11-28", credential: "the configured token" }]);
+	expect(yield* headersSent()).toStrictEqual([
+		{ accept: "application/vnd.github+json", apiVersion: "2022-11-28", credential: "the configured token" },
+	]);
 });
 
 github.it("GitHub's 404 for pull request 1 fails the read as not found", [pullMissing], function* ({ readPull }) {
@@ -26,11 +28,11 @@ github.it("JSON that breaks the caller's Schema fails the read as a Schema misma
 
 github.it("reading unchanged pull request 1 again sends the ETag GitHub gave it", [], function* ({ readPull, revalidations }) {
 	yield* readPull();
-	expect(yield* revalidations()).toEqual(["no ETag"]);
+	expect(yield* revalidations()).toStrictEqual(["no ETag"]);
 
 	yield* readPull();
 
-	expect(yield* revalidations()).toEqual(["no ETag", '"pull-1"']);
+	expect(yield* revalidations()).toStrictEqual(["no ETag", '"pull-1"']);
 });
 
 github.it("a read GitHub answers with 304 Not Modified returns the value the first read decoded", [], function* ({ readPull }) {
@@ -72,13 +74,13 @@ github.it(
 		yield* readPull(1001);
 		yield* readPull(1);
 
-		expect((yield* revalidations()).slice(-2)).toEqual(['"pull-1001"', "no ETag"]);
+		expect((yield* revalidations()).slice(-2)).toStrictEqual(['"pull-1001"', "no ETag"]);
 	},
 	20_000,
 );
 
 github.it("listing five pull requests returns all five across GitHub's Link pages", [repositoryHasPullRequests(5)], function* ({ listPulls }) {
-	expect(yield* listPulls()).toEqual([1, 2, 3, 4, 5].map((number) => ({ number, title: `Pull request ${number}` })));
+	expect(yield* listPulls()).toStrictEqual([1, 2, 3, 4, 5].map((number) => ({ number, title: `Pull request ${number}` })));
 });
 
 github.it(
@@ -87,7 +89,7 @@ github.it(
 	function* ({ listPulls, pagesRequested }) {
 		yield* listPulls(1);
 
-		expect(yield* pagesRequested()).toEqual([1]);
+		expect(yield* pagesRequested()).toStrictEqual([1]);
 	},
 );
 
@@ -97,7 +99,7 @@ github.it(
 	function* ({ listPullsPaced, pacingCalls }) {
 		yield* listPullsPaced();
 
-		expect(yield* pacingCalls()).toEqual(["core", "core", "core"]);
+		expect(yield* pacingCalls()).toStrictEqual(["core", "core", "core"]);
 	},
 );
 
@@ -115,7 +117,7 @@ github.it(
 	function* ({ listPullsPaced, pagesRequested }) {
 		yield* listPullsPaced(2);
 
-		expect(yield* pagesRequested()).toEqual([1]);
+		expect(yield* pagesRequested()).toStrictEqual([1]);
 	},
 );
 
@@ -124,7 +126,7 @@ github.it("reading pull request 1 with GitHub's diff media type returns the diff
 });
 
 github.it("reading logo.png with GitHub's raw media type returns its bytes", [], function* ({ readLogo }) {
-	expect(yield* readLogo()).toEqual(LOGO);
+	expect(yield* readLogo()).toStrictEqual(LOGO);
 });
 
 github.it("a diff longer than the caller's 10-byte limit fails as too large", [], function* ({ readDiff }) {
@@ -136,15 +138,17 @@ github.it("raw bytes longer than the caller's 4-byte limit fail as too large", [
 });
 
 github.it("opening an issue POSTs its title as JSON and returns GitHub's decoded issue", [], function* ({ writeIssue }) {
-	expect(yield* writeIssue("POST", "Fix the flaky test")).toEqual({ number: 6, title: "Fix the flaky test" });
+	expect(yield* writeIssue("POST", "Fix the flaky test")).toStrictEqual({ number: 6, title: "Fix the flaky test" });
 });
 
 github.it("opening an issue sends GitHub's JSON media type, API version and the configured token", [], function* ({ headersSent, writeIssue }) {
 	yield* writeIssue("POST", "Fix the flaky test");
 
-	expect(yield* headersSent()).toEqual([{ accept: "application/vnd.github+json", apiVersion: "2022-11-28", credential: "the configured token" }]);
+	expect(yield* headersSent()).toStrictEqual([
+		{ accept: "application/vnd.github+json", apiVersion: "2022-11-28", credential: "the configured token" },
+	]);
 });
 
 github.it("retitling issue 2 PATCHes its title as JSON and returns GitHub's decoded issue", [], function* ({ writeIssue }) {
-	expect(yield* writeIssue("PATCH", "Fix the flaky test")).toEqual({ number: 2, title: "Fix the flaky test" });
+	expect(yield* writeIssue("PATCH", "Fix the flaky test")).toStrictEqual({ number: 2, title: "Fix the flaky test" });
 });

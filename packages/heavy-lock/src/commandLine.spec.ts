@@ -45,7 +45,7 @@ lockStory.it(
 	function* ({ cli }) {
 		yield* cli.runs("check", cli.commands.exitsWith(0));
 
-		expect(yield* cli.printedBy("check")).toEqual([]);
+		expect(yield* cli.printedBy("check")).toStrictEqual([]);
 	},
 	CLI_TIMEOUT_MS,
 );
@@ -56,7 +56,7 @@ lockStory.it(
 	function* ({ cli }) {
 		yield* cli.runs("check", cli.commands.printsToStderr("compiling"));
 
-		expect(yield* cli.printedBy("check")).toEqual(["compiling"]);
+		expect(yield* cli.printedBy("check")).toStrictEqual(["compiling"]);
 	},
 	CLI_TIMEOUT_MS,
 );
@@ -130,7 +130,7 @@ lockStory.it(
 	function* ({ cli, protocol }) {
 		yield* cli.starts("check", cli.commands.holdsUntilReleased);
 
-		expect(yield* protocol.recordedHolder()).toEqual({
+		expect(yield* protocol.recordedHolder()).toStrictEqual({
 			command: cli.commands.holdsUntilReleased.join(" "),
 			cwd: "/",
 			id: expect.any(String),

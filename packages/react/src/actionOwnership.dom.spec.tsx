@@ -24,15 +24,15 @@ for (const mode of ["native", "runtime"] as const) {
 		`${mode}: replacing Launch with Resume keeps the control disabled until Launch settles and hides its refusal`,
 		[launchControl(mode)],
 		function* ({ alert, cause, control, dispatch, reject, switchCommand }) {
-			expect(yield* control()).toEqual({ label: "Launch", state: "enabled" });
+			expect(yield* control()).toStrictEqual({ label: "Launch", state: "enabled" });
 
 			yield* dispatch();
 
-			expect(yield* control()).toEqual({ label: "Launch", state: "disabled" });
+			expect(yield* control()).toStrictEqual({ label: "Launch", state: "disabled" });
 
 			yield* switchCommand("Resume");
 
-			expect(yield* control()).toEqual({ label: "Resume", state: "disabled" });
+			expect(yield* control()).toStrictEqual({ label: "Resume", state: "disabled" });
 
 			yield* reject("Launch", "The old action was refused");
 
@@ -83,11 +83,11 @@ for (const mode of ["native", "runtime"] as const) {
 			yield* switchCommand("Resume");
 			yield* switchCommand("Inspect");
 
-			expect(yield* control()).toEqual({ label: "Inspect", state: "disabled" });
+			expect(yield* control()).toStrictEqual({ label: "Inspect", state: "disabled" });
 
 			yield* reject("Launch", "The old action was refused");
 
-			expect(yield* control()).toEqual({ label: "Inspect", state: "enabled" });
+			expect(yield* control()).toStrictEqual({ label: "Inspect", state: "enabled" });
 		},
 	);
 }
@@ -96,7 +96,7 @@ ownership.it(
 	"a control that writes its run function inline fails its next render with a message naming useAction, run and the fix",
 	[inlineRunControl],
 	function* ({ control, crash, parentRerenders }) {
-		expect(yield* control()).toEqual({ label: "Launch", state: "enabled" });
+		expect(yield* control()).toStrictEqual({ label: "Launch", state: "enabled" });
 
 		yield* parentRerenders();
 
@@ -112,7 +112,7 @@ ownership.it(
 	function* ({ control, crash, switchCommand }) {
 		yield* switchCommand("Resume");
 
-		expect(yield* control()).toEqual({ label: "Resume", state: "enabled" });
+		expect(yield* control()).toStrictEqual({ label: "Resume", state: "enabled" });
 
 		yield* switchCommand("Inspect");
 

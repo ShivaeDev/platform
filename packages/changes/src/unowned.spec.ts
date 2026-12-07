@@ -6,7 +6,7 @@ import { changes, guardRefuses, guardWatches } from "#test/kit.ts";
 changes.it("a write outside any transaction asks the unowned guard about main", [guardWatches()], function* ({ write, guardAsked }) {
 	yield* write("ada's order", change("ada"));
 
-	expect(yield* guardAsked()).toEqual(["main"]);
+	expect(yield* guardAsked()).toStrictEqual(["main"]);
 });
 
 changes.it(
@@ -18,7 +18,7 @@ changes.it(
 			yield* inTransaction(write("bob's order", change("bob")));
 		});
 
-		expect(yield* guardAsked()).toEqual(["main"]);
+		expect(yield* guardAsked()).toStrictEqual(["main"]);
 	},
 );
 
@@ -28,7 +28,7 @@ changes.it(
 	function* ({ batch, write, guardAsked }) {
 		yield* batch(write("ada's order", change("ada")));
 
-		expect(yield* guardAsked()).toEqual(["main"]);
+		expect(yield* guardAsked()).toStrictEqual(["main"]);
 	},
 );
 
@@ -38,7 +38,7 @@ changes.it(
 	function* ({ batch, inTransaction, write, guardAsked }) {
 		yield* batch(inTransaction(write("ada's order", change("ada"))));
 
-		expect(yield* guardAsked()).toEqual(["main"]);
+		expect(yield* guardAsked()).toStrictEqual(["main"]);
 	},
 );
 

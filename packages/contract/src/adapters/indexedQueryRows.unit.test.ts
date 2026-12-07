@@ -14,14 +14,14 @@ it("reads back the entries written for a user", async () => {
 	const rows = freshRows();
 	await rows.setItems("alice", [first, second]);
 	await rows.setItems("alice", [{ ...first, used: 3 }]);
-	expect(await rows.getAll("alice")).toEqual([{ ...first, used: 3 }, second]);
+	expect(await rows.getAll("alice")).toStrictEqual([{ ...first, used: 3 }, second]);
 });
 
 it("removes only the named entries", async () => {
 	const rows = freshRows();
 	await rows.setItems("alice", [first, second]);
 	await rows.removeItems("alice", ["first"]);
-	expect(await rows.getAll("alice")).toEqual([second]);
+	expect(await rows.getAll("alice")).toStrictEqual([second]);
 });
 
 it("clears one user and leaves another user's entries", async () => {
@@ -29,7 +29,7 @@ it("clears one user and leaves another user's entries", async () => {
 	await rows.setItems("alice", [first]);
 	await rows.setItems("alice-2", [second]);
 	await rows.clear("alice");
-	expect([await rows.getAll("alice"), await rows.getAll("alice-2")]).toEqual([[], [second]]);
+	expect([await rows.getAll("alice"), await rows.getAll("alice-2")]).toStrictEqual([[], [second]]);
 });
 
 it("clears every user", async () => {
@@ -37,5 +37,5 @@ it("clears every user", async () => {
 	await rows.setItems("alice", [first]);
 	await rows.setItems("bob", [second]);
 	await rows.clear();
-	expect([await rows.getAll("alice"), await rows.getAll("bob")]).toEqual([[], []]);
+	expect([await rows.getAll("alice"), await rows.getAll("bob")]).toStrictEqual([[], []]);
 });

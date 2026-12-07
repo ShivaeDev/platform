@@ -15,7 +15,7 @@ sessions.it(
 	function* ({ press, answer, shown, completedFrames, waitForMutation }) {
 		yield* press("Rename");
 		expect(shown()).toMatchObject({ busy: "true", text: expect.stringContaining("AliceUnverifiedSaving") });
-		expect(completedFrames()).toEqual([]);
+		expect(completedFrames()).toStrictEqual([]);
 		yield* answer();
 		yield* waitForMutation();
 		expect(shown()).toMatchObject({ busy: "false", text: expect.stringContaining("AliciaUnverifiedSaved") });
@@ -38,7 +38,7 @@ for (const failure of ["refuse", "reject"] as const) {
 		yield* story[failure]();
 		yield* story.waitForMutation();
 		expect(story.shown()).toMatchObject({ busy: "true", text: expect.stringContaining("AliceUnverifiedReadySession unavailable") });
-		expect(story.completedFrames()).toEqual([]);
+		expect(story.completedFrames()).toStrictEqual([]);
 	});
 }
 
@@ -66,7 +66,7 @@ sessions.it(
 		yield* reject();
 		expect(shown()).toMatchObject({ busy: "true", text: expect.stringContaining("Session unavailable") });
 		yield* passes("999 millis");
-		expect(yield* sessionRequests()).toEqual(["get-session"]);
+		expect(yield* sessionRequests()).toStrictEqual(["get-session"]);
 		yield* passes("1 millis");
 		yield* reject();
 		yield* passes("2 seconds");
@@ -88,7 +88,7 @@ sessions.it(
 
 		yield* online();
 
-		expect(yield* sessionRequests()).toEqual(["get-session", "get-session"]);
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
 		yield* answer();
 		expect(shown()).toMatchObject({ busy: "false", text: expect.stringContaining("AliceUnverifiedReadyRename") });
 	},

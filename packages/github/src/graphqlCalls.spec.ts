@@ -11,7 +11,7 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 		function* ({ askViewer, requests }) {
 			yield* askViewer(base);
 
-			expect(yield* requests(base)).toEqual([
+			expect(yield* requests(base)).toStrictEqual([
 				{
 					apiVersion: "2022-11-28",
 					body: { query: "query Viewer { viewer { login } }", variables: { includePrivate: false } },
@@ -26,11 +26,11 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 }
 
 graphqlClient.it("a clean query returns Schema-decoded data and no errors", [], function* ({ askViewer }) {
-	expect(yield* askViewer()).toEqual({ data: { viewer: { name: "widgets-app" } }, errors: [] });
+	expect(yield* askViewer()).toStrictEqual({ data: { viewer: { name: "widgets-app" } }, errors: [] });
 });
 
 graphqlClient.it("the data Schema uses the caller's decoding service", [], function* ({ askViewerWithPrefix }) {
-	expect(yield* askViewerWithPrefix("Signed in: ")).toEqual({ data: "Signed in: widgets-app", errors: [] });
+	expect(yield* askViewerWithPrefix("Signed in: ")).toStrictEqual({ data: "Signed in: widgets-app", errors: [] });
 });
 
 for (const body of [{ data: { viewer: { login: 1 } } }, {}, { errors: "unavailable" }]) {
@@ -47,7 +47,7 @@ graphqlClient.it(
 	"an empty errors array still allows Schema-decoded data",
 	[graphqlAnswers("data and no errors", { body: { data: { viewer: { login: "widgets-app" } }, errors: [] } })],
 	function* ({ askViewer }) {
-		expect(yield* askViewer()).toEqual({ data: { viewer: { name: "widgets-app" } }, errors: [] });
+		expect(yield* askViewer()).toStrictEqual({ data: { viewer: { name: "widgets-app" } }, errors: [] });
 	},
 );
 
@@ -79,13 +79,13 @@ for (const status of [403, 429]) {
 graphqlClient.it("a core REST quota refusal leaves the first GraphQL query available", [coreLimited], function* ({ askViewer, readPull }) {
 	yield* readPull();
 
-	expect(yield* askViewer()).toEqual({ data: { viewer: { name: "widgets-app" } }, errors: [] });
+	expect(yield* askViewer()).toStrictEqual({ data: { viewer: { name: "widgets-app" } }, errors: [] });
 });
 
 graphqlClient.it("a GraphQL quota refusal leaves REST core requests available", [graphqlLimited(403)], function* ({ askViewer, readPull }) {
 	yield* askViewer();
 
-	expect(yield* readPull()).toEqual({ number: 1 });
+	expect(yield* readPull()).toStrictEqual({ number: 1 });
 });
 
 graphqlClient.it(

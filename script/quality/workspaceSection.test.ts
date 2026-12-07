@@ -9,7 +9,7 @@ for (const key of ["catalog", "catalogs", "overrides"]) {
 		function* ({ check }) {
 			const findings = yield* check(workspaceSection);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "pnpm-workspace.yaml",
 					line: 1,
@@ -29,7 +29,7 @@ for (const key of ["catalog", "catalogs", "overrides"]) {
 		function* ({ check }) {
 			const findings = yield* check(workspaceSection);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }

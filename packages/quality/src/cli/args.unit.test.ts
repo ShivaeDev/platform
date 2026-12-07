@@ -23,7 +23,7 @@ describe("parseCommand", () => {
 		[["--help"], { _tag: "Help" }],
 		[["help"], { _tag: "Help" }],
 	] satisfies ReadonlyArray<readonly [unknown, unknown]>)("reads %j as its command", ([args, command]) => {
-		expect(parseCommand(args)).toEqual({ _tag: "Parsed", command });
+		expect(parseCommand(args)).toStrictEqual({ _tag: "Parsed", command });
 	});
 
 	it.for([
@@ -48,6 +48,6 @@ describe("parseCommand", () => {
 		[["baseline", "prune", "--fast"], "--fast applies only to lint"],
 		[["fix", "--fast"], "--fast applies only to lint"],
 	] satisfies ReadonlyArray<readonly [unknown, unknown]>)("refuses %j with its usage problem", ([args, problem]) => {
-		expect(parseCommand(args)).toEqual({ _tag: "Usage", problem: expect.stringContaining(problem) });
+		expect(parseCommand(args)).toStrictEqual({ _tag: "Usage", problem: expect.stringContaining(problem) });
 	});
 });

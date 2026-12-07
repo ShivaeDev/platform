@@ -79,11 +79,11 @@ serverNames.it(
 );
 
 visibility.it("a visibility field offers private and public", [], function* ({ choicesFor }) {
-	expect(yield* choicesFor("visibility")).toEqual(["private", "public"]);
+	expect(yield* choicesFor("visibility")).toStrictEqual(["private", "public"]);
 });
 
 agreement.it("a yes/no field decoded to a boolean still offers yes and no", [], function* ({ choicesFor }) {
-	expect(yield* choicesFor("agreed")).toEqual(["yes", "no"]);
+	expect(yield* choicesFor("agreed")).toStrictEqual(["yes", "no"]);
 });
 
 prototypeNamed.it("a field named toString offers no choices", [], function* ({ choicesFor }) {
@@ -141,18 +141,18 @@ profiles.it(
 	"counting the profile up after a refresh starts from the refreshed count",
 	[profiles.refreshReceived({ profile: { count: 5, label: "Received" } })],
 	function* ({ countUp, shown }) {
-		expect(yield* shown("profile")).toEqual({ count: 5, label: "Received" });
+		expect(yield* shown("profile")).toStrictEqual({ count: 5, label: "Received" });
 
 		yield* countUp();
 
-		expect(yield* shown("profile")).toEqual({ count: 6, label: "Received" });
+		expect(yield* shown("profile")).toStrictEqual({ count: 6, label: "Received" });
 	},
 );
 
 profiles.it("setting the profile count through the field's count prop shows the new count", [], function* ({ setCountThroughProp, shown }) {
-	expect(yield* shown("profile")).toEqual({ count: 1, label: "First" });
+	expect(yield* shown("profile")).toStrictEqual({ count: 1, label: "First" });
 
 	yield* setCountThroughProp(2);
 
-	expect(yield* shown("profile")).toEqual({ count: 2, label: "First" });
+	expect(yield* shown("profile")).toStrictEqual({ count: 2, label: "First" });
 });

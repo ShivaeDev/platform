@@ -10,7 +10,7 @@ ownerMarks.it(
 		yield* build("checklist steps through makeOrderedChildren");
 		yield* build("unowned note tags");
 
-		expect(yield* owned()).toEqual([
+		expect(yield* owned()).toStrictEqual([
 			{ model: "Note", owner: { column: "author_id", field: "authorId" }, table: "notes" },
 			{ model: "Step", owner: { column: "user_id", field: "userId" }, table: "checklist_steps" },
 		]);
@@ -25,7 +25,7 @@ ownerMarks.it(
 		yield* build("notes owned by their author bucket");
 		yield* build("note headings over the notes table");
 
-		expect(yield* owned()).toEqual([
+		expect(yield* owned()).toStrictEqual([
 			{ model: "Note", owner: { column: "author_id", field: "authorId" }, table: "notes" },
 			{ model: "NoteHeading", owner: { column: "author_id", field: "authorId" }, table: "notes" },
 		]);
@@ -36,7 +36,7 @@ ownerMarks.it("one model built over the notes and archived notes tables is colle
 	yield* build("note headings over the notes table");
 	yield* build("note headings over the archived notes table");
 
-	expect(yield* owned()).toEqual([
+	expect(yield* owned()).toStrictEqual([
 		{ model: "NoteHeading", owner: { column: "author_id", field: "authorId" }, table: "notes" },
 		{ model: "NoteHeading", owner: { column: "author_id", field: "authorId" }, table: "archived_notes" },
 	]);

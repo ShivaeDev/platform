@@ -63,6 +63,6 @@ routes.it(
 
 		const answer = yield* followEmail();
 
-		expect(answer).toEqual({ location: "/verified", status: HttpStatus.fromLiteral("Found") });
+		expect(answer).toStrictEqual({ location: "/verified", status: HttpStatus.fromLiteral("Found") });
 	},
 );

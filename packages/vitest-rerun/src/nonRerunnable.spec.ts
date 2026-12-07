@@ -10,7 +10,7 @@ rerunStory.it(
 
 		expect(result.exitCode).toBe(1);
 		expect(result.output).toContain("Worker exited unexpectedly");
-		expect(yield* timesRan()).toEqual({
+		expect(yield* timesRan()).toStrictEqual({
 			"checkout > passes beside it": 1,
 			"checkout > recovers only in a fresh process": 1,
 			"worker execution": 1,
@@ -26,6 +26,6 @@ rerunStory.it(
 
 		expect(result.exitCode).toBe(1);
 		expect(result.output).toContain("External setup fails once");
-		expect(yield* timesRan()).toEqual({ "external setup": 1 });
+		expect(yield* timesRan()).toStrictEqual({ "external setup": 1 });
 	},
 );

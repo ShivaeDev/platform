@@ -5,13 +5,13 @@ for (const theme of ["light", "dark"] as const) {
 	themeStyles.it(`every ${theme} text pair meets WCAG AA's 4.5:1 contrast`, [], function* ({ textContrastFailures }) {
 		const failures = yield* textContrastFailures(theme);
 
-		expect(failures).toEqual([]);
+		expect(failures).toStrictEqual([]);
 	});
 
 	themeStyles.it(`every ${theme} focus ring meets WCAG AA's 3:1 contrast`, [], function* ({ focusRingContrastFailures }) {
 		const failures = yield* focusRingContrastFailures(theme);
 
-		expect(failures).toEqual([]);
+		expect(failures).toStrictEqual([]);
 	});
 }
 
@@ -20,7 +20,7 @@ themeStyles.it("a muted foreground that fails contrast reports the nearest light
 
 	const failures = yield* contrastFailures("light", [["muted-foreground", "background"]], 4.5);
 
-	expect(failures).toEqual([
+	expect(failures).toStrictEqual([
 		"light: muted-foreground on background: 2.32:1 (requires 4.5:1); nearest passing HSL lightness for muted-foreground: 46.27% (#767676), preserving hue and saturation (0.01% search steps)",
 	]);
 });
@@ -36,7 +36,7 @@ for (const [color, verdict, failures] of nearestColors) {
 
 		const found = yield* contrastFailures("light", [["muted-foreground", "background"]], 4.5);
 
-		expect(found).toEqual(failures);
+		expect(found).toStrictEqual(failures);
 	});
 }
 
@@ -50,6 +50,6 @@ themeStyles.it(
 
 		yield* setToken("code-added", suggested, "#aaaaaa");
 
-		expect(yield* contrastFailures("light", [["code-added", surface]], 4.5)).toEqual([]);
+		expect(yield* contrastFailures("light", [["code-added", surface]], 4.5)).toStrictEqual([]);
 	},
 );

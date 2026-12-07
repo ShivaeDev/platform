@@ -15,7 +15,7 @@ application.it(
 	"create-app --help describes the command, the optional folder, the --minimal flag and the update and resource subcommands without a packed template",
 	[],
 	function* ({ help }) {
-		expect(yield* help()).toEqual(
+		expect(yield* help()).toStrictEqual(
 			expect.arrayContaining([
 				"Create and install a Platform application from the maintained starter.",
 				"create-app <subcommand> [flags] [<folder>]",

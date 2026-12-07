@@ -25,7 +25,7 @@ database.it(
 	"a job that outlives its deadline is interrupted at it, and the rest of its batch is left for expiry",
 	[batch],
 	function* ({ attempts, interruptions, start, storedStates, timePasses, untilAttempts, untilInterrupted }) {
-		expect(Object.values(yield* storedStates("batch-expiry"))).toEqual(["created", "created", "created", "created"]);
+		expect(Object.values(yield* storedStates("batch-expiry"))).toStrictEqual(["created", "created", "created", "created"]);
 
 		yield* start("app", [hangingOnce], byPriority);
 		yield* untilAttempts(Expiring, 2);
@@ -49,7 +49,7 @@ database.it(
 		yield* untilAttempts(Expiring, 2);
 		yield* timePasses("1 second");
 		yield* untilInterrupted(Expiring, 1);
-		expect(yield* attemptCounts(Expiring)).toEqual({ "job 0": 1, "job 1": 1 });
+		expect(yield* attemptCounts(Expiring)).toStrictEqual({ "job 0": 1, "job 1": 1 });
 
 		yield* timePasses("3 seconds");
 		yield* timePasses("500 millis");

@@ -115,7 +115,7 @@ migrationHost.it(
 			},
 			level: "Info",
 		};
-		expect(yield* migrationLog("Waiting for database migrations")).toEqual(waiting);
+		expect(yield* migrationLog("Waiting for database migrations")).toStrictEqual(waiting);
 
 		yield* timePasses("25 millis");
 

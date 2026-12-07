@@ -7,7 +7,7 @@ definedModulesHost.it(
 	"an operation served by a host whose application Effect builds the repositories reads their owned models, with their tables and owner columns, and not the unowned one",
 	[builtInApplicationEffect],
 	function* ({ ownedModels }) {
-		expect(yield* ownedModels()).toEqual([
+		expect(yield* ownedModels()).toStrictEqual([
 			{ column: "ownerId", table: "notebooks" },
 			{ column: "userId", table: "reminders" },
 		]);

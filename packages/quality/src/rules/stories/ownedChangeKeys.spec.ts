@@ -51,7 +51,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(importedChangeKeys);
 
-		expect(findings).toEqual(
+		expect(findings).toStrictEqual(
 			LITERAL_KEYS.map((_, index) => ({
 				file: `src/literal-${String(index).padStart(2, "0")}.ts`,
 				line: 8,
@@ -94,6 +94,6 @@ ruleStory.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(importedChangeKeys)).toEqual([]);
+		expect(yield* check(importedChangeKeys)).toStrictEqual([]);
 	},
 );

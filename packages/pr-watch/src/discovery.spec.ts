@@ -35,12 +35,12 @@ for (const [verb, event] of [
 		`PR 1, still awaiting its first snapshot, prints ${event} when it ${verb} and leaves the open list`,
 		[openPr(1), mergeabilityPending(1), watchingFleet, polledOnce],
 		function* (story) {
-			expect(yield* story.awaitingFirstSnapshot()).toEqual(["PR 1"]);
+			expect(yield* story.awaitingFirstSnapshot()).toStrictEqual(["PR 1"]);
 
 			yield* story[verb](1);
 			yield* story.poll();
 
-			expect(yield* story.printed()).toEqual([`PR 1 ${event}`]);
+			expect(yield* story.printed()).toStrictEqual([`PR 1 ${event}`]);
 		},
 	);
 }
@@ -51,7 +51,7 @@ watch.it(
 	function* ({ poll, printed }) {
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 merged"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged"]);
 	},
 );
 
@@ -61,7 +61,7 @@ watch.it(
 	function* ({ poll, printed }) {
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 merged"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged"]);
 	},
 );
 
@@ -69,11 +69,11 @@ watch.it(
 	"interrupting the watcher while it saves the PRs it discovered still leaves PR 1 awaiting its first snapshot",
 	[openPr(1), watchingFleet],
 	function* ({ awaitingFirstSnapshot, interruptWhileSavingDiscovery }) {
-		expect(yield* awaitingFirstSnapshot()).toEqual([]);
+		expect(yield* awaitingFirstSnapshot()).toStrictEqual([]);
 
 		yield* interruptWhileSavingDiscovery();
 
-		expect(yield* awaitingFirstSnapshot()).toEqual(["PR 1"]);
+		expect(yield* awaitingFirstSnapshot()).toStrictEqual(["PR 1"]);
 	},
 );
 
@@ -98,7 +98,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 2 closed"]);
+		expect(yield* printed()).toStrictEqual(["PR 2 closed"]);
 	},
 );
 
@@ -110,6 +110,6 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 conflict", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 conflict", "PR 1 stuck"]);
 	},
 );

@@ -13,7 +13,7 @@ for (const text of [
 	ruleKit.it(`rejects an unreadable manifest: ${text}`, [repositoryHas({ content: text, path: "package.json" })], function* ({ check }) {
 		const findings = yield* check(unreadable);
 
-		expect(findings).toEqual([{ file: "package.json", message: "is not a readable JSON manifest." }]);
+		expect(findings).toStrictEqual([{ file: "package.json", message: "is not a readable JSON manifest." }]);
 	});
 }
 
@@ -28,7 +28,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(unreadable);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -38,7 +38,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(unreadable);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{ file: "package.json", message: "is not a readable JSON manifest." },
 			{
 				file: "packages/a/package.json",
@@ -60,6 +60,6 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(unreadable);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

@@ -7,7 +7,7 @@ cloneClock.it(
 	"100 story days pass in under three seconds without waking clone maintenance, losing queries or changing the story clock",
 	[],
 	function* ({ elapsedMilliseconds, hundredDaysPass, items, storyTime, testClockSleeps }) {
-		expect(yield* items()).toEqual([{ value: "seed" }]);
+		expect(yield* items()).toStrictEqual([{ value: "seed" }]);
 		const before = yield* storyTime();
 		const sleepsBefore = yield* testClockSleeps();
 

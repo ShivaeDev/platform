@@ -30,7 +30,7 @@ releasedJobs.it(
 	[],
 	function* ({ hostStarts, httpAnswer, readinessOnceTakingJobs, releaseCheckPasses, releaseLines, workingQueues }) {
 		yield* hostStarts("v1");
-		expect(yield* readinessOnceTakingJobs("v1")).toEqual(["Worker ready to take jobs"]);
+		expect(yield* readinessOnceTakingJobs("v1")).toStrictEqual(["Worker ready to take jobs"]);
 		yield* hostStarts("v2");
 
 		yield* releaseCheckPasses("v1");
@@ -91,7 +91,7 @@ releasedJobs.it(
 	function* ({ hostStarts, readinessOnceTakingJobs }) {
 		yield* hostStarts("v1");
 
-		expect(yield* readinessOnceTakingJobs("v1")).toEqual(["Worker ready to take jobs"]);
+		expect(yield* readinessOnceTakingJobs("v1")).toStrictEqual(["Worker ready to take jobs"]);
 	},
 );
 

@@ -7,11 +7,11 @@ app.it(
 	function* ({ notesOf, watchesNotes, workerCountsQueuedNotes }) {
 		const note = yield* notesOf("alice").create("Count these four words");
 		const aliceList = yield* watchesNotes("alice");
-		expect(yield* aliceList.nextList()).toEqual([note]);
+		expect(yield* aliceList.nextList()).toStrictEqual([note]);
 
 		yield* workerCountsQueuedNotes();
 
-		expect(yield* aliceList.nextList()).toEqual([{ ...note, version: 1, wordCount: 4 }]);
+		expect(yield* aliceList.nextList()).toStrictEqual([{ ...note, version: 1, wordCount: 4 }]);
 	},
 	15_000,
 );

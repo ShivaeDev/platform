@@ -30,7 +30,7 @@ sessionsScreen.it(
 	"lists signed-in users with started, last activity and expiry in the given locale and time zone over their UTC instants, marking only the current session",
 	[sessionsViewOpen],
 	function* ({ shownSessions }) {
-		expect(yield* shownSessions()).toEqual([alice, bob]);
+		expect(yield* shownSessions()).toStrictEqual([alice, bob]);
 	},
 );
 
@@ -40,7 +40,7 @@ sessionsScreen.it(
 	function* ({ shownSessions }) {
 		const [first] = yield* shownSessions();
 
-		expect(first).toEqual({
+		expect(first).toStrictEqual({
 			...alice,
 			times: [
 				{ text: "1 Jan 2026, 21:00:00 GMT+9", value: "2026-01-01T12:00:00.000Z" },
@@ -84,12 +84,12 @@ sessionsScreen.it(
 	"confirming revocation removes bob's session from the list",
 	[sessionsViewOpen],
 	function* ({ requestRevoke, confirmRevoke, shownSessions }) {
-		expect(yield* shownSessions()).toEqual([alice, bob]);
+		expect(yield* shownSessions()).toStrictEqual([alice, bob]);
 		yield* requestRevoke("bob");
 
 		yield* confirmRevoke();
 
-		expect(yield* shownSessions()).toEqual([alice]);
+		expect(yield* shownSessions()).toStrictEqual([alice]);
 	},
 );
 
@@ -122,15 +122,17 @@ sessionsScreen.it(
 	[anotherPageOfSessions, sessionsViewOpen],
 	function* ({ shownEmails, nextSessions, previousSessions }) {
 		const firstPage = yield* shownEmails();
-		expect(firstPage).toEqual(expect.arrayContaining(["alice@app.test", ...Array.from({ length: 19 }, (_, index) => `guest-${index}@app.test`)]));
+		expect(firstPage).toStrictEqual(
+			expect.arrayContaining(["alice@app.test", ...Array.from({ length: 19 }, (_, index) => `guest-${index}@app.test`)]),
+		);
 
 		yield* nextSessions();
 
-		expect(yield* shownEmails()).toEqual(["bob@app.test"]);
+		expect(yield* shownEmails()).toStrictEqual(["bob@app.test"]);
 
 		yield* previousSessions();
 
-		expect(yield* shownEmails()).toEqual(firstPage);
+		expect(yield* shownEmails()).toStrictEqual(firstPage);
 	},
 );
 
@@ -139,7 +141,7 @@ sessionsScreen.it(
 	[anotherPageOfSessions, sessionsViewOpen],
 	function* ({ nextSessions, requestRevoke, confirmRevoke, content, previousSessions, shownEmails }) {
 		yield* nextSessions();
-		expect(yield* shownEmails()).toEqual(["bob@app.test"]);
+		expect(yield* shownEmails()).toStrictEqual(["bob@app.test"]);
 		yield* requestRevoke("bob");
 
 		yield* confirmRevoke();
@@ -165,6 +167,6 @@ sessionsScreen.it(
 
 		yield* refreshSessions();
 
-		expect(yield* shownSessions()).toEqual([alice]);
+		expect(yield* shownSessions()).toStrictEqual([alice]);
 	},
 );

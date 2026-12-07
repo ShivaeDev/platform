@@ -10,7 +10,7 @@ automatic.it(
 	"a worker's commit refreshes only the changed note's live query, with no app wiring",
 	[notesShown()],
 	function* ({ reads, shown, workerCommits }) {
-		expect(yield* reads()).toEqual([1, 2]);
+		expect(yield* reads()).toStrictEqual([1, 2]);
 
 		yield* workerCommits(1, "From worker");
 

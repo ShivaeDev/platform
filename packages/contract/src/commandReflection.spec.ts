@@ -73,7 +73,7 @@ reflectionStory.it(
 		yield* releaseWrites();
 		yield* untilAccepted();
 
-		expect(yield* signals()).toEqual(["sent", "accepted"]);
+		expect(yield* signals()).toStrictEqual(["sent", "accepted"]);
 
 		yield* releaseReads();
 
@@ -94,7 +94,7 @@ reflectionStory.it(
 		yield* untilReadBegins();
 		yield* dropSocket();
 
-		expect(yield* signals()).toEqual(["sent", "accepted"]);
+		expect(yield* signals()).toStrictEqual(["sent", "accepted"]);
 
 		yield* releaseReads();
 
@@ -202,7 +202,7 @@ reflectionStory.it(
 		yield* write("Second");
 		yield* write("Third");
 
-		expect(yield* framesOf("an older client", 3)).toEqual(["First", "Second", "Third"]);
+		expect(yield* framesOf("an older client", 3)).toStrictEqual(["First", "Second", "Third"]);
 	},
 );
 
@@ -213,7 +213,7 @@ reflectionStory.it(
 		yield* write("Second");
 		yield* nameClient("another tab", "another-tab", 7);
 
-		expect(yield* framesOf("another tab", 4)).toEqual(["syncing", "First", "Second", "synced 7"]);
+		expect(yield* framesOf("another tab", 4)).toStrictEqual(["syncing", "First", "Second", "synced 7"]);
 	},
 );
 
@@ -224,6 +224,6 @@ reflectionStory.it(
 		yield* nameClient("an older client", "a-stranger", 3);
 		yield* nameClient("an older client", "another-tab", 9);
 
-		expect(yield* framesOf("another tab", 3)).toEqual(["syncing", "First", "synced 9"]);
+		expect(yield* framesOf("another tab", 3)).toStrictEqual(["syncing", "First", "synced 9"]);
 	},
 );

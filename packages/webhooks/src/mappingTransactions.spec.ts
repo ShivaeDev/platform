@@ -6,7 +6,7 @@ inbox.it(
 	"a ledger entry the mapping's service writes through transact commits with the receipt and its job, and its change key is announced in the host",
 	[ledgerKept],
 	function* ({ announcedLedgerChanges, answer, deliver, handledJobs, storedLedgerEntries, storedReceipts }) {
-		expect(yield* storedLedgerEntries()).toEqual([]);
+		expect(yield* storedLedgerEntries()).toStrictEqual([]);
 
 		yield* deliver("a delivery whose mapping enters issue 42 in the ledger");
 

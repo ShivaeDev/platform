@@ -104,7 +104,7 @@ processes.it(
 		yield* running("server");
 		yield* crash(server.pid);
 		const delay = yield* backoff("server");
-		expect(yield* pids()).toEqual([server.pid]);
+		expect(yield* pids()).toStrictEqual([server.pid]);
 
 		yield* close();
 		yield* backoffPasses(delay);

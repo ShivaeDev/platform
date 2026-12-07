@@ -12,7 +12,7 @@ applicationAuthTransactions.it(
 	"a startup adapter keeps and announces alice's auth write after a later application transaction rolls back",
 	[],
 	function* ({ announcedLists, registerAlice, storedUsers, storedRegistrations }) {
-		expect(yield* storedUsers()).toEqual([]);
+		expect(yield* storedUsers()).toStrictEqual([]);
 
 		const status = yield* registerAlice("rollback");
 
@@ -29,7 +29,7 @@ applicationAuthTransactions.it(
 	"a refusing account hook keeps its SQL write while the provider rolls alice's auth user back",
 	[refusingAccountHook],
 	function* ({ announcedLists, signUpAlice, storedUsers, storedHookWrites }) {
-		expect(yield* storedHookWrites()).toEqual([]);
+		expect(yield* storedHookWrites()).toStrictEqual([]);
 
 		const response = yield* signUpAlice();
 
@@ -47,7 +47,7 @@ for (const outcome of ["commit", "rollback"] as const) {
 		`a transaction-local adapter and mount ${outcome} alice's auth, application and hook writes and their announcement together`,
 		[transactionLocalAuth],
 		function* ({ announcedLists, registerAlice, storedUsers, storedRegistrations, storedHookWrites }) {
-			expect(yield* storedUsers()).toEqual([]);
+			expect(yield* storedUsers()).toStrictEqual([]);
 
 			const status = yield* registerAlice(outcome);
 

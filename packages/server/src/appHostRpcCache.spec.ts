@@ -22,7 +22,7 @@ host.it(
 	"an admin handler's typed failure reaches the member as conflict in an uncacheable response",
 	[adminApplication, adminRole("admin")],
 	function* ({ adminRpc }) {
-		expect(yield* adminRpc(["adminReject"], "member")).toEqual({
+		expect(yield* adminRpc(["adminReject"], "member")).toStrictEqual({
 			answers: { adminReject: "failed with conflict" },
 			cacheControl: "private, no-store",
 			status: HttpStatus.fromLiteral("OK"),
@@ -34,7 +34,7 @@ host.it(
 	"an open admin RPC stream delivers its first chunk in an uncacheable response",
 	[adminApplication, adminRole("admin")],
 	function* ({ openAdminStream }) {
-		expect(yield* openAdminStream()).toEqual({
+		expect(yield* openAdminStream()).toStrictEqual({
 			cacheControl: "private, no-store",
 			firstChunk: "streamed member@example.test",
 			status: HttpStatus.fromLiteral("OK"),

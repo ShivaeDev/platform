@@ -7,6 +7,6 @@ serviceStory.it(
 	function* ({ requestGreetingStream, collectGreetings }) {
 		yield* requestGreetingStream();
 
-		expect(yield* collectGreetings("from the caller")).toEqual(["from the Layer: from the caller"]);
+		expect(yield* collectGreetings("from the caller")).toStrictEqual(["from the Layer: from the caller"]);
 	},
 );

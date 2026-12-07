@@ -8,7 +8,7 @@ jobsStory.it(
 	[signedInAs("admin"), secretMailFails],
 	function* ({ detail, failedJobs, deadLettered, lastAnswerOnTheWire }) {
 		const job = yield* detail("secret mail");
-		expect(job.data).toEqual(masked);
+		expect(job.data).toStrictEqual(masked);
 		expect(yield* lastAnswerOnTheWire()).toContain('"href":"<redacted>"');
 
 		const failed = yield* failedJobs("mail");

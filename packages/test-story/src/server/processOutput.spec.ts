@@ -19,7 +19,7 @@ processSignals.it("retains earlier lines for later waits", [], function* ({ outp
 	yield* waitsForLine("working");
 
 	expect(yield* waitsForLine("ready")).toBe("ready");
-	expect(recordedLines()).toEqual(["ready", "working"]);
+	expect(recordedLines()).toStrictEqual(["ready", "working"]);
 });
 
 processSignals.it("lets concurrent waits observe the same output independently", [], function* ({ startsWaiting, outputs, finished }) {

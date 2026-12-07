@@ -3,11 +3,11 @@ import { app, signedIn } from "#modules/notes/test-support/application.ts";
 
 app.it("alice's open notes list receives her new note", [signedIn("alice")], function* ({ notesOf, watchesNotes }) {
 	const aliceList = yield* watchesNotes("alice");
-	expect(yield* aliceList.nextList()).toEqual([]);
+	expect(yield* aliceList.nextList()).toStrictEqual([]);
 
 	const note = yield* notesOf("alice").create("Alice's note");
 
-	expect(yield* aliceList.nextList()).toEqual([note]);
+	expect(yield* aliceList.nextList()).toStrictEqual([note]);
 });
 
 app.it(
@@ -27,9 +27,9 @@ app.it(
 app.it("alice's open note refreshes after she edits its title", [signedIn("alice")], function* ({ notesOf, watchesNote }) {
 	const note = yield* notesOf("alice").create("Original title");
 	const aliceNote = yield* watchesNote("alice", note);
-	expect(yield* aliceNote.nextNote()).toEqual(note);
+	expect(yield* aliceNote.nextNote()).toStrictEqual(note);
 
 	const edited = yield* notesOf("alice").edit(note, "Changed title");
 
-	expect(yield* aliceNote.changedNote()).toEqual(edited);
+	expect(yield* aliceNote.changedNote()).toStrictEqual(edited);
 });

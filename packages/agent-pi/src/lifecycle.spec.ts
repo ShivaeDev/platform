@@ -21,16 +21,16 @@ piAgent.it("follow-up and steer reach Pi as distinct delivery modes", [], functi
 piAgent.it("abort requests interruption and scope disposal releases the runtime", [], function* ({ start, abort, close, lifecycle }) {
 	yield* start("alice", "work");
 	yield* abort("alice");
-	expect(yield* lifecycle()).toEqual([["abort"]]);
+	expect(yield* lifecycle()).toStrictEqual([["abort"]]);
 
 	yield* close();
 
-	expect(yield* lifecycle()).toEqual([["abort", "unsubscribe", "abort", "dispose"]]);
+	expect(yield* lifecycle()).toStrictEqual([["abort", "unsubscribe", "abort", "dispose"]]);
 });
 
 piAgent.it("closed scopes leave missing execution evidence while receipts remain reconcilable", [], function* ({ start, inspect, close, reconcile }) {
 	yield* start("alice", "work");
-	expect(yield* inspect("alice")).toEqual({ state: "running", type: "known" });
+	expect(yield* inspect("alice")).toStrictEqual({ state: "running", type: "known" });
 
 	yield* close();
 
@@ -45,5 +45,5 @@ piAgent.it("disposal still releases Pi when abort fails", [abortFailure], functi
 
 	yield* closeResult();
 
-	expect(yield* lifecycle()).toEqual([["unsubscribe", "abort", "dispose"]]);
+	expect(yield* lifecycle()).toStrictEqual([["unsubscribe", "abort", "dispose"]]);
 });

@@ -36,7 +36,7 @@ postgresBoundary.it(
 postgresBoundary.it("a rename to a taken title answers the Conflict its RPC declares", [], function* ({ answer, renameShoppingOrConflict }) {
 	yield* renameShoppingOrConflict("Errands");
 
-	expect(yield* answer()).toEqual(new Conflict({ field: "title", message: "Title is taken" }));
+	expect(yield* answer()).toStrictEqual(new Conflict({ field: "title", message: "Title is taken" }));
 });
 
 postgresBoundary.it(
@@ -45,7 +45,7 @@ postgresBoundary.it(
 	function* ({ loggedWarnings, renameShopping }) {
 		yield* renameShopping("Groceries");
 
-		expect(yield* loggedWarnings()).toEqual([{ failures: ["SqlError"], message: "RPC infrastructure failure" }]);
+		expect(yield* loggedWarnings()).toStrictEqual([{ failures: ["SqlError"], message: "RPC infrastructure failure" }]);
 	},
 );
 

@@ -13,7 +13,7 @@ requestsStory.it(
 
 		for (const name of ["alice", "bob"] as const) {
 			const caller = { identity: name, user: { email: `${name}@mcp.test`, emailVerified: true, id: name, name, role: "user" } };
-			expect(yield* callerAnswer(name)).toEqual({ after: caller, before: caller });
+			expect(yield* callerAnswer(name)).toStrictEqual({ after: caller, before: caller });
 		}
 	},
 );

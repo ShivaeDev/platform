@@ -36,7 +36,7 @@ it("gives two items that share a name distinct local names", () => {
 		name: "modules",
 	});
 
-	expect(text.split("\n").slice(1)).toEqual([
+	expect(text.split("\n").slice(1)).toStrictEqual([
 		'import { registration } from "#modules/notes/server/registration.ts";',
 		'import { registration as registration2 } from "#modules/tags/server/registration.ts";',
 		"",
@@ -49,5 +49,5 @@ it("gives two items that share a name distinct local names", () => {
 });
 
 it("writes an empty constant tuple when nothing is found", () => {
-	expect(emitList({ holds: HOLDS, items: [], name: "modules" }).split("\n").slice(1)).toEqual(["", "export const modules = [] as const;", ""]);
+	expect(emitList({ holds: HOLDS, items: [], name: "modules" }).split("\n").slice(1)).toStrictEqual(["", "export const modules = [] as const;", ""]);
 });

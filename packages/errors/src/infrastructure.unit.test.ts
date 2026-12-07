@@ -22,7 +22,10 @@ it("a retryable failure becomes ServiceUnavailable that keeps the failure as its
 
 	expect(rejection).toBeInstanceOf(ServiceUnavailable);
 	expect(rejection?.cause).toBe(failure);
-	expect(JSON.parse(JSON.stringify(rejection))).toEqual({ _tag: "ServiceUnavailable", message: "The service is unavailable. Try again later." });
+	expect(JSON.parse(JSON.stringify(rejection))).toStrictEqual({
+		_tag: "ServiceUnavailable",
+		message: "The service is unavailable. Try again later.",
+	});
 });
 
 it("a failure that states it is not retryable has no infrastructure rejection", () => {

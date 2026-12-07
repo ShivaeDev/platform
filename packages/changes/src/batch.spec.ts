@@ -11,7 +11,7 @@ for (const ending of ["succeeds", "fails", "is interrupted"] as const) {
 			yield* batch(function* () {
 				yield* write("ada's order", change("ada"));
 				yield* write("bob's order", change("bob"), change("ada"));
-				expect(yield* published()).toEqual([]);
+				expect(yield* published()).toStrictEqual([]);
 			});
 
 			yield* outcomes([
@@ -29,10 +29,10 @@ changes.it(
 		yield* batch(function* () {
 			yield* write("ada's order", change("ada"));
 			yield* inTransaction(write("bob's order", change("bob")));
-			expect(yield* published()).toEqual([["bob:orders"]]);
+			expect(yield* published()).toStrictEqual([["bob:orders"]]);
 		});
 
-		expect(yield* published()).toEqual([["bob:orders"], ["ada:orders"]]);
+		expect(yield* published()).toStrictEqual([["bob:orders"], ["ada:orders"]]);
 	},
 );
 
@@ -77,9 +77,9 @@ changes.it(
 	function* ({ batch, inTransaction, write, published }) {
 		yield* inTransaction(function* () {
 			yield* batch(write("bob's order", change("bob")));
-			expect(yield* published()).toEqual([]);
+			expect(yield* published()).toStrictEqual([]);
 		});
 
-		expect(yield* published()).toEqual([["bob:orders"]]);
+		expect(yield* published()).toStrictEqual([["bob:orders"]]);
 	},
 );

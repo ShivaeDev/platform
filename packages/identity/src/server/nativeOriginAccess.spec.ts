@@ -30,7 +30,7 @@ for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 
 for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 	origins.it(`${origin}, declared once in the auth declaration, signs in and receives the signed credential header`, [], function* ({ signIn }) {
-		expect(yield* signIn(origin)).toEqual({ answer: "signed in", credential: "issued" });
+		expect(yield* signIn(origin)).toStrictEqual({ answer: "signed in", credential: "issued" });
 	});
 
 	origins.it(`${origin}, declared once in the auth declaration, opens the RPC socket`, [], function* ({ socketUpgrade }) {
@@ -40,7 +40,7 @@ for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 
 for (const origin of ["https://attacker.example", "capacitor://localhost.evil", "https://localhost:444", "null"]) {
 	origins.it(`${origin} is refused at sign-in and receives no credential`, [], function* ({ signIn }) {
-		expect(yield* signIn(origin)).toEqual({ answer: "forbidden: Local same-origin requests only", credential: "none" });
+		expect(yield* signIn(origin)).toStrictEqual({ answer: "forbidden: Local same-origin requests only", credential: "none" });
 	});
 
 	origins.it(`${origin} is refused at the RPC socket upgrade`, [], function* ({ socketUpgrade }) {
@@ -84,7 +84,7 @@ for (const [path, methods, headers, allowHeaders, exposed] of [
 			function* ({ preflight }) {
 				const answer = yield* preflight(path, origin);
 
-				expect(answer).toEqual({
+				expect(answer).toStrictEqual({
 					allowHeaders,
 					allowMethods: methods,
 					allowOrigin: origin,
@@ -163,7 +163,7 @@ origins.it(
 );
 
 origins.it("without native origins a bundled origin's sign-in receives no credential header", [withoutNativeOrigins], function* ({ signIn }) {
-	expect(yield* signIn(NATIVE_ORIGIN)).toEqual({ answer: "signed in", credential: "none" });
+	expect(yield* signIn(NATIVE_ORIGIN)).toStrictEqual({ answer: "signed in", credential: "none" });
 });
 
 origins.it("without native origins the host refuses a bundled origin's RPC socket", [withoutNativeOrigins], function* ({ socketUpgrade }) {

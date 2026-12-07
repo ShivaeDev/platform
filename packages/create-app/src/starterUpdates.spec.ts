@@ -12,7 +12,7 @@ updates.it(
 	"update records 0.2.0 in .create-app.json and says it applied the release",
 	[createdWith010(), published010, starterAt020("is unchanged")],
 	function* ({ answer, generationRecord, update }) {
-		expect(yield* generationRecord()).toEqual({ name: "my-app", version: "0.1.0" });
+		expect(yield* generationRecord()).toStrictEqual({ name: "my-app", version: "0.1.0" });
 
 		yield* update();
 
@@ -27,7 +27,7 @@ updates.it(
 	"update leaves the applied release uncommitted for review",
 	[shipsUpgrade, createdWith010(), published010, changesUpgrade],
 	function* ({ commits, uncommittedChanges, update }) {
-		expect(yield* uncommittedChanges()).toEqual([]);
+		expect(yield* uncommittedChanges()).toStrictEqual([]);
 
 		yield* update();
 

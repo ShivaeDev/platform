@@ -19,19 +19,19 @@ database.it(
 	"a runtime with workers logs once that it is ready to take jobs as it starts",
 	[running("app", [worker(First, "succeeds"), worker(Second, "succeeds")])],
 	function* ({ logged }) {
-		expect(yield* logged("app")).toEqual([{ level: "Info", message: "Worker ready to take jobs" }]);
+		expect(yield* logged("app")).toStrictEqual([{ level: "Info", message: "Worker ready to take jobs" }]);
 	},
 );
 
 database.it("a runtime with only queue definitions logs no readiness", [running("producer", [First, Second])], function* ({ logged }) {
-	expect(yield* logged("producer")).toEqual([]);
+	expect(yield* logged("producer")).toStrictEqual([]);
 });
 
 database.it(
 	"two jobs Layers on one shared client log their readiness once between them",
 	[running("notes", [worker(First, "succeeds")], { clientCacheKey }), running("tasks", [worker(Second, "succeeds")], { clientCacheKey })],
 	function* ({ logged }) {
-		expect(yield* Effect.map(logged(), readinessLines)).toEqual([{ level: "Info", message: "Worker ready to take jobs" }]);
+		expect(yield* Effect.map(logged(), readinessLines)).toStrictEqual([{ level: "Info", message: "Worker ready to take jobs" }]);
 	},
 );
 
@@ -39,14 +39,14 @@ database.it(
 	"a runtime started while another deployment holds the release logs its readiness when the release returns, and not again when it resumes later",
 	[releaseHeld("another deployment"), running("app", [worker(First, "succeeds")])],
 	function* ({ handOverRelease, takeBackRelease, timeline, untilHandedOver }) {
-		expect(yield* timeline("app")).toEqual([]);
+		expect(yield* timeline("app")).toStrictEqual([]);
 
 		yield* takeBackRelease();
 		yield* handOverRelease();
 		yield* untilHandedOver();
 		yield* takeBackRelease();
 
-		expect(yield* timeline("app")).toEqual([
+		expect(yield* timeline("app")).toStrictEqual([
 			"app: Worker ready to take jobs",
 			"app: Workers paused for another database release",
 			"app: Workers resumed for database release",

@@ -10,7 +10,7 @@ generator.it(
 	"a second generate with unchanged inputs builds no program and reports the module unchanged",
 	[notesProject(), generatedOnce()],
 	function* ({ generates }) {
-		expect(yield* generates()).toEqual({ files: { [NOTES]: "unchanged" }, problems: [], programBuilt: false, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "unchanged" }, problems: [], programBuilt: false, result: "succeeded" });
 	},
 );
 
@@ -33,7 +33,7 @@ generator.it(
 	function* ({ generates, removesTheCache }) {
 		yield* removesTheCache();
 
-		expect(yield* generates()).toEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
 	},
 );
 
@@ -89,7 +89,7 @@ generator.it(
 	function* ({ edits, generates }) {
 		yield* edits("src/modules/notes/create.ts", "invalidates: () => [notes.list],", "invalidates: () => [notes.list, notes.item(1)],");
 
-		expect(yield* generates()).toEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
 	},
 );
 
@@ -157,7 +157,7 @@ generator.it(
 	"generate removes no file whose header names a module that still exists, even under a folder spelled in another case",
 	[notesProject(), generatedFileAt("src/generated/modules/Notes/notes.ts", "src/modules/notes/notes.ts")],
 	function* ({ generates }) {
-		expect(yield* generates()).toEqual({ files: { [NOTES]: "written" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "written" }, problems: [], programBuilt: true, result: "succeeded" });
 	},
 );
 

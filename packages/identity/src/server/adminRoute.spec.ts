@@ -37,7 +37,7 @@ for (const [caller, traits, request, status] of [
 	auth.it(`${caller} is refused with ${status} before the admin route handler runs`, traits, function* ({ adminHandlerRequests, openAdminTools }) {
 		yield* openAdminTools(request.method, request.origin);
 
-		expect(yield* adminHandlerRequests()).toEqual([]);
+		expect(yield* adminHandlerRequests()).toStrictEqual([]);
 	});
 	auth.it(`${caller} receives ${status} from the admin route`, traits, function* ({ openAdminTools }) {
 		expect(yield* openAdminTools(request.method, request.origin)).toMatchObject({ status });
@@ -73,5 +73,5 @@ auth.it(
 );
 
 auth.it("an admin handler's own forbidden failure answers 422 with its message", [signedInWithRole("admin")], function* ({ openFailingAdminTools }) {
-	expect(yield* openFailingAdminTools()).toEqual({ body: "Handler failure", status: HttpStatus.fromLiteral("UnprocessableEntity") });
+	expect(yield* openFailingAdminTools()).toStrictEqual({ body: "Handler failure", status: HttpStatus.fromLiteral("UnprocessableEntity") });
 });

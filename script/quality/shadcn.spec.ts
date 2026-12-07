@@ -20,8 +20,8 @@ shadcn.it(
 	],
 	function* (app) {
 		yield* app.checkStyle();
-		expect(app.inventory()?.sources.map((file) => file.path)).toEqual(["apps/web/src/button.tsx"]);
-		expect(app.violations().map(({ file, rule }) => ({ file, rule }))).toEqual([
+		expect(app.inventory()?.sources.map((file) => file.path)).toStrictEqual(["apps/web/src/button.tsx"]);
+		expect(app.violations().map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
 			{ file: "apps/web/src/button.tsx", rule: "structure/max-lines" },
 			{ file: "apps/web/src/button.tsx", rule: "comments/no-todo" },
 		]);
@@ -38,8 +38,8 @@ shadcn.it(
 	],
 	function* (app) {
 		yield* app.checkStyle();
-		expect(app.inventory()?.sources.map((file) => file.path)).toEqual(["src/button.tsx"]);
-		expect(app.violations().map(({ rule }) => rule)).toEqual(["structure/max-lines", "comments/no-todo"]);
+		expect(app.inventory()?.sources.map((file) => file.path)).toStrictEqual(["src/button.tsx"]);
+		expect(app.violations().map(({ rule }) => rule)).toStrictEqual(["structure/max-lines", "comments/no-todo"]);
 	},
 );
 
@@ -60,8 +60,8 @@ shadcn.it(
 	],
 	function* (app) {
 		yield* app.checkStyle();
-		expect(app.inventory()?.sources.map((file) => file.path)).toEqual(["src/components/ui/button.tsx", "src/design/stock-extra/button.tsx"]);
-		expect(app.violations().map(({ file, rule }) => ({ file, rule }))).toEqual([
+		expect(app.inventory()?.sources.map((file) => file.path)).toStrictEqual(["src/components/ui/button.tsx", "src/design/stock-extra/button.tsx"]);
+		expect(app.violations().map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
 			{ file: "src/components/ui/button.tsx", rule: "structure/max-lines" },
 			{ file: "src/design/stock-extra/button.tsx", rule: "structure/max-lines" },
 			{ file: "src/components/ui/button.tsx", rule: "comments/no-todo" },
@@ -87,8 +87,8 @@ shadcn.it(
 	],
 	function* (app) {
 		yield* app.checkStyle();
-		expect(app.inventory()?.sources.map((file) => file.path)).toEqual(["apps/web/src/button.tsx"]);
-		expect(app.violations().map(({ file, rule }) => ({ file, rule }))).toEqual([
+		expect(app.inventory()?.sources.map((file) => file.path)).toStrictEqual(["apps/web/src/button.tsx"]);
+		expect(app.violations().map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
 			{ file: "apps/web/src/button.tsx", rule: "structure/max-lines" },
 			{ file: "apps/web/src/button.tsx", rule: "comments/no-todo" },
 		]);

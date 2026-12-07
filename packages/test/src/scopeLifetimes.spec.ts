@@ -6,14 +6,14 @@ for (const test of ["a body that succeeds holding its resource", "a body that fa
 	vitestRun.it(`after ${test}, the test releases the body's resource, then the harness's, then the wrapper's`, [], function* ({ lifecycle, runs }) {
 		yield* runs(test);
 
-		expect(yield* lifecycle()).toEqual(["released the body's resource", "released the harness's resource", "released the wrapper's resource"]);
+		expect(yield* lifecycle()).toStrictEqual(["released the body's resource", "released the harness's resource", "released the wrapper's resource"]);
 	});
 }
 
 vitestRun.it("a test interrupted by its timeout still releases the body's resource, then the harness's", [], function* ({ lifecycle, runs }) {
 	yield* runs("a body that never finishes");
 
-	expect(yield* lifecycle()).toEqual(["released the body's resource", "released the harness's resource"]);
+	expect(yield* lifecycle()).toStrictEqual(["released the body's resource", "released the harness's resource"]);
 });
 
 for (const test of [
@@ -43,7 +43,7 @@ vitestRun.it(
 	function* ({ lifecycle, runs }) {
 		yield* runs("a test of a worker whose Layer fails to start", "the test after the failed worker startup");
 
-		expect(yield* lifecycle()).toEqual(["released the worker's connection", "the next test ran"]);
+		expect(yield* lifecycle()).toStrictEqual(["released the worker's connection", "the next test ran"]);
 	},
 );
 
@@ -53,7 +53,7 @@ vitestRun.it(
 	function* ({ lifecycle, runsSharedLayerFile }) {
 		yield* runsSharedLayerFile();
 
-		expect(yield* lifecycle()).toEqual([
+		expect(yield* lifecycle()).toStrictEqual([
 			"the Layer opened its service",
 			"the first test used the file's service",
 			"the second test used the file's service",

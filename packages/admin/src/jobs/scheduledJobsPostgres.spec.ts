@@ -20,7 +20,7 @@ jobsStory.it(
 	"the failed scheduled list shows the scheduled run with a null payload and the worker's rejection",
 	[admin, scheduledRunFails],
 	function* ({ failedJobs }) {
-		expect(yield* failedJobs("scheduled")).toEqual({
+		expect(yield* failedJobs("scheduled")).toStrictEqual({
 			jobs: [{ attempt: 1, job: "the scheduled run", output: "the worker rejected 0", payload: null, queue: "scheduled", state: "failed" }],
 			next: "last page",
 		});
@@ -33,7 +33,7 @@ jobsStory.it(
 	function* ({ detail, failedEntry }) {
 		const entry = yield* failedEntry("the scheduled run", "scheduled");
 
-		expect(yield* detail("the scheduled run", "scheduled")).toEqual(entry);
+		expect(yield* detail("the scheduled run", "scheduled")).toStrictEqual(entry);
 	},
 );
 
@@ -41,7 +41,7 @@ jobsStory.it(
 	"the scheduled run's dead-letter copy waits unstarted in scheduled-dlq with a null payload, naming scheduled as its source queue, the run and its rejection",
 	[admin, scheduledRunFails],
 	function* ({ deadLettered }) {
-		expect(yield* deadLettered("scheduled")).toEqual({
+		expect(yield* deadLettered("scheduled")).toStrictEqual({
 			copies: [
 				{
 					copy: "the scheduled run's dead-letter copy",
@@ -59,5 +59,5 @@ jobsStory.it(
 );
 
 emptyJobsStory.it("a Jobs page with no queues answers health with no queues and zero totals", [emptyJobsAdmin], function* ({ health }) {
-	expect(yield* health()).toEqual({ activeTotal: 0, deadLetteredTotal: 0, failedTotal: 0, jobs: [], queuedTotal: 0, readyTotal: 0 });
+	expect(yield* health()).toStrictEqual({ activeTotal: 0, deadLetteredTotal: 0, failedTotal: 0, jobs: [], queuedTotal: 0, readyTotal: 0 });
 });

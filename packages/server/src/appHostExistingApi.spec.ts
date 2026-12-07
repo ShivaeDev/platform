@@ -13,7 +13,7 @@ host.it(
 
 		yield* close();
 
-		expect(yield* serviceLifecycle()).toEqual(["acquired", "released"]);
+		expect(yield* serviceLifecycle()).toStrictEqual(["acquired", "released"]);
 	},
 );
 
@@ -42,7 +42,7 @@ for (const chunked of [false, true]) {
 }
 
 host.it("health without PostgreSQL stays unavailable without native RPC", [existingApi], function* ({ health }) {
-	expect(yield* health()).toEqual({ body: "", cacheControl: "no-store", status: 503 });
+	expect(yield* health()).toStrictEqual({ body: "", cacheControl: "no-store", status: 503 });
 });
 
 host.it(

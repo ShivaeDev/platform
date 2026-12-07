@@ -8,14 +8,14 @@ upgrade.it(
 	function* ({ rowsSeenByLaterMigration, upgradeWatchedByLaterMigration }) {
 		yield* upgradeWatchedByLaterMigration();
 
-		expect(yield* rowsSeenByLaterMigration()).toEqual(["kept"]);
+		expect(yield* rowsSeenByLaterMigration()).toStrictEqual(["kept"]);
 	},
 );
 
 upgrade.it("an upgrade returns the table's live column names and exact types, without its dropped column", [], function* ({ columns, runUpgrade }) {
 	yield* runUpgrade();
 
-	expect(yield* columns()).toEqual([
+	expect(yield* columns()).toStrictEqual([
 		{ name: "id", type: "integer" },
 		{ name: "name", type: "text" },
 		{ name: "price", type: "numeric(10,2)" },

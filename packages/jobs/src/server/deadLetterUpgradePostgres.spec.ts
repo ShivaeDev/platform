@@ -35,7 +35,7 @@ for (const installation of ["automatic migration", "schema component"] as const)
 			yield* untilIdle("app");
 			yield* retry("app", "mail 42");
 			yield* untilJob("mail 42", "completed");
-			expect((yield* listedNames("app", "dead-lettered", Mail)).toSorted()).toEqual(["copy of mail 42", "copy of mail 7"]);
+			expect((yield* listedNames("app", "dead-lettered", Mail)).toSorted()).toStrictEqual(["copy of mail 42", "copy of mail 7"]);
 
 			if (installation === "automatic migration") {
 				yield* start("migration", [], { schema: SCHEMA });
@@ -43,7 +43,7 @@ for (const installation of ["automatic migration", "schema component"] as const)
 				yield* migrateSchema(SCHEMA);
 			}
 
-			expect(yield* listedNames("app", "dead-lettered", Mail)).toEqual(["copy of mail 7"]);
+			expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7"]);
 		},
 	);
 }
@@ -57,11 +57,11 @@ schemaKit.it(
 	],
 	function* ({ listedNames, retry, untilIdle, untilJob }) {
 		yield* untilIdle("app");
-		expect(yield* listedNames("app", "dead-lettered", Mail)).toEqual(["copy of mail 42"]);
+		expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 42"]);
 
 		yield* retry("app", "mail 42");
 		yield* untilJob("mail 42", "completed");
 
-		expect(yield* listedNames("app", "dead-lettered", Mail)).toEqual([]);
+		expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual([]);
 	},
 );

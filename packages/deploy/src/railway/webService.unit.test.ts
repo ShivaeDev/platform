@@ -36,7 +36,7 @@ it.each<ServiceConfigInput>([
 ])("explicit migration options replace the default: %j", (config) => {
 	const web = webService("api", { ...config, start: "pnpm start" });
 
-	expect(web.deploy?.preDeployCommand).toEqual(["pnpm db:migrate"]);
+	expect(web.deploy?.preDeployCommand).toStrictEqual(["pnpm db:migrate"]);
 });
 
 it.each<ServiceConfigInput>([{ preDeploy: [] }, { deploy: { preDeployCommand: [] } }])(
@@ -44,7 +44,7 @@ it.each<ServiceConfigInput>([{ preDeploy: [] }, { deploy: { preDeployCommand: []
 	(config) => {
 		const web = webService("api", { ...config, start: "pnpm start" });
 
-		expect(web.deploy?.preDeployCommand).toEqual([]);
+		expect(web.deploy?.preDeployCommand).toStrictEqual([]);
 	},
 );
 
@@ -54,7 +54,7 @@ it.each(["env", "variables"] as const)("explicit %s proxy values replace the def
 		start: "pnpm start",
 	});
 
-	expect(web.variables).toEqual({
+	expect(web.variables).toStrictEqual({
 		"AUTH_CLIENT_IP_HEADER": { type: "literal", value: "" },
 		"EXTRA": { type: "literal", value: "application" },
 		"TRUSTED_PROXY": { type: "literal", value: "10.0.0.0/8" },

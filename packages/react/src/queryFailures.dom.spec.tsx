@@ -64,7 +64,7 @@ reportApps.it(
 		yield* serverAnswers("TooManyRequests");
 		yield* pressRefresh();
 		yield* serverRenames("Annual report");
-		expect(yield* notices()).toEqual(["Too many reads. Wait a moment."]);
+		expect(yield* notices()).toStrictEqual(["Too many reads. Wait a moment."]);
 
 		yield* pressRetry();
 
@@ -84,7 +84,7 @@ reportApps.it(
 
 		yield* pressRetry();
 
-		expect(yield* notices()).toEqual(["Too many reads. Wait a moment."]);
+		expect(yield* notices()).toStrictEqual(["Too many reads. Wait a moment."]);
 	},
 );
 
@@ -140,11 +140,11 @@ reportApps.it(
 	function* ({ notices, pressRefresh, pressRetry, serverAnswers }) {
 		yield* serverAnswers("Conflict");
 		yield* pressRefresh();
-		expect(yield* notices()).toEqual(["The report changed while it was read"]);
+		expect(yield* notices()).toStrictEqual(["The report changed while it was read"]);
 
 		yield* pressRetry();
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -211,7 +211,7 @@ reportApps.it(
 
 		yield* pressRefresh();
 
-		expect(yield* notices()).toEqual(["The report is locked for the audit"]);
+		expect(yield* notices()).toStrictEqual(["The report is locked for the audit"]);
 	},
 );
 
@@ -230,7 +230,7 @@ reportApps.it(
 	"a route whose first read in the browser dies shows the default failure screen without the defect",
 	[openedAt("/summary", "its default failure wording", "a defect")],
 	function* ({ screenFailure }) {
-		expect(yield* screenFailure()).toEqual(["Something went wrong. Try again. Retry"]);
+		expect(yield* screenFailure()).toStrictEqual(["Something went wrong. Try again. Retry"]);
 	},
 );
 

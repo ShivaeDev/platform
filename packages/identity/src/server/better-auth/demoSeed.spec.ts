@@ -13,7 +13,7 @@ demoSeedStory.it("running the seed twice keeps alice and bob once with the same 
 
 	yield* run();
 
-	expect(yield* storedUsers()).toEqual(first);
+	expect(yield* storedUsers()).toStrictEqual(first);
 });
 
 demoSeedStory.it(
@@ -25,7 +25,7 @@ demoSeedStory.it(
 		yield* run();
 
 		const users = yield* storedUsers();
-		expect(yield* runs()).toEqual(
+		expect(yield* runs()).toStrictEqual(
 			[...users, ...users].map(({ id, email, name, role }) => ({
 				email,
 				emailVerified: true,

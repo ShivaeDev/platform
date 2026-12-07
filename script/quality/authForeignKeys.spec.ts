@@ -19,7 +19,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(authSql, { owners: authStorage.owners })).toEqual([]);
+		expect(yield* check(authSql, { owners: authStorage.owners })).toStrictEqual([]);
 	},
 );
 
@@ -33,7 +33,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(authSql, { owners: authStorage.owners });
-		expect(findings.map(({ file }) => file)).toEqual(["src/migrations/0001_notes.ts"]);
+		expect(findings.map(({ file }) => file)).toStrictEqual(["src/migrations/0001_notes.ts"]);
 		expect(findings[0]?.message).toContain("Use platform's auth API");
 	},
 );
@@ -57,7 +57,7 @@ for (const reference of [
 			}),
 		],
 		function* ({ check }) {
-			expect((yield* check(authSql, { owners: authStorage.owners })).map(({ file }) => file)).toEqual(["src/migrations/0001_notes.sql"]);
+			expect((yield* check(authSql, { owners: authStorage.owners })).map(({ file }) => file)).toStrictEqual(["src/migrations/0001_notes.sql"]);
 		},
 	);
 }
