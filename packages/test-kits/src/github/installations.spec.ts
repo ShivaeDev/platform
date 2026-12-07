@@ -8,7 +8,7 @@ githubInstallations.it(
 		const read = yield* readAs(99);
 
 		expect(read).toBe("GitHub refused the App request with HTTP 404: Not Found");
-		expect(yield* tokenRequests()).toEqual([{ installationId: 99, outcome: "not found" }]);
+		expect(yield* tokenRequests()).toStrictEqual([{ installationId: 99, outcome: "not found" }]);
 	},
 );
 
@@ -19,7 +19,7 @@ githubInstallations.it(
 		const read = yield* readAs(8);
 
 		expect(read).toBe("GitHub refused the App request with HTTP 403: This installation has been suspended");
-		expect(yield* tokenRequests()).toEqual([{ installationId: 8, outcome: "suspended" }]);
+		expect(yield* tokenRequests()).toStrictEqual([{ installationId: 8, outcome: "suspended" }]);
 	},
 );
 
@@ -43,7 +43,7 @@ githubInstallations.it(
 		yield* readWithScope("issue writer on repository 42");
 		yield* readWithScope("widgets reader");
 
-		expect(yield* tokenRequests()).toEqual([
+		expect(yield* tokenRequests()).toStrictEqual([
 			{ installationId: 7, outcome: "issued", permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] },
 			{ installationId: 7, outcome: "issued", permissions: { contents: "read" }, repositories: ["widgets"] },
 		]);
@@ -57,12 +57,12 @@ githubInstallations.it(
 		yield* readAs(7);
 		yield* minutesPass(4);
 		yield* readAs(7);
-		expect(yield* tokenRequests()).toEqual([{ installationId: 7, outcome: "issued" }]);
+		expect(yield* tokenRequests()).toStrictEqual([{ installationId: 7, outcome: "issued" }]);
 
 		yield* minutesPass(2);
 		yield* readAs(7);
 
-		expect(yield* tokenRequests()).toEqual([
+		expect(yield* tokenRequests()).toStrictEqual([
 			{ installationId: 7, outcome: "issued" },
 			{ installationId: 7, outcome: "issued" },
 		]);

@@ -54,12 +54,12 @@ githubConsumer.it(
 		yield* readIssue();
 		yield* minutesPass(54);
 		yield* readIssue();
-		expect(yield* tokenRequests()).toEqual([{ installationId: 7, outcome: "issued" }]);
+		expect(yield* tokenRequests()).toStrictEqual([{ installationId: 7, outcome: "issued" }]);
 
 		yield* minutesPass(2);
 		yield* readIssue();
 
-		expect(yield* tokenRequests()).toEqual([
+		expect(yield* tokenRequests()).toStrictEqual([
 			{ installationId: 7, outcome: "issued" },
 			{ installationId: 7, outcome: "issued" },
 		]);
