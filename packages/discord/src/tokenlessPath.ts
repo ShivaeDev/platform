@@ -1,4 +1,4 @@
-// Webhook and interaction paths carry their token as the third segment; it is a credential, so labels and route keys leave it out.
+// Webhook and interaction paths carry their token as the third segment; it is a credential, so labels and route keys leave it out, and a call on such a path sends no client span, because Effect's span records the full URL and plain HttpClient has no public path redaction.
 const TOKENED = new Set(["interactions", "webhooks"]);
 
 export function tokenlessPath(path: string) {
