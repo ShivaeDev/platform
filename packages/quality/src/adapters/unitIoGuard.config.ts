@@ -63,10 +63,10 @@ if (Reflect.get(globalThis, installed) !== true) {
 	for (const name of ["node:fs", "node:fs/promises", "node:net", "node:http", "node:https", "node:child_process", "node:worker_threads"]) {
 		guardModule(name);
 	}
-	const fetch = globalThis.fetch;
-	globalThis.fetch = function unitIoFetch(...args) {
-		assertUnitIoAllowed("fetch", unitIoFetch);
-		return fetch(...args);
+	const originalFetch = globalThis.fetch;
+	globalThis.fetch = function fetch(...args) {
+		assertUnitIoAllowed("fetch", fetch);
+		return originalFetch(...args);
 	};
 	syncBuiltinESMExports();
 }
