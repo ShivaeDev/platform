@@ -2,7 +2,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { Effect, FileSystem } from "effect";
 import type { SetupFailure } from "#failure.ts";
 import { type FilesystemFailure, orWhenAbsent, readOptionalText } from "#inventory/filesystem.ts";
-import { emptyScope, type IgnoreScope, insideKept, verdictFor, withIgnoreFile } from "#inventory/ignoreScope.ts";
+import { emptyScope, type IgnoreScope, isIgnored, withIgnoreFile } from "#inventory/ignoreScope.ts";
 import { ignoredPaths, trackedPaths } from "#inventory/trackedPaths.ts";
 import type { RuleServices } from "#rule.ts";
 
@@ -35,7 +35,7 @@ export const scopeAbove = Effect.fnUntraced(function* (
 	return yield* Effect.reduce(
 		ancestors,
 		() => emptyScope,
-		(scope, ancestor) => (verdictFor(scope, ancestor, true) === "ignored" ? Effect.succeed(scope) : ignoreScopeAt(ancestor, scope)),
+		(scope, ancestor) => (isIgnored(scope, ancestor, true) ? Effect.succeed(scope) : ignoreScopeAt(ancestor, scope)),
 	);
 });
 
@@ -63,7 +63,7 @@ const walkDirectory = Effect.fnUntraced(function* (
 	tracked: ReadonlySet<string>,
 ): Effect.fn.Return<readonly string[], FilesystemFailure, FileSystem.FileSystem> {
 	const fs = yield* FileSystem.FileSystem;
-	const scope = verdictFor(inherited, dir, true) === "ignored" ? inherited : yield* ignoreScopeAt(dir, inherited);
+	const scope = isIgnored(inherited, dir, true) ? inherited : yield* ignoreScopeAt(dir, inherited);
 	const entries = yield* orWhenAbsent<readonly string[]>(dir, fs.readDirectory(dir), []);
 	const nested = yield* Effect.forEach(
 		entries.filter((entry) => !SKIPPED.has(entry)),
@@ -84,12 +84,11 @@ const walkEntry = Effect.fnUntraced(function* (
 		return [];
 	}
 	const directory = info.type === "Directory";
-	const verdict = verdictFor(scope, path, directory);
-	if (verdict === "ignored" && !tracked.has(path)) {
+	if (isIgnored(scope, path, directory) && !tracked.has(path)) {
 		return [];
 	}
 	if (!directory) {
 		return [path];
 	}
-	return yield* walkDirectory(path, verdict === "kept" ? insideKept(scope, path) : scope, tracked);
+	return yield* walkDirectory(path, scope, tracked);
 });
