@@ -78,9 +78,9 @@ export const signInAgain = Effect.fnUntraced(function* (
 	return { cookies, headers: new Headers({ cookie: `${name}=${value}` }), session: { ...session, expiresAt }, token: session.token, user };
 });
 
-export async function storedProviderAccounts(auth: { readonly $context: Promise<AccountContext> }, userId: string) {
-	const { internalAdapter } = await auth.$context;
-	const accounts = await internalAdapter.findAccounts(userId);
+export const storedProviderAccounts = Effect.fnUntraced(function* (auth: { readonly $context: Promise<AccountContext> }, userId: string) {
+	const { internalAdapter } = yield* Effect.promise(() => auth.$context);
+	const accounts = yield* Effect.promise(() => internalAdapter.findAccounts(userId));
 	return accounts.map(({ providerId, accountId, accessToken, refreshToken, idToken, password }) => ({
 		accountId,
 		hasAccessToken: Boolean(accessToken),
@@ -89,7 +89,7 @@ export async function storedProviderAccounts(auth: { readonly $context: Promise<
 		hasRefreshToken: Boolean(refreshToken),
 		providerId,
 	}));
-}
+});
 
 export const passwordUser = Effect.fnUntraced(function* (
 	auth: { readonly $context: Promise<AccountContext & { readonly password: Pick<AuthContext["password"], "hash"> }> },
