@@ -7,8 +7,8 @@
 		<!-- Marks the saved theme before the first paint; src/client/applyTheme.ts applies the same rule once the bundle runs. -->
 		<script>
 			"use strict";
-			(() => {
-				let saved = null;
+			{
+				let saved;
 				try {
 					saved = localStorage.getItem("theme");
 				} catch {
@@ -17,7 +17,7 @@
 				const dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
 				document.documentElement.classList.toggle("dark", dark);
 				document.documentElement.classList.toggle("light", !dark);
-			})();
+			}
 		</script>
 	</head>
 	<body>

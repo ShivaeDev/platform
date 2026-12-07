@@ -19,7 +19,7 @@ socketIdleStory.it(
 
 		yield* intervalPasses();
 
-		expect(yield* streamEnds()).toEqual(new Array(4).fill("failed with unauthorized"));
+		expect(yield* streamEnds()).toEqual(Array.from({ length: 4 }, () => "failed with unauthorized"));
 	},
 );
 
@@ -31,6 +31,6 @@ socketIdleStory.it(
 
 		yield* intervalPasses();
 
-		expect(yield* streamEnds()).toEqual(new Array(4).fill("failed with auth unavailable"));
+		expect(yield* streamEnds()).toEqual(Array.from({ length: 4 }, () => "failed with auth unavailable"));
 	},
 );

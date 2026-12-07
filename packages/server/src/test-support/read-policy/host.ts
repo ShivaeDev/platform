@@ -49,7 +49,7 @@ export const readPolicyHost = storyKit({
 			return Effect.flatMap(Layer.build(protocol), (services) => RpcClient.make(Api, { flatten: true }).pipe(Effect.provideContext(services)));
 		}
 		function viewerWords(viewer?: string) {
-			return viewer === undefined ? "a visitor" : viewer;
+			return viewer ?? "a visitor";
 		}
 		return {
 			handledReads: () => Effect.sync(() => [...state.calls]),

@@ -80,7 +80,7 @@ discord.it(
 
 		yield* startMessage("another channel", "222");
 		yield* waitForRateLimit();
-		expect((yield* requests()).map(({ path }) => path)).toEqual(new Array(4).fill("/channels/111/messages"));
+		expect((yield* requests()).map(({ path }) => path)).toEqual(Array.from({ length: 4 }, () => "/channels/111/messages"));
 
 		const created = yield* rateLimitIntervalPasses();
 
