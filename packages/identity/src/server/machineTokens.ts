@@ -25,18 +25,18 @@ export const machineTokens = Effect.fn("Identity.machineTokens")(function* (opti
 		spanPrefix: "MachineTokens",
 		tableName: "identity_machine_tokens",
 	});
-	function digest(token: string) {
-		return hashes.digestHex(Digest.sha256, new TextEncoder().encode(token));
+	function digest(token: Redacted.Redacted<string>) {
+		return hashes.digestHex(Digest.sha256, new TextEncoder().encode(Redacted.value(token)));
 	}
 	return {
 		issue: Effect.fn("MachineTokens.issue")(function* (input: { readonly name: string; readonly scope: string }) {
 			yield* options.roles.resolve(input.scope);
-			const token = Hex.encode(yield* random.randomBytes(32));
+			const token = Redacted.make(Hex.encode(yield* random.randomBytes(32)));
 			const id = yield* digest(token);
 			yield* repository.insertVoid({ id, name: input.name, ownerId: options.owner.id, scope: input.scope });
-			return { id, ...input, token: Redacted.make(token) };
+			return { id, ...input, token };
 		}),
-		resolve: Effect.fn("MachineTokens.resolve")(function* (token: string) {
+		resolve: Effect.fn("MachineTokens.resolve")(function* (token: Redacted.Redacted<string>) {
 			const stored = yield* digest(token).pipe(
 				Effect.flatMap(repository.findById),
 				Effect.map(Option.some),

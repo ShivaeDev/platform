@@ -248,3 +248,19 @@ accountDeletion.it(
 		]);
 	},
 );
+
+accountDeletion.it(
+	"alice's wrong and correct passwords reach no span attribute, span event or log line while her deletion is traced",
+	[],
+	function* ({ deleteAccount, diagnostics }) {
+		yield* deleteAccount("alice", "alice-mistyped-password");
+		yield* deleteAccount("alice");
+
+		const { logs, spanNames, spans } = yield* diagnostics();
+		yield* outcomes([
+			["traced deletion", () => Effect.succeed(spanNames), expect.arrayContaining(["Identity.deleteAccount", "Identity.confirmPassword"])],
+			["span attributes and events", () => Effect.succeed(spans), expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
+			["log lines", () => Effect.succeed(logs), expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
+		]);
+	},
+);
