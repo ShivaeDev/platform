@@ -3,7 +3,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { Key } from "@shivaedev/changes/keys.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
 import { liveAttempt } from "#liveAttempt.ts";
-import { liveRetry } from "#liveRetry.ts";
+import { liveRetry, retriesLive, shownAsFailed } from "#liveRetry.ts";
 import type { SubscriptionEvent } from "#queryUpdate.ts";
 import type { QueryReadDenied } from "#readPolicyErrors.ts";
 import { retryOnChange } from "#retryOnChange.ts";
@@ -66,7 +66,8 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					}
 				});
 				function resyncsOnResume() {
-					if (get.once(paused) || get.once(status).connection === "failed") {
+					const current = get.once(status);
+					if (get.once(paused) || (current.connection === "failed" && !Option.exists(current.failure, retriesLive))) {
 						return false;
 					}
 					update({ needsResync: true });
@@ -84,7 +85,7 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 				});
 				yield* liveRetry(
 					attempt,
-					(failure, retry) => update({ connection: retry ? "reconnecting" : "failed", failure, needsResync: true }),
+					(failure, retry) => update({ connection: shownAsFailed(failure, retry) ? "failed" : "reconnecting", failure, needsResync: true }),
 					options.retryDelay,
 					resumed,
 				);

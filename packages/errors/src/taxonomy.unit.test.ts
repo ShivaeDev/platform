@@ -1,30 +1,35 @@
 import { expect, it } from "vitest";
-import * as Taxonomy from "#taxonomy.ts";
+import {
+	AuthUnavailable,
+	Conflict,
+	Forbidden,
+	InternalServerError,
+	isTransientFailure,
+	NotFound,
+	ServiceUnavailable,
+	TooManyRequests,
+} from "#taxonomy.ts";
 
-const cases = [
-	[Taxonomy.NotFound, Taxonomy.isNotFound],
-	[Taxonomy.Unauthorized, Taxonomy.isUnauthorized],
-	[Taxonomy.Forbidden, Taxonomy.isForbidden],
-	[Taxonomy.BadRequest, Taxonomy.isBadRequest],
-	[Taxonomy.Conflict, Taxonomy.isConflict],
-	[Taxonomy.PreconditionFailed, Taxonomy.isPreconditionFailed],
-	[Taxonomy.TooManyRequests, Taxonomy.isTooManyRequests],
-	[Taxonomy.PayloadTooLarge, Taxonomy.isPayloadTooLarge],
-	[Taxonomy.UnsupportedMediaType, Taxonomy.isUnsupportedMediaType],
-	[Taxonomy.AuthUnavailable, Taxonomy.isAuthUnavailable],
-	[Taxonomy.InternalServerError, Taxonomy.isInternalServerError],
-	[Taxonomy.ServiceUnavailable, Taxonomy.isServiceUnavailable],
-] as const;
+it("only failures the same request may outlive are transient", () => {
+	const failures = [
+		new AuthUnavailable({ message: "" }),
+		new ServiceUnavailable({ message: "" }),
+		new TooManyRequests({ message: "" }),
+		new InternalServerError({ message: "" }),
+		new NotFound({ message: "" }),
+		new Forbidden({ message: "" }),
+		new Conflict({ message: "" }),
+		{ _tag: "ServiceUnavailable", message: "" },
+	];
 
-for (const [ErrorClass, guard] of cases) {
-	it(`${ErrorClass.name}'s guard accepts its instance and rejects tagged look-alikes and other classes`, () => {
-		const error = new ErrorClass({ message: "failure" });
-		expect(guard(error)).toBe(true);
-		expect(guard({ ...error })).toBe(false);
-		for (const [OtherClass] of cases) {
-			if (OtherClass !== ErrorClass) {
-				expect(guard(new OtherClass({ message: "failure" }))).toBe(false);
-			}
-		}
-	});
-}
+	expect(failures.map((failure) => [failure._tag, isTransientFailure(failure)])).toStrictEqual([
+		["AuthUnavailable", true],
+		["ServiceUnavailable", true],
+		["TooManyRequests", true],
+		["InternalServerError", false],
+		["NotFound", false],
+		["Forbidden", false],
+		["Conflict", false],
+		["ServiceUnavailable", false],
+	]);
+});

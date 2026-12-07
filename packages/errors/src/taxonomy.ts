@@ -85,3 +85,9 @@ export function isRequestRejection(value: unknown): value is RequestRejection {
 export function isServerFailure(value: unknown): value is ServerFailure {
 	return isAuthUnavailable(value) || isInternalServerError(value) || isServiceUnavailable(value);
 }
+
+// A transient failure says the same request may succeed later without anyone changing it, so a client may ask again on its own.
+export type TransientFailure = AuthUnavailable | ServiceUnavailable | TooManyRequests;
+export function isTransientFailure(value: unknown): value is TransientFailure {
+	return isAuthUnavailable(value) || isServiceUnavailable(value) || isTooManyRequests(value);
+}
