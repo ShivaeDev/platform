@@ -26,10 +26,14 @@ export interface SessionRootOptions {
 	readonly notFound?: NotFoundRouteComponent | undefined;
 }
 
+function pageOrigin(): string {
+	return window.location.origin;
+}
+
 export function sessionRoot({ hidden = false, notFound }: SessionRootOptions = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		beforeLoad: ({ context, location, matches }) =>
-			permissionGuard({ hidden, session: context.session, signedOut: context.redirects.signedOut })({
+			permissionGuard({ hidden, origin: pageOrigin, session: context.session, signedOut: context.redirects.signedOut })({
 				location,
 				matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
 			}),

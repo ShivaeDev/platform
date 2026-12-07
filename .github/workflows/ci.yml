@@ -253,7 +253,7 @@ jobs:
       contents: read
       actions: read
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -272,6 +272,10 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.packages-artifact-id }}
           path: .ci/packages
       - run: pnpm db:setup
+      # Only platform CI loads the generated app in a browser; browser-check keeps browser tests out of an app's own CI.
+      - name: Install Chromium for the prerendered-page hydration check
+        if: matrix.variant == 'full'
+        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
       - name: Generate an app from the packed command and test packed workspace dependencies
         run: pnpm --filter @shivaedev/starter check:published --archives .ci/packages --variant ${{ matrix.variant }}
 

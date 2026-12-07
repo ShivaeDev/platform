@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { bootPage, savedChoice, storageBlocked, systemPrefers } from "#test-support/bootPage.ts";
+import { bootPage, savedChoice, sessionCheckRunning, storageBlocked, systemPrefers } from "#test-support/bootPage.ts";
 
 const visits = [
 	["a saved dark choice under a light system", [savedChoice("dark"), systemPrefers("light")], "dark"],
@@ -37,6 +37,21 @@ bootPage.it(
 
 		yield* outcomes([
 			["outline", () => outline(), "gone"],
+			["theme control", () => themeControl(), "shown"],
+		]);
+	},
+);
+
+bootPage.it(
+	"a page the build prerendered keeps its markup when the bundle starts the app, because the app hydrates it",
+	[sessionCheckRunning],
+	function* ({ bundleRuns, headingKept, prerenderedPageLoads, themeControl }) {
+		yield* prerenderedPageLoads("/about");
+
+		yield* bundleRuns();
+
+		yield* outcomes([
+			["heading", () => headingKept(), "kept"],
 			["theme control", () => themeControl(), "shown"],
 		]);
 	},

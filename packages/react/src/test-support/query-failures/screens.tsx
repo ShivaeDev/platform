@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import type { ReactElement } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
@@ -55,11 +56,12 @@ function RetryButton({ retry }: { readonly retry: () => void }) {
 }
 
 // An application's own screen for every route that could not load.
-export function OwnFailureScreen({ message, retry }: FailureLayout) {
+export function OwnFailureScreen({ error, heading, message, retry }: FailureLayout) {
 	const action = retry === undefined ? null : <RetryButton retry={retry} />;
+	const failed = Predicate.isTagged(error, "ReportArchived") ? "archived" : "unreadable";
 	return (
-		<section>
-			<h1>This page could not load</h1>
+		<section data-failed={failed}>
+			<h1>{heading ?? "This page"} could not load</h1>
 			<p role="alert">{message}</p>
 			{action}
 		</section>
