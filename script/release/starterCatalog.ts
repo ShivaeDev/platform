@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { ChangesetError } from "@shivaedev/releases/error.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { scanCatalog } from "#quality/catalog.ts";
 
 const STARTER_PATH = "examples/starter/pnpm-workspace.copy.yaml";
@@ -27,7 +27,7 @@ export const checkStarterCatalog = Effect.fn("Release.checkStarterCatalog")(func
 		const messages = drift.map(
 			(entry) => `${STARTER_PATH}: catalog entry ${entry.name} pins ${entry.value}, but root pnpm-workspace.yaml pins ${entry.expected}.`,
 		);
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: `${messages.join("\n")}\nRun pnpm releases apply for a release, or align these starter catalog entries with the root catalog.`,
 		});
 	}
