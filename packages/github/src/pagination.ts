@@ -1,7 +1,6 @@
 import { Effect, Stream } from "effect";
-import { HttpClient, type HttpClientRequest, type HttpClientResponse } from "effect/http";
+import { Headers, HttpClient, type HttpClientRequest, type HttpClientResponse } from "effect/http";
 import type { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { nextLink } from "@shivaedev/http/nextLink.ts";
 import { paginate } from "@shivaedev/http/paginate.ts";
 import type { CachedResponse } from "#cache.ts";
 import { jsonResponse } from "#json.ts";
@@ -39,7 +38,10 @@ export function pagination({ apiUrl, request, resource, responseByteLimit }: Pag
 		return Effect.map(Effect.context<Effect.Services<ReturnType<ReturnType<typeof requests>>>>(), (context) =>
 			paginate(client, representationRequest(apiUrl, path)).pipe(
 				Stream.mapEffect((response) => Effect.fromNullishOr(entries.get(response))),
-				Stream.map((entry) => ({ ...jsonResponse(entry), hasNext: nextLink(entry.headers.link) !== undefined })),
+				Stream.map((entry) => ({
+					...jsonResponse(entry),
+					hasNext: Headers.parseLink(entry.headers.link ?? "").some(({ rel }) => rel.includes("next")),
+				})),
 				Stream.provideContext(context),
 			),
 		);

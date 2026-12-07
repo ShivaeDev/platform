@@ -42,3 +42,24 @@ pool.it(
 		]);
 	},
 );
+
+pool.it(
+	"a batch outside a transaction runs as one transaction, so a failing statement keeps the statements before it from committing",
+	[],
+	function* ({ batchDuplicateOrders, batchEndings, storedOrders }) {
+		yield* batchDuplicateOrders();
+
+		yield* outcomes([
+			["batch endings", () => batchEndings(), ["failed"]],
+			["stored orders", () => storedOrders(), []],
+		]);
+	},
+);
+
+pool.it(
+	"a batch outside a transaction lets a later statement read a setting an earlier statement made transaction-local",
+	[],
+	function* ({ batchTransactionLocalSetting }) {
+		expect(yield* batchTransactionLocalSetting()).toBe("set");
+	},
+);

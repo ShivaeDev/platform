@@ -18,7 +18,14 @@ export const host = Effect.fnUntraced(function* (
 	const broadcaster = new Proxy(client, {
 		apply(target, receiver, parameters) {
 			const statement = Reflect.apply(target, receiver, parameters);
-			return Effect.suspend(() => (faults.broadcastFails ? client`select 1 / 0` : statement));
+			const failing = client`select 1 / 0`;
+			// SqlClient.batch compiles statements rather than running them as Effects, so the fault swaps the statement each read sees.
+			return new Proxy(statement, {
+				get: (original, key) => {
+					const current = faults.broadcastFails ? failing : original;
+					return Reflect.get(current, key, current);
+				},
+			});
 		},
 	});
 	const binding = yield* Layer.build(

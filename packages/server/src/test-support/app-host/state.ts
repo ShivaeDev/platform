@@ -21,6 +21,7 @@ export interface HostState {
 	bindAddress: string;
 	bootFailure?: import("effect").Cause.Cause<unknown>;
 	browserErrors?: BrowserErrorOptions;
+	browserTraces?: boolean;
 	build: (state: HostState) => Layer.Layer<HttpServer.HttpServer, unknown>;
 	calls: (string | Buffer)[];
 	cleanup: (() => void | Promise<void>)[];
