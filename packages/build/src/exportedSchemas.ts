@@ -1,5 +1,6 @@
 import ts from "typescript";
 import type { DeclaredClass } from "#facts.ts";
+import { sameMembers } from "#sameMembers.ts";
 
 interface ExportedSchema {
 	readonly declared: DeclaredClass;
@@ -54,7 +55,7 @@ function schemaOf(checker: ts.TypeChecker, symbol: ts.Symbol): ExportedSchema | 
 		: { declared: { className: exportName, exportName, file: file.fileName }, type: checker.getTypeOfSymbol(decoded) };
 }
 
-export function exportedSchemas(program: ts.Program, file: string): (type: ts.Type) => readonly DeclaredClass[] {
+export function exportedSchemas(program: ts.Program, file: string): (members: readonly ts.Type[]) => readonly DeclaredClass[] {
 	let found: readonly ExportedSchema[] | undefined;
 	function all() {
 		if (found === undefined) {
@@ -64,5 +65,6 @@ export function exportedSchemas(program: ts.Program, file: string): (type: ts.Ty
 		}
 		return found;
 	}
-	return (type) => all().flatMap((schema) => (schema.type === type ? [schema.declared] : []));
+	return (members) =>
+		all().flatMap((schema) => (sameMembers(schema.type.isUnion() ? schema.type.types : [schema.type], members) ? [schema.declared] : []));
 }
