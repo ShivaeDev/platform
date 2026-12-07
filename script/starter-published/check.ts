@@ -21,8 +21,8 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 		const { folder, tarballs } = yield* phase(`${variant} generate and install`, generateStarter(root, temporary, packages, minimal));
 		yield* phase(`${variant} app ci and tooling`, checkTooling(path.join(temporary, folder), database));
 		if (!minimal) {
-			yield* phase(`${variant} adoption`, checkAdoption(root, path.join(temporary, folder), database));
 			yield* phase(`${variant} prerendered hydration`, checkHydration(path.join(temporary, folder), database));
+			yield* phase(`${variant} adoption`, checkAdoption(root, path.join(temporary, folder), database));
 		}
 		const current = path.join(temporary, minimal ? "generator-minimal" : "generator", "node_modules/.bin/create-app");
 		yield* phase(`${variant} upgrade total`, upgradeStarter(root, temporary, path.join(temporary, folder), current, tarballs, database, minimal));
