@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector } from "#test/app-host/telemetry.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { localTraceHost } from "#test/localTraceHost.ts";
 
 localTraceHost.it(

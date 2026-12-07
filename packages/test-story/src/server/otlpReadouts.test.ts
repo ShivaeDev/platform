@@ -133,3 +133,19 @@ buffered.it(
 		expect(yield* untracedLogEvents()).toStrictEqual([]);
 	},
 );
+
+buffered.it(
+	"flushes an application host's own exporter so its span is read without waiting for the export interval",
+	[],
+	function* ({ flushesHost, hostServes, spanNames }) {
+		yield* hostServes("checkout");
+
+		yield* flushesHost();
+
+		expect(yield* spanNames()).toStrictEqual(["checkout"]);
+	},
+);
+
+buffered.it("names the missing endpoint when a story flushes a host that exports no traces", [], function* ({ flushingHostWithoutExporter }) {
+	expect(yield* flushingHostWithoutExporter()).toBe("died: The host's context carries no OTLP exporter to flush.");
+});

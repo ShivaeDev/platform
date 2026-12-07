@@ -1,4 +1,4 @@
-import type { Effect } from "effect";
+import type { Context, Effect } from "effect";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
@@ -25,5 +25,5 @@ export interface Engine {
 	readonly spentBudgets: string[];
 	tell: (line: string) => void;
 	traces: Effect.Success<ReturnType<typeof otlpReceiver>> | undefined;
-	worker: { readonly jobs: PgBossTesting; readonly stop: Effect.Effect<void> } | undefined;
+	worker: { readonly context: Context.Context<never>; readonly jobs: PgBossTesting; readonly stop: Effect.Effect<void> } | undefined;
 }

@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { nestedErrors } from "#test/app-host/nestedErrors.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const fields = ["message", "name"] as const;
 const kinds = ["defect", "failure"] as const;

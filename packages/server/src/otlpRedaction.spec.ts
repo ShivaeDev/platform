@@ -1,7 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { sensitiveDiagnostics } from "#test/app-host/diagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const protocol of ["http/json", "http/protobuf"]) {
 	host.it(

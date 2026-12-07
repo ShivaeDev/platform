@@ -3,9 +3,9 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTraceExport, hiddenBytes } from "#test/app-host/browserTraceExport.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { browserTraces } from "#test/app-host/diagnostics.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const proxied = [collector({ env: { "OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=server-side-token" } }), browserTraces];
 
