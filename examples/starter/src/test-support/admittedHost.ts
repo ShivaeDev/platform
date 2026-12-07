@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
@@ -28,11 +28,10 @@ export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (e
 			...AppAuth,
 			options: {
 				...AppAuth.options,
-				secret: Redacted.value(secret),
 				socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 			},
 		},
-		{ signIn: { accounts: allowedAccounts } },
+		{ secret: Config.succeed(secret), signIn: { accounts: allowedAccounts } },
 	).pipe(Effect.provide(memoryStore));
 	const sessions = {
 		...mounted.sessions,

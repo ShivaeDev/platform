@@ -1,5 +1,5 @@
 import type { BetterAuthOptions } from "better-auth";
-import { Effect, Layer, type Scope } from "effect";
+import { Config, Effect, Layer, type Redacted, type Scope } from "effect";
 import type { SqlClient } from "effect/sql";
 import type { Store } from "@shivaedev/rate-limit/Store.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
@@ -46,6 +46,7 @@ export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
 	readonly preset?: "provider-only";
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
+	readonly secret?: Config.Config<Redacted.Redacted<string>> | undefined;
 	readonly signIn?: SignInPolicy<E, R> | undefined;
 }
 
@@ -62,7 +63,11 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
 	const options =
 		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
-	const { authOptions, clientIpHeader, rateLimitEnabled, trustedProxy } = yield* mountSettings(options, mount.clientIp);
+	const { authOptions, clientIpHeader, rateLimitEnabled, trustedProxy } = yield* mountSettings(
+		options,
+		mount.secret ?? Config.Redacted("BETTER_AUTH_SECRET"),
+		mount.clientIp,
+	);
 	const policy = mount.signIn ?? {};
 	if (policy.accounts !== undefined) {
 		yield* policy.accounts;

@@ -155,3 +155,19 @@ mount.it(
 		]);
 	},
 );
+
+mount.it(
+	"an application whose secret lives under another variable passes that Config and the host starts from it",
+	[environment({ "SESSION_SECRET": "session-secret-story-value-with-32-characters" })],
+	function* ({ startReadingSecretFrom }) {
+		expect(yield* startReadingSecretFrom("SESSION_SECRET")).toBe("started");
+	},
+);
+
+mount.it(
+	"a host whose secret Config names a missing variable fails to start naming it, even with BETTER_AUTH_SECRET set",
+	[environment({ "BETTER_AUTH_SECRET": "better-auth-secret-story-value-with-32-chars" })],
+	function* ({ startReadingSecretFrom }) {
+		expect(yield* startReadingSecretFrom("SESSION_SECRET")).toBe("failed naming SESSION_SECRET");
+	},
+);

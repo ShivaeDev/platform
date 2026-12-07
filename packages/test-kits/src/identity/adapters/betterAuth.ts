@@ -1,6 +1,6 @@
 import type { AuthContext, BetterAuthOptions } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { Clock, Effect } from "effect";
+import { Clock, Config, Effect, Redacted } from "effect";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -107,16 +107,18 @@ export const storyAuth = Effect.fnUntraced(function* <const TOptions extends Bet
 	host: StoryAuthHost,
 ) {
 	const { options } = declaration;
-	const { auth } = yield* betterAuthMount({
-		...declaration,
-		options: {
-			...options,
-			advanced: { ...options.advanced, useSecureCookies: host.secureCookies ?? host.origin.startsWith("https:") },
-			"baseURL": host.origin,
-			plugins: [...(options.plugins ?? []), testUtils()],
-			secret: options.secret ?? AUTH_TEST_SECRET,
+	const { auth } = yield* betterAuthMount(
+		{
+			...declaration,
+			options: {
+				...options,
+				advanced: { ...options.advanced, useSecureCookies: host.secureCookies ?? host.origin.startsWith("https:") },
+				"baseURL": host.origin,
+				plugins: [...(options.plugins ?? []), testUtils()],
+			},
 		},
-	}).pipe(Effect.provide(memoryStore));
+		{ secret: Config.succeed(Redacted.make(AUTH_TEST_SECRET)) },
+	).pipe(Effect.provide(memoryStore));
 	return auth;
 });
 

@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { TestClock } from "effect/testing";
@@ -45,7 +45,6 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 			emailAndPassword: { enabled: true, requireEmailVerification: true },
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			secret: "auth-email-queue-stories-secret-with-32-characters",
 			user: { changeEmail: { enabled: true } },
 		},
 	});
@@ -64,11 +63,11 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 		),
 	);
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
-	const { auth, routes } = yield* betterAuthMount(Auth, { emails, hardening: { requirePasswordForEmailChange: false } }).pipe(
-		Effect.provide(memoryStore),
-		Effect.provideContext(sql),
-		Effect.provide(config),
-	);
+	const { auth, routes } = yield* betterAuthMount(Auth, {
+		emails,
+		hardening: { requirePasswordForEmailChange: false },
+		secret: Config.succeed(Redacted.make("auth-email-queue-stories-secret-with-32-characters")),
+	}).pipe(Effect.provide(memoryStore), Effect.provideContext(sql), Effect.provide(config));
 	yield* Layer.build(HttpRouter.serve(routes, { disableLogger: true })).pipe(Effect.provideContext(server));
 	return { auth, baseUrl, jobs, mail };
 });

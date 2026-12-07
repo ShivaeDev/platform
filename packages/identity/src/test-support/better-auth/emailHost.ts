@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Deferred, type Duration, Effect, Exit, Layer, Scope } from "effect";
+import { Config, ConfigProvider, Deferred, type Duration, Effect, Exit, Layer, Redacted, Scope } from "effect";
 import { postgresStore } from "@shivaedev/rate-limit/adapters/postgresStore.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
@@ -46,7 +46,6 @@ const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | unde
 		emailAndPassword: { enabled: true, requireEmailVerification: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "email-stories-secret-with-at-least-32-characters",
 		user: { changeEmail: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
@@ -66,6 +65,7 @@ const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | unde
 				...(windows === undefined ? {} : { windows }),
 			},
 			hardening: { requirePasswordForEmailChange: false },
+			secret: Config.succeed(Redacted.make("email-stories-secret-with-at-least-32-characters")),
 		},
 	)
 		.pipe(Effect.provide(recorded.layer), Effect.provide(postgresStore))

@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Option, Redacted } from "effect";
+import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
@@ -25,15 +25,18 @@ const auth = defineAuth({
 	options: {
 		"baseURL": "http://localhost:3000",
 		emailAndPassword: { enabled: true },
-		secret: "demo-seed-story-secret-at-least-32-characters",
 	},
 	roles,
 });
 const password = Redacted.make("demo-password-for-local-use");
+const SECRET = "demo-seed-story-secret-at-least-32-characters";
 const users = [
 	{ email: "alice@demo.test", name: "alice", password, role: "owner" },
 	{ email: "bob@demo.test", name: "bob", password, role: "reader" },
 ] as const;
+function seedConfig(env: Record<string, string>) {
+	return ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": SECRET, ...env } }));
+}
 const postgres = makePostgresTestLayer({
 	initialize: migrateBetterAuth(auth),
 	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
@@ -44,7 +47,7 @@ export const demoSeedStory = storyKit({
 	clock: storyClock,
 	*create() {
 		const { url } = yield* PostgresTestDatabase;
-		const mounted = yield* betterAuthMount(auth).pipe(Effect.provide(memoryStore));
+		const mounted = yield* betterAuthMount(auth, { secret: Config.succeed(Redacted.make(SECRET)) }).pipe(Effect.provide(memoryStore));
 		const runs: (SessionUserValue & { readonly identityId: string; readonly viewerId: string | undefined })[] = [];
 		return { auth: mounted.auth, runs, url };
 	},
@@ -67,11 +70,7 @@ export const demoSeedStory = storyKit({
 		provisionAdmin: (email: string, adminPassword: string) => {
 			story.tell(`the admin step runs for ${email}`);
 			return provisionAdmin(auth, "owner").pipe(
-				Effect.provide(
-					ConfigProvider.layer(
-						ConfigProvider.fromEnv({ env: { "ADMIN_EMAIL": email, "ADMIN_PASSWORD": adminPassword, "DATABASE_URL": Redacted.value(engine.url) } }),
-					),
-				),
+				Effect.provide(seedConfig({ "ADMIN_EMAIL": email, "ADMIN_PASSWORD": adminPassword, "DATABASE_URL": Redacted.value(engine.url) })),
 				Effect.as("provisioned"),
 				Effect.catchTags({
 					AdminPasswordLength: (refusal) => Effect.succeed(refusal.message),
@@ -90,7 +89,7 @@ export const demoSeedStory = storyKit({
 				}),
 				users: users.map((user) => ({ ...user, name: `${user.name}${nameSuffix}`, password: replacementPassword })),
 			}).pipe(
-				Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": target ?? Redacted.value(engine.url) } }))),
+				Effect.provide(seedConfig({ "DATABASE_URL": target ?? Redacted.value(engine.url) })),
 				Effect.as("seeded"),
 				Effect.catchTag("NonLocalSeedDatabase", (error) => Effect.succeed(error.message)),
 			);
@@ -106,7 +105,7 @@ export const demoSeedStory = storyKit({
 					read.push(...(yield* sql`select ${id} as seeded_user_id`));
 				}),
 				users: users.slice(0, 1),
-			}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(engine.url) } }))), Effect.as(read));
+			}).pipe(Effect.provide(seedConfig({ "DATABASE_URL": Redacted.value(engine.url) })), Effect.as(read));
 		},
 		signIn: (email: string, signInPassword = Redacted.value(password)) =>
 			Effect.tryPromise(() => engine.auth.api.signInEmail({ body: { email, password: signInPassword } })).pipe(

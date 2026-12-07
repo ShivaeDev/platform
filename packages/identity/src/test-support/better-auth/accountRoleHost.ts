@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Context, Effect, Layer, Queue, Schema, type Scope } from "effect";
+import { Config, ConfigProvider, Context, Effect, Layer, Queue, Redacted, Schema, type Scope } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -30,6 +30,7 @@ const Session = Schema.Struct({ user: Schema.Struct({ role: Schema.String }) });
 export type SeedRole = typeof Access.Role.Type;
 export type Person = "alice" | "bob";
 const people = { alice: "1001", bob: "1002" };
+const secret = Config.succeed(Redacted.make("account-role-story-secret-at-least-32-characters"));
 
 export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOptions = {}) {
 	const env: Record<string, string | undefined> = { "AUTH_RATE_LIMIT_ENABLED": "false" };
@@ -39,12 +40,11 @@ export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOp
 		database: yield* betterAuthDatabase(),
 		logger: { disabled: true },
 		plugins: [...(mapping.plugins ?? []), testUtils()],
-		secret: "account-role-story-secret-at-least-32-characters",
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	const auth = defineAuth({ defaultRole: "user", options, roles: Access });
 	yield* migrateBetterAuth(auth);
-	const base = yield* betterAuthMount(auth).pipe(Effect.provide(memoryStore)).pipe(Effect.provide(config));
+	const base = yield* betterAuthMount(auth, { secret }).pipe(Effect.provide(memoryStore)).pipe(Effect.provide(config));
 	const baseApp = HttpRouter.toWebHandler(base.routes, { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => baseApp.dispose()));
 	const cookies = new Map<Person, string>();
@@ -55,6 +55,7 @@ export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOp
 	const start = Effect.fnUntraced(function* () {
 		const mount = betterAuthMount(auth, {
 			roleSeed: accountRoleSeed(auth, seededRole, Config.schema(ProviderAccounts, "AUTH_OPERATOR_ACCOUNTS").pipe(Config.withDefault([]))),
+			secret,
 		})
 			.pipe(Effect.provide(memoryStore))
 			.pipe(Effect.provide(config));

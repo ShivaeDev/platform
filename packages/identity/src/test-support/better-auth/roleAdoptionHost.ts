@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Redacted, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
@@ -30,7 +30,8 @@ export const roleAdoptionHost = Effect.fnUntraced(function* () {
 	const storage = yield* authTestDatabase;
 	const legacy = yield* Effect.cached(Effect.sync(() => betterAuth(options)));
 	function start(defaultRole: string) {
-		return betterAuthMount({ defaultRole, options, roles: Access })
+		const { secret, ...hosted } = options;
+		return betterAuthMount({ defaultRole, options: hosted, roles: Access }, { secret: Config.succeed(Redacted.make(secret)) })
 			.pipe(Effect.provide(memoryStore))
 			.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
 	}

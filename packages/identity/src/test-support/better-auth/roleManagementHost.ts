@@ -1,5 +1,5 @@
 import { admin, testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
@@ -40,11 +40,13 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		disabledPaths: ["/update-user"],
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
-		secret: "role-management-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Access })
+	const mounted = yield* betterAuthMount(
+		{ defaultRole: "user", options, roles: Access },
+		{ secret: Config.succeed(Redacted.make("role-management-story-secret-at-least-32-characters")) },
+	)
 		.pipe(Effect.provide(memoryStore))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
 	// Minted sessions start the story after registration and sign-in.

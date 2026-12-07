@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { Cause, ConfigProvider, Effect, Exit, Layer } from "effect";
+import { Cause, Config, ConfigProvider, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpRouter } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -29,10 +29,12 @@ export const roleHost = Effect.fnUntraced(function* () {
 		database: pool,
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "stored-role-story-secret-at-least-32-characters",
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: TestRoles })
+	const mounted = yield* betterAuthMount(
+		{ defaultRole: "user", options, roles: TestRoles },
+		{ secret: Config.succeed(Redacted.make("stored-role-story-secret-at-least-32-characters")) },
+	)
 		.pipe(Effect.provide(memoryStore))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
 	const recorded = recorder();

@@ -1,4 +1,4 @@
-import { Effect, Layer, Logger, Option, References, Schema, Tracer } from "effect";
+import { Config, Effect, Layer, Logger, Option, Redacted, References, Schema, Tracer } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { Model } from "effect/schema";
 import * as Socket from "effect/socket/Socket";
@@ -42,14 +42,16 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 		...mapping,
 		"baseURL": "http://localhost",
 		database: pool,
-		secret: "admin-user-story-secret-at-least-32-characters",
 		user: {
 			...mapping.user,
 			additionalFields: { role: { ...mapping.user?.additionalFields?.role, defaultValue: "user", input: false, type: "string" as const } },
 		},
 	};
 	yield* migrateBetterAuth({ options: authOptions });
-	const { auth } = yield* betterAuthMount({ options: authOptions }).pipe(Effect.provide(memoryStore));
+	const { auth } = yield* betterAuthMount(
+		{ options: authOptions },
+		{ secret: Config.succeed(Redacted.make("admin-user-story-secret-at-least-32-characters")) },
+	).pipe(Effect.provide(memoryStore));
 	const context = yield* Effect.promise(() => auth.$context);
 	function register(id: string, role: typeof Access.Role.Type, createdAt?: Date) {
 		return Effect.promise(() =>

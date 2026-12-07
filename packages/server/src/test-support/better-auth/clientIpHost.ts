@@ -1,6 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { ConfigProvider, Effect, Layer, Option } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { betterAuthSessions } from "@shivaedev/identity/server/adapters/betterAuthSessions.ts";
@@ -18,13 +18,15 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, storage: "database" },
-		secret: "client-ip-story-secret-with-at-least-32-characters",
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => {
 		await (await getMigrations(options)).runMigrations();
 	});
 	const context = yield* Effect.gen(function* () {
-		const mounted = yield* betterAuthMount({ options }, { clientIp: "railway" }).pipe(Effect.provide(memoryStore));
+		const mounted = yield* betterAuthMount(
+			{ options },
+			{ clientIp: "railway", secret: Config.succeed(Redacted.make("client-ip-story-secret-with-at-least-32-characters")) },
+		).pipe(Effect.provide(memoryStore));
 		return yield* Layer.build(
 			appHost({
 				config: { port: 0 },

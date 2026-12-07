@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
@@ -40,11 +40,13 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 		database: pool,
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "session-admin-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ defaultRole: "viewer", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access })
+	const mounted = yield* betterAuthMount(
+		{ defaultRole: "viewer", options, roles: Access },
+		{ secret: Config.succeed(Redacted.make("session-admin-story-secret-with-at-least-32-characters")) },
+	)
 		.pipe(Effect.provide(memoryStore))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
 	const sessions = { ...mounted.sessions, origin: () => true, streamRevalidationInterval: "50 millis" as const };

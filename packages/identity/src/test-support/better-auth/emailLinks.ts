@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
@@ -44,10 +44,12 @@ export const emailLinks = storyKit({
 			},
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			secret: "email-link-story-secret-with-at-least-32-characters",
 		};
 		yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-		const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options })
+		const mounted = yield* betterAuthMount(
+			{ nativeOrigins: ["capacitor://localhost"], options },
+			{ secret: Config.succeed(Redacted.make("email-link-story-secret-with-at-least-32-characters")) },
+		)
 			.pipe(Effect.provide(memoryStore))
 			.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
 		const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(

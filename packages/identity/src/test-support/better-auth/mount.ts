@@ -3,7 +3,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { inspect, promisify } from "node:util";
 import type { BetterAuthOptions } from "better-auth";
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Config, Effect, Layer } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
@@ -160,6 +160,14 @@ export const mount = storyKit({
 				Effect.provide(memoryStore),
 				Effect.as("started"),
 				Effect.catchTag("ConfigError", () => Effect.succeed("failed with config error")),
+			);
+		},
+		startReadingSecretFrom: (variable: string) => {
+			story.tell(`an auth host starts with its secret Config naming ${variable}`);
+			return startMountHost({ ...engine, secret: Config.Redacted(variable) }).pipe(
+				Effect.provide(memoryStore),
+				Effect.as("started"),
+				Effect.catchTag("ConfigError", (error) => Effect.succeed(String(error).includes(variable) ? `failed naming ${variable}` : String(error))),
 			);
 		},
 		startSecondHost: () => {

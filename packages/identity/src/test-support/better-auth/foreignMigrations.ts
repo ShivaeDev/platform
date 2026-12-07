@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Redacted, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -39,7 +39,8 @@ export const foreignMigrations = storyKit({
 		const application = yield* Effect.cached(
 			Effect.gen(function* () {
 				yield* assertBetterAuthSchema({ options });
-				const mounted = yield* betterAuthMount({ options }).pipe(
+				const { secret, ...hosted } = options;
+				const mounted = yield* betterAuthMount({ options: hosted }, { secret: Config.succeed(Redacted.make(secret)) }).pipe(
 					Effect.provide(memoryStore),
 					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
 				);

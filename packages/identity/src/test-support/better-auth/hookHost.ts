@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { Cause, ConfigProvider, Effect } from "effect";
+import { Cause, Config, ConfigProvider, Effect, Redacted } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServerRequest } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -53,8 +53,9 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 		secret: "effect-hooks-story-secret-at-least-32-characters",
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
+	const { secret, ...hosted } = options;
 	const mounted = yield* betterAuthMount(
-		{ options },
+		{ options: hosted },
 		{
 			databaseHooks: application.state.userHooks ? userCreationHooks(application.state.userTransforms) : application.hooks,
 			onPasswordReset: ({ user }) =>
@@ -63,6 +64,7 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 					yield* admission.check(user.id);
 					resetHooks.push(`effect ${user.name}`);
 				}),
+			secret: Config.succeed(Redacted.make(secret)),
 			signIn: application.state.policyRefuses ? { rule: () => Effect.succeed(false) } : undefined,
 		},
 	)

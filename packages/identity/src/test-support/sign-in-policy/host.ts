@@ -3,7 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { type Cause, ConfigProvider, Effect, Layer, Schema } from "effect";
+import { type Cause, Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, Headers, HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
@@ -45,7 +45,8 @@ export const policyHost = Effect.fnUntraced(function* (
 	yield* Effect.promise(async () => {
 		await (await getMigrations(options)).runMigrations();
 	});
-	const mounted = yield* betterAuthMount({ options }, { signIn })
+	const { secret, ...hosted } = options;
+	const mounted = yield* betterAuthMount({ options: hosted }, { secret: Config.succeed(Redacted.make(secret)), signIn })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 	let accountLookups = 0;

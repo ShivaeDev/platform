@@ -1,6 +1,6 @@
 import { testUtils } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
-import { Effect, Layer, Schema } from "effect";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
@@ -72,13 +72,15 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
-		secret: "account-deletion-story-secret-with-32-characters",
 		...sessionOptions(storage),
 		user: { changeEmail: { enabled: true }, deleteUser: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
 	const store = Layer.succeed(Store, yield* Store.pipe(Effect.provide(memoryStore)));
-	const mounted = yield* betterAuthMount({ options }).pipe(Effect.provide(store));
+	const mounted = yield* betterAuthMount(
+		{ options },
+		{ secret: Config.succeed(Redacted.make("account-deletion-story-secret-with-32-characters")) },
+	).pipe(Effect.provide(store));
 	const sql = yield* SqlClient.SqlClient;
 	const story = Layer.mergeAll(
 		Layer.succeed(SqlClient.SqlClient, sql),

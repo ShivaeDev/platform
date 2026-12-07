@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, magicLink, testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -35,12 +35,18 @@ export const providerOnlyHost = Effect.fnUntraced(function* (enabledPaths: reado
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [admin(), magicLink({ sendMagicLink: async () => undefined }), testUtils()],
-		secret: "provider-only-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: true } },
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount({ options }, { enabledPaths, ...(preset ? { preset: "provider-only" } : {}) })
+	const mounted = yield* betterAuthMount(
+		{ options },
+		{
+			enabledPaths,
+			...(preset ? { preset: "provider-only" } : {}),
+			secret: Config.succeed(Redacted.make("provider-only-story-secret-with-at-least-32-characters")),
+		},
+	)
 		.pipe(Effect.provide(memoryStore))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
 	const context = yield* Layer.build(

@@ -1,4 +1,4 @@
-import { ConfigProvider, Context, Effect, Layer, Option, type Ref } from "effect";
+import { Config, ConfigProvider, Context, Effect, Layer, Option, Redacted, type Ref } from "effect";
 import { type Cookies, FetchHttpClient, HttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -31,7 +31,6 @@ const auth = defineAuth({
 	options: {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
-		secret: "admin-auth-writes-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	},
 	roles: Access,
@@ -40,10 +39,9 @@ const viewer = { email: "admin@app.test", emailVerified: true, id: "admin", name
 
 const application = Effect.gen(function* () {
 	yield* migrateBetterAuth(auth);
-	const { routes } = yield* betterAuthMount(auth).pipe(
-		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
-	);
+	const { routes } = yield* betterAuthMount(auth, {
+		secret: Config.succeed(Redacted.make("admin-auth-writes-story-secret-at-least-32-characters")),
+	}).pipe(Effect.provide(memoryStore), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
 	const registration = registerAdmin(adminRegistry(UsersPage, SessionsPage), { sessions: Sessions, users: Users });
 	return {
 		group: registration.group,

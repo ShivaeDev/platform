@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin } from "better-auth/plugins";
-import { ConfigProvider, Duration, Effect, Exit, Layer, Logger, Scope } from "effect";
+import { Config, ConfigProvider, Duration, Effect, Exit, Layer, Logger, Redacted, Scope } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -43,7 +43,6 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		plugins: [admin()],
-		secret: "native-session-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 		trustedOrigins: ["http://127.0.0.1:*", ...siblingOrigins],
 	} satisfies BetterAuthOptions;
@@ -51,7 +50,10 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	if (accountPreferences) {
 		yield* migratePostgres({ loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }), lockTimeout: "5 seconds" });
 	}
-	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), { accountPreferences }).pipe(Effect.provide(memoryStore));
+	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), {
+		accountPreferences,
+		secret: Config.succeed(Redacted.make("native-session-story-secret-with-at-least-32-characters")),
+	}).pipe(Effect.provide(memoryStore));
 	const preferences = yield* AccountPreferencesStore.pipe(Effect.provide(accountPreferencesStore));
 	const activity = { available: true, lookups: 0 };
 	const sessions = {

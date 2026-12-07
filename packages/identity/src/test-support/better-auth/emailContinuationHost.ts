@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -27,7 +27,6 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 		emailAndPassword: { enabled: true, requireEmailVerification: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "email-continuation-secret-with-at-least-32-characters",
 		trustedOrigins: [baseUrl, authOrigin, "https://other.example.test"],
 		user: { changeEmail: { enabled: true } },
 	};
@@ -47,6 +46,7 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 				},
 			},
 			hardening: { requirePasswordForEmailChange: false },
+			secret: Config.succeed(Redacted.make("email-continuation-secret-with-at-least-32-characters")),
 		},
 	)
 		.pipe(Effect.provide(memoryStore))

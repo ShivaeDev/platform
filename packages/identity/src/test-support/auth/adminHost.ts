@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, testUtils } from "better-auth/plugins";
-import { Duration, Effect, Exit, Layer, Scope } from "effect";
+import { Config, Duration, Effect, Exit, Layer, Redacted, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Migrator, SqlClient } from "effect/sql";
@@ -9,6 +9,7 @@ import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
+import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -35,7 +36,6 @@ export const startAdminHost = Effect.gen(function* () {
 		"baseURL": "http://localhost:3000",
 		database: pool,
 		plugins: [admin(), testUtils()],
-		secret: "integration-only-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 		user: { fields: { image: "avatar", name: "display_name" }, modelName: "members" },
 	} satisfies BetterAuthOptions;
@@ -47,7 +47,12 @@ export const startAdminHost = Effect.gen(function* () {
 		table: "auth_migrations",
 	});
 	const declaration = defineAuth({ defaultRole: "user", options, roles: TestRoles });
-	const { auth, profiles, sessions: authSessions, routes } = yield* betterAuthMount(declaration).pipe(Effect.provide(memoryStore));
+	const {
+		auth,
+		profiles,
+		sessions: authSessions,
+		routes,
+	} = yield* betterAuthMount(declaration, { secret: Config.succeed(Redacted.make(AUTH_TEST_SECRET)) }).pipe(Effect.provide(memoryStore));
 	const state: { handlerRequests: string[]; providerUnavailable: boolean } = { handlerRequests: [], providerUnavailable: false };
 	const provider = authSessions.provider;
 	const sessions = {

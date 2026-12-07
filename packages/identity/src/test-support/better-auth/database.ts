@@ -3,7 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as NetAddress from "effect/net/NetAddress";
@@ -43,7 +43,8 @@ export const authStorage = storyKit({
 			if (!engine.hosting) {
 				return;
 			}
-			const mounted = yield* betterAuthMount({ options: engine.options })
+			const { secret, ...options } = engine.options;
+			const mounted = yield* betterAuthMount({ options }, { secret: Config.succeed(Redacted.make(secret)) })
 				.pipe(Effect.provide(memoryStore))
 				.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
 			const context = yield* Layer.build(

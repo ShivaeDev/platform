@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { createAuthClient } from "better-auth/client";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -29,7 +29,6 @@ export const emailChangeHost = Effect.fnUntraced(function* () {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "email-change-story-secret-with-at-least-32-characters",
 		user: { changeEmail: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
@@ -46,6 +45,7 @@ export const emailChangeHost = Effect.fnUntraced(function* () {
 					ResetPassword: link,
 				},
 			},
+			secret: Config.succeed(Redacted.make("email-change-story-secret-with-at-least-32-characters")),
 		},
 	)
 		.pipe(Effect.provide(memoryStore))
