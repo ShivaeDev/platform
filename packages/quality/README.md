@@ -242,6 +242,8 @@ Run `quality ci --coverage` to collect V8 coverage during that single test run. 
 
 The optional pre-commit hook runs Quality's lint, then the `typecheck` script when it exists, then an optional `quality:commit` script for repository checks. It uses the manifest's `packageManager` (`npm`, `pnpm`, `yarn` or `bun`), defaulting to `npm` when omitted. Add `quality:commit` only when the repository has extra commit checks. A repository whose CI runs the full gate on every change can set `preCommit: "staged"` in its config: the hook then runs only Biome's lint and format checks on the staged content of the staged files, and skips the full lint, which waits for the heavy-process lock, and both scripts. Unstaged changes and untracked files do not block such a commit, and a file edited again after staging is checked as staged. In a Claude Code cloud session, where `CLAUDE_CODE_REMOTE` is `true`, the hook still runs the full checks. The hook's lint chooses its rule set as `quality lint` does: a local commit runs the fast rules, and a cloud session or a `CI` environment runs every rule.
 
+Before the hook or `quality lint` runs any tool, Quality checks that a pnpm project's dependencies were installed from its current `pnpm-lock.yaml`: pnpm keeps a copy of the lockfile it installed from in `node_modules/.pnpm/lock.yaml`, and when that copy differs from `pnpm-lock.yaml`, or `node_modules` is missing, the run stops with `dependencies are out of date: run pnpm install.` and exit code `2` instead of failing later inside a tool older than the lockfile pins. It reads only those two files. A project without `pnpm-lock.yaml`, or a `node_modules` without pnpm's copy, is not checked.
+
 Inspect the report and install the optional commit check explicitly:
 
 ```sh
