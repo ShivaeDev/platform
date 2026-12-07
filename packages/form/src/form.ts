@@ -35,7 +35,7 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 	);
 	const { decode, snapshot } = validation(schema, config.requiredMessages);
 
-	const editing = draft(initialValues, config.persistedDraft ? persistence(schema, config.persistedDraft) : undefined);
+	const editing = draft(initialValues, config.persistedDraft ? persistence(schema, config.persistedDraft, initialValues) : undefined);
 	const { values } = editing;
 	const status = statusOf();
 	const noted = trackRejections(values, config.arrayKeys, status);
@@ -141,6 +141,7 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 		},
 		receive: editing.receive,
 		revert: editing.revert,
+		schema,
 		submit,
 		submitting: Atom.map(submit, AsyncResult.isWaiting),
 		validate,
