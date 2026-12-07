@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.2 to 0.7.3.
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/identity` from 0.45.0 to 0.45.1.
+
+## 0.11.0 - 2026-12-07
+
+### Breaking
+
+- The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`.
+
 ## 0.10.15 - 2026-12-06
 
 ### Changed

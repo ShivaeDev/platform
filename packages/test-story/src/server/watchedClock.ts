@@ -17,7 +17,6 @@ export interface ScreenClock extends WatchedClock {
 
 export const watchedClock = TestClock.testClockWith((clock) =>
 	Effect.gen(function* () {
-		const deadlines = new Map<object, number>();
 		const starts = yield* Effect.acquireRelease(Queue.unbounded<Duration.Duration>(), Queue.shutdown);
 		const sleep = clock.sleep;
 		const previous = {
@@ -26,23 +25,10 @@ export const watchedClock = TestClock.testClockWith((clock) =>
 		};
 		const watching = {
 			advanceNext: Effect.suspend(() => {
-				const next = Math.min(...deadlines.values());
-				return Number.isFinite(next) ? clock.setTime(next).pipe(Effect.as(true)) : Effect.succeed(false);
+				const next = clock.stateUnsafe().sleeps[0];
+				return next === undefined ? Effect.succeed(false) : clock.setTime(next[0]).pipe(Effect.as(true));
 			}),
-			sleep: (duration: Duration.Duration) =>
-				Effect.acquireUseRelease(
-					Effect.gen(function* () {
-						const now = yield* Clock.currentTimeMillis.pipe(Effect.provideService(Clock.Clock, clock));
-						const token = {};
-						deadlines.set(token, now + Duration.toMillis(duration));
-						return token;
-					}),
-					() => Queue.offer(starts, duration).pipe(Effect.andThen(sleep(duration))),
-					(token) =>
-						Effect.sync(() => {
-							deadlines.delete(token);
-						}),
-				),
+			sleep: (duration: Duration.Duration) => Queue.offer(starts, duration).pipe(Effect.andThen(sleep(duration))),
 			sleepStarts: Stream.fromEffectRepeat(Queue.take(starts)),
 		};
 		// Native TestClock tracks its live clock by instance identity.

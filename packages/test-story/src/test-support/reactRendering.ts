@@ -4,7 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act, createElement, type ReactNode } from "react";
-import { vi } from "vitest";
+import { afterAll, vi } from "vitest";
 import { expectNoReactWarnings, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -48,9 +48,12 @@ function ResultProbe({ value }: { readonly value: Atom.Atom<AsyncResult.AsyncRes
 }
 
 const originalError = console.error;
-export function warningRestoration() {
-	return console.error === originalError && !vi.isMockFunction(console.error) ? "restored" : "still captured";
-}
+// Every story's warning capture must hand console.error back once the file's stories have run.
+afterAll(() => {
+	if (console.error !== originalError || vi.isMockFunction(console.error)) {
+		throw new Error("A React warning capture still holds console.error after the file's stories ran");
+	}
+});
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 expectNoReactWarnings();

@@ -50,3 +50,17 @@ memoryGroups.it(
 		expect(answer).toEqual({ best: { reps: 12 }, logged: { reps: 8 } });
 	},
 );
+
+memoryGroups.it("a contract served whole in memory delivers its live query's first result", [], function* ({ readBest }) {
+	expect(yield* readBest("the contract")).toBe("12");
+});
+
+memoryGroups.it(
+	"a protocol that refuses a contract's application group while it builds fails the live query naming the contract instead of waiting",
+	[],
+	function* ({ readBest }) {
+		expect(yield* readBest("the contract behind a check of its application group")).toBe(
+			"failed: Contracts Workouts are served without their $changes streams, so their bound queries never receive a result. Serve each contract itself, not contract.application.",
+		);
+	},
+);

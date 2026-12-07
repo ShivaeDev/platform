@@ -1,8 +1,5 @@
-import { afterEach, expect } from "vitest";
-import { removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { expect } from "vitest";
 import { hookStory } from "#quality/test-support/hookStory.ts";
-
-afterEach(removeSeededTrees);
 
 hookStory.it("installs an executable pre-commit hook that runs the checked-out worktree's quality", [], ({ git, hooks }) => {
 	expect(hooks.run("install")).toEqual({

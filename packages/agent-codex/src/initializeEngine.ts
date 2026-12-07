@@ -1,4 +1,5 @@
 import { Effect, Semaphore } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { Rejected, UnknownAcceptance } from "@shivaedev/agent/failures.ts";
 import type { ImageInput, Receipt, StartRequest } from "@shivaedev/agent/run.ts";
 import { AppServer, openServer } from "#adapters/server.ts";
@@ -9,6 +10,7 @@ import { receiptOf, recovery } from "#recovery.ts";
 import { openSession, type Session } from "#session.ts";
 export const initializeEngine = Effect.fn("Codex.initializeEngine")(function* (config: CodexConfiguration) {
 	const server = yield* openServer(config);
+	const random = yield* SecureRandom.SecureRandom;
 	const sessions = new Map<string, Session>();
 	const { operations, refusals, reconcile } = yield* recovery(sessions).pipe(Effect.provideService(AppServer, server));
 	const submissionGate = yield* Semaphore.make(1);
@@ -36,7 +38,7 @@ export const initializeEngine = Effect.fn("Codex.initializeEngine")(function* (c
 		operations.set(request.operationId, reference?.value);
 		const session = yield* openSession(config, request, reference?.value, (operationId, threadId) => {
 			operations.set(operationId, threadId);
-		}).pipe(Effect.provideService(AppServer, server));
+		}).pipe(Effect.provideService(AppServer, server), Effect.provideService(SecureRandom.SecureRandom, random));
 		operations.set(request.operationId, session.threadId);
 		sessions.set(session.threadId, session);
 		yield* Effect.addFinalizer(() =>

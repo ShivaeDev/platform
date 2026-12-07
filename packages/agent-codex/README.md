@@ -23,16 +23,17 @@ const program = Effect.gen(function* () {
 
 ## Using the adapter
 
-The Layer owns one local `codex app-server` process and provides its adapter engine as a service. `Codex` declares that engine once; its operations yield it from the environment and keep no dependency in initializer state. Applications provide only `codexLayer` and `CodexConfig`. Keep the caller's scope open for queued delivery and event observation. A receipt identifies a provider turn and its thread; acceptance does not mean completion. `inspect` and transcript reads query provider history without resuming a thread.
+The Layer owns one local `codex app-server` process and provides its adapter engine as a service. `Codex` declares that engine once; its operations yield it from the environment and keep no dependency in initializer state. Applications provide `codexLayer`, `CodexConfig` and `SecureRandom`, which draws the client message id of input that carries no id of its own; the server's app host provides `SecureRandom`. Keep the caller's scope open for queued delivery and event observation. A receipt identifies a provider turn and its thread; acceptance does not mean completion. `inspect` and transcript reads query provider history without resuming a thread.
 
 Provide the program above with the Codex Layer and its configuration:
 
 ```ts
 import { Effect, Layer } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { CodexConfig } from "@shivaedev/agent-codex/config.ts";
 import { codexLayer } from "@shivaedev/agent-codex/codexLayer.ts";
 
-const live = codexLayer.pipe(Layer.provide(Layer.succeed(CodexConfig)({})));
+const live = codexLayer.pipe(Layer.provide(Layer.succeed(CodexConfig)({})), Layer.provide(SecureRandom.layerWebCrypto));
 await Effect.runPromise(program.pipe(Effect.scoped, Effect.provide(live)));
 ```
 

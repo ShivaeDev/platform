@@ -107,6 +107,16 @@ export function importVerbs(engine: ImportEngine, tell: (line: string) => void) 
 				tell("quality reads the workspace members");
 				return yield* workspacePackages(yield* Effect.promise(() => scanned(engine.root)));
 			}),
+		workspaceRefusal: () =>
+			Effect.gen(function* () {
+				tell("quality reads the workspace members");
+				const exit = yield* Effect.exit(workspacePackages(yield* Effect.promise(() => scanned(engine.root))));
+				if (Exit.isSuccess(exit)) {
+					return `no refusal: the workspace has ${exit.value.length} members`;
+				}
+				const thrown = Cause.squash(exit.cause);
+				return thrown instanceof Error ? thrown.message : String(thrown);
+			}),
 		writes: (...files: readonly SeedFile[]) =>
 			Effect.sync(() => {
 				tell(`the author writes ${files.map((file) => file.path).join(", ")}`);

@@ -25,7 +25,7 @@ inbox.it(
 		yield* deliver("a delivery using a resource");
 
 		yield* outcomes([
-			["answer", () => answer(), "503 Service Unavailable"],
+			["answer", () => answer(), "503 Service Unavailable problem"],
 			["resource lifecycle", () => resourceLifecycle(), ["opened for issue 42", "closed for issue 42"]],
 		]);
 	},

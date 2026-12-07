@@ -18,7 +18,7 @@ for (const [delivery, tag] of mappingFailures) {
 			yield* deliver(delivery);
 
 			yield* outcomes([
-				["answer", () => answer(), "503 Service Unavailable"],
+				["answer", () => answer(), "503 Service Unavailable problem"],
 				[
 					"error logs",
 					() => errorLogs(),
@@ -46,7 +46,7 @@ inbox.it(
 		yield* deliver("the signed issue 42 delivery");
 
 		yield* outcomes([
-			["answer", () => answer(), "503 Service Unavailable"],
+			["answer", () => answer(), "503 Service Unavailable problem"],
 			[
 				"error logs",
 				() => errorLogs(),
@@ -72,7 +72,7 @@ inbox.it(
 		yield* deliver("the signed issue 42 delivery");
 
 		yield* outcomes([
-			["answer", () => answer(), "503 Service Unavailable"],
+			["answer", () => answer(), "503 Service Unavailable problem"],
 			[
 				"error logs",
 				() => errorLogs(),

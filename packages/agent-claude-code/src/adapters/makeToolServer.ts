@@ -1,13 +1,11 @@
-import { randomUUID } from "node:crypto";
 import { Effect } from "effect";
 import type { ClaudeTool } from "#options.ts";
 export const TOOL_SERVER_NAME = "platform";
-export async function makeToolServer(tools: readonly ClaudeTool[]) {
+export async function makeToolServer(tools: readonly ClaudeTool[], namespace: string) {
 	const [{ McpServer }, { CallToolRequestSchema, ListToolsRequestSchema }] = await Promise.all([
 		import("@modelcontextprotocol/sdk/server/mcp.js"),
 		import("@modelcontextprotocol/sdk/types.js"),
 	]);
-	const namespace = randomUUID();
 	const byName = new Map(tools.map((tool) => [tool.name, tool]));
 	const server = new McpServer({ name: TOOL_SERVER_NAME, version: "0.0.0" });
 	server.server.registerCapabilities({ tools: { listChanged: true } });

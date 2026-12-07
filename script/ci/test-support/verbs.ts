@@ -60,7 +60,9 @@ export function verbs(engine: Workspace) {
 		testNames: () =>
 			Effect.promise(async () => {
 				const fixture = vitest();
-				return (await fixture.vitest.globTestSpecifications()).map((file) => fixture.sequencer.name(file)).sort();
+				return (await fixture.vitest.globTestSpecifications())
+					.map((file) => fixture.sequencer.name(file))
+					.sort((left, right) => left.localeCompare(right));
 			}),
 		withTimings: (snapshot: TimingSnapshot) => vitest().withTimings(snapshot),
 	};

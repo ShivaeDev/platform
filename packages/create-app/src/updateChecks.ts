@@ -29,13 +29,14 @@ export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (targe
 	]) {
 		yield* Console.log(`Running pnpm ${args.join(" ")}...`);
 		const result = yield* runProcess(target, "pnpm", args);
-		if (result.code !== 0) {
-			failures.push(`pnpm ${args.join(" ")} failed (exit ${result.code}):\n${result.stdout}${result.stderr}`.trim());
-			if (`${result.stdout}${result.stderr}`.includes("ERR_PNPM_TRUST_DOWNGRADE")) {
-				failures.push(
-					"To re-resolve transitive packages pinned by the old lockfile while keeping trustPolicy enabled, run pnpm update --depth Infinity, then pnpm run typecheck. If a flagged version is pinned exactly in the manifest or catalog, change that pin to a trusted version first.",
-				);
-			}
+		if (!(result.code !== 0)) {
+			continue;
+		}
+		failures.push(`pnpm ${args.join(" ")} failed (exit ${result.code}):\n${result.stdout}${result.stderr}`.trim());
+		if (`${result.stdout}${result.stderr}`.includes("ERR_PNPM_TRUST_DOWNGRADE")) {
+			failures.push(
+				"To re-resolve transitive packages pinned by the old lockfile while keeping trustPolicy enabled, run pnpm update --depth Infinity, then pnpm run typecheck. If a flagged version is pinned exactly in the manifest or catalog, change that pin to a trusted version first.",
+			);
 		}
 	}
 	const markers = yield* conflictMarkers(target);

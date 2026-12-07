@@ -1,10 +1,17 @@
-import { Effect, Layer, Schema } from "effect";
+import { Cause, Effect, Layer, Result, Schema } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Rpc, RpcClient, RpcGroup } from "effect/rpc";
+import { contract } from "@shivaedev/contract/contract.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
-import { command } from "@shivaedev/contract/operation.ts";
+import { validateLiveGroup } from "@shivaedev/contract/liveGroup.ts";
+import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { command, query } from "@shivaedev/contract/operation.ts";
 import { SensitiveFieldConflict } from "@shivaedev/errors/schemaFieldScope.ts";
 import { InvalidRedactionMask } from "@shivaedev/errors/wireMask.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { layerLiveMemoryProtocol } from "#contract/liveMemoryProtocol.ts";
+import { settledQueries } from "#contract/settledQueries.ts";
 import { layerMemoryProtocol } from "#contract/testing.ts";
 
 const LoggedSet = Schema.Struct({ reps: Schema.Number.annotate({ sensitive: true }) });
@@ -44,6 +51,18 @@ const groups = {
 	"a group whose sets all hide their reps": RpcGroup.make(Rpc.make("Sets.read", { error: Exhausted, success: HiddenSets })),
 };
 
+const Best = query("best", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.Number });
+const Workouts = contract("Workouts", { queries: [Best] });
+export type ServedWorkouts = "the contract" | "the contract behind a check of its application group";
+
+function shownBest(result: AsyncResult.AsyncResult<number, unknown>) {
+	if (AsyncResult.isSuccess(result)) {
+		return String(result.value);
+	}
+	const defect = AsyncResult.isFailure(result) ? Result.getOrUndefined(Cause.findDefect(result.cause)) : undefined;
+	return defect instanceof Error ? `failed: ${defect.message}` : "still waiting";
+}
+
 export type SetGroup = keyof typeof groups;
 
 const sets = shownSets;
@@ -59,6 +78,26 @@ export const memoryGroups = storyKit({
 	name: "contract groups served in memory",
 	stages: [],
 	verbs: (_state, story) => ({
+		readBest: (served: ServedWorkouts) => {
+			story.tell(`a client spec serves ${served} in memory and mounts its live best query until it settles`);
+			const handlers = Workouts.application.toLayer({ "Workouts.best": () => Effect.succeed(12) });
+			const whole = layerLiveMemoryProtocol(Workouts, handlers);
+			// The compiler keeps the application group out of layerLiveMemoryProtocol, so the check it runs for an untyped caller runs here.
+			const protocol = served === "the contract" ? whole : Layer.unwrap(Effect.as(validateLiveGroup(Workouts.application), whole));
+			const client = makeClient({ workouts: Workouts }, { protocol, url: `memory://workouts/${served}` });
+			return Effect.gen(function* () {
+				const settled = yield* settledQueries(client.api.workouts.best.query());
+				return shownBest(yield* settled.next);
+			}).pipe(
+				Effect.provide(
+					Layer.effect(
+						AtomRegistry.AtomRegistry,
+						Effect.acquireRelease(Effect.sync(AtomRegistry.make), (registry) => Effect.sync(() => registry.dispose())),
+					),
+				),
+				Effect.scoped,
+			);
+		},
 		readModuleSets: () => {
 			story.tell(
 				"a module spec serves a defined module whose rejection hides reps while its generated success names reps in memory, and reads its sets",

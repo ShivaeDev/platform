@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.48.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.5 to 0.30.6.
+- Update `@shivaedev/contract` from 0.59.3 to 0.59.4.
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/http` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/identity` from 0.45.0 to 0.45.1.
+
+## 0.48.0 - 2026-12-07
+
+### Added
+
+- `appHost({ browserTraces: true })` mounts `POST /_platform/otlp/v1/traces`, which decodes a browser's OTLP JSON trace export, masks it with the host's `RedactionPolicy` and forwards it through Effect's `OtlpProxy` with the server's collector endpoint and headers. Protobuf exports are refused with 415 and bodies over 512 KiB with 413.
+
+### Breaking
+
+- The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`.
+
 ## 0.47.4 - 2026-12-06
 
 ### Fixed
