@@ -4,6 +4,8 @@ import type { serviceTypes } from "#rules/effect/serviceTypes.ts";
 const NATIVE =
 	/\/effect\/(?:src|dist(?:\/dts)?)\/(?:Ref|SynchronizedRef|ScopedRef|Cache|ScopedCache|Deferred|Queue|PubSub|HashMap|HashSet)\.(?:d\.)?ts$/u;
 const COLLECTIONS = new Set(["Map", "ReadonlyMap", "Set", "ReadonlySet", "Array", "ReadonlyArray"]);
+// A cache built with requireServicesAt: "lookup" names its lookup's services as R, and each get provides them from the caller.
+const LOOKUP_REQUIREMENTS = new Set(["Cache", "ScopedCache"]);
 
 function reference(type: ts.Type): type is ts.TypeReference {
 	return "objectFlags" in type && typeof type.objectFlags === "number" && (type.objectFlags & ts.ObjectFlags.Reference) !== 0;
@@ -31,7 +33,10 @@ export function containerDependency(
 		return type.types.some((part) => containerDependency(checker, part, services, seen));
 	}
 	if (container(type) && reference(type)) {
-		return checker.getTypeArguments(type).some((argument) => services.carries(argument) || containerDependency(checker, argument, services, seen));
+		const held = checker.getTypeArguments(type);
+		return (LOOKUP_REQUIREMENTS.has(type.getSymbol()?.name ?? "") ? held.slice(0, 3) : held).some(
+			(argument) => services.carries(argument) || containerDependency(checker, argument, services, seen),
+		);
 	}
 	return (
 		type.getCallSignatures().length === 0

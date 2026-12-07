@@ -5,8 +5,8 @@ import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
-import { Diary } from "#test/session-app/backend.ts";
-import { Broken, DeleteAccountButton, DiaryView, Home, MarketingPage, SignIn, SignOutButton } from "#test/session-app/screens.tsx";
+import { Diary, Workspace } from "#test/session-app/backend.ts";
+import { Broken, DeleteAccountButton, DiaryView, Home, MarketingPage, SignIn, SignOutButton, WorkspacePage } from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
 
@@ -105,6 +105,13 @@ export const guardedMarketingModule = clientModule({}, () => ({
 		}),
 	],
 }));
+
+export const workspaceShellModule = clientModule({ workspace: Workspace }, ({ workspace }) => ({
+	routes: (root) => [createRoute({ component: WorkspacePage, getParentRoute: () => root, path: "/workspace" })],
+	shell: queryRoute(() => workspace.current.query()),
+}));
+
+export const countShellModule = clientModule({ tally: Counter }, ({ tally }) => ({ shell: queryRoute(() => tally.count.query()) }));
 
 export const countHomeModule = clientModule({ tally: Counter }, ({ tally }) => ({
 	routes: (root) => {

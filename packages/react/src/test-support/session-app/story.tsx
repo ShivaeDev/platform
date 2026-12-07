@@ -1,12 +1,12 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Cause, Effect } from "effect";
+import { Cause, Effect, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
-import type { SessionUser } from "#client/module.ts";
+import type { ClientModule, SessionUser } from "#client/module.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
@@ -17,6 +17,7 @@ import {
 	brokenModule,
 	countHomeModule,
 	countModule,
+	countShellModule,
 	diaryModule,
 	guardedMarketingModule,
 	marketingModule,
@@ -24,6 +25,7 @@ import {
 	ReadReports,
 	reportsModule,
 	signedInHomeModule,
+	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
 import { NotFound } from "#test/session-app/screens.tsx";
 
@@ -77,7 +79,7 @@ export const sessionApps = storyKit(
 	screenKit(
 		"a session app routing its client modules",
 		(): State => ({
-			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "" },
+			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
 			caught: [],
 			checks: 0,
 			headings: [],
@@ -98,11 +100,14 @@ export const sessionApps = storyKit(
 				),
 			diary: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Diary"]')?.textContent ?? "no diary"),
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
+			failure: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent)),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
 			location: () => Effect.sync(() => opened(state).location().href),
+			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
+			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
 			sessionChecks: () => Effect.sync(() => state.checks),
 			shelled: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]") !== null),
@@ -120,6 +125,8 @@ export const sessionApps = storyKit(
 			stopped: () => Effect.sync(() => state.stopped ?? "the app did not stop"),
 			// Each path the app moved to after it opened, so a landing that took two moves shows both.
 			visits: () => Effect.sync(() => [...state.visits]),
+			workspace: () =>
+				Effect.sync(() => opened(state).container.querySelector("[data-shell] [data-workspace]")?.textContent ?? "no workspace in the shell"),
 		}),
 	),
 );
@@ -141,13 +148,17 @@ const SITES = {
 	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
 	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
-	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule] },
+	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule], stops: true },
+	"a shell that reads the workspace": { home: true, modules: [workspaceShellModule] },
+	"a shell whose first workspace read fails": { home: true, modules: [workspaceShellModule], workspace: ["InternalServerError"] },
 	"only its own home": { home: true, modules: [] },
-};
+	"two modules that declare the shell's data": { home: true, modules: [workspaceShellModule, countShellModule], stops: true },
+} satisfies Record<string, { home: boolean; modules: readonly ClientModule[]; stops?: true; workspace?: SessionBackend["workspaceAnswers"] }>;
 
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
 	forbidden: isForbidden,
+	"the shell's failed read": (error: unknown) => Predicate.isTagged(error, "InternalServerError"),
 };
 
 export function openedAt(
@@ -170,6 +181,7 @@ export function openedAt(
 	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${pages}${browser}${checked}${caught}`;
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
+		state.backend.workspaceAnswers.push(...("workspace" in site ? site.workspace : []));
 		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
 			protocol: sessionBackendProtocol(state.backend),
 			url: "memory://session-app",
@@ -214,7 +226,7 @@ export function openedAt(
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
-		if (options.site === "a marketing page that asks for a session") {
+		if ("stops" in site) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
 					Effect.sync(() => {

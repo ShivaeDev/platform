@@ -7,6 +7,8 @@ interface PrState {
 	created: number;
 	open: boolean;
 	queued: boolean;
+	queueRun: ReleaseCiRun | undefined;
+	removedFromQueueAt: string | undefined;
 	requests: { endpoint: string; method: string; body: Readonly<Record<string, unknown>> | undefined }[];
 	run: ReleaseCiRun | undefined;
 	title: string;
@@ -19,6 +21,7 @@ function snapshot(state: PrState, head: string) {
 		mergeQueueEntry: state.queued ? { id: "queued" } : null,
 		number: 1,
 		state: "OPEN",
+		timelineItems: { nodes: state.removedFromQueueAt === undefined ? [] : [{ createdAt: state.removedFromQueueAt }] },
 	};
 	return {
 		data: {
@@ -38,6 +41,8 @@ export function releasePrApi(branchHead: () => string) {
 		created: 0,
 		open: false,
 		queued: false,
+		queueRun: undefined,
+		removedFromQueueAt: undefined,
 		requests: [],
 		run: undefined,
 		title: "",
@@ -55,7 +60,14 @@ export function releasePrApi(branchHead: () => string) {
 		}
 		return { number: 1 };
 	}
-	function request(endpoint: string, method: string, body?: Readonly<Record<string, unknown>>) {
+	function runs(event: string | null) {
+		const run = event === "merge_group" ? state.queueRun : state.run;
+		const branch = event === "merge_group" ? "gh-readonly-queue/main/pr-1-base" : "release/next";
+		return run === undefined
+			? []
+			: [{ conclusion: run.conclusion, "created_at": run.createdAt, "head_branch": branch, "head_sha": run.headSha, status: run.status }];
+	}
+	function request(endpoint: string, method: string, query: URLSearchParams, body?: Readonly<Record<string, unknown>>) {
 		state.requests.push({ body, endpoint, method });
 		if (endpoint === "graphql") {
 			return snapshot(state, branchHead());
@@ -64,10 +76,7 @@ export function releasePrApi(branchHead: () => string) {
 			return { id: 1 };
 		}
 		if (method === "GET") {
-			return {
-				"workflow_runs":
-					state.run === undefined ? [] : [{ conclusion: state.run.conclusion, "head_sha": state.run.headSha, status: state.run.status }],
-			};
+			return { "workflow_runs": runs(query.get("event")) };
 		}
 		if (body === undefined) {
 			throw new Error(`Missing body for ${endpoint}`);
@@ -79,7 +88,7 @@ export function releasePrApi(branchHead: () => string) {
 			input.body.length === 0
 				? undefined
 				: Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)))(input.body.toString());
-		return { body: request(input.path.slice(1), input.method, body) };
+		return { body: request(input.path.slice(1), input.method, input.query, body) };
 	}
 	const serve = fakeHttpService({
 		routes: {

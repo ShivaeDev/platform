@@ -17,6 +17,7 @@ import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
 import { type ResumeSource, type ResumeWindow, resumeSignal } from "#resume.ts";
 import { socketIdentity } from "#rpcClient.ts";
 import type { QueryReference } from "#serverMetadata.ts";
+import { declareTransient } from "#transientRejections.ts";
 
 declare const window: ResumeWindow | undefined;
 
@@ -62,7 +63,8 @@ export function automaticLive(
 		reference: QueryReference,
 		equivalent: (left: A, right: A) => boolean,
 		decode: (value: unknown) => A,
-		headers?: Headers.Input,
+		headers: Headers.Input | undefined,
+		transient: readonly string[],
 	) {
 		const ready = Atom.make(false);
 		const signals = querySignals(atom);
@@ -78,18 +80,20 @@ export function automaticLive(
 			anchors.set(registry, made);
 			return made;
 		}
+		declareTransient(atom, transient);
 		const subscription = live(service.runtime, {
 			resume: signal,
 			stream: Stream.unwrap(
 				service.use((client) =>
 					Effect.flatMap(AtomRegistry.AtomRegistry, (registry) =>
-						Effect.map(followReflection(client, anchor(registry)), (reflected) => {
+						Effect.map(followReflection(client, anchor(registry), transient), (reflected) => {
 							const opened = client(`${name}.$changes`, { queries: [reference] }, { headers: reflected.headers(headers) });
 							return delivery.stream(reflected.lifetime(opened), reflected.follower);
 						}),
 					),
 				),
 			),
+			transient,
 		});
 		const gated = automaticQuery({
 			anchor,
