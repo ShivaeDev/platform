@@ -58,6 +58,6 @@ export function openedAt(path: string, viewer: "alice" | undefined, history: Sit
 		}
 		const view = yield* acquireScreen(engine);
 		engine.pending = () => fixture.sessionPending(view.registry);
-		yield* Effect.promise(() => view.render(<App app={clientApp([accountModule, marketingModule])} auth={fixture.auth} history={engine.history} />));
+		yield* view.render(<App app={clientApp([accountModule, marketingModule])} auth={fixture.auth} history={engine.history} />);
 	});
 }
