@@ -1,4 +1,6 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
+import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
 import { development, production, rejected, unavailableTwice } from "#test/traits.ts";
@@ -35,6 +37,14 @@ email.it("the inbox reads the one-time link delivered by the worker", [], functi
 	yield* startWorker();
 
 	expect(yield* nextLink()).toBe("https://app.test/confirm?token=secret-link");
+});
+
+email.it("reading the link of an email without one fails with MissingEmailLink", [], function* ({ enqueue, startWorker, nextLink }) {
+	yield* enqueue("Confirm", "app.test/confirm?token=secret-link");
+
+	yield* startWorker();
+
+	expect(yield* Effect.flip(nextLink())).toStrictEqual(new MissingEmailLink({ subject: "Confirm your account" }));
 });
 
 email.it(

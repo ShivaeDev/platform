@@ -3,7 +3,8 @@ import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { emailLink, inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -63,7 +64,7 @@ export const email = storyKit({
 		},
 		logs: () => Effect.sync(() => JSON.stringify(engine.logs)),
 		nextEmail: () => engine.mail.nextEmail,
-		nextLink: () => Effect.map(engine.mail.nextEmail, emailLink),
+		nextLink: () => Effect.flatMap(engine.mail.nextEmail, emailLink),
 		providerRequests: () =>
 			Effect.sync(() =>
 				engine.mail.endpoint.requests.map(({ headers, status }) => ({
