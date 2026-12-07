@@ -10,7 +10,7 @@ for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 
 		yield* outcomes([
 			["answer", () => Effect.succeed(answer), "answered with the profile"],
-			["cors", () => lastCors(), { allowOrigin: origin, credentials: "not allowed", exposed: "none", vary: "Origin" }],
+			["cors", () => lastCors(), { allowOrigin: origin, credentials: "not allowed", exposed: "set-auth-token", vary: "Origin" }],
 		]);
 	});
 
@@ -67,29 +67,20 @@ for (const origin of ["https://attacker.example", "capacitor://localhost.evil", 
 	});
 }
 
-for (const [path, methods, headers, allowHeaders, exposed] of [
-	["/rpc", "POST", "authorization and content type", "Authorization,Content-Type", "none"],
-	[
-		"/api/auth/sign-in/email",
-		"GET, POST",
-		"authorization, content type and the account preference headers",
-		"Authorization,Content-Type,x-platform-account-locale,x-platform-account-timezone",
-		"set-auth-token",
-	],
-] as const) {
+for (const path of ["/rpc", "/api/auth/sign-in/email"]) {
 	for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 		origins.it(
-			`${origin} gets a credential-free preflight for ${path} allowing ${methods} with ${headers} and exposing ${exposed}`,
+			`${origin} gets a credential-free preflight for ${path} allowing the headers it asks for and exposing set-auth-token`,
 			[],
 			function* ({ preflight }) {
 				const answer = yield* preflight(path, origin);
 
 				expect(answer).toStrictEqual({
-					allowHeaders,
-					allowMethods: methods,
+					allowHeaders: "authorization, content-type",
+					allowMethods: "GET, HEAD, PUT, PATCH, POST, DELETE",
 					allowOrigin: origin,
 					credentials: "not allowed",
-					exposed,
+					exposed: "set-auth-token",
 					status: 204,
 					vary: "Origin",
 				});
@@ -107,12 +98,9 @@ for (const [path, methods, headers, allowHeaders, exposed] of [
 	});
 }
 
-for (const [path, answer] of [
-	["/api/auth/sign-in/email", "granted"],
-	["/rpc", "refused"],
-] as const) {
-	origins.it(`a native preflight asking for the account preference headers is ${answer} at ${path}`, [], function* ({ preflightFor }) {
-		expect(yield* preflightFor(path, NATIVE_ORIGIN, ["x-platform-account-locale", "x-platform-account-timezone"])).toBe(answer);
+for (const path of ["/api/auth/sign-in/email", "/rpc"]) {
+	origins.it(`a native preflight asking for the account preference headers is granted at ${path}`, [], function* ({ preflightFor }) {
+		expect(yield* preflightFor(path, NATIVE_ORIGIN, ["x-platform-account-locale", "x-platform-account-timezone"])).toBe("granted");
 	});
 }
 

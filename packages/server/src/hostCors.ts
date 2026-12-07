@@ -1,30 +1,48 @@
 import { Effect, Option } from "effect";
-import { type Headers, HttpMiddleware, HttpRouter, HttpServerRequest } from "effect/http";
+import { Headers, HttpMiddleware, HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
+import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { refusedOrigin, trustedOrigin } from "#trustedOrigin.ts";
 
-function preflight(method: string, headers: Headers.Headers) {
-	return method === "OPTIONS" && headers["access-control-request-method"] !== undefined;
+interface Origins {
+	readonly declared: readonly string[];
+	readonly native: readonly string[];
 }
 
-// Global middleware also sees requests no route matches by method, so a route registered for GET still has its preflight answered. RPC and auth
-// keep nativeClientOrigins, which admits bundled clients' bearer origins as well.
-export function hostCors(rpcPath: HttpRouter.PathInput | undefined) {
+function authPath(url: string) {
+	const path = url.split("?")[0] ?? "";
+	return path === "/api/auth" || path.startsWith("/api/auth/");
+}
+
+// A native origin authenticates with its bearer session only, so it gets no credentials and loses the browser's cookie before the route runs.
+const answered = Effect.fnUntraced(function* <A, R>(
+	effect: Effect.Effect<HttpServerResponse.HttpServerResponse, A, R>,
+	{ declared, native }: Origins,
+) {
+	const request = yield* HttpServerRequest.HttpServerRequest;
+	const origin = request.headers.origin ?? "";
+	const bearer = native.includes(origin);
+	if (!(bearer || trustedOrigin(origin, declared))) {
+		return yield* effect;
+	}
+	const transport = bearer ? request.modify({ headers: Headers.remove(request.headers, "cookie") }) : request;
+	return yield* HttpMiddleware.cors({ allowedOrigins: [origin], credentials: !bearer, exposedHeaders: bearer ? ["set-auth-token"] : [] })(
+		effect,
+	).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, transport));
+});
+
+// It is global, so it also sees requests no route matches by method, and a route registered only for GET still has its preflight answered.
+export function hostCors(trustedProxy: string | undefined) {
 	return HttpRouter.middleware(
 		Effect.gen(function* () {
-			const trusted = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy))?.origin.trustedOrigins ?? [];
+			const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
+			const origins: Origins = { declared: policy?.origin.trustedOrigins ?? [], native: policy?.nativeOrigins ?? [] };
+			const allowed = localTransport(trustedProxy, [...origins.native, ...origins.declared]);
 			return (effect) =>
 				Effect.gen(function* () {
 					const request = yield* HttpServerRequest.HttpServerRequest;
-					const path = request.url.split("?")[0] ?? "";
-					if (path === rpcPath || path === "/api/auth" || path.startsWith("/api/auth/")) {
-						return yield* effect;
-					}
-					const origin = request.headers.origin;
-					if (origin !== undefined && trustedOrigin(origin, trusted)) {
-						return yield* HttpMiddleware.cors({ allowedOrigins: [origin], credentials: true })(effect);
-					}
-					return preflight(request.method, request.headers) ? refusedOrigin() : yield* effect;
+					const guarded = request.method === "OPTIONS" || (authPath(request.url) && policy?.nativeOrigins !== undefined);
+					return guarded && !allowed(request) ? refusedOrigin() : yield* answered(effect, origins);
 				});
 		}),
 		{ global: true },

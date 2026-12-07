@@ -5,6 +5,7 @@ import { trustedOriginRoutes } from "#test/app-host/trustedOriginRoutes.ts";
 
 const TRUSTED = "https://app.example.com";
 const UNTRUSTED = "https://elsewhere.example";
+const NATIVE = "capacitor://localhost";
 const preflight = { "access-control-request-headers": "content-type", "access-control-request-method": "POST" };
 
 for (const path of ["/api/export", "/api/me"]) {
@@ -65,3 +66,18 @@ host.it("the host's health route answers a trusted origin with credentialed CORS
 
 	expect(corsResponse(response)).toMatchObject({ credentials: "true", origin: TRUSTED });
 });
+
+host.it(
+	"a native client origin calls an application route with bearer CORS and without the browser's cookie",
+	[trustedOriginRoutes([TRUSTED], [NATIVE])],
+	function* ({ request }) {
+		const response = yield* request("/api/cookie", { headers: { cookie: "session=browser", origin: NATIVE }, method: "GET" });
+
+		expect({
+			body: response.body,
+			credentials: response.headers.get("access-control-allow-credentials"),
+			exposed: response.headers.get("access-control-expose-headers"),
+			origin: response.headers.get("access-control-allow-origin"),
+		}).toStrictEqual({ body: "no cookie", credentials: null, exposed: "set-auth-token", origin: NATIVE });
+	},
+);
