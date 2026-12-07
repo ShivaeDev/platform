@@ -1,10 +1,9 @@
 import { Effect, Option, Stream } from "effect";
-import { FetchHttpClient, type HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
+import { FetchHttpClient, Headers, type HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { PaginationLinkError } from "#errors.ts";
-import { nextLink } from "#nextLink.ts";
 
 const nextRequest = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-	const link = nextLink(response.headers.link);
+	const link = Headers.parseLink(response.headers.link ?? "").find(({ rel }) => rel.includes("next"))?.target;
 	if (link === undefined) {
 		return undefined;
 	}

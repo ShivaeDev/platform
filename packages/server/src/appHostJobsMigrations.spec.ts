@@ -1,3 +1,4 @@
+import pgBossPackage from "pg-boss/package.json" with { type: "json" };
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { migrationHost } from "#test/app-host/migrationStory.ts";
@@ -46,7 +47,9 @@ migrationHost.it(
 		expect(yield* checkStartup()).toStrictEqual({
 			error: "migration error",
 			kind: "BadState",
-			message: expect.stringMatching(/component pg-boss:.*installed version 45, required version 46/u),
+			message: expect.stringMatching(
+				new RegExp(`component pg-boss:.*installed version ${pgBossPackage.pgboss.schema - 1}, required version ${pgBossPackage.pgboss.schema}`, "u"),
+			),
 		});
 	},
 );

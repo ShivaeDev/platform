@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - 2026-12-07
+
+### Breaking
+
+- The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.325 to 0.3.332. Install `@anthropic-ai/claude-agent-sdk@0.3.332`. In auto mode, input queued while a turn runs now counts as the person's own message in every environment, including where Claude Code fetches no feature flags. Application code that calls the SDK's `Query.setPermissionMode()` itself now gets `{ mode }` or `undefined` back instead of `void`.
+
 ## 0.6.2 - 2026-12-06
 
 ### Changed

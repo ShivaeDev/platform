@@ -1,11 +1,13 @@
 import { Schema } from "effect";
+import pgBossPackage from "pg-boss/package.json" with { type: "json" };
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { schemaKit } from "#test/schema/kit.ts";
 import { installed, ran, rolledBackTo, snapshotHeld, stopped } from "#test/schema/traits.ts";
 
-const TWO_VERSIONS_BEHIND = 44;
+// Version 44 predates the concurrent index builds of versions 45 and 46.
+const BEFORE_CONCURRENT_INDEXES = 44;
 
 const Recovered = defineQueue({ name: "recover", queue: { partition: true }, schema: Schema.Struct({ value: Schema.Number }) });
 
@@ -13,7 +15,7 @@ const heldBack = [
 	installed("jobs_test"),
 	ran("producer", [Recovered], { controller: "none", migrate: false, schema: "jobs_test" }),
 	stopped("producer"),
-	rolledBackTo("jobs_test", TWO_VERSIONS_BEHIND),
+	rolledBackTo("jobs_test", BEFORE_CONCURRENT_INDEXES),
 	snapshotHeld,
 ];
 
@@ -21,7 +23,7 @@ schemaKit.it(
 	"an upgrade whose concurrent index build gives up records the new version and leaves that index invalid",
 	heldBack,
 	function* ({ answered, cancelBlockedIndexBuild, indexes, installationFinishes, startInstallingSchema, releaseSnapshot, schemaVersion }) {
-		expect(yield* schemaVersion("jobs_test")).toBe(TWO_VERSIONS_BEHIND);
+		expect(yield* schemaVersion("jobs_test")).toBe(BEFORE_CONCURRENT_INDEXES);
 
 		yield* startInstallingSchema("jobs_test");
 		yield* cancelBlockedIndexBuild();
@@ -35,7 +37,7 @@ schemaKit.it(
 				() => indexes("jobs_test", "^job_common_i13$"),
 				[{ index: "jobs_test.job_common_i13", table: "jobs_test.job_common", valid: false }],
 			],
-			["version", () => schemaVersion("jobs_test"), 46],
+			["version", () => schemaVersion("jobs_test"), pgBossPackage.pgboss.schema],
 		]);
 	},
 );

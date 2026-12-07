@@ -1,17 +1,13 @@
-import { DateTime, Option } from "effect";
+import { DateTime, Duration, Option, Result } from "effect";
+import { Headers } from "effect/http";
 
-const httpDate = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/u;
-
+// Effect's parser keeps the header's relative form; typed failures need the instant it names, because they are
+// serialized and read later. Delay-seconds count from `now`, an HTTP date stays as written even when already past,
+// and a delay beyond DateTime's range has no instant.
 export function parseRetryAfter(header: string | undefined, now: DateTime.Utc): DateTime.Utc | undefined {
-	if (header === undefined) {
-		return undefined;
+	const parsed = header === undefined ? undefined : Result.getOrUndefined(Headers.parseRetryAfter(header));
+	if (parsed?._tag === "DateTime") {
+		return parsed.dateTime;
 	}
-	const value = header.trim();
-	let millis = Number.NaN;
-	if (/^\d+$/u.test(value)) {
-		millis = DateTime.toEpochMillis(now) + Number(value) * 1000;
-	} else if (httpDate.test(value)) {
-		millis = Date.parse(value);
-	}
-	return Option.getOrUndefined(DateTime.make(millis));
+	return parsed && Option.getOrUndefined(DateTime.make(DateTime.toEpochMillis(now) + Duration.toMillis(parsed.duration)));
 }

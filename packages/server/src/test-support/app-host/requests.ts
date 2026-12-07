@@ -1,6 +1,9 @@
 import { request } from "node:http";
-import { Effect, Result } from "effect";
+import { Effect, Layer, Result } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { answered, decodedErrorWords, resultOf } from "@shivaedev/test-story/server/answers.ts";
+import { BROWSER_TRACES_PATH } from "#browserTraceRoute.ts";
 import { call, post } from "#test/app-host/fixture.ts";
 import { healthVerbs } from "#test/app-host/healthVerbs.ts";
 import { createInvite } from "#test/app-host/invites.ts";
@@ -62,6 +65,23 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			return greet(viewer, true, headers);
 		},
 		...healthVerbs(state, tell),
+		exportBrowserSpan: () => {
+			tell("a browser-style Effect OTLP tracer exports a span with JSON to the host's browser trace route");
+			const tracer = OtlpTracer.layer({ resource: { serviceName: "browser-app" }, url: `${state.url}${BROWSER_TRACES_PATH}` }).pipe(
+				Layer.provide(OtlpSerialization.layerJson),
+				Layer.provide(FetchHttpClient.layer),
+			);
+			const span = Effect.void.pipe(
+				Effect.withSpan("browser render", {
+					attributes: {
+						"app.note": "kept-browser-note",
+						password: "hidden-browser-password",
+						"url.full": "https://app.example/notes?token=hidden-browser-url-token",
+					},
+				}),
+			);
+			return io(() => Effect.runPromise(Effect.provide(span, tracer)));
+		},
 		httpAnswer: () => fetched("/").pipe(Effect.match({ onFailure: () => "refuses connections", onSuccess: () => "answers" })),
 		ping: (options?: Parameters<typeof ping>[1]) => {
 			tell(`the native RPC client pings ${state.rpcPath}`);
@@ -70,6 +90,12 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		pingOutcome: (options?: Parameters<typeof ping>[1]) => {
 			tell(`the native RPC client pings ${state.rpcPath}${options?.authenticated ? " through the authenticated group" : ""}`);
 			return answered(io(() => ping(`${state.url}${state.rpcPath}`, options)));
+		},
+		postBrowserTraces: (body: string, contentType = "application/json") => {
+			tell(`the browser posts ${contentType} to the host's browser trace route`);
+			return fetched(BROWSER_TRACES_PATH, { body, headers: { "content-type": contentType }, method: "POST" }).pipe(
+				Effect.map(({ status }) => status),
+			);
 		},
 		postBytes: (chunks: readonly Uint8Array[], options?: Parameters<typeof postBody>[3]) => {
 			tell(`a keep-alive client posts ${chunks.reduce((total, chunk) => total + chunk.byteLength, 0)} body bytes`);

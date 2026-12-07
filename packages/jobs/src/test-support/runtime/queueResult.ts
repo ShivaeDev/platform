@@ -13,6 +13,8 @@ export function queueResult(name: string, counts: Partial<QueueResult>): QueueRe
 		failedCount: 0,
 		failedDelta: 0,
 		name,
+		paused: false,
+		pausedOn: null,
 		queuedCount: 0,
 		readyCount: 0,
 		readyOldestSeconds: null,

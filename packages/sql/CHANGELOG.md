@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.58.0 - 2026-12-07
+
+### Added
+
+- `postgresLayer` options accept native `PgPool`'s `connectRetrySchedule` and `acquireTimeout`, so a pool can wait for a database that is still starting instead of failing the first checkout. The host's database `config` passes them through.
+
+### Changed
+
+- the change publisher sends a commit's `pg_notify` payloads as one batch before the commit instead of one round trip per payload. A `SqlClient` given to `postgresChanges` must therefore return native statements from its template tag, as `SqlClient.batch` requires.
+
+### Fixed
+
+- `sql.batch` on the PostgreSQL client from `postgresLayer` now sends its statements in one round trip and, outside `withTransaction`, runs them as one transaction. It previously ran each statement as its own round trip and autocommit transaction, so a failing statement left the earlier ones committed.
+
 ## 0.57.0 - 2026-12-06
 
 ### Added

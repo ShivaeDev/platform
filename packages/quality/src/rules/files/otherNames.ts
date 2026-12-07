@@ -1,7 +1,6 @@
 import { posix } from "node:path";
-import { Effect, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
-import { type IgnoreMatcher, ignorePatterns } from "#ignore.ts";
+import { Effect, PathFilter, Schema } from "effect";
+import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { nativeNames } from "#naming/nativeNames.ts";
 import { CAMEL, KEBAB } from "#naming/words.ts";
 import { defineRule, type Finding } from "#rule.ts";
@@ -66,10 +65,10 @@ function stylesheetMessage(path: string, stem: string, importedBy: readonly stri
 }
 
 interface Context {
-	readonly content: IgnoreMatcher;
+	readonly content: PathFilter.PathFilter;
 	readonly native: ReturnType<typeof nativeNames>;
 	readonly stylesheets: ReadonlyMap<string, readonly string[]>;
-	readonly toolOwned: IgnoreMatcher;
+	readonly toolOwned: PathFilter.PathFilter;
 }
 
 function messageFor(path: string, context: Context): string | undefined {
@@ -79,10 +78,10 @@ function messageFor(path: string, context: Context): string | undefined {
 	if (context.native.owns(path)) {
 		return context.native.messageFor(path);
 	}
-	if (kind === "" || context.toolOwned.ignores(path) || CONVENTIONAL.has(stem)) {
+	if (kind === "" || PathFilter.excludes(context.toolOwned, path) || CONVENTIONAL.has(stem)) {
 		return undefined;
 	}
-	if (context.content.ignores(path)) {
+	if (PathFilter.excludes(context.content, path)) {
 		return SNAKE.test(stem)
 			? undefined
 			: `"${name}" is content, so it is named in snake_case, such as forest_path.json, with a double underscore between the parts of an id, such as forest_path__clearing.json.`;
@@ -102,10 +101,10 @@ export const otherNames = defineRule({
 	check: ({ files, options, readText, sources }) =>
 		Effect.gen(function* () {
 			const context: Context = {
-				content: ignorePatterns([...globPatterns(options.content)]),
+				content: gitignoreGlobs(globPatterns(options.content)),
 				native: nativeNames(files),
 				stylesheets: yield* stylesheetImporters({ files, readText, sources }),
-				toolOwned: ignorePatterns([...DEFAULT_TOOL_OWNED, ...globPatterns(options.toolOwned)]),
+				toolOwned: gitignoreGlobs([...DEFAULT_TOOL_OWNED, ...globPatterns(options.toolOwned)]),
 			};
 			return files.flatMap((path): readonly Finding[] => {
 				const message = messageFor(path, context);

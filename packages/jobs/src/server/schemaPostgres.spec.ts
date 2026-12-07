@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import pgBossPackage from "pg-boss/package.json" with { type: "json" };
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
@@ -6,7 +7,8 @@ import { schemaKit } from "#test/schema/kit.ts";
 import { brokenSchema, enqueuedBy, installed, installedTemplate, ran, rolledBackTo, stopped } from "#test/schema/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const TWO_VERSIONS_BEHIND = 44;
+// Version 44 predates the concurrent index builds of versions 45 and 46.
+const BEFORE_CONCURRENT_INDEXES = 44;
 
 const Installed = defineQueue({ name: "installed", schema: Schema.Struct({ value: Schema.Number }), worker: { pollingIntervalSeconds: 0.5 } });
 
@@ -64,15 +66,15 @@ schemaKit.it(
 const Partitioned = defineQueue({ name: "partitioned", queue: { partition: true }, schema: Schema.Struct({}) });
 
 schemaKit.it(
-	"upgrading a schema two versions behind builds its concurrent partition indexes",
+	"upgrading a schema from before the concurrent index builds builds its concurrent partition indexes",
 	[
 		installed("jobs_test"),
 		ran("producer", [Partitioned], { controller: "none", migrate: false, schema: "jobs_test" }),
 		stopped("producer"),
-		rolledBackTo("jobs_test", TWO_VERSIONS_BEHIND),
+		rolledBackTo("jobs_test", BEFORE_CONCURRENT_INDEXES),
 	],
 	function* ({ indexes, installSchema, schemaVersion }) {
-		expect(yield* schemaVersion("jobs_test")).toBe(TWO_VERSIONS_BEHIND);
+		expect(yield* schemaVersion("jobs_test")).toBe(BEFORE_CONCURRENT_INDEXES);
 
 		yield* installSchema("jobs_test");
 
@@ -85,7 +87,7 @@ schemaKit.it(
 					{ index: "jobs_test.partition_i13", table: "jobs_test.partition", valid: true },
 				],
 			],
-			["version", () => schemaVersion("jobs_test"), 46],
+			["version", () => schemaVersion("jobs_test"), pgBossPackage.pgboss.schema],
 		]);
 	},
 );

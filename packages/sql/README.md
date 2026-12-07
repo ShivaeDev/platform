@@ -41,7 +41,7 @@ On an eligible Railway connection, the applier reads `pg_settings`, compares liv
 
 ### One PostgreSQL pool per application
 
-`postgresLayer(url, options)` from `@shivaedev/sql/postgresLayer.ts` provides the native `PgPool` service from `@effect/sql-pg/PgPool`, `PgClient`, `SqlClient` and a database-local Reactivity service together. `options` accepts `applicationName`, `maxConnections`, `minConnections`, `connectionTTL`, `idleTimeout`, `transformQueryNames` and `transformResultNames`. The default `maxConnections` is 10, matching native `PgPool`. Database hosts expose this through `config.maxConnections`. Queries, transactions and raw connections reserved with `yield* pool.reserve` share the same `maxConnections` budget. A reservation holds its connection until its scope closes; release it before waiting for work that needs that slot.
+`postgresLayer(url, options)` from `@shivaedev/sql/postgresLayer.ts` provides the native `PgPool` service from `@effect/sql-pg/PgPool`, `PgClient`, `SqlClient` and a database-local Reactivity service together. `options` accepts `applicationName`, `maxConnections`, `minConnections`, `connectionTTL`, `idleTimeout`, `connectRetrySchedule`, `acquireTimeout`, `transformQueryNames` and `transformResultNames`. The default `maxConnections` is 10, matching native `PgPool`. Database hosts expose this through `config.maxConnections`. Queries, transactions and raw connections reserved with `yield* pool.reserve` share the same `maxConnections` budget. A reservation holds its connection until its scope closes; release it before waiting for work that needs that slot.
 
 ```ts
 import * as PgPool from "@effect/sql-pg/PgPool";
@@ -55,6 +55,10 @@ const backend = Effect.gen(function* () {
 	return yield* connection.query("select pg_backend_pid() as pid");
 }).pipe(Effect.scoped, Effect.provide(database));
 ```
+
+A database that is still starting refuses connections. Pass native `PgPool`'s `connectRetrySchedule`, for example `Schedule.spaced("1 second")`, and a checkout that cannot open a connection waits for the schedule's next attempt instead of failing, so a query started before PostgreSQL accepts connections runs once it does. The schedule applies to every checkout for the life of the pool, not only at startup, and native `PgPool` keeps retrying for as long as the schedule allows; bound it with `Schedule.upTo` or set `acquireTimeout`, which bounds the whole acquisition, retries included. Authentication failures are not retried.
+
+`sql.batch([...])` on this client runs its statements on one connection in one round trip and returns each statement's rows as a typed tuple. Outside `withTransaction` the batch is one PostgreSQL transaction: a failing statement keeps none of the statements before it, and a setting made with `set_config(..., true)` is visible to the statements after it. Inside `withTransaction` the batch runs on the transaction's connection.
 
 The Layer owns the pool and waits for every socket to close during shutdown. A reserved connection sees committed writes from client transactions in the same database; it does not implicitly join a client's open transaction. `appDatabase` from `@shivaedev/server/appDatabase.ts` and database-backed `appHost` from `@shivaedev/server/appDatabase.ts` compose this Layer and expose the pool to application services.
 
