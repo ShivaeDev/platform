@@ -1,7 +1,9 @@
 import { fence } from "@shivaedev/quality/imports/fence.ts";
 import { anything, external, files, folders, modules, packages } from "@shivaedev/quality/imports/fences/selectors.ts";
 
-const browserCode = folders("packages/react/src");
+const buildTimeCode = files("packages/react/src/client/prerender.ts", "packages/react/src/client/adapters/staticMarkup.ts");
+// The browser code may not reach the build-time renderer or react-dom, so no client bundle carries react-dom/server or react-dom/static.
+const browserCode = folders("packages/react/src").except(buildTimeCode);
 
 export default [
 	fence("react-never-imports-server")
@@ -24,5 +26,27 @@ export default [
 		.demonstratedBy({
 			illegal: ["packages/react/src/client/resultState.ts", external("vitest")],
 			legal: ["packages/react/src/client/resultState.ts", external("effect")],
+		}),
+	fence("react-prerender-renders-with-react-dom")
+		.because("Build-time rendering reaches the browser code it renders and react-dom's renderers, nothing on the server.")
+		.from(buildTimeCode)
+		.mayNotReach(
+			anything.except(
+				buildTimeCode,
+				browserCode,
+				files(
+					"packages/changes/src/compositeKeys.ts",
+					"packages/changes/src/keys.ts",
+					"packages/changes/src/syncToken.ts",
+					"packages/identity/src/client/SessionMemory.ts",
+					"packages/identity/src/PermissionSession.ts",
+				),
+				packages("access", "contract", "errors", "form", "types"),
+				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
+			),
+		)
+		.demonstratedBy({
+			illegal: ["packages/react/src/client/prerender.ts", external("vitest")],
+			legal: ["packages/react/src/client/prerender.ts", external("react-dom/static")],
 		}),
 ];

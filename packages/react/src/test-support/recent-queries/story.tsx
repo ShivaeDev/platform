@@ -199,3 +199,11 @@ export const signedOutAnswer = recentQueries.trait(
 	({ controls, device, host, retention, view, warmIds }) =>
 		view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />),
 );
+export const checkPending = recentQueries.trait(
+	"screen",
+	"the app launches before the session check answers",
+	({ controls, device, host, retention, view, warmIds }) =>
+		view.render(
+			<App checking client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />,
+		),
+);

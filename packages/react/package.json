@@ -86,10 +86,14 @@
 		"@effect/atom-react": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"effect": "catalog:",
-		"react": "catalog:"
+		"react": "catalog:",
+		"react-dom": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@tanstack/react-router": {
+			"optional": true
+		},
+		"react-dom": {
 			"optional": true
 		}
 	},

@@ -1,0 +1,101 @@
+import { RegistryContext } from "@effect/atom-react";
+import { type AnyRouteMatch, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { Effect } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { createElement, type ReactElement, Suspense } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { routerLoad } from "#client/adapters/routerLoad.ts";
+import { staticMarkup } from "#client/adapters/staticMarkup.ts";
+import { type ClientApp, clientApp } from "#client/app.ts";
+import { marketingPages } from "#client/marketingPages.ts";
+import type { ClientModule, RegisteredAuth } from "#client/module.ts";
+import { offlineProtocol } from "#client/offlineProtocol.ts";
+import { PrerenderFailure } from "#client/PrerenderFailure.ts";
+import { SessionApp } from "#client/SessionApp.ts";
+import type { SessionRouting } from "#client/sessionRouter.ts";
+import { signedOutRouter } from "#client/signedOutRouter.ts";
+
+export interface PrerenderedPage {
+	readonly body: string;
+	readonly head: string;
+	readonly path: string;
+}
+
+export interface PrerenderRouting extends SessionRouting {
+	readonly auth: RegisteredAuth;
+}
+
+type Meta = NonNullable<NonNullable<AnyRouteMatch["meta"]>[number]>;
+
+function headElement(meta: Meta, index: number): ReactElement | undefined {
+	if ("title" in meta && typeof meta.title === "string") {
+		return createElement("title", { key: index }, meta.title);
+	}
+	const attributes = Object.fromEntries(Object.entries(meta).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+	return Object.keys(attributes).length === 0 ? undefined : createElement("meta", { ...attributes, key: index });
+}
+
+function routerAt(app: ClientApp, routing: PrerenderRouting, history: RouterHistory) {
+	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make()).router;
+}
+
+const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
+	const router = routerAt(app, routing, createMemoryHistory({ initialEntries: [path] }));
+	yield* routerLoad(path, router);
+	const metas = router.state.matches.flatMap((match) => match.meta ?? []);
+	const elements = metas.flatMap((meta, index) => (meta === undefined ? [] : (headElement(meta, index) ?? [])));
+	return elements.length === 0 ? "" : renderToStaticMarkup(createElement("head", null, elements)).replace(/^<head>|<\/head>$/gu, "");
+});
+
+const prerenderPage = Effect.fn("React.prerenderPage")(function* (
+	path: string,
+	app: ClientApp,
+	routing: PrerenderRouting,
+	requests: { count: number },
+) {
+	const registry = AtomRegistry.make();
+	// The build renders without a document, where the router leaves out the Suspense boundary its browser tree puts around the matches, and hydration matches boundaries by position.
+	const rendered = createElement(
+		Suspense,
+		{ fallback: null },
+		createElement(
+			RegistryContext.Provider,
+			{ value: registry },
+			createElement(SessionApp, {
+				...routing,
+				app,
+				history: createMemoryHistory({ initialEntries: [path] }),
+				recheck: () => undefined,
+				session: undefined,
+			}),
+		),
+	);
+	const before = requests.count;
+	const body = yield* staticMarkup(path, rendered).pipe(Effect.ensuring(Effect.sync(() => registry.dispose())));
+	if (requests.count > before) {
+		return yield* new PrerenderFailure({
+			message: `the marketing page ${path} reads the server; a marketing page renders at build time, where no server answers`,
+		});
+	}
+	return { body, head: yield* prerenderHead(path, app, routing), path } satisfies PrerenderedPage;
+});
+
+// Renders every route marked `staticData: { marketing: true }` the way SessionApp renders it while the session check runs, with no session and a client that makes no requests.
+export const prerenderPages = Effect.fn("React.prerenderPages")(function* (modules: readonly ClientModule[], routing: PrerenderRouting) {
+	const requests = { count: 0 };
+	const app = clientApp(modules, {
+		protocol: offlineProtocol(() => {
+			requests.count += 1;
+		}),
+		url: "http://prerender.invalid/rpc",
+	});
+	const router = yield* Effect.try({
+		catch: (cause) => new PrerenderFailure({ message: cause instanceof Error ? cause.message : String(cause) }),
+		try: () => routerAt(app, routing, createMemoryHistory({ initialEntries: ["/"] })),
+	});
+	const { paths, refusals } = marketingPages(router);
+	if (refusals.length > 0) {
+		return yield* new PrerenderFailure({ message: refusals.join("\n") });
+	}
+	return yield* Effect.forEach(paths, (path) => prerenderPage(path, app, routing, requests));
+});

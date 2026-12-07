@@ -1,4 +1,4 @@
-import type { AnyRoute } from "@tanstack/react-router";
+import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
 
 export function childrenOf(route: AnyRoute): readonly AnyRoute[] {
 	return Array.isArray(route.children) ? route.children : [];
@@ -34,4 +34,8 @@ export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 		return [...others, ...appHome];
 	}
 	return [...others.filter((route) => pathOf(route) !== "/"), publicHome];
+}
+
+export function marketingLocation(router: AnyRouter, pathname: string): boolean {
+	return router.getMatchedRoutes(pathname)[0].some(marketing);
 }
