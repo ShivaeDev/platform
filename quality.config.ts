@@ -4,6 +4,7 @@ import { catalogOverrides } from "#quality/catalogOverrides.ts";
 import { exactCatalogVersion } from "#quality/exactCatalogVersion.ts";
 import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
+import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
 import { starterBaseline } from "#quality/starterBaseline.ts";
 import { unitModuleState } from "#quality/unitModuleState.ts";
@@ -84,6 +85,7 @@ export default defineConfig({
 		exactCatalogVersion,
 		libraryTiers,
 		migrationConvention,
+		platformShell,
 		serverKitImports,
 		starterBaseline,
 		unitModuleState,
