@@ -45,10 +45,11 @@ export function importNames(code: Code, reserved: ReadonlySet<string>) {
 	const bySpecifier = new Map<string, (readonly [ImportRef, string, boolean])[]>();
 	for (const [key, uses] of refs) {
 		const [first] = uses;
-		if (first !== undefined) {
-			const entry = [first, locals.get(key) ?? first.preferred, uses.every((use) => use.typeOnly)] as const;
-			bySpecifier.set(first.specifier, [...(bySpecifier.get(first.specifier) ?? []), entry]);
+		if (first === undefined) {
+			continue;
 		}
+		const entry = [first, locals.get(key) ?? first.preferred, uses.every((use) => use.typeOnly)] as const;
+		bySpecifier.set(first.specifier, [...(bySpecifier.get(first.specifier) ?? []), entry]);
 	}
 	function local(ref: ImportRef) {
 		return locals.get(keyOf(ref)) ?? ref.preferred;

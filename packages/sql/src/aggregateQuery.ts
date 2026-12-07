@@ -18,16 +18,16 @@ interface Operands<T extends Model.Any> {
 	sum: FieldsOfType<T, number | BigDecimal.BigDecimal>;
 }
 export type AggregateExpression<T extends Model.Any> = {
-	[TOperation in keyof Operands<T>]: { readonly [TKey in TOperation]: Operands<T>[TKey] } & {
-		readonly [TKey in Exclude<keyof Operands<T>, TOperation>]?: never;
-	};
+	[TOperation in keyof Operands<T>]: { readonly [TKey in TOperation]: Operands<T>[TKey] } & Readonly<
+		Partial<Record<Exclude<keyof Operands<T>, TOperation>, never>>
+	>;
 }[keyof Operands<T>];
 
 type AggregateValue<T extends Model.Any, TExpression> = TExpression extends { readonly count: unknown }
 	? number
 	: TExpression extends { readonly boolOr: unknown } | { readonly boolAnd: unknown }
 		? boolean | null
-		: TExpression extends { readonly [TKey in infer TOperation]: infer TField }
+		: TExpression extends Readonly<Record<infer TOperation, infer TField>>
 			? TOperation extends "sum" | "avg" | "min" | "max"
 				? TField extends Key<T>
 					? Row<T>[TField] | null
@@ -36,7 +36,7 @@ type AggregateValue<T extends Model.Any, TExpression> = TExpression extends { re
 			: never;
 
 export interface AggregateQuery<T extends Model.Any, TGroup extends readonly Key<T>[], TAggregates> {
-	readonly aggregates: TAggregates & { readonly [TKey in TGroup[number]]?: never };
+	readonly aggregates: TAggregates & Readonly<Partial<Record<TGroup[number], never>>>;
 	readonly groupBy: TGroup;
 	readonly limit?: number;
 	readonly orderBy?: readonly { readonly field: TGroup[number] | Extract<keyof TAggregates, string>; readonly direction: "asc" | "desc" }[];

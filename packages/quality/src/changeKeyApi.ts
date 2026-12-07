@@ -51,11 +51,12 @@ export function changeKeyApi(checker: ts.TypeChecker, expression: ts.Expression,
 		if (api !== undefined) {
 			return api;
 		}
-		if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
-			const aliased = changeKeyApi(checker, declaration.initializer, seen);
-			if (aliased !== undefined) {
-				return aliased;
-			}
+		if (!(ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined)) {
+			continue;
+		}
+		const aliased = changeKeyApi(checker, declaration.initializer, seen);
+		if (aliased !== undefined) {
+			return aliased;
 		}
 	}
 	return undefined;

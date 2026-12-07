@@ -89,11 +89,12 @@ export const readWorkspace = Effect.fn("Changesets.readWorkspace")(function* (ro
 	const paths = [...new Set((yield* Effect.forEach(packagePatterns(config), (pattern) => directories(root, pattern))).flat())].sort(Order.String);
 	const packages: WorkspacePackage[] = [];
 	for (const directory of paths) {
-		if (yield* fs.exists(join(root, directory, "package.json"))) {
-			const text = yield* fs.readFileString(join(root, directory, "package.json"));
-			const changelog = yield* readOptional(join(root, directory, "CHANGELOG.md"), "# Changelog\n");
-			packages.push(yield* decodePackage(directory, text, changelog));
+		if (!(yield* fs.exists(join(root, directory, "package.json")))) {
+			continue;
 		}
+		const text = yield* fs.readFileString(join(root, directory, "package.json"));
+		const changelog = yield* readOptional(join(root, directory, "CHANGELOG.md"), "# Changelog\n");
+		packages.push(yield* decodePackage(directory, text, changelog));
 	}
 	if (new Set(packages.map((pkg) => pkg.manifest.name)).size !== packages.length) {
 		return yield* new ChangesetError({ message: "Workspace package names must be unique; fix package.json names." });

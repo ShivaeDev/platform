@@ -5,7 +5,7 @@ import type { FindManyFilter } from "#repositoryFilter.ts";
 import { type TupleFilter, tupleFilter } from "#tupleIn.ts";
 
 type Restricting<TFilter> = {
-	readonly [TKey in keyof TFilter]-?: TFilter & { readonly [TEntry in TKey]-?: Exclude<TFilter[TKey], undefined> };
+	readonly [TKey in keyof TFilter]-?: TFilter & Readonly<Required<Record<TKey, Exclude<TFilter[TKey], undefined>>>>;
 }[keyof TFilter];
 
 export type DeleteFilter<TModel extends Model.Any> = Restricting<FindManyFilter<TModel>> | AllRows;

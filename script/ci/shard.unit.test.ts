@@ -95,7 +95,7 @@ it("balances costs longest first, covers every item once, and ignores discovery 
 	];
 	for (const count of [1, 2, 4, 8]) {
 		const groups = packageShards(packages, count);
-		expect(groups.length).toBe(count);
+		expect(groups).toHaveLength(count);
 		expect(names(groups)).toEqual(names([packages]));
 		expect(groups).toEqual(packageShards([...packages].reverse(), count));
 	}
@@ -128,7 +128,7 @@ it("assigns every test file to exactly one shard for every count, with a missing
 	for (const estimates of [{}, partial, full]) {
 		for (let count = 1; count <= files.length + 2; count += 1) {
 			const shards = Result.getOrThrow(testShards(files, count, estimates, (file) => file));
-			expect(shards.length).toBe(count);
+			expect(shards).toHaveLength(count);
 			expect(names(shards)).toEqual(expected);
 			expect(shards).toEqual(Result.getOrThrow(testShards([...files].reverse(), count, estimates, (file) => file)));
 		}

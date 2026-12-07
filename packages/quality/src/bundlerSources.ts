@@ -52,10 +52,11 @@ export function bundlerSources(files: readonly SourceFile[], graph: ImportGraph)
 		for (const importer of importers.get(path ?? "") ?? []) {
 			const file = filesByPath.get(importer);
 			const source = sources.has(importer) || file === undefined ? undefined : parse(file);
-			if (source !== undefined) {
-				sources.set(importer, source);
-				pending.push(importer);
+			if (!(source !== undefined)) {
+				continue;
 			}
+			sources.set(importer, source);
+			pending.push(importer);
 		}
 	}
 	return sources;

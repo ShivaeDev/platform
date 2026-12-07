@@ -73,10 +73,11 @@ const operationPlan = Effect.fn("Build.operationPlan")(function* (
 ) {
 	const packages = new Map<string, string | undefined>();
 	for (const failure of operation.failures) {
-		if (failure.kind === "class" && !packages.has(failure.declared.file)) {
-			const scope = yield* packageScopeOf(failure.declared.file);
-			packages.set(failure.declared.file, Option.getOrUndefined(Option.map(scope, ({ manifest }) => manifest.name)));
+		if (!(failure.kind === "class" && !packages.has(failure.declared.file))) {
+			continue;
 		}
+		const scope = yield* packageScopeOf(failure.declared.file);
+		packages.set(failure.declared.file, Option.getOrUndefined(Option.map(scope, ({ manifest }) => manifest.name)));
 	}
 	const { refusals, rejections } = rejectionsOf(label, operation.failures, (file) => packages.get(file));
 	refusals.forEach(refuse);

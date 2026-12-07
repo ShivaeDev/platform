@@ -18,7 +18,7 @@ export type VersionColumn<TModel extends Model.Any, TId extends PrimaryKey<TMode
 		never,
 		never
 	>
-		? TModel["update"]["Type"] extends { readonly [TField in TKey]: number }
+		? TModel["update"]["Type"] extends Readonly<Record<TKey, number>>
 			? TKey
 			: never
 		: never;

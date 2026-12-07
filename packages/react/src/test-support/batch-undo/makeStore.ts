@@ -36,10 +36,11 @@ export const makeStore = Effect.gen(function* () {
 			const before = yield* rows.findById(guard.id);
 			const saved = yield* rows.update({ id: guard.id, portion: before.portion * input.scale, version: guard.expectedVersion });
 			undo.push({ before, expectedVersion: saved.version, id: saved.id });
-			if (input.copies) {
-				const copy = yield* rows.insert({ id: `${saved.id}-copy`, portion: saved.portion });
-				undo.push({ before: null, expectedVersion: copy.version, id: copy.id });
+			if (!input.copies) {
+				continue;
 			}
+			const copy = yield* rows.insert({ id: `${saved.id}-copy`, portion: saved.portion });
+			undo.push({ before: null, expectedVersion: copy.version, id: copy.id });
 		}
 		return { undo };
 	});

@@ -106,10 +106,11 @@ const visit = Effect.fn("Build.visit")(function* (id: string, module: BundleModu
 				yield* serverCodeFailure([...chainTo(id, walk.parents), imported], "Effect's SQL client, effect/sql", options.root, walk.owners),
 			);
 		}
-		if (!walk.parents.has(imported)) {
-			walk.parents.set(imported, id);
-			walk.pending.push(imported);
+		if (walk.parents.has(imported)) {
+			continue;
 		}
+		walk.parents.set(imported, id);
+		walk.pending.push(imported);
 	}
 	return Option.none<string>();
 });

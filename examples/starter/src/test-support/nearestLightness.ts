@@ -28,10 +28,11 @@ export function nearestLightness(color: string, passes: (candidate: string) => b
 			)
 			.join("")}`;
 		const next = lightness(candidate);
-		if (Math.abs(next - current) < distance && passes(candidate)) {
-			nearest = { color: candidate, lightness: next * 100 };
-			distance = Math.abs(next - current);
+		if (!(Math.abs(next - current) < distance && passes(candidate))) {
+			continue;
 		}
+		nearest = { color: candidate, lightness: next * 100 };
+		distance = Math.abs(next - current);
 	}
 	return nearest;
 }
