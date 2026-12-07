@@ -9,10 +9,20 @@ import type { AuthActions } from "#client/adapters/auth.ts";
 import { Button } from "#client/ui/button.tsx";
 import { Input } from "#client/ui/input.tsx";
 
-export function LoginScreen({ auth, onAuthenticated }: { readonly auth: AuthActions; readonly onAuthenticated: () => void }) {
+export type LoginMode = "sign-in" | "sign-up";
+
+export function LoginScreen({
+	auth,
+	initialMode = "sign-in",
+	onAuthenticated,
+}: {
+	readonly auth: AuthActions;
+	readonly initialMode?: LoginMode;
+	readonly onAuthenticated: () => void;
+}) {
 	const id = useId();
 	const registry = useContext(RegistryContext);
-	const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+	const [mode, setMode] = useState<LoginMode>(initialMode);
 	const [credentials, setCredentials] = useState({ email: "", name: "", password: "" });
 	const action = useAction(auth.submit);
 	const submittedRef = useRef(false);

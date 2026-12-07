@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ALICE_PASSWORD, accountDeletion } from "#test-support/accountDeletion.ts";
 
 accountDeletion.it(
-	"alice deletes her account with her password from her account screen and lands on sign-in",
+	"alice deletes her account with her password from her account screen and lands on the marketing home",
 	[],
 	function* ({ clickControl, enterControl, heading, href, settle }) {
 		yield* settle();
@@ -13,8 +13,8 @@ accountDeletion.it(
 		yield* settle();
 
 		yield* outcomes([
-			["location", href, "/sign-in"],
-			["page", heading, "Sign in"],
+			["location", href, "/"],
+			["page", heading, "[Placeholder] Your app"],
 		]);
 	},
 );

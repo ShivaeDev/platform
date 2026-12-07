@@ -8,7 +8,7 @@ import { Button } from "#client/ui/button.tsx";
 
 export function Home(): ReactElement {
 	const { auth } = useRouteContext({ from: rootRouteId });
-	const signOut = useSignOut(auth.signOut, { signIn: "/sign-in" });
+	const signOut = useSignOut(auth.signOut);
 	const location = useLocation();
 	const signOutFailure = Option.isSome(AsyncResult.error(signOut.result)) && <p role="alert">Could not sign out. Try again.</p>;
 	return (

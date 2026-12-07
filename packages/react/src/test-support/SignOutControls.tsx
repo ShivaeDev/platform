@@ -2,7 +2,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import { useSignOut } from "#client/adapters/useSignOut.ts";
 
 export function SignOutControls({ action }: { readonly action: Atom.AtomResultFn<void, void> }) {
-	const signOut = useSignOut(action, { signIn: "/sign-in" });
+	const signOut = useSignOut(action);
 	const phase = signOut.pending ? "Signing out" : "Ready";
 	return (
 		<section>
