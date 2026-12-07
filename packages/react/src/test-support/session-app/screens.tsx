@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Option } from "effect";
+import { Option, Predicate } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
+import { useShellQuery } from "#client/shellQuery.ts";
 import type { Diary } from "#test/session-app/backend.ts";
 
 export function SignIn({ title = "Sign in" }: { readonly title?: string }): ReactElement {
@@ -83,8 +84,36 @@ export function Broken(): ReactElement {
 	throw new Error("Broken screen");
 }
 
+function workspaceName(data: unknown): string {
+	return Predicate.hasProperty(data, "name") && Predicate.isString(data.name) ? data.name : "an unnamed workspace";
+}
+
+function WorkspaceBar(): ReactElement | null {
+	const workspace = useShellQuery();
+	if (workspace === undefined) {
+		return null;
+	}
+	return <p data-workspace="">{workspaceName(workspace.data)}</p>;
+}
+
 export function Shell({ children }: { readonly children: ReactNode }): ReactElement {
-	return <div data-shell="">{children}</div>;
+	return (
+		<div data-shell="">
+			<WorkspaceBar />
+			{children}
+		</div>
+	);
+}
+
+export function WorkspacePage(): ReactElement {
+	const workspace = useShellQuery();
+	const [saw] = useState(workspace === undefined ? "no shell data" : workspaceName(workspace.data));
+	return (
+		<main>
+			<h1>Workspace page</h1>
+			<p data-page-saw="">{saw}</p>
+		</main>
+	);
 }
 
 export function NotFound(): ReactElement {
