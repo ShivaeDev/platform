@@ -3,7 +3,7 @@ import { configureRegistered } from "#adapters/rule.ts";
 import { permitted, reported } from "#engine/unsafeFindings.ts";
 import type { Findings, RegisteredRule, Rule, RuleInputs } from "#rule.ts";
 import type { Run } from "#testing/adapters/cli.ts";
-import { scanned } from "#testing/adapters/imports.ts";
+import { scanned } from "#testing/scanned.ts";
 
 export interface RuleEngine {
 	answer: Run | undefined;
@@ -26,23 +26,23 @@ export function ruleChecks(engine: RuleEngine, tell: (line: string) => void) {
 			entries?: readonly string[],
 		) {
 			tell(options === undefined ? `quality checks ${rule.id}` : `quality checks ${rule.id} with ${JSON.stringify(options)}`);
-			const configured = yield* Effect.promise(() => rule.configure(options));
+			const configured = yield* Effect.orDie(configureRegistered(rule, options));
 			if (configured._tag === "Invalid") {
 				return yield* Effect.die(new Error(`${rule.id} refused its options: ${configured.issues.join("; ")}`));
 			}
 			const path = yield* Path.Path;
-			const scannedInputs = yield* Effect.promise(() => scanned(path.join(engine.root, directory)));
+			const scannedInputs = yield* scanned(path.join(engine.root, directory));
 			const inputs: RuleInputs = entries === undefined ? scannedInputs : { ...scannedInputs, entries };
 			engine.findings = gated(yield* configured.check(inputs));
 			return engine.findings;
 		}),
 		checkOutcome: Effect.fn("RuleStory.checkOutcome")(function* <TInput>(rule: Rule<string, TInput>, entries: readonly string[]) {
 			tell(`quality checks ${rule.id} with declared entries`);
-			const configured = yield* Effect.promise(() => rule.configure(undefined));
+			const configured = yield* Effect.orDie(configureRegistered(rule, undefined));
 			if (configured._tag === "Invalid") {
 				return yield* Effect.die(new Error(`${rule.id} refused its options: ${configured.issues.join("; ")}`));
 			}
-			const inputs = yield* Effect.promise(() => scanned(engine.root));
+			const inputs = yield* scanned(engine.root);
 			const result = yield* Effect.exit(configured.check({ ...inputs, entries }));
 			if (result._tag === "Failure") {
 				engine.failure = Cause.pretty(result.cause);
@@ -56,7 +56,7 @@ export function ruleChecks(engine: RuleEngine, tell: (line: string) => void) {
 			engine.failure === undefined ? Effect.die(new Error("Run a failed check before reading its failure message")) : Effect.succeed(engine.failure),
 		optionIssues: Effect.fn("RuleStory.optionIssues")(function* (rule: RegisteredRule, options: unknown) {
 			tell(`quality configures ${rule.id} with ${JSON.stringify(options)}`);
-			const configured = yield* Effect.promise(() => configureRegistered(rule, options));
+			const configured = yield* Effect.orDie(configureRegistered(rule, options));
 			return configured._tag === "Invalid" ? configured.issues : [];
 		}),
 	};

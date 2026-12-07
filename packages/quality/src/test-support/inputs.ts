@@ -1,8 +1,7 @@
 import { Effect } from "effect";
 import { DeclarationFiles } from "#declaration-files/service.ts";
 import { linesOf } from "#inventory/linesOf.ts";
-import type { Findings, RegisteredRule, Rule, RuleInputs } from "#rule.ts";
-import { run } from "#testing/adapters/run.ts";
+import type { RuleInputs } from "#rule.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 import { typeScriptProgram } from "#typeScriptProgram.ts";
 
@@ -22,18 +21,3 @@ export function inputsOf(seed: Seed): RuleInputs {
 		typeScript: Effect.runSync(typeScriptProgram("/virtual", sources).pipe(Effect.provide(DeclarationFiles.layer))),
 	};
 }
-
-export async function checkRule<TInput>(rule: Rule<string, TInput>, options: TInput | undefined, seed: Seed): Promise<Findings> {
-	const configured = await rule.configure(options);
-	if (configured._tag === "Invalid") {
-		throw new Error(`invalid options: ${configured.issues.join("; ")}`);
-	}
-	return run(configured.check(inputsOf(seed)));
-}
-
-export async function issuesOf(rule: RegisteredRule, options: unknown): Promise<readonly string[]> {
-	const configured = await configureRegistered(rule, options);
-	return configured._tag === "Invalid" ? configured.issues : [];
-}
-
-import { configureRegistered } from "#adapters/rule.ts";

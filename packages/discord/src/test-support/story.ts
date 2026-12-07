@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Queue, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
+import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordToken } from "#DiscordToken.ts";
@@ -27,7 +28,8 @@ export const discord = storyKit({
 		const independentRest = Layer.build(Layer.fresh(restLayer.pipe(Layer.provide(dependencies)))).pipe(
 			Effect.map((built) => Context.get(built, DiscordRest)),
 		);
-		return { ...fake, context, events, gatewayClient: Context.get(context, DiscordGateway), independentRest };
+		const silence: { hold?: FakeHttpHold } = {};
+		return { ...fake, context, events, gatewayClient: Context.get(context, DiscordGateway), independentRest, silence };
 	},
 	name: "Discord bot",
 	stages: ["provider"],
@@ -54,4 +56,16 @@ export const continuouslyLimited = discord.trait("provider", "Discord keeps this
 		{ kind: "status", reply: { body: { global: true, "retry_after": 2 }, status: 429 } },
 		{ params: { channel: "111" }, repeat: true },
 	),
+);
+
+export const silentMessage = discord.trait("provider", "Discord receives the next message but never answers it", function* ({ server, silence }) {
+	silence.hold = yield* server.hold("create", { once: true });
+});
+
+export const stalledMessageBody = discord.trait(
+	"provider",
+	"Discord sends the message's headers but never its body",
+	function* ({ server, silence }) {
+		silence.hold = yield* server.stall("create");
+	},
 );

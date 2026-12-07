@@ -19,7 +19,7 @@ export function Host({
 }: {
 	readonly answer: () => SessionUser | null;
 	readonly app: ClientApp;
-	readonly history: RouterHistory;
+	readonly history: RouterHistory | undefined;
 	readonly initial: SessionUser | null;
 	readonly countCheck: () => void;
 	readonly routing: SessionRouting;

@@ -48,7 +48,7 @@ ownerMarks.it("an owner mark on a bucket field keeps the bucket, so the reposito
 		[
 			"built by tableName",
 			() => build("notes keyed by tableName in place of their collection"),
-			'BucketRegistrationError: Bucket registration for notes: model bucket fields ["authorId"] need the repository\'s collection option in place of tableName: a collection named "notes" with exactly those bucket fields',
+			'dies with BucketRegistrationError: Bucket registration for notes: model bucket fields ["authorId"] need the repository\'s collection option in place of tableName: a collection named "notes" with exactly those bucket fields',
 		],
 	]);
 });
@@ -57,17 +57,17 @@ const refusals = [
 	{
 		built: "co-authored notes with two owner fields",
 		refusal:
-			'OwnerFieldError: Repository for co_authored_notes: owner fields ["authorId","editorId"] each claim the row\'s person; mark exactly one field as owner',
+			'dies with OwnerFieldError: Repository for co_authored_notes: owner fields ["authorId","editorId"] each claim the row\'s person; mark exactly one field as owner',
 	},
 	{
 		built: "notes owned by a server-only token",
 		refusal:
-			'OwnerFieldError: Repository for hidden_owner_notes: owner field ["ownerToken"] is server-only, but it must decode to the plain user id that selects a person\'s rows for export and erasure',
+			'dies with OwnerFieldError: Repository for hidden_owner_notes: owner field ["ownerToken"] is server-only, but it must decode to the plain user id that selects a person\'s rows for export and erasure',
 	},
 	{
 		built: "notes owned by an encrypted token",
 		refusal:
-			'OwnerFieldError: Repository for sealed_owner_notes: owner field ["ownerToken"] is encrypted, but it must decode to the plain user id that selects a person\'s rows for export and erasure',
+			'dies with OwnerFieldError: Repository for sealed_owner_notes: owner field ["ownerToken"] is encrypted, but it must decode to the plain user id that selects a person\'s rows for export and erasure',
 	},
 ] as const;
 

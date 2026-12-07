@@ -10,7 +10,10 @@ Keep the application's engine running and give its local story kit the precondit
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
-const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", { role: "owner" });
+const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", {
+	providerAccounts: [{ providerId: "github", accountId: "1001", accessToken: "alice-token", scopes: ["repo"] }],
+	role: "owner",
+});
 const response = yield* client.get("/notes", { headers: alice.headers });
 ```
 
@@ -26,7 +29,7 @@ Import `inbox`, `emailLink` and the `ReceivedEmail` type from `@shivaedev/test-k
 
 ### Signed-in identities
 
-Import `mintUser`, `storyAuth`, `AUTH_TEST_SECRET`, `signedInUser`, `signInAgain`, `passwordUser` and `storedProviderAccounts` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts`. `mintUser(declaration, host, name, { role })` takes the application's auth declaration from identity's `defineAuth` and the story host's `{ origin, secureCookies? }`, and returns `name@app.test` signed in with that role or the declaration's default role. It mounts the declaration for the test with Better Auth's `testUtils()` plugin, the host's origin and cookie choice, and the declaration's `secret` or `AUTH_TEST_SECRET`, so the host runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`. `storyAuth(declaration, host)` returns that test-only Better Auth instance for the helpers below. The others use Better Auth's adapter without requiring its test plugin. `signedInUser(auth, fields)` returns the user, session, headers, cookies and token. Optional `providerAccounts` attach provider identities. `signInAgain(auth, userId)` renews the same user's session on the caller's Effect Clock. `passwordUser` accepts either `password` or `passwordHash`; use an existing hash when password hashing is only a precondition. `storedProviderAccounts(auth, userId)` returns a Promise, not an Effect, so call it inside `Effect.promise`; it reports credential-presence booleans without returning credential values.
+Import `mintUser`, `storyAuth`, `AUTH_TEST_SECRET`, `signedInUser`, `signInAgain` and `passwordUser` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts`, and `storedProviderAccounts` and the `ProviderAccount` type from `@shivaedev/test-kits/identity/adapters/providerAccounts.ts`. `mintUser(declaration, host, name, { role, providerAccounts })` takes the application's auth declaration from identity's `defineAuth` and the story host's `{ origin, secureCookies? }`, and returns `name@app.test` signed in with that role or the declaration's default role, linked to each provider account it is given. It mounts the declaration for the test with Better Auth's `testUtils()` plugin, the host's origin and cookie choice, and the declaration's `secret` or `AUTH_TEST_SECRET`, so the host runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`. `storyAuth(declaration, host)` returns that test-only Better Auth instance for the helpers below. The others use Better Auth's adapter without requiring its test plugin. `signedInUser(auth, fields)` returns the user, session, headers, cookies and token. Optional `providerAccounts` link provider accounts as `{ providerId, accountId, accessToken?, refreshToken?, idToken?, accessTokenExpiresAt?, refreshTokenExpiresAt?, scopes? }`. Tokens are stored the way Better Auth's OAuth callback stores them, encrypted when the declaration sets `account.encryptOAuthTokens`, so `AuthenticatedUserWithProviderAccounts` admits the minted user and Better Auth's `getAccessToken` returns the token and scopes without a real sign-in. `signInAgain(auth, userId)` renews the same user's session on the caller's Effect Clock. `passwordUser` accepts either `password` or `passwordHash`; use an existing hash when password hashing is only a precondition. `storedProviderAccounts(auth, userId)` returns a Promise, not an Effect, so call it inside `Effect.promise`; it reports credential-presence booleans without returning credential values.
 
 ### Encrypted columns
 

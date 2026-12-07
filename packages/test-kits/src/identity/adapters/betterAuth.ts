@@ -4,6 +4,7 @@ import { Clock, Effect } from "effect";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { type LinkContext, linkAccount, type ProviderAccount } from "#identity/adapters/providerAccounts.ts";
 import { signedSessionToken, testUserEmail } from "#identity/adapters/testingCredentials.ts";
 
 type TestContext = ReturnType<ReturnType<typeof testUtils>["init"]>["context"];
@@ -11,7 +12,6 @@ type UserFields = NonNullable<Parameters<TestContext["test"]["createUser"]>[0]>;
 type Login = Awaited<ReturnType<TestContext["test"]["login"]>>;
 type AccountContext = Pick<AuthContext, "internalAdapter">;
 type SessionContext = AccountContext & Pick<AuthContext, "sessionConfig" | "secret" | "authCookies" | "baseURL">;
-
 function saveUser(context: AccountContext, fields: UserFields) {
 	return Effect.flatMap(testUserEmail, (email) =>
 		Effect.promise(() =>
@@ -32,18 +32,13 @@ function cookieSameSite(value: string | undefined) {
 }
 
 export const signedInUser = Effect.fnUntraced(function* (
-	auth: { readonly $context: Promise<SessionContext> },
-	{
-		providerAccounts = [],
-		...fields
-	}: UserFields & {
-		readonly providerAccounts?: readonly { readonly providerId: string; readonly accountId: string }[];
-	},
+	auth: { readonly $context: Promise<SessionContext & LinkContext> },
+	{ providerAccounts = [], ...fields }: UserFields & { readonly providerAccounts?: readonly ProviderAccount[] },
 ): Effect.fn.Return<Login> {
 	const context = yield* Effect.promise(() => auth.$context);
 	const user = yield* saveUser(context, fields);
-	for (const { providerId, accountId } of providerAccounts) {
-		yield* Effect.promise(() => context.internalAdapter.createAccount({ accountId, providerId, userId: user.id }));
+	for (const account of providerAccounts) {
+		yield* linkAccount(context, user.id, account);
 	}
 	return yield* signInAgain(auth, user.id);
 });
@@ -77,19 +72,6 @@ export const signInAgain = Effect.fnUntraced(function* (
 	];
 	return { cookies, headers: new Headers({ cookie: `${name}=${value}` }), session: { ...session, expiresAt }, token: session.token, user };
 });
-
-export async function storedProviderAccounts(auth: { readonly $context: Promise<AccountContext> }, userId: string) {
-	const { internalAdapter } = await auth.$context;
-	const accounts = await internalAdapter.findAccounts(userId);
-	return accounts.map(({ providerId, accountId, accessToken, refreshToken, idToken, password }) => ({
-		accountId,
-		hasAccessToken: Boolean(accessToken),
-		hasIdToken: Boolean(idToken),
-		hasPassword: Boolean(password),
-		hasRefreshToken: Boolean(refreshToken),
-		providerId,
-	}));
-}
 
 export const passwordUser = Effect.fnUntraced(function* (
 	auth: { readonly $context: Promise<AccountContext & { readonly password: Pick<AuthContext["password"], "hash"> }> },
@@ -142,8 +124,16 @@ export const mintUser = Effect.fnUntraced(function* <TAuth extends AuthDeclarati
 	declaration: TAuth,
 	host: StoryAuthHost,
 	name: string,
-	{ role }: { readonly role?: DeclaredRole<TAuth> | undefined } = {},
+	{
+		providerAccounts,
+		role,
+	}: { readonly providerAccounts?: readonly ProviderAccount[] | undefined; readonly role?: DeclaredRole<TAuth> | undefined } = {},
 ) {
 	const auth = yield* storyAuth(declaration, host);
-	return yield* signedInUser(auth, { email: `${name}@app.test`, name, ...(role === undefined ? {} : { role }) });
+	return yield* signedInUser(auth, {
+		email: `${name}@app.test`,
+		name,
+		...(providerAccounts === undefined ? {} : { providerAccounts }),
+		...(role === undefined ? {} : { role }),
+	});
 });

@@ -6,7 +6,6 @@ import { expectTypeOf, it } from "vitest";
 import type { ColumnKey, ColumnKeyError } from "#ColumnKey.ts";
 import { encrypted } from "#encrypted.ts";
 import { makeRepository } from "#repository.ts";
-import type { RepositoryBuildError } from "#repositoryCollection.ts";
 
 class Connection extends Model.Class<Connection>("TypedConnection")({
 	id: Schema.Number,
@@ -41,5 +40,5 @@ const program = Effect.gen(function* () {
 });
 
 it("building a repository of an encrypted field loads the column key, its writes need the key, Aead and SecureRandom, its reads the key and Aead, and no filter names it", () => {
-	expectTypeOf(program).toEqualTypeOf<Effect.Effect<void, RepositoryBuildError | ColumnKeyError, SqlClient.SqlClient | ColumnKey>>();
+	expectTypeOf(program).toEqualTypeOf<Effect.Effect<void, ColumnKeyError, SqlClient.SqlClient | ColumnKey>>();
 });

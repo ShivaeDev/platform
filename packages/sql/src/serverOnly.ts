@@ -34,6 +34,6 @@ export const refuseServerOnlyKeys = Effect.fnUntraced(function* (
 		return schema !== undefined && serverOnlyStored(schema) !== undefined;
 	});
 	if (refused.length > 0) {
-		return yield* new ServerOnlyKeyError({ fields: refused, tableName: table });
+		return yield* Effect.die(new ServerOnlyKeyError({ fields: refused, tableName: table }));
 	}
 });
