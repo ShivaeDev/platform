@@ -160,6 +160,23 @@ Remove each entry: the bundle check then covers its folder like the rest of the 
 
 The option is temporary: it goes away together with the old operation form and `bundleCheck: false`.
 
+### Prerendered marketing pages
+
+An application whose routes include [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#marketing-pages) exports them from `src/client/prerender.ts`, beside the project's tsconfig:
+
+```ts
+import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
+import { auth } from "#client/adapters/auth.ts";
+import { clientModules } from "#generated/client/modules.ts";
+import { routing } from "#client/routing.tsx";
+
+export const pages = prerenderPages(clientModules, { ...routing, auth: auth.actions });
+```
+
+After `vite build` writes the browser bundle, the plugin bundles that file for Node and runs `pages`. Each page becomes `dist/prerendered/index.html` for `/` and `dist/prerendered/<path>.html` for any other path, and `dist/prerendered/manifest.json` lists every page's `path` and `file`. Each file is the built `index.html`, with the same hashed script. The page's markup replaces whatever the `<div id="root">` held, and the element gains a `data-prerendered` attribute so the browser knows to hydrate rather than render. The page's `head` tags go before `</head>`, and a page that names its own `<title>` replaces the application's. A marketing page that breaks a rule fails the build with the route and the rule. An application without `src/client/prerender.ts` builds no second bundle and writes no `dist/prerendered`.
+
+The Node bundle includes the application's code and the `@shivaedev` packages, and imports every other package from the application's own `node_modules`. So the pages render with the application's `effect`, `react` and `react-dom` and its installed `@shivaedev/react`. `@shivaedev/build` does not depend on `@shivaedev/react`, and an application that renders no marketing pages never installs it for the build. [`@shivaedev/server`'s `hostAssets`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves the pages.
+
 ### The generated file
 
 For the module above, the file starts with a line saying it is generated from `src/modules/notes/Notes.ts`, must not be edited and is not committed. It exports the module's wire, named after the module's `name`, the browser's contract under the module's own export name, built by `clientContract`, and a closing `ClientMatchesModule` assertion:
