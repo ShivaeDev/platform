@@ -43,7 +43,7 @@ export function postgresChanges(options: PostgresChangesOptions) {
 				Effect.provideService(PostgresChangeResync, { resync: options.resync }),
 				Effect.provideService(PostgresChangeSync, { synced: options.synced }),
 			);
-			const notify = Effect.fn("PostgresChanges.notify")(function* (keys: readonly unknown[]) {
+			const notify = Effect.fn("Sql.notify")(function* (keys: readonly unknown[]) {
 				const sql = yield* SqlClient.SqlClient;
 				if (sql.transactionService !== options.client.transactionService) {
 					return;
@@ -70,7 +70,7 @@ export function postgresChanges(options: PostgresChangesOptions) {
 					? options.client.afterCommit(Effect.ignore(send, { log: "Error", message: "PostgreSQL sync token failed after its commit" }))
 					: send;
 			}
-			const publish = Effect.fn("PostgresChanges.publish")(function* (keys: readonly unknown[], sync?: SyncToken) {
+			const publish = Effect.fn("Sql.publish")(function* (keys: readonly unknown[], sync?: SyncToken) {
 				const token = sync === undefined ? undefined : encodeSync({ sync });
 				const enclosed = Option.isSome(yield* Effect.serviceOption(options.client.transactionService));
 				const riding = keys.length > 0 && !enclosed ? token : undefined;

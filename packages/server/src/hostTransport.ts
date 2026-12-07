@@ -13,7 +13,7 @@ interface Options {
 	};
 	readonly policy?: "loopback" | undefined;
 }
-export const hostTransport = Effect.fn("Platform.hostTransport")(function* (options: Options) {
+export const hostTransport = Effect.fn("Server.hostTransport")(function* (options: Options) {
 	const maxBodySize = options.config?.maxBodySize ?? (yield* Config.Int("MAX_BODY_SIZE").pipe(Config.withDefault(1024 * 1024)));
 	const bodySize = yield* Schema.decodeUnknownEffect(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)))(maxBodySize).pipe(
 		Effect.mapError((cause) => new Config.ConfigError(cause)),
