@@ -42,7 +42,7 @@ The migration creates `rate_limit_windows`. PostgreSQL retains one row per key; 
 
 `TooManyRequests`, from `@shivaedev/errors/taxonomy.ts`, is an Effect Schema tagged error with `message` and optional `key` and `retryAt` fields. Both built-in stores supply `key` and `retryAt` on every refusal. The retry time is Unix epoch milliseconds. Declare this schema in a contract's rejections to preserve it across RPC. Applications choose the message shown to the user and whether to retry. Refusals are immediate; the limiter does not sleep or queue callers.
 
-A custom store implements `Store.consume` from `@shivaedev/rate-limit/Store.ts`, atomically consuming a `WindowRequest` or failing with `TooManyRequests` or `StoreError`. A store owns its clock and consistency boundary.
+A custom store implements `Store.consume` from `@shivaedev/rate-limit/Store.ts`, atomically consuming a `WindowRequest` or failing with `TooManyRequests` or `StoreError`. `tooManyRequests(key, retryAt)` from the same module builds the refusal the built-in stores return, and both built-in stores trace `consume` as `RateLimit.consume`. A store owns its clock and consistency boundary.
 
 ### PostgreSQL story fixtures
 

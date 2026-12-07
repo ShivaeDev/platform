@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { Option, Redacted } from "effect";
 import { useEffect, useEffectEvent, useId } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
@@ -34,7 +34,7 @@ export function AccountScreen({ client, onDeleted }: { readonly client: Contract
 function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<typeof Account>; readonly onDeleted: () => void }) {
 	const passwordId = useId();
 	const errorId = useId();
-	const deletion = useCreate(client.delete, { initialValues: { password: "" } });
+	const deletion = useCreate(client.delete, { initialValues: { password: Redacted.make("") } });
 	const password = useField(deletion.form, "password");
 	const deleted = useEffectEvent(onDeleted);
 	useEffect(() => {
@@ -70,9 +70,9 @@ function DeleteAccount({ client, onDeleted }: { readonly client: ContractClient<
 							autoComplete="current-password"
 							id={passwordId}
 							onBlur={password.onBlur}
-							onChange={(event) => password.onChange(event.target.value)}
+							onChange={(event) => password.onChange(Redacted.make(event.target.value))}
 							type="password"
-							value={password.value}
+							value={Redacted.value(password.value)}
 						/>
 					</div>
 					{passwordError}

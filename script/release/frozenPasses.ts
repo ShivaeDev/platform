@@ -22,7 +22,7 @@ export const frozenPasses = Effect.fn("Release.frozenPasses")(function* (root: s
 			}
 			return yield* checkPlatform(directory, "origin/main").pipe(
 				Effect.as(true),
-				Effect.catchTag("ChangesetError", () => Effect.succeed(false)),
+				Effect.catchTag("ReleaseError", () => Effect.succeed(false)),
 			);
 		}),
 	);

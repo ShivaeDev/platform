@@ -29,11 +29,12 @@ const configuredKey = Effect.gen(function* () {
 });
 
 // The service holds the key's loading rather than the key, so a process whose repositories never seal or open a value never reads the config.
-export class ColumnKey extends Context.Service<ColumnKey, Effect.Effect<Aead.Key<ColumnKeyAlgorithm>, ColumnKeyError>>()("@shivaedev/sql/ColumnKey") {
+// A missing or malformed key is the deployment's bug, the same on every call, so loading dies with ColumnKeyError and no operation declares it.
+export class ColumnKey extends Context.Service<ColumnKey, Effect.Effect<Aead.Key<ColumnKeyAlgorithm>>>()("@shivaedev/sql/ColumnKey") {
 	static readonly fromConfig = Layer.effect(ColumnKey)(
 		Effect.gen(function* () {
 			const provider = yield* ConfigProvider.ConfigProvider;
-			return yield* Effect.cached(Effect.provideService(configuredKey, ConfigProvider.ConfigProvider, provider));
+			return yield* Effect.cached(Effect.orDie(Effect.provideService(configuredKey, ConfigProvider.ConfigProvider, provider)));
 		}),
 	);
 }

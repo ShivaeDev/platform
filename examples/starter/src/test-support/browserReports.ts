@@ -5,7 +5,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const browserReports = storyKit({
 	around: withIsolatedDatabase,
@@ -17,7 +17,7 @@ export const browserReports = storyKit({
 	},
 	layer: postgres,
 	name: "browser reports",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ host, headers, user }, story) => ({
 		exportTraces: () => {

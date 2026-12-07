@@ -1,4 +1,4 @@
-import { Clock, type Duration, Effect } from "effect";
+import { Clock, type Duration, Effect, Tracer } from "effect";
 import { isSqlError } from "effect/sql/SqlError";
 import { TestClock } from "effect/testing";
 import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
@@ -42,5 +42,16 @@ export const makeLimiter = Effect.gen(function* () {
 		now: () => Clock.currentTimeMillis,
 		passTime: (duration: Duration.Input) => TestClock.adjust(duration),
 		request,
+		spanNamesOfAttempt: (options: RateLimitOptions = limit) =>
+			Effect.suspend(() => {
+				const names: string[] = [];
+				const tracer = Tracer.make({
+					span: (span) => {
+						names.push(span.name);
+						return new Tracer.NativeSpan(span);
+					},
+				});
+				return attempt(options).pipe(Effect.withTracer(tracer), Effect.as(names));
+			}),
 	};
 });

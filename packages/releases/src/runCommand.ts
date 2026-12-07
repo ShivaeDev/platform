@@ -1,7 +1,7 @@
 import { Effect, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-export const runCommand = Effect.fn("Changesets.runCommand")(function* (root: string, executable: string, args: readonly string[]) {
+export const runCommand = Effect.fn("Releases.runCommand")(function* (root: string, executable: string, args: readonly string[]) {
 	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	return yield* Effect.scoped(
 		Effect.gen(function* () {

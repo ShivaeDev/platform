@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0 - 2026-12-07
+
+### Breaking
+
+- The `disconnectProxy` signals `disconnecting`, `allHeld` and `dropped` are `Effect<void>` values instead of Promises. Replace `Effect.promise(() => proxy.allHeld)` with `proxy.allHeld`, and the same for the other two. Each completes at once when its event has already happened.
+
 ## 0.27.1 - 2026-12-07
 
 ### Changed

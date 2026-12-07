@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.0 - 2026-12-07
+
+### Added
+
+- `otlpReceiver()` returns `flushHost`, an Effect that flushes an application host's own OTLP exporter when provided the context the host was built into, `receiver.flushHost.pipe(Effect.provideContext(context))`, and returns once its exports reached the receiver. A context without an exporter fails with advice to set `OTEL_EXPORTER_OTLP_ENDPOINT`.
+
 ## 0.53.1 - 2026-12-07
 
 ### Changed

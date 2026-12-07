@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3 - 2026-12-07
+
+### Changed
+
+- the `recordRead` span `ReadRecorder.recordRead` is now `Changes.recordRead`. Update trace queries, dashboards and alerts that match the old name.
+
 ## 0.14.2 - 2026-12-06
 
 ### Changed

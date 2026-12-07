@@ -9,7 +9,10 @@ for (const url of [undefined, ""]) {
 			function* ({ collect }) {
 				const result = yield* collect();
 				expect(result.exitCode).toBe(0);
-				expect(JSON.parse(result.output)).toStrictEqual({ configured: false });
+				expect(JSON.parse(result.output)).toStrictEqual({
+					configured: false,
+					requirement: "set GATE_TEST_DATABASE_URL to run it against PostgreSQL",
+				});
 			},
 		);
 	}
@@ -20,7 +23,9 @@ for (const url of [undefined, ""]) {
 		function* ({ collect }) {
 			const result = yield* collect();
 			expect(result.exitCode).toBe(1);
-			expect(result.error).toContain("CI requires GATE_TEST_DATABASE_URL; skipped PostgreSQL tests prove nothing.");
+			expect(result.error).toContain(
+				"PostgreSQL kit not run in CI: set GATE_TEST_DATABASE_URL to run it against PostgreSQL. CI never skips it, because a skipped test proves nothing.",
+			);
 		},
 	);
 }
@@ -32,7 +37,11 @@ for (const ci of [undefined, "true"]) {
 		function* ({ collect }) {
 			const result = yield* collect();
 			expect(result.exitCode).toBe(0);
-			expect(JSON.parse(result.output)).toStrictEqual({ configured: true, url: "postgresql://database.example/app_test" });
+			expect(JSON.parse(result.output)).toStrictEqual({
+				configured: true,
+				requirement: "set GATE_TEST_DATABASE_URL to run it against PostgreSQL",
+				url: "postgresql://database.example/app_test",
+			});
 		},
 	);
 }
@@ -47,7 +56,11 @@ for (const [name, database] of [
 		function* ({ collect }) {
 			const result = yield* collect(name);
 			expect(result.exitCode).toBe(0);
-			expect(JSON.parse(result.output)).toStrictEqual({ configured: true, url: `postgresql://postgres:postgres@127.0.0.1:55432/${database}` });
+			expect(JSON.parse(result.output)).toStrictEqual({
+				configured: true,
+				requirement: `set ${name} to run it against PostgreSQL`,
+				url: `postgresql://postgres:postgres@127.0.0.1:55432/${database}`,
+			});
 		},
 	);
 
@@ -56,7 +69,11 @@ for (const [name, database] of [
 		[databaseEnvironment("postgresql://database.example/app_test", undefined, name)],
 		function* ({ collect }) {
 			const result = yield* collect(name);
-			expect(JSON.parse(result.output)).toStrictEqual({ configured: true, url: "postgresql://database.example/app_test" });
+			expect(JSON.parse(result.output)).toStrictEqual({
+				configured: true,
+				requirement: `set ${name} to run it against PostgreSQL`,
+				url: "postgresql://database.example/app_test",
+			});
 		},
 	);
 
@@ -66,7 +83,9 @@ for (const [name, database] of [
 		function* ({ collect }) {
 			const result = yield* collect(name);
 			expect(result.exitCode).toBe(1);
-			expect(result.error).toContain(`CI requires ${name}; skipped PostgreSQL tests prove nothing.`);
+			expect(result.error).toContain(
+				`PostgreSQL kit not run in CI: set ${name} to run it against PostgreSQL. CI never skips it, because a skipped test proves nothing.`,
+			);
 		},
 	);
 }

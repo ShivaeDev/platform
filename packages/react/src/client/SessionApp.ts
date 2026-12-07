@@ -1,7 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { Layer } from "effect";
-import { createElement, type ReactNode, useContext, useRef, useState } from "react";
+import { createElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
@@ -34,25 +34,33 @@ function RoutedApp({ connection, session, ...routing }: RoutedProps): ReactNode 
 	return createElement(RouterProvider, { router });
 }
 
-// The component that dispatched sign-out has already unmounted with its session, so the signed-out app lands the visitor on sign-in.
-// It moves before its router reads the location, so a route open to signed-out visitors does not render first and the guard of one that is not does not redirect again.
-function landAfterSignOut(history: RouterHistory | undefined, signIn: string): void {
-	if (history !== undefined) {
-		if (signingOut(history.location.state) && history.location.pathname !== signIn) {
-			history.replace(signIn, history.location.state);
-		}
-	} else if (signingOut(window.history.state) && window.location.pathname !== signIn) {
-		window.history.replaceState(window.history.state, "", signIn);
+function landing(history: RouterHistory | undefined): boolean {
+	const location = history?.location ?? window.location;
+	const state: object | null | undefined = history === undefined ? window.history.state : history.location.state;
+	return signingOut(state) && location.pathname !== "/";
+}
+
+function land(history: RouterHistory | undefined): void {
+	if (history === undefined) {
+		window.history.replaceState(window.history.state, "", "/");
+	} else {
+		history.replace("/", history.location.state);
 	}
 }
 
+// A sign-out or account deletion lands the visitor on the home page; a home that needs a session sends them on to sign-in with nothing to return to.
+// The session's router may still be mounted while this renders, so the move waits for the commit that removes it, and the signed-out router reads the home page's location from its start.
 function SignedOutApp({ app, ...routing }: Omit<RoutedProps, "connection" | "session"> & { readonly app: ClientApp }): ReactNode {
 	const registry = useContext(RegistryContext);
-	const [connection] = useState(() => {
-		landAfterSignOut(routing.history, routing.signIn ?? SIGN_IN);
-		return app.connect(undefined, registry);
-	});
-	return createElement(RoutedApp, { ...routing, connection, session: null });
+	const [connection] = useState(() => app.connect(undefined, registry));
+	const [moving, setMoving] = useState(() => landing(routing.history));
+	useLayoutEffect(() => {
+		if (moving) {
+			land(routing.history);
+			setMoving(false);
+		}
+	}, [moving, routing.history]);
+	return moving ? null : createElement(RoutedApp, { ...routing, connection, session: null });
 }
 
 function identify(session: RegisteredSession): string {

@@ -14,16 +14,20 @@ adminSessions.it("revoking bob's session removes it from the Sessions page", [ad
 	expect(yield* sessions()).toStrictEqual(["alice@app.test (current session)"]);
 });
 
-adminSessions.it("revoking her own session takes alice to sign-in", [adminSessionsOpen], function* ({ heading, revokesSession, sessions }) {
-	expect(yield* sessions()).toContain("alice@app.test (current session)");
+adminSessions.it(
+	"revoking her own session takes alice to the marketing home",
+	[adminSessionsOpen],
+	function* ({ heading, revokesSession, sessions }) {
+		expect(yield* sessions()).toContain("alice@app.test (current session)");
 
-	yield* revokesSession("alice@app.test");
+		yield* revokesSession("alice@app.test");
 
-	yield* outcomes([
-		["page", heading, "Sign in"],
-		["listed sessions", sessions, []],
-	]);
-});
+		yield* outcomes([
+			["page", heading, "[Placeholder] Your app"],
+			["listed sessions", sessions, []],
+		]);
+	},
+);
 
 adminSessions.it(
 	"the Sessions page refuses alice without the sessions permission",

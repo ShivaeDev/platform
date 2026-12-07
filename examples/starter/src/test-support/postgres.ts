@@ -5,10 +5,9 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { migrateDatabase } from "#server/migrateDatabase.ts";
 
-const { url, configured } = postgresTestUrl("TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
 
-export { configured };
 export const postgres = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(url ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled") }),
 	initialize: (templateUrl) => migrateDatabase(templateUrl).pipe(Effect.provide(NodeCrypto.layer)),
 });

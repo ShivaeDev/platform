@@ -5,6 +5,7 @@ import { workspacePackages } from "#imports/workspace.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
 import { DEPENDENCY_FIELDS, dependencyNames, entryPointsOf, isApplication, PLATFORM } from "#manifests/entryPoints.ts";
+import { describeCopies, duplicateCopies } from "#manifests/lockfileCopies.ts";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";
 
 const HOISTED = "@shivaedev/*";
@@ -87,6 +88,28 @@ const duplicateFindings = Effect.fn("Manifests.duplicateFindings")(function* (
 	);
 });
 
+const SCOPE = "@shivaedev/";
+
+const copyFindings = Effect.fn("Manifests.copyFindings")(function* (
+	inputs: Pick<RuleInputs, "readText" | "root">,
+	manifestPath: string,
+	directory: string,
+): Effect.fn.Return<readonly Finding[], FilesystemFailure> {
+	const workspace = yield* nearestWorkspace(inputs, directory);
+	const lockDirectory = workspace === undefined ? directory : posix.dirname(workspace.path);
+	const lockPath = posix.join(lockDirectory, "pnpm-lock.yaml");
+	const text = yield* inputs.readText(lockPath);
+	if (text === undefined) {
+		return [];
+	}
+	const importer = posix.relative(lockDirectory, directory) || ".";
+	const found = duplicateCopies(lockPath, text, importer, SCOPE);
+	if (Result.isFailure(found)) {
+		return [{ file: lockPath, message: found.failure.message, subject: "pnpm-lock.yaml" }];
+	}
+	return found.success.map((duplicate) => ({ file: manifestPath, message: describeCopies(lockPath, duplicate), subject: duplicate.name }));
+});
+
 export const manifestsApplication = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
@@ -105,12 +128,13 @@ export const manifestsApplication = defineRule({
 						return [
 							...(yield* hoistFindings(inputs, manifestPath, directory)),
 							...(yield* duplicateFindings(inputs, manifestPath, directory, manifest, workspace)),
+							...(yield* copyFindings(inputs, manifestPath, directory)),
 						];
 					}),
 				{ concurrency: "unbounded" },
 			);
 			return findings.flat();
 		}),
-	description: `An application, a package that depends on ${PLATFORM}, hoists ${HOISTED} in its nearest pnpm-workspace.yaml and lists no package beside the entry point that already brings it.`,
+	description: `An application, a package that depends on ${PLATFORM}, hoists ${HOISTED} in its nearest pnpm-workspace.yaml, lists no package beside the entry point that already brings it, and resolves each ${SCOPE}* package at one version in its pnpm-lock.yaml.`,
 	id: "manifests/application",
 });

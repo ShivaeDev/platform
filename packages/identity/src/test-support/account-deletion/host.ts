@@ -29,7 +29,7 @@ import { HandOverPlan } from "#test/account-deletion/HandOverPlan.ts";
 import { memorySecondaryStorage } from "#test/account-deletion/memorySecondaryStorage.ts";
 import { ProjectHandOver } from "#test/account-deletion/service.ts";
 import { recordPublished } from "#test/recordPublished.ts";
-import { ORIGIN } from "#test/rpc/harness.ts";
+import { ORIGIN, type recorder } from "#test/rpc/harness.ts";
 
 const Profile = contract("profile", {
 	commands: [command("note", { invalidates: () => [], payload: { title: Schema.String } })],
@@ -56,7 +56,12 @@ function sessionOptions(storage: SessionStorage) {
 const ServedApi = Account.merge(Profile);
 const Api = AccountClient.merge(Profile);
 
-export const accountDeletionHost = Effect.fnUntraced(function* (plan: HandOverPlan["Service"], announced: unknown[], storage: SessionStorage) {
+export const accountDeletionHost = Effect.fnUntraced(function* (
+	plan: HandOverPlan["Service"],
+	announced: unknown[],
+	storage: SessionStorage,
+	recorded: ReturnType<typeof recorder>,
+) {
 	const options = {
 		"baseURL": ORIGIN,
 		database: yield* betterAuthDatabase(),
@@ -75,6 +80,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (plan: HandOverPl
 		Layer.succeed(SqlClient.SqlClient, sql),
 		Layer.succeed(RepositoryModels, yield* RepositoryModels),
 		Layer.succeed(ChangeObserver, recordPublished(announced)),
+		recorded.layer,
 		store,
 	);
 	const application = Layer.merge(
