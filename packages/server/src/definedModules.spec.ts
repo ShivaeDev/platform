@@ -1,6 +1,13 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { definedModulesHost, handWrittenNotes, queueSharedWithDrafts, queueSharedWithGreetings, replacedNotes } from "#test/defined-modules/story.ts";
+import {
+	definedModulesHost,
+	handWrittenNotes,
+	queueSharedWithDrafts,
+	queueSharedWithGreetings,
+	replacedNotes,
+	worded,
+} from "#test/defined-modules/story.ts";
 
 definedModulesHost.it(
 	"one host serves the hand-written drafts module and the defined notes module side by side, each answering a success and a rejection",
@@ -96,5 +103,21 @@ definedModulesHost.it(
 		expect(yield* startup()).toBe(
 			'Queue "drafts.publish" is declared by both "drafts" and a registration with no name. Give the registration with no name a `name` so this message can name it.',
 		);
+	},
+);
+
+definedModulesHost.it(
+	"a defined module's write that PostgreSQL refuses as a serialization failure reaches the client as service unavailable in the words the application gave appModules",
+	[worded],
+	function* ({ greetDuringConflict }) {
+		expect(yield* greetDuringConflict()).toBe("failed with service unavailable: The greetings are resting. Try again in a minute.");
+	},
+);
+
+definedModulesHost.it(
+	"without words from the application, the same refused write reaches the client as service unavailable in the default words",
+	[],
+	function* ({ greetDuringConflict }) {
+		expect(yield* greetDuringConflict()).toBe("failed with service unavailable: The service is unavailable. Try again later.");
 	},
 );

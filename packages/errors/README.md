@@ -103,6 +103,8 @@ const expose = rpcBoundary(Rejection, {
 });
 ```
 
+A host that builds boundaries for the application, as the server does for defined modules, reads the wording from `BoundaryWording` in `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither, so the application words its outages once rather than per boundary.
+
 Apply boundary options to an entire handler registration with `rpcBoundaryHandlers(group, options, handlers)`:
 
 ```ts
