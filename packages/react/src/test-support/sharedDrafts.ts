@@ -10,7 +10,7 @@ import { settleScreen } from "#test/settleScreen.ts";
 
 draftStorage();
 type Editor = "first" | "second";
-type View = Awaited<ReturnType<typeof persistedDraftView>>;
+type View = Effect.Success<ReturnType<typeof persistedDraftView>>;
 
 function sharedEditors() {
 	return { browser: false, complete: Deferred.makeUnsafe<void>(), persistence: sharedDraftStorage(), views: new Map<Editor, View>() };
@@ -20,14 +20,14 @@ const openEditor = Effect.fnUntraced(function* (state: ReturnType<typeof sharedE
 	screen.tell(`open the ${editor} editor on Paper / 300`);
 	const previous = state.views.get(editor);
 	if (previous) {
-		yield* Effect.promise(previous.unmount);
+		yield* previous.unmount;
 	}
 	const root = yield* screen.open();
 	const persistence = state.browser ? yield* browserPersistence : { storage: () => state.persistence.storage };
 	function save(values: typeof DraftFields.Type) {
 		return Deferred.await(state.complete).pipe(Effect.as({ ...values, quantity: String(values.quantity) }));
 	}
-	const opened = yield* Effect.promise(() => persistedDraftView(root, { key: "shared", now, storage: persistence.storage }, save));
+	const opened = yield* persistedDraftView(root, { key: "shared", now, storage: persistence.storage }, save);
 	state.views.set(editor, opened);
 });
 

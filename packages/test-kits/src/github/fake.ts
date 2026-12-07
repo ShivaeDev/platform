@@ -29,7 +29,7 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 	} = {},
 ) {
 	const credentials = options.credentials ?? githubAppCredentials();
-	const { access, state, suspend, token, unsuspend } = yield* appProvider(credentials, {
+	const { access, revoke, setTokenLifetime, state, suspend, token, unsuspend } = yield* appProvider(credentials, {
 		installations: options.installations,
 		prefix: options.prefix ?? "",
 		suspended: options.suspended,
@@ -41,5 +41,14 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 			...options.routes?.(access),
 		},
 	});
-	return { credentials, deliverWebhook: webhookDelivery(credentials.webhookSignature), server, state, suspend, unsuspend };
+	return {
+		credentials,
+		deliverWebhook: webhookDelivery(credentials.webhookSignature),
+		revoke,
+		server,
+		setTokenLifetime,
+		state,
+		suspend,
+		unsuspend,
+	};
 });

@@ -42,11 +42,7 @@ function FoodScreen({ model }: { readonly model: ReturnType<typeof makeFood> }) 
 }
 
 export const groupedScreen = storyKit({
-	create: () =>
-		Effect.acquireRelease(
-			Effect.promise(() => render(createElement(FoodScreen, { model: makeFood() }))),
-			(view) => Effect.promise(() => view.unmount()),
-		),
+	create: () => render(createElement(FoodScreen, { model: makeFood() })),
 	name: "grouped food inputs",
 	stages: ["screen"],
 	verbs: (view, story) => {

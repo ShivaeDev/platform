@@ -22,7 +22,7 @@ export interface State {
 	holding: boolean;
 	save: SaveMode;
 	storage?: ReturnType<typeof vi.fn>;
-	view?: Awaited<ReturnType<typeof persistedDraftView>> | undefined;
+	view?: Effect.Success<ReturnType<typeof persistedDraftView>> | undefined;
 }
 
 export function current(state: State) {
@@ -57,14 +57,14 @@ export function draftVerbs(state: State, screen: Screen) {
 		return Effect.gen(function* () {
 			screen.tell(line);
 			if (state.view) {
-				yield* Effect.promise(state.view.unmount);
+				yield* state.view.unmount;
 			}
 			const view = yield* screen.open();
 			state.config = config;
 			const persistence = yield* config.storage
 				? draftPersistence.pipe(Effect.provide(Layer.succeed(DraftStorageProvider, config.storage)))
 				: browserPersistence;
-			state.view = yield* Effect.promise(() => persistedDraftView(view, { ...config, ...persistence }, saveRow(state), session));
+			state.view = yield* persistedDraftView(view, { ...config, ...persistence }, saveRow(state), session);
 			state.firstForm ??= state.view.editor().form;
 		});
 	}

@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import type { Effect } from "effect";
 import { queryStories } from "#test/queryStories.ts";
 import { queryVerbs } from "#test/queryVerbs.ts";
 import { queryView } from "#test/queryView.ts";
@@ -10,7 +10,7 @@ function feedbackAfter(line: string, steps: Steps | undefined, defect?: Error) {
 	return queryStories.trait("screen", `query feedback inside an application shell and error boundary: ${line}`, function* ({ screen, state }) {
 		const root = yield* screen.open(null, defect ? { onCaughtError: screenWarnings.expectCaughtError((error) => error === defect) } : undefined);
 		state.reads.next("first");
-		state.view = yield* Effect.promise(() => queryView(root, state.reads.queries("first"), {}, true));
+		state.view = yield* queryView(root, state.reads.queries("first"), {}, true);
 		if (steps) {
 			yield* steps(queryVerbs(state, screen));
 		}

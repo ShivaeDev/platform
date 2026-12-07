@@ -42,9 +42,9 @@ export function queryVerbs(state: State, screen: Screen) {
 			screen.tell("render the query from another registry");
 			const registry = yield* Effect.acquireRelease(
 				Effect.sync(() => AtomRegistry.make()),
-				(owner) => Effect.promise(view(state).unmount).pipe(Effect.ensuring(Effect.sync(() => owner.dispose()))),
+				(owner) => view(state).unmount.pipe(Effect.ensuring(Effect.sync(() => owner.dispose()))),
 			);
-			yield* Effect.promise(() => act(() => view(state).render(state.reads.queries("first"), { keepPreviousData: true }, registry)));
+			yield* view(state).render(state.reads.queries("first"), { keepPreviousData: true }, registry);
 		},
 		nativeFails: (message: string) =>
 			screen.act(`the native query fails as Unavailable: ${message}`, () => {

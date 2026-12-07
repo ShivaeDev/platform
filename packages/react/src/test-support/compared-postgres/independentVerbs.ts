@@ -29,10 +29,7 @@ export function independentVerbs(engine: Engine) {
 			),
 		openIndependent: () =>
 			Effect.gen(function* () {
-				const screen = yield* Effect.acquireRelease(
-					Effect.promise(() => openScreen(engine.client, "independent")),
-					(view) => Effect.promise(view.unmount),
-				);
+				const screen = yield* openScreen(engine.client, "independent");
 				engine.other.screen = screen;
 				yield* Effect.promise(() =>
 					act(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, engine.client.api.api.independent.query())))),

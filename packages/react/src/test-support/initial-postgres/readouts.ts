@@ -7,10 +7,7 @@ import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 
 export type Query = Atom.Atom<AsyncResult.AsyncResult<{ readonly title: string; readonly revision: bigint }, unknown>>;
-export const blankScreen = Effect.acquireRelease(
-	Effect.promise(() => render(null)),
-	(screen) => Effect.promise(screen.unmount),
-);
+export const blankScreen = render(null);
 
 export function displayed(screen: Effect.Success<typeof blankScreen>, query: Query, title: string) {
 	return Effect.promise(() =>

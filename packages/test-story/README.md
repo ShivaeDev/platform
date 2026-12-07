@@ -1008,17 +1008,17 @@ sharedLists.it("grace sees ada's addition", [signedInMembers("ada", "grace")], f
 
 ### Rendering React components
 
-Use `render`, `captureReactWarnings` and `expectNoReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in happy-dom tests. Wait for engine signals and use the [screen driver's `settle()`](#driving-a-screen) before asserting rendered results. Install the optional peers when using this module:
+Use `render`, `act`, `captureReactWarnings` and `expectNoReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in happy-dom tests. Wait for engine signals and use the [screen driver's `settle()`](#driving-a-screen) before asserting rendered results. Install the optional peers when using this module:
 
 ```sh
 pnpm add --save-dev react react-dom @effect/atom-react @types/react @types/react-dom happy-dom
 ```
 
-`render(node, options?)` attaches a React root with its own native atom registry. Its `render(nextNode)` keeps that registry; `unmount()` disposes the root, registry and container. Acquire it with `Effect.acquireRelease` in a story kit so the scope releases it. `captureReactWarnings` acquires a scoped readout of console warnings and caught React errors; `expectNoReactWarnings()` registers a Vitest guard instead. The [React render testing guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#render-tests-in-happy-dom) shows the helpers with a native RPC component and explains the act wait and error declarations.
+`render(node, options?)` is an Effect that needs a `Scope`: `yield* render(node)` attaches a React root with its own native atom registry, and closing the scope unmounts it. The view's `render(nextNode, { transition? })` is an Effect that renders into the same root and registry inside React's `act`, and inside `startTransition` when `transition` is true. Its `unmount` Effect disposes the root, registry and container; yield it only to observe the screen after an unmount mid-story, because a second unmount, including the scope's, does nothing. `act(effect)` runs an Effect inside React's `act`, for a step that changes what React renders. `captureReactWarnings` acquires a scoped readout of console warnings and caught React errors; `expectNoReactWarnings()` registers a Vitest guard instead. The [React render testing guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#render-tests-in-happy-dom) shows the helpers with a native RPC component and explains the act wait and error declarations.
 
 ### Mounting a fresh app
 
-Acquire `mountApp({ create, render })` from `@shivaedev/test-story/server/mountApp.ts` in a DOM kit's `create` hook. Each acquisition runs the application's `create` Effect and mounts its React node with a fresh atom registry and root. The result exposes `app`, `container`, `registry`, `render` and `unmount`. Scope unmounts the view before releasing resources acquired by `create`. Put clients and mutable application state in that Effect; imports can stay at module level without `vi.resetModules()`.
+Acquire `mountApp({ create, render })` from `@shivaedev/test-story/server/mountApp.ts` in a DOM kit's `create` hook. Each acquisition runs the application's `create` Effect and mounts its React node with a fresh atom registry and root. The result exposes `app` and the view's `container`, `registry`, `render` and `unmount`. Scope unmounts the view before releasing resources acquired by `create`. Put clients and mutable application state in that Effect; imports can stay at module level without `vi.resetModules()`.
 
 ```ts
 const view = yield* mountApp({

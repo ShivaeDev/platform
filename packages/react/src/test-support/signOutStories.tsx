@@ -57,20 +57,20 @@ export function signOutIsReady() {
 
 		state.owner = { action, registry };
 		const root = createRootRoute({ component: Outlet });
-		const home = createRoute({ component: () => <SignOutControls action={action} />, getParentRoute: () => root, path: "/" });
-		const login = createRoute({ component: () => <h1>Sign in</h1>, getParentRoute: () => root, path: "/sign-in" });
-		const history = createMemoryHistory({ initialEntries: ["/"] });
+		const account = createRoute({ component: () => <SignOutControls action={action} />, getParentRoute: () => root, path: "/account" });
+		const home = createRoute({ component: () => <h1>Home</h1>, getParentRoute: () => root, path: "/" });
+		const history = createMemoryHistory({ initialEntries: ["/account"] });
 		yield* Effect.acquireRelease(
 			Effect.sync(() =>
 				history.subscribe(({ location }) => {
-					if (location.pathname === "/sign-in") {
+					if (location.pathname === "/") {
 						state.destinations.push(location.pathname);
 					}
 				}),
 			),
 			(unsubscribe) => Effect.sync(unsubscribe),
 		);
-		const router = createRouter({ history, routeTree: root.addChildren([home, login]) });
+		const router = createRouter({ history, routeTree: root.addChildren([account, home]) });
 		state.view = yield* screen.open();
 		yield* screen.act("open the signed-in route", () =>
 			view(state).render(

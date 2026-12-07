@@ -15,10 +15,7 @@ export const eventScreen = storyKit({
 		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const pending = yield* SubscriptionRef.make(true);
 		const observing = yield* Deferred.make<void>();
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(createElement("main", { key: 0 }, createElement("output", { "aria-label": "Loading" }, "Loading")))),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(createElement("main", { key: 0 }, createElement("output", { "aria-label": "Loading" }, "Loading")));
 		const settings: { mode: "sampler" | "stream" | "none" } = { mode: "sampler" };
 		return { clock: yield* drivenClock, ...settings, observing, page: 0, pending, subscriptions: 0, view };
 	},
@@ -74,7 +71,7 @@ export const eventScreen = storyKit({
 				},
 				message,
 			);
-			return Effect.promise(() => view.render(createElement("main", { key: engine.page }, output)));
+			return view.render(createElement("main", { key: engine.page }, output));
 		}
 		return {
 			...driver,

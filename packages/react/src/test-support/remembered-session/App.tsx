@@ -18,7 +18,7 @@ function SignedOut({ client }: { readonly client: RememberedClient }) {
 }
 
 function SignOutButton({ action }: { readonly action: Atom.AtomResultFn<void, void, never> }) {
-	const signOut = useSignOut(action, { signIn: "/sign-in" });
+	const signOut = useSignOut(action);
 	return (
 		<button onClick={() => signOut.dispatch()} type="button">
 			Sign out

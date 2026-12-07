@@ -13,10 +13,7 @@ export const portalScreen = storyKit({
 	clock: "test",
 	*create() {
 		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(null)),
-			(mounted) => Effect.promise(mounted.unmount),
-		);
+		const view = yield* render(null);
 		const response = yield* Deferred.make<string>();
 		const sampled = yield* Deferred.make<void>();
 		const pending = Atom.make(false);
@@ -38,21 +35,19 @@ export const portalScreen = storyKit({
 				document.body,
 			);
 		}
-		yield* Effect.promise(() =>
-			view.render(
-				<main>
-					<button
-						onClick={() => {
-							view.registry.set(pending, true);
-							Deferred.doneUnsafe(load, Effect.void);
-						}}
-						type="button"
-					>
-						Load news
-					</button>
-					<Sheet />
-				</main>,
-			),
+		yield* view.render(
+			<main>
+				<button
+					onClick={() => {
+						view.registry.set(pending, true);
+						Deferred.doneUnsafe(load, Effect.void);
+					}}
+					type="button"
+				>
+					Load news
+				</button>
+				<Sheet />
+			</main>,
 		);
 		return { pending, response, sampled, view };
 	},

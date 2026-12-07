@@ -24,17 +24,12 @@ const openDirectory = Effect.fnUntraced(function* (mapping: AuthTableOptions) {
 	const runtime = yield* clientRuntime;
 	const client = makeClient({ users: UsersPage.contract }, { protocol, runtime, url: "http://localhost/rpc" });
 	const activity = clientActivity(client);
-	const view = yield* Effect.acquireRelease(
-		Effect.promise(() =>
-			render(
-				<UsersView
-					changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}
-					list={client.api.users.list.query}
-					roles={Access.Role.literals}
-				/>,
-			),
-		),
-		(screen) => Effect.promise(screen.unmount),
+	const view = yield* render(
+		<UsersView
+			changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}
+			list={client.api.users.list.query}
+			roles={Access.Role.literals}
+		/>,
 	);
 	const driver = screenDriver({
 		act,

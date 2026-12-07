@@ -7,7 +7,7 @@ import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { CreateDraftProbe, DirectDraftProbe } from "#test/CreateDraftProbe.tsx";
 import type { CreateEffect, CreateHeld } from "#test/createDraftFields.ts";
 
-export async function persistedCreateView(
+export const persistedCreateView = Effect.fnUntraced(function* (
 	view: Rendered,
 	persistence: Effect.Success<typeof draftPersistence>,
 	create: CreateEffect = Effect.succeed,
@@ -28,7 +28,7 @@ export async function persistedCreateView(
 		);
 	}
 	const driver = screenDriver({ root: view.container, tell: () => undefined });
-	await view.render(node());
+	yield* view.render(node());
 	function form() {
 		if (!held.form) {
 			throw new Error("Expected a form");
@@ -49,4 +49,4 @@ export async function persistedCreateView(
 		saving: () => held.created?.saving ?? false,
 		show: (session: string) => view.render(node(session)),
 	};
-}
+});

@@ -35,17 +35,12 @@ export const pageScreens = storyKit({
 				)?.permission;
 				const refused = required !== undefined && !hasPermission(permissions, required);
 				const options = refused ? { onCaughtError: warnings.expectCaughtError((error) => Predicate.isTagged(error, "Forbidden")) } : undefined;
-				const screen = yield* Effect.acquireRelease(
-					Effect.promise(() => render(null, options)),
-					(view) => Effect.promise(view.unmount),
-				);
+				const screen = yield* render(null, options);
 				engine.screen = screen;
-				yield* Effect.promise(() =>
-					screen.render(
-						<PermissionBoundary fallback={<p>Permission denied</p>} session={{ user: { permissions } }}>
-							<WorkspaceScreen path={path} permissions={permissions} />
-						</PermissionBoundary>,
-					),
+				yield* screen.render(
+					<PermissionBoundary fallback={<p>Permission denied</p>} session={{ user: { permissions } }}>
+						<WorkspaceScreen path={path} permissions={permissions} />
+					</PermissionBoundary>,
 				);
 			}),
 		shown: () => Effect.sync(() => engine.screen?.container.textContent),
