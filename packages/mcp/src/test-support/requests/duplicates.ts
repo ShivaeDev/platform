@@ -5,7 +5,7 @@ import { Access } from "#test/tools.ts";
 
 export type Registration = "prompt" | "resource" | "resource template" | "tool";
 
-function search(answer: string) {
+export function search(answer: string) {
 	const Search = Toolkit.make(Tool.make("search", { success: Schema.String }));
 	return McpServer.toolkit(Search).pipe(Layer.provide(Search.toLayer({ search: () => Effect.succeed(answer) })));
 }

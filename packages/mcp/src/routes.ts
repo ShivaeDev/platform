@@ -80,6 +80,7 @@ export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			// The endpoint gets its own router and memo map, so another endpoint on the same host never shares its MCP registry.
+			// Its name claims are made per build too, so one routes value built into two hosts never collides with itself.
 			const endpoint = yield* HttpRouter.toHttpEffect(
 				McpServer.layerHttpRequestScoped({
 					...options,

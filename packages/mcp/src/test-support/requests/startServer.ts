@@ -19,19 +19,13 @@ const sessions = Layer.succeed(SessionPolicy, {
 	},
 });
 
-// Every endpoint shares one host and so one memo map, where a memoized MCP registry would leak tools between them.
-export const startServer = Effect.fnUntraced(function* <E, R>(endpoints: Readonly<Record<string, readonly Audience<E, R>[]>>) {
-	const routes = Object.entries(endpoints).map(([name, audiences]) =>
-		mcpRoutes({
-			audiences,
-			name: "Request story",
-			path: `/${name}`,
-			resourceMetadataUrl: "https://mcp.story.test/resource",
-			version: "1",
-		}),
-	);
+export function endpointRoutes<E, R>(path: string, audiences: readonly Audience<E, R>[]) {
+	return mcpRoutes({ audiences, name: "Request story", path: `/${path}`, resourceMetadataUrl: "https://mcp.story.test/resource", version: "1" });
+}
+
+export const serveRoutes = Effect.fnUntraced(function* <E, R>(routes: Layer.Layer<never, E, R>) {
 	const context = yield* Layer.build(
-		HttpRouter.serve(Layer.mergeAll(Layer.empty, ...routes).pipe(HttpRouter.provideRequest(sessions)), { disableLogger: true }).pipe(
+		HttpRouter.serve(routes.pipe(HttpRouter.provideRequest(sessions)), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 		),
 	);
@@ -41,3 +35,8 @@ export const startServer = Effect.fnUntraced(function* <E, R>(endpoints: Readonl
 	}
 	return `http://127.0.0.1:${address.port}`;
 });
+
+// Every endpoint shares one host and so one memo map, where a memoized MCP registry would leak tools between them.
+export function startServer<E, R>(endpoints: Readonly<Record<string, readonly Audience<E, R>[]>>) {
+	return serveRoutes(Layer.mergeAll(Layer.empty, ...Object.entries(endpoints).map(([path, audiences]) => endpointRoutes(path, audiences))));
+}

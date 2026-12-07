@@ -85,3 +85,7 @@ requestsStory.it(
 		);
 	},
 );
+
+requestsStory.it("one mcpRoutes value built into two hosts starts both and each lists its tool", [], function* ({ reusedRoutesTools }) {
+	expect(yield* reusedRoutesTools()).toEqual([["search"], ["search"]]);
+});

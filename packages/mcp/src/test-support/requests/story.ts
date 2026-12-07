@@ -5,8 +5,8 @@ import { Deferred, Effect, Fiber, Queue, Ref, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
 import { call, connect, tool } from "#test/requests/client.ts";
-import { audiencesSharing, type Registration } from "#test/requests/duplicates.ts";
-import { startServer } from "#test/requests/startServer.ts";
+import { audiencesSharing, type Registration, search } from "#test/requests/duplicates.ts";
+import { endpointRoutes, serveRoutes, startServer } from "#test/requests/startServer.ts";
 import { CallerAnswer, requestTools } from "#test/requests/tools.ts";
 import { toolAnswer } from "#test/toolAnswer.ts";
 
@@ -70,6 +70,17 @@ export const requestsStory = storyKit({
 				story.tell("both waiting handlers resume");
 				return Deferred.succeed(engine.resume, undefined);
 			},
+			reusedRoutesTools: () =>
+				Effect.gen(function* () {
+					story.tell("one mcpRoutes value is built into two hosts and alice lists the tools on each");
+					const routes = endpointRoutes("mcp", [{ tools: search("everyone") }]);
+					const hosts = [yield* serveRoutes(routes), yield* serveRoutes(routes)];
+					return yield* Effect.forEach(hosts, (host) =>
+						Effect.flatMap(connect(`${host}/mcp`, "alice"), (client) => Effect.map(client.listTools(), (tools) => tools.map(({ name }) => name))),
+					);
+				}).pipe(
+					Effect.catchDefect((defect) => Effect.succeed(defect instanceof DuplicateRegistration ? defect.message : `failed: ${String(defect)}`)),
+				),
 			startCaller: (name: Person) =>
 				Effect.gen(function* () {
 					story.tell(`${name} calls caller and waits inside its handler`);
