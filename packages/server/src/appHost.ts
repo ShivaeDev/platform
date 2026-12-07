@@ -1,5 +1,6 @@
 import { Layer } from "effect";
 import type { Rpc } from "effect/rpc";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHostHttp } from "#appHostHttp.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
@@ -23,6 +24,7 @@ export type AppHttpHostOptions<
 	TRouteRequirements = HostRouteRequirements,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 > = HostPreflight<TPreflight, TPreflightError, TPreflightRequirements> &
 	HostCoreOptions<
 		TRpcs,
@@ -36,7 +38,7 @@ export type AppHttpHostOptions<
 		TRequestRequirements
 	> &
 	HostRoutes<TRouteError, TRouteRequirements> &
-	HostPolicy & { readonly migrations?: undefined };
+	HostPolicy<TSessions> & { readonly migrations?: undefined };
 function buildHttpHost<
 	TRpcs extends Rpc.Any = never,
 	THandlers = never,
@@ -52,6 +54,7 @@ function buildHttpHost<
 	TRouteRequirements = HostRouteRequirements,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	options: AppHttpHostOptions<
 		TRpcs,
@@ -67,7 +70,8 @@ function buildHttpHost<
 		TRouteError,
 		TRouteRequirements,
 		TRequestServices,
-		TRequestRequirements
+		TRequestRequirements,
+		TSessions
 	>,
 ) {
 	return appHostHttp(options).pipe(
@@ -92,6 +96,7 @@ type HttpHostFactory = <
 	TRouteRequirements = HostRouteRequirements,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	options: AppHttpHostOptions<
 		TRpcs,
@@ -107,7 +112,8 @@ type HttpHostFactory = <
 		TRouteError,
 		TRouteRequirements,
 		TRequestServices,
-		TRequestRequirements
+		TRequestRequirements,
+		TSessions
 	>,
 ) => ReturnType<
 	typeof buildHttpHost<
@@ -124,7 +130,8 @@ type HttpHostFactory = <
 		TRouteError,
 		TRouteRequirements,
 		TRequestServices,
-		TRequestRequirements
+		TRequestRequirements,
+		TSessions
 	>
 >;
 

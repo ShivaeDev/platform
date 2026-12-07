@@ -43,7 +43,7 @@ The optional modules solve different boundaries. `adapters/makePlatformRuntime.t
 
 ### Adopt the host before replacing an existing API
 
-For an app migrating from tRPC or another HTTP API, omit both `group` and `handlers` and mount the existing API through `routes`. This is a supported migration step towards native RPC; new apps use native contracts and handlers. Without a group the host installs no native RPC endpoint or RPC preflight policy, so an existing API can keep `/rpc`. The existing API continues to own its authentication and CORS policy. Supply `sessions` only if application routes or browser error reporting need the host's session policy.
+For an app migrating from tRPC or another HTTP API, omit both `group` and `handlers` and mount the existing API through `routes`. This is a supported migration step towards native RPC; new apps use native contracts and handlers. Without a group the host installs no native RPC endpoint or RPC preflight policy, so an existing API can keep `/rpc`. The existing API continues to own its authentication and CORS policy. Supply `sessions` only if application routes or browser error reporting need the host's session policy. A host given no `sessions` leaves `SessionPolicy` among its Layer's requirements when a route reads it, so the missing policy fails to typecheck instead of failing a request.
 
 ```ts
 import { Effect } from "effect";
@@ -270,7 +270,7 @@ const Exports = HttpRouter.add("*", "/api/export", ExportHandler).pipe(
 const Server = appHost({ group: Api, handlers: Handlers, routes: Layer.mergeAll(Exports, Webhooks), sessions });
 ```
 
-It reads `trustedOrigins` from the `SessionPolicy` that the host's `sessions` Layer provides. A listed origin receives its exact value and `Access-Control-Allow-Credentials: true`, and the middleware answers its preflight without running the handler. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers are unaffected. Register the route for `OPTIONS` or `"*"` so the preflight reaches the middleware. Routes that do not take the Layer, such as `Webhooks` above, answer no CORS. Bundled clients' `nativeOrigins` are not admitted here.
+It reads `trustedOrigins` from the `SessionPolicy` that the host's `sessions` Layer provides, so a host without `sessions`, including a loopback host, does not typecheck with it. A listed origin receives its exact value and `Access-Control-Allow-Credentials: true`, and the middleware answers its preflight without running the handler. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers are unaffected. Register the route for `OPTIONS` or `"*"` so the preflight reaches the middleware. Routes that do not take the Layer, such as `Webhooks` above, answer no CORS. Bundled clients' `nativeOrigins` are not admitted here.
 
 Cookie SameSite and Secure settings remain the application's choice. Same-site HTTPS sibling subdomains can keep their current attributes; a frontend on another registrable domain needs Better Auth's `advanced.defaultCookieAttributes: { sameSite: "none", secure: true }` and an HTTPS API for cross-site cookies. Browser third-party-cookie restrictions still apply.
 

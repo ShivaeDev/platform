@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import type { Rpc } from "effect/rpc";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { nodeHttpServer } from "#adapters/nodeHttpServer.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";
 import { browserTraceRoute } from "#browserTraceRoute.ts";
@@ -26,6 +27,7 @@ export function appHostHttp<
 	TRouteRequirements = HostRouteRequirements,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	options: HostOptions<
 		TRpcs,
@@ -40,7 +42,7 @@ export function appHostHttp<
 		TRequestServices,
 		TRequestRequirements
 	> &
-		HostPolicy,
+		HostPolicy<TSessions>,
 ) {
 	return redactedHost(options, (sensitive) => servedHost(options, sensitive));
 }
@@ -58,6 +60,7 @@ export function servedHost<
 	TRouteRequirements = HostRouteRequirements,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	options: HostOptions<
 		TRpcs,
@@ -72,7 +75,7 @@ export function servedHost<
 		TRequestServices,
 		TRequestRequirements
 	> &
-		HostPolicy,
+		HostPolicy<TSessions>,
 	sensitive: HostSensitivePolicy,
 ) {
 	const assets = options.assets === undefined ? Layer.empty : hostAssets(options.assets);
@@ -80,9 +83,15 @@ export function servedHost<
 		Effect.gen(function* () {
 			const transport = yield* hostTransport(options);
 			const { bodySize, host, trustedProxy } = transport;
-			const routes = options.group === undefined ? Layer.empty : hostRpcRoutes(options, transport, sensitive);
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
-			const sessions = Layer.mergeAll(Layer.empty, ...(options.sessions === undefined ? [] : [options.sessions]));
+			const given = options.sessions === undefined ? [] : [options.sessions];
+			const rpcGiven: readonly Layer.Layer<SessionPolicy>[] = given;
+			const rpcSessions = Layer.mergeAll(Layer.empty, ...rpcGiven);
+			const sessions: readonly Layer.Layer<TSessions>[] = given;
+			const routes =
+				options.group === undefined
+					? Layer.empty
+					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, trustedProxy);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute(trustedProxy) : Layer.empty;
@@ -103,7 +112,7 @@ export function servedHost<
 					Effect.tap(() => sensitive.complete),
 					Effect.map((handler) => HttpServer.serve(handler).pipe(HttpServer.withLogAddress, Layer.provideMerge(server))),
 				),
-			).pipe(Layer.provideMerge(application), Layer.provide(sessions), Layer.provideMerge(hostHttpServices));
+			).pipe(Layer.provideMerge(application), Layer.provide(Layer.mergeAll(Layer.empty, ...sessions)), Layer.provideMerge(hostHttpServices));
 		}),
 	);
 }

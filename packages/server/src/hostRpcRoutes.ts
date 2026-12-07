@@ -32,7 +32,7 @@ type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequ
 	readonly handlers: Layer.Layer<THandlers, TError, TRequirements>;
 	readonly requestServices?: Layer.Layer<TRequestServices, never, TRequestRequirements>;
 	readonly rpcPath?: HttpRouter.PathInput;
-} & HostPolicy;
+} & HostPolicy<never>;
 
 export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never>(
 	options: RouteOptions<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements> & { readonly policy: "loopback" },

@@ -14,8 +14,15 @@ const routes = HttpRouter.add("*", "/api/export", Effect.succeed(HttpServerRespo
 const sessions = Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } });
 
 const withSessions = appHost({ ...shared, routes, sessions });
+const loopback = appHost({ ...shared, policy: "loopback", routes });
+const withoutRpc = appHost({ routes, services: Layer.empty });
 
 it("a route that opts into trusted-origin CORS reads the session policy the host's sessions Layer provides", () => {
 	expectTypeOf<SessionPolicy>().toExtend<Layer.Services<typeof routes>>();
 	expectTypeOf<Layer.Services<typeof withSessions>>().toEqualTypeOf<never>();
+});
+
+it("a host given no sessions Layer leaves the route's SessionPolicy requirement unmet", () => {
+	expectTypeOf<Layer.Services<typeof loopback>>().toEqualTypeOf<SessionPolicy>();
+	expectTypeOf<Layer.Services<typeof withoutRpc>>().toEqualTypeOf<SessionPolicy>();
 });

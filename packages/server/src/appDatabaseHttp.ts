@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect";
 import type { Rpc } from "effect/rpc";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { AppHttpHostOptions } from "#appHost.ts";
 import { appHostHttp, servedHost } from "#appHostHttp.ts";
@@ -21,6 +22,7 @@ export function migratedHost<
 	TMigrationError = never,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	options: HostOptions<
 		TRpcs,
@@ -35,7 +37,7 @@ export function migratedHost<
 		TRequestServices,
 		TRequestRequirements
 	> &
-		HostPolicy & {
+		HostPolicy<TSessions> & {
 			readonly migrations: MigrationOptions<TMigrations, TMigrationError>;
 		},
 	database: ReturnType<typeof appDatabase<TMigrations, TMigrationError>>,
@@ -60,6 +62,7 @@ export function deferredHost<
 	TMigrationError = never,
 	TRequestServices = never,
 	TRequestRequirements = never,
+	TSessions extends SessionPolicy = never,
 >(
 	application: Effect.Effect<
 		AppHttpHostOptions<
@@ -76,7 +79,8 @@ export function deferredHost<
 			TRouteError,
 			TRouteRequirements,
 			TRequestServices,
-			TRequestRequirements
+			TRequestRequirements,
+			TSessions
 		>,
 		TApplicationError,
 		TApplicationRequirements
