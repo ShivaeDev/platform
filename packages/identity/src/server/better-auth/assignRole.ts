@@ -6,7 +6,7 @@ import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { AssignRoles } from "#roles.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
-import { guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
+import { assignerRoles, guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
 import { lockUserRoles } from "#server/better-auth/lockUserRoles.ts";
 import { tables } from "#server/better-auth/tables.ts";
 import { roleKeys, userKeys } from "#users.ts";
@@ -39,7 +39,7 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 			return false;
 		}
 		if (!auth.roles.hasPermission(role, AssignRoles)) {
-			yield* guardLastAssigner(auth, userId, target.value.role);
+			yield* guardLastAssigner(auth.options, assignerRoles(auth.roles), userId, target.value.role);
 		}
 		yield* sql`update ${sql(user.table)} set ${sql(user.role)} = ${role}, ${sql(user.updatedAt)} = now() where id = ${userId}`;
 		yield* invalidateOnCommit(invalidationKeys([userKeys.item(userId), roleKeys.item(userId)]));

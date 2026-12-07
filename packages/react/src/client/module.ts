@@ -3,7 +3,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import type { ContractClients, Contracts } from "@shivaedev/contract/makeClient.ts";
+import type { ContractClients, Contracts, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { sessionRoot } from "#client/sessionRoot.ts";
@@ -48,14 +48,18 @@ export interface ModuleParts<TRoute extends AnyRoute = AnyRoute, TShell extends 
 // The app hands each module the bindings of whichever contracts it names, so a module's clients keep its own contracts' types.
 export type BindContracts = <TContracts extends Contracts>(contracts: TContracts) => ContractClients<TContracts>;
 
+export interface ModuleConnection {
+	readonly runtime: Atom.AtomRuntime<ContractsClient>;
+}
+
 export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> {
-	readonly connect: (clientsFor: BindContracts) => ModuleParts<TRoute, TShell>;
+	readonly connect: (clientsFor: BindContracts, connection: ModuleConnection) => ModuleParts<TRoute, TShell>;
 	readonly contracts: Contracts;
 }
 
 export function clientModule<const TContracts extends Contracts, TRoute extends AnyRoute = never, TShell extends ShellQuery = never>(
 	contracts: TContracts,
-	connect: (clients: ContractClients<TContracts>) => ModuleParts<TRoute, TShell>,
+	connect: (clients: ContractClients<TContracts>, connection: ModuleConnection) => ModuleParts<TRoute, TShell>,
 ): ClientModule<TRoute, TShell> {
-	return { connect: (clientsFor) => connect(clientsFor(contracts)), contracts };
+	return { connect: (clientsFor, connection) => connect(clientsFor(contracts), connection), contracts };
 }

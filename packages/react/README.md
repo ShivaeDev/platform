@@ -188,6 +188,14 @@ declare module "@shivaedev/react/client/module.ts" {
 
 `AuthActions` and `AppSession` are the application's types: the auth actions need a `signOut` atom, and the session is a `PermissionSession` whose user has an `id`. Without the declaration, `auth` is `{ signOut }` and `session` that minimal session.
 
+The callback's second argument is the module's connection, whose `runtime` is the `AtomRuntime` the app's contract clients run on. A screen that reads only time, such as one that calls `useNow`, takes it from there, so it follows the clock the app's client runs on, a story's test clock included, without borrowing an operation it does not call:
+
+```tsx
+export const clockModule = clientModule({}, (_clients, { runtime }) => ({
+	routes: (root) => [createRoute({ component: () => <Countdown runtime={runtime} />, getParentRoute: () => root, path: "/countdown" })],
+}));
+```
+
 `clientApp(modules, options?)` from `@shivaedev/react/client/app.ts` turns the list into the session's connection. It makes one client over every module's contracts with `makeClient`, so the tab keeps one socket, one runtime and one client activity, and binds a contract that two modules name once: both modules hold the same binding and read the same live queries. It returns `connect` and `warm`, which [`SessionApp`](#mount-a-sessions-routes) passes to `SessionBoundary`:
 
 ```tsx
@@ -280,18 +288,39 @@ One module may declare `shell`, a `queryRoute(buildQuery, options)` result, for 
 
 ```tsx
 import { queryRoute } from "@shivaedev/react/client/adapters/queryRoute.ts";
+import { clientApp } from "@shivaedev/react/client/app.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
+import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
+import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import { useShellQuery } from "@shivaedev/react/client/shellQuery.ts";
+import type { ReactNode } from "react";
 
 export const workspaceModule = clientModule({ workspace: Workspace }, ({ workspace }) => ({
 	shell: queryRoute(() => workspace.current.query()),
 }));
 
+export const app = clientApp([workspaceModule, notesModule]);
+
+declare module "@tanstack/react-router" {
+	interface Register {
+		router: SessionRouter<typeof app>;
+	}
+}
+
 function Shell({ children }: { readonly children: ReactNode }) {
 	const workspace = useShellQuery();
-	return <Layout workspace={workspace?.data}>{children}</Layout>;
+	return (
+		<main>
+			<header>{workspace?.data.name ?? "Signed out"}</header>
+			{children}
+		</main>
+	);
 }
+
+<SessionApp app={app} auth={auth.actions} home={Home} recheck={auth.session.refresh} session={session} shell={Shell} />;
 ```
+
+`Workspace` is the application's contract, its `current` query returns `{ name }`, and `notesModule`, `Home`, `auth` and `session` are as in the sections above. The `Register` declaration types `workspace.data` as that row.
 
 When the shell's first load fails, the router shows the `loadFailure` screen without the shell, with Retry, and Retry loads the shell and the page. A page no route matches renders `notFound` inside the shell with its data. Two modules that declare `shell` stop the app where it is built, with an error naming the contracts of both; an app whose shell needs two queries combines them in one Atom. `sessionRoot({ hidden, modules, notFound, signedIn })` from `@shivaedev/react/client/sessionRoot.ts` builds the root route `sessionRouter` uses, the shell's loader included, so a route tree built elsewhere starts from the same root.
 
