@@ -31,7 +31,7 @@ webhooksStory.it(
 				"refusal",
 				() => answer(),
 				{
-					body: JSON.stringify({ status: 401, title: "Unauthorized", type: "about:blank", detail: "The delivery signature did not verify" }),
+					body: '{"status":401,"title":"Unauthorized","type":"about:blank","detail":"The delivery signature did not verify"}',
 					status: 401,
 				},
 			],
