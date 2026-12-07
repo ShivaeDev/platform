@@ -14,7 +14,7 @@ export function compositeRecordKey(
 	options: { readonly tableName: string; readonly idColumn: readonly string[] },
 	value: Readonly<Record<string, unknown>>,
 ): Effect.Effect<string, Schema.SchemaError, unknown> {
-	return Effect.fn("Sql.compositeRecordKey")(function* () {
+	return Effect.fnUntraced(function* () {
 		const fields = Object.fromEntries(Object.entries(model.fields).filter(([column]) => options.idColumn.includes(column)));
 		const encoded = yield* Schema.encodeUnknownEffect(Schema.Struct(fields))(value);
 		const values = options.idColumn.map((column) => {

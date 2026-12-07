@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 
 export class AdvisoryLockOutsideTransaction extends Data.TaggedError("AdvisoryLockOutsideTransaction") {}
 
-export const advisoryXactLock = Effect.fn("EffectSql.advisoryXactLock")(function* (key: bigint | string) {
+export const advisoryXactLock = Effect.fn("Sql.advisoryXactLock")(function* (key: bigint | string) {
 	const sql = yield* SqlClient.SqlClient;
 	const transaction = yield* Effect.serviceOption(sql.transactionService);
 	if (Option.isNone(transaction)) {

@@ -27,7 +27,7 @@ const configuredTrustedProxy = Effect.fnUntraced(function* (explicit: string | u
 		: yield* configured(TrustedProxy, explicit);
 });
 
-export const hostTransport = Effect.fn("Platform.hostTransport")(function* (options: Options) {
+export const hostTransport = Effect.fn("Server.hostTransport")(function* (options: Options) {
 	const bodySize =
 		options.config?.maxBodySize === undefined
 			? yield* Config.schema(BodySize, "MAX_BODY_SIZE").pipe(Config.withDefault(DEFAULT_BODY_SIZE))
