@@ -1,4 +1,4 @@
-import { Data, Effect, type Schema, Semaphore } from "effect";
+import { Data, Effect, Option, type Schema, Semaphore } from "effect";
 import { draftCodec } from "#adapters/draftCodec.ts";
 import type { DraftOperation, PersistedDraftConfig, Persistence } from "#persistence.ts";
 
@@ -27,22 +27,22 @@ export function persistence<TSchema extends Schema.Constraint>(schema: TSchema, 
 		}
 	}
 	function read(raw: string | null) {
-		try {
-			return { values: raw === null ? undefined : codec.read(raw) };
-		} catch {
-			if (raw !== null) {
-				clear(raw);
-			}
+		if (raw === null) {
+			return { values: undefined };
+		}
+		const stored = codec.read(raw);
+		if (Option.isNone(stored)) {
+			clear(raw);
 			return undefined;
 		}
+		return { values: stored.value };
 	}
 	config.session?.track(config.key, () =>
 		run(
 			Effect.gen(function* () {
 				const storage = yield* operation(config.storage);
 				const raw = yield* operation(() => storage.getItem(config.key));
-				if (raw !== null) {
-					yield* operation(() => codec.read(raw));
+				if (raw !== null && Option.isSome(codec.read(raw))) {
 					yield* operation(() => storage.removeItem(config.key, raw));
 				}
 			}),
@@ -104,18 +104,19 @@ export function persistence<TSchema extends Schema.Constraint>(schema: TSchema, 
 			if (!active()) {
 				return;
 			}
-			try {
-				const expected = sameInput ? revision.value : undefined;
-				const raw = codec.write(baseline, values, edited);
-				if (sameInput) {
-					revision.value = raw;
-				} else {
-					revision = { value: raw };
-				}
-				run(operation(() => (active() ? config.storage().setItem(config.key, raw, expected) : undefined)));
-			} catch {
+			const expected = sameInput ? revision.value : undefined;
+			const encoded = codec.write(baseline, values, edited);
+			if (Option.isNone(encoded)) {
 				clear();
+				return;
 			}
+			const raw = encoded.value;
+			if (sameInput) {
+				revision.value = raw;
+			} else {
+				revision = { value: raw };
+			}
+			run(operation(() => (active() ? config.storage().setItem(config.key, raw, expected) : undefined)));
 		},
 	};
 }
