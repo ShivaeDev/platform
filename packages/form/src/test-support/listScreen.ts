@@ -9,11 +9,7 @@ Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 expectNoReactWarnings();
 
 export const listScreen = storyKit({
-	create: () =>
-		Effect.acquireRelease(
-			Effect.promise(() => render(createElement(QuickAmounts, { model: makeQuickAmounts() }))),
-			(view) => Effect.promise(() => view.unmount()),
-		),
+	create: () => render(createElement(QuickAmounts, { model: makeQuickAmounts() })),
 	inspect: (view) => view.container.innerHTML,
 	name: "quick amount list",
 	stages: ["screen"],

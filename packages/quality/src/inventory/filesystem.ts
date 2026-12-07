@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Data, Effect, FileSystem, Path } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 
@@ -40,8 +39,8 @@ export const readRequiredText = Effect.fn("Inventory.readRequiredText")(function
 export const writeText = Effect.fn("Inventory.writeText")(function* (
 	path: string,
 	text: string,
-): Effect.fn.Return<void, FilesystemFailure, FileSystem.FileSystem> {
-	const { dirname } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+): Effect.fn.Return<void, FilesystemFailure, FileSystem.FileSystem | Path.Path> {
+	const { dirname } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
 	const written = Effect.andThen(fs.makeDirectory(dirname(path), { recursive: true }), fs.writeFileString(path, text));

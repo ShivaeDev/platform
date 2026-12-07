@@ -25,11 +25,7 @@ function PasswordScreen({ passwords }: { readonly passwords: ReturnType<typeof m
 }
 export const refinementScreen = storyKit({
 	clock: "test",
-	create: () =>
-		Effect.acquireRelease(
-			Effect.promise(() => render(createElement(PasswordScreen, { passwords: makePasswords() }))),
-			(view) => Effect.promise(() => view.unmount()),
-		),
+	create: () => render(createElement(PasswordScreen, { passwords: makePasswords() })),
 	inspect: (view) => view.container.innerHTML,
 	name: "password refinement screen",
 	stages: ["screen"],

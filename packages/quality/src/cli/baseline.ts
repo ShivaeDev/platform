@@ -1,4 +1,4 @@
-import { Console, Effect, type FileSystem } from "effect";
+import { Console, Effect, type FileSystem, type Path } from "effect";
 import type { BaselineEntry } from "#baseline/format.ts";
 import { saveShards } from "#baseline/shards.ts";
 import { adopt, type Pruned, prune, type Scope } from "#baseline/update.ts";
@@ -9,7 +9,7 @@ import { SetupFailure } from "#failure.ts";
 import { plural } from "#report/plural.ts";
 import type { RuleServices } from "#rule.ts";
 
-function save(session: Session, entries: readonly BaselineEntry[]): Effect.Effect<void, SetupFailure, FileSystem.FileSystem> {
+function save(session: Session, entries: readonly BaselineEntry[]): Effect.Effect<void, SetupFailure, FileSystem.FileSystem | Path.Path> {
 	return saveShards(session.config, session.baseline.files, entries);
 }
 

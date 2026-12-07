@@ -39,10 +39,7 @@ function readyAfter(state: State) {
 export const loadingScreen = storyKit({
 	after: {
 		*screen(state) {
-			state.view = yield* Effect.acquireRelease(
-				Effect.promise(() => render(<LoadingPage {...state} onReady={readyAfter(state)} />)),
-				(view) => Effect.promise(view.unmount),
-			);
+			state.view = yield* render(<LoadingPage {...state} onReady={readyAfter(state)} />);
 		},
 	},
 	clock: "test",

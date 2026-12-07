@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.55.0 - 2026-12-07
+
+### Added
+
+- `@shivaedev/test-story/client/adapters/react.ts` exports `renderScoped`, which renders a node in the current Scope and unmounts it when the Scope closes.
+- A story kit's `runIf` also takes a requirement `{ configured, requirement }`, such as the result of `postgresTestUrl(name)`. When it is unmet, the kit skips its stories and prints one line per kit, such as `app skipped: set TEST_DATABASE_URL to run it against PostgreSQL`. Pass the whole result, `runIf: postgresTestUrl("TEST_DATABASE_URL")`, instead of its `configured` boolean to get the notice; a boolean still skips silently.
+- `Rendered.render(node, { transition: true })` renders inside React's `startTransition`.
+- `act(effect)` from `@shivaedev/test-story/client/adapters/react.ts` runs an Effect inside React's `act`.
+
+### Changed
+
+- `fakeHttpControls` exposes a route's hold as `holdEntry` instead of a Promise-returning `pause`; the fake HTTP adapter pauses on it itself.
+
+### Fixed
+
+- `fakeHttpService` refuses a route whose `:name*` rest parameter comes before the last segment when it is acquired, with a message naming the route, instead of serving a route that never matches.
+- The previous release did not reach npm, so this release publishes its changes.
+
+### Breaking
+
+- `render` from `@shivaedev/test-story/client/adapters/react.ts` returns an Effect that needs a `Scope` instead of a Promise, and the scope unmounts the view when it closes. Replace `yield* Effect.acquireRelease(Effect.promise(() => render(node)), (view) => Effect.promise(view.unmount))` with `yield* render(node)`.
+- `Rendered.render(node)` returns an Effect instead of a Promise: replace `yield* Effect.promise(() => view.render(node))` with `yield* view.render(node)`, and `await view.render(node)` inside an async block with a `yield*` in an Effect.
+- `Rendered.unmount` is an Effect instead of a function that returns a Promise: replace `Effect.promise(view.unmount)` and `await view.unmount()` with `yield* view.unmount`. It is idempotent, so a kit that unmounts mid-story can still let the scope release the view. The `unmount` of `mountApp`'s result changes the same way.
+- `renderScoped` is removed from `@shivaedev/test-story/client/adapters/react.ts`, because `render` now renders in the current Scope and unmounts when it closes. Replace `yield* renderScoped(node)` with `yield* render(node)`.
+
 ## 0.54.0 - 2026-12-07
 
 ### Added

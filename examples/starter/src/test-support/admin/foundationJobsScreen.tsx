@@ -43,5 +43,5 @@ export const foundationJobsScreen = storyKit({
 
 export const foundationJobsOpen = foundationJobsScreen.trait("screen", "an admin opens Jobs administration", function* ({ client, surface }) {
 	const view = yield* acquireScreen(surface);
-	yield* Effect.promise(() => view.render(<JobsView api={client.api.jobs} queues={foundation.queues.map(({ name }) => name)} />));
+	yield* view.render(<JobsView api={client.api.jobs} queues={foundation.queues.map(({ name }) => name)} />);
 });

@@ -50,7 +50,7 @@ function sessionVerbs(state: State, screen: Screen) {
 	}
 	return {
 		alert: () => Effect.sync(() => opened(state).container.querySelector('[role="alert"]')?.textContent ?? "no alert"),
-		close: () => screen.act("close the session screen", () => opened(state).close()),
+		close: () => screen.act("close the session screen", () => opened(state).close),
 		draft: () => Effect.sync(() => field()?.value ?? "no form"),
 		heldAtoms: (session: string) =>
 			Effect.sync(() => {

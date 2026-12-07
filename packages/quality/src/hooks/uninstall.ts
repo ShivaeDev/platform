@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Console, Effect, FileSystem, Path } from "effect";
 import { SetupFailure } from "#failure.ts";
 import { gitOrFail, run } from "#git/command.ts";
@@ -8,7 +7,7 @@ import { isHookShim } from "#hooks/shim.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 
 export const uninstallHook = Effect.fn("Hooks.uninstallHook")(function* (cwd: string) {
-	const { dirname } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { dirname } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
 	const { file } = yield* hookLocation(cwd);

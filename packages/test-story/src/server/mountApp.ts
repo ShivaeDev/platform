@@ -6,7 +6,7 @@ export const mountApp = Effect.fn("BrowserStory.mountApp")(function* <A, E, R>(o
 	readonly render: (app: A) => ReactNode;
 }) {
 	const app = yield* options.create;
-	const { renderScoped } = yield* Effect.promise(() => import("#client/adapters/react.ts"));
-	const view = yield* renderScoped(options.render(app));
+	const { render } = yield* Effect.promise(() => import("#client/adapters/react.ts"));
+	const view = yield* render(options.render(app));
 	return { app, ...view };
 });

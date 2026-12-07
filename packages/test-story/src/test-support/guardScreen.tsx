@@ -25,17 +25,13 @@ export const guardScreen = storyKit({
 				vi.mocked(console.error)(message);
 			}),
 		openScreen: (failure: Error | null, options?: RootOptions, warning = false) =>
-			Effect.acquireRelease(
-				Effect.promise(async () => {
-					story.tell(failure === null ? "open a screen without a failure" : `open a screen that throws ${failure.name}: ${failure.message}`);
-					const view = await render(
-						<FailureBoundary warning={warning}>{failure ? <BrokenScreen failure={failure} /> : <h1>Screen ready</h1>}</FailureBoundary>,
-						options,
-					);
-					state.roots.push(view);
-					return view;
-				}),
-				(view) => Effect.promise(view.unmount),
-			).pipe(Effect.asVoid),
+			Effect.gen(function* () {
+				story.tell(failure === null ? "open a screen without a failure" : `open a screen that throws ${failure.name}: ${failure.message}`);
+				const view = yield* render(
+					<FailureBoundary warning={warning}>{failure ? <BrokenScreen failure={failure} /> : <h1>Screen ready</h1>}</FailureBoundary>,
+					options,
+				);
+				state.roots.push(view);
+			}),
 	}),
 });

@@ -9,7 +9,7 @@ import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { DraftScreen } from "#test/DraftScreen.tsx";
 import { draftInitial, type Held, type Row, type Save } from "#test/draftFields.ts";
 
-export async function persistedDraftView(
+export const persistedDraftView = Effect.fnUntraced(function* (
 	view: Rendered,
 	persistedDraft: PersistedDraftConfig,
 	save: Save = (values) => Effect.succeed({ ...values, quantity: String(values.quantity) }),
@@ -29,7 +29,7 @@ export async function persistedDraftView(
 		);
 	}
 	const driver = screenDriver({ root: view.container, tell: () => undefined });
-	await view.render(node(session));
+	yield* view.render(node(session));
 	function editor() {
 		if (!held.current?.form) {
 			throw new Error("Expected an editor form");
@@ -57,4 +57,4 @@ export async function persistedDraftView(
 			}),
 		show: (shownSession: string | undefined, visible = true) => view.render(node(shownSession, visible)),
 	};
-}
+});

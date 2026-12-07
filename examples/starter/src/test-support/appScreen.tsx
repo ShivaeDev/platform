@@ -49,7 +49,7 @@ export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
 			|| view.container.querySelector('[role="status"]') !== null
 		);
 	}
-	yield* Effect.promise(() => view.render(<App app={app} auth={host.auth} history={history} />));
+	yield* view.render(<App app={app} auth={host.auth} history={history} />);
 	const connection = yield* Effect.promise(() => act(() => Effect.runPromise(Deferred.await(connected))));
 	return { ...host, ...surface, account, connection, history, observed, pending, view };
 });

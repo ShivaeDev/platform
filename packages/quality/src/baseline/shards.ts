@@ -1,4 +1,3 @@
-import * as NodePath from "@effect/platform-node/NodePath";
 import { Effect, FileSystem, Path } from "effect";
 import type { BaselineEntry } from "#baseline/format.ts";
 import { rewriteBaseline } from "#baseline/rewrite.ts";
@@ -19,7 +18,7 @@ export function shardOf(file: string, rootFile: string): string {
 }
 
 export const shardPaths = Effect.fn("Baseline.shardPaths")(function* (config: ResolvedConfig) {
-	const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+	const { join } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
 	const folder = join(config.root, "packages");
@@ -35,7 +34,7 @@ export const shardPaths = Effect.fn("Baseline.shardPaths")(function* (config: Re
 
 export const saveShards = Effect.fn("Baseline.saveShards")(
 	function* (config: ResolvedConfig, before: ReadonlyMap<string, Shard>, entries: readonly BaselineEntry[]) {
-		const { join } = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
+		const { join } = yield* Path.Path;
 
 		const fs = yield* FileSystem.FileSystem;
 		const grouped = new Map<string, BaselineEntry[]>();

@@ -191,13 +191,11 @@ export function storedOnDevice(...entries: readonly (readonly [user: string, id:
 }
 export const persisted = storedOnDevice();
 export const signedIn = recentQueries.trait("screen", "alice is signed in at Home", ({ controls, device, host, retention, view, warmIds }) =>
-	Effect.promise(() => view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} warm={warmIds} />)),
+	view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} warm={warmIds} />),
 );
 export const signedOutAnswer = recentQueries.trait(
 	"screen",
 	"the session check answers signed out",
 	({ controls, device, host, retention, view, warmIds }) =>
-		Effect.promise(() =>
-			view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />),
-		),
+		view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />),
 );

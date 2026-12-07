@@ -94,20 +94,15 @@ export const jobsScreen = storyKit({
 
 const openView = Effect.fnUntraced(function* (engine: JobsScreenEngine, namesOnly: boolean, dates: DateDisplay) {
 	const queues = namesOnly ? declarations.map(({ name }) => name) : declarations;
-	engine.screen = yield* Effect.acquireRelease(
-		Effect.promise(() =>
-			render(
-				<JobsView
-					{...dates}
-					api={engine.api}
-					queues={queues}
-					retry={engine.retryAction}
-					runScheduleNow={engine.runScheduleNowAction}
-					schedules={[ScheduledWorker]}
-				/>,
-			),
-		),
-		(view) => Effect.promise(view.unmount),
+	engine.screen = yield* render(
+		<JobsView
+			{...dates}
+			api={engine.api}
+			queues={queues}
+			retry={engine.retryAction}
+			runScheduleNow={engine.runScheduleNowAction}
+			schedules={[ScheduledWorker]}
+		/>,
 	);
 	yield* driverFor(engine, () => undefined).settle();
 });

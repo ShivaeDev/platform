@@ -5,6 +5,7 @@ import * as Scope from "effect/Scope";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
 import { beforeEach, expect, vi } from "vitest";
+import { mount, reactModules } from "#client/adapters/reactRoot.ts";
 
 type CaughtErrorHandler = NonNullable<RootOptions["onCaughtError"]>;
 
@@ -79,51 +80,34 @@ export function expectNoReactWarnings() {
 		},
 	};
 }
+export interface RenderOptions {
+	readonly transition?: boolean;
+}
+
 export interface Rendered {
 	readonly container: HTMLDivElement;
 	readonly registry: AtomRegistry.AtomRegistry;
-	readonly render: (node: ReactNode) => Promise<void>;
-	readonly unmount: () => Promise<void>;
-}
-export async function render(node: ReactNode, options?: RootOptions): Promise<Rendered> {
-	const [{ RegistryContext }, registryModule, { createRoot }, { act, createElement }] = await Promise.all([
-		import("@effect/atom-react"),
-		import("effect/reactivity/AtomRegistry"),
-		import("react-dom/client"),
-		import("react"),
-	]);
-	const registry = registryModule.make();
-	const container = document.createElement("div");
-	document.body.append(container);
-	const root = createRoot(container, options);
-	let mounted = true;
-	async function unmount() {
-		if (!mounted) {
-			return;
-		}
-		mounted = false;
-		try {
-			await act(async () => root.unmount());
-		} finally {
-			registry.dispose();
-			container.remove();
-		}
-	}
-	async function update(next: ReactNode) {
-		await act(async () => root.render(createElement(RegistryContext.Provider, { value: registry }, next)));
-	}
-	try {
-		await update(node);
-	} catch (error) {
-		await unmount();
-		throw error;
-	}
-	return { container, registry, render: update, unmount };
+	readonly render: (node: ReactNode, options?: RenderOptions) => Effect.Effect<void>;
+	readonly unmount: Effect.Effect<void>;
 }
 
-export function renderScoped(node: ReactNode, options?: RootOptions) {
+export const act = Effect.fnUntraced(function* <A, E, R>(body: Effect.Effect<A, E, R>) {
+	const [, , , react] = yield* reactModules;
+	const run = Effect.runPromiseExitWith(yield* Effect.context<R>());
+	// A rejected callback leaves React's act queue open, so the body's failure is delivered after act closes.
+	const exit = yield* Effect.promise(async () => {
+		let outcome: Exit.Exit<A, E> = Exit.die(new Error("React act finished without running its body"));
+		await react.act(async () => {
+			outcome = await run(body);
+		});
+		return outcome;
+	});
+	return yield* exit;
+});
+
+export function render(node: ReactNode, options?: RootOptions): Effect.Effect<Rendered, never, Scope.Scope> {
 	return Effect.acquireRelease(
-		Effect.promise(() => render(node, options)),
-		(mounted) => Effect.promise(mounted.unmount),
+		mount(options).pipe(Effect.tap((view) => Effect.onError(view.render(node), () => view.unmount))),
+		(view) => view.unmount,
 	);
 }

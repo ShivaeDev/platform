@@ -15,8 +15,8 @@ import { acquireScreen, screenView } from "#test-support/screenState.ts";
 const openStoredApp = Effect.fn("StoredNotes.openStoredApp")(function* (engine: Screen, storage: ReturnType<typeof memoryQueryStorage>) {
 	const fixture = appAuth({ baseUrl: "http://app.test", signedIn: true });
 	const view = yield* acquireScreen(engine);
-	yield* Effect.promise(() =>
-		view.render(<App app={screenApp(engine)} auth={fixture.auth} history={createMemoryHistory({ initialEntries: ["/"] })} persist={storage.layer} />),
+	yield* view.render(
+		<App app={screenApp(engine)} auth={fixture.auth} history={createMemoryHistory({ initialEntries: ["/"] })} persist={storage.layer} />,
 	);
 	yield* screenDriver({
 		act,
@@ -57,7 +57,7 @@ export const storedNotes = storyKit({
 						Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
 					}),
 				);
-				yield* Effect.promise(screenView(engine).unmount);
+				yield* screenView(engine).unmount;
 				engine.client.holdList();
 				yield* openStoredApp(engine, storage);
 			}),

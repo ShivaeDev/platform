@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.21.0 - 2026-12-07
+
+### Added
+
+- `fakeGitHubApp` returns `revoke(installationId)`, which revokes every installation token issued so far, so routes guarded by `installationToken` answer 401 for them and the real client exchanges a new token.
+- `fakeGitHubApp` returns `setTokenLifetime(duration)`, which changes the lifetime of installation tokens minted after the call, so a story can change it after the fake is acquired.
+
+### Fixed
+
+- The `installationToken` guard of `fakeGitHubApp` now answers 401 for an installation token past its `expires_at`, as GitHub does, instead of admitting it.
+- The previous release did not reach npm, so this release publishes its changes.
+
+### Breaking
+
+- `emailLink(email)` moves from `@shivaedev/test-kits/email/adapters/inbox.ts` to `@shivaedev/test-kits/email/link.ts` and returns an Effect that fails with the new `MissingEmailLink` error, exported from the same module, instead of returning a string and throwing a plain `Error`. Import it from `@shivaedev/test-kits/email/link.ts`, and replace `emailLink(email)` with `yield* emailLink(email)`, or `Effect.map(mail.nextEmail, emailLink)` with `Effect.flatMap(mail.nextEmail, emailLink)`.
+- `@shivaedev/test-kits/jobs/queueSignal.ts` is removed; import `queueSignal` from `@shivaedev/jobs/server/queueSignal.ts`. `testingSignal` from `@shivaedev/test-kits/jobs/testingSignal.ts` is now an Effect: replace `testingSignal()` with `yield* testingSignal`.
+
 ## 0.20.0 - 2026-12-07
 
 ### Added

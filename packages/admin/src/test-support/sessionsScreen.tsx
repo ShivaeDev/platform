@@ -70,10 +70,7 @@ export const unprivilegedViewer = sessionsScreen.trait("viewer", "bob has no ses
 
 const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay) {
 	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-	engine.screen = yield* Effect.acquireRelease(
-		Effect.promise(() => render(<SessionsScreenApp dates={dates} engine={engine} />)),
-		(view) => Effect.promise(view.unmount),
-	);
+	engine.screen = yield* render(<SessionsScreenApp dates={dates} engine={engine} />);
 	yield* driverFor(engine, () => undefined).settle();
 });
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.88.0 - 2026-12-07
+
+### Added
+
+- `effect/boundary`'s typed half reports a call outside `adapters/` and `test-support/` to a function that an `adapters/` module declares returning a Promise. Return an Effect from the adapter (`Effect.tryPromise` with a typed failure, or `Effect.promise` for a defect) so callers `yield*` it. A call returned straight to a callback whose type an installed library or an adapter declares, such as a Vitest test body, is accepted, and so is a return type that is a Promise in only some members, such as React's `ReactNode`.
+- The Biome preset turns on `noPromiseExecutorReturn`, `noUselessSpread` and `noDynamicDelete`. Give a `new Promise` executor a block body, or use `Promise.withResolvers()` for a promise that settles elsewhere or never. Pass a Set, Map or other iterable straight to `for...of` and `Promise.all` instead of spreading it into an array; to snapshot a live DOM collection, read a static list such as `element.getAttributeNames()`. Instead of deleting a computed key, keep the entries in a `Map` or build the object without the key, for example with `Object.fromEntries(Object.entries(value).filter(...))`.
+- `manifests/application` reports an application whose `pnpm-lock.yaml` resolves any `@shivaedev/*` package at more than one version, naming each version and the direct dependencies that bring it. Two versions load two copies, and checks such as `instanceof` against one copy's error classes silently fail for the other's. Move the named dependencies to the release that matches platform, or remove those platform already brings.
+- `quality hooks pre-commit` and `quality lint` stop before running any tool when a pnpm project's `node_modules/.pnpm/lock.yaml` differs from `pnpm-lock.yaml` or `node_modules` is missing, with `dependencies are out of date: run pnpm install.` and a `help:` line, instead of an opaque error from a tool older than the lockfile pins.
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+- `testProjects` no longer preloads Node's compile cache into every test worker. Vitest flushes that cache synchronously when it stops a worker, before the worker answers, and with an empty cache the flush serializes code for every module the file loaded. In a fresh app that took the first DOM workers several seconds each, past Vitest's ten-second teardown budget on a busy CI runner, which reported `Timeout terminating forks worker`.
+
+### Breaking
+
+- `@shivaedev/quality/adapters/compileCache.config.ts` is removed. A project that passed it to Vitest's `execArgv` itself drops that entry.
+
 ## 0.87.0 - 2026-12-07
 
 ### Added

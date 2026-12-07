@@ -88,7 +88,7 @@ export const resumes = storyKit(
 		(): State => ({ native: syntheticNative() }),
 		(state, screen) => ({
 			...resumeVerbs(state, screen),
-			close: () => screen.act("close the resume screen", () => root(state).unmount()),
+			close: () => screen.act("close the resume screen", () => root(state).unmount),
 			liveReconnect: (source: Source) =>
 				heldResync(state, screen, `the ${source} app reconnects`, signal(state, source, "online")).pipe(
 					Effect.andThen(releasedResync(state, screen)),

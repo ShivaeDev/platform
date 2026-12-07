@@ -14,7 +14,7 @@ interface State {
 	readonly complete: Deferred.Deferred<void>;
 	form: Form;
 	holding: boolean;
-	view?: Awaited<ReturnType<typeof persistedCreateView>>;
+	view?: Effect.Success<ReturnType<typeof persistedCreateView>>;
 }
 
 function current(state: State) {
@@ -51,15 +51,15 @@ function createVerbs(state: State, screen: Screen, held = false) {
 			Effect.gen(function* () {
 				const view = yield* screen.open();
 				const persistence = yield* browserPersistence;
-				state.view = yield* Effect.promise(() => persistedCreateView(view, persistence, create, state.form === "direct hook"));
+				state.view = yield* persistedCreateView(view, persistence, create, state.form === "direct hook");
 			}),
 		reload: () =>
 			Effect.gen(function* () {
 				screen.tell("reload the create form in a fresh root and registry");
-				yield* Effect.promise(current(state).unmount);
+				yield* current(state).unmount;
 				const view = yield* screen.open();
 				const persistence = yield* browserPersistence;
-				state.view = yield* Effect.promise(() => persistedCreateView(view, persistence, create, state.form === "direct hook"));
+				state.view = yield* persistedCreateView(view, persistence, create, state.form === "direct hook");
 			}),
 		session: (session: string) => screen.act(`show the ${session} session`, () => current(state).show(session)),
 		submit: () =>

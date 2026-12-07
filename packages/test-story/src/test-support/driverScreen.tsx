@@ -12,10 +12,7 @@ expectNoReactWarnings();
 export const driverScreen = storyKit({
 	clock: "test",
 	*create() {
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(null)),
-			(screen) => Effect.promise(screen.unmount),
-		);
+		const view = yield* render(null);
 		const pending = Atom.make(false);
 		const title = Atom.make("Ready");
 		const response = Promise.withResolvers<string>();
@@ -41,7 +38,7 @@ export const driverScreen = storyKit({
 				</>
 			);
 		}
-		yield* Effect.promise(() => view.render(<Screen />));
+		yield* view.render(<Screen />);
 		return {
 			deliver: (text: string) => {
 				response.resolve(text);

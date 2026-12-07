@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import type { Effect } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { QueryOptions } from "#client/resultState.ts";
@@ -10,7 +10,7 @@ export interface State {
 	native?: Atom.Writable<AsyncResult.AsyncResult<string, Unavailable>> | undefined;
 	payload: string;
 	readonly reads: ReturnType<typeof heldReads>;
-	view?: Awaited<ReturnType<typeof queryView>>;
+	view?: Effect.Success<ReturnType<typeof queryView>>;
 }
 
 export function view(state: State) {
@@ -35,5 +35,5 @@ export interface Engine {
 export function* openProbe({ screen, state }: Engine, options: QueryOptions) {
 	const root = yield* screen.open();
 	state.reads.next("first");
-	state.view = yield* Effect.promise(() => queryView(root, state.reads.queries("first"), options));
+	state.view = yield* queryView(root, state.reads.queries("first"), options);
 }
