@@ -63,19 +63,23 @@ export function releaseGitHub(repository: string) {
 			}
 			const { repository: current } = yield* Schema.decodeUnknownEffect(Snapshot)(result.data);
 			const pull = current.pullRequests.nodes.find((candidate) => !candidate.isCrossRepository);
+			const removedFromQueueAt = pull?.timelineItems.nodes[0]?.createdAt;
+			const held = pull && { ...pull, removedFromQueueAt };
 			let run: ReleaseCiRun | undefined;
 			let queueRun: ReleaseCiRun | undefined;
 			if (pull !== undefined && pull.mergeQueueEntry === null) {
 				const workflow = `/repos/${repository}/actions/workflows/ci.yml/runs`;
 				run = (yield* read(`${workflow}?event=pull_request&head_sha=${pull.headRefOid}&per_page=1`, Runs)).workflowRuns[0];
-				// A merge group runs on a temporary branch named after the PR, so its head is not the release head.
-				const queueBranch = `gh-readonly-queue/main/pr-${pull.number}-`;
-				queueRun = (yield* read(`${workflow}?event=merge_group&per_page=100`, Runs)).workflowRuns.find(({ headBranch }) =>
-					headBranch.startsWith(queueBranch),
-				);
+				// Only a hold can be released by a merge group, so a run with nothing held skips this read.
+				if (releaseHoldReason(held, run) !== undefined) {
+					// A merge group runs on a temporary branch named after the PR, so its head is not the release head.
+					const queueBranch = `gh-readonly-queue/main/pr-${pull.number}-`;
+					queueRun = (yield* read(`${workflow}?event=merge_group&per_page=100`, Runs)).workflowRuns.find(({ headBranch }) =>
+						headBranch.startsWith(queueBranch),
+					);
+				}
 			}
-			const removedFromQueueAt = pull?.timelineItems.nodes[0]?.createdAt;
-			return { head: current.ref?.target.oid ?? "", hold: releaseHoldReason(pull && { ...pull, removedFromQueueAt }, run, queueRun), pull };
+			return { head: current.ref?.target.oid ?? "", hold: releaseHoldReason(held, run, queueRun), pull };
 		}),
 	};
 }
