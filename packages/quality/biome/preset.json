@@ -481,7 +481,6 @@
 				"noDescendingSpecificity": "error",
 				"noDoneCallback": "error",
 				"noEnum": "error",
-				"noExcessiveLinesPerFile": "error",
 				"noExportedImports": "error",
 				"noIncrementDecrement": "error",
 				"noInferrableTypes": "error",
