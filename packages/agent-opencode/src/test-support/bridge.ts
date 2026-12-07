@@ -79,29 +79,42 @@ export const bridge = storyKit({
 	name: "OpenCode session tools",
 	outboundPassthrough: true,
 	stages: ["backend"],
-	verbs: (engine) => ({
-		call: (session: string, callId: string) =>
-			Effect.promise(async () => {
-				const output = { args: { question: "which session?" } };
-				await engine.hooks["tool.execute.before"]({ "callID": callId, "sessionID": session, tool: "platform_answer" }, output);
-				return engine.client.callTool({ arguments: output.args, name: "answer" });
-			}),
-		calls: () => Effect.sync(() => [...engine.calls]),
-		close: (name: string) => {
-			const scope = engine.scopes.get(name);
-			return scope === undefined ? Effect.die("session never opened") : Scope.close(scope, Exit.succeed(undefined));
-		},
-		closeBackend: () => Scope.close(engine.backendScope, Exit.succeed(undefined)),
-		eventStreamsAfterClose: engine.peer.eventStreamsAfterClose,
-		request: () => engine.peer.request,
-		serverStopped: engine.peer.serverStopped,
-		start: (name: string) =>
-			Effect.gen(function* () {
-				const scope = yield* Effect.flatMap(Effect.scope, Scope.fork);
-				engine.scopes.set(name, scope);
-				return yield* engine.backend
-					.start({ cwd: "/project", input: { parts: [{ text: name, type: "text" }] }, operationId: name })
-					.pipe(Scope.provide(scope));
-			}),
-	}),
+	verbs: (engine) => {
+		async function routedArgs(session: string, callId: string) {
+			const output = { args: { question: "which session?" } };
+			await engine.hooks["tool.execute.before"]({ "callID": callId, "sessionID": session, tool: "platform_answer" }, output);
+			return output.args;
+		}
+		return {
+			call: (session: string, callId: string) =>
+				Effect.promise(async () => engine.client.callTool({ arguments: await routedArgs(session, callId), name: "answer" })),
+			callReportingProgress: (session: string, callId: string) =>
+				Effect.promise(async () => {
+					const progress: number[] = [];
+					const reply = await engine.client.callTool({ arguments: await routedArgs(session, callId), name: "answer" }, undefined, {
+						onprogress: (notification) => {
+							progress.push(notification.progress);
+						},
+					});
+					return { progress, reply };
+				}),
+			calls: () => Effect.sync(() => [...engine.calls]),
+			close: (name: string) => {
+				const scope = engine.scopes.get(name);
+				return scope === undefined ? Effect.die("session never opened") : Scope.close(scope, Exit.succeed(undefined));
+			},
+			closeBackend: () => Scope.close(engine.backendScope, Exit.succeed(undefined)),
+			eventStreamsAfterClose: engine.peer.eventStreamsAfterClose,
+			request: () => engine.peer.request,
+			serverStopped: engine.peer.serverStopped,
+			start: (name: string) =>
+				Effect.gen(function* () {
+					const scope = yield* Effect.flatMap(Effect.scope, Scope.fork);
+					engine.scopes.set(name, scope);
+					return yield* engine.backend
+						.start({ cwd: "/project", input: { parts: [{ text: name, type: "text" }] }, operationId: name })
+						.pipe(Scope.provide(scope));
+				}),
+		};
+	},
 });
