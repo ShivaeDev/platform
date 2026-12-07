@@ -25,7 +25,7 @@ type Deleted<TModel extends Model.Any> = Effect.Effect<
 type DeleteWhere<TModel extends Model.Any> = ((where: DeleteFilter<TModel>) => Deleted<TModel>) &
 	((where: FindManyFilter<TModel> & DefinedEntryRequired) => Deleted<TModel>);
 
-interface Inserts<TModel extends Model.Any> {
+export interface Inserts<TModel extends Model.Any> {
 	readonly insert: (
 		input: WriteInput<TModel["insert"]>,
 	) => Effect.Effect<TModel["Type"], SqlError | Schema.SchemaError, TModel["DecodingServices"] | TModel["insert"]["EncodingServices"]>;
