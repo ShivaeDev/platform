@@ -1,3 +1,4 @@
+import { username } from "better-auth/plugins";
 import { Effect, Option, Stream } from "effect";
 import { act } from "react";
 import {
@@ -92,6 +93,7 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 
 export const usersScreen = usersScreenKit(usersEngine);
 export const mappedUsersScreen = usersScreenKit(makeUsersEngine(mappedTables));
+export const usernameUsersScreen = usersScreenKit(makeUsersEngine({ plugins: [username()] }));
 
 export const cannotAssignRoles = usersScreen.trait("caller", "carol reads users without permission to assign roles", (engine) => {
 	engine.actor = "carol";
@@ -112,7 +114,7 @@ export const twentyOneUsers = usersScreen.trait(
 	},
 );
 
-const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay) {
+const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay, roleLabels?: Partial<Record<typeof Access.Role.Type, string>>) {
 	const protocol = yield* engine.protocolAs(engine.actor);
 	const runtime = yield* clientRuntime;
 	const client = makeClient({ users: UsersPage.contract }, { protocol, runtime, url: "http://localhost/rpc" });
@@ -122,6 +124,7 @@ const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay
 			{...dates}
 			changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}
 			list={client.api.users.list.query}
+			{...(roleLabels === undefined ? {} : { roleLabels })}
 			roles={Access.Role.literals}
 		/>,
 	);
@@ -131,6 +134,16 @@ const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay
 
 export const viewOpen = usersScreen.trait("screen", "the users view is open on its first page, set to British English and Berlin time", (engine) =>
 	openView(engine, { locale: "en-GB", timeZone: "Europe/Berlin" }),
+);
+
+export const viewOpenWithRoleLabels = usersScreen.trait(
+	"screen",
+	"the users view is open with display names for the owner and auditor roles only",
+	(engine) => openView(engine, { locale: "en-GB", timeZone: "Europe/Berlin" }, { auditor: "Read-only reviewer", owner: "Account owner" }),
+);
+
+export const aliceChoseUsername = usernameUsersScreen.trait("users", "alice signed up with the username AliceW; bob has none", (engine) =>
+	engine.setUsername("alice", "AliceW"),
 );
 
 export function viewOpenInBrowserZone(timeZone: string) {

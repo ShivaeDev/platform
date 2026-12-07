@@ -255,7 +255,7 @@ reportApps.it(
 	[openedAt("/report/edit", "its own failure screen for every route", "InternalServerError")],
 	function* ({ heading, screenFailure }) {
 		yield* outcomes([
-			["heading", () => heading(), "This page could not load"],
+			["heading", () => heading(), "Edit report could not load"],
 			["failure screen", () => screenFailure(), ["Out of service (unexpected)"]],
 		]);
 	},

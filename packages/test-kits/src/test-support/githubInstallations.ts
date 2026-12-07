@@ -10,6 +10,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { fakeGitHubApp } from "#github/fake.ts";
 
 const Installed = Schema.Struct({ installation: Schema.Number });
+const Scoped = Schema.Struct({ scope: Schema.Unknown });
 const SCOPES = {
 	"issue writer on repository 42": { permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] },
 	"widgets reader": { permissions: { contents: "read" }, repositories: ["widgets"] },
@@ -19,11 +20,15 @@ export const githubInstallations = storyKit({
 	*create() {
 		const provider = yield* fakeGitHubApp({
 			installations: [7],
-			routes: ({ installationOf, installationToken }) => ({
+			routes: ({ installationOf, installationToken, scopeOf }) => ({
 				repositories: {
 					guard: installationToken,
 					path: "/installation/repositories",
 					reply: (request) => ({ body: { installation: installationOf(request) } }),
+				},
+				scope: {
+					path: "/installation/scope",
+					reply: (request) => ({ body: { scope: scopeOf(request) ?? "no live token" } }),
 				},
 			}),
 			suspended: [8],
@@ -76,6 +81,17 @@ export const githubInstallations = storyKit({
 					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
 				);
 			},
+			replayedTokenScope: () => {
+				story.tell("a stale copy of the first installation token asks for its scope");
+				return HttpClient.get(`${provider.server.url}/installation/scope`, {
+					headers: { authorization: `Bearer ${provider.credentials.tokenPrefix}-1` },
+				}).pipe(
+					Effect.flatMap((response) => response.json),
+					Effect.map((body) => Schema.decodeUnknownSync(Scoped)(body).scope),
+					Effect.provide(FetchHttpClient.layer),
+					Effect.orDie,
+				);
+			},
 			replaysFirstToken: () => {
 				story.tell("a stale copy of the first installation token reads installation 7's repositories");
 				return HttpClient.get(`${provider.server.url}/installation/repositories`, {
@@ -95,6 +111,13 @@ export const githubInstallations = storyKit({
 			revoke: (installationId: number) => {
 				story.tell(`GitHub revokes installation ${installationId}'s tokens`);
 				return provider.revoke(installationId);
+			},
+			scopeAs: (scope: keyof typeof SCOPES) => {
+				story.tell(`the application asks which scope its token carries as the ${scope}`);
+				return read("/installation/scope", Scoped).pipe(
+					Effect.provide(scoped[scope]),
+					Effect.map((body) => body.scope),
+				);
 			},
 			setTokenLifetime: (minutes: number) => {
 				story.tell(`GitHub's installation tokens now last ${minutes} minutes`);

@@ -124,3 +124,21 @@ githubInstallations.it(
 		expect(yield* replaysFirstToken()).toBe(HttpStatus.fromLiteral("Unauthorized"));
 	},
 );
+
+githubInstallations.it(
+	"a request reports the permissions, repository names and repository IDs of the exchange that issued its token",
+	[],
+	function* ({ scopeAs }) {
+		yield* outcomes([
+			["issue writer", () => scopeAs("issue writer on repository 42"), { permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] }],
+			["widgets reader", () => scopeAs("widgets reader"), { permissions: { contents: "read" }, repositories: ["widgets"] }],
+		]);
+	},
+);
+
+githubInstallations.it("a request whose token GitHub revoked has no scope", [], function* ({ readAs, replayedTokenScope, revoke }) {
+	yield* readAs(7);
+	yield* revoke(7);
+
+	expect(yield* replayedTokenScope()).toBe("no live token");
+});

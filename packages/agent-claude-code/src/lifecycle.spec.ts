@@ -72,3 +72,17 @@ claude.it(
 		expect(yield* toolCalls()).toStrictEqual([{ args: { name: "item" }, callId: expect.stringMatching(/^[0-9a-f-]+:\d+$/u) }]);
 	},
 );
+claude.it(
+	"a closed run scope leaves missing execution evidence while its acknowledgement stays reconcilable",
+	[],
+	function* ({ close, inspect, reconcile, start }) {
+		const receipt = yield* start();
+
+		yield* close();
+
+		yield* outcomes([
+			["execution evidence", () => inspect(), { type: "missing" }],
+			["acceptance evidence", () => reconcile("build"), { receipt, type: "accepted" }],
+		]);
+	},
+);

@@ -10,7 +10,7 @@ import { appHost } from "@shivaedev/server/appHost.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { moduleHandlers } from "#moduleHandlers.ts";
 import { CurrentViewer } from "#readPolicy.ts";
-import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable } from "#test/moduleNotes.ts";
+import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable, WordedNotes } from "#test/moduleNotes.ts";
 
 export type Person = "alice" | "bob" | "anonymous";
 // The notes app words its own outages once, as an application host does for every module it serves.
@@ -78,27 +78,31 @@ export const moduleEngine = Effect.gen(function* () {
 			Option.map(Option.fromUndefinedOr(request.headers.viewer), (id) => ({ id })),
 		),
 	);
-	const services = yield* Layer.build(
-		appHost({
-			config: { port: 0 },
-			group: Notes,
-			handlers: Layer.merge(moduleHandlers(Notes).pipe(Layer.provide([Layer.succeed(NotesStore, store), outageWording])), caller),
-			policy: "loopback",
-			services: liveServerLayer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity))),
-		}).pipe(Layer.provide(Layer.succeed(Tracer.Tracer, tracer))),
-	);
-	const server = Context.get(services, HttpServer.HttpServer);
-	if (!NetAddress.isInetAddress(server.address)) {
-		return yield* Effect.die("Expected a TCP listener");
-	}
-	const url = `http://127.0.0.1:${server.address.port}/rpc`;
+	const serve = Effect.fnUntraced(function* (module: typeof Notes | typeof WordedNotes) {
+		const services = yield* Layer.build(
+			appHost({
+				config: { port: 0 },
+				group: module,
+				handlers: Layer.merge(moduleHandlers(module).pipe(Layer.provide([Layer.succeed(NotesStore, store), outageWording])), caller),
+				policy: "loopback",
+				services: liveServerLayer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity))),
+			}).pipe(Layer.provide(Layer.succeed(Tracer.Tracer, tracer))),
+		);
+		const server = Context.get(services, HttpServer.HttpServer);
+		if (!NetAddress.isInetAddress(server.address)) {
+			return yield* Effect.die("Expected a TCP listener");
+		}
+		return `http://127.0.0.1:${server.address.port}/rpc`;
+	});
+	const url = yield* serve(Notes);
+	const wordedUrl = yield* serve(WordedNotes);
 	function viewerHeaders(person: Person): Readonly<Record<string, string>> {
 		return person === "anonymous" ? {} : { viewer: person };
 	}
-	function overHttp(person: Person) {
+	function overHttp(person: Person, worded = false) {
 		const protocol = RpcClient.layerProtocolHttp({
 			transformClient: (http) => HttpClient.mapRequest(http, HttpClientRequest.setHeaders(viewerHeaders(person))),
-			url,
+			url: worded ? wordedUrl : url,
 		}).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]));
 		return Effect.flatMap(Layer.build(protocol), (context) => RpcClient.make(Notes, { flatten: true }).pipe(Effect.provideContext(context)));
 	}

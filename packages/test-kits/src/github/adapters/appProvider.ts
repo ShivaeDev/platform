@@ -2,7 +2,7 @@ import { Clock, Duration, Effect, Option, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { FakeHttpRequest } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { AppJwt, githubAppCredentials } from "#github/adapters/credentials.ts";
-import type { GitHubAppAccess, GitHubTokenRequest } from "#github/fake.ts";
+import type { GitHubAppAccess, GitHubTokenRequest, GitHubTokenScope } from "#github/fake.ts";
 
 export interface AppProviderOptions {
 	readonly installations?: readonly number[] | undefined;
@@ -34,7 +34,7 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		jwts: [],
 		tokenRequests: [],
 	};
-	const tokens = new Map<string, { readonly expiresAt: number; readonly installationId: number }>();
+	const tokens = new Map<string, { readonly expiresAt: number; readonly installationId: number; readonly scope: GitHubTokenScope }>();
 	function live(request: FakeHttpRequest) {
 		const issued = tokens.get(request.headers.authorization ?? "");
 		return issued !== undefined && clock.currentTimeMillisUnsafe() < issued.expiresAt ? issued : undefined;
@@ -47,6 +47,7 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		},
 		installationOf: (request) => live(request)?.installationId,
 		installationToken: (request) => live(request) !== undefined,
+		scopeOf: (request) => live(request)?.scope,
 	};
 	function exchange(request: FakeHttpRequest) {
 		const installationId = Number(request.params.installationId);
@@ -66,7 +67,7 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		state.exchanges += 1;
 		const token = `${credentials.tokenPrefix}-${state.exchanges}`;
 		const expiresAt = clock.currentTimeMillisUnsafe() + lifetime;
-		tokens.set(`Bearer ${token}`, { expiresAt, installationId });
+		tokens.set(`Bearer ${token}`, { expiresAt, installationId, scope: scope.value });
 		return {
 			body: { "expires_at": new Date(expiresAt).toISOString(), token },
 			status: HttpStatus.fromLiteral("Created"),

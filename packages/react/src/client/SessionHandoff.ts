@@ -1,15 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-
-function safeDestination(target: string): string {
-	try {
-		const url = new URL(target, window.location.origin);
-		return (url.protocol === "http:" || url.protocol === "https:") && url.origin === window.location.origin && !url.pathname.startsWith("//")
-			? `${url.pathname}${url.search}${url.hash}`
-			: "/";
-	} catch {
-		return "/";
-	}
-}
+import { returnPath } from "#returnPath.ts";
 
 function replaceLocation(href: string): void {
 	window.history.replaceState(null, "", href);
@@ -28,7 +18,7 @@ export function SessionHandoff({
 	// The signed-out router must finish unmounting before any history listener sees the destination.
 	useEffect(() => {
 		if (!ready && redirectTo !== undefined) {
-			navigate(safeDestination(redirectTo));
+			navigate(returnPath(redirectTo, window.location.origin));
 			setReady(true);
 		}
 	}, [ready, redirectTo, navigate]);

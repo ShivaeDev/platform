@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
+import { ThemeToggle } from "#client/ThemeToggle.tsx";
 
 // Marketing pages render outside the app's shell and may be served as static HTML, so their layout reads no session and no server data.
 export function MarketingLayout({ children }: { readonly children: ReactNode }): ReactElement {
@@ -15,6 +16,7 @@ export function MarketingLayout({ children }: { readonly children: ReactNode }):
 					<Link search={{ mode: "sign-up" }} to="/sign-in">
 						Create account
 					</Link>
+					<ThemeToggle />
 				</div>
 			</header>
 			<main className="space-y-4">{children}</main>
