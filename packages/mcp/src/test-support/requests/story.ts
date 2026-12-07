@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Deferred, Effect, Fiber, Queue, Ref, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { DuplicateRegistration } from "#DuplicateRegistration.ts";
 import { call, connect, tool } from "#test/requests/client.ts";
+import { audiencesSharing, type Registration } from "#test/requests/duplicates.ts";
 import { startServer } from "#test/requests/startServer.ts";
 import { CallerAnswer, requestTools } from "#test/requests/tools.ts";
 import { toolAnswer } from "#test/toolAnswer.ts";
@@ -16,7 +18,7 @@ const start = Effect.fnUntraced(function* () {
 	const file = join(directory, "resource.txt");
 	yield* Effect.promise(() => writeFile(file, "resource contents"));
 	const tools = yield* requestTools(file);
-	const host = yield* startServer({ first: tools.tools, second: tools.otherTools });
+	const host = yield* startServer({ first: [{ tools: tools.tools }], second: [{ tools: tools.otherTools }] });
 	const first = `${host}/first`;
 	const second = `${host}/second`;
 	const clients = {
@@ -50,6 +52,13 @@ export const requestsStory = storyKit({
 			callOn: (server: "first" | "second", name: string) => {
 				story.tell(`alice calls ${name} on the ${server} server`);
 				return call(server === "first" ? engine.clients.alice : engine.clients.second, name);
+			},
+			endpointStartFor: (registration: Registration) => {
+				story.tell(`an endpoint starts whose two audiences both register the same ${registration}`);
+				return startServer({ mcp: audiencesSharing(registration) }).pipe(
+					Effect.as("started"),
+					Effect.catchDefect((defect) => Effect.succeed(defect instanceof DuplicateRegistration ? defect.message : `failed: ${String(defect)}`)),
+				);
 			},
 			readResource: () => {
 				story.tell("alice calls readResource again without waiting");

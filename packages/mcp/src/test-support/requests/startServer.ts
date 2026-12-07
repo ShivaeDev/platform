@@ -4,7 +4,7 @@ import { Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { mcpRoutes } from "#routes.ts";
+import { type Audience, mcpRoutes } from "#routes.ts";
 
 const sessions = Layer.succeed(SessionPolicy, {
 	origin: () => true,
@@ -20,10 +20,10 @@ const sessions = Layer.succeed(SessionPolicy, {
 });
 
 // Every endpoint shares one host and so one memo map, where a memoized MCP registry would leak tools between them.
-export const startServer = Effect.fnUntraced(function* <E, R>(endpoints: Readonly<Record<string, Layer.Layer<never, E, R>>>) {
-	const routes = Object.entries(endpoints).map(([name, tools]) =>
+export const startServer = Effect.fnUntraced(function* <E, R>(endpoints: Readonly<Record<string, readonly Audience<E, R>[]>>) {
+	const routes = Object.entries(endpoints).map(([name, audiences]) =>
 		mcpRoutes({
-			audiences: [{ tools }],
+			audiences,
 			name: "Request story",
 			path: `/${name}`,
 			resourceMetadataUrl: "https://mcp.story.test/resource",

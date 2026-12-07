@@ -64,3 +64,24 @@ requestsStory.it(
 		expect(yield* builds()).toBe("built once");
 	},
 );
+
+requestsStory.it(
+	"an endpoint whose two audiences register the same tool, prompt, resource or resource template refuses to start and names both audiences",
+	[],
+	function* ({ endpointStartFor }) {
+		yield* outcomes(
+			(
+				[
+					["tool", "search"],
+					["prompt", "summary"],
+					["resource", "story://handbook"],
+					["resource template", "story://notes/{param0}"],
+				] as const
+			).map(([registration, name]) => [
+				`duplicate ${registration}`,
+				() => endpointStartFor(registration),
+				`MCP ${registration} ${name} is registered by both audience 1 (every signed-in caller) and audience 2 (admin.tools any); give it a name unique across the endpoint's audiences`,
+			]),
+		);
+	},
+);

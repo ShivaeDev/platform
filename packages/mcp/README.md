@@ -18,7 +18,7 @@ const routes = mcpRoutes({
 
 ## Using it
 
-Each request authenticates through identity's session policy. The endpoint registers every audience once with Effect's `McpServer` and gates each audience that names a permission with `McpServer.visibility`, which checks the current request's `SessionUser`: a caller without that permission neither lists its tools nor reaches them by name. Handlers receive `Identity` and `SessionUser` from the current request. A shared application Layer never retains a caller's identity. Give each tool a name unique across the endpoint's audiences, because they share one registry.
+Each request authenticates through identity's session policy. The endpoint registers every audience once with Effect's `McpServer` and gates each audience that names a permission with `McpServer.visibility`, which checks the current request's `SessionUser`: a caller without that permission neither lists its tools nor reaches them by name. Handlers receive `Identity` and `SessionUser` from the current request. A shared application Layer never retains a caller's identity. The audiences share one registry, so each tool, prompt, resource and resource template needs a name or URI unique across the endpoint's audiences: an endpoint where two audiences register the same one dies when it starts with `DuplicateRegistration` from `@shivaedev/mcp/DuplicateRegistration.ts`, naming the registration and both audiences.
 
 ### Declare native tools and handlers
 
