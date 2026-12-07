@@ -162,7 +162,7 @@ Provide `githubApp` as the `GitHubToken` Layer. With just the App ID and a PEM p
 
 The Layer signs with `Signature` from `effect/crypto`, so it requires that service. The application host provides it through `NodeCrypto.layer`; elsewhere, such as a CLI or script, provide `NodeCrypto.layerSignature` from `@effect/platform-node/NodeCrypto`. The private key is the PKCS#1 PEM that GitHub issues, or the same key as PKCS#8.
 
-To read the credentials from configuration, provide `githubAppFromEnv` from `githubApp.ts` in place of `githubApp(credentials)`. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not an integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
+To read the credentials from configuration, provide `githubAppFromEnv` from `githubApp.ts` in place of `githubApp(credentials)`. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
 
 ```ts
 import { Layer, Redacted, Schema, Stream } from "effect";
