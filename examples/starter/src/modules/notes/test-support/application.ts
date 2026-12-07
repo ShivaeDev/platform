@@ -13,7 +13,7 @@ import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { developmentServer } from "#test-support/developmentServer.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const app = storyKit({
 	after: {
@@ -45,7 +45,7 @@ export const app = storyKit({
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], baseUrl: engine.host?.baseUrl, deployed: engine.hostOptions.deployed ?? false }),
 	layer: postgres,
 	name: "app",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["hosting", "accounts", "development", "notes"],
 	verbs: applicationVerbs,
 });

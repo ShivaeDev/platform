@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type DeploymentEngine, deploymentControls, deploymentEngine, deploymentVerbs } from "#test-support/deploymentProcesses.ts";
 import { holdSchemaCreation } from "#test-support/holdSchemaCreation.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 interface DeploymentStoryEngine extends DeploymentEngine {
 	readonly database: Effect.Success<ReturnType<typeof storyDatabase>>;
@@ -28,7 +28,7 @@ export const deployment = storyKit({
 	inspect: ({ address, processes }) => ({ address, processes: [...processes.keys()] }),
 	layer: postgres,
 	name: "deployment",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["database"],
 	verbs: (engine, story) => ({
 		...deploymentVerbs(engine, story.tell),
