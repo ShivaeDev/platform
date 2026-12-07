@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.0 - 2026-12-07
+
+### Added
+
+- `spanRecorder` gives `whenSpanEnds(matches)`, which waits until the first recorded span that matches has ended.
+
 ## 0.56.0 - 2026-12-07
 
 ### Added

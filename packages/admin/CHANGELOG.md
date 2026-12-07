@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.0 - 2026-12-07
+
+### Added
+
+- the Users page's `admin.users.delete({ userId })` command requires `DeleteUsers`, refuses a caller's own id with `Forbidden`, and logs `User deleted` with actor id, target id and timestamp. `UsersView` shows a Delete button on every row but the viewer's own to callers with `DeleteUsers`, confirms in the page, and shows the reason for `LastRoleAssigner`, `Forbidden` and `NotFound`. `admin.users.list` also returns `canDeleteUsers` and `viewerId`. `deleteUser(input)` from `@shivaedev/admin/server/users.ts` runs the same check on the server.
+- `UsersView` shows a user's username under their name, and takes `roleLabels`, a partial record of display names per role, in the role cell and the role select. A role without a label shows its key.
+
+### Breaking
+
+- the `Users` module requires identity's `AccountDeletion`. Provide `accountDeletion(AppAuth)` from `@shivaedev/identity/server/better-auth/accountDeletion.ts` in the users registration's `services`; a host whose `Account` registration already provides it needs nothing more. `UsersView` takes a required `deleteUser` prop: pass the page's bound command, `deleteUser={users.delete}`.
+
 ## 0.30.11 - 2026-12-07
 
 ### Changed
