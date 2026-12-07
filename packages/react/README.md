@@ -577,7 +577,7 @@ Use `useEditor` for a continuing editor that subscribes to a record, merges refr
 A bound command given to `useAction`, `usePendingCommand` or `useUndoableChange`, and the save of `useCreate` or `useEditor`, decide what each failure shows from its class, so the ordinary screen writes no failure handling:
 
 - A rejection whose `field` names one of the form's fields becomes that field's message (form saves only). `Conflict` and `BadRequest` from `@shivaedev/errors/taxonomy.ts` with a `field`, and a contract `fieldRejection` over the form's fields, land there.
-- A shared request rejection from `@shivaedev/errors/taxonomy.ts` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed` or `TooManyRequests`) publishes a notice with the error's `message`. `Unauthorized` also asks the session to recheck.
+- A shared request rejection from `@shivaedev/errors/taxonomy.ts` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` or `UnsupportedMediaType`) publishes a notice with the error's `message`. `Unauthorized` also asks the session to recheck.
 - A framework failure goes to the notice host's `failure` wording: `RpcClientError`, `ServiceUnavailable`, `AuthUnavailable`, `InternalServerError`, contract's `MissingReadPolicy`, `MissingReadPolicies`, `QueryReadDenied` and `WebSocketRequired`, a defect and any untagged failure.
 - A rejection the app declared for itself has no default. The call does not compile until `failures` says what it shows.
 - Interrupted work shows nothing.
@@ -685,7 +685,7 @@ const rename = useAction(api.rename, {
 
 `api` belongs to the application. Input, success, typed failure and runtime requirements are inferred from the command. Use `notices` for success notices and `failures` for the wording of a failure. The optional synchronous `onSuccess(value, input)` and `onFailure(error, input)` callbacks are also available for application completion work. They run inside each invocation using the latest committed callbacks and that invocation's input and outcome. Rerendering a result does not replay completion, and an abandoned render cannot replace the committed callback. A callback that throws becomes a native defect; it does not call `onFailure` as a domain rejection.
 
-The command's identity is the native action atom, or the operation's `run` function and `runtime`. A bound command such as `api.rename` keeps both; memoize a custom `run` in `{ run, runtime }` with `useCallback` or `useMemo`. A `run` written inline in the component is a new function on every render: its next render fails with an error that names `useAction`, says `run` must stay the same function and gives this fix, where React alone reports only `Too many re-renders`. Changing the command on a mounted control keeps `pending` true until its outgoing request settles. Its result, data and cause stay with the outgoing command: a refusal or success from Launch never appears on a replacement Resume control. Resume dispatches its own function and input. Completion callbacks for the outgoing runtime command stop when it is replaced; callbacks for the same command still use the latest committed props.
+The command's identity is the native action atom, or the operation's `run` function and `runtime`. A bound command such as `api.rename` keeps both; memoize a custom `run` in `{ run, runtime }` with `useCallback` or `useMemo`. A `run` written inline in the component is a new function on every render: once it has changed on 10 renders in a row, the render fails with an error that names `useAction`, says `run` must stay the same function and gives this fix, where React alone reports only `Too many re-renders`. Changing the command on a mounted control keeps `pending` true until its outgoing request settles. Its result, data and cause stay with the outgoing command: a refusal or success from Launch never appears on a replacement Resume control. Resume dispatches its own function and input. Completion callbacks for the outgoing runtime command stop when it is replaced; callbacks for the same command still use the latest committed props.
 
 The hook calls the supplied Effect once. Completion comes with the command's reply and does not wait for the live queries it changed to show the server's state; [`usePendingCommand`](#commands-with-a-pending-display-value) holds its value until they do. Undo payloads, expected versions and presentation text stay in the application.
 
@@ -738,7 +738,7 @@ const change = useUndoableChange(api.editEntries, {
 change.remove({ _tag: "edit", rows: selectedVersions, scale: 0.5, copies: true });
 ```
 
-`api.editEntries` and the payload shape belong to the application. The hook captures the inverse when the command succeeds and submits it unchanged through the same command on Undo. The result can carry a set of row versions with their previous values, or an opaque server-issued undo token; neither requires a top-level `expectedVersion` or `version`. The server owns the transaction: restore each changed row under its own returned version, remove rows the batch created under their own guards, and reject the whole inverse with a typed conflict if any guard is stale. React stories exercise portion scaling, copy removal and stale guards against PostgreSQL; the hook supplies no database undo engine.
+`api.editEntries` and the payload shape belong to the application. The hook captures the inverse when the command succeeds and submits it unchanged through the same command on Undo. The result can carry a set of row versions with their previous values, or an opaque server-issued undo token; neither requires a top-level `expectedVersion` or `version`. The server owns the transaction: restore each changed row under its own returned version, remove rows the batch created under their own guards, and reject the whole inverse with a typed conflict if any guard is stale. The hook supplies no database undo engine.
 
 `notice` is a native `Option` containing `message`, the submitted `input` and returned `value`. Only the most recently dispatched removal can publish it, even when replies arrive in reverse order. An older Undo cannot clear a newer notice. `removing` and `undoing` describe the two writes, and `pending` includes either. Each invocation holds `update.block` for its whole Effect lifetime, so overlapping writes hold deployment activation until all finish. The hook keeps UI wording and inverse domain data in the app; no `NoticeHost` is needed.
 
@@ -967,7 +967,7 @@ function Controls() {
 
 `Notes` is the application's contract. Importing `permissionGuard` augments TanStack's `StaticDataRouteOption`; route options and their inference remain native.
 
-`SessionApp` wraps the shell in `PermissionBoundary`, so `useCan()` anywhere inside it reads the current session's grants and the `forbidden` screen can render `Link` and read route context. `PermissionBoundary` runs the guards again when the grants of the session change without a navigation, such as a remembered session whose check answers with fewer grants, so a screen that needs a removed grant is replaced by the refusal. The router sends route and loader failures to that boundary (`defaultErrorComponent: PermissionBoundaryError`) while TanStack keeps its navigation controller mounted, so a refused viewer can follow the refusal's link without reloading the page; other errors propagate to an enclosing application boundary. A route-specific `errorComponent` owns any failures it consumes.
+`SessionApp` wraps the shell in `PermissionBoundary`, so `useCan()` anywhere inside it reads the current session's grants and the `forbidden` screen can render `Link` and read route context. `PermissionBoundary` runs the guards again when the grants of the session change without a navigation, such as a remembered session whose check answers with fewer grants, so a screen that needs a removed grant is replaced by the refusal. The router's default error component, `RouteLoadFailure`, shows that boundary's `forbidden` screen for a refused route and the application's failure screen for a failed loader, while TanStack keeps its navigation controller mounted, so a refused viewer can follow the refusal's link without reloading the page; an error thrown while a route renders propagates to an enclosing application boundary. A route-specific `errorComponent` owns any failures it consumes.
 
 A root route built without `SessionApp` installs the guard as its `beforeLoad`, `({ context, ...route }) => permissionGuard({ session: context.session, signedOut: context.redirects.signedOut })(route)`, and renders `PermissionBoundary` with its `fallback` and `session` itself. There, as with `SessionApp`'s `hidden`, `permissionGuard({ session, signedOut, hidden: true })` hides refused routes from signed-in members: the guard throws TanStack's native not-found result, renders the app's `notFoundComponent` at the requested URL and prevents the route's loader from running. Signed-out visitors still go to sign-in with their return location; sessions with the required grant still enter the route.
 
@@ -998,7 +998,7 @@ function SignInButton({ email, password }: { email: string; password: string }) 
 
 The example uses `authAction`, identity's `authCall`, `useAction`, `effect/reactivity/AsyncResult` and `effect/Option`, with an application-owned `authClient`. Identity owns the Promise bridge and its typed failures; see [Better Auth client adapters](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#better-auth-client-adapters). For a form's Effect-based `onSubmit`, pass the function returned by `authCall` directly.
 
-Use `authSession` from `@shivaedev/react/client/authSession.ts` to wrap identity's session Effect. It returns a native `atom` for `useQuery` and a `refresh` Effect that refreshes that same atom and waits through its loading state. Both expose typed `user.permissions` alongside the provider's existing session and user fields, using the `PermissionSession` schema from `@shivaedev/identity/PermissionSession.ts`. Applications do not decode `get-session` themselves. Missing grants stay optional; malformed grants fail with `AuthUnavailable`. The reader must return a nullable session with a `user` object; use `authQuery` for other payload shapes. Pass `{ remember: browserSessionMemory }` as the second argument to start a returning person's app from the last verified session while the check runs; see [identity's remembered session](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#start-from-the-last-verified-session) for what it keeps and what it means. With `remember`, the session also has `signOut(request)`, which wipes the memory when the sign-out request succeeds. Supply Better Auth's public `getSession` call with `disableCookieCache: true` so a mutation reads current user data:
+Use `authSession` from `@shivaedev/react/client/authSession.ts` to wrap identity's session Effect. It returns a native `atom` for `useQuery` and a `refresh` Effect that refreshes that same atom and waits through its loading state. Identity's session Effect, `authSession` from `@shivaedev/identity/client/adapters/authSession.ts`, exposes typed `user.permissions` alongside the provider's existing session and user fields, decoded with the `PermissionSession` schema from `@shivaedev/identity/PermissionSession.ts`, so applications do not decode `get-session` themselves. Missing grants stay optional; malformed grants fail with `AuthUnavailable`. Identity's reader must return a nullable session with a `user` object; use `authQuery` for other payload shapes. Pass `{ remember: browserSessionMemory }` as the second argument to start a returning person's app from the last verified session while the check runs; see [identity's remembered session](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#start-from-the-last-verified-session) for what it keeps and what it means. With `remember`, the session also has `signOut(request)`, which wipes the memory when the sign-out request succeeds. Supply Better Auth's public `getSession` call with `disableCookieCache: true` so a mutation reads current user data:
 
 ```tsx
 import { Effect } from "effect";
@@ -1158,7 +1158,7 @@ Use `@shivaedev/test-story/client/adapters/react.ts` with Vitest's `happy-dom` e
 
 ```sh
 pnpm add @shivaedev/changes @shivaedev/contract @shivaedev/identity
-pnpm add -D @shivaedev/test-story @effect/platform-node @effect/vitest vitest happy-dom react-dom @types/react-dom
+pnpm add -D @shivaedev/test-story @shivaedev/test-kits @effect/platform-node @effect/vitest vitest happy-dom react-dom @types/react-dom
 ```
 
 Configure Vitest with `test: { environment: "happy-dom" }`, or select that environment for your DOM test project. The screen below reads a defined `notes` module, whose operations yield a `NoteTitles` service and run behind identity's `Authenticated` middleware:
@@ -1298,16 +1298,16 @@ For a boundary fallback test, keep the warnings guard and declare the caught err
 ```tsx
 const warnings = expectNoReactWarnings();
 
-screenStories.it("shows the route failure", [], async () => {
+screenStories.it("shows the route failure", [], function* ({ alert, openRouteFailure }) {
 	const onCaughtError = warnings.expectCaughtError((error) => error instanceof RouteFailure);
-	const view = await render(<RouteFailureScreen />, { onCaughtError });
-	try {
-		expect(view.container.querySelector('[role="alert"]')?.textContent).toBe("Route unavailable");
-	} finally {
-		await view.unmount();
-	}
+
+	yield* openRouteFailure({ onCaughtError });
+
+	expect(yield* alert()).toBe("Route unavailable");
 });
 ```
+
+The kit's `openRouteFailure` verb renders the screen with the given root options and acquires the view with `Effect.acquireRelease`, as `render` above describes; `alert` reads the rendered alert.
 
 Story kits can acquire `captureReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in their `create` effect with `const warnings = yield* captureReactWarnings`. The scope owns the capture and restores `console.error` when it closes, including after a failed story. Pass `warnings.onCaughtError` to `render` to capture boundary errors, or `warnings.expectCaughtError(predicate)` to exclude a declared error. Both handlers silence caught errors; the capture also silences and records `console.error` calls. `warnings.read()` returns `{ consoleErrors, caughtErrors }`, with each console call's arguments and the unexpected caught errors. It asserts nothing, leaving the story spec to state its expectation. The Vitest guard uses the same capture mechanism and additionally checks that every declared error occurred.
 
@@ -1330,7 +1330,7 @@ const screen = screenDriver({ act, pending, root: view.container, tell: story.te
 | `pending`    | The native result is waiting.                                                                                                   |
 | `refreshing` | The result is waiting and successful data is available.                                                                         |
 
-`useQuery(atom, options?)` adds `refresh(): void`; `useAction` adds `dispatch(input): void`. `QueryOptions.notice` publishes a notice descriptor for a failed result; a route's loaded query publishes by default and takes `failures` instead. `QueryOptions.keepPreviousData` defaults to `false` and controls retention across query atom changes. Same-identity refresh retention is always enabled. `result` and `cause` describe the current native query even when `data` displays a previous atom's success. Success, input and typed failure types are inferred from the supplied atom. `useAction(atom)` takes a native action atom and publishes nothing; its failures stay in `cause`. `useAction(operation, options)` takes a bound command or `{ run, runtime }`, and its options supply `concurrent`, `notices.onSuccess`, `failures`, `silent`, `onSuccess(value, input)` and `onFailure(error, input)`; the options may be left out when the operation has no rejection of the app's own. Its shared state also includes the runtime's typed failure.
+`useQuery(atom, options?)` adds `refresh(): void`, `refusal` (the typed rejection without transport failures), `denied` (`QueryReadDenied`) and `stale` (retained data shown while waiting or failed); `useAction` adds `dispatch(input): void`. `QueryOptions.notice` publishes a notice descriptor for a failed result; a route's loaded query publishes by default and takes `failures` instead. `QueryOptions.keepPreviousData` defaults to `false` and controls retention across query atom changes. Same-identity refresh retention is always enabled. `result` and `cause` describe the current native query even when `data` displays a previous atom's success. Success, input and typed failure types are inferred from the supplied atom. `useAction(atom)` takes a native action atom and publishes nothing; its failures stay in `cause`. `useAction(operation, options)` takes a bound command or `{ run, runtime }`, and its options supply `concurrent`, `notices.onSuccess`, `failures`, `silent`, `onSuccess(value, input)` and `onFailure(error, input)`; the options may be left out when the operation has no rejection of the app's own. Its shared state also includes the runtime's typed failure.
 
 Import the defining `.ts` module, such as `@shivaedev/react/client/editor.ts`. There is no root import. `useSessionRecheck()` from `client/sessionBoundary.ts` requests the boundary’s shared session check.
 
@@ -1348,7 +1348,7 @@ pnpm add @shivaedev/react @effect/atom-react effect react
 pnpm add @shivaedev/form
 ```
 
-Add the optional router peer when using `queryRoute`, `loadQuery`, `permissionGuard`, `signInRedirect`, `PermissionBoundary`, `PermissionBoundaryError`, `Forbidden` or `useSignOut`:
+Add the optional router peer when using `SessionApp`, `sessionRouter`, `clientModule`, `clientApp`, `RouterProvider`, `screenPending({ router })`, `queryRoute`, `loadQuery`, `permissionGuard`, `signInRedirect`, `PermissionBoundary`, `PermissionBoundaryError`, `Forbidden` or `useSignOut`:
 
 ```sh
 pnpm add @tanstack/react-router

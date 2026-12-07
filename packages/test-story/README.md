@@ -129,7 +129,7 @@ export const bakery = storyKit({
 });
 ```
 
-This is the bakery kit this package tests itself with. `emptyBakery`, `stillWaiting` and `ovenTrouble` are plain functions beside it. `kitchen` and `step` are generators because they fail with typed errors, `NoBowls` and `BurntLoaf`.
+This is a trimmed copy of the bakery kit this package tests itself with; the real kit also declares `inspect: (state) => state`, which prints the engine as JSON in the failure report below. `emptyBakery`, `stillWaiting` and `ovenTrouble` are plain functions beside it. `kitchen` and `step` are generators because they fail with typed errors, `NoBowls` and `BurntLoaf`.
 
 | Hook                   | Says                                                                                                                                                                                                                                                                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -188,7 +188,7 @@ village.it("keeps the bakery's stepped verbs when the village joins the mill and
 });
 ```
 
-The kit lives in `test-support/village.ts`, and the specs import it with the mill's and the bakery's traits. `extends` takes one or more kits. The composed engine includes each kit's engine fields, the body receives all their verbs, and traits from either kit work directly. Types for engines, stages, verbs and layer services remain inferred. A composed kit can itself appear in `extends`.
+Save the kit as `test-support/village.ts`; the specs import it with the mill's and the bakery's traits. `extends` takes one or more kits. The composed engine includes each kit's engine fields, the body receives all their verbs, and traits from either kit work directly. Types for engines, stages, verbs and layer services remain inferred. A composed kit can itself appear in `extends`.
 
 Creation runs in dependency order, left to right, before any traits. Stages and their `after` hooks then run in that same order, regardless of the order traits appear in the spec. All creation, traits, hooks and the body share one per-test Scope, whose finalizers release resources in reverse acquisition order, including after a failed story. Feature verbs retain their own `runUntil` hooks, so the bakery's waiting verb still steps the bakery. Use each feature's waiting verbs when driving a composed story.
 
@@ -211,7 +211,7 @@ const app = storyKit({
 
 Separate registrations compose: every active registration's hosts remain reachable. If registrations name the same host, the newest active registration wins. Closing a scope removes only its registrations, revealing any earlier route for that host. Unrouted external hosts remain refused while any active registration requires strict routing.
 
-Routing uses the global dispatcher that Node's built-in `fetch` already uses. The kit's `outbound` option installs routing before `around`, creation, traits and the body, stays active during scoped cleanup, and removes its registrations after each story, including a failing story. The original dispatcher is restored when the last registration closes. Stories within one worker must run one at a time because that dispatcher is shared; parallelism belongs between workers or inside one story. The DOM environment uses the same routing for host-side Node fetch and document requests, including redirect destinations. It refuses external hosts even when the kit omits `outbound`.
+Routing uses the global dispatcher that Node's built-in `fetch` already uses. The kit's `outbound` option installs routing before `around`, creation, traits and the body, stays active during scoped cleanup, and removes its registrations after each story, including a failing story. The original dispatcher is restored when the last registration closes. Stories within one worker must run one at a time because that dispatcher is shared; parallelism belongs between workers or inside one story. The DOM environment uses the same routing for host-side Node fetch and document requests, including redirect destinations. It refuses external hosts even when the kit omits `outbound`. A kit composed with `extends` always has an `outbound` map, so it routes in Node as well, even when none of its kits declares one.
 
 #### Asserting on application traces
 
@@ -339,9 +339,9 @@ const proxy = yield* forwardingProxy(upstream, {
 });
 ```
 
-Point story requests at `proxy.url`. The proxy listens on IPv4 and IPv6 loopback on the same allocated port, forwards the request's method, path, query, body and headers to `upstream`, and returns the host's status, headers and body. It appends the connecting caller's address to `x-forwarded-for`, preserving any existing chain. Set `forwardedHops` to append those addresses in order instead of the caller, so a client chain of `spoofed` with hops `visitor` and `edge` becomes `spoofed, visitor, edge`. The optional `headers` map overrides incoming and generated headers, including `x-forwarded-for` when the story needs a fixed chain.
+Point story requests at `proxy.url`. The proxy listens on an allocated IPv4 loopback port, forwards the request's method, path, query, body and headers to `upstream`, and returns the host's status, headers and body. It appends the connecting caller's address to `x-forwarded-for`, preserving any existing chain. Set `forwardedHops` to append those addresses in order instead of the caller, so a client chain of `spoofed` with hops `visitor` and `edge` becomes `spoofed, visitor, edge`. The optional `headers` map overrides incoming and generated headers, including `x-forwarded-for` when the story needs a fixed chain.
 
-Set `localAddress` to choose the source socket address of the proxy's connection to the host. The upstream must accept that address family; for a hostname, the proxy resolves the matching family. Use `127.0.0.1` or `::1` for portable loopback stories. An unavailable local address fails acquisition with a message naming it. The proxy returns 502 if it cannot connect to the host. Both listeners close with the story's Scope.
+Set `localAddress` to choose the source socket address of the proxy's connection to the host. The upstream must accept that address family; for a hostname, the proxy resolves the matching family. Use `127.0.0.1` or `::1` for portable loopback stories. An unavailable local address fails acquisition with a message naming it. The proxy returns 502 if it cannot connect to the host. The listener closes with the story's Scope.
 
 #### Dropping and pausing a live client's WebSocket
 
@@ -422,7 +422,7 @@ const api = yield* fakeHttpService({
 });
 ```
 
-Point the application's real HTTP client at `api.url`, or use the kit's `outbound` map to route its external hostname there. A service-wide `guard` returns a boolean; a missing or wrong credential gets 401 before holds or scripted replies are consumed. Each route can also declare a `guard(request)`; both guards must accept the request before holds, arrival scripts or faults run. A route's guard applies only to that route, so an installation token check can sit beside public routes. Omit the guard for a public fake. Unmatched paths and methods get 404.
+Point the application's real HTTP client at `api.url`, or use the kit's `outbound` map to route its external hostname there. A service-wide `guard` returns a boolean; a missing or wrong credential gets 401 before holds or scripted replies are consumed. Each route can also declare a `guard(request)`; both guards must accept the request before holds, arrival scripts or faults run. A route's guard applies only to that route, so an installation token check can sit beside public routes. Omit the guard for a public fake. Unmatched paths and methods that pass the service guard get 404, and a malformed percent-encoded path gets 400.
 
 If a fake handler throws, the service records the failure and closes the connection. Scope close fails the story with the request and the thrown value, even if the application handles the connection error. Return an error `status` or script a fault to simulate an upstream failure.
 
@@ -602,7 +602,7 @@ Use `captureOutcome` from `@shivaedev/test-story/server/captureOutcome.ts` to tu
 
 The general `answered`, `answerOf`, `causeWords`, `resultOf`, `errorWords`, `decodedErrorWords`, `words` and `countWords` helpers live in `@shivaedev/test-story/server/answers.ts`. A kit with its own vocabulary supplies its renderers to `captureOutcome` instead.
 
-For several outcomes after one action, use `outcomes` from `@shivaedev/test-story/server/outcomes.ts`. Each row is `[label, () => readout(), expected]`. The list states the run order, independently of alphabetical key sorting:
+For several outcomes after one action, use `outcomes` from `@shivaedev/test-story/server/outcomes.ts`. Each row is `[label, () => readout(), expected]`, where `readout()` returns an Effect. The list states the run order, independently of alphabetical key sorting:
 
 ```ts
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -895,9 +895,9 @@ Keep one kit in the application’s `test-support/`. `test` owns Vitest registra
 
 Set `runIf: hasPostgres` in the kit definition to gate all its stories once, where `hasPostgres` is a boolean such as `process.env.PLATFORM_SQL_TEST_DATABASE_URL !== undefined`. When false, `it`, `it.fails`, `it.only`, `it.skip`, `it.runIf` and `it.skipIf` all register skipped stories without acquiring the worker Layer or running `around`, creation, traits or bodies. A skipped `it.only` does not focus the file. When true or omitted, each variant keeps its usual Vitest behavior, including explicit skips and `fails` inverting a failure. Per-story conditions can skip more stories; they cannot enable a disabled kit. The engine, traits, verbs and services remain inferred from the definition.
 
-The [order feature kit](https://github.com/ShivaeDev/platform/tree/main/packages/react/src/test-support/order-example) is an example: it runs the feature’s services, repository, contracts, JSON serialization and authentication middleware over a loopback HTTP listener with bearer tokens.
+The [order feature kit](https://github.com/ShivaeDev/platform/tree/main/packages/react/src/test-support/order-example) is an example: it runs the feature’s services, repository, contracts, JSON serialization and authentication middleware over the application host's WebSocket RPC transport with cookie sessions.
 
-For full-app stories that always use the migrated template, use `around: withIsolatedDatabase` from `@shivaedev/test-sql/server/withIsolatedDatabase.ts` with a PostgreSQL test layer prepared from the application's migrations. Each story gets a database cloned from that template, and HTTP and worker pools commit into the same clone. The clone is dropped after scoped hosts and pools close. The starter's [application kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/application.ts) uses this isolation path.
+For full-app stories that always use the migrated template, use `around: withIsolatedDatabase` from `@shivaedev/test-sql/server/withIsolatedDatabase.ts` with a PostgreSQL test layer prepared from the application's migrations. Each story gets a database cloned from that template, and HTTP and worker pools commit into the same clone. The clone is dropped after scoped hosts and pools close. The starter's [application kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/application.ts) uses this isolation path.
 
 When traits choose an empty or migrated starting database, use test-sql's [`storyDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#choose-an-empty-database-per-story-or-trait) controller instead. Return its `acquire` Effect from a database stage's `after` hook, before the stage that starts the application. A Context returned by an `after` hook augments the existing services for later traits, hooks, verbs and the body, replacing services with the same keys. Stage-provided services are inferred for those consumers; creation still requires worker services. Scoped resources retain the Context in which they were acquired and close in reverse acquisition order, so application teardown can query its clone before the clone's connections close.
 
@@ -922,7 +922,7 @@ export default defineConfig({
 });
 ```
 
-The environment keeps Node's global `fetch`, `Request`, `Response`, `Headers`, `AbortController` and `AbortSignal` for the in-process host. The separate `window` keeps happy-dom's constructors and cookie jar. Its asynchronous HTTP requests use Node fetch through the same `outbound` dispatcher, including XMLHttpRequest. Synchronous document HTTP requests are refused. The starter's [Vitest config](https://github.com/ShivaeDev/platform/blob/main/examples/starter/vitest.config.ts) selects this environment only for its DOM project while retaining the shared test projects. Use Vitest's standard forks or threads pool.
+The environment keeps Node's global `fetch`, `Request`, `Response`, `Headers`, `AbortController` and `AbortSignal` for the in-process host. The separate `window` keeps happy-dom's constructors and cookie jar. Its asynchronous HTTP requests use Node fetch through the same `outbound` dispatcher, including XMLHttpRequest. Synchronous document HTTP requests are refused. Quality's shared [test projects](https://github.com/ShivaeDev/platform/blob/main/packages/quality/src/adapters/testProjects.ts), which the starter's Vitest config uses through `appTestConfig` from `@shivaedev/build/adapters/appTestConfig.ts`, select this environment only for the `dom` project. Use Vitest's standard forks or threads pool.
 
 `domFetch(baseUrl)` from `@shivaedev/test-story/server/domFetch.ts` sets the document's location to the real HTTP host and returns a document fetch that resolves relative request strings against that URL. It translates Node `Request` and `Headers` inputs for happy-dom. Responses have happy-dom's status, headers and body methods; they are not instances of Node's global `Response`. The document keeps and sends cookies, including HttpOnly session cookies. Keep the default `same-origin` credentials policy for same-origin requests, and pass this fetch explicitly to browser clients, such as Better Auth's `fetchOptions.customFetchImpl`. The host uses global Node fetch without browser cookies.
 
@@ -973,16 +973,16 @@ yield* seedCookies(cookies);
 
 Happy-dom's detached window records a location change without loading the next document. `domNavigate(url?)` from `@shivaedev/test-story/server/adapters/domNavigate.ts` returns an Effect that performs that load for `url`, or for the location the window has when the Effect runs: it follows HTTP redirects through the document transport, keeps cookies for each destination, sets the final location, writes the returned HTML and succeeds with the happy-dom response. Yield it after the sign-in client has set the provider location, and before checking the returned page. An unrouted external redirect fails with its hostname.
 
-The server package's [social application kit](https://github.com/ShivaeDev/platform/blob/main/packages/server/src/test-support/better-auth/socialApp.ts) runs a fixture Better Auth host on real PostgreSQL with a fake GitHub provider. Its `create` hook acquires the provider and uses scoped `routeOutbound` routing for both `github.com` and `api.github.com`. The fake's authorize endpoint returns the application's callback URL with the received state and a test code. The real callback exchanges that code and fetches the user against the fake, creates the account and session in PostgreSQL, and redirects to the signed-in page.
+The identity package's [social application kit](https://github.com/ShivaeDev/platform/blob/main/packages/identity/src/test-support/better-auth/socialApp.ts) runs a fixture Better Auth host on real PostgreSQL with a fake GitHub provider. Its `create` hook acquires the provider and uses scoped `routeOutbound` routing for both `github.com` and `api.github.com`. The fake's authorize endpoint returns the application's callback URL with the received state and a test code. The real callback exchanges that code and fetches the user against the fake, creates the account and session in PostgreSQL, and redirects to the signed-in page.
 
-The kit creates a Better Auth client whose `customFetchImpl` is `domFetch(baseUrl)`. The story calls `signInWithGitHub`, which sets the provider location, and `followRedirect`, which runs `domNavigate`, then reads the session the document's cookie carries. The provider uses `fakeHttpService`. The authorize, token and user requests at the fake and a later session response provide evidence across the provider and application boundaries. The kit does not copy cookies into request headers.
+The kit creates a Better Auth client whose `customFetchImpl` is `domFetch(baseUrl)`. The story calls `aliceSignsInWithGitHub`, which starts the sign-in that sets the provider location and then runs `domNavigate`, and reads the session the document's cookie carries. The provider is `fakeOauthProvider` from `@shivaedev/test-kits/identity/oauth.ts`, built on `fakeHttpService`. The authorize, token and user requests at the fake and a later session response provide evidence across the provider and application boundaries. The kit does not copy cookies into request headers.
 
 ```ts
-socialApp.it("a social sign-in returns with a cookie session", [], function* ({ signInWithGitHub, followRedirect, session }) {
-	yield* signInWithGitHub();
-	yield* followRedirect();
+socialApp.it("GitHub sign-in creates Alice's session", [], function* ({ aliceSignsInWithGitHub, pagePath, sessionEmail }) {
+	yield* aliceSignsInWithGitHub();
 
-	expect(yield* session()).toMatchObject({ user: { email: "alice@social.test" } });
+	expect(yield* sessionEmail()).toBe("alice@social.test");
+	expect(yield* pagePath()).toBe("/signed-in");
 });
 ```
 
@@ -1128,7 +1128,7 @@ Settlement has a live-time limit of 3 seconds, configurable with the driver's `t
 
 ### Counting a page's live reads
 
-Acquire `browserReads` from `server/browserReads.ts` in the browser story kit's `create` hook. Give it the page's RPC URL and contracts, then pass its `protocol` to each `makeClient` used by that page. Those clients share one native WebSocket transport per session identity. When the page signs in or out and updates the client's live identity, the client opens a socket for that session, and the same readout keeps counting across both sockets. `protocol` is a session identity factory; pass it directly to `makeClient`, or call `observed.protocol(identity)` when building a native Layer yourself. In Node stories, pass `layerWebSocketConstructor` from `@effect/platform-node/NodeWS`; the default uses the global browser constructor. Optional `headers` travel on the socket handshake.
+Acquire `browserReads` from `server/browserReads.ts` in the browser story kit's `create` hook. Give it the page's RPC URL and contracts, then pass its `protocol` to each `makeClient` used by that page. Those clients share one native WebSocket transport per session identity. When the page signs in or out and updates the client's live identity, the client opens a socket for that session, and the same readout keeps counting across both sockets. `protocol` is a session identity factory; pass it directly to `makeClient`, or call `observed.protocol(identity)` when building a native Layer yourself. In Node stories, set `webSocketConstructor: layerWebSocketConstructor`, with `layerWebSocketConstructor` from `@effect/platform-node/NodeWS`; the default uses the global browser constructor. Optional `headers` travel on the socket handshake.
 
 ```ts
 const observed = yield* browserReads({ contracts: [Notes], url });
@@ -1159,7 +1159,7 @@ Import each module with the prefix `@shivaedev/test-story/`; there is no root en
 | `server/mountApp.ts`                       | `mountApp({ create, render })` acquires a fresh app and React root in Scope                                                                                                                                                                                                                                                                                                         |
 | `server/domPage.ts`                        | `domPage(url)` with a scoped global fetch and a `pending` stream of same-origin requests                                                                                                                                                                                                                                                                                            |
 | `server/adapters/seedCookies.ts`           | `seedCookies(cookies, target?)`, `DomCookie`                                                                                                                                                                                                                                                                                                                                        |
-| `server/routeOutbound.ts`                  | `routeOutbound(routes)`                                                                                                                                                                                                                                                                                                                                                             |
+| `server/routeOutbound.ts`                  | `routeOutbound(routes, { passthrough? }?)`                                                                                                                                                                                                                                                                                                                                          |
 | `server/screenDriver.ts`                   | `screenDriver(options)`, `ScreenDriverOptions`, `ScreenDriver`, `ScreenTarget`, `MissingScreenPending`, `MissingScreenSync`                                                                                                                                                                                                                                                         |
 | `server/adapters/memberScreens.ts`         | `memberScreens(options)`, `MemberScreen`                                                                                                                                                                                                                                                                                                                                            |
 | `server/adapters/domNavigate.ts`           | `domNavigate(url?)`                                                                                                                                                                                                                                                                                                                                                                 |
