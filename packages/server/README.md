@@ -505,26 +505,32 @@ Use Effect's HTTP client with the status, pagination and bounded body helpers of
 
 ### Promise callers: one application runtime
 
-Build the application Layer once. `runWithServices` supplies an invocation's overrides to subsequent calls on the same runtime, across Promise awaits:
+Build the application Layer once. `withCurrentServices(evaluate)` returns an Effect that runs a Promise callback with the calling fiber's services, so the callback's own `runPromise` calls on the same runtime see them across awaits:
 
 ```ts
-import { Context, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { makePlatformRuntime } from "@shivaedev/server/adapters/makePlatformRuntime.ts";
 
 class Greeting extends Context.Service<Greeting, string>()("app/Greeting") {}
 
 const runtime = makePlatformRuntime(Layer.succeed(Greeting, "application"));
 const base = await runtime.runPromise(Greeting);
-const request = await runtime.runWithServices(Context.make(Greeting, "request"), async () => {
-	await Promise.resolve();
-	return runtime.runPromise(Greeting);
-});
+const request = await Effect.runPromise(
+	runtime
+		.withCurrentServices(async () => {
+			await Promise.resolve();
+			return runtime.runPromise(Greeting);
+		})
+		.pipe(Effect.provideService(Greeting, "request")),
+);
 await runtime.dispose();
 ```
 
 `base` is `"application"` and `request` is `"request"`. The application's resource Layer is acquired once across calls. An explicit `developmentCacheKey` shares a runtime between calls with that key during development. Each key belongs to one application runtime definition.
 
-A nested `runWithServices` call replaces the outer invocation's overrides for its callback. Merge the contexts explicitly when the nested call must retain those overrides.
+Promise code that holds a `Context` runs the handoff with `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`.
+
+A nested `withCurrentServices` call runs with the whole environment of its own fiber. Started through the runtime's `runPromise`, that environment already holds the outer call's services, so the inner callback inherits them and sees only its own overrides replaced; the outer services return once it ends.
 
 ### Node subscriptions: combine cancellation and clean up
 

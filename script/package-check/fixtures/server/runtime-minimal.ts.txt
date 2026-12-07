@@ -1,7 +1,7 @@
 import { Identity } from "@shivaedev/identity/identity.ts"
 import { nodeSubscriptionSignal } from "@shivaedev/server/subscriptionSignal.ts"
 import { makePlatformRuntime } from "@shivaedev/server/adapters/makePlatformRuntime.ts"
-import { Context, Layer } from "effect"
+import { Context, Effect, Layer } from "effect"
 
 class Greeting extends Context.Service<Greeting, string>()("@consumer/Greeting") {}
 
@@ -10,13 +10,11 @@ const runtime = makePlatformRuntime(Layer.merge(
 	Layer.succeed(Identity, { id: "application" }),
 ))
 const application: string = await runtime.runPromise(Greeting)
-const request: string = await runtime.runWithServices(
-	Context.make(Greeting, "request"),
-	() => runtime.runPromise(Greeting),
+const request: string = await Effect.runPromise(
+	runtime.withCurrentServices(() => runtime.runPromise(Greeting)).pipe(Effect.provideService(Greeting, "request")),
 )
-const identity = await runtime.runWithServices(
-	Context.make(Identity, { id: "consumer" }),
-	() => runtime.runPromise(Identity),
+const identity = await Effect.runPromiseWith(Context.make(Identity, { id: "consumer" }))(
+	runtime.withCurrentServices(() => runtime.runPromise(Identity)),
 )
 await runtime.dispose()
 
