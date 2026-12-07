@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.5 to 0.30.6.
+- Update `@shivaedev/contract` from 0.59.3 to 0.59.4.
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/http` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/identity` from 0.45.0 to 0.45.1.
+
 ## 0.48.0 - 2026-12-07
 
 ### Added

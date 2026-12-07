@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.84.9 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/test-story` from 0.52.11 to 0.52.12.
+
 ## 0.84.8 - 2026-12-07
 
 ### Changed
