@@ -1,4 +1,6 @@
+import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
 import { adminPaths } from "#rules/imports/adminPaths.ts";
+import { importsAliased } from "#rules/imports/aliased.ts";
 import { importStory, repositoryHas } from "#test/importStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
@@ -96,6 +98,50 @@ importStory.it(
 		yield* check(adminPaths);
 
 		yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
+	},
+);
+
+importStory.it(
+	"a member client module lists its admin pages through the package alias under every naming and import rule",
+	[
+		repositoryHas(
+			{ content: '{"name":"app","type":"module","imports":{"#*":"./src/*"}}', path: "package.json" },
+			{
+				content:
+					'import { clientModule } from "@shivaedev/react/client/module.ts";\nimport { ResultsPage } from "#modules/polls/admin/pages.ts";\nexport const pollsModule = clientModule({}, () => ({ admin: [ResultsPage] }));',
+				path: "src/modules/polls/client/module.tsx",
+			},
+			{
+				content:
+					'import { adminPage } from "@shivaedev/admin/page.ts";\nexport const ResultsPage = adminPage();\nexport const VotesPage = adminPage();',
+				path: "src/modules/polls/admin/pages.ts",
+			},
+		),
+	],
+	function* ({ check, files }) {
+		yield* check(adminPaths);
+		const admin = yield* files();
+		yield* check(importsAliased);
+		const aliased = yield* files();
+		yield* check(namedAfterExport);
+		const named = yield* files();
+
+		yield* assertThat({ admin, aliased, named }, (actual) => actual.toEqual({ admin: [], aliased: [], named: [] }));
+	},
+);
+
+importStory.it(
+	"a member client module cannot import an admin view directly",
+	[
+		repositoryHas(
+			{ content: 'import "./admin/View.ts";', path: "src/modules/notes/client/module.tsx" },
+			{ content: "export const view = 1;", path: "src/modules/notes/client/admin/View.ts" },
+		),
+	],
+	function* ({ check, messages }) {
+		yield* check(adminPaths);
+
+		yield* assertThat(yield* messages(), (actual) => actual.toEqual(["Member code reaches this admin/ file. Move it to src/modules/notes/client/."]));
 	},
 );
 
