@@ -79,10 +79,8 @@ export const marketingSite = storyKit({
 						}),
 					);
 					yield* driver.settle();
-					yield* Effect.promise(() => {
-						story.tell("the session owner finds the session gone");
-						return engine.render(false);
-					});
+					story.tell("the session owner finds the session gone");
+					yield* engine.render(false);
 					yield* driver.settle();
 				}),
 		};
@@ -102,6 +100,6 @@ export function openedAt(path: string, viewer: "alice" | undefined, history: Sit
 				() => Effect.promise(() => act(async () => window.history.replaceState(null, "", "/"))),
 			);
 		}
-		yield* Effect.promise(() => engine.render(viewer !== undefined));
+		yield* engine.render(viewer !== undefined);
 	});
 }
