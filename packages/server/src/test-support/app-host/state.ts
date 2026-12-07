@@ -7,6 +7,7 @@ import type { AssetOptions } from "#AssetOptions.ts";
 import type { PlatformRuntime } from "#adapters/makePlatformRuntime.ts";
 import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
+import type { Upstream } from "#test/app-host/fetchRouteVerbs.ts";
 import type { SubscriptionState } from "#test/app-host/subscription.ts";
 import { otlpHost } from "#test/otlpHost.ts";
 import type { otlpReceiver } from "#test/otlpReceiver.ts";
@@ -59,6 +60,7 @@ export interface HostState {
 	runtime?: PlatformRuntime<HttpServer.HttpServer, unknown>;
 	runtimeLifecycle: string[];
 	subscription?: SubscriptionState;
+	upstream?: Upstream;
 	url: string;
 }
 
