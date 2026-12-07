@@ -63,7 +63,7 @@ for (const outcome of ["commit", "rollback"] as const) {
 }
 
 applicationAuthTransactions.it(
-	"a session refresh that loses its row to a sign-out elsewhere gets Better Auth's own refusal and still runs the application's hook",
+	"a session refresh that loses its row to a sign-out elsewhere gets Better Auth's own refusal and runs no after hook for the missing row",
 	[signOutDuringRefresh],
 	function* ({ announcedLists, refreshAlice, signUpAlice, storedHookWrites }) {
 		expect(yield* signUpAlice()).toMatchObject({ status: 200 });
@@ -73,7 +73,7 @@ applicationAuthTransactions.it(
 		yield* outcomes([
 			["refresh response", () => Effect.succeed(refreshed), { cookie: "cleared", status: 401 }],
 			["announced lists", () => announcedLists(), []],
-			["stored hook writes", () => storedHookWrites(), [{ kind: "after session update" }, { kind: "after user" }, { kind: "before account" }]],
+			["stored hook writes", () => storedHookWrites(), [{ kind: "after user" }, { kind: "before account" }]],
 		]);
 	},
 );

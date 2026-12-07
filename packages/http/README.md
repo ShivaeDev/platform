@@ -55,17 +55,59 @@ const makeFoodSource = Effect.gen(function* () {
 
 `get(url)` checks the status with `filterStatus` and decodes through `readBoundedJson`. The timeout covers the request and body read, including decoding. The cache is bounded by `capacity` entries, keys by the complete URL, evicts the least recently read entry, and keeps only successful decoded values for `timeToLive`. A failed read is fetched again on the next call.
 
-Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport` or `invalid-limit`. A status failure also carries `status`, and `bodyExcerpt` when the status failure has one. They retain no raw request, response body or decoding cause. Each cache miss emits an Effect debug log with the source, GET method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, and `bodyExcerpt` when the status failure has one. They retain no raw request, response body or decoding cause. Each cache miss emits an Effect debug log with the source, GET method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+
+### Guarding a flaky outside API with a circuit breaker
+
+When an outside API slows down or fails, every read waits for its timeout. Effect's `CircuitBreaker` from `effect/persistence` stops that: after a run of failures it rejects calls at once for its open time, then lets one call through as a probe and closes again when the probe succeeds. `makeReadClient` uses the `CircuitBreaker.CircuitBreaker` it finds in the Effect environment, with the source name as the circuit key:
+
+```ts
+import { Context, Effect, Layer, Schema } from "effect";
+import { CircuitBreaker } from "effect/persistence";
+import { makeReadClient, type ReadClientError } from "@shivaedev/http/readClient.ts";
+
+const Movie = Schema.Struct({ title: Schema.String });
+
+class MovieSource extends Context.Service<
+	MovieSource,
+	{
+		readonly movie: (id: number) => Effect.Effect<typeof Movie.Type, ReadClientError>;
+	}
+>()("app/MovieSource") {}
+
+const breaker = CircuitBreaker.layer({ tripPolicy: CircuitBreaker.consecutive(5), openDuration: "30 seconds" }).pipe(
+	Layer.provide(CircuitBreaker.layerStoreMemory()),
+);
+
+const movieSource = Layer.effect(
+	MovieSource,
+	Effect.gen(function* () {
+		const client = yield* makeReadClient({
+			source: "movies",
+			schema: Movie,
+			timeout: "5 seconds",
+			bodyLimit: 256 * 1024,
+			capacity: 100,
+			timeToLive: "5 minutes",
+		});
+		return { movie: (id: number) => client.get(`https://api.example/movies/${id}`) };
+	}),
+).pipe(Layer.provide(breaker));
+```
+
+The breaker layer lives as long as the source's layer, and the application still provides the native `HttpClient`. The breaker sees the whole read, including the body and the read client's timeout: a timed-out read and an answer with status 408, 500, 502, 503 or 504 count as failures. Other statuses, such as 400 or 404, count as successes because the API answered; 429 is left to rate limiting and changes nothing. A rejected read fails with reason `circuit-open` and sends no request. With `onStoreError: "fail"`, a read whose breaker store cannot be reached fails with `circuit-store`. Keep the store in `layerStoreMemory()` for one process or use `layerStoreRedis` to share circuits between processes, and use one breaker policy per source key. A client built without a `CircuitBreaker` in its environment is not guarded.
+
+For a native client you call directly, use Effect's `HttpClient.withCircuitBreaker` on the native client and `filterStatus` on top: `filterStatus(HttpClient.withCircuitBreaker(client, { breaker }))`. The breaker then classifies the native responses with `HttpClient.circuitBreakerClassifier`. Put the other way round, the breaker sees only the typed status failures of `filterStatus`, which the native classifier ignores, so the circuit never opens on a 503.
 
 `optionalField(schema)` from `optionalField.ts` makes a Struct field optional and treats a field's decoding failure as an absent key. Valid values still decode normally. Use it for unreliable outside fields; required fields elsewhere in the payload still fail decoding.
 
 `filterStatus(client)` passes 2xx responses through and fails other statuses with Schema tagged errors from `errors.ts`: `RemoteUnauthorized` (401), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 carrying `Retry-After`) and `RemoteHttpError` for other statuses. Errors carry the method, the URL without userinfo, query string or fragment, the status and an optional `bodyExcerpt`, without headers. Their `message` reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`, ending with the excerpt when there is one.
 
-The excerpt is the remote's own explanation, read from the error response only, never from a 2xx answer. At most the first 2048 bytes are read; reading stops there and releases the rest of the body, and a cut drops its last partial word and ends with `…`. Whitespace runs collapse to one space. The text then passes through `redactText` from `@shivaedev/errors/sensitive.ts` with its default sensitive keys, so secrets such as `"access_token":"…"` values, also when the JSON is escaped inside a string as `\"access_token\":\"…\"`, and `Bearer` credentials read `<redacted>`. A body that is empty, not UTF-8 or contains control bytes has no excerpt. If the body fails, was already read, or has not ended or reached 2048 bytes within one second of Effect's clock, the status failure is reported without an excerpt. `RemoteRateLimited.retryAfter` is an optional UTC `DateTime`: delay-seconds use Effect's clock, and HTTP dates name the instant directly. Missing or invalid values leave it undefined; `parseRetryAfter(header, now)` exposes the same parsing.
+The excerpt is the remote's own explanation, read from the error response only, never from a 2xx answer. At most the first 2048 bytes are read; reading stops there and releases the rest of the body, and a cut drops its last partial word and ends with `…`. Whitespace runs collapse to one space. The text then passes through `redactText` from `@shivaedev/errors/sensitive.ts` with its default sensitive keys, so secrets such as `"access_token":"…"` values, also when the JSON is escaped inside a string as `\"access_token\":\"…\"`, and `Bearer` credentials read `<redacted>`. A body that is empty, not UTF-8 or contains control bytes has no excerpt. If the body fails, was already read, or has not ended or reached 2048 bytes within one second of Effect's clock, the status failure is reported without an excerpt. `RemoteRateLimited.retryAfter` is an optional UTC `DateTime`: delay-seconds use Effect's clock, and HTTP dates name the instant directly. Missing or invalid values leave it undefined. `parseRetryAfter(header, now)` exposes the same reading: Effect's `Headers.parseRetryAfter` parses the header, accepting all three HTTP date formats, and this function anchors the result to an instant. A date in the past stays as written, and a delay beyond `DateTime`'s range is undefined.
 
 `checkStatus(response)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus` delegates to it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
 
-`paginate(client, request)` follows quoted or unquoted `rel=next`, including headers with multiple links and relations, resolves relative links and stops at the last page. Taking one page sends one request. A next link on another origin fails with `PaginationLinkError` before that request is sent. Pagination disables automatic fetch redirects with `redirect: "error"`, preserving other fetch options from the current Effect context: a redirect fails through the native client's error channel before sending custom headers to its destination. Use direct page URLs and a client without redirect-following middleware. `nextLink(header)` exposes the link parsing.
+`paginate(client, request)` follows quoted or unquoted `rel=next`, including headers with multiple links and relations, resolves relative links and stops at the last page. Taking one page sends one request. A next link on another origin fails with `PaginationLinkError` before that request is sent. Pagination disables automatic fetch redirects with `redirect: "error"`, preserving other fetch options from the current Effect context: a redirect fails through the native client's error channel before sending custom headers to its destination. Use direct page URLs and a client without redirect-following middleware. Links are parsed with Effect's `Headers.parseLink`.
 
 `readBoundedBody(response, limit)` returns bytes; `readBoundedText` decodes UTF-8, and `readBoundedJson(response, limit, schema)` decodes JSON through the supplied Schema. The limit counts bytes exposed by the native client's `response.stream`, including decompressed bytes with `FetchHttpClient`. The reader does no decompression of its own; Node's native HTTP transport exposes encoded bytes. Responses with `Content-Encoding` are limited during streaming, without comparing their wire `Content-Length` to the limit. For unencoded responses, an oversized `Content-Length` fails before reading the body. Crossing the stream-byte limit fails with `ResponseBodyTooLarge`, carrying `limit`.
 

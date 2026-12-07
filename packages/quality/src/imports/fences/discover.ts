@@ -18,7 +18,7 @@ const boundaryAt = Effect.fn("Fences.boundaryAt")(function* (inputs: RuleInputs,
 	if (text === undefined) {
 		return [];
 	}
-	const url = contentHashedModule(resolve(inputs.root, file), text);
+	const url = yield* contentHashedModule(resolve(inputs.root, file), text);
 	const loaded: unknown = yield* Effect.tryPromise({
 		catch: (cause) => new BoundaryFailure({ cause, message: messageOf(cause) }),
 		try: () => import(url),

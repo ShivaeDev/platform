@@ -63,6 +63,27 @@ export const pool = storyKit({
 	name: "PostgreSQL pool",
 	stages: [],
 	verbs: (engine, story) => ({
+		batchDuplicateOrders: () =>
+			Effect.gen(function* () {
+				story.tell("the client batches inserting order 1 with inserting order 1 again, outside a transaction");
+				const exit = yield* engine.sql
+					.batch([
+						engine.sql`insert into ${engine.sql(engine.orders)} (id) values (1)`,
+						engine.sql`insert into ${engine.sql(engine.orders)} (id) values (1)`,
+					])
+					.pipe(Effect.exit);
+				engine.endings.push(Exit.isSuccess(exit) ? "succeeded" : "failed");
+			}),
+		batchEndings: () => Effect.sync(() => [...engine.endings]),
+		batchTransactionLocalSetting: () =>
+			Effect.gen(function* () {
+				story.tell("the client batches a transaction-local setting with a query that reads it, outside a transaction");
+				const [, [read]] = yield* engine.sql.batch([
+					engine.sql`select set_config('platform.batch_marker', 'set', true)`,
+					engine.sql<{ readonly marker: string | null }>`select current_setting('platform.batch_marker', true) as marker`,
+				]);
+				return read?.marker || "unset";
+			}).pipe(Effect.orDie),
 		commitOrderWhileReservedConnectionWatches: () =>
 			Effect.gen(function* () {
 				story.tell("a connection reserved from the pool watches while the client commits order 1 in a transaction");
@@ -130,6 +151,10 @@ export const pool = storyKit({
 			}).pipe(Effect.orDie),
 		seenAfterCommit: () => Effect.sync(() => [...engine.seenAfterCommit]),
 		seenBeforeCommit: () => Effect.sync(() => [...engine.seenBeforeCommit]),
+		storedOrders: () =>
+			Effect.map(Effect.orDie(engine.sql<{ readonly id: number }>`select id from ${engine.sql(engine.orders)} order by id`), (rows) =>
+				rows.map(({ id }) => id),
+			),
 		transactionEndings: () => Effect.sync(() => [...engine.endings]),
 	}),
 });

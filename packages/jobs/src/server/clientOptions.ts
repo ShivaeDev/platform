@@ -13,7 +13,6 @@ export interface ClientOptions {
 	connectionTimeoutMillis?: number;
 	createSchema?: boolean;
 	cronMonitorIntervalSeconds?: number;
-	cronWorkerIntervalSeconds?: number;
 	database?: string;
 	db?: ClientDatabase;
 	flowIntervalSeconds?: number;

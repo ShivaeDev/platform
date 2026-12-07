@@ -20,6 +20,7 @@ export type HostCoreOptions<
 > = {
 	readonly assets?: string | AssetOptions;
 	readonly browserErrors?: BrowserErrorOptions;
+	readonly browserTraces?: boolean;
 	readonly config?: {
 		readonly buildVersion?: string;
 		readonly port?: number;

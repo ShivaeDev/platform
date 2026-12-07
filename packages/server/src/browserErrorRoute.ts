@@ -1,12 +1,11 @@
-import { ByteSize, Cause, Clock, Effect, ErrorReporter, Layer, Option, Schema } from "effect";
+import { ByteSize, Cause, Effect, ErrorReporter, Layer, Option, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { RateLimiter } from "effect/persistence";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { isAuthUnavailable, isForbidden } from "@shivaedev/errors/taxonomy.ts";
-import { localTransport, trustedProxyPeer } from "@shivaedev/identity/server/adapters/local.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
+import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
 
 const BrowserErrorReport = Schema.Struct({
 	kind: Schema.Literals(["error", "unhandledrejection"]),
@@ -53,13 +52,9 @@ const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions,
 	return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Accepted") });
 });
 
-// The store's cleanup sleeps forever, so on the application clock a long TestClock step would wake it once per simulated minute.
-const rateLimiterStore = RateLimiter.layerStoreMemory.pipe(Layer.provide(Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())));
-
 export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOptions = {}) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
-			const limiter = yield* RateLimiter.RateLimiter;
 			const policy = yield* Effect.serviceOption(SessionPolicy);
 			const receiveForSession = Effect.fnUntraced(function* () {
 				if (!(options.requireSession || options.includeUserId)) {
@@ -79,21 +74,14 @@ export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOp
 				);
 			});
 
-			const allowed = localTransport(trustedProxy);
-			const trusted = trustedProxyPeer(trustedProxy);
+			const admission = yield* browserAdmission("errors", trustedProxy, 20);
 			yield* router.add(
 				"POST",
 				"/_platform/errors",
 				Effect.gen(function* () {
-					const request = yield* HttpServerRequest.HttpServerRequest;
-					if (!allowed(request)) {
-						return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Forbidden") });
-					}
-					const peer = Option.getOrElse(request.remoteAddress, () => "unknown");
-					const client = trusted(peer) ? (request.headers["x-real-ip"] ?? peer) : peer;
-					const accepted = yield* limiter.consume({ key: client, limit: 20, window: "1 minute" }).pipe(Effect.isSuccess);
-					if (!accepted) {
-						return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("TooManyRequests") });
+					const refusal = yield* admission;
+					if (Option.isSome(refusal)) {
+						return refusal.value;
 					}
 					return yield* receiveForSession();
 				}).pipe(
@@ -102,5 +90,5 @@ export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOp
 				),
 			);
 		}),
-	).pipe(Layer.provide(RateLimiter.layer.pipe(Layer.provide(rateLimiterStore))));
+	).pipe(Layer.provide(browserRateLimiter));
 }
