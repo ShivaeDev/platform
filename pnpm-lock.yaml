@@ -346,6 +346,9 @@ importers:
       '@shivaedev/github':
         specifier: workspace:*
         version: link:packages/github
+      '@shivaedev/http':
+        specifier: workspace:*
+        version: link:packages/http
       '@shivaedev/local-postgres':
         specifier: workspace:*
         version: link:packages/local-postgres
