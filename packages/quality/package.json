@@ -65,7 +65,6 @@
 		"@shivaedev/skills": "workspace:*",
 		"@vitest/coverage-v8": "catalog:",
 		"browserslist": "catalog:",
-		"ignore": "catalog:",
 		"knip": "catalog:",
 		"sort-package-json": "catalog:",
 		"typescript": "catalog:compiler-api"

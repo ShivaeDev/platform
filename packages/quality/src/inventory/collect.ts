@@ -1,7 +1,7 @@
 import { join, relative } from "node:path";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, PathFilter } from "effect";
+import { gitignoreGlobs } from "#config/globs.ts";
 import type { SetupFailure } from "#failure.ts";
-import { ignorePatterns } from "#ignore.ts";
 import { FilesystemFailure, orWhenAbsent, readRequiredText } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { linesOf } from "#inventory/linesOf.ts";
@@ -49,13 +49,13 @@ export const collectInventory = Effect.fn("Inventory.collectInventory")(function
 	root: string,
 	scope: InventoryScope,
 ): Effect.fn.Return<Inventory, FilesystemFailure | SetupFailure, RuleServices> {
-	const excluded = ignorePatterns([...scope.exclude]);
+	const excluded = gitignoreGlobs(scope.exclude);
 	const toolOwned = new Set(yield* toolOwnedFiles(root));
 	const copies = yield* skillCopies(root);
 	const zones = yield* Effect.forEach(scope.sources, (zone) => zoneFiles(root, zone), { concurrency: READ_CONCURRENCY });
 	const relativePaths = zones.flat().map((absolute) => posix(relative(root, absolute)));
 	const files = [...new Set(relativePaths)]
-		.filter((path) => !excluded.ignores(path))
+		.filter((path) => !PathFilter.excludes(excluded, path))
 		.filter((path) => !toolOwned.has(path))
 		.filter((path) => !copies.owns(join(root, path)))
 		.sort((left, right) => {

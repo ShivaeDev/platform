@@ -50,7 +50,6 @@ catalog:
   fake-indexeddb: 6.2.8
   dom-accessibility-api: 0.7.1
   knip: 6.44.1
-  ignore: 7.0.14
   sort-package-json: 4.1.0
   "@types/node": 24.19.2
   "@typescript/native": npm:typescript@7.0.2
