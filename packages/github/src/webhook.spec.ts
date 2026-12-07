@@ -95,3 +95,14 @@ appGithub.it(
 		]);
 	},
 );
+
+appGithub.it(
+	"verifying a delivery and exchanging an installation token are traced under the package name",
+	[],
+	function* ({ readPull, receive, spanNames }) {
+		yield* receive("a signed delivery");
+		yield* readPull();
+
+		expect(yield* spanNames()).toStrictEqual(expect.arrayContaining(["GitHub.verifyWebhook", "GitHub.installationToken"]));
+	},
+);
