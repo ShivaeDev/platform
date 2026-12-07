@@ -13,7 +13,7 @@ requestsStory.it(
 
 		for (const name of ["alice", "bob"] as const) {
 			const caller = { identity: name, user: { email: `${name}@mcp.test`, emailVerified: true, id: name, name, role: "user" } };
-			expect(yield* callerAnswer(name)).toEqual({ after: caller, before: caller });
+			expect(yield* callerAnswer(name)).toStrictEqual({ after: caller, before: caller });
 		}
 	},
 );
@@ -87,5 +87,18 @@ requestsStory.it(
 );
 
 requestsStory.it("one mcpRoutes value built into two hosts starts both and each lists its tool", [], function* ({ reusedRoutesTools }) {
-	expect(yield* reusedRoutesTools()).toEqual([["search"], ["search"]]);
+	expect(yield* reusedRoutesTools()).toStrictEqual([["search"], ["search"]]);
 });
+
+requestsStory.it(
+	"a confirmation continues as whoever sends it, so bob replaying alice's request state deletes as bob",
+	[],
+	function* ({ asksToDelete, confirmsWithStateOf }) {
+		expect(yield* asksToDelete("alice", "note-1")).toBe("Delete note-1?");
+
+		yield* outcomes([
+			["alice confirms her own request", () => confirmsWithStateOf("alice", "alice"), "alice deleted note-1"],
+			["bob replays alice's request state", () => confirmsWithStateOf("bob", "alice"), "bob deleted note-1"],
+		]);
+	},
+);

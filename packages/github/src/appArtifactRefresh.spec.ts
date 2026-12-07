@@ -9,7 +9,7 @@ appGithub.it(
 	function* ({ downloadArchive, zipRequests }) {
 		yield* downloadArchive();
 
-		expect(yield* zipRequests()).toEqual(["installation token 1: 401", "installation token 2: 302"]);
+		expect(yield* zipRequests()).toStrictEqual(["installation token 1: 401", "installation token 2: 302"]);
 	},
 );
 
@@ -27,6 +27,6 @@ appGithub.it(
 	function* ({ downloadArchive, zipRequests }) {
 		yield* downloadArchive();
 
-		expect(yield* zipRequests()).toEqual(["installation token 1: 401", "installation token 2: 401"]);
+		expect(yield* zipRequests()).toStrictEqual(["installation token 1: 401", "installation token 2: 401"]);
 	},
 );

@@ -23,7 +23,7 @@ for (const [name, initialize] of [
 	ruleCases.it(`service model rejects initializer state containing ${name}`, [repository.has(...modelFiles(initialize))], function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({
 				file: "src/inventory/service.ts",
 				message: expect.stringContaining("Initializer state carries a dependency. Declare it in requires and yield it in each operation."),
@@ -53,7 +53,7 @@ for (const [name, initialize] of [
 	ruleCases.it(`service model accepts owned lifetime state with ${name}`, [repository.has(...modelFiles(initialize))], function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	});
 }
 
@@ -71,7 +71,7 @@ ruleCases.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceModel)).toEqual([
+		expect(yield* check(serviceModel)).toStrictEqual([
 			expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") }),
 		]);
 	},
@@ -90,7 +90,7 @@ ruleCases.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
+		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
 	},
 );
 
@@ -107,6 +107,6 @@ ruleCases.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceModel);
 
-		expect(findings).toEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
+		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })]);
 	},
 );

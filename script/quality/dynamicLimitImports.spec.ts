@@ -21,7 +21,7 @@ ruleKit.it(
 	],
 	function* ({ check }) {
 		const findings = yield* check(noLimitImports);
-		expect(findings.map((finding) => finding.line)).toEqual([1, 2, 3, 3, 4]);
+		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 2, 3, 3, 4]);
 	},
 );
 
@@ -40,6 +40,6 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(noLimitImports)).toEqual([]);
+		expect(yield* check(noLimitImports)).toStrictEqual([]);
 	},
 );

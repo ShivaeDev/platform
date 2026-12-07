@@ -33,7 +33,7 @@ for (const { config, env, limit, name } of [
 
 				yield* postNdjson(message.body, { chunked });
 
-				expect(yield* handledCalls()).toEqual([message.text]);
+				expect(yield* handledCalls()).toStrictEqual([message.text]);
 			},
 		);
 	}

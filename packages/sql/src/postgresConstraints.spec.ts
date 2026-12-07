@@ -56,7 +56,7 @@ for (const [statement, error] of [
 		function* ({ endings, runMapped }) {
 			yield* runMapped(statement);
 
-			expect(yield* endings()).toEqual([`failed with ${error}`]);
+			expect(yield* endings()).toStrictEqual([`failed with ${error}`]);
 		},
 	);
 }

@@ -22,6 +22,6 @@ export const recursive = (factory: Recursive<unknown>) => factory();`,
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings).toEqual([expect.objectContaining({ message: expect.stringContaining("Parameter factory carries a service.") })]);
+		expect(findings).toStrictEqual([expect.objectContaining({ message: expect.stringContaining("Parameter factory carries a service.") })]);
 	},
 );

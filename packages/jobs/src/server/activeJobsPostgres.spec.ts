@@ -35,7 +35,7 @@ database.it(
 	"the active listing holds only the held job, on its second attempt, with a deadline of its start plus its expiry, while the completed and failed jobs stay out",
 	reportHeld,
 	function* ({ activeListed }) {
-		expect(yield* activeListed("app", Reports)).toEqual({
+		expect(yield* activeListed("app", Reports)).toStrictEqual({
 			jobs: [{ attempt: 2, deadline: "45s after its start", job: "report 3", queue: "running-reports", timeLeft: "45s" }],
 			next: "no further page",
 		});
@@ -72,6 +72,6 @@ database.it(
 		yield* pgBossClockPasses("5 seconds");
 		yield* untilWaiting("report 2");
 
-		expect(yield* activePages("app", Paged, 1)).toEqual([["report 1"], ["report 2"]]);
+		expect(yield* activePages("app", Paged, 1)).toStrictEqual([["report 1"], ["report 2"]]);
 	},
 );

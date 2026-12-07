@@ -7,7 +7,7 @@ mintedSessions.it(
 	function* ({ requestTools }) {
 		const response = yield* requestTools("alice");
 
-		expect(response).toEqual({ body: "Admin tools for alice@minted.test", status: 200 });
+		expect(response).toStrictEqual({ body: "Admin tools for alice@minted.test", status: 200 });
 	},
 );
 

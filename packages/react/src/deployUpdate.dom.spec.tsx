@@ -19,7 +19,7 @@ deployStory.it(
 			["activations", () => activations(), []],
 		]);
 		yield* reload();
-		expect(yield* reloads()).toEqual(["reload requested"]);
+		expect(yield* reloads()).toStrictEqual(["reload requested"]);
 	},
 );
 
@@ -53,7 +53,7 @@ deployStory.it(
 			["deploy status", () => status(), expect.objectContaining({ available: "true", blocked: "true" })],
 		]);
 		yield* finishWrite();
-		expect(yield* activations()).toEqual([]);
+		expect(yield* activations()).toStrictEqual([]);
 		yield* closeSheet();
 		yield* outcomes([
 			["activations", () => activations(), ["staged update"]],
@@ -66,9 +66,9 @@ deployStory.it("hiding a tab with an already staged update activates it", [], fu
 	yield* openTab("build-a");
 	yield* restart("build-b");
 	yield* waitForVersion("build-b");
-	expect(yield* activations()).toEqual([]);
+	expect(yield* activations()).toStrictEqual([]);
 	yield* hide();
-	expect(yield* activations()).toEqual(["staged update"]);
+	expect(yield* activations()).toStrictEqual(["staged update"]);
 });
 
 deployStory.it("the loaded build leaves the hidden tab alone", [], function* ({ openTab, hide, status, activations }) {
@@ -94,7 +94,7 @@ deployStory.it(
 			["activation failure", () => activation(), "Staged update failed"],
 		]);
 		yield* reload();
-		expect(yield* reloads()).toEqual(["reload requested"]);
+		expect(yield* reloads()).toStrictEqual(["reload requested"]);
 	},
 );
 
@@ -108,7 +108,7 @@ deployStory.it(
 		yield* hide();
 		yield* show();
 		yield* hide();
-		expect(yield* activations()).toEqual(["staged update"]);
+		expect(yield* activations()).toStrictEqual(["staged update"]);
 	},
 );
 

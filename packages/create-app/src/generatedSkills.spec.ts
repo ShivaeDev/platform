@@ -10,7 +10,7 @@ for (const flags of [[], ["--minimal"]] as const) {
 	application.it(`a ${variant} app keeps the starter's story-testing selection`, [], function* ({ createApp, skillSelection }) {
 		yield* createApp("my-app", ...flags, "--no-git");
 
-		expect(yield* skillSelection()).toEqual(["story-testing"]);
+		expect(yield* skillSelection()).toStrictEqual(["story-testing"]);
 	});
 
 	application.it(

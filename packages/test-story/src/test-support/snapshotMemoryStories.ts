@@ -8,7 +8,7 @@ snapshotMemory.it("collects a snapshot while its told line remains in the runnin
 	yield* collectGarbage();
 
 	expect(snapshot.deref()).toBe(undefined);
-	expect(story.lines).toEqual(["read a 16777216 byte snapshot"]);
+	expect(story.lines).toStrictEqual(["read a 16777216 byte snapshot"]);
 });
 
 snapshotMemory.it("locates a failure at the story line that released the snapshot", [], function* ({ fail, releaseSnapshot }) {

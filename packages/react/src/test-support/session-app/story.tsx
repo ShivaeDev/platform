@@ -1,5 +1,6 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -20,7 +21,10 @@ interface State {
 	checks: number;
 	connection?: AppConnection;
 	history?: RouterHistory;
+	signedOut: boolean;
+	readonly signOutResponse: PromiseWithResolvers<void>;
 	view?: Rendered;
+	readonly visits: string[];
 }
 
 const VIEWERS = {
@@ -49,7 +53,14 @@ function settled<A>(state: State, screen: Screen, action: () => Effect.Effect<A>
 export const sessionApps = storyKit(
 	screenKit(
 		"a session app routing its client modules",
-		(): State => ({ backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "" }, caught: [], checks: 0 }),
+		(): State => ({
+			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "" },
+			caught: [],
+			checks: 0,
+			signedOut: false,
+			signOutResponse: Promise.withResolvers<void>(),
+			visits: [],
+		}),
 		(state, screen) => ({
 			caughtByApp: () => Effect.sync(() => [...state.caught]),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
@@ -64,11 +75,22 @@ export const sessionApps = storyKit(
 			shellHeading: () => Effect.sync(() => opened(state).container.querySelector("[data-shell] h1")?.textContent ?? "no heading in the shell"),
 			shellText: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]")?.textContent ?? "no shell"),
 			signIn: () => settled(state, screen, () => driver(state, screen).click({ name: "Sign in", role: "button" })),
+			signOut: () => driver(state, screen).click({ name: "Sign out", role: "button" }),
+			signOutSucceeds: () =>
+				settled(state, screen, () =>
+					screen.act("the auth owner ends the session and its sign-out request succeeds", () => {
+						state.signedOut = true;
+						state.signOutResponse.resolve();
+					}),
+				),
+			// Each path the app moved to after it opened, so a landing that took two moves shows both.
+			visits: () => Effect.sync(() => [...state.visits]),
 		}),
 	),
 );
 
 const ROUTINGS = {
+	"a sign-in page at /login": { signIn: "/login" },
 	"its own not-found page": { notFound: NotFound },
 	"no routing options": {},
 	"refused routes hidden behind its not-found page": { hidden: true, notFound: NotFound },
@@ -113,10 +135,11 @@ export function openedAt(
 						},
 					}
 				: ROUTINGS[routing];
+		const signOut = Atom.fn<void>()(() => Effect.promise(() => state.signOutResponse.promise));
 		state.history = createMemoryHistory({ initialEntries: [path] });
 		state.view = yield* screen.open(
 			<Host
-				answer={options.checkAnswers === undefined ? VIEWERS.alice : null}
+				answer={() => (state.signedOut || options.checkAnswers !== undefined ? null : VIEWERS.alice)}
 				app={recorded}
 				countCheck={() => {
 					state.checks += 1;
@@ -124,9 +147,21 @@ export function openedAt(
 				history={state.history}
 				initial={viewer === undefined ? null : VIEWERS[viewer]}
 				routing={reported}
+				signOut={signOut}
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
 		yield* driver(state, screen).settle();
+		const history = state.history;
+		yield* Effect.acquireRelease(
+			Effect.sync(() =>
+				history.subscribe(({ location }) => {
+					if (location.pathname !== (state.visits.at(-1) ?? path.split(/[?#]/u)[0])) {
+						state.visits.push(location.pathname);
+					}
+				}),
+			),
+			(unsubscribe) => Effect.sync(unsubscribe),
+		);
 	});
 }

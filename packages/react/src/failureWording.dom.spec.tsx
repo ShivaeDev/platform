@@ -10,6 +10,6 @@ failures.it(
 		),
 	],
 	function* ({ outline }) {
-		expect(yield* outline()).toEqual(["unavailable: Outlines are down for maintenance Retry"]);
+		expect(yield* outline()).toStrictEqual(["unavailable: Outlines are down for maintenance Retry"]);
 	},
 );

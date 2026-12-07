@@ -19,7 +19,7 @@ outboundKit.it("routes a selected hostname to its fake server and keeps the requ
 			headers: { "x-story": "token" },
 			method: "POST",
 		}),
-	).toEqual({ body: "code=story-code", header: "token", method: "POST", name: "fake", path: "/login/oauth/access_token?client_id=story" });
+	).toStrictEqual({ body: "code=story-code", header: "token", method: "POST", name: "fake", path: "/login/oauth/access_token?client_id=story" });
 });
 
 outboundKit.it("routes each selected hostname to its own target", [], function* ({ reaches }) {
@@ -34,12 +34,12 @@ for (const ending of ["passes", "fails"]) {
 	storyRunner.it(`routes every hook and finalizer of a story and restores real routing after it ${ending}`, [], function* ({ lifetime, runStory }) {
 		yield* runStory("outboundStories", `Outbound Story: ${ending} with outbound routing`);
 
-		expect(yield* lifetime()).toEqual(ROUTED_STORY);
+		expect(yield* lifetime()).toStrictEqual(ROUTED_STORY);
 	});
 }
 
 storyRunner.it("routes the next story again after a failed story restored real routing", [], function* ({ lifetime, run }) {
 	yield* run("outboundStories");
 
-	expect(yield* lifetime()).toEqual([...ROUTED_STORY, ...ROUTED_STORY]);
+	expect(yield* lifetime()).toStrictEqual([...ROUTED_STORY, ...ROUTED_STORY]);
 });

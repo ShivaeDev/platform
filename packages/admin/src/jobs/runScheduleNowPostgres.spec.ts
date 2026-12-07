@@ -7,7 +7,7 @@ jobsStory.it(
 	[signedInAs("admin")],
 	function* ({ runScheduleNow, scheduledRuns, schedules, workersFinish, failedJobs }) {
 		const timetable = yield* schedules();
-		expect(yield* scheduledRuns()).toEqual([]);
+		expect(yield* scheduledRuns()).toStrictEqual([]);
 
 		yield* runScheduleNow("scheduled");
 		yield* workersFinish();
@@ -28,7 +28,7 @@ jobsStory.it(
 
 		expect(yield* lastAnswerOnTheWire()).toContain('"_tag":"Forbidden"');
 		yield* workersFinish();
-		expect(yield* scheduledRuns()).toEqual([]);
+		expect(yield* scheduledRuns()).toStrictEqual([]);
 	},
 );
 
@@ -42,7 +42,7 @@ for (const [queue, described] of [
 		function* ({ runScheduleNow, scheduledRuns, workersFinish }) {
 			expect(yield* runScheduleNow(queue)).toBe(`${queue} is not a registered queue`);
 			yield* workersFinish();
-			expect(yield* scheduledRuns()).toEqual([]);
+			expect(yield* scheduledRuns()).toStrictEqual([]);
 		},
 	);
 }

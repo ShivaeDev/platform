@@ -4,12 +4,12 @@ import { lostAcknowledgement, openCode, refusedPrompt } from "#test/opencodeStor
 
 openCode.it("a lost prompt acknowledgement preserves uncertainty during reconciliation", [lostAcknowledgement], function* ({ start, reconcile }) {
 	const outcome = yield* start("alice", "build it");
-	expect(outcome).toEqual({ operationId: "alice", outcome: "acceptance unknown" });
+	expect(outcome).toStrictEqual({ operationId: "alice", outcome: "acceptance unknown" });
 	expect(yield* reconcile("alice")).toMatchObject({ operationId: "alice", type: "uncertain" });
 });
 openCode.it("an explicit prompt refusal remains a typed rejection", [refusedPrompt], function* ({ start }) {
 	const outcome = yield* start("alice", "build it");
-	expect(outcome).toEqual({ outcome: "refused", providerCode: "400" });
+	expect(outcome).toStrictEqual({ outcome: "refused", providerCode: "400" });
 });
 
 openCode.it(

@@ -42,7 +42,7 @@ for (const source of ["native", "browser"] as const) {
 		`a ${source} reconnect after an interrupted stream subscribes again and shows the change it missed`,
 		[liveStreamInterrupted(source)],
 		function* ({ liveReconnect, shown, subscriptions }) {
-			expect(yield* subscriptions()).toEqual(["closed", "closed"]);
+			expect(yield* subscriptions()).toStrictEqual(["closed", "closed"]);
 
 			yield* liveReconnect(source);
 
@@ -54,11 +54,11 @@ for (const source of ["native", "browser"] as const) {
 	);
 
 	resumes.it(`closing a live ${source} screen closes its streams`, [liveNotesShown(source)], function* ({ close, subscriptions }) {
-		expect(yield* subscriptions()).toEqual(["open", "open"]);
+		expect(yield* subscriptions()).toStrictEqual(["open", "open"]);
 
 		yield* close();
 
-		expect(yield* subscriptions()).toEqual(["closed", "closed"]);
+		expect(yield* subscriptions()).toStrictEqual(["closed", "closed"]);
 	});
 }
 

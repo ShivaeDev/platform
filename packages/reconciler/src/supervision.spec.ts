@@ -19,12 +19,12 @@ reconciliation.it(
 
 reconciliation.it("a blocked action reports running and completing it reports waiting", [], function* ({ startBlocked, state, release, settled }) {
 	yield* startBlocked("tasks");
-	expect(yield* state("tasks")).toEqual({ status: "running" });
+	expect(yield* state("tasks")).toStrictEqual({ status: "running" });
 
 	yield* release("tasks");
 	yield* settled("tasks");
 
-	expect(yield* state("tasks")).toEqual({ nextDue: undefined, status: "waiting" });
+	expect(yield* state("tasks")).toStrictEqual({ nextDue: undefined, status: "waiting" });
 });
 
 reconciliation.it(

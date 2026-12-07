@@ -21,7 +21,7 @@ market.it("tells both features' lines in the order the story ran them", [loafOrd
 	yield* stock.read();
 	yield* orders.read();
 
-	expect(story.lines).toEqual(["a loaf is ordered", "flour is in stock", "read the stock", "read the order"]);
+	expect(story.lines).toStrictEqual(["a loaf is ordered", "flour is in stock", "read the stock", "read the order"]);
 });
 
 market.it("runs on the clock of the first feature that names one", [], function* ({ stock }) {
@@ -57,7 +57,7 @@ for (const [ending, name] of [
 		function* ({ lifetime, runStory }) {
 			yield* runStory("compositionStories", name);
 
-			expect(yield* lifetime()).toEqual(MARKET_LIFETIME);
+			expect(yield* lifetime()).toStrictEqual(MARKET_LIFETIME);
 		},
 	);
 }

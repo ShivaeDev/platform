@@ -6,7 +6,7 @@ for (const write of ["insert", "insertVoid", "insertOrIgnore"] as const) {
 	versions.it(`${write} saves a new document at version 0`, [], function* ({ document, insertDocument }) {
 		yield* insertDocument("Draft", write);
 
-		expect(yield* document()).toEqual({ lockVersion: 0, name: "Draft" });
+		expect(yield* document()).toStrictEqual({ lockVersion: 0, name: "Draft" });
 	});
 }
 
@@ -14,7 +14,7 @@ versions.it(
 	"update from the current version saves the document at the next version and returns it",
 	[documentSaved("Draft")],
 	function* ({ document, endings, renameDocument }) {
-		expect(yield* document()).toEqual({ lockVersion: 0, name: "Draft" });
+		expect(yield* document()).toStrictEqual({ lockVersion: 0, name: "Draft" });
 
 		yield* renameDocument(0, "Published");
 
@@ -31,7 +31,7 @@ versions.it(
 	function* ({ document, renameDocument }) {
 		yield* renameDocument(0, "Published", "updateVoid");
 
-		expect(yield* document()).toEqual({ lockVersion: 1, name: "Published" });
+		expect(yield* document()).toStrictEqual({ lockVersion: 1, name: "Published" });
 	},
 );
 

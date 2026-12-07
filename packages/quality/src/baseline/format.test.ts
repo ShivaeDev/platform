@@ -15,11 +15,11 @@ baselineStory.it("preserves a retained finding's reason when its count is serial
 		rule: "suppressions/no-double-cast",
 	};
 
-	expect(yield* decode(encodeBaseline([retained]))).toEqual({ _tag: "Valid", value: [retained] });
+	expect(yield* decode(encodeBaseline([retained]))).toStrictEqual({ _tag: "Valid", value: [retained] });
 });
 
 baselineStory.it("reads back what encodeBaseline writes, in file order", [], function* ({ decode }) {
-	expect(yield* decode(encodeBaseline(entries))).toEqual({ _tag: "Valid", value: [entries[1], entries[2], entries[0]] });
+	expect(yield* decode(encodeBaseline(entries))).toStrictEqual({ _tag: "Valid", value: [entries[1], entries[2], entries[0]] });
 });
 
 for (const [label, raw] of [
@@ -27,7 +27,7 @@ for (const [label, raw] of [
 	["blank lines", "\n\n"],
 ] satisfies ReadonlyArray<readonly [unknown, unknown]>) {
 	baselineStory.it(`reads ${label} as no entries`, [], function* ({ decode }) {
-		expect(yield* decode(raw)).toEqual({ _tag: "Valid", value: [] });
+		expect(yield* decode(raw)).toStrictEqual({ _tag: "Valid", value: [] });
 	});
 }
 
@@ -42,7 +42,7 @@ for (const [label, line, issue] of [
 	["the earlier JSON format", '{ "local/todo": { "src/a.ts": { "count": 1 } } }', "line 2: path"],
 ] satisfies ReadonlyArray<readonly [unknown, unknown, unknown]>) {
 	baselineStory.it(`rejects ${label}, naming its line`, [], function* ({ decode }) {
-		expect(yield* decode(`{"path":"src/z.ts","rule":"local/todo","count":1}\n${line}\n`)).toEqual({
+		expect(yield* decode(`{"path":"src/z.ts","rule":"local/todo","count":1}\n${line}\n`)).toStrictEqual({
 			_tag: "Invalid",
 			issues: expect.arrayContaining([expect.stringContaining(issue)]),
 		});

@@ -33,5 +33,5 @@ roleScreen.it("lists both matches among the candidates when a find is ambiguous"
 roleScreen.it("tells the find it starts", [], function* ({ startsLookingFor, story }) {
 	yield* startsLookingFor({ name: "Save", role: "button" });
 
-	expect(story.lines).toEqual(['find button named "Save"']);
+	expect(story.lines).toStrictEqual(['find button named "Save"']);
 });

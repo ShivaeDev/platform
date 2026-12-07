@@ -45,6 +45,6 @@ watch.it(
 	function* ({ errorKinds, runOnce }) {
 		yield* runOnce();
 
-		expect(yield* errorKinds()).toEqual(["GitHubPermissionDenied"]);
+		expect(yield* errorKinds()).toStrictEqual(["GitHubPermissionDenied"]);
 	},
 );

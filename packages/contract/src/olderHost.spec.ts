@@ -26,7 +26,7 @@ olderHostStory.it(
 		yield* beginAdd(2);
 		yield* untilAccepted();
 
-		expect(yield* signals()).toEqual(["sent", "accepted"]);
+		expect(yield* signals()).toStrictEqual(["sent", "accepted"]);
 
 		yield* hostAnswers();
 

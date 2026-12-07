@@ -18,7 +18,7 @@ for (const key of ["overrides", "pnpm", "resolutions"]) {
 		function* ({ check }) {
 			const findings = yield* check(catalogOverrides);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "packages/a/package.json",
 					message: expect.stringContaining(`"${key}" is not read by pnpm`),
@@ -34,7 +34,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(catalogOverrides);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -44,7 +44,7 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(catalogOverrides);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "pnpm-workspace.yaml",
 				line: 2,
@@ -68,6 +68,6 @@ ruleKit.it(
 	function* ({ check }) {
 		const findings = yield* check(catalogOverrides);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

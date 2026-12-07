@@ -17,7 +17,9 @@ watch.it(
 	function* ({ cooldowns, startWatch }) {
 		yield* startWatch();
 
-		expect(yield* cooldowns()).toEqual(["00:00:00 until 00:26:40: GitHub quota pacing (core: 9/5000 remaining; reset 1970-01-01T01:00:00.000Z)"]);
+		expect(yield* cooldowns()).toStrictEqual([
+			"00:00:00 until 00:26:40: GitHub quota pacing (core: 9/5000 remaining; reset 1970-01-01T01:00:00.000Z)",
+		]);
 	},
 );
 
@@ -29,7 +31,7 @@ watch.it(
 
 		yield* timePasses("30 minutes");
 
-		expect(yield* pollTimes(1)).toEqual(["00:00:00", "00:26:40"]);
+		expect(yield* pollTimes(1)).toStrictEqual(["00:00:00", "00:26:40"]);
 	},
 );
 
@@ -41,7 +43,7 @@ watch.it(
 
 		yield* timePasses("15 minutes");
 
-		expect(yield* heartbeats()).toEqual(["00:15:00, next poll 00:26:40"]);
+		expect(yield* heartbeats()).toStrictEqual(["00:15:00, next poll 00:26:40"]);
 	},
 );
 
@@ -53,7 +55,7 @@ watch.it(
 
 		yield* timePasses("15 minutes");
 
-		expect(yield* printed()).toEqual(["cooldown"]);
+		expect(yield* printed()).toStrictEqual(["cooldown"]);
 	},
 );
 
@@ -108,7 +110,7 @@ watch.it(
 	function* ({ requestsTo, runOnce }) {
 		yield* runOnce();
 
-		expect(yield* requestsTo("/repos/acme/project/pulls/2")).toEqual([]);
+		expect(yield* requestsTo("/repos/acme/project/pulls/2")).toStrictEqual([]);
 	},
 );
 
@@ -118,7 +120,7 @@ watch.it(
 	function* ({ printed, runOnce }) {
 		yield* runOnce();
 
-		expect(yield* printed()).toEqual(["error", "stopped: failed"]);
+		expect(yield* printed()).toStrictEqual(["error", "stopped: failed"]);
 	},
 );
 

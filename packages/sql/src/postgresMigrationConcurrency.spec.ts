@@ -18,7 +18,7 @@ migrationRuns.it(
 		yield* startCompetingRunner(["1_create_orders"], { components: ["component observer", "order index"], release: "second" });
 		yield* competingRunnerWaitsOnLedger();
 
-		expect(yield* componentEvents()).toEqual(["pause entered"]);
+		expect(yield* componentEvents()).toStrictEqual(["pause entered"]);
 
 		yield* resumePausedRunner();
 		yield* finishCompetingRunner();
@@ -104,7 +104,7 @@ migrationRuns.it(
 		yield* startCompetingRunner(["1_create_orders", "2_add_printer_paper"]);
 		yield* competingRunnerWaitsOnLedger();
 
-		expect(yield* orders()).toEqual([]);
+		expect(yield* orders()).toStrictEqual([]);
 
 		yield* resumePausedRunner();
 		yield* finishCompetingRunner();

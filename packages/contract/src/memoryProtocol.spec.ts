@@ -18,17 +18,17 @@ memoryStory.it(
 	"an in-memory live subscription receives pushed values after its initial result",
 	[memoryListening(1)],
 	function* ({ hints, nextHint, rename }) {
-		expect(yield* hints(1)).toEqual(["note 1 titled One"]);
+		expect(yield* hints(1)).toStrictEqual(["note 1 titled One"]);
 
 		yield* rename(1, "Uno");
 		yield* nextHint(1);
 
-		expect(yield* hints(1)).toEqual(["note 1 titled One", "note 1 titled Uno"]);
+		expect(yield* hints(1)).toStrictEqual(["note 1 titled One", "note 1 titled Uno"]);
 	},
 );
 
 memoryStory.it("two clients sharing the in-memory protocol receive their own concurrent answers", [], function* ({ parallelReads }) {
-	expect(yield* parallelReads()).toEqual(["One", "Two"]);
+	expect(yield* parallelReads()).toStrictEqual(["One", "Two"]);
 });
 
 memoryStory.it("an in-memory query receives its decoded declared rejection", [], function* ({ get }) {

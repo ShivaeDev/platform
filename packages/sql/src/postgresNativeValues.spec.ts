@@ -10,7 +10,7 @@ for (const id of [-9_223_372_036_854_775_808n, 9_223_372_036_854_775_807n]) {
 	nativeValues.it(`the int8 storage codec round-trips ${id} through native SqlSchema`, [nativeRows([row])], function* ({ list }) {
 		const rows = yield* list([row.label], false);
 
-		expect(rows).toEqual([row]);
+		expect(rows).toStrictEqual([row]);
 	});
 }
 
@@ -29,7 +29,7 @@ for (const qualified of [false, true]) {
 			function* ({ list }) {
 				const rows = yield* list(labels, qualified);
 
-				expect(rows).toEqual(expected);
+				expect(rows).toStrictEqual(expected);
 			},
 		);
 	}

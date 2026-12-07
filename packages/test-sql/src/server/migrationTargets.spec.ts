@@ -4,11 +4,11 @@ import { ambiguousLoader, app } from "#test/migrationStory.ts";
 
 for (const target of ["002_backfill_emails", "2_backfill_emails", 2, "2", "002"]) {
 	app.it(`migrating to ${JSON.stringify(target)} applies migrations 1 and 2 and stops there`, [], function* ({ appliedMigrations, migrateTo }) {
-		expect(yield* appliedMigrations()).toEqual([]);
+		expect(yield* appliedMigrations()).toStrictEqual([]);
 
 		yield* migrateTo(target);
 
-		expect(yield* appliedMigrations()).toEqual([1, 2]);
+		expect(yield* appliedMigrations()).toStrictEqual([1, 2]);
 	});
 }
 

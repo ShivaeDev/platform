@@ -39,7 +39,7 @@ for (const [kind, reasons] of [
 		function* ({ callRpc, reportedReasons }) {
 			yield* callRpc("nativeStack", { fiberId: 123, kind, marker: "private-native-stack-marker" });
 
-			expect(yield* reportedReasons()).toEqual(reasons);
+			expect(yield* reportedReasons()).toStrictEqual(reasons);
 		},
 	);
 	for (const protocol of ["http/json", "http/protobuf"]) {

@@ -37,7 +37,7 @@ for (const failure of ["a synchronous throw", "a defect"] as const) {
 				}),
 			);
 
-			expect(yield* published()).toEqual([["ada:orders"]]);
+			expect(yield* published()).toStrictEqual([["ada:orders"]]);
 		},
 	);
 }

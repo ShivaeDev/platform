@@ -16,7 +16,7 @@ runtime.it(
 	function* ({ deliver, spans }) {
 		yield* deliver("nightly", [{ data: null, id: "nightly-run" }]);
 
-		expect((yield* spans()).map(({ name, parent, trace }) => ({ name, parent, trace }))).toEqual([
+		expect((yield* spans()).map(({ name, parent, trace }) => ({ name, parent, trace }))).toStrictEqual([
 			{ name: "nightly", parent: "no parent", trace: "trace 1" },
 			{ name: "Nightly.step", parent: "nightly", trace: "trace 1" },
 		]);
@@ -45,7 +45,7 @@ runtime.it("enqueueing under a span wraps the encoded payload with that span's i
 		jobs.enqueue(Orders, { id: 7 }).pipe(Effect.withParentSpan(Tracer.externalSpan(sender))),
 	);
 
-	expect(yield* sent()).toEqual([
+	expect(yield* sent()).toStrictEqual([
 		{ data: { _tag: "@shivaedev/jobs/TracedPayload", payload: { id: "7" }, span: sender }, name: "orders", options: undefined },
 	]);
 });
@@ -74,7 +74,7 @@ runtime.it(
 	function* ({ deliver, spans }) {
 		yield* deliver("typed", [{ data: { id: "invalid" }, id: "job-1" }]);
 
-		expect((yield* spans()).map(({ name, outcome }) => ({ name, outcome }))).toEqual([
+		expect((yield* spans()).map(({ name, outcome }) => ({ name, outcome }))).toStrictEqual([
 			{ name: "typed", outcome: 'failed with decode typed payload failed with Expected "Infinity" | "-Infinity" | "NaN"\n  at ["id"]' },
 		]);
 	},
@@ -89,7 +89,7 @@ runtime.it(
 
 		yield* deliver("orders", [{ data: followUp?.data, id: "follow-up" }]);
 
-		expect((yield* spans()).map(({ links, name }) => ({ links, name }))).toEqual([
+		expect((yield* spans()).map(({ links, name }) => ({ links, name }))).toStrictEqual([
 			{ links: [], name: "nightly" },
 			{ links: [], name: "PgBossOperations.enqueue" },
 			{ links: ["nightly"], name: "orders" },

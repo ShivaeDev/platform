@@ -12,10 +12,10 @@ worker.it(
 	[expiredSession],
 	function* ({ sessionSweepRuns, storedSessions, workerStarts }) {
 		yield* workerStarts();
-		expect(yield* storedSessions()).toEqual(["alice@app.test", "bob@app.test"]);
+		expect(yield* storedSessions()).toStrictEqual(["alice@app.test", "bob@app.test"]);
 
 		yield* sessionSweepRuns();
 
-		expect(yield* storedSessions()).toEqual(["bob@app.test"]);
+		expect(yield* storedSessions()).toStrictEqual(["bob@app.test"]);
 	},
 );

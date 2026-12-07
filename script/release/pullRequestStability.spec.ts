@@ -16,7 +16,7 @@ releasePullRequest.it("midnight alone leaves the release head and waiting PR unt
 	]);
 	const after = yield* readGitHub();
 	expect(after.body).toBe(before.body);
-	expect(after.requests.slice(before.requests.length).map((request) => request.endpoint)).toEqual([
+	expect(after.requests.slice(before.requests.length).map((request) => request.endpoint)).toStrictEqual([
 		"graphql",
 		`repos/example/workspace/actions/workflows/ci.yml/runs?event=pull_request&head_sha=${head}&per_page=1`,
 	]);

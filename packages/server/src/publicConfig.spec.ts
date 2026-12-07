@@ -42,7 +42,7 @@ configuration.it(
 	function* ({ requestPublicConfiguration, wireAnswers }) {
 		yield* requestPublicConfiguration();
 
-		expect(yield* wireAnswers()).toEqual({ "1": { succeeded: { "INSTALL_URL": "https://example.com/install", "RETRY_LIMIT": "5" } } });
+		expect(yield* wireAnswers()).toStrictEqual({ "1": { succeeded: { "INSTALL_URL": "https://example.com/install", "RETRY_LIMIT": "5" } } });
 	},
 );
 

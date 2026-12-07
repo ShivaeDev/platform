@@ -5,9 +5,9 @@ readPage.it("counts the page's subscription on one shared socket after load", []
 	expect(text()).toBe("First page");
 	const expectedReads = [{ kind: "subscription", payload: { queries: [{ payload: { id: 1 }, query: "get" }] }, tag: "page.$changes" }];
 	expect(readCount()).toBe(expectedReads.length);
-	expect(socketAddresses()).toEqual([socketUrl()]);
-	expect(reads()).toEqual(expect.arrayContaining(expectedReads));
-	expect(hints()).toEqual([{ _tag: "Result", query: "get", queryIndex: 0, value: "First page" }]);
+	expect(socketAddresses()).toStrictEqual([socketUrl()]);
+	expect(reads()).toStrictEqual(expect.arrayContaining(expectedReads));
+	expect(hints()).toStrictEqual([{ _tag: "Result", query: "get", queryIndex: 0, value: "First page" }]);
 });
 
 readPage.it(
@@ -19,7 +19,7 @@ readPage.it(
 		yield* writeHere(2, "Unrelated page");
 		expect(readCount()).toBe(before);
 		yield* write(1, "Revised page");
-		expect(yield* updates.next).toEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "Revised page" });
+		expect(yield* updates.next).toStrictEqual({ _tag: "Result", query: "get", queryIndex: 0, value: "Revised page" });
 		expect(yield* nextResult()).toBe("Revised page");
 		expect(text()).toBe("Revised page");
 		expect(readCount()).toBe(before);
@@ -34,7 +34,7 @@ readPage.it("buffers a browser hint independently for each watcher", [], functio
 	yield* nextResult();
 
 	const expected = { _tag: "Result", query: "get", queryIndex: 0, value: "Delivered to both" };
-	expect(yield* first.next).toEqual(expected);
-	expect(yield* second.next).toEqual(expected);
-	expect(hints()).toEqual([{ _tag: "Result", query: "get", queryIndex: 0, value: "First page" }, expected]);
+	expect(yield* first.next).toStrictEqual(expected);
+	expect(yield* second.next).toStrictEqual(expected);
+	expect(hints()).toStrictEqual([{ _tag: "Result", query: "get", queryIndex: 0, value: "First page" }, expected]);
 });

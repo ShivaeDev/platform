@@ -139,7 +139,7 @@ purges.it(
 		const removed = yield* purge({ batchSize: 3, maxRows: 3, pause: 0, where: allRows });
 
 		expect(removed).toBe(SMALL_ROW_COUNT - lockedIds.length);
-		expect(yield* retainedIds()).toEqual(lockedIds);
+		expect(yield* retainedIds()).toStrictEqual(lockedIds);
 		yield* releaseRowLock();
 		expect(yield* purge({ batchSize: 3, maxRows: 3, pause: 0, where: allRows })).toBe(lockedIds.length);
 	},

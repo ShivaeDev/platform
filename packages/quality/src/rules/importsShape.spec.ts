@@ -31,7 +31,7 @@ for (const file of [LIBRARY_MANIFEST, "package.json"]) {
 			`manifests/exports-shape accepts ${name} in ${file}`,
 			[repositoryHas(exportsWorkspace, packageImports(imports, file))],
 			function* ({ check }) {
-				expect(yield* check(manifestsExportsShape)).toEqual([]);
+				expect(yield* check(manifestsExportsShape)).toStrictEqual([]);
 			},
 		);
 	}
@@ -45,7 +45,7 @@ for (const file of [LIBRARY_MANIFEST, "package.json"]) {
 					key === "#*.ts"
 						? 'Import "#*.ts" must preserve the path from the source root. Map it to "./src/*.ts", or to source "./src/*.ts", types "./dist/*.d.ts" and default "./dist/*.js". Include subfolders in import specifiers, for example "#server/module.ts".'
 						: 'Import "#test/*" must map to "./src/test-support/*". Keep test helpers under the source root’s test-support folder.';
-				expect(yield* check(manifestsExportsShape)).toEqual([
+				expect(yield* check(manifestsExportsShape)).toStrictEqual([
 					{
 						file,
 						message,
@@ -55,7 +55,7 @@ for (const file of [LIBRARY_MANIFEST, "package.json"]) {
 
 				yield* writes(packageImports({ [key]: key === "#*.ts" ? ROOT_TARGETS : "./src/test-support/*" }, file));
 
-				expect(yield* check(manifestsExportsShape)).toEqual([]);
+				expect(yield* check(manifestsExportsShape)).toStrictEqual([]);
 			},
 		);
 	}

@@ -31,12 +31,12 @@ for (const partition of [false, true]) {
 			yield* pollNow("app", Mail);
 			yield* untilWaiting("delivery");
 
-			expect(yield* listedNames("app", "dead-lettered", Mail)).toEqual(["copy of mail 7", "copy of mail 42"]);
+			expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7", "copy of mail 42"]);
 
 			yield* open("delivery");
 			yield* untilJob("mail 42", "completed");
 
-			expect(yield* listedNames("app", "dead-lettered", Mail)).toEqual(["copy of mail 7"]);
+			expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7"]);
 		},
 	);
 }
@@ -50,16 +50,16 @@ database.it(
 		enqueuedUntil(Rejected, {}, { as: "mail 42" }, "failed"),
 	],
 	function* ({ listedNames, retry, untilJob }) {
-		expect(yield* listedNames("app", "dead-lettered", Rejected)).toEqual(["copy of mail 42"]);
+		expect(yield* listedNames("app", "dead-lettered", Rejected)).toStrictEqual(["copy of mail 42"]);
 
 		yield* retry("app", "mail 42");
 		yield* untilJob("mail 42", "failed");
 
-		expect(yield* listedNames("app", "dead-lettered", Rejected)).toEqual(["copy of mail 42", "copy of mail 42"]);
+		expect(yield* listedNames("app", "dead-lettered", Rejected)).toStrictEqual(["copy of mail 42", "copy of mail 42"]);
 
 		yield* retry("app", "mail 42");
 		yield* untilJob("mail 42", "completed");
 
-		expect(yield* listedNames("app", "dead-lettered", Rejected)).toEqual([]);
+		expect(yield* listedNames("app", "dead-lettered", Rejected)).toStrictEqual([]);
 	},
 );

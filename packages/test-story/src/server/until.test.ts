@@ -5,15 +5,15 @@ import { signals, source } from "#test/signals.ts";
 signals.it("subscribes before reading, settles on the first match and releases its subscription", [], function* ({ wait, result, seen, lifetime }) {
 	yield* wait();
 
-	expect(result()).toEqual({ status: "ready" });
-	expect(seen()).toEqual(["subscribed: waiting", "subscribed: ready"]);
-	expect(lifetime()).toEqual(["subscribed", "unsubscribed"]);
+	expect(result()).toStrictEqual({ status: "ready" });
+	expect(seen()).toStrictEqual(["subscribed: waiting", "subscribed: ready"]);
+	expect(lifetime()).toStrictEqual(["subscribed", "unsubscribed"]);
 });
 
 signals.it("collects signals through the first matching collection", [], function* ({ wait, result }) {
 	yield* wait(true);
 
-	expect(result()).toEqual([{ status: "waiting" }, { status: "ready" }]);
+	expect(result()).toStrictEqual([{ status: "waiting" }, { status: "ready" }]);
 });
 
 for (const collect of [false, true]) {
@@ -36,7 +36,7 @@ for (const collect of [false, true]) {
 signals.it("releases a quiet subscription when its deadline expires", [source("quiet")], function* ({ wait, lifetime }) {
 	yield* wait();
 
-	expect(lifetime()).toEqual(["subscribed", "unsubscribed"]);
+	expect(lifetime()).toStrictEqual(["subscribed", "unsubscribed"]);
 });
 
 signals.it("names the missing signal when its stream ends without any value", [source("empty")], function* ({ wait, ending }) {

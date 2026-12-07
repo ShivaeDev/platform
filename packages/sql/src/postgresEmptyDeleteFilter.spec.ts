@@ -47,5 +47,5 @@ queries.it("delete with allRows removes every payment", [queryTables("payments")
 
 	yield* deleteEveryPayment();
 
-	expect(yield* paymentNotes()).toEqual([]);
+	expect(yield* paymentNotes()).toStrictEqual([]);
 });

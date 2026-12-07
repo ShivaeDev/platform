@@ -6,7 +6,7 @@ screens.it(
 	"the notes table lists the newest note first and links each title to its note",
 	[savedNotes("Apple", "Zebra"), notesRoute()],
 	function* ({ noteLinks }) {
-		expect(yield* noteLinks()).toEqual(["Zebra links to /notes/2", "Apple links to /notes/1"]);
+		expect(yield* noteLinks()).toStrictEqual(["Zebra links to /notes/2", "Apple links to /notes/1"]);
 	},
 );
 

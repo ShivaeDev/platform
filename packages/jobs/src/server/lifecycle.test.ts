@@ -65,7 +65,7 @@ runtime.it(
 	function* ({ logged, stop }) {
 		yield* stop("app");
 
-		expect(yield* logged()).toEqual([{ level: "Error", message: "stop failed with external client teardown failed" }]);
+		expect(yield* logged()).toStrictEqual([{ level: "Error", message: "stop failed with external client teardown failed" }]);
 	},
 );
 
@@ -78,12 +78,12 @@ runtime.it(
 		yield* startsDelivering("held", { id: "job-1" });
 		yield* untilWaiting("handler");
 
-		expect(yield* settlements()).toEqual([]);
+		expect(yield* settlements()).toStrictEqual([]);
 
 		yield* open("handler");
 		yield* deliveryFinishes();
 
-		expect(yield* settlements()).toEqual(["job-1 completed"]);
+		expect(yield* settlements()).toStrictEqual(["job-1 completed"]);
 	},
 );
 

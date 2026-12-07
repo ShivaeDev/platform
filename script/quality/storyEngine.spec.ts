@@ -8,14 +8,14 @@ ruleKit.it(
 	[repositoryHas(...kitFiles, spec('import { orders } from "#test/orders.ts";\norders.it("adds", [], () => { expect(add(1, 2)).toBe(3); });'))],
 	function* ({ check }) {
 		const findings = yield* check(storyEngine);
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/orders.spec.ts",
 				line: 2,
 				message: expect.stringContaining("Drive the engine through one of the kit's verbs or traits"),
 			},
 		]);
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			expect.objectContaining({ message: expect.stringContaining("orders.unit.spec.ts, which reaches no engine and mocks nothing") }),
 		]);
 	},
@@ -36,7 +36,7 @@ for (const [name, registration] of [
 		`a story that ${name} passes`,
 		[repositoryHas(...kitFiles, spec(`import { orders } from "#test/orders.ts";\n${registration}`))],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([]);
+			expect(yield* check(storyEngine)).toStrictEqual([]);
 		},
 	);
 }
@@ -50,7 +50,7 @@ for (const body of [
 		`declaring or shadowing a verb does not reference the kit: ${body}`,
 		[repositoryHas(...kitFiles, spec(`import { orders } from "#test/orders.ts";\norders.it("adds", [], ${body});`))],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
+			expect(yield* check(storyEngine)).toStrictEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
 		},
 	);
 }
@@ -68,7 +68,7 @@ for (const directory of ["stories", "engine", "types"]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([]);
+			expect(yield* check(storyEngine)).toStrictEqual([]);
 		},
 	);
 }
@@ -83,7 +83,7 @@ for (const path of ["src/orders.unit.test.ts", "src/orders.typecheck.test.ts", "
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([]);
+			expect(yield* check(storyEngine)).toStrictEqual([]);
 		},
 	);
 }
@@ -101,7 +101,7 @@ for (const directory of ["quality", "optional"]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storyEngine)).toEqual([expect.objectContaining({ file: `modules/${directory}/src/orders.spec.ts`, line: 1 })]);
+			expect(yield* check(storyEngine)).toStrictEqual([expect.objectContaining({ file: `modules/${directory}/src/orders.spec.ts`, line: 1 })]);
 		},
 	);
 }

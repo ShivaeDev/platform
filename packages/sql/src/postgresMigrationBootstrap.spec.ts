@@ -33,7 +33,7 @@ migrationRuns.it(
 migrationRuns.it("a failed first batch also rolls back the ledger it bootstrapped", [], function* ({ existingTables, migrate }) {
 	yield* migrate(["1_create_orders", "2_add_printer_paper_twice"]);
 
-	expect(yield* existingTables()).toEqual([]);
+	expect(yield* existingTables()).toStrictEqual([]);
 });
 
 const LOCK_TIMEOUTS = [
@@ -45,6 +45,6 @@ for (const { lockTimeout, name, setting } of LOCK_TIMEOUTS) {
 	migrationRuns.it(`a lockTimeout of ${name} sets the batch's PostgreSQL lock_timeout to ${setting}`, [], function* ({ lockTimeoutsSeen, migrate }) {
 		yield* migrate(["1_read_lock_timeout"], { lockTimeout });
 
-		expect(yield* lockTimeoutsSeen()).toEqual([setting]);
+		expect(yield* lockTimeoutsSeen()).toStrictEqual([setting]);
 	});
 }

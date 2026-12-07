@@ -39,7 +39,7 @@ ruleStory.it(
 		repositoryHas(...ENVIRONMENT_FORMS.map(({ code }, index) => serviceModule(`src/environment-${String(index).padStart(2, "0")}.ts`, code))),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([]);
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
 	},
 );
 
@@ -49,7 +49,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(serviceParameters);
 
-		expect(yield* locations()).toEqual(["src/adapters/store.ts:2"]);
+		expect(yield* locations()).toStrictEqual(["src/adapters/store.ts:2"]);
 	},
 );
 
@@ -57,6 +57,6 @@ ruleStory.it(
 	"effect/service-parameters exempts a test-support/ folder",
 	[effectResolves(), repositoryHas(serviceModule("src/test-support/store.ts", "export const direct = (store: Store) => store;"))],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([]);
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
 	},
 );

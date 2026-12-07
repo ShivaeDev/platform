@@ -22,7 +22,7 @@ postgres.it(
 	function* ({ containerChanges, startContainer }) {
 		yield* startContainer();
 
-		expect(yield* containerChanges()).toEqual(["docker start development-postgres"]);
+		expect(yield* containerChanges()).toStrictEqual(["docker start development-postgres"]);
 	},
 );
 

@@ -48,7 +48,7 @@ database.it(
 	"a triggered schedule returns the identity of its completed run with a null payload readout",
 	[running("app", [scheduled(Cleanup, "succeeds")], { controller: "test retries", schedule: false })],
 	function* ({ answered, controllerJobs, triggerRun, untilJob }) {
-		expect(yield* controllerJobs("app", CleanupReadout)).toEqual([]);
+		expect(yield* controllerJobs("app", CleanupReadout)).toStrictEqual([]);
 
 		yield* triggerRun("app", Cleanup, "cleanup run");
 		yield* untilJob("cleanup run", "completed");
@@ -67,7 +67,7 @@ database.it(
 		controlled((testing) => testing.expireAfter(Cleanup, 2), "expire the second cleanup claim"),
 	],
 	function* ({ attempts, job, triggerRun, untilIdle }) {
-		expect(yield* attempts(Cleanup)).toEqual([]);
+		expect(yield* attempts(Cleanup)).toStrictEqual([]);
 
 		yield* triggerRun("app", Cleanup, "expired run");
 		yield* untilIdle("app");

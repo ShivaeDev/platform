@@ -10,10 +10,10 @@ for (const count of [1000, 1001]) {
 		function* ({ inTransaction, insertRows, publishedKeys }) {
 			yield* inTransaction(function* () {
 				yield* insertRows(idsFrom(0, count));
-				expect(yield* publishedKeys()).toEqual([]);
+				expect(yield* publishedKeys()).toStrictEqual([]);
 			});
 
-			expect(yield* publishedKeys()).toEqual(keysOf("rows", idsFrom(0, count)));
+			expect(yield* publishedKeys()).toStrictEqual(keysOf("rows", idsFrom(0, count)));
 		},
 	);
 }
@@ -23,11 +23,11 @@ changeFeed.it(
 	[feedListens(), hasTable("rows")],
 	function* ({ insertRows, publishedKeys, upsertRows }) {
 		yield* insertRows(ROWS);
-		expect(yield* publishedKeys()).toEqual(keysOf("rows", ROWS));
+		expect(yield* publishedKeys()).toStrictEqual(keysOf("rows", ROWS));
 
 		yield* upsertRows(ROWS, 0);
 
-		expect(yield* publishedKeys()).toEqual([...keysOf("rows", ROWS), ...keysOf("rows", ROWS)]);
+		expect(yield* publishedKeys()).toStrictEqual([...keysOf("rows", ROWS), ...keysOf("rows", ROWS)]);
 	},
 );
 
@@ -36,11 +36,11 @@ changeFeed.it(
 	[feedListens(), hasTable("rows")],
 	function* ({ insertRow, insertRowsOrIgnore, publishedKeys }) {
 		yield* insertRow(0);
-		expect(yield* publishedKeys()).toEqual(keysOf("rows", [0]));
+		expect(yield* publishedKeys()).toStrictEqual(keysOf("rows", [0]));
 
 		yield* insertRowsOrIgnore(ROWS);
 
-		expect(yield* publishedKeys()).toEqual([...keysOf("rows", [0]), ...keysOf("rows", idsFrom(1, 1000))]);
+		expect(yield* publishedKeys()).toStrictEqual([...keysOf("rows", [0]), ...keysOf("rows", idsFrom(1, 1000))]);
 	},
 );
 
@@ -49,10 +49,10 @@ changeFeed.it(
 	[feedListens(), hasTable("rows")],
 	function* ({ insertRows, publishedKeys, upsertParentlessRows }) {
 		yield* insertRows(ROWS);
-		expect(yield* publishedKeys()).toEqual(keysOf("rows", ROWS));
+		expect(yield* publishedKeys()).toStrictEqual(keysOf("rows", ROWS));
 
 		yield* upsertParentlessRows(ROWS, 0);
 
-		expect(yield* publishedKeys()).toEqual([...keysOf("rows", ROWS), ...keysOf("rows", ROWS)]);
+		expect(yield* publishedKeys()).toStrictEqual([...keysOf("rows", ROWS), ...keysOf("rows", ROWS)]);
 	},
 );

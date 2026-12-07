@@ -7,7 +7,7 @@ for (const source of ["online", "visibilitychange"] as const) {
 		`a socket drop retains both bindings' data without a refusal and ${source} reconnects before the next retry`,
 		[watching],
 		function* ({ activityStatus, dropSocket, outagePasses, restoreSocket, renameNote, resume, settleStatus, shown }) {
-			expect(yield* shown()).toEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
+			expect(yield* shown()).toStrictEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
 
 			yield* dropSocket();
 			yield* outagePasses();
@@ -34,12 +34,12 @@ connections.it(
 	"a real read refusal reaches the screen separately from connection status",
 	[watching],
 	function* ({ refuseNote, refreshNote, shown }) {
-		expect(yield* shown()).toEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
+		expect(yield* shown()).toStrictEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
 
 		yield* refuseNote();
 		yield* refreshNote();
 
-		expect(yield* shown()).toEqual({ connection: "live", data: ["One", "Summary"], refusal: "Private note" });
+		expect(yield* shown()).toStrictEqual({ connection: "live", data: ["One", "Summary"], refusal: "Private note" });
 	},
 );
 
@@ -49,13 +49,13 @@ connections.it(
 	function* ({ dropSocket, restoreSocket, resume, settleStatus, shown }) {
 		yield* dropSocket();
 
-		expect(yield* shown()).toEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
+		expect(yield* shown()).toStrictEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
 
 		yield* restoreSocket();
 		yield* resume("online");
 		yield* settleStatus();
 
-		expect(yield* shown()).toEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
+		expect(yield* shown()).toStrictEqual({ connection: "live", data: ["One", "Summary"], refusal: "" });
 	},
 );
 
@@ -64,11 +64,11 @@ connections.it(
 	[watching],
 	function* ({ closeNote, dropSocket, outagePasses, shown }) {
 		yield* closeNote();
-		expect(yield* shown()).toEqual({ connection: "live", data: ["Summary"], refusal: "" });
+		expect(yield* shown()).toStrictEqual({ connection: "live", data: ["Summary"], refusal: "" });
 
 		yield* dropSocket();
 		yield* outagePasses();
 
-		expect(yield* shown()).toEqual({ connection: "reconnecting", data: ["Summary"], refusal: "" });
+		expect(yield* shown()).toStrictEqual({ connection: "reconnecting", data: ["Summary"], refusal: "" });
 	},
 );

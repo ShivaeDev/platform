@@ -146,5 +146,5 @@ host.it("a successful RPC result keeps a value under a sensitive host key", [sch
 		visible: "public detail",
 	});
 
-	expect(yield* wireAnswers()).toEqual({ "1": { succeeded: "hidden-customer" } });
+	expect(yield* wireAnswers()).toStrictEqual({ "1": { succeeded: "hidden-customer" } });
 });

@@ -28,7 +28,7 @@ for (const kind of ["create", "editor"] as const) {
 		function* ({ save, savedWith }) {
 			yield* save();
 
-			expect(yield* savedWith()).toEqual(["after:first:draft"]);
+			expect(yield* savedWith()).toStrictEqual(["after:first:draft"]);
 		},
 	);
 
@@ -126,7 +126,7 @@ for (const kind of ["create", "editor"] as const) {
 
 				yield* save();
 
-				expect(yield* savedWith()).toEqual([saved]);
+				expect(yield* savedWith()).toStrictEqual([saved]);
 			},
 		);
 	}

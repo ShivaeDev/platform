@@ -19,7 +19,7 @@ database.it(
 		yield* pollNow("app", Emails);
 		yield* untilFinished(Emails, 1);
 
-		expect(yield* handled(Emails)).toEqual([{ userId: 42 }]);
+		expect(yield* handled(Emails)).toStrictEqual([{ userId: 42 }]);
 	},
 );
 
@@ -29,7 +29,7 @@ database.it(
 	function* ({ ask, answered }) {
 		yield* ask("app", "report registered names", (jobs) => jobs.health().pipe(Effect.map((health) => health.jobs.map(({ name }) => name))));
 
-		expect(yield* answered()).toEqual([cleanupSchedule.name, emailQueue.name]);
+		expect(yield* answered()).toStrictEqual([cleanupSchedule.name, emailQueue.name]);
 	},
 );
 

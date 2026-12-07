@@ -3,11 +3,11 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { emptyNotesShown, morningWalkSaved, nativeStory } from "#test/nativeStories.ts";
 
 nativeStory.it("saving a note through the native RPC client refreshes the list to show it", [emptyNotesShown()], function* ({ click, listedTitles }) {
-	expect(yield* listedTitles()).toEqual([]);
+	expect(yield* listedTitles()).toStrictEqual([]);
 
 	yield* click("Save");
 
-	expect(yield* listedTitles()).toEqual(["Morning walk"]);
+	expect(yield* listedTitles()).toStrictEqual(["Morning walk"]);
 });
 
 nativeStory.it(

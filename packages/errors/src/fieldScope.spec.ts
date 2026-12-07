@@ -26,7 +26,7 @@ for (const shape of ["threeConflicts", "multipleRpcs"] as const) {
 				? [{ field: "wireState", publicSchema: "Other.error.encoded.wireState", sensitiveSchema: "Other.success.encoded.wireState" }]
 				: []),
 		];
-		expect(registration).toEqual({
+		expect(registration).toStrictEqual({
 			conflicts,
 			message: conflicts
 				.map(
@@ -72,7 +72,7 @@ for (const carrier of ["a generated success that holds Visit under mutable keys 
 		`an RPC whose payload shows state and whose success is ${carrier}, a class marking state, registers and masks state while day stays visible`,
 		[],
 		function* ({ carriedMasks }) {
-			expect(yield* carriedMasks(carrier, ["state", "day"])).toEqual(["state"]);
+			expect(yield* carriedMasks(carrier, ["state", "day"])).toStrictEqual(["state"]);
 		},
 	);
 }
@@ -81,7 +81,7 @@ fieldScope.it(
 	"an RPC whose success holds a Redacted refresh inside a union with null masks the refresh name and leaves scope visible",
 	[],
 	function* ({ maskedNames }) {
-		expect(yield* maskedNames("a Redacted refresh beside null", ["refresh", "scope"])).toEqual(["refresh"]);
+		expect(yield* maskedNames("a Redacted refresh beside null", ["refresh", "scope"])).toStrictEqual(["refresh"]);
 	},
 );
 
@@ -89,6 +89,6 @@ fieldScope.it(
 	"an RPC whose success is a folder of folders, with an outline of nested outlines, registers and masks only the Redacted key's name",
 	[],
 	function* ({ maskedNames }) {
-		expect(yield* maskedNames("a folder of folders with a Redacted key", ["children", "key", "name", "outline"])).toEqual(["key"]);
+		expect(yield* maskedNames("a folder of folders with a Redacted key", ["children", "key", "name", "outline"])).toStrictEqual(["key"]);
 	},
 );

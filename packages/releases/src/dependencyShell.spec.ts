@@ -19,7 +19,7 @@ workspace.it(
 	`plan gives ${SHELL}, which exports only ./package.json, a minor when ${CORE} releases a Breaking entry, while its other dependents keep a patch`,
 	[dependencyShell(), changeset("breaking", { [CORE]: "minor" }, CORE_BREAKING)],
 	function* ({ plan }) {
-		expect(yield* plan()).toEqual([
+		expect(yield* plan()).toStrictEqual([
 			"@test/api: 0.5.0 -> 0.5.1 (patch)",
 			`${CORE}: 0.2.3 -> 0.3.0 (minor)`,
 			"@test/optional: 1.0.0 -> 1.0.1 (patch)",
@@ -51,7 +51,7 @@ workspace.it(
 			return typeof plan === "string" ? plan : plan.releases.find((candidate) => candidate.name === name);
 		}
 
-		expect(release(SHELL)).toEqual({
+		expect(release(SHELL)).toStrictEqual({
 			breakingDependencies: [CORE],
 			bump: "minor",
 			directory: "packages/shell",
@@ -59,7 +59,7 @@ workspace.it(
 			name: SHELL,
 			to: "0.5.0",
 		});
-		expect(release("@test/api")).toEqual({ bump: "patch", directory: "packages/api", from: "0.5.0", name: "@test/api", to: "0.5.1" });
+		expect(release("@test/api")).toStrictEqual({ bump: "patch", directory: "packages/api", from: "0.5.0", name: "@test/api", to: "0.5.1" });
 	},
 );
 

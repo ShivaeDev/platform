@@ -18,8 +18,8 @@ it("credential-shaped keys are redacted whatever their casing or separator", () 
 		"card_number",
 	];
 	const redacted = redact(Object.fromEntries(keys.map((key) => [key, `${key}-plaintext`])));
-	expect(redacted).toEqual(Object.fromEntries(keys.map((key) => [key, "<redacted>"])));
-	expect(redact({ panel: "visible", sessions: 3 })).toEqual({ panel: "visible", sessions: 3 });
+	expect(redacted).toStrictEqual(Object.fromEntries(keys.map((key) => [key, "<redacted>"])));
+	expect(redact({ panel: "visible", sessions: 3 })).toStrictEqual({ panel: "visible", sessions: 3 });
 });
 it("anti-forgery, one-time code, access key and bank account names are redacted by word", () => {
 	const keys = [
@@ -38,12 +38,12 @@ it("anti-forgery, one-time code, access key and bank account names are redacted 
 		"accountNumber",
 	];
 	const redacted = redact(Object.fromEntries(keys.map((key) => [key, `${key}-plaintext`])));
-	expect(redacted).toEqual(Object.fromEntries(keys.map((key) => [key, "<redacted>"])));
+	expect(redacted).toStrictEqual(Object.fromEntries(keys.map((key) => [key, "<redacted>"])));
 	const visible = { accountName: "c", options: 1, pinboard: 2, pinned: true, spinner: "a", topic: "b" };
-	expect(redact(visible)).toEqual(visible);
+	expect(redact(visible)).toStrictEqual(visible);
 });
 it("long strings are cut with a marker counting the dropped characters", () => {
-	expect(redact({ note: `${"a".repeat(2048)}${"b".repeat(952)}` })).toEqual({ note: `${"a".repeat(2048)}…<952 more chars>` });
+	expect(redact({ note: `${"a".repeat(2048)}${"b".repeat(952)}` })).toStrictEqual({ note: `${"a".repeat(2048)}…<952 more chars>` });
 	expect(redact("short")).toBe("short");
 });
 it("credential-shaped text inside strings is masked", () => {
@@ -53,7 +53,7 @@ it("credential-shaped text inside strings is masked", () => {
 		message: `upstream rejected Authorization: Bearer abc.def-plaintext and ${jwt}`,
 		stack: "Error: connect postgres://app:db-plaintext@db.internal:5432/app failed\n    at connect (file:///srv/token.ts:1:2)",
 	});
-	expect(redacted).toEqual({
+	expect(redacted).toStrictEqual({
 		detail: "retry with password=<redacted>&user=alice, token: <redacted>",
 		message: "upstream rejected Authorization: <redacted> <redacted> and <redacted>",
 		stack: "Error: connect postgres://<redacted>@db.internal:5432/app failed\n    at connect (file:///srv/token.ts:1:2)",
@@ -80,7 +80,7 @@ it("cyclic payloads stop at the depth limit while nearby secrets are redacted", 
 	for (let depth = 0; depth < 8; depth += 1) {
 		expected = { child: expected, password: "<redacted>" };
 	}
-	expect(redact(payload)).toEqual(expected);
+	expect(redact(payload)).toStrictEqual(expected);
 });
 
 it.each([redact, redactWire])("%s masks native issue inputs without hiding application fields named input", (mask) => {

@@ -24,7 +24,7 @@ for (const suffix of [
 		function* ({ check, subjects }) {
 			yield* check(importsResolvable);
 
-			expect(yield* subjects()).toEqual([]);
+			expect(yield* subjects()).toStrictEqual([]);
 		},
 	);
 }
@@ -41,7 +41,7 @@ importStory.it(
 	function* ({ check, subjects }) {
 		yield* check(importsResolvable);
 
-		expect(yield* subjects()).toEqual([]);
+		expect(yield* subjects()).toStrictEqual([]);
 	},
 );
 
@@ -51,7 +51,7 @@ importStory.it(
 	function* ({ check, subjects }) {
 		yield* check(importsResolvable);
 
-		expect(yield* subjects()).toEqual(["@demo/assets/reader/missing.wasm?url"]);
+		expect(yield* subjects()).toStrictEqual(["@demo/assets/reader/missing.wasm?url"]);
 	},
 );
 
@@ -61,7 +61,7 @@ importStory.it(
 	function* ({ check, subjects }) {
 		yield* check(importsResolvable);
 
-		expect(yield* subjects()).toEqual(["@demo/assets/dist/private.wasm?url"]);
+		expect(yield* subjects()).toStrictEqual(["@demo/assets/dist/private.wasm?url"]);
 	},
 );
 
@@ -72,7 +72,7 @@ for (const specifier of ["@demo/assets/worker.js?unsupported", "@demo/assets/rea
 		function* ({ check, subjects }) {
 			yield* check(importsResolvable);
 
-			expect(yield* subjects()).toEqual([specifier]);
+			expect(yield* subjects()).toStrictEqual([specifier]);
 		},
 	);
 }
@@ -83,6 +83,6 @@ importStory.it(
 	function* ({ check, subjects }) {
 		yield* check(importsResolvable);
 
-		expect(yield* subjects()).toEqual([]);
+		expect(yield* subjects()).toStrictEqual([]);
 	},
 );

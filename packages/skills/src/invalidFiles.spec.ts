@@ -10,7 +10,7 @@ for (const manifest of ["{", '{"skills":[],"version":1}']) {
 		function* ({ failureDetails, sync }) {
 			yield* sync();
 
-			expect(yield* failureDetails()).toEqual({
+			expect(yield* failureDetails()).toStrictEqual({
 				cause: { enumerable: false, message: expect.stringMatching(/\S/u) },
 				message: expect.stringContaining(
 					".agents/skills/.shivaedev-skills.json is not a manifest this package wrote. Delete it and the folders it listed, then sync.",
@@ -24,11 +24,11 @@ skills.it(
 	"a sync refused over a damaged manifest keeps alpha's copy",
 	[selected("alpha"), synced, manifestOverwritten("{")],
 	function* ({ folder, sync }) {
-		expect(yield* folder(".agents/skills/alpha")).toEqual({ "references/notes.md": ALPHA_NOTES, "SKILL.md": ALPHA });
+		expect(yield* folder(".agents/skills/alpha")).toStrictEqual({ "references/notes.md": ALPHA_NOTES, "SKILL.md": ALPHA });
 
 		yield* sync();
 
-		expect(yield* folder(".agents/skills/alpha")).toEqual({ "references/notes.md": ALPHA_NOTES, "SKILL.md": ALPHA });
+		expect(yield* folder(".agents/skills/alpha")).toStrictEqual({ "references/notes.md": ALPHA_NOTES, "SKILL.md": ALPHA });
 	},
 );
 
@@ -39,7 +39,7 @@ for (const selection of ["{", '{"shivaedevSkills":"alpha"}', '{"shivaedevSkills"
 		function* ({ failureDetails, sync }) {
 			yield* sync();
 
-			expect(yield* failureDetails()).toEqual({
+			expect(yield* failureDetails()).toStrictEqual({
 				cause: { enumerable: false, message: expect.stringMatching(/\S/u) },
 				message: expect.stringContaining('<repository>/package.json: "shivaedevSkills" must be a list of skill names.'),
 			});

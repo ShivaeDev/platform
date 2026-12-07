@@ -64,6 +64,12 @@ const adminTools = McpServer.toolkit(AdminTools).pipe(
 
 Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
 
+### Ask the caller before acting
+
+A tool that needs a confirmation or more input fails with Effect's `McpSchema.InputRequired`, naming its input requests and a `requestState`; declare `failure: McpSchema.InputRequired` and `McpSchema.McpRequestContext` among its dependencies. The client answers by calling the tool again with `inputResponses` and that `requestState`, and the handler reads both from `McpRequestContext`. The client must declare the capability it answers with, such as `elicitation: { form: {} }`.
+
+Each answer is a new request that authenticates on its own, so the handler sees the `Identity` of whoever sends it. The `requestState` comes back from the client unsigned: treat it as untrusted input and authorize the action against the current `Identity` when you perform it, never against a caller recorded in the state.
+
 ### Run a local stdio server
 
 Use `mcpStdio` from `@shivaedev/mcp/stdio.ts` when an MCP client starts your integration as a child process. Pass the same native toolkit Layer used for HTTP; combine several toolkits with `Layer.mergeAll`. Provide the handlers' application services through Layers.

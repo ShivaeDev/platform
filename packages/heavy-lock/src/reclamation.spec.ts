@@ -48,6 +48,6 @@ lockStory.it(
 
 		yield* reclamation.continues();
 
-		expect(yield* lock.filesBesideLock()).toEqual([]);
+		expect(yield* lock.filesBesideLock()).toStrictEqual([]);
 	},
 );

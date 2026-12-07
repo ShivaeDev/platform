@@ -40,7 +40,7 @@ vite.it(
 	function* ({ builds }) {
 		const built = yield* builds();
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"Server code reached the browser bundle: src/server/session.ts is under a server/ folder. The import chain from the client entry:\n  src/client/index.html\n  → src/client/main.ts\n  → src/server/session.ts\n",
 			),
@@ -54,7 +54,7 @@ vite.it(
 	function* ({ runsVitest }) {
 		const run = yield* runsVitest();
 
-		expect(run).toEqual({ ran: { "the generated notes wire lists the module's operations": "passed" } });
+		expect(run).toStrictEqual({ ran: { "the generated notes wire lists the module's operations": "passed" } });
 	},
 );
 

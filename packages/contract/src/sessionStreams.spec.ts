@@ -23,7 +23,7 @@ sessionStreamsStory.it(
 		yield* heard("second");
 		yield* start("bob", "bob", "bob");
 		yield* heard("bob");
-		expect(yield* openStreams()).toEqual(["first", "second", "bob"]);
+		expect(yield* openStreams()).toStrictEqual(["first", "second", "bob"]);
 
 		closeSession("alice");
 		yield* untilClosed("first");
@@ -55,12 +55,12 @@ sessionStreamsStory.it(
 sessionStreamsStory.it("interrupting the caller closes alice's server stream", [], function* ({ heard, interrupt, openStreams, start, untilClosed }) {
 	yield* start("alice", "bob", "preferences");
 	yield* heard("preferences");
-	expect(yield* openStreams()).toEqual(["preferences"]);
+	expect(yield* openStreams()).toStrictEqual(["preferences"]);
 
 	yield* interrupt("preferences");
 	yield* untilClosed("preferences");
 
-	expect(yield* openStreams()).toEqual([]);
+	expect(yield* openStreams()).toStrictEqual([]);
 });
 
 sessionStreamsStory.it(

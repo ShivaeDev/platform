@@ -12,7 +12,7 @@ database.it(
 	"a job for an entity waits while another job for it runs, and a job for another entity runs alongside",
 	refreshing,
 	function* ({ attempts, enqueue, job, untilAttempts, pollNow }) {
-		expect(yield* attempts(Gated)).toEqual(["refresh 42"]);
+		expect(yield* attempts(Gated)).toStrictEqual(["refresh 42"]);
 
 		yield* enqueue("app", Gated, reconcile(42), { as: "reconcile 42" });
 		yield* pollNow("app", Gated);

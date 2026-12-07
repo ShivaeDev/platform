@@ -33,7 +33,7 @@ watch.it(
 	function* ({ lastRoundRequests, poll }) {
 		yield* poll();
 
-		expect(yield* lastRoundRequests()).toEqual([
+		expect(yield* lastRoundRequests()).toStrictEqual([
 			"GET /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/ 304",
 			"GET /repos/acme/project/pulls/1 304",
 			"GET /repos/acme/project/commits/sha1/check-runs?per_page=100&filter=latest 304",
@@ -53,18 +53,18 @@ watch.it(
 
 		yield* restart();
 
-		expect(yield* printed()).toEqual(["PR 1 merged"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 merged"]);
 	},
 );
 
 watch.it("a second restart does not print PR 1's merge again", [openPr(1), watching(1), baselineSaved], function* ({ merges, printed, restart }) {
 	yield* merges(1);
 	yield* restart();
-	expect(yield* printed()).toEqual(["PR 1 merged"]);
+	expect(yield* printed()).toStrictEqual(["PR 1 merged"]);
 
 	yield* restart();
 
-	expect(yield* printed()).toEqual(["PR 1 merged"]);
+	expect(yield* printed()).toStrictEqual(["PR 1 merged"]);
 });
 
 for (const [answer, failure] of [

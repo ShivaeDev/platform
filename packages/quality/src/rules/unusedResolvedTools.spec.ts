@@ -29,7 +29,7 @@ host.resolve("@fixture/unused");`,
 			],
 			function* ({ check }) {
 				const findings = rule.id === "code/unused" ? yield* check(unusedCode) : yield* check(importsResolvable);
-				expect(findings).toEqual(
+				expect(findings).toStrictEqual(
 					rule.id === "code/unused" ? [expect.objectContaining({ file: "package.json", subject: "dependencies:@fixture/unused" })] : [],
 				);
 			},

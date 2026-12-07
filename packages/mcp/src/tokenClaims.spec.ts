@@ -15,8 +15,8 @@ for (const claim of requiredClaims) {
 			function* ({ authenticates, tokenClaimLogs }) {
 				const refusal = yield* authenticates("alice");
 
-				expect(refusal).toEqual({ claim, refusal: "invalid token claim" });
-				expect(yield* tokenClaimLogs()).toEqual([[`MCP access token has a missing or invalid ${claim} claim`]]);
+				expect(refusal).toStrictEqual({ claim, refusal: "invalid token claim" });
+				expect(yield* tokenClaimLogs()).toStrictEqual([[`MCP access token has a missing or invalid ${claim} claim`]]);
 			},
 		);
 	}
@@ -50,8 +50,8 @@ for (const [claim, value] of [
 		function* ({ authenticates, tokenClaimLogs }) {
 			const refusal = yield* authenticates("alice");
 
-			expect(refusal).toEqual({ claim, refusal: "invalid token claim" });
-			expect(yield* tokenClaimLogs()).toEqual([[`MCP access token has a missing or invalid ${claim} claim`]]);
+			expect(refusal).toStrictEqual({ claim, refusal: "invalid token claim" });
+			expect(yield* tokenClaimLogs()).toStrictEqual([[`MCP access token has a missing or invalid ${claim} claim`]]);
 		},
 	);
 }
@@ -79,6 +79,6 @@ mcp.it(
 
 		yield* removesTokenClaim("alice", "grant_id");
 
-		expect(yield* authenticates("alice")).toEqual({ claim: "grant_id", refusal: "invalid token claim" });
+		expect(yield* authenticates("alice")).toStrictEqual({ claim: "grant_id", refusal: "invalid token claim" });
 	},
 );

@@ -18,7 +18,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(storySpecs)).toEqual([]);
+		expect(yield* check(storySpecs)).toStrictEqual([]);
 	},
 );
 
@@ -39,7 +39,7 @@ for (const name of ["it", "test"]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storySpecs)).toEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 4 })]);
+			expect(yield* check(storySpecs)).toStrictEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 4 })]);
 		},
 	);
 }
@@ -53,7 +53,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(storySpecs)).toEqual([]);
+		expect(yield* check(storySpecs)).toStrictEqual([]);
 	},
 );
 
@@ -74,7 +74,7 @@ for (const name of ["it", "test"]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storySpecs)).toEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 4 })]);
+			expect(yield* check(storySpecs)).toStrictEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 4 })]);
 		},
 	);
 }
@@ -88,7 +88,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(storySpecs)).toEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
+		expect(yield* check(storySpecs)).toStrictEqual([expect.objectContaining({ file: "src/orders.spec.ts", line: 2 })]);
 	},
 );
 
@@ -109,7 +109,7 @@ for (const factory of ["function buildOrderKit() { return storyKit({}); }", "con
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(storySpecs)).toEqual([]);
+			expect(yield* check(storySpecs)).toStrictEqual([]);
 		},
 	);
 }

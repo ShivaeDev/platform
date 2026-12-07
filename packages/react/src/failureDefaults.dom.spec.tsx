@@ -10,7 +10,7 @@ failures.it(
 
 		yield* press("Rename");
 
-		expect(yield* notices()).toEqual(["Someone else saved this draft"]);
+		expect(yield* notices()).toStrictEqual(["Someone else saved this draft"]);
 	},
 );
 
@@ -19,7 +19,7 @@ failures.it("a command rejected with NotFound shows the server's message", [fail
 
 	yield* press("Rename");
 
-	expect(yield* notices()).toEqual(["The draft is gone"]);
+	expect(yield* notices()).toStrictEqual(["The draft is gone"]);
 });
 
 failures.it(
@@ -30,7 +30,7 @@ failures.it(
 
 		yield* press("Rename");
 
-		expect(yield* notices()).toEqual(["Draft: The subtitle is too long"]);
+		expect(yield* notices()).toStrictEqual(["Draft: The subtitle is too long"]);
 	},
 );
 
@@ -54,7 +54,7 @@ failures.it("a silent command shows nothing when it is rejected", [failureScreen
 
 	yield* press("Rename quietly");
 
-	expect(yield* notices()).toEqual([]);
+	expect(yield* notices()).toStrictEqual([]);
 });
 
 failures.it(
@@ -65,7 +65,7 @@ failures.it(
 
 		yield* press("Rename with its own wording");
 
-		expect(yield* notices()).toEqual(["Someone else renamed it first"]);
+		expect(yield* notices()).toStrictEqual(["Someone else renamed it first"]);
 	},
 );
 
@@ -77,7 +77,7 @@ failures.it(
 
 		yield* press("Rename with its own wording");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -87,7 +87,7 @@ failures.it(
 	function* ({ notices, press }) {
 		yield* press("Rename offline");
 
-		expect(yield* notices()).toEqual(["Could not reach the server. Check your connection and try again."]);
+		expect(yield* notices()).toStrictEqual(["Could not reach the server. Check your connection and try again."]);
 	},
 );
 
@@ -97,14 +97,14 @@ failures.it(
 	function* ({ notices, press }) {
 		yield* press("Rename with too much text");
 
-		expect(yield* notices()).toEqual(["What you sent is too large for the server. Try again with something smaller."]);
+		expect(yield* notices()).toStrictEqual(["What you sent is too large for the server. Try again with something smaller."]);
 	},
 );
 
 failures.it("a command whose server dies reaches the failure host once without its cause", [failureScreen()], function* ({ notices, press }) {
 	yield* press("Rename with a dying server");
 
-	expect(yield* notices()).toEqual(["Something went wrong. Try again."]);
+	expect(yield* notices()).toStrictEqual(["Something went wrong. Try again."]);
 });
 
 failures.it(
@@ -113,7 +113,7 @@ failures.it(
 	function* ({ notices, press }) {
 		yield* press("Rename offline");
 
-		expect(yield* notices()).toEqual(["Offline (connection)"]);
+		expect(yield* notices()).toStrictEqual(["Offline (connection)"]);
 	},
 );
 
@@ -124,7 +124,7 @@ failures.it(
 		yield* press("Rename offline");
 		yield* press("Rename with too much text");
 
-		expect(yield* notices()).toEqual(["Not sent (connection)", "Not sent (tooLarge)"]);
+		expect(yield* notices()).toStrictEqual(["Not sent (connection)", "Not sent (tooLarge)"]);
 	},
 );
 
@@ -176,11 +176,11 @@ failures.it(
 failures.it("a form save that dies reaches the failure host once", [failureScreen()], function* ({ notices, press }) {
 	yield* press("Save with a dying server");
 
-	expect(yield* notices()).toEqual(["Something went wrong. Try again."]);
+	expect(yield* notices()).toStrictEqual(["Something went wrong. Try again."]);
 });
 
 failures.it("a query view without a failure renderer shows the server's message with Retry", [failureScreen()], function* ({ note }) {
-	expect(yield* note()).toEqual(["Draft 7 is gone Retry"]);
+	expect(yield* note()).toStrictEqual(["Draft 7 is gone Retry"]);
 });
 
 failures.it(
@@ -189,7 +189,7 @@ failures.it(
 	function* ({ note, retry }) {
 		yield* retry();
 
-		expect(yield* note()).toEqual(["Loading…", "Draft 7 is gone Retry"]);
+		expect(yield* note()).toStrictEqual(["Loading…", "Draft 7 is gone Retry"]);
 	},
 );
 
@@ -201,7 +201,7 @@ failures.it(
 
 		yield* answerReread();
 
-		expect(yield* note()).toEqual(["Quarterly report"]);
+		expect(yield* note()).toStrictEqual(["Quarterly report"]);
 	},
 );
 
@@ -209,7 +209,7 @@ failures.it(
 	"the application's query view defaults lay out the failure around the server's message",
 	[failureScreen({ queryDefaults: true }, "under the application's query view defaults")],
 	function* ({ note }) {
-		expect(yield* note()).toEqual(["This draft could not be opened: Draft 7 is gone"]);
+		expect(yield* note()).toStrictEqual(["This draft could not be opened: Draft 7 is gone"]);
 	},
 );
 
@@ -221,7 +221,7 @@ failures.it(
 
 		yield* press("Rename with the server's words");
 
-		expect(yield* notices()).toEqual(["The subtitle is too long"]);
+		expect(yield* notices()).toStrictEqual(["The subtitle is too long"]);
 	},
 );
 
@@ -233,7 +233,7 @@ failures.it(
 
 		yield* press("Rename with a quiet handler");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -245,7 +245,7 @@ failures.it(
 
 		yield* press("Rename during an outage");
 
-		expect(yield* notices()).toEqual(["Drafts are down for maintenance"]);
+		expect(yield* notices()).toStrictEqual(["Drafts are down for maintenance"]);
 	},
 );
 
@@ -257,7 +257,7 @@ failures.it(
 
 		yield* press("Rename during an outage");
 
-		expect(yield* notices()).toEqual(["unavailable: Sign-in is unavailable right now"]);
+		expect(yield* notices()).toStrictEqual(["unavailable: Sign-in is unavailable right now"]);
 	},
 );
 
@@ -269,7 +269,7 @@ failures.it(
 
 		yield* press("Rename during an outage");
 
-		expect(yield* notices()).toEqual(["The server could not finish the rename"]);
+		expect(yield* notices()).toStrictEqual(["The server could not finish the rename"]);
 	},
 );
 
@@ -281,7 +281,7 @@ failures.it(
 
 		yield* press("Rename with undo");
 
-		expect(yield* notices()).toEqual(["Someone else saved this draft"]);
+		expect(yield* notices()).toStrictEqual(["Someone else saved this draft"]);
 	},
 );
 
@@ -293,6 +293,6 @@ failures.it(
 
 		yield* press("Rename with undo");
 
-		expect(yield* notices()).toEqual(["Draft kept its title: The subtitle is too long"]);
+		expect(yield* notices()).toStrictEqual(["Draft kept its title: The subtitle is too long"]);
 	},
 );

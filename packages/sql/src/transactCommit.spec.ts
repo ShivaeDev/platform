@@ -12,7 +12,7 @@ postgresTransactions.it(
 			yield* saveOrder(1);
 			yield* announce({ orders: [1] });
 		});
-		expect(yield* visibleOrders()).toEqual([]);
+		expect(yield* visibleOrders()).toStrictEqual([]);
 
 		yield* interruptCommit();
 
@@ -29,7 +29,7 @@ postgresTransactions.it(
 	[],
 	function* ({ announce, inTransaction, nextQueryResult, queryOrdersFromOtherPool, saveOrder }) {
 		yield* queryOrdersFromOtherPool();
-		expect(yield* nextQueryResult()).toEqual([]);
+		expect(yield* nextQueryResult()).toStrictEqual([]);
 
 		yield* inTransaction(function* () {
 			yield* saveOrder(1);
@@ -38,7 +38,7 @@ postgresTransactions.it(
 			yield* announce({ orders: [2] });
 		});
 
-		expect(yield* nextQueryResult()).toEqual([1, 2]);
+		expect(yield* nextQueryResult()).toStrictEqual([1, 2]);
 	},
 );
 
@@ -49,7 +49,7 @@ postgresTransactions.it(
 		yield* inTransaction(function* () {
 			yield* saveOrder(ID_BEYOND_NUMBER);
 			yield* announce({ orders: [ID_BEYOND_NUMBER] });
-			expect(yield* announced()).toEqual([]);
+			expect(yield* announced()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
@@ -83,7 +83,7 @@ for (const transactions of transactionKits) {
 		function* ({ announce, loggedErrors }) {
 			yield* announce(["orders"]);
 
-			expect(yield* loggedErrors()).toEqual([expect.stringContaining("subscriber threw (1 changes on @shivaedev/sql/transact)")]);
+			expect(yield* loggedErrors()).toStrictEqual([expect.stringContaining("subscriber threw (1 changes on @shivaedev/sql/transact)")]);
 		},
 	);
 }

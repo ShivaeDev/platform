@@ -17,6 +17,6 @@ biomeStory.it(
 	function* ({ checks, reported }) {
 		yield* checks();
 
-		expect(yield* reported("lint/security/noDangerouslySetInnerHtml")).toEqual(["src/Undeclared.tsx:1"]);
+		expect(yield* reported("lint/security/noDangerouslySetInnerHtml")).toStrictEqual(["src/Undeclared.tsx:1"]);
 	},
 );

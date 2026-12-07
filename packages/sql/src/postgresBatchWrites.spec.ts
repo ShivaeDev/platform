@@ -28,7 +28,7 @@ batchReadings.it(
 			{ amount: 2, label: "original", note: "present", source: "meter-2" },
 		]);
 
-		expect(yield* storedNotes()).toEqual(["default note", null, "present"]);
+		expect(yield* storedNotes()).toStrictEqual(["default note", null, "present"]);
 	},
 );
 
@@ -172,5 +172,5 @@ batchShapes.it(
 batchShapes.it("insertMany of rows with only a database-generated id returns their ids", [], function* ({ insertGeneratedRows, returned }) {
 	yield* insertGeneratedRows(2);
 
-	expect(yield* returned()).toEqual([[{ id: 1 }, { id: 2 }]]);
+	expect(yield* returned()).toStrictEqual([[{ id: 1 }, { id: 2 }]]);
 });

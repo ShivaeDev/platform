@@ -6,31 +6,31 @@ import { subjectStory, withoutSessions } from "#test/subject/story.ts";
 subjectStory.it("alice receives the declared refusal when subscribing to bob's changes", [], function* ({ requestChanges }) {
 	const answer = yield* requestChanges("alice", "bob");
 
-	expect(answer).toEqual({ refused: "bob" });
+	expect(answer).toStrictEqual({ refused: "bob" });
 });
 
 subjectStory.it("alice renames her own account without sending an account id", [], function* ({ rename }) {
 	const answer = yield* rename("own", "alice", "Alice's title");
 
-	expect(answer).toEqual({ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" });
+	expect(answer).toStrictEqual({ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" });
 });
 
 subjectStory.it("a self subject ignores a client attempt to select bob", [], function* ({ rename }) {
 	const answer = yield* rename("own", "alice", "Alice's title", "bob");
 
-	expect(answer).toEqual({ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" });
+	expect(answer).toStrictEqual({ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" });
 });
 
 subjectStory.it("a manager renames bob's account while services still see the manager as the session user", [], function* ({ rename }) {
 	const answer = yield* rename("delegated", "manager", "Bob's title", "bob");
 
-	expect(answer).toEqual({ actor: "manager", name: "manager", subject: "bob", title: "Bob's title" });
+	expect(answer).toStrictEqual({ actor: "manager", name: "manager", subject: "bob", title: "Bob's title" });
 });
 
 subjectStory.it("a delegated command without an account selection acts on alice's own account", [], function* ({ rename }) {
 	const answer = yield* rename("delegated", "alice", "Alice's title");
 
-	expect(answer).toEqual({ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" });
+	expect(answer).toStrictEqual({ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" });
 });
 
 for (const actor of ["alice", "visitor"]) {
@@ -61,7 +61,7 @@ for (const boundary of ["own", "delegated"] as const) {
 subjectStory.it("concurrent self commands keep each request's subject and session user", [], function* ({ rename }) {
 	const answers = yield* Effect.all([rename("own", "alice", "Alice's title"), rename("own", "bob", "Bob's title")], { concurrency: "unbounded" });
 
-	expect(answers).toEqual([
+	expect(answers).toStrictEqual([
 		{ actor: "alice", name: "alice", subject: "alice", title: "Alice's title" },
 		{ actor: "bob", name: "bob", subject: "bob", title: "Bob's title" },
 	]);
@@ -107,9 +107,9 @@ for (const [boundary, actor, subject] of [
 subjectStory.it("self and delegated commands sharing a namespace keep their own subjects", [], function* ({ rename }) {
 	const delegated = yield* rename("shared", "manager", "Bob's title", "bob");
 
-	expect(delegated).toEqual({ actor: "manager", name: "manager", subject: "bob", title: "Bob's title" });
+	expect(delegated).toStrictEqual({ actor: "manager", name: "manager", subject: "bob", title: "Bob's title" });
 
 	const self = yield* rename("own", "manager", "Own title", "bob");
 
-	expect(self).toEqual({ actor: "manager", name: "manager", subject: "manager", title: "Own title" });
+	expect(self).toStrictEqual({ actor: "manager", name: "manager", subject: "manager", title: "Own title" });
 });

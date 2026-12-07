@@ -68,7 +68,7 @@ recordClientStory.it(
 	"a query through the client bound to dana is the per-call query for dana, and binding the client again gives the same write",
 	[],
 	function* ({ identities }) {
-		expect(yield* identities()).toEqual({
+		expect(yield* identities()).toStrictEqual({
 			"bound serialization key": "AtomRpc:journal.entries:journal:subject:dana",
 			"per-call serialization key": "AtomRpc:journal.entries:journal:subject:dana",
 			"query atom": "shared",

@@ -25,7 +25,7 @@ application.it(
 application.it("create-app demo titles README.md with the app's name", [], function* ({ createApp, fileLines }) {
 	yield* createApp("demo", "--no-git");
 
-	expect(yield* fileLines("README.md", 1)).toEqual(["# demo"]);
+	expect(yield* fileLines("README.md", 1)).toStrictEqual(["# demo"]);
 });
 
 for (const guide of ["README.md", "AGENTS.md"]) {
@@ -35,7 +35,7 @@ for (const guide of ["README.md", "AGENTS.md"]) {
 		function* ({ createApp, wordsIn }) {
 			yield* createApp("demo", "--no-git");
 
-			expect(yield* wordsIn(guide, [...APP_WORDS, ...STARTER_WORDS])).toEqual(APP_WORDS);
+			expect(yield* wordsIn(guide, [...APP_WORDS, ...STARTER_WORDS])).toStrictEqual(APP_WORDS);
 		},
 	);
 }
@@ -43,7 +43,7 @@ for (const guide of ["README.md", "AGENTS.md"]) {
 application.it("the generated README.md explains create-app update and the .create-app.json record", [], function* ({ createApp, wordsIn }) {
 	yield* createApp("demo", "--no-git");
 
-	expect(yield* wordsIn("README.md", UPDATE_WORDS)).toEqual(UPDATE_WORDS);
+	expect(yield* wordsIn("README.md", UPDATE_WORDS)).toStrictEqual(UPDATE_WORDS);
 });
 
 application.it("CLAUDE.md links to the generated AGENTS.md", [], function* ({ createApp, guidanceLink }) {
@@ -55,7 +55,7 @@ application.it("CLAUDE.md links to the generated AGENTS.md", [], function* ({ cr
 application.it("create-app demo names the databases in .env.example demo_dev and demo_test", [], function* ({ createApp, wordsIn }) {
 	yield* createApp("demo", "--no-git");
 
-	expect(yield* wordsIn(".env.example", ["/demo_dev\n", "/demo_test\n", "starter_"])).toEqual(["/demo_dev\n", "/demo_test\n"]);
+	expect(yield* wordsIn(".env.example", ["/demo_dev\n", "/demo_test\n", "starter_"])).toStrictEqual(["/demo_dev\n", "/demo_test\n"]);
 });
 
 application.it(
@@ -64,7 +64,7 @@ application.it(
 	function* ({ createApp, modesOtherThan644 }) {
 		yield* createApp("demo", "--no-git");
 
-		expect(yield* modesOtherThan644()).toEqual({ ".env.local": "600" });
+		expect(yield* modesOtherThan644()).toStrictEqual({ ".env.local": "600" });
 	},
 );
 
@@ -81,7 +81,7 @@ application.it(
 application.it("no generated file is named after or mentions the starter", [], function* ({ createApp, filesMentioningStarter }) {
 	yield* createApp("demo", "--no-git");
 
-	expect(yield* filesMentioningStarter()).toEqual([]);
+	expect(yield* filesMentioningStarter()).toStrictEqual([]);
 });
 
 application.it("the generated CI workflow is the starter's ci.yml", [], function* ({ createApp, file, starterFile }) {
@@ -95,7 +95,7 @@ application.it("the generated CI workflow is the starter's ci.yml", [], function
 application.it("the generated CI workflow runs the tests with coverage and uploads them as coverage-tests", [], function* ({ createApp, wordsIn }) {
 	yield* createApp("demo", "--no-git");
 
-	expect(yield* wordsIn(".github/workflows/ci.yml", ["run: pnpm run ci --coverage", "name: coverage-tests"])).toEqual([
+	expect(yield* wordsIn(".github/workflows/ci.yml", ["run: pnpm run ci --coverage", "name: coverage-tests"])).toStrictEqual([
 		"run: pnpm run ci --coverage",
 		"name: coverage-tests",
 	]);

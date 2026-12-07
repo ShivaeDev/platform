@@ -7,7 +7,7 @@ nativeSessions.it(
 	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordAccount("alice")],
 	function* ({ deviceLocale, shellPreflight, shellSignsIn, storedPreferences }) {
 		const locale = yield* deviceLocale();
-		expect(yield* storedPreferences("alice")).toEqual({ locale: "en", timezone: "UTC", units: "metric" });
+		expect(yield* storedPreferences("alice")).toStrictEqual({ locale: "en", timezone: "UTC", units: "metric" });
 
 		yield* shellSignsIn("alice");
 

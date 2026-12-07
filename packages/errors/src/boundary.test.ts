@@ -82,7 +82,7 @@ for (const kind of ["failure", "defect"] as const) {
 			expect(reported).toHaveProperty(ErrorReporter.attributes, { requestId: "request-1" });
 			expect(reported).toHaveProperty(ErrorReporter.severity, "Error");
 			expect(original).not.toHaveProperty(ErrorReporter.severity);
-			expect(wire).toEqual({ _tag: "InternalServerError", message: "Internal server error" });
+			expect(wire).toStrictEqual({ _tag: "InternalServerError", message: "Internal server error" });
 		},
 	);
 }

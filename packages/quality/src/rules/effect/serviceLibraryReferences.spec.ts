@@ -26,6 +26,6 @@ export function capped(limits: Limits, count: number) { return Math.min(limits.m
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters, undefined, "orders");
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

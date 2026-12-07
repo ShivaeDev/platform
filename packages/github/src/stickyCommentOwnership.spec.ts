@@ -8,17 +8,17 @@ github.it(
 	function* ({ commentsOnPullRequest, postReport }) {
 		yield* postReport({ body: "Coverage: 80%", marker: "coverage" });
 
-		expect(yield* commentsOnPullRequest()).toEqual(["coverage[bot]: <!-- coverage -->\nCoverage: 80%"]);
+		expect(yield* commentsOnPullRequest()).toStrictEqual(["coverage[bot]: <!-- coverage -->\nCoverage: 80%"]);
 	},
 );
 
 github.it("a second coverage report edits the first report's comment in place", [], function* ({ commentsOnPullRequest, postReport }) {
 	yield* postReport({ body: "Coverage: 80%", marker: "coverage" });
-	expect(yield* commentsOnPullRequest()).toEqual(["coverage[bot]: <!-- coverage -->\nCoverage: 80%"]);
+	expect(yield* commentsOnPullRequest()).toStrictEqual(["coverage[bot]: <!-- coverage -->\nCoverage: 80%"]);
 
 	yield* postReport({ body: "Coverage: 90%", marker: "coverage" });
 
-	expect(yield* commentsOnPullRequest()).toEqual(["coverage[bot]: <!-- coverage -->\nCoverage: 90%"]);
+	expect(yield* commentsOnPullRequest()).toStrictEqual(["coverage[bot]: <!-- coverage -->\nCoverage: 90%"]);
 });
 
 github.it(
@@ -34,7 +34,7 @@ github.it(
 	function* ({ commentsOnPullRequest, postReport }) {
 		yield* postReport({ body: "New coverage", marker: "coverage" });
 
-		expect(yield* commentsOnPullRequest()).toEqual([
+		expect(yield* commentsOnPullRequest()).toStrictEqual([
 			"reviewer: Review one",
 			"reviewer: <!-- other -->\nReview two",
 			"coverage[bot]: <!-- coverage -->\nNew coverage",
@@ -53,7 +53,7 @@ github.it(
 	function* ({ commentsOnPullRequest, postReport }) {
 		yield* postReport({ author: "coverage[bot]", body: "Our report", marker: "coverage" });
 
-		expect(yield* commentsOnPullRequest()).toEqual([
+		expect(yield* commentsOnPullRequest()).toStrictEqual([
 			"another-bot: <!-- coverage -->\nSomeone else's report",
 			"coverage[bot]: <!-- coverage -->\nOur report",
 		]);
@@ -71,7 +71,7 @@ github.it(
 	function* ({ commentsOnPullRequest, postReport }) {
 		yield* postReport({ author: "coverage[bot]", body: "Our next report", marker: "coverage" });
 
-		expect(yield* commentsOnPullRequest()).toEqual([
+		expect(yield* commentsOnPullRequest()).toStrictEqual([
 			"another-bot: <!-- coverage -->\nSomeone else's report",
 			"coverage[bot]: <!-- coverage -->\nOur next report",
 		]);
@@ -96,7 +96,7 @@ github.it(
 	function* ({ commentsOnPullRequest, postReport }) {
 		yield* postReport({ appId: 7, body: "Our new report", marker: "coverage" });
 
-		expect(yield* commentsOnPullRequest()).toEqual([
+		expect(yield* commentsOnPullRequest()).toStrictEqual([
 			"reviewer: <!-- coverage -->\nHuman report",
 			"other[bot]: <!-- coverage -->\nAnother app",
 			"coverage[bot]: Quoted <!-- coverage -->\nOur old quote",

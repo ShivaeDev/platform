@@ -28,7 +28,7 @@ clockApp.it(
 	[],
 	function* ({ runsTimestampJob, aDayPasses, shownDays, hostInstants }) {
 		yield* runsTimestampJob();
-		expect(yield* shownDays()).toEqual(["Host: Oct 17", "Worker: since Oct 17", "Screen: Oct 17"]);
+		expect(yield* shownDays()).toStrictEqual(["Host: Oct 17", "Worker: since Oct 17", "Screen: Oct 17"]);
 
 		yield* aDayPasses();
 		yield* runsTimestampJob();
@@ -51,7 +51,7 @@ clockApp.it(
 	function* ({ runsTimestampJob, timesOfTheRun }) {
 		yield* runsTimestampJob();
 
-		expect(yield* timesOfTheRun()).toEqual({
+		expect(yield* timesOfTheRun()).toStrictEqual({
 			clock: "past the epoch",
 			hostAt: "since the run began",
 			screenDay: "the run's day",

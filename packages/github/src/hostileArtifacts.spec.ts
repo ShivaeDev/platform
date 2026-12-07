@@ -11,7 +11,7 @@ github.it("extraction returns nested, empty and binary files while omitting dire
 
 	const files = yield* downloadExtracted();
 
-	expect(files).toEqual([
+	expect(files).toStrictEqual([
 		{ bytes: new TextEncoder().encode("coverage: 95%"), path: "reports/coverage.txt" },
 		{ bytes: new Uint8Array(), path: "empty.txt" },
 		{ bytes: new Uint8Array([0, 255, 128]), path: "image.bin" },

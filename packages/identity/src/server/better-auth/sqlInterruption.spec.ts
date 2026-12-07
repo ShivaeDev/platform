@@ -9,7 +9,7 @@ for (const kind of ["session lookup", "provider-account lookup", "mounted reques
 			[aliceSignedIn, lockedAuthTable(kind, table)],
 			function* ({ consoleOutput, interrupt, pendingQueries, settled, startCall }) {
 				yield* startCall(kind);
-				expect(yield* pendingQueries(1)).toEqual(["Lock"]);
+				expect(yield* pendingQueries(1)).toStrictEqual(["Lock"]);
 
 				yield* interrupt();
 
@@ -33,11 +33,11 @@ authSql.it(
 	function* ({ interrupt, pendingQueries, settled, startCall }) {
 		yield* startCall("session lookup", "alice's first request");
 		yield* startCall("session lookup", "alice's second request");
-		expect(yield* pendingQueries(2)).toEqual(["Lock", "Lock"]);
+		expect(yield* pendingQueries(2)).toStrictEqual(["Lock", "Lock"]);
 
 		yield* interrupt("alice's first request");
 
 		yield* settled("alice's first request");
-		expect(yield* pendingQueries(1)).toEqual(["Lock"]);
+		expect(yield* pendingQueries(1)).toStrictEqual(["Lock"]);
 	},
 );

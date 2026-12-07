@@ -13,7 +13,7 @@ for (const { details, ids, name } of cases) {
 	jsonbFilters.it(`reads: ${name}`, [distinctDetails()], function* ({ findProfiles }) {
 		const found = yield* findProfiles({ details });
 
-		expect(found).toEqual(ids.map((id) => ({ id })));
+		expect(found).toStrictEqual(ids.map((id) => ({ id })));
 	});
 
 	jsonbFilters.it(`counts: ${name}`, [distinctDetails()], function* ({ countProfiles }) {
@@ -25,7 +25,9 @@ for (const { details, ids, name } of cases) {
 	jsonbFilters.it(`deletes: ${name}`, [distinctDetails()], function* ({ deleteProfiles, remainingProfiles }) {
 		yield* deleteProfiles({ details });
 
-		expect(yield* remainingProfiles()).toEqual([1, 2, 3, 4, 5, 6, 7, 8].filter((id) => !ids.some((matched) => matched === id)).map((id) => ({ id })));
+		expect(yield* remainingProfiles()).toStrictEqual(
+			[1, 2, 3, 4, 5, 6, 7, 8].filter((id) => !ids.some((matched) => matched === id)).map((id) => ({ id })),
+		);
 	});
 }
 
@@ -35,6 +37,6 @@ jsonbFilters.it(
 	function* ({ findProfiles }) {
 		const found = yield* findProfiles({ details: { in: [{ gt: 7 }, { in: [7] }] } });
 
-		expect(found).toEqual([{ id: 3 }, { id: 5 }]);
+		expect(found).toStrictEqual([{ id: 3 }, { id: 5 }]);
 	},
 );

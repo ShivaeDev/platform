@@ -7,7 +7,7 @@ adminHost.it(
 	"an admin's statistics and word-count queue count every owner's new notes",
 	[adminAccount("alice"), adminAccount("bob"), adminAccount("operator", "admin")],
 	function* ({ createsNote, noteStatistics, wordCountQueue }) {
-		expect(yield* noteStatistics("operator")).toEqual({ notes: 0, pending: 0, words: 0 });
+		expect(yield* noteStatistics("operator")).toStrictEqual({ notes: 0, pending: 0, words: 0 });
 
 		yield* createsNote("alice", "Alice's note");
 		yield* createsNote("bob", "Bob's note");
@@ -25,11 +25,11 @@ adminHost.it(
 	function* ({ createsNote, noteStatistics, workerCountsQueuedNotes }) {
 		yield* createsNote("alice", "Alice's first note");
 		yield* createsNote("alice", "Second");
-		expect(yield* noteStatistics("operator")).toEqual({ notes: 2, pending: 2, words: 0 });
+		expect(yield* noteStatistics("operator")).toStrictEqual({ notes: 2, pending: 2, words: 0 });
 
 		yield* workerCountsQueuedNotes();
 
-		expect(yield* noteStatistics("operator")).toEqual({ notes: 2, pending: 0, words: 4 });
+		expect(yield* noteStatistics("operator")).toStrictEqual({ notes: 2, pending: 0, words: 4 });
 	},
 	15_000,
 );
@@ -37,7 +37,7 @@ adminHost.it(
 adminHost.it("an admin's job health lists the foundation and word-count queues", [adminAccount("operator", "admin")], function* ({ jobQueues }) {
 	const queues = yield* jobQueues("operator");
 
-	expect(queues).toEqual(["sweep-expired-auth-sessions", "count-note-words", "email.auth-emails"]);
+	expect(queues).toStrictEqual(["sweep-expired-auth-sessions", "count-note-words", "email.auth-emails"]);
 });
 
 const refusedReaders = [
