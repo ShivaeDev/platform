@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.1 - 2026-12-07
+
+### Fixed
+
+- `fakeGitHubApp` answers a successful installation token exchange with 201 Created, as GitHub does, instead of 200, so a client that requires 201 passes against the fake only when it would pass against GitHub.
+
 ## 0.19.0 - 2026-12-07
 
 ### Added
