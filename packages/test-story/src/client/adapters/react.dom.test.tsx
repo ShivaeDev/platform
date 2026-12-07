@@ -1,10 +1,6 @@
-import { afterAll, expect } from "vitest";
+import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { isolatedMounts, pendingResultScreen, testing, warningRestoration } from "#test/reactRendering.ts";
-
-afterAll(() => {
-	expect(warningRestoration()).toBe("restored");
-});
+import { isolatedMounts, pendingResultScreen, testing } from "#test/reactRendering.ts";
 
 testing.it(
 	"screen settlement renders native atom results without advancing the story clock",

@@ -17,10 +17,11 @@ function warmMounts(registry: AtomRegistry.AtomRegistry) {
 				}
 			}
 			for (const [query, unmount] of mounted) {
-				if (!listed.has(query)) {
-					mounted.delete(query);
-					unmount();
+				if (listed.has(query)) {
+					continue;
 				}
+				mounted.delete(query);
+				unmount();
 			}
 		},
 		release() {

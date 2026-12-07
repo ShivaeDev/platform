@@ -25,7 +25,7 @@ postgresProcessHost.it("the child host's health answer is healthy with PostgreSQ
 processHost.it("the child host's health answer is unavailable without a database", [], function* ({ health, launch }) {
 	yield* launch();
 
-	expect(yield* health()).toMatchObject({ body: "", headers: { "cache-control": "no-store" }, status: 503 });
+	expect(yield* health()).toMatchObject({ headers: { "cache-control": "no-store", "content-type": "application/problem+json" }, status: 503 });
 });
 
 processHost.it("closing the owning scope stops the child host answering HTTP", [], function* ({ closeScope, healthConnection, launch }) {

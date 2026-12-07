@@ -117,7 +117,7 @@ export const recentQueries = storyKit({
 						if (controls.warm === undefined) {
 							throw new Error("No signed-in session");
 						}
-						warmIds.splice(warmIds.indexOf(previous), 1, next);
+						warmIds[warmIds.indexOf(previous)] = next;
 						controls.warm([...warmIds]);
 					})
 					.pipe(Effect.andThen(Queue.take(host.closed))),

@@ -64,12 +64,12 @@ for (const [target, expected] of [
 	["chrome 100", ["src/values.css:1", "src/values.css:1", "src/values.css:1"]],
 ] as const) {
 	biomeStory.it(
-		`useBaseline checks properties, values and nested CSS color functions against ${target}`,
+		`useBaseline checks properties, values and nested CSS functions against ${target}`,
 		[
 			presetInstalled(),
 			repositoryHas(
 				{ content: JSON.stringify({ browserslist: target, name: "renderer" }), path: "package.json" },
-				{ content: "div { appearance: base-select; field-sizing: content; color: light-dark(red, blue); }", path: "src/values.css" },
+				{ content: "div { appearance: base-select; field-sizing: content; width: calc(anchor-size(width) * 2); }", path: "src/values.css" },
 			),
 		],
 		function* ({ checks, reported }) {

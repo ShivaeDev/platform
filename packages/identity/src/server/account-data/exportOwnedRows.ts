@@ -17,10 +17,11 @@ function exportedSchemas({ model }: OwnedModel, names: Effect.Success<typeof sql
 	const fields: Record<string, Schema.Constraint> = {};
 	for (const property of SchemaAST.isObjects(json) ? json.propertySignatures : []) {
 		const field = typeof property.name === "string" ? model.fields[property.name] : undefined;
-		if (typeof property.name === "string" && field !== undefined) {
-			properties.push(property);
-			fields[property.name] = field;
+		if (!(typeof property.name === "string" && field !== undefined)) {
+			continue;
 		}
+		properties.push(property);
+		fields[property.name] = field;
 	}
 	return {
 		columns: groupColumns(fields),

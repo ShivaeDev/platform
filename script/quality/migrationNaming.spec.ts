@@ -1,8 +1,5 @@
-import { afterEach, expect } from "vitest";
-import { removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { expect } from "vitest";
 import { migrationFiles, namingFiles } from "#quality/test-support/migrationFiles.ts";
-
-afterEach(removeSeededTrees);
 
 const SOURCE = "export function applySchema(): number { return 1; }\n";
 

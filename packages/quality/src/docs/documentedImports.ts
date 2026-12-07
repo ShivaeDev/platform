@@ -46,13 +46,14 @@ function declarationImports(statement: ts.Statement, line: number): readonly Doc
 function codeBlocks(lines: readonly MarkdownLine[]): ReadonlyArray<{ readonly first: number; readonly text: string }> {
 	const blocks: Array<{ first: number; text: string[] }> = [];
 	for (const [index, line] of lines.entries()) {
-		if (line.kind === "code" && CODE_LANGUAGES.has(line.language)) {
-			const last = blocks.at(-1);
-			if (last !== undefined && lines[index - 1]?.kind === "code") {
-				last.text.push(line.text);
-			} else {
-				blocks.push({ first: line.number, text: [line.text] });
-			}
+		if (!(line.kind === "code" && CODE_LANGUAGES.has(line.language))) {
+			continue;
+		}
+		const last = blocks.at(-1);
+		if (last !== undefined && lines[index - 1]?.kind === "code") {
+			last.text.push(line.text);
+		} else {
+			blocks.push({ first: line.number, text: [line.text] });
 		}
 	}
 	return blocks.map((block) => ({ first: block.first, text: block.text.join("\n") }));
@@ -90,10 +91,11 @@ function proseImports(lines: readonly MarkdownLine[], owner: string | undefined)
 		api = apiLevel(text, api);
 		found.push(...codeSpans(text).flatMap((span) => (MODULE.test(span) ? [{ line, specifier: span }] : [])));
 		found.push(...[...text.matchAll(NAMED)].map((match) => ({ line, name: match.groups?.name ?? "", specifier: match.groups?.specifier ?? "" })));
-		if (owner !== undefined) {
-			const listed = api === undefined ? firstCell(text) : text;
-			found.push(...codeSpans(listed).flatMap((span) => (OWN_MODULE.test(span) ? [{ line, specifier: `${owner}/${span}` }] : [])));
+		if (owner === undefined) {
+			continue;
 		}
+		const listed = api === undefined ? firstCell(text) : text;
+		found.push(...codeSpans(listed).flatMap((span) => (OWN_MODULE.test(span) ? [{ line, specifier: `${owner}/${span}` }] : [])));
 	}
 	return found;
 }

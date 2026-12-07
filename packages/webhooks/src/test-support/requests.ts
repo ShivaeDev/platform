@@ -58,8 +58,17 @@ export const deliveries = {
 
 export type Delivery = keyof typeof deliveries;
 
-function answerOf(status: number, body: string) {
-	return `${status} ${STATUS_CODES[status] ?? "Unknown"}${body === "" ? "" : `: ${body}`}`;
+// A problem answer is told by its detail, and only when its body agrees with the response status.
+function answerOf(status: number, body: string, contentType: string | undefined) {
+	const line = `${status} ${STATUS_CODES[status] ?? "Unknown"}`;
+	if (contentType !== "application/problem+json") {
+		return `${line}${body === "" ? "" : `: ${body}`}`;
+	}
+	const problem: { readonly detail?: string; readonly status?: number; readonly type?: string } = JSON.parse(body);
+	if (problem.status !== status || problem.type !== "about:blank") {
+		return `${line}: mismatched problem ${body}`;
+	}
+	return `${line} problem${problem.detail === undefined ? "" : `: ${problem.detail}`}`;
 }
 
 export function deliver(state: InboxState, delivery: Delivery) {
@@ -80,7 +89,7 @@ export function deliver(state: InboxState, delivery: Delivery) {
 			url: `${state.url}/hooks/${request.source ?? "github"}`,
 		});
 		state.sent.push({ body, signature: response.request.headers["x-hub-signature-256"] ?? null });
-		const answer = answerOf(response.status, yield* response.text);
+		const answer = answerOf(response.status, yield* response.text, response.headers["content-type"]);
 		state.answers.push(answer);
 		return answer;
 	}).pipe(

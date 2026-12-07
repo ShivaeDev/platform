@@ -144,8 +144,9 @@ export const vitestRun = Effect.fn("BuildStory.vitestRun")(function* (root: stri
 		"--conditions=@shivaedev/source",
 		vitest,
 		"run",
+		"--reporter=default",
 		"--reporter=json",
-		`--outputFile=${output}`,
+		`--outputFile.json=${output}`,
 	]);
 	const report: VitestReport = (yield* fs.exists(output)) ? JSON.parse(yield* fs.readFileString(output)) : {};
 	const ran = Object.fromEntries(

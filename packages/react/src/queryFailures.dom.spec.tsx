@@ -260,3 +260,18 @@ reportApps.it(
 		]);
 	},
 );
+
+reportApps.it(
+	"a route whose first server read dies shows the default failure screen without the defect, and Retry shows the report",
+	[openedAt("/report", "its default failure wording", "a server defect")],
+	function* ({ heading, pressRetry, screenFailure }) {
+		expect(yield* screenFailure()).toEqual(["Something went wrong. Try again. Retry"]);
+
+		yield* pressRetry();
+
+		yield* outcomes([
+			["heading", () => heading(), "Quarterly report"],
+			["failure screen", () => screenFailure(), []],
+		]);
+	},
+);
