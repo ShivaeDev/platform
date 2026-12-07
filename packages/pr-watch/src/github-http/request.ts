@@ -7,7 +7,6 @@ export function request<T, E, R>(state: HttpState, operation: Effect.Effect<T, E
 	return beforeRequest(state).pipe(
 		Effect.andThen(operation),
 		Effect.scoped,
-		Effect.timeout("30 seconds"),
 		Effect.tapError((error) =>
 			Effect.sync(() => {
 				const { retryAt } = requestFailure(error);
