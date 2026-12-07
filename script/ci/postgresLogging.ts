@@ -20,7 +20,7 @@ export const newSessionLogSettings = Effect.fn("Ci.newSessionLogSettings")(funct
 });
 
 // The postmaster applies pg_reload_conf() asynchronously, and only sessions that start afterwards see the change.
-export const untilNewSessionsShow = Effect.fn("Ci.untilNewSessionsShow")(function* (value: string) {
+const untilNewSessionsShow = Effect.fn("Ci.untilNewSessionsShow")(function* (value: string) {
 	const wanted = POSTGRES_LOG_SETTINGS.map((name) => `${name}=${value}`).join(" ");
 	return yield* newSessionLogSettings().pipe(
 		Effect.filterOrFail(

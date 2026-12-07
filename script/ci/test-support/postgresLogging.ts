@@ -4,7 +4,7 @@ import { dockerEnvironment } from "@shivaedev/local-postgres/server/dockerEnviro
 import { LOCAL_SERVER, localPostgres } from "@shivaedev/local-postgres/server/localPostgres.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { enablePostgresLogging, newSessionLogSettings, POSTGRES_LOG_SETTINGS, untilNewSessionsShow } from "#ci/postgresLogging.ts";
+import { enablePostgresLogging, newSessionLogSettings, POSTGRES_LOG_SETTINGS } from "#ci/postgresLogging.ts";
 
 const SERVER = `${LOCAL_SERVER}/postgres`;
 const NAMES = POSTGRES_LOG_SETTINGS.map((name) => `'${name}'`).join(", ");
@@ -29,7 +29,7 @@ const restore = Effect.fn("PostgresLoggingStory.restore")(function* (written: st
 
 export const postgresLogging = storyKit({
 	*create() {
-		// ALTER SYSTEM changes the whole shared service, so each story puts back what postgresql.auto.conf held.
+		// ALTER SYSTEM changes the whole shared service, so the story never turns logging off and afterwards puts back what postgresql.auto.conf held.
 		yield* Effect.acquireRelease(
 			sql(`SELECT name || '=' || setting FROM pg_file_settings WHERE sourcefile LIKE '%/postgresql.auto.conf' AND name IN (${NAMES})`),
 			(written) => Effect.orDie(restore(written)),
@@ -48,15 +48,3 @@ export const postgresLogging = storyKit({
 		newSessionLogSettings,
 	}),
 });
-
-export const loggingOff = postgresLogging.trait(
-	"service",
-	"the shared PostgreSQL logs no checkpoints, connections, disconnections or lock waits",
-	Effect.fn("PostgresLoggingStory.turnLoggingOff")(function* () {
-		for (const name of POSTGRES_LOG_SETTINGS) {
-			yield* sql(`ALTER SYSTEM SET ${name} = off`);
-		}
-		yield* sql("SELECT pg_reload_conf()");
-		yield* onPostgresTime(untilNewSessionsShow("off"));
-	}),
-);
