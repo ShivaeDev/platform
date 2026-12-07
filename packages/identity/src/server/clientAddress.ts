@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Config, Effect, Option } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { ipAddress, proxyAddresses, proxyMatches } from "#server/adapters/trustedProxy.ts";
 
@@ -7,9 +7,17 @@ export interface ClientAddress {
 	readonly source: "peer" | "forwarded";
 }
 
+export interface ClientAddressOptions {
+	readonly clientIpHeader?: string | undefined;
+	readonly trustedProxy?: string | undefined;
+}
+
+// The application host and Better Auth read the same setting, so both resolve the same client.
+export const clientIpHeaderConfig = Config.String("AUTH_CLIENT_IP_HEADER").pipe(Config.withDefault("x-forwarded-for"));
+
 const FORWARDING_HEADERS = ["forwarded", "x-forwarded-for", "x-real-ip"];
 
-export function clientAddress(options: { readonly clientIpHeader?: string | undefined; readonly trustedProxy?: string | undefined }) {
+export function clientAddress(options: ClientAddressOptions) {
 	const header = options.clientIpHeader ?? "x-forwarded-for";
 	const proxies = options.trustedProxy === undefined ? undefined : proxyAddresses(options.trustedProxy);
 	function trusted(address: string) {

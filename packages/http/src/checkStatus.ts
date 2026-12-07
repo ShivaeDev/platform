@@ -17,6 +17,15 @@ import { parseRetryAfter } from "#parseRetryAfter.ts";
 export interface StatusOptions {
 	readonly errorSchema?: Schema.ConstraintDecoder<unknown> | undefined;
 	readonly excerptBytes?: number | undefined;
+	readonly url?: string | undefined;
+}
+
+function failureUrl(requestUrl: string, label: string | undefined) {
+	if (label !== undefined) {
+		return label;
+	}
+	const url = new URL(requestUrl);
+	return `${url.origin}${url.pathname}`;
 }
 
 export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse, options: StatusOptions = {}) {
@@ -27,11 +36,10 @@ export const checkStatus = Effect.fnUntraced(function* (response: HttpClientResp
 	const now = yield* DateTime.now;
 	const bodyExcerpt = yield* readBodyExcerpt(response, options.excerptBytes ?? BODY_EXCERPT_BYTES);
 	const decoded = bodyExcerpt === undefined ? Option.none() : errorBody(options.errorSchema).decode(bodyExcerpt);
-	const url = new URL(request.url);
 	const fields = {
 		method: request.method,
 		status,
-		url: `${url.origin}${url.pathname}`,
+		url: failureUrl(request.url, options.url),
 		...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
 		...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
 	};

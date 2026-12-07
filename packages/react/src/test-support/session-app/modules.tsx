@@ -119,3 +119,15 @@ export const countHomeModule = clientModule({ tally: Counter }, ({ tally }) => (
 		return [createRoute({ component: () => <h1>Count home</h1>, getParentRoute: () => root, ...count, path: "/", staticData: { signedIn: true } })];
 	},
 }));
+
+export const pathlessHomeModule = clientModule({}, () => ({
+	routes: (root) => {
+		const layout = createRoute({ getParentRoute: () => root, id: "_signed-in", staticData: { signedIn: true } });
+		const home = createRoute({
+			component: (): ReactElement => <Home signOut={home.useRouteContext().auth.signOut} />,
+			getParentRoute: () => layout,
+			path: "/",
+		});
+		return [layout.addChildren([home])];
+	},
+}));

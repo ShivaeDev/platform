@@ -4,7 +4,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { NodeServices } from "@effect/platform-node";
-import { Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
+import { Deferred, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import type { McpClientError } from "effect/ai/McpClientError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -90,3 +90,30 @@ const definition = {
 
 export const stdioStory = storyKit({ ...definition, create: () => start(McpProtocol.v2025_11_25) });
 export const modernStdioStory = storyKit({ ...definition, create: () => start(McpProtocol.v2026_07_28) });
+
+const startFailing = Effect.fnUntraced(function* () {
+	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+	const child = yield* spawner.spawn(
+		ChildProcess.make(process.execPath, ["--conditions=@shivaedev/source", fileURLToPath(new URL("./failingProcess.ts", import.meta.url))], {
+			stdin: "ignore",
+		}),
+	);
+	const [stdout, stderr, code] = yield* Effect.all(
+		[Stream.mkString(Stream.decodeText(child.stdout)), Stream.mkString(Stream.decodeText(child.stderr)), child.exitCode],
+		{ concurrency: "unbounded" },
+	);
+	return { code: Number(code), stderr, stdout };
+});
+
+export const failingStdioStory = storyKit({
+	create: startFailing,
+	inspect: (engine: Effect.Success<ReturnType<typeof startFailing>>) => engine,
+	layer: NodeServices.layer,
+	name: "An MCP stdio server whose Layer fails at startup",
+	stages: [],
+	verbs: (engine: Effect.Success<ReturnType<typeof startFailing>>) => ({
+		exitStatus: () => Effect.succeed(`exited ${engine.code}`),
+		stderrMentions: (text: string) => Effect.succeed(engine.stderr.includes(text)),
+		stdout: () => Effect.succeed(engine.stdout),
+	}),
+});

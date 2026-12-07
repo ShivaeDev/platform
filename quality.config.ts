@@ -18,6 +18,12 @@ export default defineConfig({
 			"rules": ["biome/files/includes"],
 		},
 		{
+			"files": ["packages/build/src/refusedWire.spec.ts"],
+			"reason":
+				"The generator's refusals quote TypeScript's text of a template literal type, so the expected messages spell its string placeholder literally.",
+			"rules": ["biome/lint/suspicious/noTemplateCurlyInString"],
+		},
+		{
 			"files": ["packages/test/src/types.ts"],
 			"reason":
 				"test declares the shared test Layer bound. Layer's output slot is contravariant, so a never-only bound contextually types the caller's Layer.succeed so its service infers as never and the harness loses its types. any preserves service inference, and the never-output member accepts Layers that provide nothing, such as Layer.empty.",

@@ -43,10 +43,10 @@ const redactedExport = Effect.gen(function* () {
 	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded.value, yield* RedactionPolicy)).pipe(Effect.orDie);
 });
 
-export function browserTraceRoute(trustedProxy?: string) {
+export function browserTraceRoute() {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
-			const admission = yield* browserAdmission("traces", trustedProxy, 60);
+			const admission = yield* browserAdmission("traces", 60);
 			const endpoint = yield* otlpTracesEndpoint;
 			if (endpoint === undefined) {
 				yield* router.add(
