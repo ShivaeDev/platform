@@ -21,11 +21,12 @@ function moduleGraph(program: ts.Program, file: string): readonly ts.SourceFile[
 	const seen = new Set<ts.SourceFile>();
 	const pending = start === undefined ? [] : [start];
 	for (let source = pending.pop(); source !== undefined; source = pending.pop()) {
-		if (!(seen.has(source) || program.isSourceFileDefaultLibrary(source))) {
-			seen.add(source);
-			if (!source.fileName.includes("/node_modules/")) {
-				pending.push(...importedFiles(checker, source));
-			}
+		if (seen.has(source) || program.isSourceFileDefaultLibrary(source)) {
+			continue;
+		}
+		seen.add(source);
+		if (!source.fileName.includes("/node_modules/")) {
+			pending.push(...importedFiles(checker, source));
 		}
 	}
 	return [...seen];

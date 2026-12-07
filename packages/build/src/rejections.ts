@@ -42,15 +42,16 @@ export function rejectionsOf(label: string, failures: readonly Failure[], packag
 		if (refusal !== undefined) {
 			refusals.push(refusal);
 		}
-		if (failure.kind === "class" && rejection) {
-			const known = byTag.get(failure.tag);
-			if (known !== undefined && (known.declared.file !== failure.declared.file || known.declared.className !== failure.declared.className)) {
-				refusals.push(
-					`${label}: run fails with two classes tagged ${failure.tag}, from ${known.declared.file} and ${failure.declared.file}; raise one of them`,
-				);
-			}
-			byTag.set(failure.tag, failure);
+		if (!(failure.kind === "class" && rejection)) {
+			continue;
 		}
+		const known = byTag.get(failure.tag);
+		if (known !== undefined && (known.declared.file !== failure.declared.file || known.declared.className !== failure.declared.className)) {
+			refusals.push(
+				`${label}: run fails with two classes tagged ${failure.tag}, from ${known.declared.file} and ${failure.declared.file}; raise one of them`,
+			);
+		}
+		byTag.set(failure.tag, failure);
 	}
 	const rejections = [...byTag.values()].sort((left, right) => byText(left.tag, right.tag));
 	return { refusals, rejections };

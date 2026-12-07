@@ -29,10 +29,11 @@ export function bundleInputs(graph: ImportGraph, owner: WorkspacePackage, manife
 	const edges = outgoing(graph.edges);
 	for (const path of queue) {
 		for (const edge of edges.get(path) ?? []) {
-			if (edge.to.kind === "file" && !runtime.has(edge.to.path)) {
-				runtime.add(edge.to.path);
-				queue.push(edge.to.path);
+			if (!(edge.to.kind === "file" && !runtime.has(edge.to.path))) {
+				continue;
 			}
+			runtime.add(edge.to.path);
+			queue.push(edge.to.path);
 		}
 	}
 	return { privateFiles, runtime };

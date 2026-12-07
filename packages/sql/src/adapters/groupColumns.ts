@@ -34,11 +34,12 @@ export function rowMapping(fields: Schema.Struct.Fields, names?: SqlNameTransfor
 		expand: (row: Readonly<Record<string, unknown>>) => {
 			const expanded: Record<string, unknown> = { ...row };
 			for (const { key, member, column } of columns) {
-				if (member !== undefined && Object.hasOwn(row, returnedName(column))) {
-					const held = expanded[key];
-					expanded[key] = { ...(typeof held === "object" && held !== null ? held : {}), [member]: row[returnedName(column)] };
-					delete expanded[returnedName(column)];
+				if (!(member !== undefined && Object.hasOwn(row, returnedName(column)))) {
+					continue;
 				}
+				const held = expanded[key];
+				expanded[key] = { ...(typeof held === "object" && held !== null ? held : {}), [member]: row[returnedName(column)] };
+				delete expanded[returnedName(column)];
 			}
 			return expanded;
 		},

@@ -71,10 +71,11 @@ export const migrateExceptions = Effect.fnUntraced(function* (
 	if (config.biomeDeclarations.length > 0) {
 		for (const file of ["biome.json", "biome.jsonc"]) {
 			const biome = yield* readInput(config.root, file);
-			if (biome !== undefined) {
-				const updated = yield* migrated(migrateBiome(biome, file, config.biomeDeclarations));
-				updates.push({ path: join(config.root, file), text: updated });
+			if (biome === undefined) {
+				continue;
 			}
+			const updated = yield* migrated(migrateBiome(biome, file, config.biomeDeclarations));
+			updates.push({ path: join(config.root, file), text: updated });
 		}
 	}
 	for (const update of updates) {

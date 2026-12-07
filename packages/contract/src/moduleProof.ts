@@ -61,7 +61,7 @@ type OperationProblem<TOperation, TWire> =
 
 type SubjectServices<TSubject> = TSubject extends SubjectDeclaration ? SubjectProvides<TSubject> : never;
 
-export type ModuleServices = { readonly [TOperation in string]: unknown };
+export type ModuleServices = Readonly<Record<string, unknown>>;
 
 export type ModuleRequirements<TOperations extends readonly OperationShape[], TMiddleware extends RpcMiddleware.AnyService, TSubject> = {
 	readonly [TOperation in TOperations[number] as NameOf<TOperation>]: Exclude<

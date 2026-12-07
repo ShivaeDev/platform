@@ -117,11 +117,12 @@ export const vite = storyKit({
 			const path = yield* Path.Path;
 			const list = path.join(engine.root, LISTS[side]);
 			while (true) {
-				if ((yield* Queue.take(written)) === list) {
-					const text = yield* fs.readFileString(list);
-					if (text !== engine.listBefore) {
-						return text;
-					}
+				if (!((yield* Queue.take(written)) === list)) {
+					continue;
+				}
+				const text = yield* fs.readFileString(list);
+				if (text !== engine.listBefore) {
+					return text;
 				}
 			}
 		}),

@@ -8,10 +8,11 @@ function reachable(seeds: readonly string[], next: (file: string) => readonly st
 	const reached = new Set<string>();
 	const pending = [...seeds];
 	for (const file of pending) {
-		if (!reached.has(file)) {
-			reached.add(file);
-			pending.push(...next(file));
+		if (reached.has(file)) {
+			continue;
 		}
+		reached.add(file);
+		pending.push(...next(file));
 	}
 	return reached;
 }
@@ -36,10 +37,11 @@ export function adminFindings(graph: ImportGraph, sources: readonly SourceFile[]
 	const adjacency = new Map<string, string[]>();
 	const imported = new Set<string>();
 	for (const edge of edges) {
-		if (edge.to.kind === "file" && paths.has(edge.to.path) && sourceRoot(edge.from) === sourceRoot(edge.to.path)) {
-			adjacency.set(edge.from, [...(adjacency.get(edge.from) ?? []), edge.to.path]);
-			imported.add(edge.to.path);
+		if (!(edge.to.kind === "file" && paths.has(edge.to.path) && sourceRoot(edge.from) === sourceRoot(edge.to.path))) {
+			continue;
 		}
+		adjacency.set(edge.from, [...(adjacency.get(edge.from) ?? []), edge.to.path]);
+		imported.add(edge.to.path);
 	}
 	function next(file: string): readonly string[] {
 		return adjacency.get(file) ?? [];

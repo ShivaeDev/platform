@@ -41,6 +41,18 @@ export default defineConfig({
 				"Each story adds its outbound routes when it starts and removes them when it ends, and the last removal restores Node's dispatchers, so no route outlives its story.",
 			"rules": ["tests/unit-module-state"],
 		},
+		{
+			"files": ["packages/test-story/src/server/hookInference.ts", "packages/test-story/src/server/storyKit.ts"],
+			"reason":
+				"A story kit's after hooks default to Record<never, never> for a generic stage union. TypeScript relates that empty default to the single optional mapped type over the stages, but not to Readonly<Partial<Record>> over a generic key, so the Record form rejects every kit without after hooks.",
+			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
+		},
+		{
+			"files": ["packages/test-story/src/server/compositionTypes.ts"],
+			"reason":
+				"A composition collision is a mapped type so the compiler prints its message as a property name; TypeScript prints Readonly<Record> as an alias and hides the duplicate names from the author.",
+			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
+		},
 	],
 	local: [
 		catalogOnly,

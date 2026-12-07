@@ -90,7 +90,7 @@ type Listed<TSpecs extends ClassRejections> = keyof TSpecs & string;
 type AutomaticTags = "InternalServerError" | "ServiceUnavailable";
 
 type DifferentClasses<TSpecs extends ClassRejections, E> = {
-	readonly [TTag in Listed<TSpecs>]: TSpecs extends { readonly [TKey in TTag]: new (...args: never) => infer TListed }
+	readonly [TTag in Listed<TSpecs>]: TSpecs extends Readonly<Record<TTag, new (...args: never) => infer TListed>>
 		? Identical<TListed, Extract<Raised<E>, { readonly _tag: TTag }>> extends true
 			? never
 			: TTag
