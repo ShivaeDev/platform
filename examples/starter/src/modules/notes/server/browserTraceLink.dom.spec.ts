@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { browserTraceLink } from "#test-support/browserTraceLink.ts";
+import { browserTraceLink } from "#modules/notes/test-support/browserTraceLink.ts";
 
 browserTraceLink.it(
 	"a browser span around alice's notes list is the root of the server's span for that request in the collector",
