@@ -1,5 +1,7 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Clock, Effect, Layer } from "effect";
+import * as Atom from "effect/reactivity/Atom";
+import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -16,6 +18,7 @@ interface State {
 	readonly backend: ReportBackend;
 	connection?: AppConnection;
 	history?: RouterHistory;
+	readonly runtime: Atom.RuntimeFactory;
 	view?: Rendered;
 }
 
@@ -39,6 +42,12 @@ function pressAndAwaitRead(state: State, screen: Screen, button: "Refresh" | "Re
 	return settled(state, screen, () => driver(state, screen).click({ name: button, role: "button" }), isClientIdle);
 }
 
+function secondPasses(screen: Screen, which: string) {
+	return Effect.flatMap(Effect.context(), (context) =>
+		screen.act(`${which} passes with the report open`, () => Effect.runPromiseWith(context)(TestClock.adjust("1 second"))),
+	);
+}
+
 function texts(state: State, selector: string) {
 	return [...opened(state).container.querySelectorAll(selector)].map((element) => element.textContent ?? "");
 }
@@ -46,7 +55,11 @@ function texts(state: State, selector: string) {
 export const reportApps = storyKit(
 	screenKit(
 		"an app whose routes load a report",
-		(): State => ({ backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" } }),
+		(clock): State => {
+			const runtime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() });
+			runtime.addGlobalLayer(Layer.succeed(Clock.Clock, clock));
+			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, runtime };
+		},
 		(state, screen) => ({
 			edit: (title: string) => settled(state, screen, () => driver(state, screen).enter({ name: "Title", role: "textbox" }, title)),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
@@ -58,6 +71,12 @@ export const reportApps = storyKit(
 			reads: () => Effect.sync(() => timesWords(state.backend.reads)),
 			retryOffered: () => Effect.sync(() => texts(state, "button").includes("Retry")),
 			screenFailure: () => Effect.sync(() => texts(state, "[role='alert']:not([data-notice])")),
+			secondsPass: (seconds: number) =>
+				Effect.forEach(
+					Array.from({ length: seconds }, (_, second) => second + 1),
+					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`)),
+					{ discard: true },
+				),
 			serverAnswers: (...answers: readonly Answer[]) =>
 				Effect.sync(() => {
 					screen.tell(`the server answers the next reads with ${answers.join(", then ")}`);
@@ -100,7 +119,11 @@ export function openedAt(
 		} else if (firstAnswer !== undefined) {
 			state.backend.answers.push(firstAnswer);
 		}
-		const app = clientApp([reportsModule(state.backend)], { protocol: reportProtocol(state.backend), url: "memory://report-app" });
+		const app = clientApp([reportsModule(state.backend)], {
+			protocol: reportProtocol(state.backend),
+			runtime: state.runtime,
+			url: "memory://report-app",
+		});
 		state.history = createMemoryHistory({ initialEntries: [path] });
 		state.view = yield* screen.open(
 			<Host

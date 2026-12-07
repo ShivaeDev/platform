@@ -365,18 +365,7 @@ For existing Railway services, enable manual tracing per service and environment
 
 Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. All three options default to false, preserving reports before sign-in without session lookups or an extra log line. `browserErrorRoute(trustedProxy?, options?)` accepts the same options when composed directly.
 
-Set `browserTraces: true` on `appHost` to export browser spans through the host's own origin, so the browser bundle needs neither the collector's credentials nor a cross-origin collector. The host then mounts `POST /_platform/otlp/v1/traces` and forwards each export with Effect's `OtlpProxy` to the trace endpoint and `OTEL_EXPORTER_OTLP_HEADERS` the server's own export uses. `OtlpProxy` forwards bodies unchanged, so the host first decodes the export as OTLP JSON, masks sensitive attributes and URL credentials in resource, span, event and link attributes and the span status message with `RedactionPolicy`, and forwards only the fields it decoded. A protobuf export is refused with 415 because the host would forward it unread, a body that is not an OTLP trace request with 400, and a body over 512 KiB with 413. In the browser, use Effect's own exporter with JSON serialization:
-
-```ts
-import { Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { OtlpSerialization, OtlpTracer } from "effect/observability";
-
-export const BrowserTracing = OtlpTracer.layer({ resource: { serviceName: "web" }, url: "/_platform/otlp/v1/traces" }).pipe(
-	Layer.provide(OtlpSerialization.layerJson),
-	Layer.provide(FetchHttpClient.layer),
-);
-```
+Set `browserTraces: true` on `appHost` to export browser spans through the host's own origin, so the browser bundle needs neither the collector's credentials nor a cross-origin collector. The host then mounts `POST /_platform/otlp/v1/traces` and forwards each export with Effect's `OtlpProxy` to the trace endpoint and `OTEL_EXPORTER_OTLP_HEADERS` the server's own export uses. `OtlpProxy` forwards bodies unchanged, so the host first decodes the export as OTLP JSON, masks sensitive attributes and URL credentials in resource, span, event and link attributes and the span status message with `RedactionPolicy`, and forwards only the fields it decoded. A protobuf export is refused with 415 because the host would forward it unread, a body that is not an OTLP trace request with 400, and a body over 512 KiB with 413. Without an OTLP endpoint the route still applies the same origin and rate checks, then answers 204 and drops the export, so a browser tracer needs no switch for environments that do not export. In the browser, add `browserTracing` from `@shivaedev/react/client/adapters/browserTracing.ts`, which exports to the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names.
 
 Each forwarded export is an HTTP request to the host, so the host also records a server span for it.
 

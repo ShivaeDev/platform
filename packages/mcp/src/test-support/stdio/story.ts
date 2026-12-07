@@ -9,9 +9,10 @@ import { McpClient, McpProtocol } from "effect/ai";
 import type { McpClientError } from "effect/ai/McpClientError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { Answer } from "#test/Answer.ts";
 import { connect, tool } from "#test/requests/client.ts";
 import { startServer } from "#test/requests/startServer.ts";
-import { ResourceAnswer, resourceFile, resourceTools } from "#test/stdio/tools.ts";
+import { resourceFile, resourceTools } from "#test/stdio/tools.ts";
 
 const start = Effect.fnUntraced(function* (protocol: typeof McpProtocol.v2025_11_25 | typeof McpProtocol.v2026_07_28) {
 	const directory = yield* Effect.acquireRelease(
@@ -51,7 +52,7 @@ const definition = {
 	name: "MCP tools over stdio",
 	stages: [],
 	verbs: (engine: Engine, story: { readonly tell: (line: string) => void }) => {
-		let pending: Fiber.Fiber<typeof ResourceAnswer.Type, McpClientError> | undefined;
+		let pending: Fiber.Fiber<typeof Answer.Type, McpClientError> | undefined;
 		return {
 			cancelCall: () => {
 				story.tell("the client cancels its in-flight tool call");
@@ -71,15 +72,15 @@ const definition = {
 				}),
 			readResource: () => {
 				story.tell("the client calls readResource");
-				return engine.client.callTool({ schema: ResourceAnswer, tool: tool("readResource") }).pipe(Effect.map(({ text }) => text));
+				return engine.client.callTool({ schema: Answer, tool: tool("readResource") }).pipe(Effect.map(({ text }) => text));
 			},
 			resourceState: (released: boolean) =>
-				engine.client.callTool({ arguments: { released }, schema: ResourceAnswer, tool: tool("resourceState") }).pipe(Effect.map(({ text }) => text)),
+				engine.client.callTool({ arguments: { released }, schema: Answer, tool: tool("resourceState") }).pipe(Effect.map(({ text }) => text)),
 			serverIsRunning: () => engine.child.isRunning,
 			startResourceCall: () =>
 				Effect.gen(function* () {
 					story.tell("the client starts holdResource");
-					pending = yield* engine.client.callTool({ schema: ResourceAnswer, tool: tool("holdResource") }).pipe(Effect.forkScoped);
+					pending = yield* engine.client.callTool({ schema: Answer, tool: tool("holdResource") }).pipe(Effect.forkScoped);
 				}),
 			storedRelease: () => Effect.promise(() => readFile(`${engine.file}.released`, "utf8")),
 			tools: () => Effect.map(engine.client.listTools(), (tools) => tools.map(({ name }) => name)),
