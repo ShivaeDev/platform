@@ -10,13 +10,13 @@ for (const [answer, shown] of [
 	reportApps.it(
 		`a route's query that fails to refresh with ${answer} reads the report again on its own and the notice goes once the read succeeds`,
 		[openedAt("/report")],
-		function* ({ heading, notices, pressRefresh, secondsPass, serverAnswers, serverRenames }) {
+		function* ({ heading, notices, pressRefresh, retryShows, serverAnswers, serverRenames }) {
 			yield* serverAnswers(answer);
 			yield* pressRefresh();
 			yield* serverRenames("Annual report");
 			expect(yield* notices()).toStrictEqual([shown]);
 
-			yield* secondsPass(3);
+			yield* retryShows("Annual report");
 
 			yield* outcomes([
 				["heading", () => heading(), "Annual report"],
@@ -47,10 +47,10 @@ for (const answer of ["ServiceUnavailable", "TooManyRequests"] as const) {
 	reportApps.it(
 		`a route whose first read fails with ${answer} loads the report on its own once the read succeeds`,
 		[openedAt("/report", "its default failure wording", answer)],
-		function* ({ heading, screenFailure, secondsPass }) {
+		function* ({ heading, retryShows, screenFailure }) {
 			expect(yield* heading()).toBe("no heading");
 
-			yield* secondsPass(3);
+			yield* retryShows("Quarterly report");
 
 			yield* outcomes([
 				["heading", () => heading(), "Quarterly report"],
@@ -64,8 +64,9 @@ for (const event of ["online", "visibilitychange"] as const) {
 	reportApps.it(
 		`a route whose first read fails with ServiceUnavailable loads the report at once on the browser's ${event} event`,
 		[openedAt("/report", "its default failure wording", "ServiceUnavailable")],
-		function* ({ browserResumes, heading }) {
+		function* ({ browserResumes, heading, shows }) {
 			yield* browserResumes(event);
+			yield* shows("Quarterly report");
 
 			expect(yield* heading()).toBe("Quarterly report");
 		},

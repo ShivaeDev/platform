@@ -13,12 +13,11 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type ComponentType, createElement, type ErrorInfo, Fragment, type ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
-import { LoadFailureContext, RecoveryRuntimeContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
+import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
-import type { RecoveryRuntime } from "#client/useTransientRecovery.ts";
 import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
@@ -59,7 +58,6 @@ function PassThrough({ children }: { readonly children: ReactNode }): ReactNode 
 interface Shell {
 	readonly forbidden: ReactNode;
 	readonly loadFailure: ComponentType<FailureLayout>;
-	readonly runtime: RecoveryRuntime | undefined;
 	readonly session: () => RegisteredSession | null | undefined;
 	readonly shell: ComponentType<{ readonly children: ReactNode }>;
 }
@@ -69,15 +67,13 @@ const shells = new WeakMap<AnyRouter, Shell>();
 // The router renders its InnerWrap again whenever the provider above it renders, so the boundary reads the session as it is now.
 function SessionShell(props: { readonly children: ReactNode }) {
 	const router = useRouter<AnyRouter>();
-	const { forbidden, loadFailure, runtime, session, shell } = shells.get(router) ?? {
+	const { forbidden, loadFailure, session, shell } = shells.get(router) ?? {
 		forbidden: null,
 		loadFailure: FailureMessage,
-		runtime: undefined,
 		session: () => undefined,
 		shell: PassThrough,
 	};
-	const shown = createElement(LoadFailureContext.Provider, { value: loadFailure }, createElement(shell, null, props.children));
-	const children = runtime === undefined ? shown : createElement(RecoveryRuntimeContext.Provider, { value: runtime }, shown);
+	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, createElement(shell, null, props.children));
 	return createElement(PermissionBoundary, { children, fallback: forbidden, session: session() });
 }
 
@@ -123,7 +119,7 @@ export function sessionRouter<TRoute extends AnyRoute>({
 			...(home === undefined || claimsHome(routes) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
 		]),
 	});
-	shells.set(router, { forbidden, loadFailure, runtime: connection.runtime, session, shell });
+	shells.set(router, { forbidden, loadFailure, session, shell });
 	return router;
 }
 
