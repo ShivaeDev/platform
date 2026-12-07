@@ -76,6 +76,7 @@ export function clientOperations(
 					Schema.toEquivalence(query.success),
 					Schema.decodeUnknownSync(Schema.toType(query.success)),
 					headers,
+					query.transient ?? [],
 				);
 				function warm(get: Atom.AtomContext): boolean {
 					return get.once(warmQueries).has(tracked);
