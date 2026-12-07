@@ -61,6 +61,25 @@ host.it(
 	},
 );
 
+host.it(
+	"a withCurrentServices callback that throws or rejects fails its Effect with an UnknownError carrying the original error",
+	[runtimeApplication],
+	function* ({ callbackFailure }) {
+		expect(yield* callbackFailure()).toStrictEqual({
+			rejected: "failed with an UnknownError carrying the original error",
+			thrown: "failed with an UnknownError carrying the original error",
+		});
+	},
+);
+
+host.it(
+	"currentServices() inside a withCurrentServices callback returns the caller's services and outside any callback returns none",
+	[runtimeApplication],
+	function* ({ callbackServices }) {
+		expect(yield* callbackServices()).toStrictEqual({ inside: "request", outside: "no services" });
+	},
+);
+
 host.it("development runtimes with one cache key share one runtime", [runtimeApplication], function* ({ developmentRuntimes }) {
 	expect(yield* developmentRuntimes()).toBe("shared");
 });

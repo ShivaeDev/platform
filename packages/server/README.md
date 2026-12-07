@@ -515,9 +515,9 @@ const request = await Effect.runPromise(
 await runtime.dispose();
 ```
 
-`base` is `"application"` and `request` is `"request"`. The application's resource Layer is acquired once across calls. An explicit `developmentCacheKey` shares a runtime between calls with that key during development. Each key belongs to one application runtime definition.
+`base` is `"application"` and `request` is `"request"`. The application's resource Layer is acquired once across calls. An explicit `developmentCacheKey` shares a runtime between calls with that key during development. Each key belongs to one application runtime definition. A callback that throws or rejects fails the Effect with `Cause.UnknownError`, whose `cause` is the original error.
 
-Promise code that holds a `Context` runs the handoff with `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`.
+Promise code that holds a `Context` runs the handoff with `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`. Inside a callback, `currentServices()` returns the services it runs with, such as for a library hook that must reach them without an Effect; outside any callback it returns `undefined`.
 
 A nested `withCurrentServices` call runs with the whole environment of its own fiber. Started through the runtime's `runPromise`, that environment already holds the outer call's services, so the inner callback inherits them and sees only its own overrides replaced; the outer services return once it ends.
 

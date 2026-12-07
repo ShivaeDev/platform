@@ -43,6 +43,14 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 			tell(`a ${run} call is aborted while its effect waits forever`);
 			return response(`/runtime/cancellation?run=${run}`).pipe(Effect.map((body) => JSON.parse(body)));
 		},
+		callbackFailure: () => {
+			tell("a withCurrentServices callback throws, and another rejects");
+			return response("/runtime/callback-failure").pipe(Effect.map((body) => JSON.parse(body)));
+		},
+		callbackServices: () => {
+			tell("a withCurrentServices callback reads currentServices(), and so does code outside any callback");
+			return response("/runtime/callback-services").pipe(Effect.map((body) => JSON.parse(body)));
+		},
 		developmentRuntimes: () => {
 			tell("two development runtimes are made with one cache key and both answer native RPC");
 			return response("/runtime/development");

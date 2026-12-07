@@ -18,6 +18,8 @@ export function runtimeRoutes(state: HostState) {
 				return HttpServerResponse.text(await readRuntimeValue(state, params.get("override") ?? undefined, params.get("context") === "true"));
 			}),
 		),
+		HttpRouter.add("GET", "/runtime/callback-failure", json(cases.callbackFailure)),
+		HttpRouter.add("GET", "/runtime/callback-services", json(cases.callbackServices)),
 		HttpRouter.add("GET", "/runtime/exit", json(cases.exit)),
 		HttpRouter.add("GET", "/runtime/failure", json(cases.failure)),
 		HttpRouter.add("GET", "/runtime/layer-failure", json(cases.layerFailure)),
