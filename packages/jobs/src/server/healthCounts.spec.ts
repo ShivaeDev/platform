@@ -17,7 +17,7 @@ runtime.it(
 	function* ({ answered, ask }) {
 		yield* ask("app", "report health", (jobs) => jobs.health());
 
-		expect(yield* answered()).toEqual({
+		expect(yield* answered()).toStrictEqual({
 			activeTotal: 2,
 			deadLetteredTotal: 4,
 			failedTotal: 3,

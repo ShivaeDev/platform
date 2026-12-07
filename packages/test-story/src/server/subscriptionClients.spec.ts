@@ -8,12 +8,12 @@ subscriptionClients.it(
 		yield* openClient("alice");
 		const wait = yield* startWaiting();
 		expect(yield* wait.state).toBe("waiting");
-		expect(yield* states()).toEqual(["open"]);
+		expect(yield* states()).toStrictEqual(["open"]);
 
 		yield* closeClient("alice");
 		yield* wait.finish;
 
-		expect(yield* states()).toEqual(["closed"]);
+		expect(yield* states()).toStrictEqual(["closed"]);
 	},
 );
 
@@ -24,16 +24,16 @@ subscriptionClients.it(
 		yield* openClient("alice");
 		yield* openClient("bob");
 		const wait = yield* startWaiting();
-		expect(yield* states()).toEqual(["open", "open"]);
+		expect(yield* states()).toStrictEqual(["open", "open"]);
 
 		yield* closeClient("alice");
 
-		expect(yield* states()).toEqual(["closed", "open"]);
+		expect(yield* states()).toStrictEqual(["closed", "open"]);
 		expect(yield* wait.state).toBe("waiting");
 
 		yield* releasePage();
 		yield* wait.finish;
 
-		expect(yield* states()).toEqual(["closed", "answered"]);
+		expect(yield* states()).toStrictEqual(["closed", "answered"]);
 	},
 );

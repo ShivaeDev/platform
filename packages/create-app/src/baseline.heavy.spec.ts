@@ -14,7 +14,7 @@ application.it(
 		appAdds(DEBT, "// TODO: finish the feature\nexport function debt() {\n\treturn 1;\n}\n"),
 	],
 	function* ({ baselineEntriesFor, pnpm, scriptResult }) {
-		expect(yield* baselineEntriesFor(DEBT)).toEqual([]);
+		expect(yield* baselineEntriesFor(DEBT)).toStrictEqual([]);
 
 		yield* pnpm("baseline", "write", "--rule", "comments/no-todo");
 

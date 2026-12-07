@@ -20,7 +20,7 @@ function shapes(requests: ReadonlyMap<string, Rpc.AnyWithProps>) {
 const TYPES_MATCH: ClientMatchesModule<typeof liveSyncRpc, typeof LiveSync.application> = true;
 
 it("the browser's sync command has the tag, schemas and command annotation of the host's contract", () => {
-	expect(shapes(liveSyncRpc.requests)).toEqual(shapes(LiveSync.application.requests));
+	expect(shapes(liveSyncRpc.requests)).toStrictEqual(shapes(LiveSync.application.requests));
 	expect(shapes(liveSyncRpc.requests)).toMatchObject([{ command: true, tag: LIVE_SYNC }]);
 	expect(TYPES_MATCH).toBe(true);
 });

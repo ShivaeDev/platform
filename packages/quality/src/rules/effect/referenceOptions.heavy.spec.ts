@@ -66,7 +66,7 @@ ruleStory.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(serviceParameters)).toEqual([]);
+		expect(yield* check(serviceParameters)).toStrictEqual([]);
 	},
 );
 
@@ -81,7 +81,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(serviceParameters);
 
-		expect(findings.map(({ file, message }) => ({ file, message }))).toEqual(
+		expect(findings.map(({ file, message }) => ({ file, message }))).toStrictEqual(
 			REFERENCE_PARAMETERS.map(({ parameter }, index) => ({
 				file: `src/reference-${String(index).padStart(2, "0")}.ts`,
 				message: carries(parameter),

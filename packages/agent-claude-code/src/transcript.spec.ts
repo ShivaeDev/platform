@@ -11,7 +11,7 @@ claude.it(
 		const uuid = stamp();
 		yield* frame(assistant("Same words", uuid));
 		yield* mirror(key(), [line("Same words", uuid), line("Same words")]);
-		expect(yield* messages()).toEqual(["Build the app", "Same words", "Same words"]);
+		expect(yield* messages()).toStrictEqual(["Build the app", "Same words", "Same words"]);
 	},
 );
 claude.it("a mirror arriving before its live frame appears only once", [], function* ({ start, frame, mirror, messages }) {
@@ -19,7 +19,7 @@ claude.it("a mirror arriving before its live frame appears only once", [], funct
 	const uuid = stamp();
 	yield* mirror(key(), [line("Mirrored first", uuid)]);
 	yield* frame(assistant("Mirrored first", uuid));
-	expect(yield* messages()).toEqual(["Build the app", "Mirrored first"]);
+	expect(yield* messages()).toStrictEqual(["Build the app", "Mirrored first"]);
 });
 claude.it(
 	"workflow transcript output keeps its node and spawning call and receives its later name and ending",
@@ -51,7 +51,7 @@ claude.it(
 		yield* finish();
 		const result = yield* transcript();
 		expect(result.completeness).toBe("partial");
-		expect(result.events).toEqual(
+		expect(result.events).toStrictEqual(
 			expect.arrayContaining([
 				expect.objectContaining({ childRef: "lost", spawnedBy: "spawn", type: "child.opened" }),
 				expect.objectContaining({ kind: "adopted-late", origin: { node: "lost", spawnedBy: "spawn" }, type: "gap" }),
@@ -100,7 +100,7 @@ claude.it(
 claude.it("an unreadable repair census becomes an explicit transcript gap", [unreadableCensus], function* ({ start, finish, transcript }) {
 	yield* start();
 	yield* finish();
-	expect((yield* transcript()).events).toEqual(
+	expect((yield* transcript()).events).toStrictEqual(
 		expect.arrayContaining([
 			expect.objectContaining({ detail: expect.stringContaining("transcript directory unavailable"), kind: "unknown", type: "gap" }),
 		]),
@@ -115,7 +115,7 @@ claude.it("spilled tool output retains its preview and declares the missing full
 		type: "user",
 		uuid: stamp(),
 	});
-	expect((yield* transcript()).events).toEqual(
+	expect((yield* transcript()).events).toStrictEqual(
 		expect.arrayContaining([
 			expect.objectContaining({ ok: true, output: "Preview", toolId: "read", type: "tool.completed" }),
 			expect.objectContaining({ detail: "full tool output spilled to /provider/output.txt (50000 bytes)", kind: "spilled-preview", type: "gap" }),
@@ -125,13 +125,13 @@ claude.it("spilled tool output retains its preview and declares the missing full
 claude.it("outgoing user input carries a UUID drawn from SecureRandom", [], function* ({ start, inputs }) {
 	yield* start();
 
-	expect((yield* inputs()).map((input) => input.uuid)).toEqual(["30db7efd-387a-497c-940b-3a28b7249f7e"]);
+	expect((yield* inputs()).map((input) => input.uuid)).toStrictEqual(["30db7efd-387a-497c-940b-3a28b7249f7e"]);
 });
 claude.it("outgoing user input and its provider mirror share a UUID and appear once", [], function* ({ start, inputs, mirror, messages }) {
 	yield* start();
 	const sent = (yield* inputs())[0];
 	yield* mirror(key(), [{ message: { content: "Build the app", role: "user" }, type: "user", uuid: sent?.uuid ?? "" }]);
-	expect(yield* messages()).toEqual(["Build the app"]);
+	expect(yield* messages()).toStrictEqual(["Build the app"]);
 });
 claude.it(
 	"a workflow mirror arriving after its final progress frame still receives its name and ending",

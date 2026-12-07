@@ -101,7 +101,7 @@ versions.it(
 	"update through a doubling version codec from the decoded version returns the decoded next version",
 	[ownedRowSaved(ownerB, "Draft", 1)],
 	function* ({ codedRow, endings, renameCoded }) {
-		expect(yield* codedRow(ownerB)).toEqual({ lockVersion: 2, name: "Draft" });
+		expect(yield* codedRow(ownerB)).toStrictEqual({ lockVersion: 2, name: "Draft" });
 
 		yield* renameCoded(ownerB, 2, "Published");
 

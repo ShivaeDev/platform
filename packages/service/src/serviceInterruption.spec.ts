@@ -6,7 +6,7 @@ serviceStory.it(
 	"interrupting the caller's running call ends it as interrupted and releases that call's resource and not the initializer's",
 	[serviceBuilt(), callHoldsResource()],
 	function* ({ interruptCall, answers, released }) {
-		expect(yield* released()).toEqual([]);
+		expect(yield* released()).toStrictEqual([]);
 
 		yield* interruptCall();
 
@@ -21,7 +21,7 @@ serviceStory.it(
 	"interrupting the Layer's build while its initializer waits ends the build as interrupted and releases the initializer's resource",
 	[buildWaitsInInitializer()],
 	function* ({ interruptBuild, buildOutcome, released }) {
-		expect(yield* released()).toEqual([]);
+		expect(yield* released()).toStrictEqual([]);
 
 		yield* interruptBuild();
 
@@ -38,7 +38,7 @@ serviceStory.it(
 	function* ({ call, interruptCall, answers, initializerRuns, methodBuilds }) {
 		yield* call("count");
 
-		expect(yield* answers()).toEqual([1]);
+		expect(yield* answers()).toStrictEqual([1]);
 
 		yield* interruptCall();
 		yield* call("count");

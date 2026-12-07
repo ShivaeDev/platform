@@ -25,7 +25,7 @@ database.it(
 	"a job that ran out of retries is stored and listed as failed with its typed error, its secrets redacted",
 	exhausted,
 	function* ({ listed, storedOutput, untilDeadLettered }) {
-		expect((yield* listed("app", "failed", Listed)).jobs).toEqual([]);
+		expect((yield* listed("app", "failed", Listed)).jobs).toStrictEqual([]);
 
 		yield* untilDeadLettered(Listed, 1);
 
@@ -59,11 +59,11 @@ database.it(
 	"the dead-letter copy of a failed job names its source queue and the source job's error",
 	exhausted,
 	function* ({ listed, untilDeadLettered }) {
-		expect((yield* listed("app", "dead-lettered", Listed)).jobs).toEqual([]);
+		expect((yield* listed("app", "dead-lettered", Listed)).jobs).toStrictEqual([]);
 
 		yield* untilDeadLettered(Listed, 1);
 
-		expect(yield* listed("app", "dead-lettered", Listed)).toEqual({
+		expect(yield* listed("app", "dead-lettered", Listed)).toStrictEqual({
 			jobs: [
 				{
 					attempt: 0,
@@ -89,7 +89,7 @@ database.it(
 	"failed jobs page newest first, and a later failure does not shift the pages already handed out",
 	fiveFailed,
 	function* ({ enqueue, firstPage, listedNames, remainingPages, untilJob, pollNow }) {
-		expect(yield* firstPage("app", "failed", Listed, 2)).toEqual(["job 5", "job 4"]);
+		expect(yield* firstPage("app", "failed", Listed, 2)).toStrictEqual(["job 5", "job 4"]);
 
 		yield* enqueue("app", Listed, { id: 6 }, { as: "job 6", retryLimit: 0 });
 		yield* pollNow("app", Listed);
@@ -105,7 +105,7 @@ database.it(
 database.it("dead-letter copies page newest first without repeating a copy", fiveFailed, function* ({ firstPage, remainingPages }) {
 	yield* firstPage("app", "dead-lettered", Listed, 2);
 
-	expect(yield* remainingPages()).toEqual([["copy of job 3", "copy of job 2"], ["copy of job 1"]]);
+	expect(yield* remainingPages()).toStrictEqual([["copy of job 3", "copy of job 2"], ["copy of job 1"]]);
 });
 
 const Renamed = defineQueue({ name: "listed", schema: Schema.Struct({ id: Schema.Number }) });

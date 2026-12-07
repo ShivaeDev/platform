@@ -55,7 +55,7 @@ updates.it(
 		}),
 	],
 	function* ({ fileMentions, filesPresent, generationRecord, update }) {
-		expect(yield* filesPresent(DASHBOARD)).toEqual(DASHBOARD);
+		expect(yield* filesPresent(DASHBOARD)).toStrictEqual(DASHBOARD);
 
 		yield* update();
 
@@ -81,7 +81,7 @@ updates.it(
 		}),
 	],
 	function* ({ answer, conflictedFiles, fileMentions, filesPresent, generationRecord, update }) {
-		expect(yield* filesPresent(DASHBOARD)).toEqual(DASHBOARD);
+		expect(yield* filesPresent(DASHBOARD)).toStrictEqual(DASHBOARD);
 
 		yield* update();
 

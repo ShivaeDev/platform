@@ -31,7 +31,7 @@ for (const socket of [false, true]) {
 }
 
 ownerStory.it("a revoked machine credential fails on its next HTTP request while the owner keeps access", [], function* ({ profile, revoke }) {
-	expect(yield* profile("machine")).toEqual({ actor: "local-owner", role: "reader" });
+	expect(yield* profile("machine")).toStrictEqual({ actor: "local-owner", role: "reader" });
 	yield* revoke();
 	yield* outcomes([
 		["revoked credential", () => profile("machine"), "failed with unauthorized"],
@@ -47,7 +47,7 @@ ownerStory.it(
 		expect(yield* subscriptionUpdate()).toBe("Result");
 		yield* revoke();
 		yield* revalidationIntervalPasses();
-		expect(yield* subscriptionClosed()).toEqual({ code: 1008, reason: "Authentication required" });
+		expect(yield* subscriptionClosed()).toStrictEqual({ code: 1008, reason: "Authentication required" });
 	},
 );
 
@@ -82,7 +82,7 @@ ownerStory.it("the local owner's declared native origin reads the owner profile 
 });
 
 ownerStory.it("the local owner's declared native origin reads the owner profile over the RPC socket", shell, function* ({ profileOverSocketFrom }) {
-	expect(yield* profileOverSocketFrom(SHELL)).toEqual({ actor: "local-owner", role: "owner" });
+	expect(yield* profileOverSocketFrom(SHELL)).toStrictEqual({ actor: "local-owner", role: "owner" });
 });
 
 for (const origin of ["capacitor://other", "https://attacker.example", "null"]) {

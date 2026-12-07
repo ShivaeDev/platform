@@ -73,12 +73,12 @@ host.it(
 	[subscriptionConnection("node")],
 	function* ({ closeListeners, disposeSubscription, openSubscription }) {
 		yield* openSubscription();
-		expect(yield* closeListeners()).toEqual({ request: 1, socket: 1 });
+		expect(yield* closeListeners()).toStrictEqual({ request: 1, socket: 1 });
 
 		yield* disposeSubscription();
 		yield* disposeSubscription();
 
-		expect(yield* closeListeners()).toEqual({ request: 0, socket: 0 });
+		expect(yield* closeListeners()).toStrictEqual({ request: 0, socket: 0 });
 	},
 );
 

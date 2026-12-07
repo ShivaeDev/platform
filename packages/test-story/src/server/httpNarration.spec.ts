@@ -7,7 +7,7 @@ const MEMBER = hasCredential("Bearer story-key");
 acquisitionHttpApp.it("tells the story through the callback it was given when acquired", [], function* ({ asks, story }) {
 	yield* asks("/users/alice");
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the client asks for GET /users/alice",
 		"fake HTTP received GET /users/alice",
 		"fake HTTP answered GET /users/alice with 200",
@@ -20,7 +20,7 @@ fakeHttpApp.it("tells a scripted failure, a rejection and the answer that spends
 
 	yield* asks("/users/alice");
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the caller has an API credential",
 		"fake HTTP user will fault status before reply once",
 		"the client asks for GET /users/alice",
@@ -35,7 +35,7 @@ fakeHttpApp.it("tells a scripted failure, a rejection and the answer that spends
 fakeHttpApp.it("tells a malformed path parameter as a rejection with 400", [MEMBER], function* ({ asks, story }) {
 	yield* asks("/users/%?source=story");
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the caller has an API credential",
 		"the client asks for GET /users/%?source=story",
 		"fake HTTP received GET /users/%?source=story",
@@ -50,7 +50,7 @@ publicHttpApp.it("keeps headers, credentials and body out of what it tells", [],
 		method: "POST",
 	});
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the client asks for POST /messages?source=story",
 		"fake HTTP received POST /messages?source=story",
 		"fake HTTP answered POST /messages?source=story with 201",
@@ -64,7 +64,7 @@ for (const [method, path] of [
 	fakeHttpApp.it(`tells an unmatched ${method} ${path} as answered with 404`, [MEMBER], function* ({ asks, story }) {
 		yield* asks(path, { method });
 
-		expect(story.lines).toEqual([
+		expect(story.lines).toStrictEqual([
 			"the caller has an API credential",
 			`the client asks for ${method} ${path}`,
 			`fake HTTP received ${method} ${path}`,
@@ -81,7 +81,7 @@ fakeHttpApp.it("tells a hold, its waiting request and its release", [MEMBER], fu
 	yield* paused.release;
 
 	yield* answer("alice's request");
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		"the caller has an API credential",
 		"fake HTTP user held",
 		"alice's request sends GET /users/alice",

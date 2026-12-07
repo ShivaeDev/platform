@@ -17,7 +17,7 @@ it("the model assertion reports every mismatch independently of column order", (
 			types,
 			undefined,
 		),
-	).toEqual([]);
+	).toStrictEqual([]);
 	expect(
 		modelColumnProblems(
 			[
@@ -28,7 +28,7 @@ it("the model assertion reports every mismatch independently of column order", (
 			types,
 			undefined,
 		),
-	).toEqual(["Wrong type for id: expected integer, received bigint", "Missing column: title", "Extra column: extra"]);
+	).toStrictEqual(["Wrong type for id: expected integer, received bigint", "Missing column: title", "Extra column: extra"]);
 });
 
 it("the type map cannot silently drift from the model at runtime", () => {

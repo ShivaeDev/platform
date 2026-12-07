@@ -5,7 +5,7 @@ import { readPage } from "#test/readPage.ts";
 readPage.it("the page's answered subscription settles the wait", [], function* ({ waitForSubscriptions, readout }) {
 	yield* waitForSubscriptions;
 
-	expect(yield* readout.subscriptions).toEqual([
+	expect(yield* readout.subscriptions).toStrictEqual([
 		{ payload: { queries: [{ payload: { id: 1 }, query: "get" }] }, state: "answered", tag: "page.$changes" },
 	]);
 });
@@ -53,7 +53,7 @@ readPage.it(
 		yield* first.finish;
 		yield* second.finish;
 
-		expect(yield* readout.subscriptionStates).toEqual(["answered", "closed"]);
+		expect(yield* readout.subscriptionStates).toStrictEqual(["answered", "closed"]);
 	},
 );
 
@@ -110,7 +110,7 @@ readPage.it(
 	[],
 	function* ({ signIn, socketUrl, waitForSubscriptions, readout }) {
 		const before = yield* readout.readCount;
-		expect(yield* readout.sockets).toEqual([socketUrl()]);
+		expect(yield* readout.sockets).toStrictEqual([socketUrl()]);
 
 		yield* signIn();
 		yield* waitForSubscriptions;

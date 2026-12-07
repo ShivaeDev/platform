@@ -18,7 +18,7 @@ for (const { name, env, options, webPort, apiPort } of [
 		yield* build(options);
 
 		const actual = yield* ports();
-		expect(actual).toEqual({
+		expect(actual).toStrictEqual({
 			proxyTargets: {
 				"/api/auth": `http://127.0.0.1:${apiPort}`,
 				"/health": `http://127.0.0.1:${apiPort}`,

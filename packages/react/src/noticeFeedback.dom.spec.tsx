@@ -15,13 +15,13 @@ noticesStory.it("a failed refresh publishes Refresh failed and keeps the shown n
 noticesStory.it("rendering again after a failed refresh publishes nothing more", [refreshFailed()], function* ({ notices, renderAgain }) {
 	yield* renderAgain();
 
-	expect(yield* notices()).toEqual(["Refresh failed"]);
+	expect(yield* notices()).toStrictEqual(["Refresh failed"]);
 });
 
 noticesStory.it("a second failed refresh publishes its own notice", [refreshFailed()], function* ({ notices, refresh }) {
 	yield* refresh();
 
-	expect(yield* notices()).toEqual(["Refresh failed", "Refresh failed"]);
+	expect(yield* notices()).toStrictEqual(["Refresh failed", "Refresh failed"]);
 });
 
 noticesStory.it(
@@ -30,7 +30,7 @@ noticesStory.it(
 	function* ({ completeRemove, notice }) {
 		yield* completeRemove("created");
 
-		expect(yield* notice("Removed created")).toEqual({ outcome: "", undo: "ready" });
+		expect(yield* notice("Removed created")).toStrictEqual({ outcome: "", undo: "ready" });
 	},
 );
 
@@ -42,7 +42,7 @@ noticesStory.it(
 
 		yield* undo("created");
 
-		expect(yield* restoreCalls()).toEqual([{ expectedVersion: 8, title: "created" }]);
+		expect(yield* restoreCalls()).toStrictEqual([{ expectedVersion: 8, title: "created" }]);
 	},
 );
 
@@ -52,7 +52,7 @@ noticesStory.it(
 	function* ({ completeRemove, notices }) {
 		yield* completeRemove("first");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -65,7 +65,7 @@ noticesStory.it(
 
 		yield* completeRemove("second");
 
-		expect(yield* notices()).toEqual(["Removed second"]);
+		expect(yield* notices()).toStrictEqual(["Removed second"]);
 	},
 );
 
@@ -77,7 +77,7 @@ noticesStory.it(
 
 		yield* completeRemove("existing");
 
-		expect(yield* notices()).toEqual(["Saved existing"]);
+		expect(yield* notices()).toStrictEqual(["Saved existing"]);
 	},
 );
 

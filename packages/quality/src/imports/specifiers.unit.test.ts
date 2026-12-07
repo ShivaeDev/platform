@@ -8,7 +8,7 @@ describe("specifier sites", () => {
 			'import tool = require("tool");\nimport type Tool = require("tool-types");\ntype Result = import("result").Result;\nservice.load("customer");\nvi.mock("mocked");',
 		);
 
-		expect(specifierSites(source).map(({ line, specifier, type }) => ({ line, specifier, type }))).toEqual([
+		expect(specifierSites(source).map(({ line, specifier, type }) => ({ line, specifier, type }))).toStrictEqual([
 			{ line: 1, specifier: "tool", type: false },
 			{ line: 2, specifier: "tool-types", type: true },
 			{ line: 3, specifier: "result", type: true },

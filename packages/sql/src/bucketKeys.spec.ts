@@ -12,7 +12,7 @@ changeKeys.it(
 	function* ({ insertRecord, inTransaction, publishedKeys, woken }) {
 		yield* inTransaction(function* () {
 			yield* insertRecord(1, "alice");
-			expect(yield* woken()).toEqual([]);
+			expect(yield* woken()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
@@ -65,7 +65,7 @@ for (const operation of ["insert", "insertVoid", "insertMany", "insertOrIgnore",
 	changeKeys.it(`${operation} announces the inserted record and its buckets`, [recordInList1()], function* ({ insertRecordThrough, publishedKeys }) {
 		yield* insertRecordThrough(operation);
 
-		expect(yield* publishedKeys()).toEqual(RECORD_2_IN_LIST_2);
+		expect(yield* publishedKeys()).toStrictEqual(RECORD_2_IN_LIST_2);
 	});
 }
 
@@ -76,7 +76,7 @@ for (const operation of ["insertFromSelect", "insertFromSelectOrIgnore"] as cons
 		function* ({ copySourceRecordThrough, publishedKeys }) {
 			yield* copySourceRecordThrough(operation);
 
-			expect(yield* publishedKeys()).toEqual(["listId 2", 'owner "bob"', "record 1", "the table"]);
+			expect(yield* publishedKeys()).toStrictEqual(["listId 2", 'owner "bob"', "record 1", "the table"]);
 		},
 	);
 }
@@ -87,7 +87,7 @@ changeKeys.it(
 	function* ({ clearRecordList, publishedKeys }) {
 		yield* clearRecordList();
 
-		expect(yield* publishedKeys()).toEqual(RECORD_1_IN_LIST_1);
+		expect(yield* publishedKeys()).toStrictEqual(RECORD_1_IN_LIST_1);
 	},
 );
 

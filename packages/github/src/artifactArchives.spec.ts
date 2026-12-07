@@ -8,12 +8,12 @@ github.it(
 	function* ({ downloadArchive, requests }) {
 		yield* downloadArchive();
 
-		expect(yield* requests()).toEqual(["GET /repos/acme/widgets/actions/artifacts/7/zip 401"]);
+		expect(yield* requests()).toStrictEqual(["GET /repos/acme/widgets/actions/artifacts/7/zip 401"]);
 	},
 );
 
 github.it("downloading artifact 7 follows GitHub's redirect to storage and extracts its report", [], function* ({ downloadArchive }) {
-	expect(yield* downloadArchive()).toEqual([{ bytes: new TextEncoder().encode("Artifact report\n"), path: "report.txt" }]);
+	expect(yield* downloadArchive()).toStrictEqual([{ bytes: new TextEncoder().encode("Artifact report\n"), path: "report.txt" }]);
 });
 
 github.it(
@@ -22,7 +22,7 @@ github.it(
 	function* ({ archiveRequestHeaders, downloadArchive }) {
 		yield* downloadArchive();
 
-		expect(yield* archiveRequestHeaders()).toEqual([
+		expect(yield* archiveRequestHeaders()).toStrictEqual([
 			{ apiVersion: "2022-11-28", credential: "the configured token", to: "GitHub" },
 			{ apiVersion: "none", credential: "no credential", to: "storage" },
 		]);

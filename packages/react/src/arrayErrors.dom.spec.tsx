@@ -9,31 +9,31 @@ import {
 } from "#test/answerStories.ts";
 
 answers.it("saving with an empty answer shows Required on that answer", [answersShown()], function* ({ messages, save }) {
-	expect(yield* messages()).toEqual(["first", "second", "third"]);
+	expect(yield* messages()).toStrictEqual(["first", "second", "third"]);
 
 	yield* save();
 
-	expect(yield* messages()).toEqual(["first", "second", "third: Required"]);
+	expect(yield* messages()).toStrictEqual(["first", "second", "third: Required"]);
 });
 
 answers.it("removing another answer keeps Required on its answer", [thirdRequired()], function* ({ messages, remove }) {
 	yield* remove("first");
 
-	expect(yield* messages()).toEqual(["second", "third: Required"]);
+	expect(yield* messages()).toStrictEqual(["second", "third: Required"]);
 });
 
 answers.it("moving a required answer to the top moves its Required with it", [thirdRequiredAfterFirstRemoved()], function* ({ messages, moveFirst }) {
-	expect(yield* messages()).toEqual(["second", "third: Required"]);
+	expect(yield* messages()).toStrictEqual(["second", "third: Required"]);
 
 	yield* moveFirst("third");
 
-	expect(yield* messages()).toEqual(["third: Required", "second"]);
+	expect(yield* messages()).toStrictEqual(["third: Required", "second"]);
 });
 
 answers.it("the server's rejection shows on the answer it names after a reorder", [thirdFilledAndMovedFirst()], function* ({ messages, save }) {
 	yield* save();
 
-	expect(yield* messages()).toEqual(["third: Answer is closed", "first", "second"]);
+	expect(yield* messages()).toStrictEqual(["third: Answer is closed", "first", "second"]);
 });
 
 const edits = [
@@ -45,10 +45,10 @@ const edits = [
 
 for (const [claim, verb, id, expected] of edits) {
 	answers.it(`the server's rejection ${claim}`, [thirdClosedByServer()], function* (story) {
-		expect(yield* story.messages()).toEqual(["first", "second", "third: Answer is closed"]);
+		expect(yield* story.messages()).toStrictEqual(["first", "second", "third: Answer is closed"]);
 
 		yield* story[verb](id);
 
-		expect(yield* story.messages()).toEqual(expected);
+		expect(yield* story.messages()).toStrictEqual(expected);
 	});
 }

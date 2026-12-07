@@ -19,7 +19,7 @@ httpClient.it(
 );
 
 httpClient.it("an 11-byte body in two chunks reads in full under an 11-byte limit", [remoteSends("paper", " & ink")], function* ({ readBytes }) {
-	expect(yield* readBytes(11)).toEqual(new TextEncoder().encode("paper & ink"));
+	expect(yield* readBytes(11)).toStrictEqual(new TextEncoder().encode("paper & ink"));
 });
 
 httpClient.it(
@@ -31,7 +31,7 @@ httpClient.it(
 );
 
 httpClient.it("a JSON body naming paper decodes through the caller's Schema", [remoteSendsJson({ name: "paper" })], function* ({ readJson }) {
-	expect(yield* readJson(100)).toEqual({ name: "paper" });
+	expect(yield* readJson(100)).toStrictEqual({ name: "paper" });
 });
 
 httpClient.it("a JSON body whose name is the number 12 fails as a Schema mismatch", [remoteSendsJson({ name: 12 })], function* ({ readJson }) {

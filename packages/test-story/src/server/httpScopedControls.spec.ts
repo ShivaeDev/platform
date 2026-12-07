@@ -108,7 +108,7 @@ scopedHttpApp.it("holds every pull matching the decoded scope while other pulls 
 	yield* sends("second", "/repos/a%2Fb/platform/pulls/7");
 	yield* asks("/repos/a%2Fb/platform/pulls/8");
 	yield* asks("/repos/other/platform/pulls/7");
-	expect(yield* requests()).toEqual([
+	expect(yield* requests()).toStrictEqual([
 		"GET /repos/a%2Fb/platform/pulls/7 pending",
 		"GET /repos/a%2Fb/platform/pulls/7 pending",
 		"GET /repos/a%2Fb/platform/pulls/8 200",

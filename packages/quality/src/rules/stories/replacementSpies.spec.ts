@@ -19,7 +19,7 @@ for (const replacement of [
 		function* ({ check }) {
 			const findings = yield* check(adapterOnlyFakes);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "src/orders.spec.ts",
 					line: 2,
@@ -43,7 +43,7 @@ for (const source of [
 		`tests/adapter-only-fakes accepts observing spies and boundary replacements: ${source}`,
 		[repositoryHas(...fakeRepository, fakeSpec(source))],
 		function* ({ check }) {
-			expect(yield* check(adapterOnlyFakes)).toEqual([]);
+			expect(yield* check(adapterOnlyFakes)).toStrictEqual([]);
 		},
 	);
 }
@@ -54,7 +54,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(adapterOnlyFakes);
 
-		expect(yield* locations()).toEqual(["src/orders.spec.ts:2"]);
+		expect(yield* locations()).toStrictEqual(["src/orders.spec.ts:2"]);
 	},
 );
 
@@ -70,6 +70,6 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(adapterOnlyFakes);
 
-		expect(findings).toEqual([{ file: "src/orders.spec.ts", line: 2, message: expect.stringContaining("src/test-support/engine.ts") }]);
+		expect(findings).toStrictEqual([{ file: "src/orders.spec.ts", line: 2, message: expect.stringContaining("src/test-support/engine.ts") }]);
 	},
 );

@@ -10,7 +10,7 @@ lockStory.it(
 
 		yield* starts("ready");
 
-		expect(yield* printedBy("ready")).toEqual(["heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since <time> (30s)"]);
+		expect(yield* printedBy("ready")).toStrictEqual(["heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since <time> (30s)"]);
 	},
 );
 
@@ -20,7 +20,9 @@ lockStory.it(
 	function* ({ printedBy, starts }) {
 		yield* starts("ready");
 
-		expect(yield* printedBy("ready")).toEqual(["heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since an unknown time (0s)"]);
+		expect(yield* printedBy("ready")).toStrictEqual([
+			"heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since an unknown time (0s)",
+		]);
 	},
 );
 
@@ -31,11 +33,11 @@ lockStory.it(
 		yield* timePasses(30_000);
 		yield* starts("ready");
 		yield* timePasses(55_000);
-		expect(yield* printedBy("ready")).toEqual(["heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since <time> (30s)"]);
+		expect(yield* printedBy("ready")).toStrictEqual(["heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since <time> (30s)"]);
 
 		yield* timePasses(5000);
 
-		expect(yield* printedBy("ready")).toEqual([
+		expect(yield* printedBy("ready")).toStrictEqual([
 			"heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since <time> (30s)",
 			"heavy-process lock: waiting for pid <pid> running `pnpm e2e` in /repo since <time> (1m 30s)",
 		]);
@@ -46,13 +48,13 @@ lockStory.it(
 	"when typecheck takes the lock after build, the waiting ready names typecheck at its next poll",
 	[heldBy("build"), waiting("ready")],
 	function* ({ lock, printedBy, timePasses }) {
-		expect(yield* printedBy("ready")).toEqual(["heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (0s)"]);
+		expect(yield* printedBy("ready")).toStrictEqual(["heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (0s)"]);
 
 		yield* lock.releases("build");
 		yield* lock.tries("typecheck");
 		yield* timePasses(10_000);
 
-		expect(yield* printedBy("ready")).toEqual([
+		expect(yield* printedBy("ready")).toStrictEqual([
 			"heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (0s)",
 			"heavy-process lock: waiting for pid <pid> running `pnpm typecheck` in /repo since <time> (10s)",
 		]);
@@ -88,7 +90,7 @@ lockStory.it(
 
 		yield* timePasses(10_000);
 
-		expect(yield* printedBy("ready")).toEqual([
+		expect(yield* printedBy("ready")).toStrictEqual([
 			"heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (30s)",
 			"heavy-process lock: acquired after 10s",
 		]);

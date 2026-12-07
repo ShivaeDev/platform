@@ -14,7 +14,7 @@ for (const [folder, names] of [
 			function* ({ check }) {
 				const findings = yield* check(folderNames);
 
-				expect(findings).toEqual([]);
+				expect(findings).toStrictEqual([]);
 			},
 		);
 	}
@@ -32,7 +32,7 @@ for (const name of ["unrelated", "server-agents", "domain", "old-agents"]) {
 		function* ({ check }) {
 			const findings = yield* check(folderNames);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{ file: "packages/server/domains/agents", message: expect.stringContaining(`package ${name} must match a trailing run`) },
 			]);
 		},

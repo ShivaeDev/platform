@@ -4,7 +4,7 @@ import { existingGrants } from "#test/better-auth/existingGrants.ts";
 import { oauthGrants } from "#test/better-auth/oauthGrants.ts";
 
 oauthGrants.it("lists alice's client grants and their scopes", [existingGrants], function* ({ list }) {
-	expect(yield* list("alice")).toEqual([
+	expect(yield* list("alice")).toStrictEqual([
 		{ clientId: "desktop", scopes: ["mcp"] },
 		{ clientId: "phone", scopes: ["mcp"] },
 	]);

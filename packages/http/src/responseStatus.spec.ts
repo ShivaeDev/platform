@@ -35,7 +35,7 @@ for (const transport of ["fetch", "node"] as const) {
 				const response = yield* checkResponse(mode);
 
 				expect(response.status).toBe(HttpStatus.fromLiteral("Created"));
-				expect(yield* response.json).toEqual({ item: "paper" });
+				expect(yield* response.json).toStrictEqual({ item: "paper" });
 				expect(isRemoteStatusError(response)).toBe(false);
 			},
 		);

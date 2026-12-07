@@ -12,7 +12,7 @@ for (const position of ["omitted", "first", "last"] as const) {
 		function* ({ pingOutcome, rpcLogs }) {
 			yield* pingOutcome({ authenticated: true });
 
-			expect(yield* rpcLogs("ping")).toEqual([
+			expect(yield* rpcLogs("ping")).toStrictEqual([
 				{
 					annotations: { requestId, "rpc.failure": "Unauthorized", "rpc.method": "ping", "rpc.payload": undefined },
 					level: "Info",

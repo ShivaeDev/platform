@@ -7,7 +7,7 @@ screens.it(
 	[aliceSession()],
 	function* ({ draft, enter, settle, settleQuery, shownNotes, switchSession }) {
 		yield* enter("Alice's private draft");
-		expect(yield* shownNotes()).toEqual(["Alice's saved note"]);
+		expect(yield* shownNotes()).toStrictEqual(["Alice's saved note"]);
 
 		yield* switchSession("bob");
 		yield* settleQuery();

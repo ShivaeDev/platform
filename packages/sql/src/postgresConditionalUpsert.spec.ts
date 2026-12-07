@@ -119,7 +119,7 @@ for (const [condition, hour, updateWhere, expected] of [
 		function* ({ endings, syncPullWhere }) {
 			yield* syncPullWhere(hour, updateWhere);
 
-			expect(yield* endings()).toEqual([expected]);
+			expect(yield* endings()).toStrictEqual([expected]);
 		},
 	);
 }

@@ -24,7 +24,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(adapterImports);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );
 
@@ -39,7 +39,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(adapterImports);
 
-		expect(findings).toEqual([
+		expect(findings).toStrictEqual([
 			{
 				file: "src/core.ts",
 				line: 3,
@@ -57,7 +57,7 @@ for (const path of ["src/adapters/core.ts", "src/nested/adapters/core.ts", "src/
 		function* ({ check }) {
 			const findings = yield* check(adapterImports);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -79,7 +79,7 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(adapterImports);
 
-		expect(findings.map(({ file, line }) => `${file}:${line}`).sort()).toEqual([
+		expect(findings.map(({ file, line }) => `${file}:${line}`).sort()).toStrictEqual([
 			"src/client/core.ts:1",
 			"src/core.spec.ts:1",
 			...Array.from({ length: 7 }, (_, index) => `src/core.ts:${index + 1}`),

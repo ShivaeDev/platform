@@ -9,7 +9,7 @@ for (const runtime of [false, true]) {
 		`service parameters ${runtime ? "rejects a runtime service shape" : "accepts plain data also used as kit state"}`,
 		[effectResolves(), repositoryHas(...serviceKitDataFiles(runtime))],
 		function* ({ check }) {
-			expect(yield* check(serviceParameters)).toEqual(runtime ? [expect.objectContaining({ file: "src/state.ts" })] : []);
+			expect(yield* check(serviceParameters)).toStrictEqual(runtime ? [expect.objectContaining({ file: "src/state.ts" })] : []);
 		},
 	);
 }

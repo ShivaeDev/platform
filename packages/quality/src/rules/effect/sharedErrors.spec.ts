@@ -69,7 +69,7 @@ for (const { name, code, className, tag, exported } of [
 		function* ({ check }) {
 			const findings = yield* check(sharedErrorClasses);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "src/limit.ts",
 					line: 4,

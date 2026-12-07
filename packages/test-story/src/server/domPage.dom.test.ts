@@ -3,7 +3,7 @@ import { outcomes } from "#server/outcomes.ts";
 import { pageRequests } from "#test/pageRequests.tsx";
 
 pageRequests.it("an uncaught page action reaches the host's browser error route", [], function* ({ click, settle, reports }) {
-	expect(yield* reports()).toEqual([]);
+	expect(yield* reports()).toStrictEqual([]);
 
 	yield* click({ name: "Crash", role: "button" });
 	yield* settle();
@@ -31,7 +31,7 @@ for (const kind of ["relative", "URL", "Request"] as const) {
 
 			yield* send(kind);
 
-			expect(yield* requests()).toEqual([{ body: "page payload", header: "page header", method: "POST", path: "/notes/echo?from=page" }]);
+			expect(yield* requests()).toStrictEqual([{ body: "page payload", header: "page header", method: "POST", path: "/notes/echo?from=page" }]);
 		},
 	);
 }
@@ -82,7 +82,7 @@ for (const ending of ["abort", "drop"] as const) {
 }
 
 pageRequests.it("closing the page restores fetch and location and rejects relative requests again", [], function* ({ close, restored, outsidePage }) {
-	expect(yield* restored()).toEqual({ fetch: false, location: false });
+	expect(yield* restored()).toStrictEqual({ fetch: false, location: false });
 
 	yield* close();
 

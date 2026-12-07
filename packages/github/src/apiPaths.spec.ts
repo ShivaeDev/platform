@@ -11,7 +11,7 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 		function* ({ readPull, requests }) {
 			yield* readPull(base);
 
-			expect(yield* requests(base)).toEqual([
+			expect(yield* requests(base)).toStrictEqual([
 				`GET ${prefix}/repos/acme/widgets/installation 200`,
 				`POST ${prefix}/app/installations/7/access_tokens 200`,
 				`GET ${prefix}/repos/acme/widgets/pulls/1 200`,
@@ -25,7 +25,7 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 		function* ({ listInstallations, requests }) {
 			yield* listInstallations(base);
 
-			expect(yield* requests(base)).toEqual([`GET ${prefix}/app/installations?per_page=1 200`, `GET ${prefix}/app/installations?page=2 200`]);
+			expect(yield* requests(base)).toStrictEqual([`GET ${prefix}/app/installations?per_page=1 200`, `GET ${prefix}/app/installations?page=2 200`]);
 		},
 	);
 
@@ -49,7 +49,7 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 		function* ({ downloadArchive, requests }) {
 			yield* downloadArchive(base);
 
-			expect((yield* requests(base)).slice(-2)).toEqual([
+			expect((yield* requests(base)).slice(-2)).toStrictEqual([
 				`GET ${prefix}/repos/acme/widgets/actions/artifacts/7/zip 302`,
 				"GET /storage/archive.zip?signature=storage-secret 200",
 			]);

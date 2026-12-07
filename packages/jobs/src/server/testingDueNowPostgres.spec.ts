@@ -25,7 +25,7 @@ for (const schema of ["pgboss", "custom_jobs"]) {
 		],
 		function* ({ handled, runDueNow, untilFetchesPass, untilIdle }) {
 			yield* untilIdle("app");
-			expect(yield* handled(Notes)).toEqual([]);
+			expect(yield* handled(Notes)).toStrictEqual([]);
 
 			yield* runDueNow("app", Notes);
 			yield* untilIdle("app");
@@ -39,7 +39,7 @@ for (const schema of ["pgboss", "custom_jobs"]) {
 			yield* runDueNow("app", Notes);
 			yield* untilIdle("app");
 
-			expect(yield* handled(Notes)).toEqual([{ id: "note" }]);
+			expect(yield* handled(Notes)).toStrictEqual([{ id: "note" }]);
 		},
 	);
 }
@@ -57,12 +57,12 @@ database.it(
 	function* ({ handlerCounts, runDueNow, untilIdle, untilJob }) {
 		yield* untilJob("retry", "retry");
 		yield* untilIdle("app");
-		expect(yield* handlerCounts(Retrying)).toEqual([{ deferralCount: 0, retryCount: 0 }]);
+		expect(yield* handlerCounts(Retrying)).toStrictEqual([{ deferralCount: 0, retryCount: 0 }]);
 
 		yield* runDueNow("app", Retrying);
 		yield* untilIdle("app");
 
-		expect(yield* handlerCounts(Retrying)).toEqual([
+		expect(yield* handlerCounts(Retrying)).toStrictEqual([
 			{ deferralCount: 0, retryCount: 0 },
 			{ deferralCount: 0, retryCount: 1 },
 		]);

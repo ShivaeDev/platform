@@ -18,7 +18,7 @@ accessStory.it(
 	"the stored role manager resolves to its declared grants users.read.any and roles.assign, each as a plain name and strength",
 	[],
 	function* ({ resolve }) {
-		expect(yield* resolve("manager")).toEqual({
+		expect(yield* resolve("manager")).toStrictEqual({
 			permissions: [
 				{ name: "users.read", strength: "any" },
 				{ name: "roles.assign", strength: "own" },

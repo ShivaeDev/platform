@@ -9,7 +9,7 @@ lockStory.it(
 	function* ({ printedBy, starts }) {
 		yield* starts("ready");
 
-		expect(yield* printedBy("ready")).toEqual([expect.stringContaining("on branch feature/holder since <time> (0s)")]);
+		expect(yield* printedBy("ready")).toStrictEqual([expect.stringContaining("on branch feature/holder since <time> (0s)")]);
 	},
 );
 
@@ -20,7 +20,7 @@ lockStory.it(
 		yield* timePasses(14 * 60_000);
 		yield* starts("ready");
 		yield* timePasses(59_999);
-		expect(yield* printedBy("ready")).toEqual([expect.stringContaining("on branch feature/holder since <time> (14m 0s)")]);
+		expect(yield* printedBy("ready")).toStrictEqual([expect.stringContaining("on branch feature/holder since <time> (14m 0s)")]);
 
 		yield* timePasses(1);
 
@@ -48,11 +48,11 @@ lockStory.it(
 	function* ({ printedBy, starts, timePasses }) {
 		yield* starts("ready");
 		yield* timePasses(19_999);
-		expect(yield* printedBy("ready")).toEqual([expect.stringContaining("on branch feature/slow since <time> (0s)")]);
+		expect(yield* printedBy("ready")).toStrictEqual([expect.stringContaining("on branch feature/slow since <time> (0s)")]);
 
 		yield* timePasses(1);
 
-		expect(yield* printedBy("ready")).toEqual([
+		expect(yield* printedBy("ready")).toStrictEqual([
 			expect.stringContaining("on branch feature/slow since <time> (0s)"),
 			expect.stringContaining("on branch feature/slow since <time> (20s); holder may be hung"),
 		]);
@@ -70,7 +70,7 @@ for (const { description, traits } of [
 		function* ({ printedBy, starts }) {
 			yield* starts("ready");
 
-			expect(yield* printedBy("ready")).toEqual([expect.stringMatching(/ in .*\/repository since <time> \(0s\); holder may be hung$/u)]);
+			expect(yield* printedBy("ready")).toStrictEqual([expect.stringMatching(/ in .*\/repository since <time> \(0s\); holder may be hung$/u)]);
 		},
 	);
 }

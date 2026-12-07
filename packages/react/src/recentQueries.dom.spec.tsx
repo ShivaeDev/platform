@@ -23,7 +23,7 @@ for (const source of ["screen", "loader"] as const) {
 
 			yield* open();
 
-			expect(yield* shown()).toEqual({ stale: true, title: "Alice's original note" });
+			expect(yield* shown()).toStrictEqual({ stale: true, title: "Alice's original note" });
 
 			yield* answer("Alice's fresh note");
 
@@ -46,11 +46,11 @@ recentQueries.it(
 
 		yield* openRoute();
 
-		expect(yield* shown()).toEqual({ stale: true, title: "Alice's original note" });
+		expect(yield* shown()).toStrictEqual({ stale: true, title: "Alice's original note" });
 
 		yield* answer("Alice's fresh note");
 
-		expect(yield* shown()).toEqual({ stale: false, title: "Alice's fresh note" });
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Alice's fresh note" });
 	},
 );
 
@@ -67,11 +67,11 @@ for (const options of [{}, { timeToLive: "2 seconds" }] as const) {
 
 			yield* open();
 
-			expect(yield* shown()).toEqual({ stale: false, title: "Loading" });
+			expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 
 			yield* answer("Current note");
 
-			expect(yield* shown()).toEqual({ stale: false, title: "Current note" });
+			expect(yield* shown()).toStrictEqual({ stale: false, title: "Current note" });
 		},
 	);
 }
@@ -93,11 +93,11 @@ for (const signedOut of [false, true]) {
 			yield* session("bob");
 			yield* open();
 
-			expect(yield* shown()).toEqual({ stale: false, title: "Loading" });
+			expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 
 			yield* answer("Bob's private note");
 
-			expect(yield* shown()).toEqual({ stale: false, title: "Bob's private note" });
+			expect(yield* shown()).toStrictEqual({ stale: false, title: "Bob's private note" });
 		},
 	);
 }
@@ -114,13 +114,13 @@ recentQueries.it(
 
 		yield* open("one");
 
-		expect(yield* shown()).toEqual({ stale: false, title: "Loading" });
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 
 		yield* answer("New note one");
 		yield* leave();
 		yield* open("three");
 
-		expect(yield* shown()).toEqual({ stale: true, title: "Note three" });
+		expect(yield* shown()).toStrictEqual({ stale: true, title: "Note three" });
 	},
 );
 
@@ -135,7 +135,7 @@ for (const options of [{ capacity: 0 }, { timeToLive: 0 }]) {
 
 			yield* open();
 
-			expect(yield* shown()).toEqual({ stale: false, title: "Loading" });
+			expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 		},
 	);
 }
@@ -157,6 +157,6 @@ recentQueries.it(
 
 		yield* open();
 
-		expect(yield* shown()).toEqual({ stale: true, title: "Fresh note" });
+		expect(yield* shown()).toStrictEqual({ stale: true, title: "Fresh note" });
 	},
 );

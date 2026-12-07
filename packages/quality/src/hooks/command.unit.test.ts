@@ -17,11 +17,11 @@ describe("the hook's command", () => {
 		},
 		{ ran: "a file outside the repository", runs: { launcher: "node_modules/.bin/quality", runner: [] }, script: "/cache/dlx/quality/dist/cli.js" },
 	])("runs quality the way it ran from $ran", ({ runs, script }) => {
-		expect(hookCommand("/repo", { options: ["--conditions=@shivaedev/source"], script }, undefined)).toEqual({ ...runs, args: PRE_COMMIT });
+		expect(hookCommand("/repo", { options: ["--conditions=@shivaedev/source"], script }, undefined)).toStrictEqual({ ...runs, args: PRE_COMMIT });
 	});
 
 	it("passes a config file that is not quality.config.ts", () => {
-		expect(hookCommand("/repo", { options: [], script: "/elsewhere/cli.js" }, "checks.config.ts").args).toEqual([
+		expect(hookCommand("/repo", { options: [], script: "/elsewhere/cli.js" }, "checks.config.ts").args).toStrictEqual([
 			...PRE_COMMIT,
 			"--config",
 			"checks.config.ts",

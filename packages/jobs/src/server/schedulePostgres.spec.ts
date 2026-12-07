@@ -10,7 +10,7 @@ database.it(
 	"a runtime that runs a schedule stores its cron in UTC with default retries and a dead-letter queue",
 	[],
 	function* ({ start, storedQueue, storedSchedules }) {
-		expect(yield* storedSchedules("nightly")).toEqual([]);
+		expect(yield* storedSchedules("nightly")).toStrictEqual([]);
 
 		yield* start("app", [scheduled(Nightly, "succeeds")]);
 

@@ -15,8 +15,8 @@ changeKeys.it(
 		});
 
 		const [alice, bob] = yield* createdIds();
-		expect(alice).toEqual(expect.any(Number));
-		expect(bob).toEqual(expect.any(Number));
+		expect(alice).toStrictEqual(expect.any(Number));
+		expect(bob).toStrictEqual(expect.any(Number));
 		expect(alice).not.toBe(bob);
 		yield* outcomes([
 			[

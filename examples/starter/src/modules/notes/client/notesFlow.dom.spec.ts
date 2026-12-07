@@ -7,7 +7,7 @@ notesApp.it(
 	[aliceAccount(), notesHostScreen()],
 	function* ({ arrivesAt, heading, route, settle, shownNotes, signsIn, storedSessions }) {
 		yield* settle();
-		expect(yield* storedSessions).toEqual([]);
+		expect(yield* storedSessions).toStrictEqual([]);
 
 		yield* signsIn("correct-horse-battery-staple");
 		yield* arrivesAt("/");
@@ -27,7 +27,7 @@ notesApp.it(
 	[signedInAccount(), notesHostScreen("/")],
 	function* ({ addsNote, draft, findControl, settle, shownNotes, storedNotes }) {
 		yield* settle();
-		expect(yield* storedNotes).toEqual([]);
+		expect(yield* storedNotes).toStrictEqual([]);
 
 		yield* addsNote("First note");
 		yield* findControl({ name: "First note", role: "link" });
@@ -72,7 +72,7 @@ notesApp.it(
 		yield* findControl({ name: "First note", role: "link" });
 		yield* openListedNote();
 		yield* settle();
-		expect(yield* storedNotes).toEqual([{ email: "alice@app.test", title: "First note", version: 0 }]);
+		expect(yield* storedNotes).toStrictEqual([{ email: "alice@app.test", title: "First note", version: 0 }]);
 
 		yield* click("Delete note");
 		yield* settle();
@@ -90,7 +90,7 @@ notesApp.it(
 	[signedInAccount(), notesHostScreen("/")],
 	function* ({ click, heading, route, settle, storedSessions }) {
 		yield* settle();
-		expect(yield* storedSessions).toEqual([{ email: "alice@app.test" }]);
+		expect(yield* storedSessions).toStrictEqual([{ email: "alice@app.test" }]);
 
 		yield* click("Sign out");
 		yield* settle();

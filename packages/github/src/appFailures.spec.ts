@@ -24,7 +24,7 @@ appGithub.it(
 		expect(failure).toMatchObject({ reason: "transport" });
 		expect(Object.getOwnPropertyDescriptor(failure, "cause")).toMatchObject({ enumerable: false, value: expect.anything() });
 		expect(failure instanceof GitHubAppError && failure.cause).toBe((yield* transportFailures())[0]);
-		expect(JSON.parse(JSON.stringify(failure))).toEqual({ _tag: "GitHubAppError", reason: "transport" });
+		expect(JSON.parse(JSON.stringify(failure))).toStrictEqual({ _tag: "GitHubAppError", reason: "transport" });
 	},
 );
 
@@ -89,7 +89,7 @@ appGithub.it(
 		const [failure] = yield* appFailures();
 		expect(failure).toMatchObject({ _tag: "GitHubAppError", cause: { _tag: "HttpBodyError" }, reason: "encode" });
 		expect(Object.getOwnPropertyDescriptor(failure, "cause")).toMatchObject({ enumerable: false });
-		expect(yield* requests()).toEqual([]);
+		expect(yield* requests()).toStrictEqual([]);
 	},
 );
 

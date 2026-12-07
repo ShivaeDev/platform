@@ -26,7 +26,7 @@ postgresHost.it(
 );
 
 postgresHost.it("concurrent RPC calls each answer with their own session", [postgresFeature], function* ({ greet }) {
-	expect(yield* Effect.all([greet("alice"), greet("bob")], { concurrency: "unbounded" })).toEqual(["Hello, alice", "Hello, bob"]);
+	expect(yield* Effect.all([greet("alice"), greet("bob")], { concurrency: "unbounded" })).toStrictEqual(["Hello, alice", "Hello, bob"]);
 });
 
 postgresHost.it("a signed-out RPC call reaches the native client as unauthorized", [postgresFeature], function* ({ greetSignedOut }) {

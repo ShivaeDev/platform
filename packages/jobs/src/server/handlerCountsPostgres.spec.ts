@@ -27,7 +27,7 @@ database.it(
 	function* ({ handlerCounts, runDueNow, start, stop, untilDeferred, untilIdle }) {
 		yield* untilDeferred("app", Backoff, 1);
 		yield* untilIdle("app");
-		expect(yield* handlerCounts(Backoff)).toEqual([{ deferralCount: 0, retryCount: 0 }]);
+		expect(yield* handlerCounts(Backoff)).toStrictEqual([{ deferralCount: 0, retryCount: 0 }]);
 
 		yield* stop("app");
 		yield* start("app", [backoffWorker], {
@@ -37,7 +37,7 @@ database.it(
 		yield* untilDeferred("app", Backoff, 1);
 		yield* untilIdle("app");
 
-		expect(yield* handlerCounts(Backoff)).toEqual([
+		expect(yield* handlerCounts(Backoff)).toStrictEqual([
 			{ deferralCount: 0, retryCount: 0 },
 			{ deferralCount: 1, retryCount: 0 },
 			{ deferralCount: 1, retryCount: 1 },
@@ -46,7 +46,7 @@ database.it(
 		yield* runDueNow("app", Backoff);
 		yield* untilIdle("app");
 
-		expect(yield* handlerCounts(Backoff)).toEqual([
+		expect(yield* handlerCounts(Backoff)).toStrictEqual([
 			{ deferralCount: 0, retryCount: 0 },
 			{ deferralCount: 1, retryCount: 0 },
 			{ deferralCount: 1, retryCount: 1 },

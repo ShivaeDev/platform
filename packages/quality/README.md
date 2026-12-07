@@ -62,7 +62,7 @@ ruleStory.it(
 	function* ({ check, messages }) {
 		yield* check(noDraft);
 
-		expect(yield* messages()).toEqual(["Replace draft before merging."]);
+		expect(yield* messages()).toStrictEqual(["Replace draft before merging."]);
 	},
 );
 ```

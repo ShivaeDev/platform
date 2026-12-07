@@ -17,7 +17,7 @@ partialWrites.it(
 	"a chosen-column update returns and stores the new name, keeps other columns, runs no select and publishes its change keys",
 	[profileStored()],
 	function* ({ profile, updateName, returned, publications, statementKinds }) {
-		expect(yield* profile()).toEqual(original);
+		expect(yield* profile()).toStrictEqual(original);
 
 		yield* updateName();
 

@@ -14,14 +14,14 @@ queries.it(
 	function* ({ listReports }) {
 		const reported = yield* listReports(tenAm);
 
-		expect(reported).toEqual([first, latest]);
+		expect(reported).toStrictEqual([first, latest]);
 	},
 );
 
 queries.it("the dashboard's left join reads Unreported with a null report id and score", [dashboardRows()], function* ({ listPullRequests }) {
 	const pullRequests = yield* listPullRequests(tenAm);
 
-	expect(pullRequests).toEqual([
+	expect(pullRequests).toStrictEqual([
 		first,
 		{ pullRequestId: 2, reportId: null, score: null, title: "Unreported", updatedAt: "2026-10-25T11:00:00.000Z" },
 		latest,
@@ -54,7 +54,7 @@ queries.it(
 queries.it("the dashboard finds Latest's report as some decoded row", [dashboardRows()], function* ({ findReport }) {
 	const report = yield* findReport(3);
 
-	expect(report).toEqual({ some: latest });
+	expect(report).toStrictEqual({ some: latest });
 });
 
 queries.it("the dashboard finds none for Unreported, whose join matches nothing", [dashboardRows()], function* ({ findReport }) {

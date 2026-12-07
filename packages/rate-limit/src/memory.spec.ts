@@ -5,7 +5,7 @@ import { memory } from "#test/memory.ts";
 memory.it("admits calls up to the per-key limit", [], function* ({ burst }) {
 	const admitted = yield* burst(limit.per, limit);
 
-	expect(admitted).toEqual(["admitted", "admitted"]);
+	expect(admitted).toStrictEqual(["admitted", "admitted"]);
 });
 
 memory.it("refuses excess calls with TooManyRequests and the window's retry time", [], function* ({ attempt, now }) {
@@ -15,7 +15,7 @@ memory.it("refuses excess calls with TooManyRequests and the window's retry time
 
 	const refused = yield* attempt();
 
-	expect(refused).toEqual({ key: "notes:alice", refusal: "TooManyRequests", retryAt: started + 60_000 });
+	expect(refused).toStrictEqual({ key: "notes:alice", refusal: "TooManyRequests", retryAt: started + 60_000 });
 });
 
 memory.it("admits another key while alice's window is full", [], function* ({ attempt }) {
@@ -56,7 +56,7 @@ memory.it("concurrent memory calls share one remaining admission", [], function*
 
 	const results = yield* burst(2, { ...limit, per: 1 });
 
-	expect(results).toEqual(expect.arrayContaining(["admitted", { key: "notes:alice", refusal: "TooManyRequests", retryAt: started + 60_000 }]));
+	expect(results).toStrictEqual(expect.arrayContaining(["admitted", { key: "notes:alice", refusal: "TooManyRequests", retryAt: started + 60_000 }]));
 });
 
 memory.it("the JSON RPC client decodes a rate-limit refusal as the shared TooManyRequests with its retry details", [], function* ({ now, request }) {
@@ -66,7 +66,7 @@ memory.it("the JSON RPC client decodes a rate-limit refusal as the shared TooMan
 
 	const refused = yield* request();
 
-	expect(refused).toEqual({
+	expect(refused).toStrictEqual({
 		key: "notes:alice",
 		message: "Too many attempts. Wait a moment and try again.",
 		refusal: "shared TooManyRequests",

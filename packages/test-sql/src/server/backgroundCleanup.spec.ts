@@ -77,11 +77,11 @@ cleanup.it(
 	"starting a run drops every database of a worker on this host that exited",
 	[crashedRun],
 	function* ({ crashedWorkerDatabases, startRun }) {
-		expect(yield* crashedWorkerDatabases()).toEqual(["its empty template", "its shared database"]);
+		expect(yield* crashedWorkerDatabases()).toStrictEqual(["its empty template", "its shared database"]);
 
 		yield* startRun();
 
-		expect(yield* crashedWorkerDatabases()).toEqual([]);
+		expect(yield* crashedWorkerDatabases()).toStrictEqual([]);
 	},
 );
 
@@ -101,7 +101,7 @@ cleanup.it(
 	"closing a clone closes its PostgreSQL sessions before its blocked drop can run",
 	[namedCleanupPools, runStarted, cloneOpen, dropsBlocked],
 	function* ({ closeClone, cloneDatabase, cloneSessions, cloneSessionsOnceEnded }) {
-		expect(yield* cloneSessions()).toEqual(["cleanup-fixture"]);
+		expect(yield* cloneSessions()).toStrictEqual(["cleanup-fixture"]);
 
 		yield* closeClone();
 
@@ -116,6 +116,6 @@ cleanup.it(
 	"the fixture's administration pool receives its configured application name when dropping a clone",
 	[namedCleanupPools, runStarted, cloneOpen, dropsBlocked, cloneClosed],
 	function* ({ pendingDropSessions }) {
-		expect(yield* pendingDropSessions()).toEqual(["cleanup-fixture"]);
+		expect(yield* pendingDropSessions()).toStrictEqual(["cleanup-fixture"]);
 	},
 );

@@ -10,7 +10,7 @@ for (const actor of ["alice", "bob", "visitor"] as const) {
 			`${actor}'s /admin/${endpoint} request is closed and leaves users' roles unchanged`,
 			[],
 			function* ({ requestRoleEndpoint, rolesOnUsersPage }) {
-				expect(yield* rolesOnUsersPage()).toEqual({ alice: "admin", bob: "user" });
+				expect(yield* rolesOnUsersPage()).toStrictEqual({ alice: "admin", bob: "user" });
 
 				const status = yield* requestRoleEndpoint(actor, endpoint);
 

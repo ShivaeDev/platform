@@ -33,17 +33,17 @@ github.it("a second search before 00:02:00 fails the same way", [searchBudgetSpe
 
 github.it("a second search before 00:02:00 never reaches GitHub", [searchBudgetSpentUntil(120)], function* ({ requests, search }) {
 	yield* search();
-	expect(yield* requests()).toEqual(["GET /search/issues?q=private-query-secret 403"]);
+	expect(yield* requests()).toStrictEqual(["GET /search/issues?q=private-query-secret 403"]);
 
 	yield* search();
 
-	expect(yield* requests()).toEqual(["GET /search/issues?q=private-query-secret 403"]);
+	expect(yield* requests()).toStrictEqual(["GET /search/issues?q=private-query-secret 403"]);
 });
 
 github.it("with the search budget spent, pull request 1 still reads from GitHub", [searchBudgetSpentUntil(120)], function* ({ readPull, search }) {
 	yield* search();
 
-	expect(yield* readPull()).toEqual(PULL_REQUEST);
+	expect(yield* readPull()).toStrictEqual(PULL_REQUEST);
 });
 
 github.it(
@@ -55,14 +55,14 @@ github.it(
 
 		yield* timePasses("2 minutes");
 
-		expect(yield* search()).toEqual({ totalCount: 3 });
+		expect(yield* search()).toStrictEqual({ totalCount: 3 });
 	},
 );
 
 github.it("a refused search records the spent search budget GitHub reported", [searchBudgetSpentUntil(120)], function* ({ observations, search }) {
 	yield* search();
 
-	expect(yield* observations()).toEqual([{ limit: 30, remaining: 0, reset: "00:02:00", resource: "search", used: 30 }]);
+	expect(yield* observations()).toStrictEqual([{ limit: 30, remaining: 0, reset: "00:02:00", resource: "search", used: 30 }]);
 });
 
 for (const status of [403, 429]) {
@@ -81,11 +81,11 @@ github.it(
 	function* ({ readPull, requests, timePasses }) {
 		yield* readPull();
 		yield* timePasses("29 seconds");
-		expect(yield* requests()).toEqual(["GET /repos/acme/widgets/pulls/1 403"]);
+		expect(yield* requests()).toStrictEqual(["GET /repos/acme/widgets/pulls/1 403"]);
 
 		yield* readPull();
 
-		expect(yield* requests()).toEqual(["GET /repos/acme/widgets/pulls/1 403"]);
+		expect(yield* requests()).toStrictEqual(["GET /repos/acme/widgets/pulls/1 403"]);
 	},
 );
 
@@ -98,7 +98,7 @@ github.it(
 
 		yield* timePasses("30 seconds");
 
-		expect(yield* readPull()).toEqual(PULL_REQUEST);
+		expect(yield* readPull()).toStrictEqual(PULL_REQUEST);
 	},
 );
 
@@ -129,7 +129,7 @@ github.it(
 	function* ({ readPull, secondaryLimitStrikesAgain, timePasses }) {
 		expect(yield* readPull()).toBe("rate limited on core until 00:01:00");
 		yield* timePasses("1 minute");
-		expect(yield* readPull()).toEqual(PULL_REQUEST);
+		expect(yield* readPull()).toStrictEqual(PULL_REQUEST);
 		yield* secondaryLimitStrikesAgain();
 
 		const next = yield* readPull();
@@ -172,7 +172,7 @@ github.it(
 	function* ({ observations, readPull }) {
 		yield* readPull();
 
-		expect(yield* observations()).toEqual([]);
+		expect(yield* observations()).toStrictEqual([]);
 	},
 );
 
@@ -181,12 +181,12 @@ github.it(
 	[coreBudget(2, 120)],
 	function* ({ coreBudgetSpentElsewhere, observations, readPull }) {
 		yield* readPull();
-		expect(yield* observations()).toEqual([{ limit: 5000, remaining: 2, reset: "00:02:00", resource: "core", used: 4998 }]);
+		expect(yield* observations()).toStrictEqual([{ limit: 5000, remaining: 2, reset: "00:02:00", resource: "core", used: 4998 }]);
 		yield* coreBudgetSpentElsewhere(1, 200);
 
 		yield* readPull();
 
-		expect(yield* observations()).toEqual([{ limit: 5000, remaining: 1, reset: "00:03:20", resource: "core", used: 4999 }]);
+		expect(yield* observations()).toStrictEqual([{ limit: 5000, remaining: 1, reset: "00:03:20", resource: "core", used: 4999 }]);
 	},
 );
 
@@ -195,7 +195,7 @@ github.it("a search records the search budget beside the core budget", [coreBudg
 
 	yield* search();
 
-	expect(yield* observations()).toEqual([
+	expect(yield* observations()).toStrictEqual([
 		{ limit: 5000, remaining: 2, reset: "00:02:00", resource: "core", used: 4998 },
 		{ limit: 30, remaining: 30, reset: "00:01:00", resource: "search", used: 0 },
 	]);
@@ -207,7 +207,7 @@ github.it(
 	function* ({ rateLimitLogs, search }) {
 		yield* search();
 
-		expect(yield* rateLimitLogs()).toEqual([SEARCH_LIMITED]);
+		expect(yield* rateLimitLogs()).toStrictEqual([SEARCH_LIMITED]);
 	},
 );
 
@@ -217,7 +217,7 @@ github.it(
 	function* ({ rateLimitEvents, search }) {
 		yield* search();
 
-		expect(yield* rateLimitEvents()).toEqual([SEARCH_LIMITED]);
+		expect(yield* rateLimitEvents()).toStrictEqual([SEARCH_LIMITED]);
 	},
 );
 

@@ -18,7 +18,7 @@ dockerStories.it(
 	"refusing PostgreSQL 17 leaves the app's existing rows readable",
 	[olderPostgres, seededAppDatabase()],
 	function* ({ appRows, outcome, prepareAppDatabase }) {
-		expect(yield* appRows()).toEqual(["existing data"]);
+		expect(yield* appRows()).toStrictEqual(["existing data"]);
 
 		yield* prepareAppDatabase();
 

@@ -27,11 +27,11 @@ host.it("a host without migrations provides neither SQL nor a live server", [lif
 });
 
 host.it("closing the host releases the application services' scope", [lifecycleServices], function* ({ close, serviceLifecycle }) {
-	expect(yield* serviceLifecycle()).toEqual(["started"]);
+	expect(yield* serviceLifecycle()).toStrictEqual(["started"]);
 
 	yield* close();
 
-	expect(yield* serviceLifecycle()).toEqual(["started", "closed"]);
+	expect(yield* serviceLifecycle()).toStrictEqual(["started", "closed"]);
 });
 
 host.it("a closed host refuses HTTP connections", [lifecycleServices], function* ({ close, httpAnswer }) {

@@ -14,7 +14,7 @@ const Notes = contract("notes", {
 it("a query, the changes stream and a stream read, while a command and an unmarked RPC write", () => {
 	const kinds = Object.fromEntries([...Notes.requests.values()].map((rpc) => [rpc._tag, operationKind(rpc)]));
 
-	expect({ ...kinds, unmarked: operationKind(Rpc.make("unmarked")) }).toEqual({
+	expect({ ...kinds, unmarked: operationKind(Rpc.make("unmarked")) }).toStrictEqual({
 		"notes.$changes": "read",
 		"notes.follow": "read",
 		"notes.read": "read",

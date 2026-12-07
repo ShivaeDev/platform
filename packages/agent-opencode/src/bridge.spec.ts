@@ -11,7 +11,7 @@ bridge.it("MCP calls reach only an open session and strip provider routing field
 	const refused = yield* call("missing-session", "wrong-call");
 
 	expect(refused).toMatchObject({ isError: true });
-	expect(yield* calls()).toEqual([{ args: { question: "which session?" }, callId: "bob-call", session: "bob" }]);
+	expect(yield* calls()).toStrictEqual([{ args: { question: "which session?" }, callId: "bob-call", session: "bob" }]);
 });
 bridge.it("constrained permissions deny all tools before allowing the session tools", [], function* ({ start, request }) {
 	yield* start("alice");

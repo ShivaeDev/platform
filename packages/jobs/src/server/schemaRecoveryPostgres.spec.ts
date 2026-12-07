@@ -50,11 +50,11 @@ schemaKit.it(
 		yield* cancelBlockedIndexBuild();
 		yield* installationFinishes();
 		yield* releaseSnapshot();
-		expect(yield* indexes("jobs_test", "^job_common_i13$")).toEqual([expect.objectContaining({ valid: false })]);
+		expect(yield* indexes("jobs_test", "^job_common_i13$")).toStrictEqual([expect.objectContaining({ valid: false })]);
 
 		yield* installSchema("jobs_test");
 
-		expect(yield* indexes("jobs_test", "i13$")).toEqual([
+		expect(yield* indexes("jobs_test", "i13$")).toStrictEqual([
 			{ index: "jobs_test.job_common_i13", table: "jobs_test.job_common", valid: true },
 			{ index: "jobs_test.partition_i13", table: "jobs_test.partition", valid: true },
 		]);

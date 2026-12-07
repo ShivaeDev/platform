@@ -26,7 +26,7 @@ storyRunner.it(
 				"         received reading 3",
 			].join("\n"),
 		);
-		expect(yield* changedRows()).toEqual(['-     "z reading": 10,', '+     "z reading": 1,', '-     "z reading": 0,', '+     "z reading": 3,']);
+		expect(yield* changedRows()).toStrictEqual(['-     "z reading": 10,', '+     "z reading": 1,', '-     "z reading": 0,', '+     "z reading": 3,']);
 	},
 );
 

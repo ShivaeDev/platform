@@ -22,7 +22,7 @@ watch.it(
 	function* ({ poll, printed }) {
 		yield* poll();
 
-		expect(yield* printed()).toEqual([
+		expect(yield* printed()).toStrictEqual([
 			"PR 1 conflict",
 			"PR 1 stuck",
 			"PR 2 checks-failed",
@@ -40,7 +40,7 @@ watch.it("a restart after the first fleet poll does not report the stuck PRs aga
 
 	yield* restart();
 
-	expect(yield* printed()).toEqual(reported);
+	expect(yield* printed()).toStrictEqual(reported);
 });
 
 watch.it("the first fleet poll saves a baseline for every open PR", fleetAtStartup, function* ({ poll, savedSnapshot }) {
@@ -61,12 +61,12 @@ watch.it(
 	function* ({ answers, poll, printed, recovers }) {
 		yield* answers(reads.status(1), replies.status(HttpStatus.fromLiteral("InternalServerError")));
 		yield* poll();
-		expect(yield* printed()).toEqual([]);
+		expect(yield* printed()).toStrictEqual([]);
 
 		yield* recovers(reads.status(1));
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 conflict", "PR 1 stuck"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 conflict", "PR 1 stuck"]);
 	},
 );
 

@@ -24,7 +24,7 @@ for (const captured of [false, true]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(serviceModel)).toEqual(
+			expect(yield* check(serviceModel)).toStrictEqual(
 				captured ? [expect.objectContaining({ message: expect.stringContaining("Initializer state carries a dependency.") })] : [],
 			);
 		},

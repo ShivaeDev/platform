@@ -32,6 +32,6 @@ liveLoader.it(
 
 		yield* handOverWindowPasses();
 
-		expect(yield* subscriptions()).toEqual(["closed"]);
+		expect(yield* subscriptions()).toStrictEqual(["closed"]);
 	},
 );

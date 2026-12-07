@@ -15,7 +15,7 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual(["PR 1 dequeued", "PR 1 checks-failed"]);
+		expect(yield* printed()).toStrictEqual(["PR 1 dequeued", "PR 1 checks-failed"]);
 	},
 );
 
@@ -62,7 +62,7 @@ watch.it(
 	function* ({ printed, startWatch }) {
 		yield* startWatch();
 
-		expect(yield* printed()).toEqual(["error", "stopped: failed"]);
+		expect(yield* printed()).toStrictEqual(["error", "stopped: failed"]);
 	},
 );
 
@@ -75,6 +75,6 @@ watch.it(
 
 		yield* poll();
 
-		expect(yield* printed()).toEqual([]);
+		expect(yield* printed()).toStrictEqual([]);
 	},
 );
