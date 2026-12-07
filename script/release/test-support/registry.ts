@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { vi } from "vitest";
-import { runCommand } from "@shivaedev/releases/runCommand.ts";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 
 const Publication = Schema.fromJsonString(
@@ -19,7 +19,7 @@ const FOREIGN_HOST = "foreign.example.test";
 const PublishConfig = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 
 export const publishConfig = Effect.fn("ReleaseRegistry.publishConfig")(function* (root: string) {
-	const { stdout } = yield* runCommand(root, "pnpm", ["config", "list", "--json"]);
+	const { stdout } = yield* runCommand("pnpm", ["config", "list", "--json"], { cwd: root });
 	const resolved = yield* Schema.decodeUnknownEffect(PublishConfig)(stdout);
 	return {
 		registry: resolved.registry,

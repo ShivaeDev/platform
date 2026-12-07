@@ -15,6 +15,7 @@ export interface ClientQuery<TName extends string, TPayload extends Schema.Top, 
 	extends Operation<TName, TPayload, TSuccess, TSpecs> {
 	readonly kind: "query";
 	reads: (payload: TPayload["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
+	readonly transient?: readonly (keyof TSpecs & string)[];
 }
 
 type Payloads<TWire> = { readonly [TOperation in keyof TWire]?: Schema.Top | Schema.Struct.Fields };
@@ -101,7 +102,10 @@ export function clientContract(definition: {
 		};
 	}
 	// The server's module declares the keys and announces the changes; an operation's shape still names them, so the browser's are empty.
-	const queries = (definition.queries ?? []).map((name) => ({ ...operation("query", name, declared(name)), reads: noKeys }));
+	const queries = (definition.queries ?? []).map((name) => {
+		const transient = definition.wire[name]?.transient;
+		return { ...operation("query", name, declared(name)), reads: noKeys, ...(transient === undefined ? {} : { transient }) };
+	});
 	const commands = (definition.commands ?? []).map((name) => ({ ...operation("command", name, declared(name)), invalidates: noKeys }));
 	const group = declaredGroup(definition.name, {
 		commands,

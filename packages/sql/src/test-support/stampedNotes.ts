@@ -9,6 +9,7 @@ import { attempt } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 export class StampedNote extends Model.Class<StampedNote>("StampedNote")({
+	body: Schema.optionalKey(Schema.String),
 	createdAt: Model.DateTimeInsertFromDate,
 	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 	title: Schema.String,
@@ -21,17 +22,23 @@ const stampedEngine = Effect.fnUntraced(function* () {
 	yield* ownTable(
 		sql,
 		table,
-		sql`id integer generated always as identity primary key, title text not null, "createdAt" timestamptz not null, "updatedAt" timestamptz not null`,
+		sql`id integer generated always as identity primary key, title text not null unique, body text not null default '', "createdAt" timestamptz not null, "updatedAt" timestamptz not null`,
 	);
-	return { notes: yield* makeRepository(StampedNote, { idColumn: "id", spanPrefix: "StampedNote", tableName: table }) };
+	return { notes: yield* makeRepository(StampedNote, { conflictColumns: ["title"], idColumn: "id", spanPrefix: "StampedNote", tableName: table }) };
 });
 
 type StampedEngine = Effect.Success<ReturnType<typeof stampedEngine>>;
 
+function noteStamps(row: StampedNote) {
+	return { body: row.body, createdAt: DateTime.formatIso(row.createdAt), title: row.title, updatedAt: DateTime.formatIso(row.updatedAt) };
+}
+
 function stamps(row: StampedNote | string) {
-	return typeof row === "string"
-		? row
-		: { createdAt: DateTime.formatIso(row.createdAt), title: row.title, updatedAt: DateTime.formatIso(row.updatedAt) };
+	return typeof row === "string" ? row : noteStamps(row);
+}
+
+function upserted(result: { readonly inserted: boolean; readonly row: StampedNote } | string) {
+	return typeof result === "string" ? result : { inserted: result.inserted, ...noteStamps(result.row) };
 }
 
 function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
@@ -63,6 +70,11 @@ function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
 			Effect.suspend(() => {
 				tell(`note ${id} is updated to title "${title}" without updatedAt`);
 				return Effect.map(attempt(notes.update({ id, title })), stamps);
+			}),
+		upsertNote: (title: string, body: string, updateColumns: readonly ["body", ...("body" | "updatedAt")[]]) =>
+			Effect.suspend(() => {
+				tell(`note "${title}" is upserted with body "${body}" without createdAt or updatedAt, updating ${updateColumns.join(" and ")} on conflict`);
+				return Effect.map(attempt(notes.upsert({ body, title }, { updateColumns })), upserted);
 			}),
 	};
 }

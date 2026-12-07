@@ -13,7 +13,7 @@ const QUERY = ["rev-parse", "--absolute-git-dir", "--show-toplevel"];
 const located = Effect.fn("Git.located")(function* (cwd: string) {
 	const result = yield* run(cwd, QUERY);
 	const [gitDir, top] = result.stdout.split("\n");
-	if (result.code !== 0 || gitDir === undefined || top === undefined) {
+	if (result.exitCode !== 0 || gitDir === undefined || top === undefined) {
 		return undefined;
 	}
 	return { gitDir, top };

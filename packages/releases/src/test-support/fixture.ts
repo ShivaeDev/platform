@@ -1,8 +1,8 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Clock, Effect, FileSystem, Path } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { git } from "#git.ts";
-import { runCommand } from "#runCommand.ts";
 
 export const CORE = "@test/core";
 export const HISTORY = "# Changelog\n\n## 0.2.3 - 2026-01-01\n\n### Fixed\n\n- Released history.\n";
@@ -20,7 +20,7 @@ export function changeset(packages: Readonly<Record<string, string>>, body = FEA
 export const runCli = Effect.fn("ReleasesFixture.runCli")(function* (root: string, args: readonly string[]) {
 	const now = yield* Clock.currentTimeMillis;
 	const childClock = `data:text/javascript,Date.now=()=>${now}`;
-	return yield* runCommand(root, process.execPath, ["--conditions=@shivaedev/source", "--import", childClock, cli, ...args]);
+	return yield* runCommand(process.execPath, ["--conditions=@shivaedev/source", "--import", childClock, cli, ...args], { cwd: root });
 });
 
 export const write = Effect.fn("ReleasesFixture.write")(function* (root: string, file: string, text: string) {

@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { clientContract } from "@shivaedev/contract/clientContract.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { AuthUnavailable, Conflict, InternalServerError, ServiceUnavailable, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
@@ -34,6 +35,21 @@ export const Reports = contract("reports", {
 			transient: ["ReportSyncing"],
 		}),
 	],
+});
+
+export const GeneratedReports = clientContract({
+	commands: ["rename"],
+	name: "reports",
+	payloads: { rename: { title: Schema.String } },
+	queries: ["report"],
+	wire: {
+		rename: { rejections: {}, success: Report },
+		report: {
+			rejections: { AuthUnavailable, Conflict, ReportArchived, ReportLocked, ReportMoved, ReportSyncing, TooManyRequests },
+			success: Report,
+			transient: ["ReportSyncing"],
+		},
+	},
 });
 
 export type Answer =

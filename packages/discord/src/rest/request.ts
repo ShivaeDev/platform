@@ -35,7 +35,7 @@ export function request(queues: Effect.Success<typeof initialize>) {
 		const token = yield* DiscordToken;
 		const config = yield* DiscordConfig;
 		const rates = yield* DiscordRestLimits;
-		const { major, route } = routeKey(method, path);
+		const { global, major, route } = routeKey(method, path);
 		const label = tokenlessPath(path);
 		const url = `${config.apiUrl}${label}`;
 		const tokenBearing = label !== path.split("?")[0];
@@ -71,7 +71,7 @@ export function request(queues: Effect.Success<typeof initialize>) {
 			Effect.scoped,
 		);
 		const queue = yield* RcMap.get(queues, `${route}:${major}`);
-		return yield* rates.wait(route, major).pipe(
+		return yield* rates.wait(route, major, global).pipe(
 			Effect.andThen(exchange),
 			Effect.retry({ times: 3, while: (error) => error._tag === "RemoteRateLimited" }),
 			Effect.retry({

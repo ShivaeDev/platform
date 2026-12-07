@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { GitError } from "@shivaedev/releases/error.ts";
-import { runCommand } from "@shivaedev/releases/runCommand.ts";
 import { checkPlatform } from "#release/check.ts";
 import { git } from "#release/git.ts";
 
@@ -13,7 +13,7 @@ export const frozenPasses = Effect.fn("Release.frozenPasses")(function* (root: s
 			yield* Effect.acquireRelease(git(root, "worktree", "add", "--detach", directory, "origin/main"), () =>
 				git(root, "worktree", "remove", "--force", directory).pipe(Effect.orDie),
 			);
-			const merged = yield* runCommand(directory, "git", ["merge", "--no-commit", "--no-ff", head]);
+			const merged = yield* runCommand("git", ["merge", "--no-commit", "--no-ff", head], { cwd: directory });
 			if (merged.exitCode === 1) {
 				return false;
 			}

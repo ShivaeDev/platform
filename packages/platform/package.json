@@ -29,6 +29,7 @@
 		"@shivaedev/agent-opencode": "workspace:*",
 		"@shivaedev/agent-pi": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",
 		"@shivaedev/email": "workspace:*",

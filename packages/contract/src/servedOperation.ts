@@ -1,4 +1,4 @@
-import { Effect, type Option, type Schema } from "effect";
+import type { Effect, Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { Operation, PayloadSchema } from "#operation.ts";
@@ -7,8 +7,7 @@ import type { PermissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { QueryServerReads } from "#QueryServerReads.ts";
 import type { QueryReadPolicy, Viewer } from "#readPolicy.ts";
 import type { RejectionSpecs } from "#rejection.ts";
-import type { ErrorOf, RunBody, RunCheck, RunEffect, ServicesOf, SpecsOf } from "#runProof.ts";
-import { answerStaleWrite } from "#staleWrite.ts";
+import type { ErrorOf, RaisedTag, RunBody, RunCheck, RunEffect, ServicesOf, SpecsOf } from "#runProof.ts";
 
 export interface ServedQuery<
 	TName extends string,
@@ -69,6 +68,7 @@ export type RunQueryDeclaration<
 		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 		readonly readsCollections?: TCollections;
 		readonly serverReads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => TReads;
+		readonly transient?: readonly NoInfer<RaisedTag<ErrorOf<TYielded> | TPolicyError>>[];
 	} & NoInfer<RunCheck<TName, TReturn>>;
 
 export type ServedQueryOf<
@@ -109,7 +109,7 @@ export type RunCommandDeclaration<TName extends string, TPayload extends Schema.
 	readonly invalidates?: (payload: PayloadSchema<TPayload>["Type"], viewer?: Option.Option<Viewer>) => readonly Key[];
 } & NoInfer<RunCheck<TName, TReturn>>;
 
-type RunGenerator = (payload: never) => Generator<Effect.Effect<unknown, unknown, unknown>, unknown, never>;
+export type RunGenerator = (payload: never) => Generator<Effect.Effect<unknown, unknown, unknown>, unknown, never>;
 
 export interface LooseQuery extends Loose {
 	readonly readPolicy?: QueryReadPolicy<unknown, unknown, unknown>;
@@ -143,8 +143,4 @@ export function invalidatesOf(declaration: LooseCommand): Invalidates {
 	}
 	const { invalidates } = declaration;
 	return invalidates === undefined ? () => [] : (payload, _result, viewer) => invalidates(payload, viewer);
-}
-
-export function runOf({ run, unavailable }: { readonly run?: RunGenerator | undefined; readonly unavailable?: string | undefined }) {
-	return run === undefined ? {} : { run: Effect.fnUntraced(run, answerStaleWrite), ...(unavailable === undefined ? {} : { unavailable }) };
 }

@@ -6,11 +6,11 @@ const listedPaths = Effect.fn("Inventory.listedPaths")(function* (directory: str
 	const { join } = yield* Path.Path;
 
 	const result = yield* run(directory, ["ls-files", "-z", ...options, "--", ...paths]);
-	if (result.code !== 0) {
+	if (result.exitCode !== 0) {
 		if (result.stderr.includes("not a git repository")) {
 			return undefined;
 		}
-		return yield* new SetupFailure({ message: `git ls-files exited ${result.code}: ${result.stderr.trim()}` });
+		return yield* new SetupFailure({ message: `git ls-files exited ${result.exitCode}: ${result.stderr.trim()}` });
 	}
 	return result.stdout
 		.split("\0")

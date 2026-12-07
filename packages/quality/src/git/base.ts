@@ -15,14 +15,14 @@ function fail(message: string) {
 }
 
 function isCommit(root: string, ref: string): Effect.Effect<boolean, SetupFailure, ChildProcessSpawner.ChildProcessSpawner> {
-	return Effect.map(run(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]), (result) => result.code === 0);
+	return Effect.map(run(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]), (result) => result.exitCode === 0);
 }
 
 const defaultBranch = Effect.fn("Git.defaultBranch")(function* (
 	root: string,
 ): Effect.fn.Return<string, SetupFailure, ChildProcessSpawner.ChildProcessSpawner> {
 	const head = yield* run(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
-	if (head.code === 0) {
+	if (head.exitCode === 0) {
 		return head.stdout.trim();
 	}
 	for (const candidate of FALLBACK_BRANCHES) {
@@ -40,7 +40,7 @@ function isShallow(root: string): Effect.Effect<boolean, SetupFailure, ChildProc
 }
 
 function mergeBase(root: string, ref: string): Effect.Effect<string | undefined, SetupFailure, ChildProcessSpawner.ChildProcessSpawner> {
-	return Effect.map(run(root, ["merge-base", "HEAD", ref]), (result) => (result.code === 0 ? result.stdout.trim() : undefined));
+	return Effect.map(run(root, ["merge-base", "HEAD", ref]), (result) => (result.exitCode === 0 ? result.stdout.trim() : undefined));
 }
 
 function missingMergeBase(root: string, ref: string): Effect.Effect<never, SetupFailure, ChildProcessSpawner.ChildProcessSpawner> {
@@ -62,7 +62,7 @@ export const resolveBase = Effect.fn("Git.resolveBase")(function* (
 	against: string | undefined,
 ): Effect.fn.Return<Base, SetupFailure, ChildProcessSpawner.ChildProcessSpawner> {
 	const inside = yield* run(root, ["rev-parse", "--is-inside-work-tree"]);
-	if (inside.code !== 0 || inside.stdout.trim() !== "true") {
+	if (inside.exitCode !== 0 || inside.stdout.trim() !== "true") {
 		return yield* fail(`${root} is not in a git work tree; moves are followed through git history.`);
 	}
 	const ref = against ?? (yield* defaultBranch(root));
