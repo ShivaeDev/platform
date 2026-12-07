@@ -30,6 +30,7 @@ export type Fixture =
 	| "outcomeStories"
 	| "quotedStories"
 	| "refusingStories"
+	| "requiredStories"
 	| "restartedStories"
 	| "scopedStories"
 	| "snapshotMemoryStories"
@@ -41,7 +42,7 @@ export type Fixture =
 	| "unroutedDomStories"
 	| "unroutedNodeStories";
 
-type RunOptions = Omit<StoriesRun, "env" | "include">;
+type RunOptions = Omit<StoriesRun, "env" | "include"> & { readonly variables?: Readonly<Record<string, string>> };
 
 interface Runner {
 	last: StoriesOutcome | undefined;
@@ -90,13 +91,13 @@ export const storyRunner = storyKit({
 	name: "story runner",
 	stages: [],
 	verbs: (runner, story) => {
-		function run(fixture: Fixture, options: RunOptions, name?: string) {
+		function run(fixture: Fixture, { variables = {}, ...options }: RunOptions, name?: string) {
 			return Effect.promise(async () => {
 				runner.story = name;
 				rmSync(runner.log, { force: true });
 				runner.last = await runStories({
 					...options,
-					env: { [LIFETIME_LOG]: runner.log },
+					env: { ...variables, [LIFETIME_LOG]: runner.log },
 					...(fixture === "quotedStories" ? quotedStoryFile(dirname(runner.log)) : { include: `src/test-support/${fixture}.ts` }),
 				});
 			});
@@ -145,6 +146,14 @@ export const storyRunner = storyKit({
 						.split("\n")
 						.find((line) => / when the test failed/u.test(line)),
 				),
+			stderrLines: () =>
+				Effect.sync(() =>
+					(runner.last?.warnings ?? [])
+						.join("")
+						.split("\n")
+						.filter((line) => line !== ""),
+				),
+			storyStates: () => Effect.sync(() => (runner.last?.stories ?? []).map(({ name, state }) => `${name}: ${state}`)),
 		};
 	},
 });

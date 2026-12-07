@@ -11,7 +11,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { adminCommand } from "#test-support/admin/command.ts";
 import { signedInAccount } from "#test-support/admin/session.ts";
 import { type RunningHost, secret, startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 interface Engine {
 	cookie: string;
@@ -25,7 +25,7 @@ export const adminSetup = storyKit({
 	inspect: ({ host }) => ({ baseUrl: host?.baseUrl }),
 	layer: postgres,
 	name: "admin setup",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["accounts"],
 	verbs: (engine, story) => {
 		function host() {

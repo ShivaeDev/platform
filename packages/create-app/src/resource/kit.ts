@@ -14,7 +14,7 @@ import { ${pascal} as Browser${pascal} } from "#generated/modules/${name}/${pasc
 import { Item } from "#modules/${name}/model.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 function connect(baseUrl: string, options: ClientOptions) {
 	return makeClient({ ${camel}: Browser${pascal} }, { ...options, url: \`\${baseUrl}/rpc\` }).client;
@@ -41,6 +41,7 @@ export const app = storyKit({
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], baseUrl: engine.host.baseUrl }),
 	layer: postgres,
 	name: "${name}",
+	runIf: testDatabase,
 	stages: ["accounts", "items"],
 	verbs: (engine, story) => {
 		function accountClient(name: string) {

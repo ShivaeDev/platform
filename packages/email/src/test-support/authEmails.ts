@@ -1,5 +1,5 @@
 import { Config, Effect, Schema } from "effect";
-import { emailLink } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authEmailJobs } from "#authEmailJobs.ts";
@@ -97,7 +97,7 @@ export const authEmails = storyKit({
 				yield* jobs.waitForIdle;
 				const email = yield* mail.nextEmail;
 				const { from, html, subject, text, to } = email;
-				const link = emailLink(email);
+				const link = yield* emailLink(email);
 				const url = new URL(link);
 				return { address: `${url.origin}${url.pathname}`, from, html, link, subject, text, to, token: url.searchParams.get("token") !== null };
 			}),
@@ -128,7 +128,7 @@ export const approvalRequested = authEmails.trait(
 			yield* answer(response);
 			const { jobs, mail } = started(engine);
 			yield* jobs.waitForIdle;
-			const approval = new URL(emailLink(yield* mail.nextEmail));
+			const approval = new URL(yield* emailLink(yield* mail.nextEmail));
 			engine.approvalToken = approval.searchParams.get("token") ?? undefined;
 		}),
 );

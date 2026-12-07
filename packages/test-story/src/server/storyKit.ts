@@ -61,7 +61,7 @@ export interface StoryKitDefinition<
 	readonly outbound?: Readonly<Record<string, string>>;
 	readonly outboundPassthrough?: boolean;
 	readonly run?: RunHooks<TEngine, TStep, TFailed, TDiagnose>;
-	readonly runIf?: boolean;
+	readonly runIf?: NonNullable<LooseDefinition["runIf"]>;
 	readonly stages: readonly TStage[];
 	readonly verbs: (engine: TEngine, story: Story<TEngine, TStep | TFailed | TDiagnose, TStage>) => TVerbs;
 }

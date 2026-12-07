@@ -5,7 +5,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { secret } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const authStartup = storyKit({
 	around: withIsolatedDatabase,
@@ -13,7 +13,7 @@ export const authStartup = storyKit({
 	create: () => ({ validation: "not started" }),
 	layer: postgres,
 	name: "authentication startup",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine) => ({
 		closeAuthenticationScope: Effect.fn("AuthStartupStory.closeAuthenticationScope")(function* () {

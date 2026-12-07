@@ -2,14 +2,27 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Fiber, Layer, Stream } from "effect";
 import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { Backend } from "@shivaedev/agent/backend.ts";
-import type { BackendFailure } from "@shivaedev/agent/failures.ts";
+import type { BackendFailure, ReadFailure } from "@shivaedev/agent/failures.ts";
 import type { Receipt } from "@shivaedev/agent/run.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { opencode } from "#opencode.ts";
 import { scriptedPeer } from "#test/peer.ts";
 
 function input(text: string) {
 	return { parts: [{ text, type: "text" as const }] as const };
+}
+type ModelListing =
+	| { readonly models: readonly string[]; readonly outcome: "listed" }
+	| { readonly message: string; readonly outcome: "backend unavailable" | "protocol failure" };
+function listing(list: Effect.Effect<readonly { readonly id: string }[], ReadFailure>): Effect.Effect<ModelListing> {
+	return list.pipe(
+		Effect.map((choices): ModelListing => ({ models: choices.map((choice) => choice.id), outcome: "listed" })),
+		Effect.catchTags({
+			"BackendUnavailable": (error) => Effect.succeed<ModelListing>({ message: error.message, outcome: "backend unavailable" }),
+			"ProtocolFailure": (error) => Effect.succeed<ModelListing>({ message: error.message, outcome: "protocol failure" }),
+		}),
+	);
 }
 export const openCode = storyKit({
 	create: () =>
@@ -22,7 +35,8 @@ export const openCode = storyKit({
 			);
 			const receipts = new Map<string, Receipt>();
 			const deliveries = new Map<string, Fiber.Fiber<void, BackendFailure>>();
-			return { agent, deliveries, peer, receipts };
+			const listings: Fiber.Fiber<ModelListing>[] = [];
+			return { agent, deliveries, listings, peer, receipts };
 		}),
 	layer: NodeServices.layer,
 	name: "OpenCode protocol",
@@ -38,6 +52,13 @@ export const openCode = storyKit({
 		}
 		return {
 			abort: (name: string) => engine.agent.interruption.interrupt(receipt(name)),
+			aMinutePasses: () => {
+				story.tell("a minute passes without an answer");
+				const pending = engine.listings.at(-1);
+				return pending === undefined
+					? Effect.die("no model listing is in flight")
+					: untilTimer("1 minute").pipe(Effect.andThen(passes("1 minute", Fiber.join(pending))));
+			},
 			closeEvents: engine.peer.closeEvents,
 			delivered: (text: string) => {
 				const fiber = engine.deliveries.get(text);
@@ -59,6 +80,12 @@ export const openCode = storyKit({
 					Stream.runCollect,
 				),
 			inspect: (name: string) => engine.agent.inspect(receipt(name)),
+			listModels: () => listing(engine.agent.models.list),
+			listModelsInFlight: () =>
+				Effect.gen(function* () {
+					story.tell("the application lists models");
+					engine.listings.push(yield* listing(engine.agent.models.list).pipe(Effect.forkScoped({ startImmediately: true })));
+				}),
 			models: () => engine.agent.models.list,
 			queue: (name: string, text: string) =>
 				Effect.gen(function* () {
@@ -105,4 +132,10 @@ export const lostAcknowledgement = openCode.trait("backend", "the peer drops pro
 });
 export const refusedPrompt = openCode.trait("backend", "the peer refuses prompt delivery", (engine) => {
 	engine.peer.promptResponse("refuse");
+});
+export const stalledCatalogue = openCode.trait("backend", "the peer never answers the model catalogue", (engine) => {
+	engine.peer.catalogueResponse("stall");
+});
+export const oversizedCatalogue = openCode.trait("backend", "the peer answers the model catalogue with 9 MiB", (engine) => {
+	engine.peer.catalogueResponse("oversized");
 });
