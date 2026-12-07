@@ -57,6 +57,15 @@ localTraces.it("closing the scope persists a real span and its correlated redact
 	]);
 });
 
+localTraces.it("a recorder files its spans under a run id drawn from SecureRandom", [], function* ({ open, read }) {
+	const recorder = yield* open();
+	yield* recorder.record();
+	yield* recorder.close();
+	const { runs, spans } = yield* read();
+	expect(runs).toEqual([{ id: "30db7efd-387a-497c-940b-3a28b7249f7e" }]);
+	expect(new Set(spans.map((row) => row.run_id))).toEqual(new Set(["30db7efd-387a-497c-940b-3a28b7249f7e"]));
+});
+
 localTraces.it("the development configuration records locally without a collector", [], function* ({ open, read }) {
 	const recorder = yield* open(true);
 	yield* recorder.record();
