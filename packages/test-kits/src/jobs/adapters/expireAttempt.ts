@@ -8,8 +8,8 @@ export async function expireAttempt(
 	job: Pick<WorkerJob<unknown>, "name" | "id" | "retryCount">,
 	cause: "expiry" | "heartbeat" = "expiry",
 ): Promise<void> {
-	if ((await client.schemaVersion()) !== 46) {
-		throw new Error("Testing expiry requires pg-boss schema version 46");
+	if ((await client.schemaVersion()) !== 48) {
+		throw new Error("Testing expiry requires pg-boss schema version 48");
 	}
 	const quoted = quotedSchema(schema);
 	const timestamp = cause === "expiry" ? "started_on" : "heartbeat_on";

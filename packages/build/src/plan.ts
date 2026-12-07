@@ -1,9 +1,8 @@
-import { Effect, Option, Path } from "effect";
+import { type Codegen, Effect, Option, Path } from "effect";
 import { byText } from "#byText.ts";
-import { code, type ImportRef } from "#code.ts";
 import type { PlannedModule, PlannedOperation } from "#emit.ts";
 import type { CodePart, DeclaredClass, ModuleFacts, OperationFacts, WireForm } from "#facts.ts";
-import { formCode } from "#formCode.ts";
+import { importOf } from "#importOf.ts";
 import { packageScopeOf } from "#packageScope.ts";
 import { rejectionsOf } from "#rejections.ts";
 import { specifierFor } from "#specifiers.ts";
@@ -41,7 +40,7 @@ function classesIn(form: WireForm | undefined): readonly DeclaredClass[] {
 const classRef = Effect.fn("Build.classRef")(function* (placement: Placement, declared: DeclaredClass) {
 	const specifier = yield* specifierFor(placement.root, placement.output, declared.file);
 	const name = declared.exportName ?? declared.className;
-	return specifier === undefined ? undefined : { name, preferred: name, specifier, typeOnly: false };
+	return specifier === undefined ? undefined : importOf(specifier, name);
 });
 
 const codeOf = Effect.fn("Build.codeOf")(function* (placement: Placement, parts: readonly CodePart[]) {
@@ -56,7 +55,7 @@ const codeOf = Effect.fn("Build.codeOf")(function* (placement: Placement, parts:
 				own || !part.specifier.startsWith("#") || part.target === undefined
 					? part.specifier
 					: yield* specifierFor(placement.root, placement.output, part.target);
-			return { name: part.name, preferred: part.local, specifier: specifier ?? part.specifier, typeOnly: part.typeOnly } satisfies ImportRef;
+			return importOf(specifier ?? part.specifier, part.name, { local: part.local, typeOnly: part.typeOnly });
 		}),
 	);
 });
@@ -80,7 +79,7 @@ const operationPlan = Effect.fn("Build.operationPlan")(function* (
 	}
 	const { refusals, rejections } = rejectionsOf(label, operation.failures, (file) => packages.get(file));
 	refusals.forEach(refuse);
-	const refs = new Map<string, ImportRef>();
+	const refs = new Map<string, Codegen.Import>();
 	for (const declared of [...classesIn(operation.success), ...rejections.map((rejection) => rejection.declared)]) {
 		const ref = yield* classRef(placement, declared);
 		if (ref === undefined) {
@@ -91,22 +90,16 @@ const operationPlan = Effect.fn("Build.operationPlan")(function* (
 			refs.set(`${declared.file}\u0000${declared.className}`, ref);
 		}
 	}
-	function refOf(declared: DeclaredClass): ImportRef {
-		return (
-			refs.get(`${declared.file}\u0000${declared.className}`) ?? {
-				name: declared.className,
-				preferred: declared.className,
-				specifier: declared.file,
-				typeOnly: false,
-			}
-		);
+	function refOf(declared: DeclaredClass): Codegen.Import {
+		return refs.get(`${declared.file}\u0000${declared.className}`) ?? importOf(declared.file, declared.className);
 	}
 	const planned: PlannedOperation = {
+		classes: new Map(classesIn(operation.success).map((declared) => [declared, refOf(declared)])),
 		kind: operation.kind,
 		name: operation.name,
 		payload: yield* copiedOf(placement, operation.payload),
 		rejections: rejections.map(({ declared, tag }) => [tag, refOf(declared)] as const),
-		success: operation.success === undefined ? code() : formCode(operation.success, (form) => refOf(form.declared)),
+		success: operation.success,
 	};
 	return planned;
 });
@@ -124,7 +117,7 @@ export const plan = Effect.fn("Build.plan")(function* (placement: Placement, fac
 		exportName: facts.exportName,
 		keyScope: yield* copiedOf(placement, facts.keyScope),
 		middleware: yield* copiedOf(placement, facts.middleware),
-		module: { name: facts.exportName, preferred: facts.exportName, specifier: moduleSpecifier, typeOnly: true },
+		module: importOf(moduleSpecifier, facts.exportName, { typeOnly: true }),
 		name: facts.name,
 		operations,
 		source: path.relative(placement.root, facts.file),

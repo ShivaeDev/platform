@@ -88,6 +88,7 @@ export function readouts(engine: DatabaseEngine) {
 				}),
 			),
 		job: (as: string) => Effect.map(lookup(engine, as), (job) => (Option.isSome(job) ? summary(engine, job.value) : "missing")),
+		jobId: (as: string) => Effect.sync(() => idOf(engine, as).id),
 		jobOutput: (as: string) => Effect.map(lookup(engine, as), (job) => (Option.isSome(job) ? job.value.output : "missing")),
 		logContext: (line: string) =>
 			Effect.sync(() => {
@@ -134,6 +135,11 @@ export function readouts(engine: DatabaseEngine) {
 					attributes: Object.fromEntries(Object.entries(span.attributes).map(([key, value]) => [key, relabelled(engine, value)])),
 				})),
 			),
+		storedJobCount: (queue: string) =>
+			Effect.gen(function* () {
+				const client = yield* admin(engine);
+				return (yield* Effect.promise(() => client.findJobs(queue))).length;
+			}),
 		storedJobs: (queue: string) =>
 			Effect.gen(function* () {
 				const client = yield* admin(engine);

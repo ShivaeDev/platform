@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { browserTraceExport, hiddenBytes } from "#test/app-host/browserTraceExport.ts";
 import { browserTraces } from "#test/app-host/diagnostics.ts";
 import { host } from "#test/app-host/story.ts";
 import { collector } from "#test/app-host/telemetry.ts";
@@ -22,6 +23,18 @@ host.it(
 			],
 			["leaked secrets", () => exportMentions("hidden-"), []],
 			["collector tokens", () => Effect.map(exports(), (received) => received.map(({ token }) => token)), ["server-side-token"]],
+		]);
+	},
+);
+
+host.it(
+	"secrets nested in arrays, key-value lists, bytes, events, links and status messages of a browser export are masked before the collector sees them",
+	proxied,
+	function* ({ exportMentions, postBrowserTraces }) {
+		yield* outcomes([
+			["answer", () => postBrowserTraces(browserTraceExport), HttpStatus.fromLiteral("OK")],
+			["kept text", () => exportMentions("nested render", "kept-nested-note", "kept-event"), ["nested render", "kept-nested-note", "kept-event"]],
+			["leaked secrets", () => exportMentions("hidden-", hiddenBytes), []],
 		]);
 	},
 );
@@ -61,3 +74,11 @@ for (const { body, contentType, name, status } of [
 host.it("without the browserTraces option the host serves no browser trace route", [collector()], function* ({ postBrowserTraces }) {
 	expect(yield* postBrowserTraces(JSON.stringify({ resourceSpans: [] }))).toBe(HttpStatus.fromLiteral("NotFound"));
 });
+
+host.it(
+	"with browserTraces but no OTLP endpoint configured the host serves no browser trace route",
+	[browserTraces],
+	function* ({ postBrowserTraces }) {
+		expect(yield* postBrowserTraces(JSON.stringify({ resourceSpans: [] }))).toBe(HttpStatus.fromLiteral("NotFound"));
+	},
+);

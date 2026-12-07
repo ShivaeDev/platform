@@ -1,7 +1,6 @@
 import { posix } from "node:path";
-import { Effect, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
-import { ignorePatterns } from "#ignore.ts";
+import { Effect, PathFilter, Schema } from "effect";
+import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
 import { packageTests } from "#naming/packageTests.ts";
 import { isTestCode, testName } from "#naming/testName.ts";
 import { defineRule, type Finding } from "#rule.ts";
@@ -35,9 +34,11 @@ export const testsColocated = defineRule({
 	check: Effect.fn("Tests.check")(function* (inputs) {
 		const { files, options } = inputs;
 		const trees = yield* packageTests(inputs);
-		const suites = ignorePatterns([...globPatterns(options.suites)]);
+		const suites = gitignoreGlobs(globPatterns(options.suites));
 		const sourceFolders = new Set(files.filter((path) => !isTestCode(path)).map((path) => posix.dirname(path)));
-		return files.filter((path) => !suites.ignores(path) && trees.sourcePath(path) === undefined).flatMap((path) => findingOf(path, sourceFolders));
+		return files
+			.filter((path) => !PathFilter.excludes(suites, path) && trees.sourcePath(path) === undefined)
+			.flatMap((path) => findingOf(path, sourceFolders));
 	}),
 	description:
 		"A test sits beside the code it covers, at its module root or directly beside its module folder. Outside declared suites, __tests__ is always a test folder; test, tests and spec are test folders only when their directly contained checked files are all tests or test support. Shared test support belongs in test-support/.",

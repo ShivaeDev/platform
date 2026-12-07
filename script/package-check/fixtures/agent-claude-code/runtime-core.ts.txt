@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { makeClaudeBackend } from "@shivaedev/agent-claude-code/claudeCode.ts";
@@ -33,7 +34,7 @@ await Effect.runPromise(Effect.gen(function* () {
   const receipt = yield* agent.start({ operationId: "search", cwd: "/project", input: { parts: [{ type: "text", text: "Build search" }] } });
   assert.deepEqual(receipt.session, { value: "native-claude-session", version: 1 });
   assert.equal((yield* agent.reconcile("search")).type, "accepted");
-}).pipe(Effect.scoped));
+}).pipe(Effect.scoped, Effect.provide(SecureRandom.layerWebCrypto)));
 assert.equal(closed, true);
 const lock = readFileSync("pnpm-lock.yaml", "utf8");
 assert.doesNotMatch(lock, /@openai\/codex-sdk|@opencode-ai\/sdk|@mariozechner\/pi-coding-agent|@earendil-works\/pi-coding-agent/u);

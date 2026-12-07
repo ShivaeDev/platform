@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.45.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.2 to 0.7.3.
+- Update `@shivaedev/contract` from 0.59.3 to 0.59.4.
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/rate-limit` from 0.8.5 to 0.8.6.
+
+## 0.45.0 - 2026-12-07
+
+### Breaking
+
+- The `better-auth` and `@better-auth/oauth-provider` peers move from 1.7.23 to 1.7.29. Install both at 1.7.29. Better Auth 1.7.29 no longer runs `update.after` database hooks when the update matched no row, so an application's `session.update.after` hook given to `betterAuthMount` does not run for a session refresh that loses its row to a sign-out elsewhere; a hook that guarded against a `null` row can drop the guard. A `verification.create.before` or `verification.update.before` hook that returns `false` now stops Better Auth from sending the code or link.
+
 ## 0.44.5 - 2026-12-06
 
 ### Changed

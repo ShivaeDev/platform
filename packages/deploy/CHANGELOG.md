@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-07
+
+### Breaking
+
+- The `railway` peer moves from 3.17.0 to 3.19.1. Install `railway@3.19.1`.
+
 ## 0.8.1 - 2026-12-06
 
 ### Changed
