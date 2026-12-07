@@ -23,14 +23,14 @@ function ancestors(route: RouteFacts): readonly RouteFacts[] {
 // A marketing page is rendered at build time with no session, no request and no server, so anything that needs one is refused by name. The router itself refuses a marketing route that declares signedIn or a permission.
 function refusalsOf(route: RouteFacts): readonly string[] {
 	const path = route.fullPath;
-	const guarded = ancestors(route).some(
-		(each) => each.options.staticData?.signedIn === true || each.options.staticData?.permission !== undefined,
-	);
+	const guarded = ancestors(route).some((each) => each.options.staticData?.signedIn === true || each.options.staticData?.permission !== undefined);
 	return [
 		...(/[$*]/u.test(path) ? [`the marketing route ${path} has a path parameter; a marketing page has one fixed path`] : []),
 		...(route.options.loader === undefined ? [] : [`the marketing route ${path} has a loader; a marketing page reads no data`]),
 		...(route.options.beforeLoad === undefined ? [] : [`the marketing route ${path} has a beforeLoad; a marketing page runs no guard`]),
-		...(guarded ? [`the marketing route ${path} sits under a route that requires a signed-in viewer or a permission; a marketing page is public`] : []),
+		...(guarded
+			? [`the marketing route ${path} sits under a route that requires a signed-in viewer or a permission; a marketing page is public`]
+			: []),
 	];
 }
 

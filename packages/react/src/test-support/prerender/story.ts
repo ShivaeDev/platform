@@ -22,8 +22,8 @@ interface State {
 const APPS = {
 	"a blog post page with a path parameter": [marketingModule, paramPageModule],
 	"a members page that requires a signed-in viewer": [marketingModule, guardedPageModule],
-	"a perks page under a route that requires a signed-in viewer": [marketingModule, guardedParentModule],
 	"a page that reads the count from the server": [marketingModule, readingPageModule],
+	"a perks page under a route that requires a signed-in viewer": [marketingModule, guardedParentModule],
 	"a press page that throws while it renders": [marketingModule, throwingPageModule],
 	"a pricing page with a loader": [marketingModule, loaderPageModule],
 	"a welcome page, an about page and signed-in app pages": [marketingModule, appModule],
