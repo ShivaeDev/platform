@@ -136,3 +136,9 @@ discord.it("interrupting the gateway closes its socket", [], function* ({ closed
 
 	expect(yield* closedSockets()).toBe("closed");
 });
+
+discord.it("each gateway connection is traced under the running gateway", [], function* ({ connect, spanPaths }) {
+	yield* connect();
+
+	expect(yield* spanPaths()).toStrictEqual(["DiscordGateway.run", "DiscordGateway.run > Discord.gatewayConnection"]);
+});

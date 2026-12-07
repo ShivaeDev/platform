@@ -32,8 +32,13 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 		return request("POST", `/channels/${channel}/messages`, Message, { content }).pipe(Effect.provide(engine.context));
 	}
 	let pending: Fiber.Fiber<Effect.Success<ReturnType<typeof send>>, Effect.Error<ReturnType<typeof send>>> | undefined;
+	let queued: typeof pending;
 	return {
 		cancelMessage: () => (pending === undefined ? Effect.die("Start a message first") : Fiber.interrupt(pending)),
+		cancelQueuedMessage: () => {
+			tell("the bot gives up on the waiting message");
+			return queued === undefined ? Effect.die("Queue a message first") : Fiber.interrupt(queued);
+		},
 		createMessage: (content: string, channel?: string) => send(content, channel),
 		createMessageWithIndependentClient: (content: string) =>
 			Effect.scoped(
@@ -84,6 +89,13 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell("the bot starts sending a message");
 				pending = yield* send(content, channel).pipe(Effect.forkScoped);
+			}),
+		startQueuedMessage: (content: string, channel?: string) =>
+			Effect.gen(function* () {
+				tell("the bot starts another message that waits for the one in flight");
+				queued = yield* send(content, channel).pipe(Effect.forkScoped);
+				// Let the new call run until it blocks on the bot's REST serialization.
+				yield* Effect.yieldNow;
 			}),
 		waitForRateLimit: () => untilTimer("2 seconds"),
 	};
