@@ -1,8 +1,10 @@
 import { ByteSize, Cause, Effect, ErrorReporter, Layer, Option, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
-import { isAuthUnavailable, isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { BadRequest, isAuthUnavailable, isForbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
@@ -31,7 +33,7 @@ const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions,
 		Effect.option,
 	);
 	if (Option.isNone(parsed)) {
-		return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("BadRequest") });
+		return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The body is not a browser error report" })));
 	}
 	const error = new BrowserError(redactBrowserText(parsed.value.message));
 	if (parsed.value.stack !== undefined) {
@@ -66,7 +68,7 @@ export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOp
 					onSome: (configured) => resolveSession(request.headers, "$browserError").pipe(Effect.provideService(SessionPolicy, configured)),
 				});
 				if (options.requireSession && Option.isNone(session)) {
-					return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Unauthorized") });
+					return ProblemDetails.toResponse(problemDetails(new Unauthorized({ message: "Sign in to report browser errors" })));
 				}
 				return yield* receiveReport(
 					options,
@@ -85,8 +87,8 @@ export function browserErrorRoute(trustedProxy?: string, options: BrowserErrorOp
 					}
 					return yield* receiveForSession();
 				}).pipe(
-					Effect.catchIf(isAuthUnavailable, () => Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("ServiceUnavailable") }))),
-					Effect.catchIf(isForbidden, () => Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Forbidden") }))),
+					Effect.catchIf(isAuthUnavailable, (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error)))),
+					Effect.catchIf(isForbidden, (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error)))),
 				),
 			);
 		}),

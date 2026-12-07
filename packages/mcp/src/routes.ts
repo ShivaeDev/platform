@@ -1,7 +1,8 @@
 import { Effect, type Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import type { Permission } from "@shivaedev/access/permission.ts";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
@@ -22,14 +23,10 @@ export interface McpOptions<E, R> {
 }
 
 function rejection(error: AuthUnavailable | Forbidden | Unauthorized, metadataUrl: string) {
-	return HttpServerResponse.empty({
-		headers: error._tag === "Unauthorized" ? { "cache-control": "no-store", "www-authenticate": `Bearer resource_metadata="${metadataUrl}"` } : {},
-		status: {
-			AuthUnavailable: HttpStatus.fromLiteral("ServiceUnavailable"),
-			Forbidden: HttpStatus.fromLiteral("Forbidden"),
-			Unauthorized: HttpStatus.fromLiteral("Unauthorized"),
-		}[error._tag],
-	});
+	return HttpServerResponse.setHeaders(
+		ProblemDetails.toResponse(problemDetails(error)),
+		error._tag === "Unauthorized" ? { "cache-control": "no-store", "www-authenticate": `Bearer resource_metadata="${metadataUrl}"` } : {},
+	);
 }
 
 export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
