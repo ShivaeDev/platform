@@ -61,6 +61,16 @@ export type QueryFailuresOption<E> = [Unhandled<E>] extends [never]
 	? { readonly failures?: QueryFailureHandlers<E> }
 	: { readonly failures: HandleAppRejections<Unhandled<E>, E, void, NoticeDescriptor> };
 
+export type RouteFailureChoice<TError> =
+	| FailureChoice<TError, void, NoticeDescriptor>
+	| { readonly retry: true; readonly show: FailureChoice<TError, void, NoticeDescriptor> };
+
+type RouteFailureHandlers<E> = { readonly [TTag in Tag<E>]?: RouteFailureChoice<Tagged<E, TTag>> };
+
+export type RouteFailuresOption<E> = [Unhandled<E>] extends [never]
+	? { readonly failures?: RouteFailureHandlers<E> }
+	: { readonly failures: { readonly [TTag in Unhandled<E>]: RouteFailureChoice<Tagged<E, TTag>> } & RouteFailureHandlers<E> };
+
 export type EditorQueryFailuresOption<TLoaded, E> = [TLoaded] extends [undefined]
 	? { readonly queryFailures?: never }
 	: [Unhandled<E>] extends [never]

@@ -62,6 +62,12 @@ function routeFailures(router: AnyRouter, routeId: string | undefined): FailureC
 	return Predicate.hasProperty(options, "queryFailures") && Predicate.isObject(options.queryFailures) ? options.queryFailures : undefined;
 }
 
+function routeRetries(router: AnyRouter, routeId: string | undefined, error: unknown): boolean {
+	const options = routeId === undefined ? undefined : routeOptions(router, routeId);
+	const tag = Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag) ? error._tag : undefined;
+	return tag !== undefined && Predicate.hasProperty(options, "queryRetry") && Array.isArray(options.queryRetry) && options.queryRetry.includes(tag);
+}
+
 function noField(): undefined {
 	return undefined;
 }
@@ -88,9 +94,10 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	}
 	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }, noField) : undefined;
 	const message = decision?._tag === "notice" ? decision.descriptor.message : word(Cause.fail(error));
-	const offered = defaultRetry(error, () => {
+	function readAgain() {
 		void retry();
-	});
+	}
+	const offered = routeRetries(router, routeId, error) ? readAgain : defaultRetry(error, readAgain);
 	const layout = { error, heading, message, retrying };
 	return createElement(screen, offered === undefined ? layout : { ...layout, retry: offered });
 }
