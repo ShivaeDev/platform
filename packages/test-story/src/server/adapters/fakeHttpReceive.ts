@@ -24,7 +24,7 @@ function pathParams(pattern: string[], segments: string[]) {
 		const segment = segments[index] ?? "";
 		if (part.startsWith(":")) {
 			if (part.endsWith("*")) {
-				if (index !== pattern.length - 1 || !segment) {
+				if (!segment) {
 					return;
 				}
 				params[part.slice(1, -1)] = segments.slice(index).join("/");
