@@ -71,12 +71,16 @@ const REFUSALS = {
 	returnsTwiceBranded: `refused.returnsTwiceBranded: run returns string & Brand<"Sku"> at success, which has no exact wire form; export one schema for the brand Sku, not 2: SkuCode in src/modules/refused/payloads.ts and Sku in src/modules/refused/shared.ts`,
 	returnsTwiceExportedId:
 		'refused.returnsTwiceExportedId: run returns "crate" | `crate-${string}` at success, which has no exact wire form; export one schema whose Type is "crate" | `crate-${string}`, not 2: Crate in src/modules/refused/idSchemas.ts and CrateId in src/modules/refused/idSchemas.ts',
+	returnsTwiceExportedObjectBrand:
+		'refused.returnsTwiceExportedObjectBrand: run returns Computed & Brand<"TwiceComputed"> at success, which has no exact wire form; export one schema for the brand TwiceComputed, not 2: StoredTwice in src/modules/refused/branded.ts and TwiceComputed in src/modules/refused/branded.ts',
 	returnsUndefinedProperty:
 		"refused.returnsUndefinedProperty: run returns string | undefined at success.summary, which has no exact wire form; return null instead of undefined, or make the property optional",
 	returnsUnexportedClass:
 		"refused.returnsUnexportedClass: run returns Secret at success, which has no exact wire form; export the Schema class Secret from its module",
 	returnsUnexportedId:
 		'refused.returnsUnexportedId: run returns DrawerId at success, which has no exact wire form; export one schema whose Type is "drawer" | `drawer-${string}`, such as Schema.Union([Schema.Literal(...), Schema.TemplateLiteral([...])]), from a module the operation imports',
+	returnsUnexportedObjectBrand:
+		'refused.returnsUnexportedObjectBrand: run returns HandComputed at success, which has no exact wire form; export one schema for the brand Hand, built with Schema.brand("Hand"), from a module the operation imports',
 	returnsUnexportedTemplate:
 		"refused.returnsUnexportedTemplate: run returns `tag-${string}` at success, which has no exact wire form; export one schema whose Type is `tag-${string}`, such as Schema.TemplateLiteral([...]), from a module the operation imports",
 	returnsUnknown:

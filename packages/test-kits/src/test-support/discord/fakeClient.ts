@@ -16,7 +16,8 @@ const Refusal = Schema.fromJsonString(Schema.Struct({ code: Schema.Number, messa
 export const fakeWithClient = Effect.fnUntraced(function* () {
 	const fake = yield* fakeDiscord();
 	const context = yield* Layer.build(
-		Layer.mergeAll(restLayer, DiscordGateway.layer).pipe(
+		DiscordGateway.layer.pipe(
+			Layer.provideMerge(restLayer),
 			Layer.provide(
 				Layer.mergeAll(
 					FetchHttpClient.layer,

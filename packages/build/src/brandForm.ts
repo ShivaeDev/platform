@@ -3,8 +3,12 @@ import { byText } from "#byText.ts";
 import type { WireForm } from "#facts.ts";
 import { declaredIn, type TypeReading, typeArguments } from "#typeReading.ts";
 
-export function isBranded(type: ts.Type): type is ts.IntersectionType {
-	return type.isIntersection() && type.types.some((member) => !(member.flags & ts.TypeFlags.Object));
+function isBrand(type: ts.Type): boolean {
+	return type.getSymbol()?.name === "Brand" && declaredIn(type, "Brand");
+}
+
+export function isBranded(type: ts.Type): boolean {
+	return isBrand(type) || (type.isIntersection() && type.types.some((member) => isBrand(member) || !(member.flags & ts.TypeFlags.Object)));
 }
 
 const RECORD = new Set(["Record"]);
@@ -60,13 +64,13 @@ export function droppedKeysFix(reading: TypeReading, type: ts.Type): string | un
 	return argument !== undefined && isLibraryAlias(reading, type, HOMOMORPHIC) ? droppedKeysFix(reading, argument) : undefined;
 }
 
-export function isStringBrand(type: ts.IntersectionType): boolean {
-	return type.types.some((member) => member.flags & ts.TypeFlags.StringLike);
+export function isStringBrand(type: ts.Type): boolean {
+	return type.isIntersection() && type.types.some((member) => member.flags & ts.TypeFlags.StringLike);
 }
 
-function brandName(reading: TypeReading, type: ts.IntersectionType): string | undefined {
-	const keys = type.types
-		.filter((member) => member.getSymbol()?.name === "Brand" && declaredIn(member, "Brand"))
+function brandName(reading: TypeReading, type: ts.Type): string | undefined {
+	const keys = (type.isIntersection() ? type.types : [type])
+		.filter(isBrand)
 		.flatMap((member) => typeArguments(reading.checker, member))
 		.flatMap((key) => (key.isUnion() ? key.types : [key]))
 		.flatMap((key) => (key.isStringLiteral() ? [key.value] : []));
@@ -80,7 +84,7 @@ function schemaPart(reading: TypeReading, member: ts.Type): string {
 	if (member.flags & (ts.TypeFlags.TemplateLiteral | ts.TypeFlags.StringMapping)) {
 		return "Schema.TemplateLiteral([...])";
 	}
-	return (member.isIntersection() ? brandName(reading, member) : undefined) ?? reading.checker.typeToString(member);
+	return (isBranded(member) ? brandName(reading, member) : undefined) ?? reading.checker.typeToString(member);
 }
 
 function exampleOf(reading: TypeReading, members: readonly ts.Type[]): string {
@@ -98,16 +102,18 @@ function unionText(reading: TypeReading, members: readonly ts.Type[]): string {
 		.join(" | ");
 }
 
-// A brand, or an id the type system cannot check by itself such as names and a template, travels as the one schema the application
-// exports whose Type has exactly these members, which checks the value again when the browser decodes it. The members are the type's
-// own, or a union's without the null or undefined the wire already carries.
+// A brand over any base, told by Effect's Brand since unknown & Brand<"B"> is Brand<"B"> itself, or an id the type system cannot check
+// by itself such as names and a template, travels as the one schema the application exports whose Type has exactly these members,
+// which checks the value again when the browser decodes it. The members are the type's own, or a union's without the null or
+// undefined the wire already carries. A primitive intersected with an object of its own is a hand-written brand, refused with how to
+// build one.
 export function exportedForm(reading: TypeReading, type: ts.Type, members: readonly ts.Type[], path: string): WireForm | undefined {
 	const schemas = [...reading.schemasOf(members)].sort((left, right) => byText(`${left.file} ${left.className}`, `${right.file} ${right.className}`));
 	const [only] = schemas;
 	if (only !== undefined && schemas.length === 1) {
 		return { declared: only, form: "exported" };
 	}
-	const branded = members.length === 1 && type.isIntersection();
+	const branded = members.length === 1 && isBranded(type);
 	const brand = branded ? brandName(reading, type) : undefined;
 	const wanted = brand === undefined ? `whose Type is ${unionText(reading, members)}` : `for the brand ${brand}`;
 	if (only !== undefined) {

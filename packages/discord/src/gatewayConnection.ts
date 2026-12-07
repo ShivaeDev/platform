@@ -2,7 +2,18 @@ import { Effect, FiberSet, Redacted, Ref, Schema } from "effect";
 import { Socket } from "effect/socket";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordToken } from "#DiscordToken.ts";
-import { decodeData, decodeFrame, type GatewayDispatch, type GatewayFrame, type GatewaySession, Hello, Ready, reconnect } from "#gatewayProtocol.ts";
+import {
+	decodeData,
+	decodeFrame,
+	FRESH_CLOSE,
+	type GatewayDispatch,
+	type GatewayFrame,
+	type GatewaySession,
+	Hello,
+	RESUMABLE_CLOSE,
+	Ready,
+	reconnect,
+} from "#gatewayProtocol.ts";
 
 export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function* (
 	session: GatewaySession,
@@ -19,10 +30,13 @@ export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function
 		const frame = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({ d, op }).pipe(Effect.orDie);
 		yield* writer.write(frame);
 	});
+	function leave(code: number) {
+		return writer.write(new Socket.CloseEvent(code)).pipe(Effect.andThen(reconnect(code)));
+	}
 	// A beat whose predecessor Discord never acknowledged means the connection is a zombie, so it reconnects instead.
 	const beat = Effect.gen(function* () {
 		if (!(yield* Ref.getAndSet(acknowledged, false))) {
-			return yield* reconnect();
+			return yield* leave(RESUMABLE_CLOSE);
 		}
 		yield* send(1, session.sequence);
 	});
@@ -41,12 +55,15 @@ export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function
 			session.sessionId = ready.sessionId;
 			session.resumeUrl = ready.resumeUrl;
 		}
+		if (frame.t === "READY" || frame.t === "RESUMED") {
+			session.established = true;
+		}
 		if (frame.t !== undefined && frame.t !== null && frame.s !== undefined && frame.s !== null) {
 			yield* dispatch({ data: frame.d, sequence: frame.s, type: frame.t });
 		}
 	});
 	const handle = Effect.fnUntraced(function* (raw: string | Uint8Array) {
-		const frame = yield* decodeFrame(raw);
+		const frame = yield* decodeFrame(raw).pipe(Effect.catch(() => leave(RESUMABLE_CLOSE)));
 		if (frame.s !== undefined && frame.s !== null) {
 			session.sequence = frame.s;
 		}
@@ -58,14 +75,15 @@ export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function
 			case 1:
 				return yield* send(1, session.sequence);
 			case 7:
-				return yield* reconnect();
+				return yield* leave(RESUMABLE_CLOSE);
 			case 9:
-				if (frame.d !== true) {
-					session.sessionId = undefined;
-					session.resumeUrl = undefined;
-					session.sequence = null;
+				if (frame.d === true) {
+					return yield* leave(RESUMABLE_CLOSE);
 				}
-				return yield* reconnect();
+				session.sessionId = undefined;
+				session.resumeUrl = undefined;
+				session.sequence = null;
+				return yield* leave(FRESH_CLOSE);
 			case 0:
 				return yield* deliver(frame);
 		}

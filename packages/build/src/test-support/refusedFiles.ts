@@ -25,6 +25,8 @@ import {
 	ReturnsPartialRecord,
 	ReturnsReadonlyLiteralBrandKeys,
 	ReturnsTwiceBranded,
+	ReturnsTwiceExportedObjectBrand,
+	ReturnsUnexportedObjectBrand,
 } from "#modules/refused/brands.ts";
 import {
 	ReturnsBrandOrNone,
@@ -69,6 +71,8 @@ export const Refused = defineModule({
 		ReturnsBrand,
 		ReturnsTwiceBranded,
 		ReturnsHandBranded,
+		ReturnsUnexportedObjectBrand,
+		ReturnsTwiceExportedObjectBrand,
 		ReturnsNumberBrandKeys,
 		ReturnsLiteralBrandKeys,
 		ReturnsReadonlyLiteralBrandKeys,

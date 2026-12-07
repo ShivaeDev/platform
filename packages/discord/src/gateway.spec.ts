@@ -1,6 +1,10 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { discord } from "#test/story.ts";
+import { FRESH_CLOSE, RESUMABLE_CLOSE } from "#gatewayProtocol.ts";
+import { discord, lowestJitter, sessionStartsUnreadable, sessionStartsUsedUp } from "#test/story.ts";
+
+const IDENTIFY = 2;
 
 discord.it("heartbeats carry the last dispatch sequence", [], function* ({ connect, dispatch, heartbeatIntervalPasses, nextEvent }) {
 	yield* connect();
@@ -27,22 +31,44 @@ discord.it(
 	},
 );
 
-discord.it("malformed gateway frames fail through the typed protocol error", [], function* ({ connect, malformedFrame, protocolFailure }) {
+discord.it(
+	"a malformed gateway frame closes for a resume and resumes the session",
+	[],
+	function* ({ closeCodesSent, connect, malformedFrame, reconnectIntervalPasses }) {
+		yield* connect();
+
+		yield* malformedFrame();
+		const event = yield* reconnectIntervalPasses();
+
+		expect(event.type).toBe("RESUMED");
+		expect(yield* closeCodesSent()).toStrictEqual([RESUMABLE_CLOSE]);
+	},
+);
+
+discord.it("an unusable READY fails through the typed protocol error", [], function* ({ connect, dispatch, protocolFailure }) {
 	yield* connect();
 
-	yield* malformedFrame();
+	yield* dispatch("READY", { unusable: true });
 
 	expect(yield* protocolFailure()).toBe("invalid gateway frame");
 });
 
-discord.it("a server reconnect request resumes the session", [], function* ({ connect, reconnectIntervalPasses, requestReconnect }) {
-	yield* connect();
+discord.it(
+	"a server reconnect request closes for a resume, logs the close code and resumes the session",
+	[],
+	function* ({ closeCodesSent, connect, loggedCloseCodes, reconnectIntervalPasses, requestReconnect }) {
+		yield* connect();
 
-	yield* requestReconnect();
-	const event = yield* reconnectIntervalPasses();
+		yield* requestReconnect();
+		const event = yield* reconnectIntervalPasses();
 
-	expect(event.type).toBe("RESUMED");
-});
+		expect(event.type).toBe("RESUMED");
+		yield* outcomes([
+			["close codes sent", () => closeCodesSent(), [RESUMABLE_CLOSE]],
+			["close codes logged", () => loggedCloseCodes(), [RESUMABLE_CLOSE]],
+		]);
+	},
+);
 
 discord.it("the gateway identifies with the configured bot and delivers READY", [], function* ({ connect, outboundFrames }) {
 	const ready = yield* connect();
@@ -79,16 +105,19 @@ discord.it(
 );
 
 discord.it(
-	"an invalid session identifies again instead of resuming",
+	"an invalid session closes normally and identifies again instead of resuming",
 	[],
-	function* ({ connect, invalidateSession, outboundFrames, reconnectIntervalPasses }) {
+	function* ({ closeCodesSent, connect, invalidateSession, outboundFrames, reconnectIntervalPasses }) {
 		yield* connect();
 
 		yield* invalidateSession();
 		const event = yield* reconnectIntervalPasses();
 
 		expect(event.type).toBe("READY");
-		expect((yield* outboundFrames()).map(({ op }) => op)).toStrictEqual([2, 2]);
+		yield* outcomes([
+			["frames sent", () => Effect.map(outboundFrames(), (frames) => frames.map(({ op }) => op)), [IDENTIFY, IDENTIFY]],
+			["close codes sent", () => closeCodesSent(), [FRESH_CLOSE]],
+		]);
 	},
 );
 
@@ -140,5 +169,86 @@ discord.it("interrupting the gateway closes its socket", [], function* ({ closed
 discord.it("each gateway connection is traced under the running gateway", [], function* ({ connect, spanPaths }) {
 	yield* connect();
 
-	expect(yield* spanPaths()).toStrictEqual(["DiscordGateway.run", "DiscordGateway.run > Discord.gatewayConnection"]);
+	expect(yield* spanPaths()).toStrictEqual([
+		"DiscordGateway.run",
+		"DiscordGateway.run > Discord.request",
+		"DiscordGateway.run > Discord.request > DiscordRest.request",
+		"DiscordGateway.run > Discord.request > DiscordRest.request > DiscordRestLimits.wait",
+		"DiscordGateway.run > Discord.request > DiscordRest.request > GET",
+		"DiscordGateway.run > Discord.request > DiscordRest.request > DiscordRestLimits.observe",
+		"DiscordGateway.run > Discord.gatewayConnection",
+	]);
 });
+
+discord.it(
+	"reconnects Discord refuses wait twice as long each time and start over once Discord resumes",
+	[],
+	function* ({ connect, dropSocket, nextEvent, reconnectWaitsPass, unreachable }) {
+		yield* connect();
+		yield* unreachable(3);
+
+		yield* dropSocket();
+		yield* reconnectWaitsPass("1 second", "2 seconds", "4 seconds", "8 seconds");
+		expect((yield* nextEvent()).type).toBe("RESUMED");
+		yield* dropSocket();
+		yield* reconnectWaitsPass("1 second");
+
+		expect((yield* nextEvent()).type).toBe("RESUMED");
+	},
+);
+
+discord.it(
+	"a Discord that keeps refusing is retried at most a minute apart",
+	[],
+	function* ({ connect, dropSocket, nextEvent, reconnectWaitsPass, unreachable }) {
+		yield* connect();
+		yield* unreachable(7);
+
+		yield* dropSocket();
+		yield* reconnectWaitsPass("1 second", "2 seconds", "4 seconds", "8 seconds", "16 seconds", "32 seconds", "1 minute", "1 minute");
+
+		expect((yield* nextEvent()).type).toBe("RESUMED");
+	},
+);
+
+discord.it(
+	"reconnect waits are jittered around their base delay",
+	[lowestJitter],
+	function* ({ connect, dropSocket, nextEvent, reconnectWaitsPass }) {
+		yield* connect();
+
+		yield* dropSocket();
+		yield* reconnectWaitsPass("800 millis");
+
+		expect((yield* nextEvent()).type).toBe("RESUMED");
+	},
+);
+
+discord.it(
+	"a bot with no session starts left identifies only after Discord's limit resets",
+	[sessionStartsUsedUp],
+	function* ({ outboundFrames, sessionStartResetPasses, sessionStartWaitBegins, socketDestinations, startConnecting }) {
+		yield* startConnecting();
+
+		yield* sessionStartWaitBegins();
+		expect({ frames: yield* outboundFrames(), sockets: yield* socketDestinations() }).toStrictEqual({ frames: [], sockets: [] });
+		const ready = yield* sessionStartResetPasses();
+
+		expect(ready.type).toBe("READY");
+	},
+);
+
+discord.it(
+	"a bot that cannot read its session start limit warns and identifies anyway",
+	[sessionStartsUnreadable],
+	function* ({ loggedWarnings, sessionStartRetriesPass, startConnecting }) {
+		yield* startConnecting();
+
+		const ready = yield* sessionStartRetriesPass();
+
+		expect({ type: ready.type, warnings: yield* loggedWarnings() }).toStrictEqual({
+			type: "READY",
+			warnings: [{ cause: "RemoteHttpError", message: "Discord's session start limit could not be read; identifying anyway" }],
+		});
+	},
+);
