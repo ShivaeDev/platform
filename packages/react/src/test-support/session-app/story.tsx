@@ -20,7 +20,7 @@ interface State {
 	readonly caught: string[];
 	checks: number;
 	connection?: AppConnection;
-	history?: RouterHistory;
+	history?: RouterHistory | "browser";
 	signedOut: boolean;
 	readonly signOutResponse: PromiseWithResolvers<void>;
 	view?: Rendered;
@@ -38,7 +38,16 @@ function opened(state: State) {
 	if (state.view === undefined || state.connection === undefined || state.history === undefined) {
 		throw new Error("No session app is open; give the story an opened trait");
 	}
-	return { connection: state.connection, container: state.view.container, history: state.history };
+	const history = state.history;
+	// An app given no history reads the browser's own, which its routers write through window.history.
+	function location() {
+		if (history !== "browser") {
+			return history.location;
+		}
+		const { hash, pathname, search } = window.location;
+		return { href: `${pathname}${search}${hash}`, pathname, search };
+	}
+	return { connection: state.connection, container: state.view.container, location };
 }
 
 function driver(state: State, screen: Screen) {
@@ -68,9 +77,9 @@ export const sessionApps = storyKit(
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
-			location: () => Effect.sync(() => opened(state).history.location.href),
-			path: () => Effect.sync(() => opened(state).history.location.pathname),
-			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).history.location.search).get("returnTo") ?? "none"),
+			location: () => Effect.sync(() => opened(state).location().href),
+			path: () => Effect.sync(() => opened(state).location().pathname),
+			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
 			sessionChecks: () => Effect.sync(() => state.checks),
 			shellHeading: () => Effect.sync(() => opened(state).container.querySelector("[data-shell] h1")?.textContent ?? "no heading in the shell"),
 			shellText: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]")?.textContent ?? "no shell"),
@@ -108,12 +117,18 @@ const CAUGHT = {
 export function openedAt(
 	path: string,
 	viewer?: Viewer,
-	options: { readonly caught?: keyof typeof CAUGHT; readonly checkAnswers?: "signed out"; readonly routing?: Routing } = {},
+	options: {
+		readonly caught?: keyof typeof CAUGHT;
+		readonly checkAnswers?: "signed out";
+		readonly history?: "the browser's own";
+		readonly routing?: Routing;
+	} = {},
 ) {
 	const routing = options.routing ?? "no routing options";
 	const checked = options.checkAnswers === undefined ? "" : ", and every session check answers signed out";
 	const caught = options.caught === undefined ? "" : `, where React catches ${options.caught}`;
-	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${checked}${caught}`;
+	const browser = options.history === undefined ? "" : ", passing it no history so it reads the browser's own";
+	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${browser}${checked}${caught}`;
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
 		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule], {
@@ -136,7 +151,15 @@ export function openedAt(
 					}
 				: ROUTINGS[routing];
 		const signOut = Atom.fn<void>()(() => Effect.promise(() => state.signOutResponse.promise));
-		state.history = createMemoryHistory({ initialEntries: [path] });
+		if (options.history === undefined) {
+			state.history = createMemoryHistory({ initialEntries: [path] });
+		} else {
+			state.history = "browser";
+			yield* Effect.acquireRelease(
+				Effect.sync(() => window.history.replaceState(null, "", path)),
+				() => Effect.sync(() => window.history.replaceState(null, "", "/")),
+			);
+		}
 		state.view = yield* screen.open(
 			<Host
 				answer={() => (state.signedOut || options.checkAnswers !== undefined ? null : VIEWERS.alice)}
@@ -144,7 +167,7 @@ export function openedAt(
 				countCheck={() => {
 					state.checks += 1;
 				}}
-				history={state.history}
+				history={state.history === "browser" ? undefined : state.history}
 				initial={viewer === undefined ? null : VIEWERS[viewer]}
 				routing={reported}
 				signOut={signOut}
@@ -153,6 +176,9 @@ export function openedAt(
 		);
 		yield* driver(state, screen).settle();
 		const history = state.history;
+		if (history === "browser") {
+			return;
+		}
 		yield* Effect.acquireRelease(
 			Effect.sync(() =>
 				history.subscribe(({ location }) => {

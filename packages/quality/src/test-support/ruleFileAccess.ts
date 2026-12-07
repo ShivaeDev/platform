@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Deferred, Effect, Fiber, FileSystem } from "effect";
 import { systemError } from "effect/PlatformError";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { configureRegistered } from "#adapters/rule.ts";
 import { services } from "#adapters/runMain.ts";
 import { FilesystemFailure } from "#inventory/filesystem.ts";
 import type { Findings } from "#rule.ts";
@@ -23,7 +24,7 @@ export const ruleFileAccess = storyKit({
 		const root = seedTree([{ content: '{ "compilerOptions": { "strict": true } }', path: "tsconfig.json" }]);
 		yield* Effect.addFinalizer(() => Effect.sync(() => rmSync(root, { force: true, recursive: true })));
 		const fs = yield* FileSystem.FileSystem;
-		const configured = yield* Effect.promise(() => noIgnoreDeprecations.configure(undefined));
+		const configured = yield* Effect.orDie(configureRegistered(noIgnoreDeprecations, undefined));
 		if (configured._tag !== "Ready") {
 			return yield* Effect.die(new Error(configured.issues.join("; ")));
 		}

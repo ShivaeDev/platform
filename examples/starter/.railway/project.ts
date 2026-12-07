@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { project, type RailwayContext, volume } from "railway/iac";
-import { databaseService } from "@shivaedev/deploy/adapters/railway/databaseService.ts";
+import { databaseService } from "@shivaedev/deploy/railway/databaseService.ts";
 import { webService } from "@shivaedev/deploy/railway/webService.ts";
 import { workerService } from "@shivaedev/deploy/railway/workerService.ts";
 

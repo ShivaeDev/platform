@@ -29,7 +29,7 @@ export const httpVisitor = Effect.fnUntraced(function* (upstream: string, option
 			if (cookie !== "") {
 				headers.set("cookie", cookie);
 			}
-			const response = yield* Effect.tryPromise((signal) => visitHttp(`${edge.url}${url.pathname}${url.search}`, { ...init, headers }, signal));
+			const response = yield* visitHttp(`${edge.url}${url.pathname}${url.search}`, { ...init, headers });
 			cookies.keep(response.headers.getSetCookie(), url, yield* Clock.currentTimeMillis);
 			return response;
 		}),

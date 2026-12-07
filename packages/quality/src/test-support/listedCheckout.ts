@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { configureRegistered } from "#adapters/rule.ts";
 import { services } from "#adapters/runMain.ts";
 import type { Findings, Rule } from "#rule.ts";
 import { inputsOf } from "#test/inputs.ts";
@@ -28,7 +29,7 @@ export const listedCheckout = storyKit({
 	verbs: (engine, story) => ({
 		check: Effect.fn("ListedCheckout.check")(function* (rule: Rule<string, undefined>) {
 			story.tell(`quality checks ${rule.id}`);
-			const configured = yield* Effect.promise(() => rule.configure(undefined));
+			const configured = yield* Effect.orDie(configureRegistered(rule, undefined));
 			if (configured._tag === "Invalid") {
 				return yield* Effect.die(new Error(`${rule.id} refused its options: ${configured.issues.join("; ")}`));
 			}

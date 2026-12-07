@@ -10,7 +10,7 @@ import { loadColumnKeyFor, type RepositoryBuild, refuseKeyFields } from "#encryp
 import { makeInsertFromSelect, type SelectWrites } from "#insertFromSelect.ts";
 import { makeRecordRead } from "#recordRepositoryRead.ts";
 import { repositoryChanges } from "#repositoryChanges.ts";
-import { type RepositoryBuildError, type RepositoryOptions, resolveRepositoryOptions, validateRepositoryCollection } from "#repositoryCollection.ts";
+import { type RepositoryOptions, resolveRepositoryOptions, validateRepositoryCollection } from "#repositoryCollection.ts";
 import type { FindManyFilter, RepositoryFilter } from "#repositoryFilter.ts";
 import { makeQueries, type Queries } from "#repositoryQueries.ts";
 import type { VersionedRepositoryShape } from "#VersionedRepositoryShape.ts";
@@ -112,7 +112,7 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 		readonly conflictColumns?: readonly string[];
 		readonly conflictWhere?: Readonly<Record<string, unknown>>;
 	},
-): Effect.Effect<unknown, RepositoryBuildError | ColumnKeyError, SqlClient.SqlClient | ColumnKey> {
+): Effect.Effect<unknown, ColumnKeyError, SqlClient.SqlClient | ColumnKey> {
 	return Effect.fnUntraced(function* () {
 		const resolved = resolveRepositoryOptions(options);
 		const { idColumn, tableName } = resolved;

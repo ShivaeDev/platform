@@ -40,20 +40,43 @@ host.it("closing the host a second time leaves the application layer disposed on
 	expect(yield* runtimeLifecycle()).toStrictEqual(["acquired", "disposed"]);
 });
 
-host.it("runWithServices carries its override across an awaited promise into runPromise", [runtimeApplication], function* ({ runtimeValue }) {
-	expect(yield* runtimeValue("request")).toBe("request");
-});
+host.it(
+	"withCurrentServices carries the caller's service across an awaited promise into runPromise",
+	[runtimeApplication],
+	function* ({ runtimeValue }) {
+		expect(yield* runtimeValue("request")).toBe("request");
+	},
+);
 
 host.it(
-	"nested runWithServices overrides replace outer values inside and restore them afterwards",
+	"a nested withCurrentServices call inherits the outer services, overrides its own inside and restores the outer ones afterwards",
 	[runtimeApplication],
 	function* ({ nestedRuntimeServices }) {
 		expect(yield* nestedRuntimeServices()).toStrictEqual({
 			after: ["outer", "outer-other"],
 			base: ["base", "base-other"],
 			before: ["outer", "outer-other"],
-			inner: ["inner", "base-other"],
+			inner: ["inner", "outer-other"],
 		});
+	},
+);
+
+host.it(
+	"a withCurrentServices callback that throws or rejects fails its Effect with an UnknownError carrying the original error",
+	[runtimeApplication],
+	function* ({ callbackFailure }) {
+		expect(yield* callbackFailure()).toStrictEqual({
+			rejected: "failed with an UnknownError carrying the original error",
+			thrown: "failed with an UnknownError carrying the original error",
+		});
+	},
+);
+
+host.it(
+	"currentServices() inside a withCurrentServices callback returns the caller's services and outside any callback returns none",
+	[runtimeApplication],
+	function* ({ callbackServices }) {
+		expect(yield* callbackServices()).toStrictEqual({ inside: "request", outside: "no services" });
 	},
 );
 

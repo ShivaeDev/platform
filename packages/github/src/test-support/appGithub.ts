@@ -278,7 +278,7 @@ export const appGithub = storyKit({
 			tokensIssued: () =>
 				Effect.sync(() =>
 					server.requests
-						.filter(({ path, status }) => path === EXCHANGE && status === HttpStatus.fromLiteral("OK"))
+						.filter(({ path, status }) => path === EXCHANGE && status === HttpStatus.fromLiteral("Created"))
 						.map((_, index) => `installation token ${index + 1}`),
 				),
 			transportFailures: () => Effect.sync(() => [...transportFailures]),

@@ -1,7 +1,7 @@
 import { Effect, Stream } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
-import type { RepositoryCollection } from "@shivaedev/sql/repositoryCollection.ts";
+import { BucketRegistrationError, type RepositoryCollection } from "@shivaedev/sql/repositoryCollection.ts";
 import { expectPublished } from "@shivaedev/test-kits/sql/testing.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -19,6 +19,19 @@ type Engine = Effect.Success<typeof engine>;
 function write<A, E, R>(current: Engine, effect: Effect.Effect<A, E, R>) {
 	current.before = current.registry.get(current.query);
 	return effect.pipe(Effect.provideContext(current.services));
+}
+
+// A model whose buckets disagree with its collection is the application's bug, so the repository build dies with the refusal.
+function registrationRefusal(defect: unknown) {
+	return defect instanceof BucketRegistrationError
+		? Effect.succeed({
+				collection: defect.collectionName,
+				collectionFields: defect.collectionFields,
+				died: defect._tag,
+				modelFields: defect.modelFields,
+				table: defect.tableName,
+			})
+		: Effect.die(defect);
 }
 
 export const collectionStory = storyKit({
@@ -59,15 +72,7 @@ export const collectionStory = storyKit({
 			return makeRepository(Workspace, collection === undefined ? { tableName: "workspaces" } : { collection }).pipe(
 				Effect.provideContext(current.services),
 				Effect.as("registered"),
-				Effect.catchTag("BucketRegistrationError", (error) =>
-					Effect.succeed({
-						collection: error.collectionName,
-						collectionFields: error.collectionFields,
-						error: error._tag,
-						modelFields: error.modelFields,
-						table: error.tableName,
-					}),
-				),
+				Effect.catchDefect(registrationRefusal),
 			);
 		},
 		revokePermission: () => {
