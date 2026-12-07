@@ -1,4 +1,4 @@
-import { Effect, type Scope } from "effect";
+import { Cache, type Duration, Effect, Option, type Scope, Semaphore } from "effect";
 import { failuresFor, type ProtocolFailure } from "#failures.ts";
 import type { Receipt, Reconciliation } from "#run.ts";
 
@@ -11,23 +11,32 @@ export interface RunRegistry<TRun> {
 	readonly register: (operationId: string, reference: string, run: TRun) => Effect.Effect<void, never, Scope.Scope>;
 }
 
+export interface RunRetention {
+	readonly capacity?: number | undefined;
+	readonly timeToLive?: Duration.Input | undefined;
+}
+
+// A caller needs an attempt's claim and evidence only until it reconciles a lost acknowledgement, so both expire together, generously.
 export const makeRunRegistry = Effect.fnUntraced(function* <TRun>(
 	backend: string,
-	options: { readonly unknownReason: string },
+	options: { readonly unknownReason: string } & RunRetention,
 ): Effect.fn.Return<RunRegistry<TRun>> {
 	const failures = failuresFor(backend);
-	const claimed = new Set<string>();
-	const evidence = new Map<string, Reconciliation>();
+	const attempts = yield* Cache.make<string, Option.Option<Reconciliation>>({
+		capacity: options.capacity ?? 10_000,
+		lookup: () => Effect.succeedNone,
+		timeToLive: options.timeToLive ?? "24 hours",
+	});
+	const claiming = yield* Semaphore.make(1);
 	const live = new Map<string, { readonly reference: string; readonly run: TRun }>();
 	return yield* Effect.succeed<RunRegistry<TRun>>({
 		claim: (operationId) =>
-			Effect.suspend(() => {
-				if (claimed.has(operationId)) {
-					return Effect.fail(failures.protocol("operation already attempted; reconcile instead"));
+			Effect.gen(function* () {
+				if (live.has(operationId) || (yield* Cache.has(attempts, operationId))) {
+					return yield* failures.protocol("operation already attempted; reconcile instead");
 				}
-				claimed.add(operationId);
-				return Effect.void;
-			}),
+				yield* Cache.get(attempts, operationId);
+			}).pipe(claiming.withPermits(1)),
 		lookup: (receipt) =>
 			Effect.suspend(() => {
 				const entry = live.get(receipt.operationId);
@@ -36,8 +45,13 @@ export const makeRunRegistry = Effect.fnUntraced(function* <TRun>(
 					: Effect.fail(failures.protocol("run is not open in this backend scope"));
 			}),
 		reconcile: (operationId) =>
-			Effect.sync((): Reconciliation => evidence.get(operationId) ?? { operationId, reason: options.unknownReason, type: "uncertain" }),
-		record: (operationId, value) => Effect.sync(() => void evidence.set(operationId, value)),
+			Cache.getOption(attempts, operationId).pipe(
+				Effect.map(
+					(attempt): Reconciliation =>
+						Option.getOrElse(Option.flatten(attempt), () => ({ operationId, reason: options.unknownReason, type: "uncertain" as const })),
+				),
+			),
+		record: (operationId, value) => Cache.set(attempts, operationId, Option.some(value)),
 		register: (operationId, reference, run) =>
 			Effect.acquireRelease(
 				Effect.sync(() => void live.set(operationId, { reference, run })),
