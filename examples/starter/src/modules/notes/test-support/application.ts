@@ -35,6 +35,7 @@ export const app = storyKit({
 			hostOptions: {},
 			live: undefined,
 			sourceApi,
+			sourceSilence: undefined,
 			spentBudgets: [],
 			tell: () => undefined,
 			traces: undefined,
@@ -120,5 +121,11 @@ export function sourceNoteMissing() {
 export function malformedSourceNote() {
 	return app.trait("hosting", "the source API answers with a numeric title", function* (engine) {
 		yield* engine.sourceApi.scriptFault("post", { kind: "status", reply: { body: { title: 123 } } });
+	});
+}
+
+export function sourceApiSilent() {
+	return app.trait("hosting", "the source API receives the next note read and never answers it", function* (engine) {
+		engine.sourceSilence = yield* engine.sourceApi.hold("post", { once: true });
 	});
 }

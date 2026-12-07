@@ -1,5 +1,15 @@
 import { manifestsApplication } from "#rules/manifestsApplication.ts";
-import { application, entryPointWorkspace, HOIST_WORKSPACE, PLAIN_WORKSPACE, platformApp } from "#test/applicationFiles.ts";
+import {
+	application,
+	entryPointWorkspace,
+	generatedApplication,
+	HOIST_WORKSPACE,
+	linkedPieceLockfile,
+	PLAIN_WORKSPACE,
+	platformApp,
+	staleMcpLockfile,
+	twoCopiesFinding,
+} from "#test/applicationFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
@@ -78,5 +88,62 @@ ruleStory.it(
 	],
 	function* ({ check }) {
 		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([]));
+	},
+);
+
+ruleStory.it(
+	"manifests/application reports an application whose own mcp pin resolves a second errors beside platform's, until the pin moves",
+	[repositoryHas(...generatedApplication, HOIST_WORKSPACE, staleMcpLockfile("0.11.1", "0.16.0"))],
+	function* ({ check, writes }) {
+		yield* assertThat(yield* check(manifestsApplication), (actual) =>
+			actual.toEqual([
+				twoCopiesFinding("package.json", "@shivaedev/errors", '0.16.0 through "@shivaedev/mcp" and 0.17.0 through "@shivaedev/platform"', "0.17.0"),
+				twoCopiesFinding("package.json", "@shivaedev/mcp", '0.11.1 through "@shivaedev/mcp" and 0.12.0 through "@shivaedev/platform"', "0.12.0"),
+			]),
+		);
+
+		yield* writes(staleMcpLockfile("0.12.0", "0.17.0"));
+
+		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([]));
+	},
+);
+
+ruleStory.it(
+	"manifests/application follows linked workspace pieces' dependencies but not their development dependencies",
+	[
+		repositoryHas(
+			...entryPointWorkspace,
+			HOIST_WORKSPACE,
+			application("modules/app/package.json", { ...platformApp, dependencies: { ...platformApp.dependencies, "@shivaedev/discord": "0.3.0" } }),
+			linkedPieceLockfile,
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(manifestsApplication), (actual) =>
+			actual.toEqual([
+				twoCopiesFinding(
+					"modules/app/package.json",
+					"@shivaedev/errors",
+					'0.16.0 through "@shivaedev/discord" and 0.17.0 through "@shivaedev/platform"',
+					"0.17.0",
+				),
+			]),
+		);
+	},
+);
+
+ruleStory.it(
+	"manifests/application reports a lockfile it cannot read instead of passing it",
+	[repositoryHas(...generatedApplication, HOIST_WORKSPACE, { content: "importers: [not, a, map]\n", path: "pnpm-lock.yaml" })],
+	function* ({ check }) {
+		yield* assertThat(yield* check(manifestsApplication), (actual) =>
+			actual.toEqual([
+				{
+					file: "pnpm-lock.yaml",
+					message: "pnpm-lock.yaml: expected pnpm's lockfile layout (importers: Expected object)",
+					subject: "pnpm-lock.yaml",
+				},
+			]),
+		);
 	},
 );

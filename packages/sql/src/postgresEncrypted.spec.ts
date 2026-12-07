@@ -77,18 +77,32 @@ const refusedKeys = [
 
 for (const { configured, refusal } of refusedKeys) {
 	encryptedTokens.it(
-		`when COLUMN_ENCRYPTION_KEY holds ${configured}, the key's Layer builds and building a repository with an encrypted field fails naming the config value without its text`,
+		`when COLUMN_ENCRYPTION_KEY holds ${configured}, the key's Layer builds and building a repository with an encrypted field dies naming the config value without its text`,
 		[keyConfigured(configured)],
 		function* ({ buildRepository, configuredValue }) {
 			const built = yield* buildRepository();
 
 			yield* outcomes([
-				["repository", () => Effect.succeed(built), `ColumnKeyError: ${refusal}`],
-				["failure holds the configured text", () => Effect.map(configuredValue(), (value) => built.includes(value)), false],
+				["repository", () => Effect.succeed(built), `dies with ColumnKeyError: ${refusal}`],
+				["defect holds the configured text", () => Effect.map(configuredValue(), (value) => built.includes(value)), false],
 			]);
 		},
 	);
 }
+
+encryptedTokens.it(
+	"when COLUMN_ENCRYPTION_KEY is missing, sealing and opening an encrypted field die with ColumnKeyError instead of failing its schema",
+	[connected({ alice: "withings-refresh-a" })],
+	function* ({ connect, keyRemoved, token }) {
+		yield* keyRemoved();
+		const missing = "dies with ColumnKeyError: COLUMN_ENCRYPTION_KEY is not set; encrypted fields need it to hold 32 random bytes in base64";
+
+		yield* outcomes([
+			["seal", () => connect("bob", "withings-refresh-b"), missing],
+			["open", () => token("alice"), missing],
+		]);
+	},
+);
 
 for (const role of ["the ID column", "a bucket", "a tuple bucket column", "a conflict column"] as const satisfies readonly EncryptedRole[]) {
 	encryptedTokens.it(

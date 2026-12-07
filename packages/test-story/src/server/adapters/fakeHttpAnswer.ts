@@ -1,6 +1,6 @@
 import type { ServerResponse } from "node:http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { fakeHttpRespond, fakeHttpStrike } from "#server/adapters/fakeHttpSend.ts";
+import { fakeHttpPause, fakeHttpRespond, fakeHttpStrike } from "#server/adapters/fakeHttpSend.ts";
 import type { fakeHttpControls } from "#server/fakeHttpControls.ts";
 import type { FakeHttpReply, FakeHttpRequest, FakeHttpRoute } from "#server/fakeHttpService.ts";
 
@@ -36,7 +36,7 @@ export async function fakeHttpAnswer(
 	if (after?.kind === "status") {
 		reply = controls.reply(after.reply, request);
 	}
-	if (!(await controls.pause(name, request, response))) {
+	if (!(await fakeHttpPause(response, controls.holdEntry(name, request)))) {
 		return;
 	}
 	if (before && before.kind !== "status") {

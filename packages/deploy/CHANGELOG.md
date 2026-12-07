@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.1 - 2026-12-07
+
+### Fixed
+
+- When Railway's GraphQL API refuses a schedules call with an HTTP status, `RailwayGraphqlError` now includes Railway's own error messages after the status, such as `Railway GraphQL failed: HTTP 400: Volume instance not found`, instead of the status alone.
+
+## 0.10.0 - 2026-12-07
+
+### Fixed
+
+- Registry and Railway GraphQL calls now go through the `@shivaedev/http` read client. A call that has not answered after thirty seconds fails instead of hanging the deploy or the schedules command, and bodies are read within a 1 MiB limit.
+
+### Breaking
+
+- `databaseService` moved from `adapters/railway/databaseService.ts` to `railway/databaseService.ts`, and the Postgres schedules from `adapters/railway/postgresSchedules.ts` to `railway/postgresSchedules.ts`. Update the import paths.
+- `databaseService` now requires an `HttpClient` and fails with `PostgresImageRefused` instead of a plain `Error`. `defineRailway` provides the fetch client, so a config run through it needs no change.
+- `checkPostgresSchedules` and `applyPostgresSchedules` are Effects that take only the target and declaration. They read Railway through the `RailwayGraphql` service; provide `RailwayGraphql.layer({ token })` and an `HttpClient`. `RailwayPostgresSchedulesApi` and `postgresSchedulesApi` are removed.
+
 ## 0.9.0 - 2026-12-07
 
 ### Breaking

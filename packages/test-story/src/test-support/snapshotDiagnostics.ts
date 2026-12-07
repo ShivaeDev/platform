@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import process from "node:process";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { engineSnapshot } from "#server/adapters/engineSnapshot.ts";
 import { storyKit } from "#server/storyKit.ts";
 
@@ -37,6 +37,8 @@ export function inspectThatThrows(message: string): Inspect {
 	};
 }
 
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
+
 export const snapshotPrinter = storyKit({
 	create: (): Printer => ({ lines: [], loaves: 0 }),
 	name: "snapshot printer",
@@ -44,7 +46,7 @@ export const snapshotPrinter = storyKit({
 	verbs: (printer, story) => ({
 		heading: () => Effect.sync(() => printer.lines[0]),
 		printedLines: () => Effect.sync(() => printer.lines),
-		printedValue: () => Effect.sync(() => JSON.parse(printer.lines.slice(1).join(""))),
+		printedValue: () => Effect.sync(() => decodeJson(printer.lines.slice(1).join(""))),
 		prints: (inspect: Inspect) =>
 			Effect.sync(() => {
 				story.tell("the printer prints the bakery's snapshot");

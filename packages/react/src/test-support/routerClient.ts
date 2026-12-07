@@ -46,7 +46,7 @@ export function routerClient() {
 			return Notes.application.of({
 				"routerNotes.get": ({ id, page }) => {
 					calls.push({ id, page });
-					for (const waiter of [...waiting]) {
+					for (const waiter of waiting) {
 						if (!(calls.length >= waiter.count)) {
 							continue;
 						}

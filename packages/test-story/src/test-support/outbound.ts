@@ -42,7 +42,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await Promise.all(
-		[fake, real].map((server) => new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))),
+		[fake, real].map(
+			(server) =>
+				new Promise<void>((resolve, reject) => {
+					server.close((error) => (error ? reject(error) : resolve()));
+				}),
+		),
 	);
 });
 

@@ -59,3 +59,71 @@ export const generatedApplication: readonly SeedFile[] = [
 	manifest("node_modules/@shivaedev/platform/package.json", { dependencies: { "@shivaedev/sql": "0.21.0" }, name: "@shivaedev/platform" }),
 	manifest("node_modules/@shivaedev/test-story/package.json", { dependencies: { "@shivaedev/test": "0.9.0" }, name: "@shivaedev/test-story" }),
 ];
+
+const EFFECT = "(effect@4.2.0)";
+
+function lockfile(importers: string, snapshots: string): string {
+	return `---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    configDependencies: {}\n\npackages: {}\n\nsnapshots: {}\n---\nlockfileVersion: '9.0'\n\nimporters:\n${importers}\npackages: {}\n\nsnapshots:\n${snapshots}`;
+}
+
+function importer(path: string, dependencies: Readonly<Record<string, string>>): string {
+	const entries = Object.entries(dependencies).map(
+		([name, version]) => `      '${name}':\n        specifier: ${version.split("(")[0] ?? version}\n        version: ${version}\n`,
+	);
+	return `  ${path}:\n    dependencies:\n${entries.join("")}`;
+}
+
+function snapshot(key: string, dependencies: Readonly<Record<string, string>>): string {
+	const entries = Object.entries(dependencies).map(([name, version]) => `      '${name}': ${version}\n`);
+	return entries.length === 0 ? `  '${key}': {}\n\n` : `  '${key}':\n    dependencies:\n${entries.join("")}\n`;
+}
+
+export function staleMcpLockfile(mcp: string, errors: string): SeedFile {
+	return {
+		content: lockfile(
+			importer(".", { "@shivaedev/mcp": `${mcp}${EFFECT}`, "@shivaedev/platform": `0.46.0${EFFECT}` }),
+			// Once the pin moves to platform's release, its snapshots and platform's coincide, as pnpm writes them once.
+			[
+				...new Map([
+					[`@shivaedev/errors@${errors}${EFFECT}`, {}],
+					[`@shivaedev/errors@0.17.0${EFFECT}`, {}],
+					[`@shivaedev/mcp@${mcp}${EFFECT}`, { "@shivaedev/errors": `${errors}${EFFECT}` }],
+					[`@shivaedev/mcp@0.12.0${EFFECT}`, { "@shivaedev/errors": `0.17.0${EFFECT}` }],
+					[`@shivaedev/platform@0.46.0${EFFECT}`, { "@shivaedev/errors": `0.17.0${EFFECT}`, "@shivaedev/mcp": `0.12.0${EFFECT}` }],
+				]),
+			]
+				.map(([key, dependencies]) => snapshot(key, dependencies))
+				.join(""),
+		),
+		path: "pnpm-lock.yaml",
+	};
+}
+
+export const linkedPieceLockfile: SeedFile = {
+	content: lockfile(
+		[
+			importer("modules/app", {
+				"@shivaedev/discord": `0.3.0${EFFECT}`,
+				"@shivaedev/platform": "link:../platform",
+				"@shivaedev/test-story": "link:../test-story",
+			}),
+			importer("modules/platform", { "@shivaedev/errors": `0.17.0${EFFECT}` }),
+			`  modules/test-story:\n    devDependencies:\n      '@shivaedev/errors':\n        specifier: 0.15.0\n        version: 0.15.0${EFFECT}\n`,
+		].join(""),
+		[
+			snapshot(`@shivaedev/discord@0.3.0${EFFECT}`, { "@shivaedev/errors": `0.16.0${EFFECT}` }),
+			snapshot(`@shivaedev/errors@0.15.0${EFFECT}`, {}),
+			snapshot(`@shivaedev/errors@0.16.0${EFFECT}`, {}),
+			snapshot(`@shivaedev/errors@0.17.0${EFFECT}`, {}),
+		].join(""),
+	),
+	path: "pnpm-lock.yaml",
+};
+
+export function twoCopiesFinding(file: string, name: string, versions: string, newest: string): object {
+	return {
+		file,
+		message: `pnpm-lock.yaml resolves "${name}" at ${versions}, so the application loads one copy of it per version and their classes fail each other's instanceof checks. Move the dependencies that bring an older copy to the release that brings ${newest}, or remove the ones platform already brings, so one version of "${name}" resolves.`,
+		subject: name,
+	};
+}

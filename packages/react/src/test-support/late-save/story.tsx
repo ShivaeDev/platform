@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { createElement } from "react";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -18,8 +18,11 @@ function current(state: State) {
 	}
 	return state.view;
 }
-function shown(state: State): { readonly dirty: boolean; readonly values: { readonly name: string; readonly note?: string } } {
-	return JSON.parse(current(state).container.querySelector("output")?.textContent ?? "null");
+const Shown = Schema.fromJsonString(
+	Schema.Struct({ dirty: Schema.Boolean, values: Schema.Struct({ name: Schema.String, note: Schema.optionalKey(Schema.String) }) }),
+);
+function shown(state: State) {
+	return Schema.decodeUnknownSync(Shown)(current(state).container.querySelector("output")?.textContent ?? "null");
 }
 function verbs(state: State, screen: Screen) {
 	return {

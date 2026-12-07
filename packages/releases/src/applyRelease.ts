@@ -2,14 +2,14 @@ import { join } from "node:path";
 import { Clock, Effect, FileSystem } from "effect";
 import { collectChangelog } from "#collectChangelog.ts";
 import type { ChangesetConfig } from "#config.ts";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 import type { ReleasePlan, WorkspacePackage } from "#model.ts";
 import { computePlan, publishedDependencies } from "#planner.ts";
 import { readHistory } from "#readHistory.ts";
 import { updatedRange } from "#updatedRange.ts";
 import { readWorkspace } from "#workspace.ts";
 
-const updatedPackage = Effect.fn("Changesets.updatedPackage")(function* (pkg: WorkspacePackage, plan: ReleasePlan, version: string) {
+const updatedPackage = Effect.fn("Releases.updatedPackage")(function* (pkg: WorkspacePackage, plan: ReleasePlan, version: string) {
 	const json: Record<string, unknown> = { ...pkg.json, version };
 	for (const key of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
 		const dependencies = pkg.manifest[key];
@@ -20,7 +20,7 @@ const updatedPackage = Effect.fn("Changesets.updatedPackage")(function* (pkg: Wo
 	return `${JSON.stringify(json, null, "\t")}\n`;
 });
 
-export const applyRelease = Effect.fn("Changesets.applyRelease")(function* (root: string, config: ChangesetConfig = {}) {
+export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: string, config: ChangesetConfig = {}) {
 	const fs = yield* FileSystem.FileSystem;
 	const workspace = yield* readWorkspace(root, config);
 	const before = yield* readHistory(root, config);
@@ -31,10 +31,10 @@ export const applyRelease = Effect.fn("Changesets.applyRelease")(function* (root
 	const date = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10);
 	const writes = (yield* Effect.forEach(
 		plan.releases,
-		Effect.fn("Changesets.releaseWrites")(function* (release) {
+		Effect.fn("Releases.releaseWrites")(function* (release) {
 			const pkg = workspace.packages.find((candidate) => candidate.manifest.name === release.name);
 			if (pkg === undefined) {
-				return yield* new ChangesetError({ message: `Package ${release.name} disappeared while applying.` });
+				return yield* new ReleaseError({ message: `Package ${release.name} disappeared while applying.` });
 			}
 			return [
 				{ path: join(root, release.directory, "package.json"), text: yield* updatedPackage(pkg, plan, release.to) },

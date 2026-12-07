@@ -92,7 +92,9 @@ async function listen(destination: string, options: DisconnectProxyOptions) {
 		allHeld: allHeld.await,
 		close: Effect.promise(() => {
 			disconnect();
-			return new Promise<void>((resolve) => server.close(() => resolve()));
+			return new Promise<void>((resolve) => {
+				server.close(() => resolve());
+			});
 		}),
 		disconnect,
 		disconnecting: disconnecting.await,

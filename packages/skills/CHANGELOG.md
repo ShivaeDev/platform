@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.10 - 2026-12-07
+
+### Changed
+
+- The story-testing skill names `connectionActivity` as the way a `SessionApp` screen kit settles on command reflection.
+- The story-testing skill names `receiver.flushHost` as the wait for telemetry a running application host exports.
+
+## 0.9.9 - 2026-12-07
+
+### Changed
+
+- The story-testing skill names `navigatedAway` as the wait for a page departure made outside React.
+
 ## 0.9.8 - 2026-12-07
 
 ### Changed

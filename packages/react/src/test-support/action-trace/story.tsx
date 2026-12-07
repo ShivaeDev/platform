@@ -20,7 +20,7 @@ function recordingTracer() {
 	class RecordingSpan extends Tracer.NativeSpan {
 		override end(endTime: bigint, exit: Parameters<Tracer.NativeSpan["end"]>[1]) {
 			super.end(endTime, exit);
-			for (const listener of [...listeners]) {
+			for (const listener of listeners) {
 				listener();
 			}
 		}

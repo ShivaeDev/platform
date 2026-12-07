@@ -6,14 +6,14 @@ import { historyBase } from "#historyBase.ts";
 import type { Workspace } from "#model.ts";
 import { decodePackage, isChangeset, packagePatterns } from "#workspace.ts";
 
-export const readHistory = Effect.fn("Changesets.readHistory")(function* (root: string, config: ChangesetConfig, reference?: string) {
+export const readHistory = Effect.fn("Releases.readHistory")(function* (root: string, config: ChangesetConfig, reference?: string) {
 	const base = yield* historyBase(root, reference);
 	const paths = (yield* git(root, ["ls-tree", "-r", "--name-only", base])).trim().split("\n");
 	const packages = yield* Effect.forEach(
 		paths.filter(
 			(path) => posix.basename(path) === "package.json" && packagePatterns(config).some((pattern) => posix.matchesGlob(posix.dirname(path), pattern)),
 		),
-		Effect.fn("Changesets.historyPackage")(function* (path) {
+		Effect.fn("Releases.historyPackage")(function* (path) {
 			const directory = posix.dirname(path);
 			const text = yield* git(root, ["show", `${base}:${path}`]);
 			const changelogPath = posix.join(directory, "CHANGELOG.md");
@@ -23,7 +23,7 @@ export const readHistory = Effect.fn("Changesets.readHistory")(function* (root: 
 	);
 	const changesets = yield* Effect.forEach(
 		paths.filter((path) => path.startsWith(".changeset/") && isChangeset(path.slice(".changeset/".length))),
-		Effect.fn("Changesets.historyChangeset")(function* (path) {
+		Effect.fn("Releases.historyChangeset")(function* (path) {
 			return { name: path.slice(".changeset/".length), text: yield* git(root, ["show", `${base}:${path}`]) };
 		}),
 	);

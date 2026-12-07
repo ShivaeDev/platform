@@ -8,18 +8,17 @@ export const postgresStream = Effect.fn("Sql.postgresStream")(function* (
 ) {
 	const disconnected = new Set<Promise<void>>();
 	// Native pool shutdown destroys each socket once its Terminate flushes, after release has returned, so closing waits for that.
-	yield* Effect.addFinalizer(() => Effect.promise(() => Promise.all([...disconnected])));
+	yield* Effect.addFinalizer(() => Effect.promise(() => Promise.all(disconnected)));
 	return () => {
 		const target = new URL(Redacted.value(url));
 		const host = address.host ?? target.searchParams.getAll("host").at(-1) ?? (decodeURIComponent(target.hostname) || "localhost");
 		const port = address.port ?? 5432;
 		const socket = createConnection(host.startsWith("/") ? { path: `${host}/.s.PGSQL.${port}` } : { host, noDelay: true, port });
-		const closed = new Promise<void>((resolve) =>
-			socket.once("close", () => {
-				disconnected.delete(closed);
-				resolve();
-			}),
-		);
+		const { promise: closed, resolve } = Promise.withResolvers<void>();
+		socket.once("close", () => {
+			disconnected.delete(closed);
+			resolve();
+		});
 		disconnected.add(closed);
 		return socket;
 	};

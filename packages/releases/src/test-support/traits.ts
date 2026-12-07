@@ -1,5 +1,5 @@
 import { Effect, FileSystem } from "effect";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 import { git } from "#git.ts";
 import { CORE, changeset as changesetText, FEATURE_NOTE, HISTORY, runCli, write } from "#test/fixture.ts";
 import { editManifest, manifestOf, manifests, rangeOn } from "#test/manifests.ts";
@@ -125,7 +125,7 @@ export const applied = workspace.trait("changed", "releases apply has applied th
 	Effect.gen(function* () {
 		const result = yield* runCli(root, ["apply"]);
 		if (result.exitCode !== 0) {
-			return yield* new ChangesetError({ cause: result, message: `Could not apply the release precondition: ${result.stderr}` });
+			return yield* new ReleaseError({ cause: result, message: `Could not apply the release precondition: ${result.stderr}` });
 		}
 	}),
 );
@@ -282,11 +282,11 @@ export function hooksRecordingCore(labels: readonly string[]) {
 }
 
 export function hookFails(message: string) {
-	return workspace.trait("changed", `${CONFIG}'s hook fails with ChangesetError "${message}"`, ({ root }) =>
+	return workspace.trait("changed", `${CONFIG}'s hook fails with ReleaseError "${message}"`, ({ root }) =>
 		write(
 			root,
 			CONFIG,
-			`import { Effect } from "effect";\nimport { ChangesetError } from ${JSON.stringify(changesetError)};\nexport default { hooks: [() => Effect.fail(new ChangesetError({ message: ${JSON.stringify(message)} }))] };\n`,
+			`import { Effect } from "effect";\nimport { ReleaseError } from ${JSON.stringify(changesetError)};\nexport default { hooks: [() => Effect.fail(new ReleaseError({ message: ${JSON.stringify(message)} }))] };\n`,
 		),
 	);
 }

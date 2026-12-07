@@ -25,7 +25,7 @@ Compose these helpers in the application's `test-support` facade. Keep actions a
 
 ### Email delivery
 
-Import `inbox`, `emailLink` and the `ReceivedEmail` type from `@shivaedev/test-kits/email/adapters/inbox.ts`. Acquire `inbox()` in a scope and provide its `mailerLayer` to the real email worker. It routes the Resend SDK to a loopback HTTP provider. `nextEmail` waits for the next accepted message, `emails()` reads accepted messages and `endpoint` exposes provider controls. `emailLink(email)` extracts the first HTTP link from its text.
+Import `inbox` and the `ReceivedEmail` type from `@shivaedev/test-kits/email/adapters/inbox.ts`. Acquire `inbox()` in a scope and provide its `mailerLayer` to the real email worker. It routes the Resend SDK to a loopback HTTP provider. `nextEmail` waits for the next accepted message, `emails()` reads accepted messages and `endpoint` exposes provider controls. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` is an Effect that extracts the first HTTP link from its text and fails with `MissingEmailLink`, from the same module, when the text has none.
 
 ### Signed-in identities
 

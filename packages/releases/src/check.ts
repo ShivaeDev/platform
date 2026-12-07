@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { checkPackageFiles } from "#checkPackageFiles.ts";
 import { checkReleaseCoverage } from "#checkReleaseCoverage.ts";
 import type { ChangesetConfig } from "#config.ts";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 import type { Source, Workspace } from "#model.ts";
 import { packageAttribution } from "#packageAttribution.ts";
 import { parseChangeset } from "#parser.ts";
@@ -12,7 +12,7 @@ import { readHistory } from "#readHistory.ts";
 import { validateRelease } from "#validateRelease.ts";
 import { readWorkspace } from "#workspace.ts";
 
-const validateInputs = Effect.fn("Changesets.validateInputs")(function* (before: readonly Source[], pending: readonly Source[], releasing: boolean) {
+const validateInputs = Effect.fn("Releases.validateInputs")(function* (before: readonly Source[], pending: readonly Source[], releasing: boolean) {
 	for (const source of before) {
 		const preserved = pending.find((item) => item.name === source.name);
 		const unchanged =
@@ -20,21 +20,21 @@ const validateInputs = Effect.fn("Changesets.validateInputs")(function* (before:
 			&& (preserved.text === source.text
 				|| (!packageAttribution.test(source.text) && preserved.text.replaceAll(new RegExp(packageAttribution, "gmu"), "- ") === source.text));
 		if (preserved === undefined ? !releasing : !unchanged) {
-			return yield* new ChangesetError({
+			return yield* new ReleaseError({
 				message: `${source.name}: keep pending changesets unchanged; add a new file for later changes or run releases apply to consume them.`,
 			});
 		}
 	}
 });
 
-const parseDeclarations = Effect.fn("Changesets.parseDeclarations")(function* (before: Workspace, after: Workspace) {
+const parseDeclarations = Effect.fn("Releases.parseDeclarations")(function* (before: Workspace, after: Workspace) {
 	return yield* Effect.forEach(
 		[...before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name)), ...after.changesets],
 		(source) => Effect.fromResult(parseChangeset(source)),
 	);
 });
 
-export const planDiff = Effect.fn("Changesets.planDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
+export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
 	const declarations = yield* parseDeclarations(before, after);
 	const packages = after.packages.map((pkg) => ({
 		...pkg,
@@ -48,7 +48,7 @@ export const planDiff = Effect.fn("Changesets.planDiff")(function* (before: Work
 	);
 });
 
-export const validateDiff = Effect.fn("Changesets.validateDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
+export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
 	yield* checkPackageFiles(after.packages);
 	const plan = yield* planDiff(before, after, config);
 	const declarations = yield* parseDeclarations(before, after);
@@ -66,7 +66,7 @@ export const validateDiff = Effect.fn("Changesets.validateDiff")(function* (befo
 				)
 			)
 		) {
-			return yield* new ChangesetError({
+			return yield* new ReleaseError({
 				message: `${old.manifest.name}: declare its rename or removal in .changeset/<name>.md with a ### Breaking entry naming ${old.manifest.name}. For a rename, name the new package and its bump in frontmatter; for a removal, name a remaining package and its bump. Keep released changelog history unchanged.`,
 			});
 		}
@@ -80,7 +80,7 @@ export const validateDiff = Effect.fn("Changesets.validateDiff")(function* (befo
 		for (const pkg of after.packages) {
 			const old = previousPackage(before, declarations, pkg);
 			if ((old?.changelog ?? "# Changelog\n") !== pkg.changelog) {
-				return yield* new ChangesetError({
+				return yield* new ReleaseError({
 					message: `${pkg.manifest.name}: CHANGELOG.md changes require a version bump; add .changeset/<name>.md and run releases apply.`,
 				});
 			}
@@ -88,14 +88,14 @@ export const validateDiff = Effect.fn("Changesets.validateDiff")(function* (befo
 		return;
 	}
 	if (plan.releases.length === 0) {
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: "A release needs deleted pending changesets from the base; restore versions and run releases apply.",
 		});
 	}
 	yield* validateRelease(before, after, declarations, plan);
 });
 
-export const checkRepository = Effect.fn("Changesets.checkRepository")(function* (root: string, config: ChangesetConfig = {}, reference?: string) {
+export const checkRepository = Effect.fn("Releases.checkRepository")(function* (root: string, config: ChangesetConfig = {}, reference?: string) {
 	const after = yield* readWorkspace(root, config);
 	yield* computePlan(after.packages, after.changesets, [], config);
 	const before = yield* readHistory(root, config, reference);

@@ -3,7 +3,7 @@ import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Console, Effect, FileSystem, Schema } from "effect";
-import { ChangesetError } from "@shivaedev/releases/error.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import type { PackageManifest } from "@shivaedev/releases/model.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { checkStarterCatalog } from "#release/starterCatalog.ts";
@@ -27,7 +27,7 @@ const checkDependencyPins = Effect.fn("Release.checkDependencyPins")(function* (
 		const range = version.replace(/^workspace:/u, "");
 		const expected = /^workspace:[*^~]$/u.test(version) ? target.version : range.replace(/^[~^]/u, "");
 		if (pins[dependency] !== expected) {
-			return yield* new ChangesetError({
+			return yield* new ReleaseError({
 				message: `Starter published-versions.json: ${manifest.name}@${manifest.version} depends on ${dependency}@${expected}, but its pin is ${pins[dependency] ?? "missing"}. Align the dependency release and starter pin, then release create-app.`,
 			});
 		}
@@ -38,7 +38,7 @@ const readStarterPins = Effect.fn("Release.readStarterPins")(function* (root: st
 	const fs = yield* FileSystem.FileSystem;
 	return yield* Schema.decodeUnknownEffect(Versions)(yield* fs.readFileString(join(root, "examples/starter/published-versions.json"))).pipe(
 		Effect.mapError(
-			(cause) => new ChangesetError({ cause, message: "Fix examples/starter/published-versions.json to map package names to versions." }),
+			(cause) => new ReleaseError({ cause, message: "Fix examples/starter/published-versions.json to map package names to versions." }),
 		),
 	);
 });
@@ -49,7 +49,7 @@ const checkStarterPins = Effect.fn("Release.checkStarterPins")(function* (root: 
 	for (const [name, pin] of Object.entries(pins)) {
 		const manifest = published.get(name);
 		if (manifest === undefined || pin !== manifest.version) {
-			return yield* new ChangesetError({
+			return yield* new ReleaseError({
 				message: `Starter published-versions.json: ${name}@${pin} must pin the current release ${manifest?.version ?? "of a published workspace package"}. Align the pin and release create-app.`,
 			});
 		}
@@ -66,7 +66,7 @@ export const checkPlatform = Effect.fn("Release.checkPlatform")(function* (root:
 		}
 		for (const fragment of yield* fs.readDirectory(directory)) {
 			if (fragment.endsWith(".md")) {
-				return yield* new ChangesetError({
+				return yield* new ReleaseError({
 					message: `Move packages/${name}/changes/${fragment} to .changeset/<short-name>.md with package names and explicit bumps in YAML frontmatter.`,
 				});
 			}

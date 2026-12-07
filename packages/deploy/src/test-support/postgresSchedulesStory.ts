@@ -155,3 +155,10 @@ export const graphqlErrors = postgresSchedules.trait("Railway schedule read-back
 export const railwayUnavailable = postgresSchedules.trait("Railway schedule read-back", "Railway's API answers HTTP 503", ({ railway }) => {
 	railway.refusal = { body: "upstream unavailable", status: 503 };
 });
+export const graphqlErrorsWithStatus = postgresSchedules.trait(
+	"Railway schedule read-back",
+	"Railway refuses with HTTP 400 and GraphQL errors",
+	({ railway }) => {
+		railway.refusal = { body: { errors: [{ message: "Volume instance not found" }] }, status: 400 };
+	},
+);

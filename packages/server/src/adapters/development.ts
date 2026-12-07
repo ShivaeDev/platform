@@ -10,7 +10,7 @@ export interface DevelopmentOptions {
 	readonly worker: string;
 }
 
-export const development = Effect.fn("Platform.development")(function* ({ server, worker, conditions = [] }: DevelopmentOptions) {
+export const development = Effect.fn("Server.development")(function* ({ server, worker, conditions = [] }: DevelopmentOptions) {
 	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const options = { env: { "NODE_ENV": "development" }, extendEnv: true, stderr: "inherit", stdout: "inherit" } as const;
 	const args = [...conditions.map((condition) => `--conditions=${condition}`), "--watch"];

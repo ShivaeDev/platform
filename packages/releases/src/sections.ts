@@ -1,5 +1,5 @@
 import { Result } from "effect";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 
 export const sections = ["Added", "Changed", "Fixed", "Breaking", "Quality rules"] as const;
 export type Section = (typeof sections)[number];
@@ -19,7 +19,7 @@ export function parseBody(name: string, body: string) {
 				section = sections.find((value) => line === `### ${value}`);
 				if (section === undefined) {
 					return yield* Result.fail(
-						new ChangesetError({ message: `${name}: use ### Added, ### Changed, ### Fixed, ### Breaking or ### Quality rules.` }),
+						new ReleaseError({ message: `${name}: use ### Added, ### Changed, ### Fixed, ### Breaking or ### Quality rules.` }),
 					);
 				}
 			} else if (line.trim() === "") {
@@ -30,7 +30,7 @@ export function parseBody(name: string, body: string) {
 			}
 		}
 		if (entries.length === 0) {
-			return yield* Result.fail(new ChangesetError({ message: `${name}: add at least one release-note entry under a ### section heading.` }));
+			return yield* Result.fail(new ReleaseError({ message: `${name}: add at least one release-note entry under a ### section heading.` }));
 		}
 		return entries;
 	});
@@ -40,14 +40,14 @@ function appendEntry(name: string, line: string, section: Section | undefined, e
 	return Result.gen(function* () {
 		if (line.startsWith("- ") && section !== undefined) {
 			if (line.slice(2).trim() === "") {
-				return yield* Result.fail(new ChangesetError({ message: `${name}: write text after '- '.` }));
+				return yield* Result.fail(new ReleaseError({ message: `${name}: write text after '- '.` }));
 			}
 			entries.push({ section, text: line });
 			return;
 		}
 		const previous = entries.at(-1);
 		if (previous === undefined || previous.section !== section || !/^\s+\S/u.test(line)) {
-			return yield* Result.fail(new ChangesetError({ message: `${name}: start each entry with '- ' under a ### section heading.` }));
+			return yield* Result.fail(new ReleaseError({ message: `${name}: start each entry with '- ' under a ### section heading.` }));
 		}
 		entries[entries.length - 1] = { ...previous, text: `${previous.text}${blankLines}\n${line}` };
 	});

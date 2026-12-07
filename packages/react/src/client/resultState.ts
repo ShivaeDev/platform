@@ -4,7 +4,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useContext, useEffect, useState } from "react";
-import { firstUnauthorized } from "#adapters/sessionRecheck.ts";
 import { type ActionOptions, type OperationActionOptions, useActionSource } from "#client/actionCompletion.ts";
 import { usePermissionFailure } from "#client/adapters/usePermissionFailure.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
@@ -13,6 +12,7 @@ import type { NoticeDescriptor } from "#client/notices.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useActionResult } from "#client/useActionResult.ts";
 import { useQueryNotice } from "#client/useQueryNotice.ts";
+import { firstUnauthorized } from "#sessionRecheck.ts";
 
 export interface ResultState<A, E> {
 	readonly cause: Option.Option<Cause.Cause<E>>;

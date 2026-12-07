@@ -9,7 +9,7 @@ function isCloseable(scope: Scope.Scope): scope is Scope.Closeable {
 	return Predicate.hasProperty(scope, "~effect/Scope/Closeable") && scope["~effect/Scope/Closeable"] === "~effect/Scope/Closeable";
 }
 
-export const coordinateWorkerRelease = Effect.fn("EffectSql.coordinateWorkerRelease")(function* (
+export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(function* (
 	release: string,
 	pollInterval: Duration.Input = "1 second",
 	table = "effect_sql_migrations",
