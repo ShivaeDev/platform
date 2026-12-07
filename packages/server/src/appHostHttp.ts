@@ -3,6 +3,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import type { Rpc } from "effect/rpc";
 import { nodeHttpServer } from "#adapters/nodeHttpServer.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";
+import { browserTraceRoute } from "#browserTraceRoute.ts";
 import { healthRoute } from "#healthRoute.ts";
 import { hostApplicationRoutes } from "#hostApplicationRoutes.ts";
 import { hostAssets } from "#hostAssets.ts";
@@ -84,7 +85,15 @@ export function servedHost<
 			const sessions = Layer.mergeAll(Layer.empty, ...(options.sessions === undefined ? [] : [options.sessions]));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize);
-			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(trustedProxy, options.browserErrors), assets, applicationRoutes).pipe(
+			const browserTraces = options.browserTraces === true ? browserTraceRoute(trustedProxy) : Layer.empty;
+			const httpRoutes = Layer.mergeAll(
+				routes,
+				healthRoute,
+				browserErrorRoute(trustedProxy, options.browserErrors),
+				browserTraces,
+				assets,
+				applicationRoutes,
+			).pipe(
 				Layer.provide(options.group === undefined ? Layer.empty : nativeClientOrigins(trustedProxy, "rpc", options.rpcPath)),
 				Layer.provide(nativeClientOrigins(trustedProxy, "auth")),
 			);

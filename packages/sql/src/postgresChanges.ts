@@ -49,13 +49,9 @@ export function postgresChanges(options: PostgresChangesOptions) {
 					return;
 				}
 				const payloads = yield* encodeKeys(keys);
-				for (const payload of payloads) {
-					yield* sql`select pg_notify(${options.channel}, ${payload})`;
-				}
 				const trailing = yield* TrailingNotification;
-				if (trailing !== undefined) {
-					yield* sql`select pg_notify(${options.channel}, ${trailing})`;
-				}
+				const sent = trailing === undefined ? payloads : [...payloads, trailing];
+				yield* sql.batch(sent.map((payload) => sql`select pg_notify(${options.channel}, ${payload})`));
 			});
 			function committed(keys: readonly unknown[]) {
 				return Effect.flatMap(SqlClient.SqlClient, (sql) =>

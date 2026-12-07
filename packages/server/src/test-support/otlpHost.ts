@@ -9,6 +9,7 @@ export function otlpHost(state: HostState) {
 	return appHost({
 		...(state.assets === undefined ? {} : { assets: state.assets }),
 		...(state.browserErrors === undefined ? {} : { browserErrors: state.browserErrors }),
+		...(state.browserTraces === undefined ? {} : { browserTraces: state.browserTraces }),
 		config: state.config,
 		group: Ping,
 		handlers: pingHandlers,
