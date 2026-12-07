@@ -1,8 +1,13 @@
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import { Digest } from "effect/crypto";
 
+// A DateTime contributes its instant in ISO 8601 UTC, so equal instants share a key whatever their zone or construction.
+function partValue(value: unknown): readonly [string, string] {
+	return DateTime.isDateTime(value) ? ["DateTime", DateTime.formatIso(value)] : [typeof value, String(value)];
+}
+
 export function payloadKey(parts: readonly string[], payload: object): string {
-	return JSON.stringify(parts.map((part) => [part, typeof Reflect.get(payload, part), String(Reflect.get(payload, part))]));
+	return JSON.stringify(parts.map((part) => [part, ...partValue(Reflect.get(payload, part))]));
 }
 
 // The id is a UUID v8 built from SHA-256, so the same payload maps to the same job across processes and releases.
