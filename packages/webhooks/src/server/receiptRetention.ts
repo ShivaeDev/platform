@@ -1,6 +1,7 @@
-import { Duration, Effect } from "effect";
+import { Duration, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
+import { ReceiptBatchSize } from "#server/ReceiptBatchSize.ts";
 
 export interface WebhookReceiptRetentionOptions {
 	readonly batchSize?: number | undefined;
@@ -11,7 +12,7 @@ export interface WebhookReceiptRetentionOptions {
 }
 
 export function webhookReceiptRetention(options: WebhookReceiptRetentionOptions) {
-	const batchSize = options.batchSize ?? 1000;
+	const batchSize = Schema.decodeUnknownSync(ReceiptBatchSize)(options.batchSize ?? 1000);
 	const age = Duration.toMillis(options.olderThan);
 	const schedule = defineSchedule({
 		cron: options.cron ?? "23 4 * * *",
@@ -30,12 +31,5 @@ export function webhookReceiptRetention(options: WebhookReceiptRetentionOptions)
 		return deleted.length;
 	});
 	// Each batch commits on its own, so a long backlog never holds one transaction's locks on the whole table.
-	return schedule.run(
-		Effect.gen(function* () {
-			let deleted = yield* deleteBatch;
-			while (deleted > 0 && deleted === batchSize) {
-				deleted = yield* deleteBatch;
-			}
-		}),
-	);
+	return schedule.run(deleteBatch.pipe(Effect.repeat({ while: (deleted) => deleted === batchSize }), Effect.asVoid));
 }
