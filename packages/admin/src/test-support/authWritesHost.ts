@@ -7,6 +7,7 @@ import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
+import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -48,7 +49,7 @@ const application = Effect.gen(function* () {
 		group: registration.group,
 		handlers: registration.handlers,
 		routes,
-		services: betterAuthUserDirectory(auth),
+		services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth).pipe(Layer.provide(memoryStore))),
 		sessions: Layer.succeed(SessionPolicy, {
 			origin: () => true,
 			provider: { get: () => Effect.succeed(Option.some({ user: viewer })) },

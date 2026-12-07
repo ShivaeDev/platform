@@ -14,7 +14,7 @@ import {
 } from "#test/account-deletion/story.ts";
 
 accountDeletion.it(
-	"alice deletes her account with her password: her note and her password sign-in go, bob's note stays, and her user and the sessions list are announced",
+	"alice deletes her account with her password: her note and her password sign-in go, bob's note stays, and her user, her role and the sessions list are announced",
 	[],
 	function* ({ announcedKeys, deleteAccount, signIn, storedNotes }) {
 		expect(yield* storedNotes()).toStrictEqual(["alice's note", "bob's note"]);
@@ -25,7 +25,7 @@ accountDeletion.it(
 			["answer", () => Effect.succeed(answer), "deleted"],
 			["stored notes", storedNotes, ["bob's note"]],
 			["alice signs in with her password", () => signIn("alice"), "refused with 401"],
-			["announced keys", announcedKeys, ["identity.users:alice", "identity.users", "identity.sessions"]],
+			["announced keys", announcedKeys, ["identity.users:alice", "identity.users", "identity.roles:alice", "identity.roles", "identity.sessions"]],
 		]);
 	},
 );

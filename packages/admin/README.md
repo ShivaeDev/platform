@@ -221,7 +221,7 @@ Pass the schedule declarations and bound action to show **Run now** for a select
 
 ### Built-in Users page
 
-Add `UsersPage` from `@shivaedev/admin/users/Page.ts` to the same registry as Jobs and register `users: Users`, with `Users` from `@shivaedev/admin/Users.ts`, the module behind the page, which is server code. The module requires identity's `UserDirectory` service. Provide `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts`, with the application's auth declaration that `betterAuthMount` also reads. Identity owns the PostgreSQL reads and role writes, including custom auth mappings. For example, `user.modelName: "users"` in the declaration's options makes the Users view open and page through `users`; mapped name, email, role and creation-time columns are used as well. The page reads identity's exported `userKeys.list` collection, so role changes refresh open user lists.
+Add `UsersPage` from `@shivaedev/admin/users/Page.ts` to the same registry as Jobs and register `users: Users`, with `Users` from `@shivaedev/admin/Users.ts`, the module behind the page, which is server code. The module requires identity's `UserDirectory` and `AccountDeletion` services. Provide `betterAuthUserDirectory(AppAuth)` from `@shivaedev/identity/server/better-auth/userDirectory.ts` and `accountDeletion(AppAuth)` from `@shivaedev/identity/server/better-auth/accountDeletion.ts`, with the application's auth declaration that `betterAuthMount` also reads. Identity owns the PostgreSQL reads and role writes, including custom auth mappings. For example, `user.modelName: "users"` in the declaration's options makes the Users view open and page through `users`; mapped name, email, role and creation-time columns are used as well. The page reads identity's exported `userKeys.list` collection, so role changes refresh open user lists.
 
 Each user stores one role string accepted by `AppAccess.Role`. Each role declares an explicit permission list in application code. The Users area assigns roles; it does not edit their grants.
 
@@ -235,14 +235,16 @@ const client = makeClient({ users: UsersPage.contract });
 const { users } = client.api;
 const changeRole = client.runtime.fn(users.changeRole.run);
 
-<UsersView roles={AppAccess.Role.literals} list={users.list.query} changeRole={changeRole} />;
+<UsersView roles={AppAccess.Role.literals} list={users.list.query} changeRole={changeRole} deleteUser={users.delete} />;
 ```
 
-`admin.users.list` takes `{ limit, cursor? }` (1–100 users) and returns `{ users, next, canChangeRoles }` ordered by user id. Each user has id, name, email, role and a UTC sign-up time, and a `username` when the application enables Better Auth's username plugin; the view shows it under the name. The page's operations and generated subscription require `ReadUsers` (`users.read`), enforced by `UsersPermission`. Registration installs this middleware using `SessionPolicy`.
+`admin.users.list` takes `{ limit, cursor? }` (1–100 users) and returns `{ users, next, canChangeRoles, canDeleteUsers, viewerId }` ordered by user id. Each user has id, name, email, role and a UTC sign-up time, and a `username` when the application enables Better Auth's username plugin; the view shows it under the name. The page's operations and generated subscription require `ReadUsers` (`users.read`), enforced by `UsersPermission`. Registration installs this middleware using `SessionPolicy`.
 
 `admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission. Pass `roleLabels`, a partial record from role to display name, to show those names in the role cell and the select; a role without a label shows its key. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
 
-Applications can call `listUsers(input)` and `changeUserRole(input)` from `@shivaedev/admin/server/users.ts` on the server. Both require `UserDirectory` from the Effect environment. These enforce their respective domain permissions using `SessionUser`. Identity resolves the caller's stored role through the session policy.
+`admin.users.delete` takes `{ userId }` and requires `DeleteUsers` (`users.delete`) from `@shivaedev/identity/roles.ts`. The view shows a Delete button on every row but the viewer's own only to callers with that permission, and asks for confirmation in the page before deleting. A caller who asks to delete themselves is refused with `Forbidden`; people delete their own account from their account settings, where it asks for their password. The deletion runs `UserDirectory.deleteUser`: the user's owned rows, sessions and sign-in accounts go in one transaction, their next session check answers signed out, and the list refreshes after commit. Deleting the final holder of `AssignRoles` returns `LastRoleAssigner`, and a missing user returns `NotFound`; the view shows each reason. A deletion emits a `User deleted` Effect log with actor id, target id and timestamp.
+
+Applications can call `listUsers(input)`, `changeUserRole(input)` and `deleteUser(input)` from `@shivaedev/admin/server/users.ts` on the server. Each requires `UserDirectory` from the Effect environment, and `deleteUser` also `AccountDeletion`. These enforce their respective domain permissions using `SessionUser`. Identity resolves the caller's stored role through the session policy.
 
 Keep Better Auth cookie caching disabled so requests see current permissions. Route role writes through `UserDirectory.assignRole` to retain the final-assigner policy. Keep Better Auth's `/admin/set-role`, `/admin/update-user` and `/admin/create-user` browser endpoints disabled because they write roles outside that policy. Better Auth's server-side APIs stay available for trusted code such as a bootstrap command.
 
@@ -270,6 +272,7 @@ The Users, Sessions and Jobs views show each time as a date and a time with seco
 	roles={AppAccess.Role.literals}
 	list={users.list.query}
 	changeRole={changeRole}
+	deleteUser={users.delete}
 	locale={preferences.locale}
 	timeZone={preferences.timezone}
 />;

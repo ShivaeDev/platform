@@ -4,6 +4,7 @@ import { SqlClient } from "effect/sql";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
+import { deleteUser } from "#server/better-auth/deleteUser.ts";
 import { userDirectoryReads } from "#server/better-auth/userDirectoryReads.ts";
 import { UserDirectory } from "#server/UserDirectory.ts";
 
@@ -23,6 +24,8 @@ export function betterAuthUserDirectory<TRole extends string>(auth: RoleTables<T
 						Effect.provideService(SqlClient.SqlClient, sql),
 						Effect.provideService(Reactivity.Reactivity, reactivity),
 					),
+				deleteUser: (userId: string) =>
+					deleteUser(auth, userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.provideService(Reactivity.Reactivity, reactivity)),
 			};
 		}),
 	);
