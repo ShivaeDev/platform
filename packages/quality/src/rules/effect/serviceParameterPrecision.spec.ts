@@ -65,3 +65,35 @@ for (const { code, name, parameter } of CALLABLE_PARAMETERS) {
 		},
 	);
 }
+
+// A token service shaped like another package's data type, as discord's DiscordToken is shaped Redacted<string>.
+const BORROWED_SHAPE = [
+	'import { Redacted } from "effect";',
+	'export class Token extends Context.Service<Token, Redacted.Redacted<string>>()("Token") {}',
+];
+
+ruleCases.it(
+	"effect/service-parameters accepts a plain struct holding a Redacted beside a service shaped Redacted",
+	[
+		repository.has(
+			serviceModule(
+				"src/settings.ts",
+				...BORROWED_SHAPE,
+				"export const settings = (options: { readonly secret: Redacted.Redacted<string> }) => Redacted.value(options.secret);",
+			),
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(serviceParameters), (actual) => actual.toEqual([]));
+	},
+);
+
+ruleCases.it(
+	"effect/service-parameters reports a parameter that takes the service shaped Redacted",
+	[repository.has(serviceModule("src/settings.ts", ...BORROWED_SHAPE, "export const leak = (token: typeof Token) => token;"))],
+	function* ({ check, messages }) {
+		yield* check(serviceParameters);
+
+		yield* assertThat(yield* messages(), (actual) => actual.toEqual([carries("token")]));
+	},
+);
