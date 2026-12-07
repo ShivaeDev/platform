@@ -33,23 +33,52 @@ Everything here wraps a native `HttpClient`, `HttpClientResponse` or `HttpServer
 
 ### Calling outside APIs
 
-For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as in the circuit breaker example below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
+For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
 
 ```ts
-import { Effect, Schema } from "effect";
-import { makeReadClient } from "@shivaedev/http/readClient.ts";
+import { Context, Effect, Layer, Schema } from "effect";
+import { makeReadClient, type ReadClientError } from "@shivaedev/http/readClient.ts";
 import { optionalField } from "@shivaedev/http/optionalField.ts";
 
-const makeFoodSource = Effect.gen(function* () {
-	const client = yield* makeReadClient({
-		source: "foods",
-		schema: Schema.Struct({ name: Schema.String, energy: optionalField(Schema.Number) }),
-		timeout: "5 seconds",
-		bodyLimit: 256 * 1024,
-		capacity: 100,
-		timeToLive: "5 minutes",
-	});
-	return { search: (query: string) => client.get(`https://api.example/foods?q=${encodeURIComponent(query)}`) };
+const Food = Schema.Struct({ name: Schema.String, energy: optionalField(Schema.Number) });
+
+export class FoodSource extends Context.Service<
+	FoodSource,
+	{ readonly search: (query: string) => Effect.Effect<typeof Food.Type, ReadClientError> }
+>()("app/FoodSource") {}
+
+export const foodSource = Layer.effect(
+	FoodSource,
+	Effect.gen(function* () {
+		const client = yield* makeReadClient({
+			source: "foods",
+			schema: Food,
+			timeout: "5 seconds",
+			bodyLimit: 256 * 1024,
+			capacity: 100,
+			timeToLive: "5 minutes",
+		});
+		return { search: (query: string) => client.get(`https://api.example/foods?q=${encodeURIComponent(query)}`) };
+	}),
+);
+```
+
+A service that reads foods lists the source in `requires`, and its operation yields it:
+
+```ts
+import { Effect } from "effect";
+import { defineService } from "@shivaedev/service/defineService.ts";
+import { FoodSource } from "#FoodSource.ts";
+
+export const suggest = Effect.fn("Meals.suggest")(function* (query: string) {
+	return yield* (yield* FoodSource).search(query);
+});
+
+export const Meals = defineService({
+	id: "app/Meals",
+	requires: [FoodSource],
+	initialize: Effect.void,
+	methods: () => ({ suggest }),
 });
 ```
 

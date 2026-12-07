@@ -4,8 +4,9 @@ import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { loadQuery } from "#adapters/loadQuery.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
-import type { FailureChoices, HandleAppRejections, QueryFailuresOption, Unhandled } from "#client/failures.ts";
+import type { FailureChoices, HandleAppRejections, RouteFailuresOption, Unhandled } from "#client/failures.ts";
 import type { NoticeDescriptor } from "#client/notices.ts";
+import { splitRouteFailures } from "#client/splitRouteFailures.ts";
 import { type LoadedQueryState, useLoadedQueryState } from "#client/useLoaderQuery.ts";
 import { type QueryRouteRedirects, queryRouteFailure } from "#queryRouteFailure.ts";
 
@@ -25,7 +26,7 @@ export interface RouteQuery {
 	readonly registry: AtomRegistry.AtomRegistry;
 }
 
-export type QueryRouteOptions<E> = { readonly redirects?: QueryRouteRedirects } & QueryFailuresOption<E>;
+export type QueryRouteOptions<E> = { readonly redirects?: QueryRouteRedirects } & RouteFailuresOption<E>;
 
 // Options are required while the query can fail with a rejection the app declared, so the route names what it shows, and the handlers
 // it hands on are typed as checked, which its erased options cannot show.
@@ -67,7 +68,8 @@ export function queryRoute<TParams extends object, TSearch extends object, A, E,
 	query: (route: QueryRouteInput<TParams, TSearch, TContext>) => Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 	...[options]: NoInfer<QueryRouteArguments<E>>
 ) {
-	const queryFailures = checkedFailures<E>(options?.failures);
+	const { failures, retried } = splitRouteFailures(options?.failures);
+	const queryFailures = checkedFailures<E>(failures);
 	return {
 		loader: async (
 			context: Pick<LoaderFnContext, "abortController" | "location"> & {
@@ -86,6 +88,7 @@ export function queryRoute<TParams extends object, TSearch extends object, A, E,
 		// Spread into the route's options, so the router's default failure screen can word this route's rejections and rerun its own query.
 		matchQuery: (match: AnyRouteMatch) => matchQuery(query, match),
 		queryFailures,
+		queryRetry: retried,
 		useLoaded: (): RouteRow<A, E> => ({ ...useLoadedQuery(query), queryFailures }),
 		useQuery: (queryOptions: { readonly keepPreviousData?: boolean } = {}): LoadedQueryState<A, E> => {
 			const { loaded, query: atom } = useLoadedQuery(query);

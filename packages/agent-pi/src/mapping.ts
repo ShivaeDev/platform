@@ -1,11 +1,10 @@
 import type { AgentSessionEvent } from "@earendil-works/pi-coding-agent";
 import { Option, Schema } from "effect";
+import { rawFor } from "@shivaedev/agent/eventData.ts";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
 import { messageEvents } from "#messageEvents.ts";
 
-export function rawOf(kind: string, payload: unknown) {
-	return { kind, payload: JSON.stringify(payload), source: "pi" };
-}
+export const rawOf = rawFor("pi");
 const decodeOutput = Schema.decodeUnknownOption(
 	Schema.Struct({ content: Schema.Array(Schema.Struct({ text: Schema.optional(Schema.String), type: Schema.String })) }),
 );

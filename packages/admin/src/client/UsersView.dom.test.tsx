@@ -2,14 +2,17 @@ import { expect } from "vitest";
 import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
+	aliceChoseUsername,
 	bobCanAssignRoles,
 	cannotAssignRoles,
 	mappedUsersScreen,
 	onLastPage,
 	twentyOneUsers,
+	usernameUsersScreen,
 	usersScreen,
 	viewOpen,
 	viewOpenInBrowserZone,
+	viewOpenWithRoleLabels,
 } from "#test/usersScreen.tsx";
 
 expectNoReactWarnings();
@@ -160,5 +163,47 @@ usersScreen.it(
 		yield* refreshUsers();
 
 		expect(yield* shownRole("bob")).toBe("delegate");
+	},
+);
+
+usernameUsersScreen.it(
+	"in an app with usernames, the users page shows alice's chosen username under her name and none for bob",
+	[aliceChoseUsername, viewOpen],
+	function* ({ shownNames, shownUsername }) {
+		yield* outcomes([
+			["shown names", () => shownNames(), ["alice", "bob", "carol"]],
+			["alice's username", () => shownUsername("alice"), "Username: AliceW"],
+			["bob's username", () => shownUsername("bob"), "no username"],
+		]);
+	},
+);
+
+usersScreen.it(
+	"alice's role select shows the app's role names, and a role without one shows its key",
+	[viewOpenWithRoleLabels],
+	function* ({ chooseRole, shownRole, shownRoleLabel }) {
+		yield* outcomes([
+			["alice's role", () => shownRoleLabel("alice"), "Account owner"],
+			["bob's role", () => shownRoleLabel("bob"), "user"],
+		]);
+
+		yield* chooseRole("bob", "auditor");
+
+		yield* outcomes([
+			["bob's saved role", () => shownRole("bob"), "auditor"],
+			["bob's role name", () => shownRoleLabel("bob"), "Read-only reviewer"],
+		]);
+	},
+);
+
+usersScreen.it(
+	"carol, who cannot assign roles, reads the app's role names as text",
+	[cannotAssignRoles, viewOpenWithRoleLabels],
+	function* ({ roleControl, shownRoleLabel }) {
+		yield* outcomes([
+			["alice's role control", () => roleControl("alice"), "no role control"],
+			["alice's role", () => shownRoleLabel("alice"), "Account owner"],
+			["bob's role", () => shownRoleLabel("bob"), "user"],
+		]);
 	},
 );

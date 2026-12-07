@@ -61,4 +61,8 @@ Usage marks delta or cumulative scope and the run, turn or session it describes.
 
 `BackendFailure` in `@shivaedev/agent/failures.ts` distinguishes `Rejected`, `BackendUnavailable`, `ProtocolFailure` and `UnknownAcceptance`, preserving optional provider codes. A definite refusal is `Rejected`. Unavailable means the backend cannot serve the operation; protocol failure means its response cannot be interpreted. During submission, if either situation leaves acceptance ambiguous, the adapter must return `UnknownAcceptance` with the original operation ID instead. Read operations use only unavailable or protocol failures. Scope cancellation stays native Effect interruption.
 
+### Building an adapter
+
+`makeRunRegistry(backend, { unknownReason })` from `@shivaedev/agent/runRegistry.ts` holds an adapter's in-memory acceptance evidence. `claim(operationId)` refuses a second submission of the same operation with `ProtocolFailure`. `register(operationId, reference, run)` makes a run reachable through `lookup(receipt)` until the caller's scope closes; it records no acceptance. `record(operationId, evidence)` stores the acknowledgement or refusal at the point the provider gives it, and `reconcile` returns that evidence or uncertainty with the adapter's `unknownReason`. `failuresFor(backend)` in `failures.ts` builds the four failures under one backend name, and `rawFor(source)` in `eventData.ts` builds raw event data with the payload as JSON.
+
 The package supplies a port and negotiation, not backend adapters, persistence or an event journal. Its scripted story kit proves the shared facade contract; it does not establish provider integration behavior.

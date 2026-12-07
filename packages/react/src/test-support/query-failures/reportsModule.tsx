@@ -8,6 +8,7 @@ export function reportsModule(backend: ReportBackend) {
 	return clientModule({ reports: Reports }, ({ reports }) => ({
 		routes: (root) => {
 			const report = queryRoute(() => reports.report.query(), { failures: reportFailures });
+			const retryable = queryRoute(() => reports.report.query(), { failures: { ...reportFailures, ReportLocked: { retry: true, show: "message" } } });
 			const summaryQuery = summaryAtom(backend);
 			const summary = queryRoute(() => summaryQuery);
 			return [
@@ -19,10 +20,17 @@ export function reportsModule(backend: ReportBackend) {
 					path: "/report",
 				}),
 				createRoute({
+					component: () => <ReportScreen report={retryable.useQuery()} />,
+					getParentRoute: () => root,
+					...retryable,
+					path: "/report/retryable",
+				}),
+				createRoute({
 					component: () => <ReportEditor report={report.useLoaded()} reports={reports} />,
 					getParentRoute: () => root,
 					...report,
 					path: "/report/edit",
+					staticData: { title: "Edit report" },
 				}),
 			];
 		},

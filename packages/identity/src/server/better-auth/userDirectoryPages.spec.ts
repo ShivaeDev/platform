@@ -7,6 +7,8 @@ import {
 	pluginMappedUserDirectory,
 	undeclaredAccount,
 	userDirectory,
+	usernameAccounts,
+	usernameUserDirectory,
 } from "#test/better-auth/userDirectory.ts";
 
 for (const [kit, mapping] of [
@@ -58,4 +60,18 @@ userDirectory.it("undeclared stored roles fail visibly on reads", [undeclaredAcc
 		["user list", () => tryList({ limit: 10 }), "auth unavailable"],
 		["stored role", () => role("bob"), "auth unavailable"],
 	]);
+});
+
+usernameUserDirectory.it("lists the username a user chose when the app enables usernames", [usernameAccounts], function* ({ list }) {
+	const { users } = yield* list({ limit: 10 });
+	expect(users.map(({ id, username }) => ({ id, username }))).toStrictEqual([
+		{ id: "alice", username: "AliceW" },
+		{ id: "bob", username: undefined },
+	]);
+	expect(Object.hasOwn(users[1] ?? {}, "username")).toBe(false);
+});
+
+userDirectory.it("lists no username when the app does not enable usernames", [directoryAccounts], function* ({ list }) {
+	const { users } = yield* list({ limit: 10 });
+	expect(users.some((user) => Object.hasOwn(user, "username"))).toBe(false);
 });

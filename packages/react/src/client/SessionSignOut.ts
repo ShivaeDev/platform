@@ -15,16 +15,18 @@ export function SessionSignOut({
 	readonly wipe: () => void;
 }): ReactNode {
 	const result = useAtomValue(action);
-	const [held, hold] = useState(false);
-	const blocked = result.waiting || (held && !AsyncResult.isFailure(result));
-	if (held !== blocked) {
-		hold(blocked);
+	// A session remounted after an earlier sign-out still reads that success, so only a sign-out this session saw start can end it.
+	const [started, start] = useState(false);
+	const signing = result.waiting || (started && !AsyncResult.isFailure(result));
+	if (started !== signing) {
+		start(signing);
 	}
+	const signedOut = signing && !result.waiting && AsyncResult.isSuccess(result);
 	useEffect(() => {
-		if (held && AsyncResult.isSuccess(result) && !result.waiting) {
+		if (signedOut) {
 			wipe();
 			recheck();
 		}
-	}, [held, result, recheck, wipe]);
-	return blocked ? null : children;
+	}, [signedOut, recheck, wipe]);
+	return signedOut ? null : children;
 }
