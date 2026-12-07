@@ -5,7 +5,7 @@ import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { COLUMN_KEY_CONFIG, ColumnKey, type ColumnKeyError } from "#ColumnKey.ts";
+import { COLUMN_KEY_CONFIG, ColumnKey, ColumnKeyError } from "#ColumnKey.ts";
 import { encrypted } from "#encrypted.ts";
 import { makeRepository } from "#repository.ts";
 import { buildOutcome } from "#test/buildOutcome.ts";
@@ -31,7 +31,7 @@ class BucketedConnection extends Model.Class<BucketedConnection>("BucketedConnec
 
 export type EncryptedRole = "a bucket" | "a conflict column" | "a tuple bucket column" | "the ID column";
 
-const refusals: Record<EncryptedRole, () => Effect.Effect<unknown, ColumnKeyError, SqlClient.SqlClient | ColumnKey>> = {
+const refusals: Record<EncryptedRole, () => Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey>> = {
 	"a bucket": () => makeRepository(BucketedConnection, { collection: collection("refused_connections", Schema.Number, { token: Schema.String }) }),
 	"a conflict column": () => makeRepository(Connection, { conflictColumns: ["token"], tableName: "refused_connections" }),
 	"a tuple bucket column": () =>
@@ -79,6 +79,14 @@ function connectionRepository(table: string) {
 	return makeRepository(Connection, { idColumn: "id", spanPrefix: "Connection", tableName: table });
 }
 
+const configureKey = Effect.fnUntraced(function* (engine: ConnectionEngine, configured: ConfiguredKey) {
+	const text = yield* configText(configured);
+	engine.configured = text;
+	const provider = ConfigProvider.fromUnknown(text === undefined ? {} : { [COLUMN_KEY_CONFIG]: text });
+	const built = yield* Layer.build(ColumnKey.fromConfig.pipe(Layer.provide(ConfigProvider.layer(provider))));
+	engine.columnKey = yield* ColumnKey.pipe(Effect.provideContext(built));
+});
+
 const connectionEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const table = uniqueTable("encrypted_connections");
@@ -99,9 +107,14 @@ function withKey<A, E, R>(engine: ConnectionEngine, effect: Effect.Effect<A, E, 
 	return Effect.provideService(effect, ColumnKey, engine.columnKey);
 }
 
-// A failure reads as its tag and message, which is what an application's log shows of it.
+// A failure reads as its tag and message, and a missing or malformed key as the defect it dies with, which is what an application's log shows of each.
 function outcome<A, E extends { readonly _tag: string; readonly message: string }, R>(effect: Effect.Effect<A, E, R>) {
-	return Effect.catch(effect, (error) => Effect.succeed(`${error._tag}: ${error.message}`));
+	return effect.pipe(
+		Effect.catch((error) => Effect.succeed(`${error._tag}: ${error.message}`)),
+		Effect.catchDefect((defect) =>
+			defect instanceof ColumnKeyError ? Effect.succeed(`dies with ${defect._tag}: ${defect.message}`) : Effect.die(defect),
+		),
+	);
 }
 
 function idOf(engine: ConnectionEngine, owner: string) {
@@ -147,6 +160,11 @@ export const encryptedTokens = storyKit({
 						}),
 					);
 				}),
+			keyRemoved: () =>
+				Effect.suspend(() => {
+					story.tell("the application restarts without COLUMN_ENCRYPTION_KEY");
+					return configureKey(engine, "nothing");
+				}),
 			keyReplaced: () =>
 				Effect.gen(function* () {
 					story.tell("the application restarts with another generated column key");
@@ -189,15 +207,7 @@ export const encryptedTokens = storyKit({
 });
 
 export function keyConfigured(configured: ConfiguredKey) {
-	return encryptedTokens.trait("key", `COLUMN_ENCRYPTION_KEY holds ${configured}`, (engine) =>
-		Effect.gen(function* () {
-			const text = yield* configText(configured);
-			engine.configured = text;
-			const provider = ConfigProvider.fromUnknown(text === undefined ? {} : { [COLUMN_KEY_CONFIG]: text });
-			const built = yield* Layer.build(ColumnKey.fromConfig.pipe(Layer.provide(ConfigProvider.layer(provider))));
-			engine.columnKey = yield* ColumnKey.pipe(Effect.provideContext(built));
-		}),
-	);
+	return encryptedTokens.trait("key", `COLUMN_ENCRYPTION_KEY holds ${configured}`, (engine) => configureKey(engine, configured));
 }
 
 export function connected(tokens: Readonly<Record<string, string>>) {

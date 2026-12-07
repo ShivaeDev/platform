@@ -3,7 +3,7 @@ import type { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
 import { makeBatchedDelete } from "#batchedDelete.ts";
 import { type BatchWrites, makeInsertMany } from "#batchWrites.ts";
-import type { ColumnKey, ColumnKeyError } from "#ColumnKey.ts";
+import type { ColumnKey } from "#ColumnKey.ts";
 import { makeCompositeCrud, type PrimaryKey, type Repository } from "#compositeRepository.ts";
 import { type ConflictColumns, type ConflictWrites, makeConflictWrites } from "#conflictWrites.ts";
 import { loadColumnKeyFor, type RepositoryBuild, refuseKeyFields } from "#encryptedKeys.ts";
@@ -112,7 +112,7 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 		readonly conflictColumns?: readonly string[];
 		readonly conflictWhere?: Readonly<Record<string, unknown>>;
 	},
-): Effect.Effect<unknown, ColumnKeyError, SqlClient.SqlClient | ColumnKey> {
+): Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey> {
 	return Effect.fnUntraced(function* () {
 		const resolved = resolveRepositoryOptions(options);
 		const { idColumn, tableName } = resolved;

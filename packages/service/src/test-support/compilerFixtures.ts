@@ -22,7 +22,8 @@ export type InvalidFixture =
 	| "overloadedHiddenRequirement"
 	| "privateState"
 	| "requirementFreeOrdinaryRequirement"
-	| "scopeRequirement";
+	| "scopeRequirement"
+	| "toolMissingRequirement";
 
 interface Compilation {
 	readonly declaration: string;

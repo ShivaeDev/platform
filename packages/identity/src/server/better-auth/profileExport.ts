@@ -25,7 +25,7 @@ const Session = Schema.Struct({
 // Selects each field it exports, so passwords and provider or session tokens stay out of a person's export.
 export function profileExport(options: Omit<BetterAuthOptions, "database">, schema: string) {
 	const models = getAuthTables(options);
-	return Effect.fn("BetterAuth.profileExport")(function* (userId: string) {
+	return Effect.fn("Identity.profileExport")(function* (userId: string) {
 		const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 		function select(model: string, fields: readonly string[], owner: string, id: string) {
 			const table = models[model];

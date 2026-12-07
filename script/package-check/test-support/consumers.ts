@@ -1,12 +1,17 @@
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { packArchive } from "#package-check/archive.ts";
 import { workspaceArchives } from "#package-check/archives.ts";
 import { checkConsumers } from "#package-check/consumers.ts";
 import { writeJson } from "#package-check/io.ts";
 import { localConsumerWorkspace } from "#package-check/test-support/localConsumerWorkspace.ts";
+
+const decodeObservations = Schema.decodeUnknownEffect(
+	Schema.fromJsonString(Schema.Array(Schema.Struct({ directories: Schema.Number, stage: Schema.String }))),
+	{ onExcessProperty: "error" },
+);
 
 export const consumers = storyKit({
 	after: {
@@ -55,7 +60,7 @@ export const consumers = storyKit({
 			);
 		}),
 		observations: Effect.fn("ConsumerStory.observations")(function* () {
-			return JSON.parse(yield* (yield* FileSystem.FileSystem).readFileString(join(engine.root, "observations.json")));
+			return yield* decodeObservations(yield* (yield* FileSystem.FileSystem).readFileString(join(engine.root, "observations.json")));
 		}),
 		remaining: () => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readDirectory(engine.temporary)),
 		writesAtCleanup: () => Effect.sync(() => engine.writesAtCleanup),

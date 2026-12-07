@@ -1513,6 +1513,9 @@ importers:
       '@shivaedev/local-postgres':
         specifier: workspace:*
         version: link:../local-postgres
+      '@shivaedev/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@shivaedev/rate-limit':
         specifier: workspace:*
         version: link:../rate-limit

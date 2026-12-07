@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/deploy",
-	"version": "0.9.0",
+	"version": "0.10.1",
 	"description": "Composable Railway web and worker services for Effect applications",
 	"keywords": [
 		"effect",

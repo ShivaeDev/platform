@@ -44,7 +44,7 @@ export const poolTeardown = storyKit({
 			openConnections: () => Effect.sync(gate.openClients),
 			postgresEndsEveryBackend: () => {
 				story.tell("PostgreSQL ends every backend of the application database while the gate still holds its disconnect acknowledgements");
-				return Effect.promise(() => gate.allHeld).pipe(Effect.timeout("20 seconds"));
+				return gate.allHeld.pipe(Effect.timeout("20 seconds"));
 			},
 			theDatabaseCloses: () => {
 				story.tell("the application database closes while PostgreSQL holds its disconnect acknowledgements");

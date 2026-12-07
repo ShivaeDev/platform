@@ -36,6 +36,12 @@ export default defineConfig({
 			"rules": ["biome/lint/nursery/useNullishCoalescing"],
 		},
 		{
+			"files": ["packages/contract/src/test-support/fixtures/invalid/runReturnsAny.ts"],
+			"reason":
+				"This fixture must return JSON.parse's any from a command's run, because the compiler fixture spec proves contract's types reject exactly that return.",
+			"rules": ["biome/lint/nursery/noUnsafeReturn"],
+		},
+		{
 			"files": ["packages/quality/src/test-support/adoption.ts"],
 			"reason":
 				"The adoption story renders the component a fix rewrote, so the kit runs the transpiled source it just read from the seeded repository; no other loader evaluates a string of TSX output without writing a module.",

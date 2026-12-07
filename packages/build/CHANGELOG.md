@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.3 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.86.0 to 0.87.0.
+
+## 0.14.2 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.85.0 to 0.86.0.
+
 ## 0.14.1 - 2026-12-07
 
 ### Changed

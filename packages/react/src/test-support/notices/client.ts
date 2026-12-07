@@ -56,7 +56,7 @@ export function noticeClient(options: { readonly holdReads?: boolean } = {}) {
 			if (options.holdReads) {
 				const pending = yield* Deferred.make<void, Rejected>();
 				reads.push(pending);
-				for (const reader of [...readers]) {
+				for (const reader of readers) {
 					reader();
 				}
 				yield* Deferred.await(pending);

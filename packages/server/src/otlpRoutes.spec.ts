@@ -1,9 +1,9 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { tracedRoutes } from "#test/app-host/diagnostics.ts";
 import { rpcPath } from "#test/app-host/options.ts";
 import { host, sessionPolicy } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const tracedHost = [collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" } }), rpcPath("/api/rpc"), sessionPolicy, tracedRoutes];
 const traceparent = { parentSpanId: "0123456789abcdef", traceId: "0123456789abcdef0123456789abcdef" };

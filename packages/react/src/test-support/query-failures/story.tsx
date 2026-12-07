@@ -1,4 +1,4 @@
-import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { type AnyRouter, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
@@ -18,6 +18,7 @@ interface State {
 	readonly backend: ReportBackend;
 	connection?: AppConnection;
 	history?: RouterHistory;
+	router?: AnyRouter;
 	readonly runtime: Atom.RuntimeFactory;
 	view?: Rendered;
 }
@@ -34,8 +35,33 @@ function driver(state: State, screen: Screen, settledWhen?: typeof isClientIdle)
 	return screen.driver(container, activityScreenSignal(clientActivity(connection), settledWhen));
 }
 
+function routeLoaded(router: AnyRouter) {
+	return new Promise<void>((resolve) => {
+		const stop = router.subscribe("onResolved", () => {
+			stop();
+			resolve();
+		});
+	});
+}
+
+type Settling = ReturnType<ReturnType<typeof driver>["settle"]>;
+
+function settle(state: State, screen: Screen, settledWhen?: typeof isClientIdle): Effect.Effect<void, Effect.Error<Settling>> {
+	return Effect.suspend(() => driver(state, screen, settledWhen).settle()).pipe(
+		Effect.andThen(
+			Effect.suspend(() => {
+				const { router } = state;
+				if (router === undefined || (router.state.status === "idle" && !router.state.isLoading)) {
+					return Effect.void;
+				}
+				return screen.act("the route finishes loading", () => routeLoaded(router)).pipe(Effect.andThen(settle(state, screen, settledWhen)));
+			}),
+		),
+	);
+}
+
 function settled(state: State, screen: Screen, action: () => Effect.Effect<unknown>, settledWhen?: typeof isClientIdle) {
-	return Effect.suspend(action).pipe(Effect.andThen(Effect.suspend(() => driver(state, screen, settledWhen).settle())));
+	return Effect.suspend(action).pipe(Effect.andThen(settle(state, screen, settledWhen)));
 }
 
 function pressAndAwaitRead(state: State, screen: Screen, button: "Refresh" | "Retry") {
@@ -61,6 +87,16 @@ export const reportApps = storyKit(
 			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, runtime };
 		},
 		(state, screen) => ({
+			browserResumes: (event: "online" | "visibilitychange") =>
+				settled(
+					state,
+					screen,
+					() =>
+						screen.act(event === "online" ? "the browser comes back online" : "the page becomes visible again", () => {
+							window.dispatchEvent(new Event(event));
+						}),
+					isClientIdle,
+				),
 			edit: (title: string) => settled(state, screen, () => driver(state, screen).enter({ name: "Title", role: "textbox" }, title)),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			noticeActions: () => Effect.sync(() => texts(state, "[data-notice] > button")),
@@ -74,7 +110,7 @@ export const reportApps = storyKit(
 			secondsPass: (seconds: number) =>
 				Effect.forEach(
 					Array.from({ length: seconds }, (_, second) => second + 1),
-					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`)),
+					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`), isClientIdle),
 					{ discard: true },
 				),
 			serverAnswers: (...answers: readonly Answer[]) =>
@@ -135,11 +171,14 @@ export function openedAt(
 					},
 				}}
 				history={state.history}
+				routed={(router) => {
+					state.router = router;
+				}}
 				wording={WORDINGS[wording]}
 			/>,
 			// The route's error boundary catches the failed first read, as React reports to every boundary.
 			firstAnswer === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(() => true) },
 		);
-		yield* driver(state, screen).settle();
+		yield* settle(state, screen);
 	});
 }

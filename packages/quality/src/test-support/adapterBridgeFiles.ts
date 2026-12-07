@@ -93,6 +93,7 @@ export const BRIDGES: Readonly<Record<string, string>> = {
 		'import { DateTime } from "effect";\n\nexport function parseDate(text: string) {\n\treturn DateTime.makeUnsafe(text);\n}\n',
 	"src/adapters/readRecord.ts":
 		"export function readRecord(text: string): { readonly id: string } {\n\tconst record: { readonly id: string } = JSON.parse(text);\n\treturn record;\n}\n",
+	"src/adapters/startWait.ts": 'import { wait } from "./wait.ts";\n\nexport function startWait(): void {\n\tvoid wait(() => Promise.resolve());\n}\n',
 	"src/adapters/wait.ts": "export async function wait(work: () => Promise<void>): Promise<void> {\n\tawait work();\n}\n",
 };
 

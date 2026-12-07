@@ -3,9 +3,9 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { SqlClient } from "effect/sql";
-import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
+import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
@@ -23,7 +23,6 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { credentials } from "#test-support/authHttp.ts";
 import { createCookieHost } from "#test-support/createCookieHost.ts";
 import { configured, postgres } from "#test-support/postgres.ts";
-import { recordedApp } from "#test-support/recordedApp.ts";
 import { acquireScreen, type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { sessionRequests } from "#test-support/sessionRequests.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
@@ -159,11 +158,10 @@ export function notesHostScreen(initial = "/sign-in") {
 			url: `${engine.baseUrl}/rpc`,
 			...(engine.headers.has("cookie") ? { headers: Object.fromEntries(engine.headers), webSocketConstructor: layerWebSocketConstructor } : {}),
 		});
-		const recorded = recordedApp(app, (connection) => {
-			engine.activities = [clientActivity(connection)];
-		});
+		const recorded = yield* connectionActivity(app);
+		engine.activity = recorded.activity;
 
-		yield* Effect.promise(() => view.render(<App app={recorded} auth={engine.auth} history={engine.history} />));
+		yield* Effect.promise(() => view.render(<App app={recorded.app} auth={engine.auth} history={engine.history} />));
 	});
 }
 

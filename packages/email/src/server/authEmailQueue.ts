@@ -4,6 +4,7 @@ import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
 import type { Email } from "#Email.ts";
 import { type AuthEmailCopies, type AuthEmailCopy, type AuthEmailKind, defaultAuthEmailCopy } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
+import { isProduction } from "#server/isProduction.ts";
 
 export interface AuthEmailLayoutParts {
 	readonly action: { readonly href: string; readonly label: string };
@@ -22,9 +23,8 @@ export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" |
 
 // A production host without PUBLIC_URL would mail links to the development origin, so production refuses to start without it.
 const publicUrl = Effect.gen(function* () {
-	const environment = yield* Config.String("NODE_ENV").pipe(Config.withDefault("development"));
 	const url = Config.URL("PUBLIC_URL");
-	return yield* environment === "production" ? url : url.pipe(Config.withDefault(new URL("http://127.0.0.1:5173")));
+	return yield* (yield* isProduction) ? url : url.pipe(Config.withDefault(new URL("http://127.0.0.1:5173")));
 });
 const sender = Config.String("EMAIL_FROM").pipe(Config.withDefault("Accounts <onboarding@resend.dev>"));
 

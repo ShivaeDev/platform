@@ -2,9 +2,9 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { reportedDiagnostics } from "#test/app-host/diagnostics.ts";
 import { configuration, host, sessionPolicy } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 for (const protocol of ["http/json", "http/protobuf"]) {
 	host.it(

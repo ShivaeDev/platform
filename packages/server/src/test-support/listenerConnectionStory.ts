@@ -84,7 +84,7 @@ const engine = Effect.gen(function* () {
 		hostStartsWithMutedListener: (source: Source) =>
 			Effect.gen(function* () {
 				yield* boot(source, true);
-				yield* Effect.promise(() => proxy.dropped);
+				yield* proxy.dropped;
 			}),
 		nextHint: () => Queue.take(hints),
 		noteIsWritten: () =>

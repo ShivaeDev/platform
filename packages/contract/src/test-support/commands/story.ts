@@ -3,10 +3,13 @@ import { RpcClientError } from "effect/rpc/RpcClientError";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { isClientSettled } from "#clientActivity.ts";
-import { shown } from "#test/answers.ts";
 import { commandEngine } from "#test/commands/engine.ts";
 import { settled } from "#test/settled.ts";
+
+// The client's status debounce, which a status trait lets pass so a later timer of this length is the next status change.
+const STATUS_DEBOUNCE = "300 millis";
 
 export const commands = storyKit({
 	clock: "test",
@@ -78,10 +81,6 @@ export const commands = storyKit({
 			}
 		},
 		settlement: () => Effect.map(engine.connection().activity.current, (state) => (isClientSettled(state) ? "settled" : "pending")),
-		shownValue: () =>
-			Effect.map(settled(engine.registry, engine.connection().client.api.counter.value.query()), (result) =>
-				shown(result, (value) => `counter: ${value}`),
-			),
 		silence: () => {
 			story.tell("the network silently stops delivering frames on the open socket");
 			return engine.host.pause;
@@ -92,6 +91,10 @@ export const commands = storyKit({
 				Stream.filter((event) => event === "connected"),
 				Stream.runHead,
 			),
+		untilStatusDebounceStarts: () => {
+			story.tell("the value query's subscription reports reconnecting and the client starts debouncing its status");
+			return untilTimer(STATUS_DEBOUNCE);
+		},
 		untilWaiting: () => until(engine.connection().activity, (state) => state.connectionStatus === "waiting-for-connection", { name: "held command" }),
 		value: () => {
 			const { client, run } = engine.connection();
@@ -121,9 +124,13 @@ function connection(line: string, custom: boolean, shared: boolean) {
 }
 
 export function showingValue() {
-	return commands.trait("view", "the client shows the counter's value query", function* (engine) {
-		const view = engine.connection().client.api.counter.value.query();
+	return commands.trait("view", "the client shows the counter's value query and its settled live connection status", function* (engine) {
+		const { activity, client } = engine.connection();
+		const view = client.api.counter.value.query();
 		engine.registry.mount(view);
 		yield* settled(engine.registry, view);
+		engine.registry.mount(activity.connectionStatus);
+		yield* untilTimer(STATUS_DEBOUNCE);
+		yield* TestClock.adjust(STATUS_DEBOUNCE);
 	});
 }

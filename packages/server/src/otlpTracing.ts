@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Context, Effect, Layer, References, Schema } from "effect";
+import { Config, ConfigProvider, Context, Effect, Layer, Option, References, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { redactingDiagnostics } from "#adapters/redactingDiagnostics.ts";
@@ -10,6 +10,8 @@ import { RedactionPolicy } from "#RedactionPolicy.ts";
 import { redactingTracer } from "#redactingTracer.ts";
 import { safeOtlpSerialization } from "#safeOtlpSerialization.ts";
 
+const OtlpProtocol = Schema.Literals(["http/protobuf", "http/json"]);
+
 export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectContext(
 	Effect.gen(function* () {
 		const endpoint = yield* otlpTracesEndpoint;
@@ -17,13 +19,10 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			const mode = yield* Config.String("NODE_ENV").pipe(Config.withDefault("production"));
 			if (mode === "development") {
 				const path = yield* Config.String("PLATFORM_TRACE_STORE").pipe(Config.withDefault(undefined));
-				const indexed = yield* Config.String("PLATFORM_TRACE_INDEXED_ATTRIBUTES").pipe(Config.withDefault(""));
+				const indexed = yield* Config.Array(Schema.Trim, "PLATFORM_TRACE_INDEXED_ATTRIBUTES").pipe(Config.withDefault([]));
 				return yield* Layer.build(
 					localTracing({
-						indexedAttributes: indexed
-							.split(",")
-							.map((key) => key.trim())
-							.filter(Boolean),
+						indexedAttributes: indexed.filter((key) => key !== ""),
 						...(path === undefined ? {} : { path }),
 					}).pipe(
 						// The tracer is built around the host, outside the crypto services the host provides.
@@ -35,13 +34,9 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			}
 			return Context.empty();
 		}
-		const configuredProtocol = yield* Config.String("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL").pipe(
-			Config.orElse(() => Config.String("OTEL_EXPORTER_OTLP_PROTOCOL")),
-			Config.withDefault("http/protobuf"),
-		);
-		const protocol = yield* Schema.decodeUnknownEffect(Schema.Literals(["http/protobuf", "http/json"]), { reportInput: true })(
-			configuredProtocol,
-		).pipe(Effect.mapError((cause) => new Config.ConfigError(cause)));
+		const protocol =
+			Option.getOrUndefined(yield* Config.schema(OtlpProtocol, "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL").pipe(Config.option))
+			?? (yield* Config.schema(OtlpProtocol, "OTEL_EXPORTER_OTLP_PROTOCOL").pipe(Config.withDefault("http/protobuf")));
 		const attributes: Record<string, string> = yield* Config.Record(
 			Schema.StringFromUriComponent,
 			Schema.StringFromUriComponent,

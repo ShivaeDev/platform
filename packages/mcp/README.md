@@ -63,6 +63,8 @@ const adminTools = McpServer.toolkit(AdminTools).pipe(
 );
 ```
 
+A handler that provides a request-scoped `defineService` Layer declares that service's requirements through the tuple the service was defined with, as in `dependencies: [Identity, ...NOTES_REQUIREMENTS]`; the [service README](https://github.com/ShivaeDev/platform/blob/main/packages/service/README.md#provide-a-service-inside-a-handler) shows the definition and the handler.
+
 Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
 
 Give a tool a `Schema.Struct` success, even for one string. Effect then advertises its `outputSchema` and answers with `structuredContent`, which a client decodes with `callTool({ schema, tool })`. A plain `Schema.String` success answers one text block with no output schema and no `structuredContent`, so the client's schema cannot read it.
@@ -164,7 +166,7 @@ The edge adapter verifies access-token signatures, issuer, endpoint audience, `m
 
 ### Diagnose token refusals
 
-`betterAuthMcp` returns `authenticate(token)` alongside its route and session Layers. It verifies the token and resolves its current OAuth grant. A successful authentication returns `Option.some({ user })`; a refused grant returns `Option.none()`. Missing or malformed `iss`, `aud`, `sub`, `client_id` or `scope` claims fail with `InvalidTokenClaim` from `@shivaedev/mcp/InvalidTokenClaim.ts`. The failure names `claim`, and the adapter logs a warning with that name. Claims and token values stay out of this diagnostic. Blank subjects and client identifiers are invalid too.
+`betterAuthMcp` returns `authenticate(token)` alongside its route and session Layers. It verifies the token and resolves its current OAuth grant. A successful authentication returns `Option.some({ user })`; a refused grant returns `Option.none()`. Missing or malformed `iss`, `aud`, `sub`, `client_id`, `grant_id` or `scope` claims, and any `cnf` claim, fail with `InvalidTokenClaim` from `@shivaedev/mcp/InvalidTokenClaim.ts`. The failure names `claim`, and the adapter logs a warning with that name. Claims and token values stay out of this diagnostic. Blank subjects and client identifiers are invalid too.
 
 Use `authenticate` in application stories to distinguish invalid claims from refused grants. HTTP sessions translate `InvalidTokenClaim` into the ordinary `401` resource challenge. A token with an invalid signature still receives that challenge; verification infrastructure failures remain `AuthUnavailable` and answer `503`.
 

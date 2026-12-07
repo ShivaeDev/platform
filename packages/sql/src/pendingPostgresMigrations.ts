@@ -10,7 +10,7 @@ export interface PendingPostgresMigrations {
 	readonly migrations: readonly { readonly id: number; readonly name: string }[];
 }
 
-export const pendingPostgresMigrations = Effect.fn("EffectSql.pendingPostgresMigrations")(function* <R, E = never>({
+export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigrations")(function* <R, E = never>({
 	loader,
 	components = [],
 	table = "effect_sql_migrations",

@@ -19,13 +19,13 @@ export interface WebhookDeliveryOptions<E = never, R = never> {
 export const deliverWebhook = Effect.fnUntraced(function* <E = never, R = never>(options: WebhookDeliveryOptions<E, R>) {
 	const key = yield* options.source.key;
 	const signed = yield* (options.sign ?? githubHeaders)(options.body, key);
-	const headers: Record<string, string> = {};
+	const headers = new Map<string, string>();
 	for (const [name, value] of [...Object.entries(signed), ...Object.entries(options.headers ?? {})]) {
 		const lower = name.toLowerCase();
 		if (value === null) {
-			delete headers[lower];
+			headers.delete(lower);
 		} else {
-			headers[lower] = value;
+			headers.set(lower, value);
 		}
 	}
 	const client = yield* HttpClient.HttpClient;

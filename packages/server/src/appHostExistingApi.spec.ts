@@ -1,9 +1,9 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { existingApi, migratedExistingApi } from "#test/app-host/existingApi.ts";
 import { forwarded } from "#test/app-host/options.ts";
 import { configuration, host, postgresHost, startupFails } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 host.it(
 	"an existing request handler runs with scoped application services and no native RPC",

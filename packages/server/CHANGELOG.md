@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.50.0 - 2026-12-07
+
+### Added
+
+- When `appHost` or `workerHost` exports traces to OTLP, the context it is built into carries the exporter's `OtlpExporter.Flusher`, so a test flushes the running host's spans instead of shortening `OTEL_BSP_SCHEDULE_DELAY` or closing the host.
+
+### Changed
+
+- a malformed `OTEL_EXPORTER_OTLP_PROTOCOL` or `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` now fails startup with a config error that names the variable and the accepted protocols, instead of echoing the rejected value.
+- spans use the `Server.` prefix. Update dashboards and alerts that match these names:
+  - `Platform.hostTransport` → `Server.hostTransport`
+  - `Platform.development` → `Server.development`
+  - `Platform.setupDatabases` → `Server.setupDatabases`
+
+## 0.49.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.7 to 0.30.8.
+- Update `@shivaedev/http` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/identity` from 0.45.2 to 0.45.3.
+- Update `@shivaedev/sql` from 0.58.0 to 0.59.0.
+
 ## 0.49.0 - 2026-12-07
 
 ### Added

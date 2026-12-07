@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { host } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 import { callbackDiagnostics, nestedUrlDiagnostics } from "#test/app-host/urlDiagnostics.ts";
 
 const callbackForms = [
