@@ -2,13 +2,14 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { Config, ConfigProvider, Console, Effect, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { RailwayGraphql } from "#railway/Graphql.ts";
 import {
 	applyPostgresSchedules,
 	checkPostgresSchedules,
 	type PostgresScheduleDeclaration,
 	type PostgresScheduleReport,
-} from "#adapters/railway/postgresSchedules.ts";
-import { postgresSchedulesApi } from "#adapters/railway/postgresSchedulesApi.ts";
+} from "#railway/postgresSchedules.ts";
 
 const PostgresScheduleDeclarationSchema = Schema.Struct({
 	autoUpdates: Schema.Struct({
@@ -58,21 +59,14 @@ export function postgresSchedulesCommand() {
 			try: () => import(pathToFileURL(configPath).href),
 		});
 		const declaration: PostgresScheduleDeclaration = decodeDeclaration(module.postgresSchedules);
-		const token = yield* Config.String("RAILWAY_TOKEN").pipe(Config.orElse(() => Config.String("RAILWAY_API_TOKEN")));
+		const token = yield* Config.Redacted("RAILWAY_TOKEN").pipe(Config.orElse(() => Config.Redacted("RAILWAY_API_TOKEN")));
 		const environmentId = yield* Config.String("RAILWAY_ENVIRONMENT_ID");
 		const serviceId = option(args, "--service-id") ?? (yield* Config.String("RAILWAY_SERVICE_ID"));
 		const volumeInstanceId = option(args, "--volume-instance-id") ?? (yield* Config.String("RAILWAY_POSTGRES_VOLUME_INSTANCE_ID"));
-		const api = postgresSchedulesApi({ token });
 		const target = { environmentId, serviceId, volumeInstanceId };
-		const report = args.includes("--apply")
-			? yield* Effect.tryPromise({
-					catch: (cause) => new Error(String(cause)),
-					try: () => applyPostgresSchedules(api, target, declaration),
-				})
-			: yield* Effect.tryPromise({
-					catch: (cause) => new Error(String(cause)),
-					try: () => checkPostgresSchedules(api, target, declaration),
-				});
+		const report = yield* (args.includes("--apply") ? applyPostgresSchedules : checkPostgresSchedules)(target, declaration).pipe(
+			Effect.provide(RailwayGraphql.layer({ token })),
+		);
 		yield* Effect.forEach(describe(report), (line) => Console.log(line));
 		if (!report.clean) {
 			yield* Effect.fail(new Error("Railway Postgres schedules did not all match the declaration"));
@@ -80,7 +74,7 @@ export function postgresSchedulesCommand() {
 	});
 	return program.pipe(
 		Effect.tapError((error) => Console.error(String(error))),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv())),
+		Effect.provide([ConfigProvider.layer(ConfigProvider.fromEnv()), FetchHttpClient.layer]),
 	);
 }
 

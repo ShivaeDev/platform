@@ -369,6 +369,7 @@
 				"noUnreadableIife": "error",
 				"noUnsafeIframeSandbox": "error",
 				"noUnsafePlusOperands": "error",
+				"noUnsafeReturn": "error",
 				"noUnsafeSqliteInterpolation": "error",
 				"noUnsafeTypeAssertion": "error",
 				"noUnsafeUnaryMinus": "error",

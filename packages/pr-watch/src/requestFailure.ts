@@ -1,4 +1,4 @@
-import { Cause, DateTime } from "effect";
+import { DateTime } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { GitHubConversationLocked, GitHubPermissionDenied, GitHubRateLimited, GitHubTransportError } from "@shivaedev/github/errors.ts";
 import { isRemoteStatusError, RemoteRateLimited } from "@shivaedev/http/errors.ts";
@@ -13,9 +13,6 @@ export function requestFailure(error: unknown): { readonly message: string; read
 	}
 	if (error instanceof GitHubTransportError) {
 		return { message: `GitHub network error at ${error.path}`, retryable: true };
-	}
-	if (Cause.isTimeoutError(error)) {
-		return { message: "GitHub request timed out after 30 seconds", retryable: true };
 	}
 	if (error instanceof GitHubPermissionDenied || error instanceof GitHubConversationLocked) {
 		return { message: `${error._tag} at ${error.path}`, retryable: false };

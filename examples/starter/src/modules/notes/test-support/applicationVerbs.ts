@@ -1,10 +1,11 @@
-import { ConfigProvider, type Duration, Effect, Exit, Layer, Predicate, Scope } from "effect";
+import { ConfigProvider, type Duration, Effect, Exit, Fiber, Layer, Predicate, Scope } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as TestClock from "effect/testing/TestClock";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { signInAgain, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { passes } from "@shivaedev/test-story/server/watchedClock.ts";
 import { makeAuth } from "#client/adapters/auth.ts";
 import type { Note } from "#modules/notes/model.ts";
 import { CountWords } from "#modules/notes/server/jobs.ts";
@@ -71,12 +72,18 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 			poolSizes: testPoolSizes,
 			replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
 		});
-		const env = engine.traces === undefined ? {} : { "OTEL_BSP_SCHEDULE_DELAY": "100", "OTEL_EXPORTER_OTLP_ENDPOINT": engine.traces.url };
+		const env = engine.traces === undefined ? {} : { "OTEL_EXPORTER_OTLP_ENDPOINT": engine.traces.url };
 		const scope = yield* Scope.fork(yield* Scope.Scope);
-		yield* Layer.buildWithScope(worker.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))), scope);
-		engine.worker = { jobs, stop: Scope.close(scope, Exit.void) };
+		const context = yield* Layer.buildWithScope(worker.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))), scope);
+		engine.worker = { context, jobs, stop: Scope.close(scope, Exit.void) };
 		return engine.worker;
 	});
+	function runningWorker() {
+		if (engine.worker === undefined) {
+			throw new Error("The word-count worker has not started; call workerStarts() first");
+		}
+		return engine.worker;
+	}
 	function traces() {
 		if (engine.traces === undefined) {
 			throw new Error("The worker exports no traces; give the story workerExportsTraces()");
@@ -155,6 +162,16 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 		}),
 		sourceRequests: () => engine.sourceApi.requests.map(({ method, path, status }) => ({ method, path, status })),
 		// A budget's key names who spends it: the auth mount prefixes its own, and a module operation chooses its key.
+		sourceTimeoutPasses: Effect.fn("AppStory.sourceTimeoutPasses")(function* <A, E>(request: Effect.Effect<A, E>) {
+			const silence = engine.sourceSilence;
+			if (silence === undefined) {
+				return yield* Effect.die("Give the story sourceApiSilent() before the source timeout passes");
+			}
+			const pending = yield* Effect.forkScoped(request);
+			yield* silence.waiting;
+			story.tell("ten seconds pass without an answer from the source API");
+			return yield* passes("10 seconds", Fiber.join(pending));
+		}),
 		spentBudgets: () =>
 			Effect.sync(() => [...new Set(engine.spentBudgets.map((key) => (key.startsWith("identity:auth:") ? "auth mount" : key.split(":")[0])))]),
 		timePasses: (duration: Duration.Input) => {
@@ -175,16 +192,17 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 			const { jobs } = yield* startWorker();
 			yield* jobs.waitForIdle;
 		}),
+		workerFlushesTraces: () => {
+			story.tell("the running word-count worker flushes its traces to the collector");
+			return traces().flushHost.pipe(Effect.provideContext(runningWorker().context));
+		},
 		workerStarts: Effect.fn("AppStory.workerStarts")(function* () {
 			story.tell("the word-count worker starts");
 			yield* startWorker();
 		}),
 		workerStops: () => {
-			story.tell("the word-count worker stops and flushes its traces");
-			if (engine.worker === undefined) {
-				throw new Error("The word-count worker has not started");
-			}
-			return engine.worker.stop;
+			story.tell("the word-count worker stops");
+			return runningWorker().stop;
 		},
 	};
 }

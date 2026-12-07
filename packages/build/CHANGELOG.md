@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.2 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.85.0 to 0.86.0.
+
+## 0.14.1 - 2026-12-07
+
+### Changed
+
+- `appViteConfig`'s dev server sets Vite 8.4's `server.fs.strict: "extended"`, so it also refuses a module that a plugin resolves to a file outside Vite's allowed paths. An application whose plugin loads such a file adds its folder to `server.fs.allow` in its own `vite.config.ts`.
+
+### Fixed
+
+- The development server of `appViteConfig` forwards `/_platform` to the application host, so browser error reports and trace exports reach it during development.
+
 ## 0.14.0 - 2026-12-07
 
 ### Breaking

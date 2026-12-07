@@ -4,11 +4,11 @@ import { app, signedIn, workerExportsTraces } from "#modules/notes/test-support/
 app.it(
 	"the worker counts alice's note and exports one successful CountWords span",
 	[workerExportsTraces(), signedIn("alice")],
-	function* ({ exportedSpans, notesOf, workerCountsQueuedNotes, workerStops }) {
+	function* ({ exportedSpans, notesOf, workerCountsQueuedNotes, workerFlushesTraces }) {
 		const note = yield* notesOf("alice").create("Count these words");
 
 		yield* workerCountsQueuedNotes();
-		yield* workerStops();
+		yield* workerFlushesTraces();
 
 		yield* outcomes([
 			["alice's note", () => notesOf("alice").open(note), { ...note, version: 1, wordCount: 3 }],

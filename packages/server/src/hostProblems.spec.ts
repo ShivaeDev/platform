@@ -1,9 +1,9 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { applicationRoutes } from "#test/app-host/applicationRoutes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { browserErrors, browserTraces } from "#test/app-host/diagnostics.ts";
 import { host, sessionPolicy } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 const PROBLEM_JSON = "application/problem+json";
 

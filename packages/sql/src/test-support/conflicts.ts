@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
@@ -61,9 +61,8 @@ function prefixed<A, E, R>(effect: Effect.Effect<A, E, R>) {
 	return Effect.provideService(effect, KeyPrefix, KEY_PREFIX);
 }
 
-function parsed<A>(json: string): A {
-	return JSON.parse(json);
-}
+// The story feeds JSON that breaks the declared input types on purpose, to prove the engine rejects it at runtime.
+const forged = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
 
 function conflictVerbs({ accounts, readings, records: log, sql, tables }: ConflictEngine, tell: (line: string) => void) {
 	function record<R>(ending: Effect.Effect<string, never, R>) {
@@ -83,7 +82,7 @@ function conflictVerbs({ accounts, readings, records: log, sql, tables }: Confli
 		findReadingWithoutSequence: () =>
 			Effect.suspend(() => {
 				tell("findById looks up a reading by its source alone");
-				return record(endingOf(readings.findById(parsed('{"source":"meter"}'))));
+				return record(endingOf(readings.findById(forged('{"source":"meter"}'))));
 			}),
 		inFailingTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
@@ -109,7 +108,7 @@ function conflictVerbs({ accounts, readings, records: log, sql, tables }: Confli
 			Effect.gen(function* () {
 				tell(`a repository whose conflict column is missing from the model offers account ${externalKey}`);
 				const invalid = yield* makeRepository(Account, {
-					conflictColumns: parsed<readonly ["externalKey"]>('["missing"]'),
+					conflictColumns: forged('["missing"]'),
 					idColumn: "id",
 					spanPrefix: "InvalidAccount",
 					tableName: tables.accounts,
@@ -142,7 +141,7 @@ function conflictVerbs({ accounts, readings, records: log, sql, tables }: Confli
 				tell(
 					`upsert offers account ${externalKey} for ${input.email} with amount ${input.amount}, updating ${updateColumns.join(", ") || "no columns"}`,
 				);
-				const columns = parsed<readonly ["amount"]>(JSON.stringify(updateColumns));
+				const columns = forged(JSON.stringify(updateColumns));
 				return prefixed(
 					keep(accounts.upsert({ ...input, externalKey }, { updateColumns: columns }), ({ inserted, row }) => ({
 						inserted,
@@ -161,7 +160,7 @@ function conflictVerbs({ accounts, readings, records: log, sql, tables }: Confli
 		writeAccountWithTextAmount: (write: "insertOrIgnore" | "upsert") =>
 			Effect.suspend(() => {
 				tell(`${write} offers account two whose amount is the text "bad"`);
-				const input = parsed<typeof Account.insert.Type>('{"amount":"bad","email":"two@example.test","externalKey":"two","origin":"import"}');
+				const input = forged('{"amount":"bad","email":"two@example.test","externalKey":"two","origin":"import"}');
 				return prefixed(
 					record(write === "upsert" ? endingOf(accounts.upsert(input, { updateColumns: ["amount"] })) : endingOf(accounts.insertOrIgnore(input))),
 				);

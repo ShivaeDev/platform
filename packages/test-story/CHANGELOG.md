@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.53.1 - 2026-12-07
+
+### Changed
+
+- The screen driver's `navigatedAway(destination)` also accepts a same-site path such as `/sign-in`, resolved against the page's URL, so a story waits for a redirect made outside React, such as Better Auth assigning `location.href`.
+
+### Fixed
+
+- a `domPage` counts only requests to the page's own origin as pending. Server work in a DOM story shares the global fetch, so a job's request to a held fake provider no longer keeps the page's `settle()` waiting.
+
+## 0.53.0 - 2026-12-07
+
+### Breaking
+
+- `domNavigate(url?)` from `server/adapters/domNavigate.ts` returns an Effect instead of a Promise. Replace `Effect.promise(() => domNavigate(url))` with `domNavigate(url)`, and `await domNavigate(url)` inside `Effect.promise` with `yield* domNavigate(url)`. Without a URL it loads the location the window has when the Effect runs, so it can follow a step that moved the location.
+- The internal adapters `visitHttp`, `installOutbound` and `fakeHttpSend` return Effects. `visitHttp` no longer takes an `AbortSignal`, because the Effect supplies its own interruption signal; `fakeHttpSend`'s Promise form is now `fakeHttpRespond`.
+
 ## 0.52.12 - 2026-12-07
 
 ### Changed

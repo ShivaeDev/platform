@@ -68,3 +68,9 @@ githubInstallations.it(
 		]);
 	},
 );
+
+githubInstallations.it("a successful token exchange answers 201 Created, as GitHub does", [], function* ({ exchangeStatuses, readAs }) {
+	yield* readAs(7);
+
+	expect(yield* exchangeStatuses()).toStrictEqual([201]);
+});

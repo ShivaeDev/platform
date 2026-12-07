@@ -1,8 +1,10 @@
 import { Effect, Exit, Option, Scope, Stream } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { act } from "react";
 import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
+import { routeOutbound } from "#server/routeOutbound.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { background } from "#test/attempt.ts";
@@ -24,6 +26,8 @@ export const pageRequests = storyKit({
 				second: { path: "/second", reply: () => ({ body: "second reply" }) },
 			},
 		});
+		const provider = yield* fakeHttpService({ routes: { job: { path: "/jobs/current", reply: () => ({ body: "job finished" }) } } });
+		yield* routeOutbound({ "api.provider.test": provider.url });
 		const scope = yield* Effect.acquireRelease(Scope.make(), (current) => Scope.close(current, Exit.void));
 		const page = yield* domPage(`${host.url}/notes/current`).pipe(Effect.provideService(Scope.Scope, scope));
 		function expectedError(event: ErrorEvent) {
@@ -36,12 +40,12 @@ export const pageRequests = storyKit({
 			() => Effect.sync(() => window.removeEventListener("error", expectedError)),
 		);
 		const view = yield* render(<ErrorPage />);
-		return { host, originalFetch, originalUrl, page, scope, view };
+		return { host, originalFetch, originalUrl, page, provider, scope, view };
 	},
 	inspect: ({ host }) => ({ requests: host.requests }),
 	name: "page requests",
 	stages: [],
-	verbs: ({ host, originalFetch, originalUrl, page, scope, view }, story) => {
+	verbs: ({ host, originalFetch, originalUrl, page, provider, scope, view }, story) => {
 		const screen = screenDriver({ act, root: view.container, tell: story.tell, transport: page.pending });
 		const settling = background();
 		return {
@@ -57,6 +61,7 @@ export const pageRequests = storyKit({
 			},
 			drop: (route: string) => host.fault(route, { kind: "drop" }),
 			hold: (route: string) => host.hold(route),
+			holdProvider: () => provider.hold("job"),
 			navigate: () =>
 				Effect.sync(() => {
 					story.tell("navigate within the page");
@@ -95,6 +100,16 @@ export const pageRequests = storyKit({
 						await fetch(kind === "relative" ? "../echo?from=page" : new URL(absolute), init);
 					}
 				}),
+			// Server work in a DOM story shares the page's process, so it reaches the provider through the same global fetch.
+			serverCallsProvider: () => {
+				story.tell("the server's background job calls the outside provider");
+				return HttpClient.get("http://api.provider.test/jobs/current").pipe(
+					Effect.flatMap((response) => response.text),
+					Effect.provide(FetchHttpClient.layer),
+					Effect.orDie,
+					Effect.forkScoped,
+				);
+			},
 			settled: () => settling.finished("screen"),
 			settling: () => settling.progress("screen", "waiting"),
 			start: (path: string) =>

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.12.0 - 2026-12-07
+
+### Added
+
+- `makeReadClient` takes `errorSchema`. A status failure then carries `errorBody`, typed by that schema and decoded from the failure's bounded, redacted `bodyExcerpt`, so a caller can act on an answer such as an OAuth `invalid_grant` without parsing excerpt text. `ReadClientFailure<TError>` names the failure type.
+
+## 0.11.0 - 2026-12-07
+
+### Added
+
+- `makeReadClient` takes `capacity` and `timeToLive` as an optional pair. Without them every `get` reaches the outside API, for answers that must not be reused.
+- the read client's `send(request)` sends any native `HttpClientRequest`, such as an OAuth token refresh or a write, through the same status check, bounded JSON read, timeout, request log and circuit breaker, and never caches it.
+- `ReadClientError` carries `retryAfter`, the instant from a rate-limited answer's `Retry-After` header.
+- the read client's `query(request)` caches any native `HttpClientRequest` by its method, URL, query parameters, headers and body, for searches that take their criteria as a POST body. `get(url)` uses the same cache.
+- `makeReadClient` takes `notFound: "none"`, which answers every call with an `Option` and caches an HTTP 404 as `Option.none()`. The circuit breaker counts that 404 as a success.
+- `readClient.ts` exports the `ReadClient` interface.
+
+### Changed
+
+- `RequestBodyTooLarge` answers 413 with a problem body naming the byte limit.
+
 ## 0.10.1 - 2026-12-07
 
 ### Changed

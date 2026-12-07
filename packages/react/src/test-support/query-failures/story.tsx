@@ -1,10 +1,13 @@
-import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { type AnyRouter, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
+import { act } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
 import { timesWords } from "#test/outcomeWords.ts";
 import { type Answer, type LocalAnswer, type ReportBackend, reportProtocol } from "#test/query-failures/backend.ts";
@@ -16,8 +19,10 @@ import { screenKit } from "#test/screenKit.ts";
 
 interface State {
 	readonly backend: ReportBackend;
+	readonly clock: ScreenClock;
 	connection?: AppConnection;
 	history?: RouterHistory;
+	router?: AnyRouter;
 	readonly runtime: Atom.RuntimeFactory;
 	view?: Rendered;
 }
@@ -34,8 +39,48 @@ function driver(state: State, screen: Screen, settledWhen?: typeof isClientIdle)
 	return screen.driver(container, activityScreenSignal(clientActivity(connection), settledWhen));
 }
 
+function retryingDriver(state: State, screen: Screen) {
+	const { connection, container } = opened(state);
+	return screenDriver({
+		act,
+		activity: activityScreenSignal(clientActivity(connection), isClientIdle),
+		clock: state.clock,
+		root: container,
+		tell: screen.tell,
+	});
+}
+
+function isScreenClock(clock: Clock.Clock): clock is ScreenClock {
+	return "advanceNext" in clock;
+}
+
+function routeLoaded(router: AnyRouter) {
+	return new Promise<void>((resolve) => {
+		const stop = router.subscribe("onResolved", () => {
+			stop();
+			resolve();
+		});
+	});
+}
+
+type Settling = ReturnType<ReturnType<typeof driver>["settle"]>;
+
+function settle(state: State, screen: Screen, settledWhen?: typeof isClientIdle): Effect.Effect<void, Effect.Error<Settling>> {
+	return Effect.suspend(() => driver(state, screen, settledWhen).settle()).pipe(
+		Effect.andThen(
+			Effect.suspend(() => {
+				const { router } = state;
+				if (router === undefined || (router.state.status === "idle" && !router.state.isLoading)) {
+					return Effect.void;
+				}
+				return screen.act("the route finishes loading", () => routeLoaded(router)).pipe(Effect.andThen(settle(state, screen, settledWhen)));
+			}),
+		),
+	);
+}
+
 function settled(state: State, screen: Screen, action: () => Effect.Effect<unknown>, settledWhen?: typeof isClientIdle) {
-	return Effect.suspend(action).pipe(Effect.andThen(Effect.suspend(() => driver(state, screen, settledWhen).settle())));
+	return Effect.suspend(action).pipe(Effect.andThen(settle(state, screen, settledWhen)));
 }
 
 function pressAndAwaitRead(state: State, screen: Screen, button: "Refresh" | "Retry") {
@@ -58,9 +103,22 @@ export const reportApps = storyKit(
 		(clock): State => {
 			const runtime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() });
 			runtime.addGlobalLayer(Layer.succeed(Clock.Clock, clock));
-			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, runtime };
+			if (!isScreenClock(clock)) {
+				throw new Error("The report app needs the story's watched test clock");
+			}
+			return { backend: { answers: [], localAnswers: [], reads: 0, title: "Quarterly report" }, clock, runtime };
 		},
 		(state, screen) => ({
+			browserResumes: (event: "online" | "visibilitychange") =>
+				settled(
+					state,
+					screen,
+					() =>
+						screen.act(event === "online" ? "the browser comes back online" : "the page becomes visible again", () => {
+							window.dispatchEvent(new Event(event));
+						}),
+					isClientIdle,
+				),
 			edit: (title: string) => settled(state, screen, () => driver(state, screen).enter({ name: "Title", role: "textbox" }, title)),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			noticeActions: () => Effect.sync(() => texts(state, "[data-notice] > button")),
@@ -70,11 +128,17 @@ export const reportApps = storyKit(
 			pressRetry: () => pressAndAwaitRead(state, screen, "Retry"),
 			reads: () => Effect.sync(() => timesWords(state.backend.reads)),
 			retryOffered: () => Effect.sync(() => texts(state, "button").includes("Retry")),
+			retryShows: (text: string) => {
+				screen.tell(`the query's retry waits pass until the screen shows ${text}`);
+				return retryingDriver(state, screen)
+					.findText(text)
+					.pipe(Effect.andThen(settle(state, screen, isClientIdle)));
+			},
 			screenFailure: () => Effect.sync(() => texts(state, "[role='alert']:not([data-notice])")),
 			secondsPass: (seconds: number) =>
 				Effect.forEach(
 					Array.from({ length: seconds }, (_, second) => second + 1),
-					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`)),
+					(second) => settled(state, screen, () => secondPasses(screen, `second ${second} of ${seconds}`), isClientIdle),
 					{ discard: true },
 				),
 			serverAnswers: (...answers: readonly Answer[]) =>
@@ -87,6 +151,10 @@ export const reportApps = storyKit(
 					screen.tell(`the report is renamed to ${title} on the server`);
 					state.backend.title = title;
 				}),
+			shows: (text: string) =>
+				driver(state, screen, isClientIdle)
+					.findText(text)
+					.pipe(Effect.andThen(settle(state, screen, isClientIdle))),
 			summaryAnswers: (...answers: readonly LocalAnswer[]) =>
 				Effect.sync(() => {
 					screen.tell(`the browser's next summary reads answer ${answers.join(", then ")}`);
@@ -135,11 +203,14 @@ export function openedAt(
 					},
 				}}
 				history={state.history}
+				routed={(router) => {
+					state.router = router;
+				}}
 				wording={WORDINGS[wording]}
 			/>,
 			// The route's error boundary catches the failed first read, as React reports to every boundary.
 			firstAnswer === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(() => true) },
 		);
-		yield* driver(state, screen).settle();
+		yield* settle(state, screen);
 	});
 }

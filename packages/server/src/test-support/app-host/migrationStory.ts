@@ -153,7 +153,7 @@ export const migrationHost = storyKit({
 		},
 		postgresEndsEveryBackend: () => {
 			story.tell("PostgreSQL ends every backend of the host while the gate still holds its disconnect acknowledgements");
-			return Effect.promise(() => state.gate?.allHeld ?? Promise.resolve()).pipe(Effect.timeout("20 seconds"));
+			return Effect.suspend(() => state.gate?.allHeld ?? Effect.void).pipe(Effect.timeout("20 seconds"));
 		},
 		startupFailure: () =>
 			Effect.flatMap(

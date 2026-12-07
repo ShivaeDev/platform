@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.49.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.30.7 to 0.30.8.
+- Update `@shivaedev/http` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/identity` from 0.45.2 to 0.45.3.
+- Update `@shivaedev/sql` from 0.58.0 to 0.59.0.
+
+## 0.49.0 - 2026-12-07
+
+### Added
+
+- A registration names the services the host's deferred `application` builds in `applicationServices`, with `applicationServices<Services>()` from `@shivaedev/server/applicationServices.ts`, such as `{ module: ConnectedApps, applicationServices: applicationServices<Grants>() } satisfies AppModule` for a service that needs the auth `betterAuthMount` returns, so `appModules` accepts a defined module whose operations yield them. The host's Layer still requires each listed service until the `services` Layer that `application` returns provides it.
+- `appModules(modules, { wording })` gives every defined module's boundary the application's own `unavailable` and `message` words, so a retryable failure such as a PostgreSQL serialization failure reaches the client as `ServiceUnavailable` in the application's text.
+
+### Changed
+
+- A host with `browserTraces` but no OTLP endpoint now answers the browser trace route with 204 and drops the export, after the same origin and rate checks, instead of serving no route. A client no longer has to gate its tracer on whether the environment exports.
+- the host's refusals outside RPC answer with `application/problem+json` bodies instead of empty or plain-text bodies, keeping their statuses: foreign-origin RPC and auth preflights and RPC socket refusals (403), browser error and trace route refusals (400, 401, 403, 413, 415, 429, 503) and an unavailable `/health` (503, still `Cache-Control: no-store`). Session-provider outages carry no detail.
+
+### Breaking
+
+- `BROWSER_TRACES_PATH` moved from `@shivaedev/server/browserTraceRoute.ts` to `@shivaedev/contract/browserTraces.ts`. Import it from there.
+- `PlatformRuntime.runWithServices(services, evaluate)` is replaced by `withCurrentServices(evaluate)`, an Effect that runs the Promise callback with the calling fiber's services instead of taking a `Context` as a parameter. Provide the overrides to the Effect: replace `runtime.runWithServices(Context.make(Greeting, "request"), evaluate)` with `Effect.runPromise(runtime.withCurrentServices(evaluate).pipe(Effect.provideService(Greeting, "request")))`. Promise code that already holds a `Context` runs `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`. A nested call started through the runtime's `runPromise` now inherits the outer call's services and replaces only its own overrides; before, it replaced the outer overrides wholesale.
+- `PlatformRuntime`, `PlatformRuntimeOptions`, `PlatformRuntimeServices` and `PlatformRuntimeBuildError` moved from `@shivaedev/server/platformRuntime.ts` to `@shivaedev/server/adapters/makePlatformRuntime.ts`, beside `makePlatformRuntime`, because the runtime's Promise callback belongs in an adapter. Import them from the new path.
+- `localTracing` reads `SecureRandom` from Effect's environment for the id of each recorded run. Compose it with `Layer.provide(SecureRandom.layerWebCrypto)` from `effect/crypto`, or `NodeCrypto.layer`. The development configuration of `otlpTracing` still needs nothing extra.
+
 ## 0.48.1 - 2026-12-07
 
 ### Changed

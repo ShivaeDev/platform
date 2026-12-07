@@ -1,5 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
-import { Cause, Deferred, Effect, Layer, Option } from "effect";
+import { Cause, Deferred, Effect, Layer, Option, Schema } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -17,11 +17,9 @@ export interface Unavailable {
 
 export type Query = Atom.Atom<AsyncResult.AsyncResult<string, Unavailable>>;
 
-export interface Shown {
-	readonly data: string;
-	readonly failure: string;
-	readonly status: string;
-}
+const Shown = Schema.Struct({ data: Schema.String, failure: Schema.String, status: Schema.String });
+export type Shown = typeof Shown.Type;
+const ShownText = Schema.fromJsonString(Shown);
 
 export function heldReads() {
 	const held = new Map<string, Deferred.Deferred<string, Unavailable>>();
@@ -83,7 +81,7 @@ export const queryView = Effect.fnUntraced(function* (view: Rendered, atom: Quer
 		},
 		registry,
 		render,
-		shown: (): Shown => JSON.parse(container.querySelector("button")?.textContent ?? ""),
+		shown: () => Schema.decodeUnknownSync(ShownText)(container.querySelector("button")?.textContent ?? ""),
 		unmount: view.unmount,
 	};
 });

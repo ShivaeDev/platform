@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.6 - 2026-12-07
+
+### Fixed
+
+- A REST call that GitHub never answers, or whose body never arrives, now fails with `GitHubTransportError` after thirty seconds instead of waiting forever.
+
+## 0.20.5 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.16.0 to 0.17.0.
+- Update `@shivaedev/http` from 0.10.1 to 0.11.0.
+
 ## 0.20.4 - 2026-12-07
 
 ### Changed

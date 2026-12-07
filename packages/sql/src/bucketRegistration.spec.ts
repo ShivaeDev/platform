@@ -8,7 +8,7 @@ for (const kind of ["boolean", "bigint", "date", "object", "mixed union", "unkno
 		yield* register(kind);
 
 		expect(yield* registration()).toBe(
-			'BucketRegistrationError: Bucket registration for bucket_registration: fields ["value"] must decode to strings, numbers or absent values',
+			'dies with BucketRegistrationError: Bucket registration for bucket_registration: fields ["value"] must decode to strings, numbers or absent values',
 		);
 	});
 }
@@ -21,7 +21,7 @@ for (const column of ["missing", "flag"] as const) {
 			yield* registerTuple(column);
 
 			expect(yield* registration()).toBe(
-				`BucketRegistrationError: Bucket registration for bucket_registration: tuple columns ["ownerTuple.${column}"] must be model fields that decode to strings, numbers or absent values`,
+				`dies with BucketRegistrationError: Bucket registration for bucket_registration: tuple columns ["ownerTuple.${column}"] must be model fields that decode to strings, numbers or absent values`,
 			);
 		},
 	);
@@ -45,7 +45,7 @@ for (const { claim, declared, refusal } of refusals) {
 	bucketRegistration.it(`registration with ${declared} ${claim}`, [], function* ({ registerCollection, registration }) {
 		yield* registerCollection(declared);
 
-		expect(yield* registration()).toBe(`BucketRegistrationError: Bucket registration for bucket_registration: ${refusal}`);
+		expect(yield* registration()).toBe(`dies with BucketRegistrationError: Bucket registration for bucket_registration: ${refusal}`);
 	});
 }
 

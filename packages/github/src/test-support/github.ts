@@ -19,6 +19,7 @@ import { paginationVerbs } from "#test/paginationVerbs.ts";
 import { readWithCliToken } from "#test/readWithCliToken.ts";
 import { environmentToken, readWithEnvironment, type TokenVariable } from "#test/readWithEnvironment.ts";
 import { repositoryReadVerbs } from "#test/repositoryReadVerbs.ts";
+import { stallVerbs } from "#test/stallVerbs.ts";
 import { telemetry } from "#test/telemetry.ts";
 import { rateLimitEvents, rateLimitLogs, seenIn } from "#test/telemetryReadouts.ts";
 import { writeVerbs } from "#test/writeVerbs.ts";
@@ -85,6 +86,7 @@ export const github = storyKit({
 			...artifactVerbs(client, engine.archive, story.tell),
 			...paginationVerbs(engine, story.tell),
 			...repositoryReadVerbs(client, story.tell),
+			...stallVerbs(engine, run, failures, story.tell),
 			...pagedReadVerbs(context, story.tell),
 			...writeVerbs(client, engine satisfies FakeRepository, run, story.tell),
 			archiveRequestHeaders: () =>

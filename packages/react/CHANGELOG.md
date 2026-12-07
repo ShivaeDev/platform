@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.61.1 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.45.2 to 0.45.3.
+
+## 0.61.0 - 2026-12-07
+
+### Added
+
+- `browserTracing(options?)` from `@shivaedev/react/client/adapters/browserTracing.ts` is the client half of `appHost`'s `browserTraces`. It provides Effect's OTLP tracer, which exports JSON to the host's browser trace route. It flushes buffered spans with `keepalive` when the page fires `pagehide` or becomes hidden, and takes an optional `fetch` for DOM stories. Add it with `Atom.runtime.addGlobalLayer(browserTracing())`, and remove a hand-written `OtlpTracer.layer`, `OtlpSerialization.layerJson` and `FetchHttpClient` stack.
+- `SessionApp` and `sessionRouter` take a `signIn` option that names the app's sign-in path, `/sign-in` by default. The signed-out redirect, the return after sign-in and the landing after sign-out all use it. An app that serves sign-in elsewhere passes `signIn="/login"` to `SessionApp` and the same path to `useSignOut`.
+
+### Fixed
+
+- Under `SessionApp`, signing out with `useSignOut` lands on the sign-in path once even when the component that dispatched it has unmounted, which it always has, and on routes open to signed-out visitors as well as guarded ones. Before, the visitor stayed on a public route such as `/` after the session ended. Apps need no change.
+
 ## 0.60.5 - 2026-12-07
 
 ### Changed

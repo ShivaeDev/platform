@@ -16,7 +16,7 @@ for (const [mismatch, keys, name, fields] of [
 		expect(answer).toStrictEqual({
 			collection: name,
 			collectionFields: fields,
-			error: "BucketRegistrationError",
+			died: "BucketRegistrationError",
 			modelFields: ["tenant"],
 			table: "workspaces",
 		});

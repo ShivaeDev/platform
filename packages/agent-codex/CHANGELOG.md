@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-07
+
+### Breaking
+
+- `codexLayer` reads `SecureRandom` from Effect's environment for the client message id of queued or steering input without its own id. The server's app host provides it; elsewhere add `Layer.provide(SecureRandom.layerWebCrypto)` from `effect/crypto`, or `NodeCrypto.layer`.
+
 ## 0.7.1 - 2026-12-06
 
 ### Changed

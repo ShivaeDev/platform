@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.45.3 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/rate-limit` from 0.8.7 to 0.8.8.
+- Update `@shivaedev/sql` from 0.58.0 to 0.59.0.
+
+## 0.45.2 - 2026-12-07
+
+### Fixed
+
+- `defineSeed`'s SQL client now carries the application client's snake_case to camelCase name transforms, so application services and repositories that `run` evaluates read and write their rows as they do in the host.
+
 ## 0.45.1 - 2026-12-07
 
 ### Changed
