@@ -2,6 +2,7 @@ import { Effect, Exit, Scope } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { storyKit } from "#server/storyKit.ts";
+import { attempt } from "#test/attempt.ts";
 import { httpClient } from "#test/httpClient.ts";
 
 const routes = {
@@ -10,7 +11,6 @@ const routes = {
 		reply: ({ params }: { readonly params: Readonly<Record<string, string>> }) => ({ body: params }),
 	},
 	feed: { path: "/feed", reply: () => ({ chunks: ['{"entries":['] }) },
-	invalidRest: { path: "/invalid/:path*/tail", reply: () => ({ status: HttpStatus.fromLiteral("OK") }) },
 	items: { pages: [["paper", "ink"], ["pens"], ["staples"]], path: "/items" },
 	message: { method: "POST", path: "/messages", reply: () => ({ body: { saved: true }, status: HttpStatus.fromLiteral("Created") }) },
 	receipt: {
@@ -21,6 +21,10 @@ const routes = {
 	role: { method: "DELETE", path: "/roles/:id", reply: () => ({ status: HttpStatus.fromLiteral("NoContent") }) },
 	user: { path: "/users/:id", reply: ({ params }: { readonly params: Readonly<Record<string, string>> }) => ({ body: { id: params.id } }) },
 };
+
+function answersOk() {
+	return { status: HttpStatus.fromLiteral("OK") };
+}
 
 function fakeHttpKit(guarded: boolean, acquisitionTell = false) {
 	const name = guarded ? "fake HTTP service" : "public HTTP service";
@@ -66,6 +70,10 @@ function fakeHttpKit(guarded: boolean, acquisitionTell = false) {
 					return Scope.close(scope, Exit.void);
 				},
 				hold: service.hold,
+				opensServiceWith: (route: string, path: string) => {
+					story.tell(`a second fake HTTP service opens with route ${route} at ${path}`);
+					return attempt(Effect.scoped(fakeHttpService({ routes: { [route]: { path, reply: answersOk } } })));
+				},
 				received: () =>
 					Effect.sync(() => service.requests.map(({ body, method, path }) => `${method} ${path}${body.length === 0 ? "" : ` "${body.toString()}"`}`)),
 				requests: () => Effect.sync(() => service.requests.map(({ method, path, status }) => `${method} ${path} ${status}`)),
