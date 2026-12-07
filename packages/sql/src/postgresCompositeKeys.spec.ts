@@ -19,7 +19,7 @@ conflicts.it("findById reads the reading whose source and sequence both match", 
 conflicts.it("findById with only part of the key fails with a schema error", [readings], function* ({ endings, findReadingWithoutSequence }) {
 	yield* findReadingWithoutSequence();
 
-	expect(yield* endings()).toEqual(["failed with a schema error"]);
+	expect(yield* endings()).toStrictEqual(["failed with a schema error"]);
 });
 
 conflicts.it(
@@ -79,11 +79,11 @@ for (const write of ["update", "updateVoid"] as const) {
 }
 
 conflicts.it("delete of meter/1 removes only that reading", [readings], function* ({ deleteReading, readingKeys }) {
-	expect(yield* readingKeys()).toEqual(["meter/1", "meter/2", "other/1"]);
+	expect(yield* readingKeys()).toStrictEqual(["meter/1", "meter/2", "other/1"]);
 
 	yield* deleteReading("meter", 1);
 
-	expect(yield* readingKeys()).toEqual(["meter/2", "other/1"]);
+	expect(yield* readingKeys()).toStrictEqual(["meter/2", "other/1"]);
 });
 
 conflicts.it(

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
@@ -10,9 +11,38 @@ postgresBoundary.it(
 		yield* renameShopping("Groceries");
 
 		yield* outcomes([
-			["answer", () => answer(), expect.any(ServiceUnavailable)],
+			["answer", () => answer(), new ServiceUnavailable({ message: "The service is unavailable. Try again later." })],
 			["unexpected reports", () => recordedReports(), []],
 		]);
+	},
+);
+
+postgresBoundary.it(
+	"a rename that hits its lock timeout answers ServiceUnavailable in the wording its boundary chose, without an unexpected report",
+	[shoppingLockedElsewhere()],
+	function* ({ answer, loggedWarnings, recordedReports, renameShoppingWorded }) {
+		yield* renameShoppingWorded("Groceries");
+
+		yield* outcomes([
+			["answer", () => answer(), new ServiceUnavailable({ message: "Notes couldn't save just now. Try again in a minute." })],
+			[
+				"wire",
+				() => Effect.map(answer(), (rejection) => JSON.stringify(rejection)),
+				'{"_tag":"ServiceUnavailable","message":"Notes couldn\'t save just now. Try again in a minute."}',
+			],
+			["unexpected reports", () => recordedReports(), []],
+			["warnings", () => loggedWarnings(), [{ failures: ["SqlError"], message: "RPC infrastructure failure" }]],
+		]);
+	},
+);
+
+postgresBoundary.it(
+	"an outage wording that names a credential reaches the client with the credential redacted",
+	[shoppingLockedElsewhere()],
+	function* ({ answer, renameShoppingWordedWithSecret }) {
+		yield* renameShoppingWordedWithSecret("Groceries");
+
+		expect(yield* answer()).toStrictEqual(new ServiceUnavailable({ message: "Notes couldn't reach password=<redacted> just now." }));
 	},
 );
 
@@ -36,7 +66,7 @@ postgresBoundary.it(
 postgresBoundary.it("a rename to a taken title answers the Conflict its RPC declares", [], function* ({ answer, renameShoppingOrConflict }) {
 	yield* renameShoppingOrConflict("Errands");
 
-	expect(yield* answer()).toEqual(new Conflict({ field: "title", message: "Title is taken" }));
+	expect(yield* answer()).toStrictEqual(new Conflict({ field: "title", message: "Title is taken" }));
 });
 
 postgresBoundary.it(
@@ -45,7 +75,7 @@ postgresBoundary.it(
 	function* ({ loggedWarnings, renameShopping }) {
 		yield* renameShopping("Groceries");
 
-		expect(yield* loggedWarnings()).toEqual([{ failures: ["SqlError"], message: "RPC infrastructure failure" }]);
+		expect(yield* loggedWarnings()).toStrictEqual([{ failures: ["SqlError"], message: "RPC infrastructure failure" }]);
 	},
 );
 

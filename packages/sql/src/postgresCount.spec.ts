@@ -48,6 +48,6 @@ codecs.it(
 
 		const counts = [yield* countPayments(), yield* countPaymentsWithEmptyQuery()];
 
-		expect(counts).toEqual([3, 3]);
+		expect(counts).toStrictEqual([3, 3]);
 	},
 );

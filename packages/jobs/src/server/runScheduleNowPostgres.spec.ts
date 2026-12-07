@@ -12,7 +12,7 @@ database.it(
 	[running("worker", [scheduled(Nightly, "succeeds")], { schedule: false }), running("app", [])],
 	function* ({ runScheduleNow, untilIdle, handled, job, storedSchedules }) {
 		const timetable = yield* storedSchedules(Nightly.name);
-		expect(yield* handled(Nightly)).toEqual([]);
+		expect(yield* handled(Nightly)).toStrictEqual([]);
 
 		yield* runScheduleNow("app", Nightly, "manual run");
 		yield* untilIdle("worker");
@@ -21,7 +21,7 @@ database.it(
 			["normal handler runs", () => handled(Nightly), [null]],
 			["normal run", () => job("manual run"), { data: null, state: "completed" }],
 		]);
-		expect(yield* storedSchedules(Nightly.name)).toEqual(timetable);
+		expect(yield* storedSchedules(Nightly.name)).toStrictEqual(timetable);
 	},
 );
 

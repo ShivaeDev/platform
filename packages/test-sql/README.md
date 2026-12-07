@@ -10,7 +10,7 @@ Table cleanup couples tests to the order they run. A rollback test keeps its wri
 effectApp("renames an item", function* () {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql`update items set name = 'Renamed' where id = 1`;
-	expect(yield* sql`select name from items where id = 1`).toEqual([{ name: "Renamed" }]);
+	expect(yield* sql`select name from items where id = 1`).toStrictEqual([{ name: "Renamed" }]);
 });
 ```
 
@@ -172,7 +172,7 @@ const results = yield* raceWithLock({
 	effects: [claimLastPlace(), claimLastPlace(), claimLastPlace()],
 });
 expect(results.filter(Result.isSuccess)).toHaveLength(1);
-expect(results.filter(Result.isFailure).map((result) => result.failure)).toEqual(["full", "full"]);
+expect(results.filter(Result.isFailure).map((result) => result.failure)).toStrictEqual(["full", "full"]);
 ```
 
 `claimLastPlace` is the application's guarded write, failing with the typed `"full"` value when no place remains; `Result` is Effect's native `Result` module. Results stay in input order, including each call's typed failure. The holder rolls back by default, discarding any writes in `lock`; set `release: "commit"` when a contender must observe the holder's committed write. `timeout` accepts an Effect duration, five seconds by default, and bounds each phase on its own: acquiring the holder's connection and taking the lock share one deadline and fail with `TimeoutError`, as does the contenders' finish after release. When a contender finishes while the holder still holds the lock, it never queued on it: once every other contender has finished too or is blocked, the race fails with `FinishedBeforeBlocking`, whose `finished` lists those contenders' indexes and whose `blocked` counts the contenders blocked behind the holder. Contenders that neither finish nor all block fail with `NeverSettled` from `observeUntil` when the wait's deadline passes, naming how many blocked at the last read. The wait for blocked contenders uses live time by default; `clock: "test"` advances the controlled clock between catalog reads and bounds the wait on that clock. Defects and interruption retain their native failure kind, and the helper's scope owns the holder and competing fibers.
@@ -211,7 +211,7 @@ The default clone is migrated. A first-deploy or upgrade block can select the em
 ```ts
 yield* withIsolatedDatabase(Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  expect(yield* sql`select table_name from information_schema.tables where table_schema = 'public'`).toEqual([]);
+  expect(yield* sql`select table_name from information_schema.tables where table_schema = 'public'`).toStrictEqual([]);
 }), { template: "empty" });
 ```
 
@@ -274,7 +274,7 @@ migrationTest("preserves contact emails in the new table", function* (steps) {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql`insert into contacts (id, email) values (1, 'alice@example.test')`;
 	yield* steps.migrateToLatest;
-	expect(yield* sql`select contact_id, address from emails`).toEqual([{ contact_id: 1, address: "alice@example.test" }]);
+	expect(yield* sql`select contact_id, address from emails`).toStrictEqual([{ contact_id: 1, address: "alice@example.test" }]);
 });
 ```
 

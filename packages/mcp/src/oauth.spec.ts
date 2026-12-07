@@ -9,7 +9,7 @@ mcp.it(
 	function* ({ call, connects }) {
 		yield* connects("alice", "bearer");
 
-		expect(yield* call("alice", "whoami")).toEqual({ answered: "alice" });
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
 	},
 );
 
@@ -34,7 +34,7 @@ mcp.it(
 		yield* exchangesCode("alice");
 		yield* connects("alice");
 
-		expect(yield* call("alice", "whoami")).toEqual({ answered: "alice" });
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
 	},
 );
 
@@ -74,7 +74,7 @@ mcp.it(
 	"the resource metadata names /mcp as the resource, /api/auth as its authorization server and mcp as its scope",
 	[],
 	function* ({ resourceMetadata }) {
-		expect(yield* resourceMetadata()).toEqual({ authorizationServers: ["/api/auth"], resource: "/mcp", scopes: ["mcp"] });
+		expect(yield* resourceMetadata()).toStrictEqual({ authorizationServers: ["/api/auth"], resource: "/mcp", scopes: ["mcp"] });
 	},
 );
 

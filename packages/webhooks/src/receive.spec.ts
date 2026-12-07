@@ -22,16 +22,16 @@ inbox.it(
 );
 
 const refusals: ReadonlyArray<readonly [Delivery, string]> = [
-	["a delivery without a signature", "401 Unauthorized"],
-	["a delivery with a wrong signature", "401 Unauthorized"],
-	["a delivery with a stale timestamp", "401 Unauthorized"],
-	["a non-JSON delivery with a wrong signature", "401 Unauthorized"],
-	["a delivery without a delivery ID", "400 Bad Request: Invalid delivery"],
-	["a delivery without an event header", "400 Bad Request: Invalid delivery"],
-	["an issue delivery whose number is a string", "400 Bad Request"],
-	["a signed non-JSON delivery", "400 Bad Request"],
-	["a delivery over the host's 256-byte limit", "413 Payload Too Large"],
-	["a delivery to an unregistered source", "404 Not Found"],
+	["a delivery without a signature", "401 Unauthorized problem: The delivery signature did not verify"],
+	["a delivery with a wrong signature", "401 Unauthorized problem: The delivery signature did not verify"],
+	["a delivery with a stale timestamp", "401 Unauthorized problem: The delivery signature did not verify"],
+	["a non-JSON delivery with a wrong signature", "401 Unauthorized problem: The delivery signature did not verify"],
+	["a delivery without a delivery ID", "400 Bad Request problem: Invalid delivery"],
+	["a delivery without an event header", "400 Bad Request problem: Invalid delivery"],
+	["an issue delivery whose number is a string", "400 Bad Request problem: The delivery payload did not decode"],
+	["a signed non-JSON delivery", "400 Bad Request problem: The delivery payload did not decode"],
+	["a delivery over the host's 256-byte limit", "413 Payload Too Large problem: Request bodies are limited to 256 bytes"],
+	["a delivery to an unregistered source", "404 Not Found problem: Unknown webhook source"],
 ];
 
 for (const [delivery, refusal] of refusals) {
@@ -139,7 +139,7 @@ inbox.it(
 		yield* deliverTwoCopiesTogether();
 
 		yield* outcomes([
-			["answers", () => answers(), ["202 Accepted: queued", "503 Service Unavailable"]],
+			["answers", () => answers(), ["202 Accepted: queued", "503 Service Unavailable problem"]],
 			["handled jobs", () => handledJobs(), issue42Jobs],
 			["stored receipts", () => storedReceipts(), [queuedReceipt]],
 		]);
@@ -150,7 +150,7 @@ inbox.it(
 	"after a failed audit enqueue answered unavailable, the sender's retry is answered queued",
 	[auditEnqueueFails, delivered("the signed issue 42 delivery")],
 	function* ({ answer, deliver }) {
-		expect(yield* answer()).toBe("503 Service Unavailable");
+		expect(yield* answer()).toBe("503 Service Unavailable problem");
 
 		yield* deliver("the signed issue 42 delivery");
 

@@ -25,11 +25,11 @@ runtime.it(
 	[sharedClientKey(), running("first"), running("second")],
 	function* ({ clientCalls, stop }) {
 		yield* stop("first");
-		expect(yield* clientCalls()).toEqual(["start"]);
+		expect(yield* clientCalls()).toStrictEqual(["start"]);
 
 		yield* stop("second");
 
-		expect(yield* clientCalls()).toEqual(["start", "stop"]);
+		expect(yield* clientCalls()).toStrictEqual(["start", "stop"]);
 	},
 );
 
@@ -79,7 +79,7 @@ runtime.it(
 	[sharedClientKey(), clientStartPending],
 	function* ({ clientCalls, failClientStart, startTogether, startup }) {
 		yield* startTogether("first", "second");
-		expect(yield* clientCalls()).toEqual(["start"]);
+		expect(yield* clientCalls()).toStrictEqual(["start"]);
 
 		yield* failClientStart("external client initialization failed");
 
@@ -126,10 +126,10 @@ runtime.it(
 	"a second runtime under the same client key stops the first runtime's schedule worker before registering its own",
 	[sharedClientKey(), running("first", [scheduled(Cleanup, "succeeds")])],
 	function* ({ start, workerCalls }) {
-		expect(yield* workerCalls()).toEqual(["work cached-cleanup"]);
+		expect(yield* workerCalls()).toStrictEqual(["work cached-cleanup"]);
 
 		yield* start("second", [scheduled(Cleanup, "succeeds")]);
 
-		expect(yield* workerCalls()).toEqual(["work cached-cleanup", "stop working cached-cleanup", "work cached-cleanup"]);
+		expect(yield* workerCalls()).toStrictEqual(["work cached-cleanup", "stop working cached-cleanup", "work cached-cleanup"]);
 	},
 );

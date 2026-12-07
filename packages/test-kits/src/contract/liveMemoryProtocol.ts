@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
+import { type LiveGroup, validateLiveGroup } from "@shivaedev/contract/liveGroup.ts";
 import { servedGroup } from "@shivaedev/server/servedGroup.ts";
 import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
 import { type LiveChannel, onChannel } from "#contract/adapters/onChannel.ts";
@@ -24,12 +25,12 @@ export function liveHost<R extends Rpc.Any, THandlers, E, TRequirements>(
 }
 
 export function layerLiveMemoryProtocol<R extends Rpc.Any, THandlers, E, TRequirements>(
-	group: RpcGroup.RpcGroup<R>,
+	group: RpcGroup.RpcGroup<R> & LiveGroup<R>,
 	handlers: Layer.Layer<THandlers, E, TRequirements>,
 	options?: MemoryProtocolOptions,
 ) {
 	return Layer.unwrap(
-		Effect.map(liveHost(group, handlers, { protocol: "websocket" }), (host) =>
+		Effect.map(Effect.andThen(validateLiveGroup(group), liveHost(group, handlers, { protocol: "websocket" })), (host) =>
 			layerMemoryProtocol(host.group, options).pipe(Layer.provide(host.handlers)),
 		),
 	);

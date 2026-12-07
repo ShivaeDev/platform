@@ -34,7 +34,7 @@ vite.it(
 	function* ({ builds }) {
 		const built = yield* builds();
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"Server code reached the browser bundle: src/modules/notes/notes.ts is a module file: it calls defineModule. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → src/screens/notes.ts\n  → src/modules/notes/notes.ts\n",
 			),
@@ -57,7 +57,7 @@ for (const [kind, serverOnly, end] of CHAIN_ENDS) {
 		function* ({ builds }) {
 			const built = yield* builds(...serverOnly);
 
-			expect(built).toEqual({
+			expect(built).toStrictEqual({
 				failed: expect.stringContaining(
 					`Server code reached the browser bundle: ${end}. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → `,
 				),
@@ -101,7 +101,7 @@ for (const [kind, chain] of TAKING_QUERY) {
 			const built = yield* builds();
 			const file = chain.split("\n  → ").at(-1);
 
-			expect(built).toEqual({
+			expect(built).toStrictEqual({
 				failed: expect.stringContaining(
 					`Server code reached the browser bundle: ${file} is an operation file: it defines a query or a command. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → ${chain}\n`,
 				),
@@ -116,7 +116,7 @@ vite.it(
 	function* ({ builds }) {
 		const built = yield* builds();
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"The bundle check cannot read src/modules/billing/contract.cjs, which imports @shivaedev/contract/operation.ts: ",
 			),
@@ -127,7 +127,7 @@ vite.it(
 vite.it("vite build stops on a refusal with the generator's message", [notesApplication(), refusedModule()], function* ({ builds }) {
 	const built = yield* builds();
 
-	expect(built).toEqual({
+	expect(built).toStrictEqual({
 		failed: expect.stringContaining(
 			"refused.returnsMap: run returns Map<string, number> at success, which has no exact wire form; return a plain object, an array or a string-keyed record",
 		),
@@ -140,7 +140,7 @@ vite.it(
 	function* ({ builds }) {
 		const built = yield* builds();
 
-		expect(built).toEqual({
+		expect(built).toStrictEqual({
 			failed: expect.stringContaining(
 				"Server code reached the browser bundle: effect/dist/sql/SqlClient.js is Effect's SQL client, effect/sql. The import chain from the client entry:\n  index.html\n  → src/client.ts\n  → src/screens/notes.ts\n  → src/screens/list.ts\n  → src/data/notes.ts\n  → src/data/repository.ts\n  → effect/dist/sql/SqlClient.js\n",
 			),
@@ -224,7 +224,7 @@ vite.it(
 	function* ({ startsTheDevServer }) {
 		const started = yield* startsTheDevServer();
 
-		expect(started).toEqual({
+		expect(started).toStrictEqual({
 			failed: expect.stringContaining(
 				"refused.returnsMap: run returns Map<string, number> at success, which has no exact wire form; return a plain object, an array or a string-keyed record",
 			),

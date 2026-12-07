@@ -52,7 +52,7 @@ changes.it(
 	function* ({ observing, inTransaction, write, observed }) {
 		yield* observing(inTransaction(write("ada's order", change("ada"))));
 
-		expect(yield* observed()).toEqual(["ada:orders recorded", "ada:orders published"]);
+		expect(yield* observed()).toStrictEqual(["ada:orders recorded", "ada:orders published"]);
 	},
 );
 
@@ -67,7 +67,7 @@ changes.it(
 			}),
 		);
 
-		expect(yield* observed()).toEqual(["bob:orders recorded", "bob:orders discarded"]);
+		expect(yield* observed()).toStrictEqual(["bob:orders recorded", "bob:orders discarded"]);
 	},
 );
 
@@ -85,20 +85,20 @@ changes.it(
 			}),
 		);
 
-		expect(yield* observed()).toEqual(["ada:orders recorded", "bob:orders recorded", "bob:orders discarded", "ada:orders published"]);
+		expect(yield* observed()).toStrictEqual(["ada:orders recorded", "bob:orders recorded", "bob:orders discarded", "ada:orders published"]);
 	},
 );
 
 changes.it("the observer sees a write outside any transaction recorded once and published at once", [], function* ({ observing, write, observed }) {
 	yield* observing(write("ada's order", change("ada"), change("ada")));
 
-	expect(yield* observed()).toEqual(["ada:orders recorded", "ada:orders published"]);
+	expect(yield* observed()).toStrictEqual(["ada:orders recorded", "ada:orders published"]);
 });
 
 changes.it("the observer sees ada's change published before the sink receives it", [], function* ({ observing, inTransaction, write, timeline }) {
 	yield* observing(inTransaction(write("ada's order", change("ada"))));
 
-	expect(yield* timeline()).toEqual([
+	expect(yield* timeline()).toStrictEqual([
 		"the observer sees ada:orders recorded",
 		"the observer sees ada:orders published",
 		"the sink receives ada:orders",

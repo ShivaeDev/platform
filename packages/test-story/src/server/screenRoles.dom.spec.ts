@@ -33,7 +33,7 @@ roleScreen.it("tells each action and readout by its target's role and name", [],
 	value(EMAIL);
 	yield* submit({ name: "Profile", role: "form" });
 
-	expect(story.lines).toEqual([
+	expect(story.lines).toStrictEqual([
 		'click button named "Save"',
 		'read status named "Result": "Saved"',
 		'enter a value in textbox named "Email"',
@@ -76,11 +76,11 @@ roleScreen.it("refuses an ambiguous target and lists both matches among the cand
 });
 
 roleScreen.it("reads an element's computed accessibility", [], ({ accessible, saveButton }) => {
-	expect(accessible(saveButton())).toEqual({ name: "Save", role: "button" });
+	expect(accessible(saveButton())).toStrictEqual({ name: "Save", role: "button" });
 });
 
 roleScreen.it("tells no line when it reads an element's accessibility", [], ({ accessible, saveButton, story }) => {
 	accessible(saveButton());
 
-	expect(story.lines).toEqual([]);
+	expect(story.lines).toStrictEqual([]);
 });

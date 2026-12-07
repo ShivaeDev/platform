@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Cause, Clock, ConfigProvider, Effect, Exit, Fiber, Layer, Logger, Option, Scope, Tracer } from "effect";
+import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -46,7 +47,7 @@ export const localTraces = storyKit({
 	stages: [],
 	verbs: ({ nativeSpans, nativeTracer, path, warnings, writer }, story) => {
 		function recorderLayer(automatic: boolean, mode: string, clock: Clock.Clock) {
-			const recorder: Layer.Layer<never, unknown> = automatic
+			const recorder: Layer.Layer<never, unknown, SecureRandom.SecureRandom> = automatic
 				? otlpTracing
 				: localTracing({ clock, flushInterval: 1000, indexedAttributes: ["orderId", "password"], path, retainedRuns: 2 });
 			const provider = ConfigProvider.fromEnv({
@@ -171,14 +172,21 @@ export const localTraces = storyKit({
 	},
 });
 
+function plainRows(db: DatabaseSync, query: string) {
+	return db
+		.prepare(query)
+		.all()
+		.map((row) => ({ ...row }));
+}
+
 export function readLocalTraces(path: string) {
 	const db = new DatabaseSync(path, { readOnly: true });
 	try {
 		return {
-			attributes: db.prepare("SELECT key, value FROM span_attributes ORDER BY key").all(),
-			logs: db.prepare("SELECT trace_id, span_id, data FROM logs").all(),
-			runs: db.prepare("SELECT id FROM runs ORDER BY rowid").all(),
-			spans: db.prepare("SELECT name, run_id, trace_id, span_id, data FROM spans ORDER BY rowid").all(),
+			attributes: plainRows(db, "SELECT key, value FROM span_attributes ORDER BY key"),
+			logs: plainRows(db, "SELECT trace_id, span_id, data FROM logs"),
+			runs: plainRows(db, "SELECT id FROM runs ORDER BY rowid"),
+			spans: plainRows(db, "SELECT name, run_id, trace_id, span_id, data FROM spans ORDER BY rowid"),
 		};
 	} finally {
 		db.close();

@@ -43,7 +43,7 @@ adminHost.it(
 	"through the development server, an admin reads the users, notes statistics and word-count queue",
 	[adminAccount("reader"), adminAccount("operator", "admin"), adminThroughDevelopmentServer()],
 	function* ({ createsNote, noteStatistics, users, wordCountQueue }) {
-		expect(yield* wordCountQueue("operator")).toEqual({ queued: 0, total: 0 });
+		expect(yield* wordCountQueue("operator")).toStrictEqual({ queued: 0, total: 0 });
 
 		yield* createsNote("reader", "Waiting for word count");
 

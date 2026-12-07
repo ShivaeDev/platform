@@ -10,7 +10,7 @@ hostClock.it(
 		yield* write("Before the jump");
 		expect(yield* nextHint()).toBe("result");
 		const before = yield* read();
-		expect(before.notes).toEqual([{ title: "Before the jump", writtenAt: before.now }]);
+		expect(before.notes).toStrictEqual([{ title: "Before the jump", writtenAt: before.now }]);
 
 		yield* daysPass(1);
 
@@ -39,15 +39,15 @@ hostClock.it(
 	function* ({ daysPass, deferWrite, read }) {
 		const before = yield* read();
 		yield* deferWrite("Publish tomorrow", 2);
-		expect((yield* read()).notes).toEqual([]);
+		expect((yield* read()).notes).toStrictEqual([]);
 
 		yield* daysPass(1);
 
-		expect((yield* read()).notes).toEqual([]);
+		expect((yield* read()).notes).toStrictEqual([]);
 
 		yield* daysPass(1);
 
-		expect((yield* read()).notes).toEqual([{ title: "Publish tomorrow", writtenAt: before.now + 2 * 86_400_000 }]);
+		expect((yield* read()).notes).toStrictEqual([{ title: "Publish tomorrow", writtenAt: before.now + 2 * 86_400_000 }]);
 	},
 	{ timeout: 10_000 },
 );
@@ -55,9 +55,9 @@ hostClock.it(
 hostClock.it("passing a day waits for due writes across worker batches", [], function* ({ daysPass, deferWrite, read }) {
 	yield* deferWrite("First publication", 1);
 	yield* deferWrite("Second publication", 1);
-	expect((yield* read()).notes).toEqual([]);
+	expect((yield* read()).notes).toStrictEqual([]);
 
 	yield* daysPass(1);
 
-	expect((yield* read()).notes.map(({ title }) => title).sort()).toEqual(["First publication", "Second publication"]);
+	expect((yield* read()).notes.map(({ title }) => title).sort()).toStrictEqual(["First publication", "Second publication"]);
 });

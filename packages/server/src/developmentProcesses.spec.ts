@@ -6,7 +6,7 @@ import { developmentApp } from "#test/developmentApp.ts";
 developmentApp.it("the development runner starts the server and worker under the application condition", [], function* ({ appConditions, start }) {
 	yield* start();
 
-	expect(yield* appConditions()).toEqual({ server: "application", worker: "application" });
+	expect(yield* appConditions()).toStrictEqual({ server: "application", worker: "application" });
 });
 
 developmentApp.it(
@@ -14,7 +14,7 @@ developmentApp.it(
 	[],
 	function* ({ runningAppProcesses, start, viteExits }) {
 		yield* start();
-		expect(yield* runningAppProcesses()).toEqual(["server", "vite", "worker"]);
+		expect(yield* runningAppProcesses()).toStrictEqual(["server", "vite", "worker"]);
 
 		const exitCode = yield* viteExits();
 

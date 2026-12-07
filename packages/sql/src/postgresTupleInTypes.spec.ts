@@ -43,8 +43,8 @@ for (const [type, first, second] of cases) {
 				[3, second],
 			]);
 
-			expect(equal).toEqual([{ id: 1 }]);
-			expect(found).toEqual(equal);
+			expect(equal).toStrictEqual([{ id: 1 }]);
+			expect(found).toStrictEqual(equal);
 		},
 	);
 }
@@ -60,7 +60,7 @@ tupleColumns.it(
 			[3, null],
 		]);
 
-		expect(found).toEqual([{ id: 2 }]);
+		expect(found).toStrictEqual([{ id: 2 }]);
 	},
 );
 
@@ -72,7 +72,7 @@ for (const type of ["int2", "int4", "int8", "numeric"] as const) {
 			[3, 2],
 		]);
 
-		expect(found).toEqual([{ id: 1 }]);
+		expect(found).toStrictEqual([{ id: 1 }]);
 	});
 }
 
@@ -92,8 +92,8 @@ tupleColumns.it(
 			"Pacific/Honolulu",
 		);
 
-		expect(equal).toEqual([{ id: 1 }]);
-		expect(found).toEqual(equal);
+		expect(equal).toStrictEqual([{ id: 1 }]);
+		expect(found).toStrictEqual(equal);
 	},
 );
 
@@ -106,6 +106,6 @@ tupleColumns.it(
 			[3, null],
 		]);
 
-		expect(found).toEqual([]);
+		expect(found).toStrictEqual([]);
 	},
 );

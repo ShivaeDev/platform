@@ -14,7 +14,7 @@ queries.it(
 
 		const found = yield* findSamples({ orderBy: { direction: "asc", field: "id" }, select: ["id"], where: { id: { in: [1, 3] } } });
 
-		expect(found).toEqual([{ id: 1 }, { id: 3 }]);
+		expect(found).toStrictEqual([{ id: 1 }, { id: 3 }]);
 	},
 );
 
@@ -31,7 +31,7 @@ queries.it(
 
 		const found = yield* findSamples({ orderBy: { direction: "asc", field: "id" }, where: { id: { in: [1, 2, 3] }, values: [10] } });
 
-		expect(found).toEqual([
+		expect(found).toStrictEqual([
 			{ id: 1, values: [10] },
 			{ id: 3, values: [10] },
 		]);
@@ -43,7 +43,7 @@ queries.it("an empty in list reads no samples", [queryTables("samples")], functi
 
 	const found = yield* findSamples({ where: { id: { in: [] } } });
 
-	expect(found).toEqual([]);
+	expect(found).toStrictEqual([]);
 });
 
 queries.it(
@@ -57,7 +57,7 @@ queries.it(
 
 		const found = yield* findSamples({ where: { values: [] } });
 
-		expect(found).toEqual([{ id: 1, values: [] }]);
+		expect(found).toStrictEqual([{ id: 1, values: [] }]);
 	},
 );
 
@@ -71,5 +71,5 @@ queries.it("each in list value passes through the decimal field's codec", [query
 		where: { amount: { in: [amount("9007199254740993.123456789012"), amount("42.125")] } },
 	});
 
-	expect(found).toEqual([{ amount: "decimal 9007199254740993.123456789012" }, { amount: "decimal 42.125" }]);
+	expect(found).toStrictEqual([{ amount: "decimal 9007199254740993.123456789012" }, { amount: "decimal 42.125" }]);
 });

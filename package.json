@@ -15,7 +15,7 @@
 		"generate": "pnpm --recursive --no-sort --if-present generate",
 		"heavy": "node --conditions=@shivaedev/source packages/heavy-lock/src/cli.ts --",
 		"hooks": "node --conditions=@shivaedev/source packages/quality/src/cli.ts hooks install",
-		"lint": "pnpm changelog:check && pnpm lint:quality",
+		"lint": "pnpm changelog:check && pnpm audit engines && pnpm lint:quality",
 		"lint:quality": "node --conditions=@shivaedev/source packages/quality/src/cli.ts lint && node --conditions=@shivaedev/source packages/quality/src/cli.ts lint --config examples/starter/quality.config.ts",
 		"pr-watch": "node --conditions=@shivaedev/source packages/pr-watch/src/cli.ts",
 		"prepare": "pnpm --recursive --no-sort --if-present --filter=!@shivaedev/starter generate",
@@ -51,7 +51,7 @@
 		"typescript": "catalog:compiler-api",
 		"vitest": "catalog:"
 	},
-	"packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0",
+	"packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a",
 	"engines": {
 		"node": ">=24"
 	}

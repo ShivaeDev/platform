@@ -5,11 +5,11 @@ import type { NotesRequests } from "#modules/notes/test-support/requests.ts";
 import { answer } from "#test-support/answers.ts";
 
 app.it("alice creates a note and finds it in her list", [signedIn("alice")], function* ({ notesOf }) {
-	expect(yield* notesOf("alice").list()).toEqual([]);
+	expect(yield* notesOf("alice").list()).toStrictEqual([]);
 
 	const note = yield* notesOf("alice").create("First note");
 
-	expect(yield* notesOf("alice").list()).toEqual([{ ...note, title: "First note" }]);
+	expect(yield* notesOf("alice").list()).toStrictEqual([{ ...note, title: "First note" }]);
 });
 
 const visitorRequests: ReadonlyArray<readonly [string, (notes: NotesRequests) => Effect.Effect<unknown, unknown>]> = [
@@ -35,12 +35,12 @@ app.it(
 
 		const listed = yield* notesOf("alice").list();
 
-		expect(listed).toEqual([note]);
+		expect(listed).toStrictEqual([note]);
 	},
 );
 
 app.it("after alice signs out, her old session is told to sign in", [signedIn("alice")], function* ({ notesOf, signsOut }) {
-	expect(yield* answer(notesOf("alice").list())).toEqual([]);
+	expect(yield* answer(notesOf("alice").list())).toStrictEqual([]);
 
 	yield* signsOut("alice");
 

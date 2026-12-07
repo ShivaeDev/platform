@@ -39,7 +39,7 @@ for (const mode of ["auto", "force_generic_plan"] as const) {
 		function* ({ insertOrIgnore, storedRows }) {
 			yield* insertOrIgnore(oneY);
 
-			expect(yield* storedRows()).toEqual([oneX, oneY]);
+			expect(yield* storedRows()).toStrictEqual([oneX, oneY]);
 		},
 	);
 

@@ -17,7 +17,7 @@ accountDeletion.it(
 	"alice deletes her account with her password: her note and her password sign-in go, bob's note stays, and her user and the sessions list are announced",
 	[],
 	function* ({ announcedKeys, deleteAccount, signIn, storedNotes }) {
-		expect(yield* storedNotes()).toEqual(["alice's note", "bob's note"]);
+		expect(yield* storedNotes()).toStrictEqual(["alice's note", "bob's note"]);
 
 		const answer = yield* deleteAccount("alice");
 
@@ -135,7 +135,7 @@ accountDeletion.it(
 	"deleting alice's account removes her pending password reset, email code and change-email code and keeps bob's",
 	[pendingVerifications],
 	function* ({ deleteAccount, storedVerifications }) {
-		expect(yield* storedVerifications()).toEqual([
+		expect(yield* storedVerifications()).toStrictEqual([
 			"change-email-otp-alice:alice-new@deletion.test",
 			"change-email-otp-bob:bob-new@deletion.test",
 			"email-verification-otp-alice@deletion.test",
@@ -146,7 +146,7 @@ accountDeletion.it(
 
 		yield* deleteAccount("alice");
 
-		expect(yield* storedVerifications()).toEqual([
+		expect(yield* storedVerifications()).toStrictEqual([
 			"change-email-otp-bob:bob-new@deletion.test",
 			"email-verification-otp-bob@deletion.test",
 			"reset-password:bob-token",
@@ -188,7 +188,7 @@ accountDeletion.it(
 	function* ({ deleteAccount, storedVerifications }) {
 		yield* deleteAccount("alice");
 
-		expect(yield* storedVerifications()).toEqual([
+		expect(yield* storedVerifications()).toStrictEqual([
 			"email-verification-otp-mary-alice@deletion.test",
 			"forget-password-otp-mary-alice@deletion.test",
 			"sign-in-otp-mary-alice@deletion.test",
@@ -210,7 +210,12 @@ accountDeletion.it(
 		}
 
 		expect(emailChanges.at(-1)).toBe(HttpStatus.fromLiteral("TooManyRequests"));
-		expect(deletions).toEqual([INCORRECT, INCORRECT, INCORRECT, "failed with too many requests: Too many attempts. Wait a moment and try again."]);
+		expect(deletions).toStrictEqual([
+			INCORRECT,
+			INCORRECT,
+			INCORRECT,
+			"failed with too many requests: Too many attempts. Wait a moment and try again.",
+		]);
 		expect(yield* deleteAccount("bob", "wrong-password")).toBe(INCORRECT);
 	},
 );

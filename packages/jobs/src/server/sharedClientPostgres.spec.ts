@@ -6,7 +6,7 @@ sharedClient.it(
 	"registration, worker and producer share one client that delivers work and closes once",
 	[],
 	function* ({ publish, deliveredMessage, registeredQueues, lifecycle, close }) {
-		expect(yield* lifecycle()).toEqual({ created: 1, stopped: 0 });
+		expect(yield* lifecycle()).toStrictEqual({ created: 1, stopped: 0 });
 
 		yield* publish("work from the shared producer");
 
@@ -17,6 +17,6 @@ sharedClient.it(
 
 		yield* close();
 
-		expect(yield* lifecycle()).toEqual({ created: 1, stopped: 1 });
+		expect(yield* lifecycle()).toStrictEqual({ created: 1, stopped: 1 });
 	},
 );

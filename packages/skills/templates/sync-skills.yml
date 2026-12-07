@@ -1,7 +1,7 @@
 name: Sync shared skills
 
 on:
-  pull_request:
+  pull_request: {}
 
 permissions:
   contents: write

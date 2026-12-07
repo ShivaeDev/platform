@@ -14,7 +14,7 @@ it.each([
 	["postgresql://%2Fvar%2Frun%2Fpostgresql:6432/app", { host: "/var/run/postgresql", port: 6432 }],
 	["postgresql:///app?host=%2Fvar%2Frun%2Fpostgresql&port=6432", { host: "/var/run/postgresql", port: 6432 }],
 ] as const)("derives only the address fields from %s", (url, expected) => {
-	expect(databaseAddress(Redacted.make(url))).toEqual(expected);
+	expect(databaseAddress(Redacted.make(url))).toStrictEqual(expected);
 });
 
 it.each([
@@ -30,5 +30,5 @@ it.each([
 	"postgresql:///app?host=first,second&port=5432,6432",
 	"postgresql:///app?host=first,second&port=5432",
 ])("leaves the original connection configuration alone for %s", (url) => {
-	expect(databaseAddress(Redacted.make(url))).toEqual({});
+	expect(databaseAddress(Redacted.make(url))).toStrictEqual({});
 });

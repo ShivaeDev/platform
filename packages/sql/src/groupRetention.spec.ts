@@ -16,7 +16,7 @@ groupPurges.it(
 	"whole groups commit within each batch budget until the selection is exhausted",
 	[existingGroups()],
 	function* ({ purge, storedGroups, committedGroups }) {
-		expect(yield* storedGroups()).toEqual(original);
+		expect(yield* storedGroups()).toStrictEqual(original);
 
 		const removed = yield* purge(4, ELIGIBLE_ROW_COUNT + 1);
 

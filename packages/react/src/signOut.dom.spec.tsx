@@ -4,11 +4,11 @@ import { signOutIsReady, signOuts } from "#test/signOutStories.tsx";
 
 signOuts.it("a successful sign-out navigates to sign-in", [signOutIsReady()], function* ({ clickSignOut, destinations, signOutSucceeds }) {
 	yield* clickSignOut();
-	expect(yield* destinations()).toEqual([]);
+	expect(yield* destinations()).toStrictEqual([]);
 
 	yield* signOutSucceeds();
 
-	expect(yield* destinations()).toEqual(["/sign-in"]);
+	expect(yield* destinations()).toStrictEqual(["/sign-in"]);
 });
 
 signOuts.it(
@@ -20,7 +20,7 @@ signOuts.it(
 
 		yield* signOutSucceeds();
 
-		expect(yield* destinations()).toEqual([]);
+		expect(yield* destinations()).toStrictEqual([]);
 	},
 );
 

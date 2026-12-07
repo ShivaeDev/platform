@@ -9,7 +9,7 @@ github.it(
 	"each query page revalidates with its own ETag and returns its own pull requests",
 	[repositoryHasPullRequests(5)],
 	function* ({ listPulls, pageRevalidations }) {
-		expect(yield* listPulls()).toEqual(pullRequests(1, 2, 3, 4, 5));
+		expect(yield* listPulls()).toStrictEqual(pullRequests(1, 2, 3, 4, 5));
 
 		const pulls = yield* listPulls();
 
@@ -35,7 +35,7 @@ github.it(
 	"a 304 with a changed next Link lists the new next page instead of the stale page",
 	[repositoryHasPullRequests(5)],
 	function* ({ changeNextPage, listPulls, pagesRequested }) {
-		expect(yield* listPulls()).toEqual(pullRequests(1, 2, 3, 4, 5));
+		expect(yield* listPulls()).toStrictEqual(pullRequests(1, 2, 3, 4, 5));
 		yield* changeNextPage(1, 3);
 
 		const pulls = yield* listPulls();
@@ -51,9 +51,9 @@ github.it(
 	"a 304 without a Link retains cached pagination across repeated bounded reads",
 	[repositoryHasPullRequests(5)],
 	function* ({ changeNextPage, listPullsBounded, pagesRequested }) {
-		expect(yield* listPullsBounded(1)).toEqual({ items: pullRequests(1, 2), skipped: 0, truncated: true });
+		expect(yield* listPullsBounded(1)).toStrictEqual({ items: pullRequests(1, 2), skipped: 0, truncated: true });
 		yield* changeNextPage(1, undefined);
-		expect(yield* listPullsBounded(1)).toEqual({ items: pullRequests(1, 2), skipped: 0, truncated: true });
+		expect(yield* listPullsBounded(1)).toStrictEqual({ items: pullRequests(1, 2), skipped: 0, truncated: true });
 
 		const pulls = yield* listPullsBounded(3);
 

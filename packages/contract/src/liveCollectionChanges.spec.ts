@@ -17,7 +17,7 @@ for (const [change, keys, heard] of [
 		function* ({ heard: heardBy, invalidate }) {
 			yield* invalidate(keys);
 
-			expect(yield* heardBy("the watcher")).toEqual(heard);
+			expect(yield* heardBy("the watcher")).toStrictEqual(heard);
 		},
 	);
 }

@@ -12,7 +12,7 @@ for (const folder of ["test", "tests", "spec"]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(testsColocated)).toEqual([]);
+			expect(yield* check(testsColocated)).toStrictEqual([]);
 		},
 	);
 }
@@ -28,7 +28,7 @@ for (const folder of ["tests", "src/tests"]) {
 			),
 		],
 		function* ({ check }) {
-			expect(yield* check(testsColocated)).toEqual([expect.objectContaining({ file: `${folder}/cart.spec.ts` })]);
+			expect(yield* check(testsColocated)).toStrictEqual([expect.objectContaining({ file: `${folder}/cart.spec.ts` })]);
 		},
 	);
 }
@@ -43,7 +43,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(testsColocated)).toEqual([expect.objectContaining({ file: "src/cart/__tests__/cart.spec.ts" })]);
+		expect(yield* check(testsColocated)).toStrictEqual([expect.objectContaining({ file: "src/cart/__tests__/cart.spec.ts" })]);
 	},
 );
 
@@ -58,6 +58,6 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(testsColocated)).toEqual([]);
+		expect(yield* check(testsColocated)).toStrictEqual([]);
 	},
 );

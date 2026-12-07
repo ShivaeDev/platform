@@ -8,12 +8,12 @@ rerunStory.it(
 	[],
 	function* ({ arrivals, rename, untilChanged }) {
 		const initial = [{ _tag: "Result", query: "compare", queryIndex: 0, value: [new Note({ id: 1n, owner: "alice", title: "One" })] }];
-		expect(yield* arrivals()).toEqual(initial);
+		expect(yield* arrivals()).toStrictEqual(initial);
 
 		yield* rename(3n, "Still excluded");
 		yield* untilChanged();
 
-		expect(yield* arrivals()).toEqual([...initial, { _tag: "Unchanged", queryIndex: 0 }]);
+		expect(yield* arrivals()).toStrictEqual([...initial, { _tag: "Unchanged", queryIndex: 0 }]);
 	},
 );
 
@@ -21,7 +21,7 @@ rerunStory.it(
 	"a rerun reads its handler's services and pushes alice's changed notes without a client read",
 	[pageOpen],
 	function* ({ clientReads, rename, shown, untilShown }) {
-		expect((yield* shown()).map((note) => note.title)).toEqual(["One"]);
+		expect((yield* shown()).map((note) => note.title)).toStrictEqual(["One"]);
 
 		yield* rename(3n, "One more");
 		yield* untilShown("One more");
@@ -59,17 +59,17 @@ rerunStory.it("a Resync acknowledges its completed rerun without sending an unch
 	yield* resync();
 	yield* untilChanged();
 
-	expect(yield* arrivals()).toEqual([...before, { _tag: "Unchanged", queryIndex: 0 }]);
+	expect(yield* arrivals()).toStrictEqual([...before, { _tag: "Unchanged", queryIndex: 0 }]);
 });
 
 rerunStory.it("a query pushes after a matching change", [], function* ({ clientReads, openSecondary, rename, untilSecondary }) {
 	yield* openSecondary();
-	expect(yield* clientReads()).toEqual([]);
+	expect(yield* clientReads()).toStrictEqual([]);
 
 	yield* rename(3n, "One more");
 	yield* untilSecondary("One more");
 
-	expect(yield* clientReads()).toEqual([]);
+	expect(yield* clientReads()).toStrictEqual([]);
 });
 
 rerunStory.it(
@@ -93,12 +93,12 @@ rerunStory.it(
 			{ _tag: "Result", query: "compare", queryIndex: 0, value: [new Note({ id: 1n, owner: "alice", title: "One" })] },
 			{ _tag: "Result", query: "secondary", queryIndex: 1, value: [new Note({ id: 1n, owner: "alice", title: "One" })] },
 		];
-		expect(yield* batchArrivals()).toEqual(initial);
+		expect(yield* batchArrivals()).toStrictEqual(initial);
 
 		yield* rename(3n, "Still excluded");
 		yield* batchCompleted();
 
-		expect(yield* batchArrivals()).toEqual([...initial, { _tag: "Unchanged", queryIndex: 0 }, { _tag: "Unchanged", queryIndex: 1 }]);
+		expect(yield* batchArrivals()).toStrictEqual([...initial, { _tag: "Unchanged", queryIndex: 0 }, { _tag: "Unchanged", queryIndex: 1 }]);
 	},
 );
 
@@ -106,7 +106,7 @@ rerunStory.it(
 	"a query handler failure ends alice's rerun subscription with its declared error",
 	[],
 	function* ({ arrivals, failQuery, rename, subscriptionEnd }) {
-		expect(yield* arrivals()).toEqual([
+		expect(yield* arrivals()).toStrictEqual([
 			{ _tag: "Result", query: "compare", queryIndex: 0, value: [new Note({ id: 1n, owner: "alice", title: "One" })] },
 		]);
 		yield* failQuery();

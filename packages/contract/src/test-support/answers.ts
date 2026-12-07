@@ -34,7 +34,7 @@ export function refusal(error: unknown): string {
 		case "Denied":
 			return tagged(error, "denied");
 		case "ServiceUnavailable":
-			return tagged(error, "service unavailable");
+			return tagged(error, `service unavailable: ${field(error, "message")}`);
 		case "ReadFailed":
 			return tagged(error, "read failed");
 		case "Unavailable":

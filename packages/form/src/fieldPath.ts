@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import type * as AtomRef from "effect/reactivity/AtomRef";
 import { propertyRef } from "#refs.ts";
 
@@ -41,8 +42,7 @@ export function omitAt(parent: AtomRef.AtomRef<unknown>, path: readonly [Propert
 		name = segment;
 	}
 	ref.update((current) => {
-		const next = {};
-		Object.assign(next, current);
+		const next = Predicate.isObject(current) ? { ...current } : {};
 		Reflect.deleteProperty(next, name);
 		return next;
 	});

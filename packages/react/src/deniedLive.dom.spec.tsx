@@ -6,7 +6,7 @@ deniedLive.it(
 	"revoking three live queries shows their denied state and the not-found screen",
 	[openedRoute()],
 	function* ({ announce, denyRead, shown, states }) {
-		expect(yield* states()).toEqual(["private", "private-details", "private-counts"]);
+		expect(yield* states()).toStrictEqual(["private", "private-details", "private-counts"]);
 
 		yield* denyRead();
 		yield* announce();
@@ -26,7 +26,7 @@ deniedLive.it(
 		yield* announce();
 		const before = yield* requests();
 		const checks = yield* policyChecks();
-		expect(before).toEqual(opened);
+		expect(before).toStrictEqual(opened);
 
 		yield* minutePasses();
 
@@ -61,7 +61,7 @@ deniedLive.it("a refused read stays denied through later matching changes", [ope
 	yield* refuseReads();
 	yield* announce();
 	const before = yield* requests();
-	expect(yield* states()).toEqual(["denied", "denied", "denied"]);
+	expect(yield* states()).toStrictEqual(["denied", "denied", "denied"]);
 
 	yield* announce();
 

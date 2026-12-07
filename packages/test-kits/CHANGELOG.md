@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.0 - 2026-12-07
+
+### Breaking
+
+- The `pg-boss` peer moves from 12.38.2 to 12.40.0. Install `pg-boss@12.40.0`. The testing expiry hooks (`expireIn`, `expireAfter` and the controller's expiry) require pg-boss schema version 48.
+
+## 0.17.0 - 2026-12-07
+
+### Breaking
+
+- The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`.
+
 ## 0.16.20 - 2026-12-06
 
 ### Changed

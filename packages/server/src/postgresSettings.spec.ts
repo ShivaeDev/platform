@@ -9,6 +9,6 @@ postgresSettings.it(
 
 		yield* start();
 
-		expect(yield* liveSetting("log_min_duration_sample")).toEqual(before);
+		expect(yield* liveSetting("log_min_duration_sample")).toStrictEqual(before);
 	},
 );

@@ -11,7 +11,7 @@ for (const path of ["src/main.ts", "src/", "../src/main.ts", "./local/notes.txt"
 		function* ({ check }) {
 			const findings = yield* check(repositoryPaths);
 
-			expect(findings).toEqual([]);
+			expect(findings).toStrictEqual([]);
 		},
 	);
 }
@@ -23,7 +23,7 @@ for (const path of ["src/missing.ts", "../src/missing.ts", "./missing.txt", "./l
 		function* ({ check }) {
 			const findings = yield* check(repositoryPaths);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "docs/guide.md",
 					line: 3,
@@ -55,6 +55,6 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(repositoryPaths);
 
-		expect(findings).toEqual([]);
+		expect(findings).toStrictEqual([]);
 	},
 );

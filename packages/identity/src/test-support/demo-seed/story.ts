@@ -1,4 +1,5 @@
 import { ConfigProvider, Effect, Option, Redacted } from "effect";
+import { SqlClient } from "effect/sql";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
@@ -95,6 +96,18 @@ export const demoSeedStory = storyKit({
 			);
 		},
 		runs: () => Effect.sync(() => [...engine.runs]),
+		seededIds: () => {
+			story.tell("alice's seed run reads her id back through the SQL client the application's services use");
+			const read: unknown[] = [];
+			return defineSeed(auth, {
+				run: Effect.gen(function* () {
+					const sql = yield* SqlClient.SqlClient;
+					const { id } = yield* Identity;
+					read.push(...(yield* sql`select ${id} as seeded_user_id`));
+				}),
+				users: users.slice(0, 1),
+			}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(engine.url) } }))), Effect.as(read));
+		},
 		signIn: (email: string, signInPassword = Redacted.value(password)) =>
 			Effect.tryPromise(() => engine.auth.api.signInEmail({ body: { email, password: signInPassword } })).pipe(
 				Effect.map(({ user }) => ({ email: user.email, name: user.name })),

@@ -4,11 +4,11 @@ import { processHost } from "#test/app-host/processStory.ts";
 
 processHost.it("active work follows start order and removes completed work", [], function* ({ activeWork, launch, signal }) {
 	yield* launch();
-	expect(yield* activeWork()).toEqual(["greeting refresh", "notification stream"]);
+	expect(yield* activeWork()).toStrictEqual(["greeting refresh", "notification stream"]);
 
 	yield* signal("SIGUSR1");
 
-	expect(yield* activeWork()).toEqual(["notification stream"]);
+	expect(yield* activeWork()).toStrictEqual(["notification stream"]);
 });
 
 processHost.it(
@@ -47,11 +47,11 @@ processHost.it(
 
 processHost.it("finishing one of two identically named work items leaves the other active", [], function* ({ activeWork, launch, signal }) {
 	yield* launch("same-work-names");
-	expect(yield* activeWork()).toEqual(["notification stream", "notification stream"]);
+	expect(yield* activeWork()).toStrictEqual(["notification stream", "notification stream"]);
 
 	yield* signal("SIGUSR1");
 
-	expect(yield* activeWork()).toEqual(["notification stream"]);
+	expect(yield* activeWork()).toStrictEqual(["notification stream"]);
 });
 
 processHost.it("a child killed without a shutdown report fails its lifecycle readout", [], function* ({ activeWorkOutcome, closeScope, launch }) {

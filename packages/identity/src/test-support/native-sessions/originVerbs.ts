@@ -5,6 +5,7 @@ import type { Host } from "#test/native-sessions/host.ts";
 import { mintSession } from "#test/native-sessions/mint.ts";
 import { openServerStreams, originStream } from "#test/native-sessions/originStream.ts";
 import { preflightGrants } from "#test/native-sessions/webViewPreflight.ts";
+import { refusalWords } from "#test/refusalWords.ts";
 
 export interface OriginRequest {
 	readonly bearer?: boolean;
@@ -49,7 +50,7 @@ function messageHeadersOf(request: OriginRequest, credential: string, cookie: st
 
 function profileWords(answer: Answered, email: string) {
 	if (answer.status === HttpStatus.fromLiteral("Forbidden")) {
-		return `forbidden: ${answer.body}`;
+		return `forbidden: ${refusalWords(answer.body)}`;
 	}
 	if (answer.body.includes(email)) {
 		return "answered with the profile";
@@ -93,7 +94,7 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 				const { cookie, credential, user } = yield* minted;
 				const answer = yield* send("/api/auth/get-session", { headers: headersOf(request, credential, cookie) });
 				if (answer.status === HttpStatus.fromLiteral("Forbidden")) {
-					return `forbidden: ${answer.body}`;
+					return `forbidden: ${refusalWords(answer.body)}`;
 				}
 				if (answer.body.includes(user.id)) {
 					return "the native user";

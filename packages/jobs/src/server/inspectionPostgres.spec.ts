@@ -19,11 +19,11 @@ for (const schema of ["pgboss", "custom_jobs"]) {
 		`inspection in ${schema} reads the requested queue's decoded stored jobs, state and expiry`,
 		[running("producer", [Reports, Emails], { controller: "none", schema }), enqueued(Emails, { id: 9 }, { as: "email", by: "producer" })],
 		function* ({ enqueue, inspectJobs }) {
-			expect(yield* inspectJobs("producer", Reports)).toEqual([]);
+			expect(yield* inspectJobs("producer", Reports)).toStrictEqual([]);
 
 			yield* enqueue("producer", Reports, { id: 42 }, { as: "report", startAfter: 3600 });
 
-			expect(yield* inspectJobs("producer", Reports)).toEqual([
+			expect(yield* inspectJobs("producer", Reports)).toStrictEqual([
 				{ data: { id: 42 }, expireInSeconds: 45, job: "report", retentionSeconds: 7200, state: "created" },
 			]);
 		},

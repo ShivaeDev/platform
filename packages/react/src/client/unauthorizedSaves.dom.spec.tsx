@@ -5,11 +5,11 @@ import { saves, unauthorizedSave, unauthorizedSaveAnswered } from "#test/saveSto
 for (const kind of ["create", "editor"] as const) {
 	saves.it(`an Unauthorized ${kind} save asks the session owner to recheck once`, [unauthorizedSave(kind)], function* ({ rechecks, submit, type }) {
 		yield* type("Unsaved order");
-		expect(yield* rechecks()).toEqual([]);
+		expect(yield* rechecks()).toStrictEqual([]);
 
 		yield* submit();
 
-		expect(yield* rechecks()).toEqual(["expired-session"]);
+		expect(yield* rechecks()).toStrictEqual(["expired-session"]);
 	});
 
 	saves.it(
@@ -35,7 +35,7 @@ for (const kind of ["create", "editor"] as const) {
 			yield* rerender();
 			yield* type("Still editing");
 
-			expect(yield* rechecks()).toEqual(["expired-session"]);
+			expect(yield* rechecks()).toStrictEqual(["expired-session"]);
 		},
 	);
 }

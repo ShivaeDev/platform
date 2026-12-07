@@ -45,7 +45,7 @@ for (const { address, headers, name, peer, source, traits } of [
 		yield* signIn(headers, peer);
 		yield* signIn(headers, peer);
 
-		expect(yield* recordedSignInLimits()).toEqual([
+		expect(yield* recordedSignInLimits()).toStrictEqual([
 			{ address, source, status: HttpStatus.fromLiteral("Unauthorized") },
 			{ address, source, status: HttpStatus.fromLiteral("Unauthorized") },
 			{ address, source, status: HttpStatus.fromLiteral("TooManyRequests") },

@@ -37,16 +37,17 @@ export const schemaSensitiveKeys = Effect.fnUntraced(function* <R extends Rpc.An
 	const policies = new Map<string, Effect.Success<ReturnType<typeof rpcSensitiveKeys>>>();
 	const conflicts: SensitiveFieldConflict["conflicts"][number][] = [];
 	for (const rpc of group.requests.values()) {
-		if (Rpc.isRpc(rpc)) {
-			const policy = yield* rpcSensitiveKeys(rpc, extra).pipe(
-				Effect.catchTag("SensitiveFieldConflict", (error) => {
-					conflicts.push(...error.conflicts);
-					return Effect.void;
-				}),
-			);
-			if (policy !== undefined) {
-				policies.set(rpc._tag, policy);
-			}
+		if (!Rpc.isRpc(rpc)) {
+			continue;
+		}
+		const policy = yield* rpcSensitiveKeys(rpc, extra).pipe(
+			Effect.catchTag("SensitiveFieldConflict", (error) => {
+				conflicts.push(...error.conflicts);
+				return Effect.void;
+			}),
+		);
+		if (policy !== undefined) {
+			policies.set(rpc._tag, policy);
 		}
 	}
 	if (conflicts.length > 0) {

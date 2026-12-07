@@ -10,10 +10,10 @@ describe("headingAnchors", () => {
 	it("forms GitHub's anchors from heading text, numbering repeats", () => {
 		expect(
 			anchorsOf("# `useQuery` and [links](./x.md)", "## 1. Once per feature: the API!", "## Install", "### Install", "Setext title", "---"),
-		).toEqual(["usequery-and-links", "1-once-per-feature-the-api", "install", "install-1", "setext-title"]);
+		).toStrictEqual(["usequery-and-links", "1-once-per-feature-the-api", "install", "install-1", "setext-title"]);
 	});
 
 	it("skips headings inside fences of any length and keeps explicit HTML anchors", () => {
-		expect(anchorsOf("````md", "```", "# Not a heading", "```", "````", '<a id="Kept"></a>', "~~~", "# Also code", "~~~")).toEqual(["kept"]);
+		expect(anchorsOf("````md", "```", "# Not a heading", "```", "````", '<a id="Kept"></a>', "~~~", "# Also code", "~~~")).toStrictEqual(["kept"]);
 	});
 });

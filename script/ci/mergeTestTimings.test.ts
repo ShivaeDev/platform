@@ -12,7 +12,7 @@ planning.it(
 	({ mergeTimingArtifacts }) => {
 		const snapshot = mergeTimingArtifacts();
 
-		expect(snapshot).toEqual({
+		expect(snapshot).toStrictEqual({
 			runId: "42",
 			sha: "main-sha",
 			shardCount: 3,
@@ -33,7 +33,7 @@ timingCollection.it(
 		const snapshot = yield* collectedSnapshot();
 
 		expect(snapshot).toMatchObject({ shardCount: 3, timings: [{ durationMs: 31_000 }, { durationMs: 2000 }] });
-		expect(jobsReads()).toEqual([JOBS_PATH, JOBS_PATH]);
+		expect(jobsReads()).toStrictEqual([JOBS_PATH, JOBS_PATH]);
 	},
 );
 
@@ -47,8 +47,8 @@ timingCollection.it(
 		}
 		const snapshot = yield* collectedSnapshot();
 
-		expect(snapshot).toEqual({ runId: "42", sha: "main-sha", timings: [] });
-		expect(jobsReads()).toEqual([JOBS_PATH, JOBS_PATH, JOBS_PATH, JOBS_PATH, JOBS_PATH]);
+		expect(snapshot).toStrictEqual({ runId: "42", sha: "main-sha", timings: [] });
+		expect(jobsReads()).toStrictEqual([JOBS_PATH, JOBS_PATH, JOBS_PATH, JOBS_PATH, JOBS_PATH]);
 	},
 );
 
@@ -59,7 +59,7 @@ timingCollection.it(
 		yield* startCollection();
 		const snapshot = yield* collectedSnapshot();
 
-		expect(snapshot).toEqual({ runId: "42", sha: "main-sha", timings: [] });
-		expect(jobsReads()).toEqual([JOBS_PATH]);
+		expect(snapshot).toStrictEqual({ runId: "42", sha: "main-sha", timings: [] });
+		expect(jobsReads()).toStrictEqual([JOBS_PATH]);
 	},
 );

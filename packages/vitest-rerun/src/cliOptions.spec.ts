@@ -15,7 +15,7 @@ for (const name of ["--reruns", "--output-dir"]) {
 					["diagnostic", () => printedError(), `${name} expects a value`],
 					["reports", () => reports(), []],
 				]);
-				expect(yield* timesRan()).toEqual({});
+				expect(yield* timesRan()).toStrictEqual({});
 			},
 		);
 	}

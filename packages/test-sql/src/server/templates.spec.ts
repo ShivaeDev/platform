@@ -26,14 +26,14 @@ templates.it(
 );
 
 templates.it("a story that starts from the empty template has no tables", [emptyDatabase], function* ({ tables }) {
-	expect(yield* tables()).toEqual([]);
+	expect(yield* tables()).toStrictEqual([]);
 });
 
 templates.it(
 	"a change a story commits in its database does not reach the next clone of the template",
 	[],
 	function* ({ changeItem, items, itemsInNewClone }) {
-		expect(yield* items()).toEqual(["seed"]);
+		expect(yield* items()).toStrictEqual(["seed"]);
 
 		yield* changeItem("committed");
 
@@ -52,7 +52,7 @@ for (const [template, tables] of [
 		`inside a story on the empty template, an isolated block on the ${template} template has ${tables.length === 0 ? "no tables" : "the migrated tables"}`,
 		[emptyDatabase],
 		function* ({ tablesInNewClone }) {
-			expect(yield* tablesInNewClone(template)).toEqual(tables);
+			expect(yield* tablesInNewClone(template)).toStrictEqual(tables);
 		},
 	);
 }

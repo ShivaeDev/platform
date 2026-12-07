@@ -1,11 +1,20 @@
 import { Effect } from "effect";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
+import { afterAll } from "vitest";
 import { captureReactWarnings, type Rendered, render } from "#client/adapters/react.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
+
+const originalError = console.error;
+// Each story releases its warning capture, so console.error is the original once the file's stories have run.
+afterAll(() => {
+	if (console.error !== originalError) {
+		throw new Error("A React warning capture still holds console.error after the file's stories ran");
+	}
+});
 
 export const warningScreen = storyKit({
 	clock: "test",

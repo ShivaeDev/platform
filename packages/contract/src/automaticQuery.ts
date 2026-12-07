@@ -5,6 +5,11 @@ import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
 import type { LiveStatus } from "#live.ts";
 import { recordCompletion, recordSubscription } from "#queryProgress.ts";
 import { queryResult } from "#queryResult.ts";
+import { statusResult } from "#statusResult.ts";
+
+function isDenial(cause: Cause.Cause<unknown>) {
+	return Option.exists(Cause.findErrorOption(cause), Predicate.isTagged("QueryReadDenied"));
+}
 
 type GateOptions<A, E> = AutomaticQueryOptions<A, E> & { readonly ownerFailure: (get: Atom.AtomContext) => Error | undefined };
 export function automaticQuery<A, E>({
@@ -47,6 +52,10 @@ export function automaticQuery<A, E>({
 			get.set(signals, { ...get.once(signals), pending: true, subscription: "opening" });
 			const token = {};
 			let active = true;
+			function show(result: AsyncResult.AsyncResult<A, unknown>) {
+				get.setSelf(result);
+				get.set(signals, recordCompletion(get.once(signals), result));
+			}
 			function observe(value: LiveStatus<unknown>) {
 				get.set(signals, recordSubscription(get.once(signals), value));
 				dispatcher.scheduleTask(() => {
@@ -80,8 +89,7 @@ export function automaticQuery<A, E>({
 				}
 				const publish = queryResult<A, E>(equivalent, (value) => {
 					if (!denied) {
-						get.setSelf(value);
-						get.set(signals, recordCompletion(get.once(signals), value));
+						show(value);
 					}
 				});
 				stopSource = registry.subscribe(source, publish, { immediate: true });
@@ -93,47 +101,40 @@ export function automaticQuery<A, E>({
 				} else {
 					const previous = get.self<AsyncResult.AsyncResult<A, E>>();
 					if (Option.isSome(previous)) {
-						const waiting = AsyncResult.waiting(previous.value);
-						get.setSelf(waiting);
-						get.set(signals, recordCompletion(get.once(signals), waiting));
+						show(AsyncResult.waiting(previous.value));
 					}
 				}
 			});
-			get.subscribe(subscription.status, ({ connection: state, failure }) => {
-				const previous = get.self<AsyncResult.AsyncResult<A, E>>();
-				// A refresh reopens a failed subscription from "connecting", and the failure it keeps showing is now being read again.
-				if (state === "connecting" && Option.isSome(previous) && AsyncResult.isFailure(previous.value) && !previous.value.waiting) {
-					const waiting = AsyncResult.waiting(previous.value);
-					get.setSelf(waiting);
-					get.set(signals, recordCompletion(get.once(signals), waiting));
+			get.subscribe(subscription.status, (status) => {
+				const result = statusResult(status, get.self<AsyncResult.AsyncResult<A, E>>());
+				if (result === undefined) {
 					return;
 				}
-				if (state !== "failed" || Option.isNone(failure)) {
-					return;
-				}
-				const cause = failure.value;
-				if (Option.exists(Cause.findErrorOption(cause), Predicate.isTagged("QueryReadDenied"))) {
+				if (status.connection === "failed" && AsyncResult.isFailure(result) && isDenial(result.cause)) {
 					denied = true;
 					registry.set(ready, false);
 					stopSource?.();
 					stopSource = undefined;
 				}
-				const result = AsyncResult.failure(cause);
-				get.setSelf(result);
-				get.set(signals, recordCompletion(get.once(signals), result));
+				show(result);
 			});
 			get.addFinalizer(registry.subscribe(paused, (value) => registry.set(subscription.paused, value), { immediate: true }));
-			function resume() {
-				if (get.once(subscription.status).connection !== "failed") {
+			get.subscribe(paused, (value) => {
+				if (!value && get.once(subscription.status).connection !== "failed") {
 					get.refresh(subscription.connection);
 				}
-			}
-			get.subscribe(paused, (value) => {
-				if (!value) {
-					resume();
-				}
 			});
-			get.mount(subscription.connection);
+			// The subscription settles its own failures, so a failed connection means its runtime never started, such as a protocol Layer
+			// that failed while building; no retry can recover it.
+			get.subscribe(
+				subscription.connection,
+				(connection) => {
+					if (AsyncResult.isAsyncResult(connection) && AsyncResult.isFailure(connection)) {
+						show(AsyncResult.failure(connection.cause));
+					}
+				},
+				{ immediate: true },
+			);
 			if (get.once(ready)) {
 				start();
 				return get.once(source);

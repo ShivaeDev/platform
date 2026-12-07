@@ -66,7 +66,7 @@ for (const order of ["first", "last"] as const) {
 				{ id: "firstLink", payload: { value: "public ordered contact" }, tag: "firstLink" },
 			]);
 
-			expect(yield* wireAnswers()).toEqual({
+			expect(yield* wireAnswers()).toStrictEqual({
 				firstLink: { failed: { intermediateContact: "public ordered contact" } },
 				lastLink: { failed: { visible: "public detail", wireChainedContact: "public ordered contact" } },
 				mapped: { failed: { visible: "public detail", wireContact: "public ordered contact" } },

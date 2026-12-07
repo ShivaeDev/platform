@@ -7,8 +7,8 @@ postgres.it(
 	({ defineDatabase }) => {
 		const { resources } = defineDatabase();
 
-		expect(resources?.map(({ address }) => address)).toEqual(["database.Postgres", "volume.postgres-volume"]);
-		expect(resources?.[1]).toEqual({
+		expect(resources?.map(({ address }) => address)).toStrictEqual(["database.Postgres", "volume.postgres-volume"]);
+		expect(resources?.[1]).toStrictEqual({
 			address: "volume.postgres-volume",
 			config: { alerts: { usage: { "90": {} } }, allowOnlineResize: true, region: "europe-west4", "sizeMB": 5000 },
 			name: "postgres-volume",

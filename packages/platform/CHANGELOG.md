@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.45.0 - 2026-12-07
+
+### Breaking
+
+- The `pg-boss` peer moves from 12.38.2 to 12.40.0. Install `pg-boss@12.40.0`.
+- `@shivaedev/jobs`: The `pg-boss` peer moves from 12.38.2 to 12.40.0. Install `pg-boss@12.40.0`. Its schema moves from version 46 to 48: the first deploy runs pg-boss's two migrations, which add a column each to its `schedule` and `queue` tables, and a host in check mode reports the pg-boss component as pending until they run. pg-boss now sends scheduled jobs without its `send-it` worker. `pgBossLayer` no longer accepts `cronWorkerIntervalSeconds`, which does nothing since pg-boss 12.40; remove it from the options. `getQueue` and `getQueues` results gain `paused` and `pausedOn`, so a hand-built `QueueResult` in an application's tests sets `paused: false` and `pausedOn: null`.
+
+## 0.44.0 - 2026-12-07
+
+### Breaking
+
+- The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`, and `@better-auth/oauth-provider@1.7.29` where the application uses it.
+- `@shivaedev/identity`: The `better-auth` and `@better-auth/oauth-provider` peers move from 1.7.23 to 1.7.29. Install both at 1.7.29. Better Auth 1.7.29 no longer runs `update.after` database hooks when the update matched no row, so an application's `session.update.after` hook given to `betterAuthMount` does not run for a session refresh that loses its row to a sign-out elsewhere; a hook that guarded against a `null` row can drop the guard. A `verification.create.before` or `verification.update.before` hook that returns `false` now stops Better Auth from sending the code or link.
+- `@shivaedev/server`: The `better-auth` peer moves from 1.7.23 to 1.7.29. Install `better-auth@1.7.29`.
+- `@shivaedev/http`: `@shivaedev/http/nextLink.ts` is removed. Read a next link with Effect's parser instead: `Headers.parseLink(header).find(({ rel }) => rel.includes("next"))?.target`, or `HttpClientResponse.link(response, "next")` from `effect/http` for a URL resolved against the response.
+
 ## 0.43.0 - 2026-12-06
 
 ### Breaking

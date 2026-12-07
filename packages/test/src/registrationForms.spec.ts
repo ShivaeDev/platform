@@ -16,7 +16,7 @@ vitestRun.it(
 				[`${name}'s error name`, () => errorNames(name), ["BodyFailure"]],
 			]);
 		}
-		expect(yield* lifecycle()).toEqual([
+		expect(yield* lifecycle()).toStrictEqual([
 			"the shared worker starts",
 			...REFUSALS.flatMap((name) => [`${name}: one context`, `${name}: one worker`]),
 			"released the shared worker",
@@ -39,6 +39,6 @@ vitestRun.it(
 				[`${name}'s error name`, () => errorNames(name), ["StartupFailure"]],
 			]);
 		}
-		expect(yield* lifecycle()).toEqual(["released the worker's connection"]);
+		expect(yield* lifecycle()).toStrictEqual(["released the worker's connection"]);
 	},
 );

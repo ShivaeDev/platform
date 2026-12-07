@@ -9,6 +9,8 @@ const cases = [
 	[Taxonomy.Conflict, Taxonomy.isConflict],
 	[Taxonomy.PreconditionFailed, Taxonomy.isPreconditionFailed],
 	[Taxonomy.TooManyRequests, Taxonomy.isTooManyRequests],
+	[Taxonomy.PayloadTooLarge, Taxonomy.isPayloadTooLarge],
+	[Taxonomy.UnsupportedMediaType, Taxonomy.isUnsupportedMediaType],
 	[Taxonomy.AuthUnavailable, Taxonomy.isAuthUnavailable],
 	[Taxonomy.InternalServerError, Taxonomy.isInternalServerError],
 	[Taxonomy.ServiceUnavailable, Taxonomy.isServiceUnavailable],

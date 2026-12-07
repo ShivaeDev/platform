@@ -1,7 +1,7 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path, Schema } from "effect";
-import { parse } from "yaml";
+import { Yaml } from "effect/encoding";
 import { isolatedGit, isolatedGitCommand } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
 import { CLI, exec } from "#test/cli.ts";
 import { writeFile } from "#test/fixture.ts";
@@ -21,7 +21,7 @@ const Workflow = Schema.Struct({
 
 const template = Effect.fn("SkillsWorkflow.template")(function* () {
 	const text = yield* (yield* FileSystem.FileSystem).readFileString(TEMPLATE);
-	return yield* Schema.decodeUnknownEffect(Workflow)(parse(text));
+	return yield* Schema.decodeUnknownEffect(Workflow)(yield* Effect.fromResult(Yaml.parse(text)));
 });
 
 const job = Effect.flatMap(template(), ({ jobs }) => {

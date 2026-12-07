@@ -10,10 +10,10 @@ signInWindow.it(
 		expect((yield* request()).allowed).toBe(true);
 		yield* timePasses(500);
 
-		expect(yield* request()).toEqual({ allowed: false, retryAfter: 1 });
+		expect(yield* request()).toStrictEqual({ allowed: false, retryAfter: 1 });
 
 		yield* timePasses(500);
 
-		expect(yield* request()).toEqual({ allowed: true, retryAfter: null });
+		expect(yield* request()).toStrictEqual({ allowed: true, retryAfter: null });
 	},
 );

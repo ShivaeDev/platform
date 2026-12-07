@@ -3,7 +3,7 @@ import { names, unmapped } from "#test/nameTransforms.ts";
 
 for (const client of ["the shared database", "an isolated block", "an explicit clone"] as const) {
 	names.it(`${client} reads the snake_case run_id column as runId through the app's repository`, [], function* ({ rows }) {
-		expect(yield* rows(client)).toEqual([{ id: 1, runId: "seed" }]);
+		expect(yield* rows(client)).toStrictEqual([{ id: 1, runId: "seed" }]);
 	});
 
 	names.it(`${client} checks the snake_case columns against the model in field terms`, [], function* ({ columnCheck }) {
@@ -12,7 +12,7 @@ for (const client of ["the shared database", "an isolated block", "an explicit c
 }
 
 names.it("without name transforms, the shared database reads the runId column as written", [unmapped], function* ({ rows }) {
-	expect(yield* rows("the shared database")).toEqual([{ id: 1, runId: "seed" }]);
+	expect(yield* rows("the shared database")).toStrictEqual([{ id: 1, runId: "seed" }]);
 });
 
 for (const [change, problem] of [

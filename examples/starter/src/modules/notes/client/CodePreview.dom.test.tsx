@@ -11,6 +11,6 @@ screens.it(
 		]),
 	],
 	function* ({ codeLines }) {
-		expect(yield* codeLines()).toEqual(["context:   const note = {\n", 'removed: -   title: "Draft"\n', 'added: +   title: "Saved"\n']);
+		expect(yield* codeLines()).toStrictEqual(["context:   const note = {\n", 'removed: -   title: "Draft"\n', 'added: +   title: "Saved"\n']);
 	},
 );

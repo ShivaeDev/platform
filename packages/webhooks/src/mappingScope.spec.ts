@@ -25,7 +25,7 @@ inbox.it(
 		yield* deliver("a delivery using a resource");
 
 		yield* outcomes([
-			["answer", () => answer(), "503 Service Unavailable"],
+			["answer", () => answer(), "503 Service Unavailable problem"],
 			["resource lifecycle", () => resourceLifecycle(), ["opened for issue 42", "closed for issue 42"]],
 		]);
 	},
@@ -75,7 +75,7 @@ inbox.it(
 	[mappingWaitsForResource],
 	function* ({ answer, cancelResourceDelivery, deliver, handledJobs, resourceLifecycle, resourcesBecomeAvailable, startResourceDelivery }) {
 		yield* startResourceDelivery();
-		expect(yield* resourceLifecycle()).toEqual(["opened for issue 42"]);
+		expect(yield* resourceLifecycle()).toStrictEqual(["opened for issue 42"]);
 
 		yield* cancelResourceDelivery();
 		yield* resourcesBecomeAvailable();

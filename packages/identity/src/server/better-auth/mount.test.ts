@@ -17,7 +17,7 @@ mount.it("a provider failure is logged as an error inside the visitor's request 
 
 	yield* requestInTrace(TRACE_ID);
 
-	expect(yield* errorLogs()).toEqual([{ message: "Authentication provider failed", traceId: TRACE_ID }]);
+	expect(yield* errorLogs()).toStrictEqual([{ message: "Authentication provider failed", traceId: TRACE_ID }]);
 });
 
 mount.it(

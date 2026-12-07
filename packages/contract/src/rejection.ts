@@ -11,9 +11,7 @@ export type RejectionClass<TTag extends string, TFields extends Schema.Struct.Fi
 
 export type TaggedRejection = Schema.Top & (new (...args: never) => { readonly _tag: string });
 
-export interface RejectionSpecs {
-	readonly [tag: string]: Schema.Struct.Fields | TaggedRejection;
-}
+export type RejectionSpecs = Readonly<Record<string, Schema.Struct.Fields | TaggedRejection>>;
 
 export type Rejections<TSpecs extends RejectionSpecs> = {
 	readonly [TTag in keyof TSpecs & string]: TSpecs[TTag] extends TaggedRejection
@@ -55,8 +53,8 @@ export interface RejectionSet<TSpecs extends RejectionSpecs> {
 
 interface LooseRejectionSet {
 	readonly error: Schema.Top;
-	readonly Rejection: { readonly [tag: string]: TaggedRejection };
-	readonly reject: { readonly [tag: string]: (...args: readonly unknown[]) => Effect.Effect<never, unknown> };
+	readonly Rejection: Readonly<Record<string, TaggedRejection>>;
+	readonly reject: Readonly<Record<string, (...args: readonly unknown[]) => Effect.Effect<never, unknown>>>;
 }
 
 export function rejectionSet<const TSpecs extends RejectionSpecs>(specs: TSpecs): RejectionSet<TSpecs>;

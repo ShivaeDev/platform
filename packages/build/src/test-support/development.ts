@@ -1,11 +1,16 @@
 import { createServer } from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, Schema } from "effect";
+import { Effect, FileSystem, Path, Schema } from "effect";
+import type { Plugin } from "vite";
 import { createViteServer } from "vitest/node";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appViteConfig } from "#appViteConfig.ts";
 import { emptyProject, writeFiles } from "#test/fixtureProject.ts";
+
+// A plugin resolves this id to a path in a directory beside the application, outside every path Vite allows, and loads its source itself.
+export const OUTSIDE_MODULE = "virtual:outside.ts";
+const OUTSIDE_SOURCE = 'export const secret = "outside the application";\n';
 
 const HostRecord = Schema.fromJsonString(Schema.Struct({ host: Schema.String, path: Schema.String }));
 
@@ -35,7 +40,14 @@ export const development = storyKit({
 		const hostUrl = yield* loopbackServer(host);
 		const root = yield* emptyProject();
 		yield* writeFiles(root, { "src/client.ts": "export {};\n" });
-		const config = appViteConfig([], [], ["/health"], { apiPort: Number(new URL(hostUrl).port), webPort: 0 });
+		const fs = yield* FileSystem.FileSystem;
+		const outside = (yield* Path.Path).join(yield* fs.makeTempDirectoryScoped({ prefix: "build-story-outside-" }), "secret.ts");
+		const outsideModule: Plugin = {
+			load: (id) => (id === outside ? OUTSIDE_SOURCE : undefined),
+			name: "outside-module",
+			resolveId: (id) => (id === OUTSIDE_MODULE ? outside : undefined),
+		};
+		const config = appViteConfig([outsideModule], [], ["/health"], { apiPort: Number(new URL(hostUrl).port), webPort: 0 });
 		const vite = yield* Effect.acquireRelease(
 			Effect.promise(() => createViteServer({ ...config, configFile: false, root, server: { ...config.server, watch: null } })),
 			(server) => Effect.promise(() => server.close()),
@@ -53,6 +65,13 @@ export const development = storyKit({
 	name: "Vite development proxy",
 	stages: [],
 	verbs: (engine, story) => ({
+		answered: () =>
+			Effect.sync(() => {
+				if (engine.answer === undefined) {
+					throw new Error("Request a path through Vite before reading its answer");
+				}
+				return engine.answer;
+			}),
 		hostReceived: () => Effect.sync(() => forwarded(engine.answer)),
 		requests: (path: string) =>
 			Effect.promise(async () => {

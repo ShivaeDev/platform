@@ -17,7 +17,7 @@ database.it(
 	function* ({ recordedJobLog, untilJob }) {
 		yield* untilJob("charge 1", "failed");
 
-		expect(yield* recordedJobLog("charge 1")).toEqual([
+		expect(yield* recordedJobLog("charge 1")).toStrictEqual([
 			{
 				annotations: { "job.attempt": 1, "job.id": "charge 1", "job.outcome": "failed", "job.queue": "attempt-log-charges" },
 				failure: { _tag: "ProviderRejected", status: 503, token: "<redacted>" },
@@ -84,13 +84,13 @@ database.it(
 	[running("app", [worker(Reports, "hangs")]), enqueued(Reports, {}, { as: "slow report" })],
 	function* ({ recordedJobLog, timePasses, untilAttempts, untilJob }) {
 		yield* untilAttempts(Reports, 1);
-		expect(yield* recordedJobLog("slow report")).toEqual([]);
+		expect(yield* recordedJobLog("slow report")).toStrictEqual([]);
 
 		yield* timePasses("1 second");
 		yield* timePasses("500 millis");
 		yield* untilJob("slow report", "failed");
 
-		expect(yield* recordedJobLog("slow report")).toEqual([
+		expect(yield* recordedJobLog("slow report")).toStrictEqual([
 			{
 				annotations: { "job.attempt": 1, "job.id": "slow report", "job.outcome": "deadline", "job.queue": "attempt-log-reports" },
 				failure: "none",
@@ -195,7 +195,7 @@ database.it(
 		yield* runtimeClockCatchesUp("1 second");
 		yield* timePasses("500 millis");
 
-		expect(yield* recordedJobLog("overdue report")).toEqual([
+		expect(yield* recordedJobLog("overdue report")).toStrictEqual([
 			{
 				annotations: { "job.attempt": 1, "job.id": "overdue report", "job.outcome": "deadline", "job.queue": "attempt-log-reports" },
 				failure: "none",

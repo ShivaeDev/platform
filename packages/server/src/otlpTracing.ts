@@ -1,4 +1,5 @@
 import { Config, ConfigProvider, Context, Effect, Layer, References, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { redactingDiagnostics } from "#adapters/redactingDiagnostics.ts";
 import { traceDiagnostics } from "#adapters/traceDiagnostics.ts";
@@ -24,7 +25,10 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 							.map((key) => key.trim())
 							.filter(Boolean),
 						...(path === undefined ? {} : { path }),
-					}),
+					}).pipe(
+						// The tracer is built around the host, outside the crypto services the host provides.
+						Layer.provide(SecureRandom.layerWebCrypto),
+					),
 				).pipe(
 					Effect.mapError((cause) => new Config.ConfigError(new ConfigProvider.SourceError({ cause, message: "Cannot open local trace store" }))),
 				);

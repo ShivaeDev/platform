@@ -4,7 +4,7 @@ import { postgres } from "#test/postgres.ts";
 
 postgres.it("admits up to the limit and refuses the next PostgreSQL call with a retry time", [], function* ({ attempt, burst }) {
 	const admitted = yield* burst(limit.per, limit);
-	expect(admitted).toEqual(["admitted", "admitted"]);
+	expect(admitted).toStrictEqual(["admitted", "admitted"]);
 
 	const refused = yield* attempt();
 
@@ -14,7 +14,7 @@ postgres.it("admits up to the limit and refuses the next PostgreSQL call with a 
 postgres.it("two callers on independent PostgreSQL pools admit only one call together", [], function* ({ race }) {
 	const results = yield* race();
 
-	expect(results).toEqual(["TooManyRequests", "admitted"]);
+	expect(results).toStrictEqual(["TooManyRequests", "admitted"]);
 });
 
 postgres.it("unavailable PostgreSQL storage fails with StoreError preserving the SQL cause", [], function* ({ attempt, storageUnavailable }) {
@@ -22,7 +22,7 @@ postgres.it("unavailable PostgreSQL storage fails with StoreError preserving the
 
 	const refused = yield* attempt();
 
-	expect(refused).toEqual({ refusal: "RateLimitStoreError", sqlFailure: true });
+	expect(refused).toStrictEqual({ refusal: "RateLimitStoreError", sqlFailure: true });
 });
 
 postgres.it("the JSON RPC client decodes a rate-limit refusal as the shared TooManyRequests with its retry details", [], function* ({ request }) {
@@ -31,7 +31,7 @@ postgres.it("the JSON RPC client decodes a rate-limit refusal as the shared TooM
 
 	const refused = yield* request();
 
-	expect(refused).toEqual({
+	expect(refused).toStrictEqual({
 		key: "notes:alice",
 		message: "Too many attempts. Wait a moment and try again.",
 		refusal: "shared TooManyRequests",
@@ -46,6 +46,6 @@ postgres.it("an expired PostgreSQL window admits a fresh budget", [], function* 
 	yield* expireWindows();
 	const admitted = yield* burst(limit.per, limit);
 
-	expect(admitted).toEqual(["admitted", "admitted"]);
+	expect(admitted).toStrictEqual(["admitted", "admitted"]);
 	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
 });

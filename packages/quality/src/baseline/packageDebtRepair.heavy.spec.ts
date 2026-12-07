@@ -21,7 +21,7 @@ baselineStory.it(
 	function* ({ reads, recorded, runs }) {
 		const beta = yield* reads(BETA_SHARD);
 		const root = yield* reads(ROOT_SHARD);
-		expect(yield* recorded(ALPHA_SHARD)).toEqual(ALPHA_DEBT);
+		expect(yield* recorded(ALPHA_SHARD)).toStrictEqual(ALPHA_DEBT);
 
 		yield* runs("baseline", "tighten");
 
@@ -38,7 +38,7 @@ baselineStory.it(
 	"baseline prune deletes the shard of a package whose debt is all fixed and keeps the other packages' shards",
 	[packageWorkspace(), shardsRecorded(), shortened("packages/beta/src/b.ts", 1)],
 	function* ({ recorded, runs }) {
-		expect(yield* recorded(BETA_SHARD)).toEqual(BETA_DEBT);
+		expect(yield* recorded(BETA_SHARD)).toStrictEqual(BETA_DEBT);
 
 		yield* runs("baseline", "prune");
 

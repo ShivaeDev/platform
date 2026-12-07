@@ -23,10 +23,11 @@ function compositions(imports: readonly Consumer[], candidates: ReadonlySet<Work
 	while (changed) {
 		changed = false;
 		for (const edge of imports) {
-			if (candidates.has(edge.to) && !reached.has(edge.to) && (testFile(edge.path) || (edge.from !== undefined && reached.has(edge.from)))) {
-				reached.add(edge.to);
-				changed = true;
+			if (!(candidates.has(edge.to) && !reached.has(edge.to) && (testFile(edge.path) || (edge.from !== undefined && reached.has(edge.from))))) {
+				continue;
 			}
+			reached.add(edge.to);
+			changed = true;
 		}
 	}
 	return withoutProductionConsumers(imports, reached, testFile);
@@ -37,10 +38,11 @@ function withoutProductionConsumers(imports: readonly Consumer[], reached: Set<W
 	while (changed) {
 		changed = false;
 		for (const edge of imports) {
-			if (reached.has(edge.to) && !testFile(edge.path) && (edge.from === undefined || !reached.has(edge.from))) {
-				reached.delete(edge.to);
-				changed = true;
+			if (!(reached.has(edge.to) && !testFile(edge.path) && (edge.from === undefined || !reached.has(edge.from)))) {
+				continue;
 			}
+			reached.delete(edge.to);
+			changed = true;
 		}
 	}
 	return reached;

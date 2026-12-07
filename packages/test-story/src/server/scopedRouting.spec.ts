@@ -9,7 +9,7 @@ dispatchers.it(
 		yield* sends("https://github.com");
 		yield* sends("https://example.com");
 
-		expect(yield* sent()).toEqual([
+		expect(yield* sent()).toStrictEqual([
 			"slot 1 sent http://127.0.0.1:4321",
 			"slot 1 sent https://example.com",
 			"slot 2 sent http://127.0.0.1:4321",
@@ -25,13 +25,13 @@ for (const ending of ["succeeds", "fails"] as const) {
 		function* ({ lastSent, opensRouting, endsRouting, sends }) {
 			yield* opensRouting();
 			yield* sends("https://github.com");
-			expect(yield* lastSent()).toEqual(["slot 1 sent http://127.0.0.1:4321", "slot 2 sent http://127.0.0.1:4321"]);
+			expect(yield* lastSent()).toStrictEqual(["slot 1 sent http://127.0.0.1:4321", "slot 2 sent http://127.0.0.1:4321"]);
 
 			yield* endsRouting(ending);
 
 			yield* sends("https://github.com");
 
-			expect(yield* lastSent()).toEqual(["slot 1 sent https://github.com", "slot 2 sent https://github.com"]);
+			expect(yield* lastSent()).toStrictEqual(["slot 1 sent https://github.com", "slot 2 sent https://github.com"]);
 		},
 	);
 }

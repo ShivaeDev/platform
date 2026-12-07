@@ -39,7 +39,7 @@ for (const { expected, groupBy, name } of groupings) {
 				orderBy: groupBy.map((field) => ({ direction: "asc", field })),
 			});
 
-			expect(groups).toEqual(expected);
+			expect(groups).toStrictEqual(expected);
 		},
 	);
 }
@@ -54,7 +54,7 @@ queries.it(
 			orderBy: [{ direction: "asc", field: "file" }],
 		});
 
-		expect(groups).toEqual([
+		expect(groups).toStrictEqual([
 			{ file: "a.test.ts", tests: 3, weighted: 2 },
 			{ file: "b.test.ts", tests: 1, weighted: 1 },
 			{ file: "c.test.ts", tests: 1, weighted: 0 },
@@ -72,7 +72,7 @@ queries.it(
 			orderBy: [{ direction: "asc", field: "file" }],
 		});
 
-		expect(groups).toEqual([
+		expect(groups).toStrictEqual([
 			{ allFailed: false, anyFailed: true, file: "a.test.ts" },
 			{ allFailed: false, anyFailed: false, file: "b.test.ts" },
 			{ allFailed: null, anyFailed: null, file: "c.test.ts" },
@@ -91,7 +91,7 @@ queries.it(
 			orderBy: [{ direction: "desc", field: "total" }],
 		});
 
-		expect(slowest).toEqual([
+		expect(slowest).toStrictEqual([
 			{ file: "a.test.ts", total: 25 },
 			{ file: "b.test.ts", total: 9 },
 		]);
@@ -101,7 +101,7 @@ queries.it(
 queries.it("aggregate with a zero limit returns no groups", [queryTables("results"), testResults()], function* ({ aggregateResults }) {
 	const groups = yield* aggregateResults({ aggregates: testsAndTotal, groupBy: ["file"], limit: 0 });
 
-	expect(groups).toEqual([]);
+	expect(groups).toStrictEqual([]);
 });
 
 queries.it(
@@ -128,7 +128,7 @@ queries.it(
 			},
 		});
 
-		expect(groups).toEqual([{ file: "a.test.ts", tests: 1, total: 3 }]);
+		expect(groups).toStrictEqual([{ file: "a.test.ts", tests: 1, total: 3 }]);
 	},
 );
 

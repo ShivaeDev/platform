@@ -7,7 +7,7 @@ auth.it("a profile lookup returns only the known users' ids, names and images", 
 	const ada = yield* signInProfile({ email: "ada@example.test", image: "https://example.test/ada.png", name: "Ada" });
 	const grace = yield* signInProfile({ email: "grace@example.test", name: "Grace" });
 
-	expect(yield* lookupProfiles([ada.user.id, "unknown-user", grace.user.id])).toEqual([
+	expect(yield* lookupProfiles([ada.user.id, "unknown-user", grace.user.id])).toStrictEqual([
 		{ id: ada.user.id, image: "https://example.test/ada.png", name: "Ada" },
 		{ id: grace.user.id, image: null, name: "Grace" },
 	]);
@@ -15,11 +15,11 @@ auth.it("a profile lookup returns only the known users' ids, names and images", 
 
 auth.it("a Better Auth rename appears on Ada's next profile lookup", [], function* ({ lookupProfiles, renameProfile, signInProfile }) {
 	const ada = yield* signInProfile({ email: "ada@example.test", name: "Ada" });
-	expect(yield* lookupProfiles([ada.user.id])).toEqual([{ id: ada.user.id, image: null, name: "Ada" }]);
+	expect(yield* lookupProfiles([ada.user.id])).toStrictEqual([{ id: ada.user.id, image: null, name: "Ada" }]);
 
 	yield* renameProfile(ada.headers, "Ada Lovelace");
 
-	expect(yield* lookupProfiles([ada.user.id])).toEqual([{ id: ada.user.id, image: null, name: "Ada Lovelace" }]);
+	expect(yield* lookupProfiles([ada.user.id])).toStrictEqual([{ id: ada.user.id, image: null, name: "Ada Lovelace" }]);
 });
 
 auth.it(
@@ -31,7 +31,7 @@ auth.it(
 
 		yield* lookupProfiles([ada.user.id, grace.user.id, ada.user.id]);
 
-		expect(yield* profileQueries()).toEqual([[ada.user.id, grace.user.id, 2]]);
+		expect(yield* profileQueries()).toStrictEqual([[ada.user.id, grace.user.id, 2]]);
 	},
 );
 

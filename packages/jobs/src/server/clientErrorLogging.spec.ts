@@ -27,7 +27,7 @@ runtime.it(
 	function* ({ logged, start }) {
 		yield* start("app", []);
 
-		expect(yield* logged()).toEqual([terminationLogged]);
+		expect(yield* logged()).toStrictEqual([terminationLogged]);
 	},
 );
 
@@ -37,7 +37,7 @@ runtime.it(
 	function* ({ logged, stop }) {
 		yield* stop("app");
 
-		expect(yield* logged()).toEqual([terminationLogged]);
+		expect(yield* logged()).toStrictEqual([terminationLogged]);
 	},
 );
 
@@ -90,7 +90,7 @@ for (const ending of endings) {
 runtime.it("after the runtime stops, any other client error is logged at error level", [stopped("app")], function* ({ emitClientError, logged }) {
 	yield* emitClientError(new Error("pg-boss background worker stopped unexpectedly"));
 
-	expect(yield* logged()).toEqual([
+	expect(yield* logged()).toStrictEqual([
 		{ level: "Error", message: { event: "pg_boss_error", message: "pg-boss background worker stopped unexpectedly" } },
 	]);
 });
@@ -101,7 +101,7 @@ runtime.it(
 	function* ({ applicationLog, emitClientError }) {
 		yield* emitClientError(new Error("pg-boss background worker stopped unexpectedly"));
 
-		expect(yield* applicationLog()).toEqual(["onError: pg-boss background worker stopped unexpectedly"]);
+		expect(yield* applicationLog()).toStrictEqual(["onError: pg-boss background worker stopped unexpectedly"]);
 	},
 );
 
@@ -127,6 +127,6 @@ runtime.it(
 	function* ({ applicationLog, emitClientError }) {
 		yield* emitClientError(connectionTerminated());
 
-		expect(yield* applicationLog()).toEqual([]);
+		expect(yield* applicationLog()).toStrictEqual([]);
 	},
 );

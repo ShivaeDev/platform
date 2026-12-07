@@ -9,8 +9,12 @@ import { Broken, DiaryView, SignIn } from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
 
+// An app that names its sign-in page itself serves it at /login.
 export const accountModule = clientModule({}, () => ({
-	routes: (root) => [createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in" })],
+	routes: (root) => [
+		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in" }),
+		createRoute({ component: SignIn, getParentRoute: () => root, path: "/login" }),
+	],
 }));
 
 export const countModule = clientModule({ tally: Counter }, ({ tally }) => ({

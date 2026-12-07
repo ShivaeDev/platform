@@ -20,7 +20,7 @@ submissions.it(
 submissions.it("submitting the reset form submits its reset values", [createdOnce()], function* ({ submit, submittedNames }) {
 	yield* submit("Form submit");
 
-	expect(yield* submittedNames()).toEqual(["Desk lamps ", ""]);
+	expect(yield* submittedNames()).toStrictEqual(["Desk lamps ", ""]);
 });
 
 submissions.it(

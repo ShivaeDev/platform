@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.60.5 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.2 to 0.7.3.
+- Update `@shivaedev/contract` from 0.59.3 to 0.59.4.
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/form` from 0.21.3 to 0.21.4.
+- Update `@shivaedev/identity` from 0.45.0 to 0.45.1.
+
+## 0.60.4 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.44.5 to 0.45.0.
+
 ## 0.60.3 - 2026-12-06
 
 ### Changed

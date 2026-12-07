@@ -10,8 +10,8 @@ signInPolicy.it(
 		yield* request("alice");
 
 		const spans = yield* requestSpans();
-		expect(spans).toEqual([expect.stringMatching(/^[a-f\d]{32}$/u)]);
-		expect(yield* gateLogs()).toEqual([{ method: "Whoami", requestId: "policy-request", traceId: spans[0] }]);
+		expect(spans).toStrictEqual([expect.stringMatching(/^[a-f\d]{32}$/u)]);
+		expect(yield* gateLogs()).toStrictEqual([{ method: "Whoami", requestId: "policy-request", traceId: spans[0] }]);
 	},
 );
 

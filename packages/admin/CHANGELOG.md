@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.30.6 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.2 to 0.7.3.
+- Update `@shivaedev/contract` from 0.59.3 to 0.59.4.
+- Update `@shivaedev/errors` from 0.15.1 to 0.16.0.
+- Update `@shivaedev/identity` from 0.45.0 to 0.45.1.
+- Update `@shivaedev/jobs` from 0.46.2 to 0.47.0.
+- Update `@shivaedev/react` from 0.60.4 to 0.60.5.
+
+## 0.30.5 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.44.5 to 0.45.0.
+- Update `@shivaedev/jobs` from 0.46.1 to 0.46.2.
+- Update `@shivaedev/react` from 0.60.3 to 0.60.4.
+
 ## 0.30.4 - 2026-12-06
 
 ### Changed

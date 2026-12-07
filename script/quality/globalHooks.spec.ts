@@ -1,8 +1,5 @@
-import { afterEach, expect } from "vitest";
-import { removeSeededTrees } from "@shivaedev/quality/testing/adapters/tree.ts";
+import { expect } from "vitest";
 import { globalHook, hookStory, includedGlobalConfig, qualityFails } from "#quality/test-support/hookStory.ts";
-
-afterEach(removeSeededTrees);
 
 hookStory.it("blocks a commit when an included global guard fails", [globalHook(7), includedGlobalConfig("include")], ({ git, hooks, recorded }) => {
 	const before = recorded.globalConfig();

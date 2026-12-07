@@ -30,7 +30,7 @@ commands.it(
 	function* ({ complete, notices }) {
 		yield* complete("first", "A");
 
-		expect(yield* notices()).toEqual(["original: second -> B", "original: first -> A"]);
+		expect(yield* notices()).toStrictEqual(["original: second -> B", "original: first -> A"]);
 	},
 );
 
@@ -42,22 +42,22 @@ commands.it(
 
 		yield* complete("first", "A");
 
-		expect(yield* notices()).toEqual(["current: first -> A"]);
+		expect(yield* notices()).toStrictEqual(["current: first -> A"]);
 	},
 );
 
 commands.it("dispatching again interrupts the held command", [firstHeld()], function* ({ dispatch, finished }) {
-	expect(yield* finished()).toEqual([]);
+	expect(yield* finished()).toStrictEqual([]);
 
 	yield* dispatch("second");
 
-	expect(yield* finished()).toEqual(["first"]);
+	expect(yield* finished()).toStrictEqual(["first"]);
 });
 
 commands.it("only the superseding command reports its completion", [firstSupersededBySecond()], function* ({ complete, notices }) {
 	yield* complete("second", "B");
 
-	expect(yield* notices()).toEqual(["original: second -> B"]);
+	expect(yield* notices()).toStrictEqual(["original: second -> B"]);
 });
 
 commands.it(
@@ -66,7 +66,7 @@ commands.it(
 	function* ({ complete, notices }) {
 		yield* complete("first", "A");
 
-		expect(yield* notices()).toEqual([]);
+		expect(yield* notices()).toStrictEqual([]);
 	},
 );
 
@@ -78,7 +78,7 @@ commands.it(
 
 		yield* complete("second", "B");
 
-		expect(yield* notices()).toEqual(["bob: second -> B"]);
+		expect(yield* notices()).toStrictEqual(["bob: second -> B"]);
 	},
 );
 
@@ -99,7 +99,7 @@ commands.it(
 	"a completion makes the server read the list once more and reports while the list still shows the earlier read",
 	[firstHeld()],
 	function* ({ complete, listReads, listShown, notices }) {
-		expect(yield* listReads()).toEqual(["first read"]);
+		expect(yield* listReads()).toStrictEqual(["first read"]);
 
 		yield* complete("first", "A");
 
@@ -197,6 +197,6 @@ commands.it(
 
 		yield* complete("first", "A");
 
-		expect(yield* notices()).toEqual(["original: first -> A"]);
+		expect(yield* notices()).toStrictEqual(["original: first -> A"]);
 	},
 );

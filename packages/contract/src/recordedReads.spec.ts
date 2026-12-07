@@ -17,7 +17,7 @@ for (const { run, traits } of [
 			yield* untilHostHeard("Dune Messiah");
 			yield* release();
 
-			expect(yield* untilShelfDeliveries(2)).toEqual(["Dune Messiah, Emma", "unchanged"]);
+			expect(yield* untilShelfDeliveries(2)).toStrictEqual(["Dune Messiah, Emma", "unchanged"]);
 		},
 	);
 }
@@ -26,7 +26,7 @@ recordedReadsStory.it(
 	"a move heard through the declared reader key reruns the shelf, and a commit to the shelf key that rerun records before its second statement is heard",
 	[watchingShelf],
 	function* ({ deliveries, edit, holdNextShelfRun, move, release, untilHostHeard, untilShelfDeliveries, untilShelfPaused }) {
-		expect(yield* deliveries()).toEqual(["Dune, Emma"]);
+		expect(yield* deliveries()).toStrictEqual(["Dune, Emma"]);
 		yield* holdNextShelfRun();
 
 		yield* move(2);
@@ -35,6 +35,6 @@ recordedReadsStory.it(
 		yield* untilHostHeard("Ulysses, annotated");
 		yield* release();
 
-		expect(yield* untilShelfDeliveries(3)).toEqual(["Dune, Emma", "Ulysses, annotated", "unchanged"]);
+		expect(yield* untilShelfDeliveries(3)).toStrictEqual(["Dune, Emma", "Ulysses, annotated", "unchanged"]);
 	},
 );

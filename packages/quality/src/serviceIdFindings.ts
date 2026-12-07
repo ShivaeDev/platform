@@ -73,11 +73,12 @@ export const serviceIdFindings = Effect.fn("ServiceIds.serviceIdFindings")(funct
 			continue;
 		}
 		const owner = packageOf(packages, source.path);
-		if (owner !== undefined) {
-			const files = groups.get(owner) ?? [];
-			files.push(source);
-			groups.set(owner, files);
+		if (owner === undefined) {
+			continue;
 		}
+		const files = groups.get(owner) ?? [];
+		files.push(source);
+		groups.set(owner, files);
 	}
 	return [...groups].flatMap(([owner, sources]) => checkPackage({ ...inputs, sources }, `${owner.name}/`));
 });

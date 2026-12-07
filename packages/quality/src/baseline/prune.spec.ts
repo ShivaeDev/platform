@@ -20,11 +20,11 @@ for (const { case: chosen, remote } of DEFAULT_BRANCHES) {
 		`baseline prune carries a moved file's debt from the merge base with ${chosen}`,
 		[debtRecorded(), branchedFromMain(), moveCommitted("src/longer.ts", "src/a-longer.ts"), remote],
 		function* ({ recorded, runs }) {
-			expect(yield* recorded()).toEqual(RECORDED);
+			expect(yield* recorded()).toStrictEqual(RECORDED);
 
 			yield* runs("baseline", "prune");
 
-			expect(yield* recorded()).toEqual(CARRIED);
+			expect(yield* recorded()).toStrictEqual(CARRIED);
 		},
 		CLI_TIMEOUT,
 	);
@@ -34,7 +34,7 @@ baselineStory.it(
 	"baseline prune --against main carries a file moved since the merge base to its new path and reports the carried entry",
 	[debtRecorded(), branchedFromMain(), moveCommitted("src/longer.ts", "src/a-longer.ts")],
 	function* ({ recorded, runs, stdout }) {
-		expect(yield* recorded()).toEqual(RECORDED);
+		expect(yield* recorded()).toStrictEqual(RECORDED);
 
 		yield* runs("baseline", "prune", "--against", "main");
 

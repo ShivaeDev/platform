@@ -412,7 +412,7 @@ The native `emailAndPassword.onPasswordReset` callback runs first. An Effect fai
 
 ### Seed local demo users
 
-`defineSeed(AppAuth, { users, run })` builds the PostgreSQL and Better Auth layers from `DATABASE_URL`, finds or creates each persona by email, assigns its role through `assignRole`, then evaluates `run` with that user's `Identity`, `SessionUser` and query viewer. The database must already be migrated. Only PostgreSQL URLs on `localhost`, `127.0.0.1` or `[::1]` are accepted; connection host overrides are refused before connecting.
+`defineSeed(AppAuth, { users, run })` builds the PostgreSQL and Better Auth layers from `DATABASE_URL`, finds or creates each persona by email, assigns its role through `assignRole`, then evaluates `run` with that user's `Identity`, `SessionUser` and query viewer. Its SQL client carries the application client's default snake_case to camelCase name transforms from `clientOptions`, so the application's repositories and services read their rows inside `run` as they do in the host. The database must already be migrated. Only PostgreSQL URLs on `localhost`, `127.0.0.1` or `[::1]` are accepted; connection host overrides are refused before connecting.
 
 ```ts
 import { Effect, Redacted } from "effect";
@@ -1133,6 +1133,8 @@ export const accountRegistration = {
 } satisfies AppModule;
 ```
 
+The deletion reads only the declaration's options, to verify the password and find the auth and owned tables, so a declaration whose plugins need values known only at runtime, such as a URL from Config, is built inside the Layer: `services: Layer.unwrap(Effect.map(appAuth, accountDeletion))`, where `appAuth` is the Effect that reads that Config and returns the declaration. The same Effect gives the mount its declaration.
+
 A failing hand-over, a failing erase or a failing auth delete rolls everything back: the person keeps every row and still signs in with the same password. The command answers `InternalServerError` and the host reports the cause, because these failures are the application's to fix rather than the person's.
 
 The mount closes Better Auth's `/delete-user` and `/delete-user/callback`, even when the options enable `user.deleteUser`, and the admin plugin's `/admin/remove-user`, so this command is the one HTTP route that deletes an account. Better Auth deletes outside any transaction and erases no owned rows, and its `user.delete.before` hooks do not run here: move such a hook's body into the hand-over. Server code that calls Better Auth's `auth.api` directly is not covered by the closed routes.
@@ -1197,7 +1199,7 @@ const member = app.trait("account", "a member starts signed in with GitHub", fun
 app.it("the member's provider account stores no credentials", [member], function* ({ session, story }) {
 	const { user } = yield* session();
 	const accounts = yield* Effect.promise(() => storedProviderAccounts(story.engine.auth, user.id));
-	expect(accounts).toEqual([
+	expect(accounts).toStrictEqual([
 		{
 			providerId: "github",
 			accountId: "123",

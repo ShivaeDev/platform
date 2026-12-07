@@ -34,7 +34,7 @@ draftNames.it(
 	"reopening restores a stored draft of exactly 256 KiB",
 	[...localDraft, storedDraftPaddedTo(defaultMaxBytes)],
 	function* ({ reopen, shown, storedDraft }) {
-		expect(yield* storedDraft()).toEqual({ name: "Local" });
+		expect(yield* storedDraft()).toStrictEqual({ name: "Local" });
 
 		yield* reopen({ name: "First" });
 
@@ -46,7 +46,7 @@ draftNames.it(
 	"reopening drops a stored draft one byte past 256 KiB",
 	[...localDraft, storedDraftPaddedTo(defaultMaxBytes + 1)],
 	function* ({ reopen, shown, storedDraft }) {
-		expect(yield* storedDraft()).toEqual({ name: "Local" });
+		expect(yield* storedDraft()).toStrictEqual({ name: "Local" });
 
 		yield* reopen({ name: "First" });
 
@@ -61,7 +61,7 @@ draftNames.it(
 	"reopening restores a draft a minute short of seven days old",
 	[...localDraft, draftAged("a minute short of seven days", sevenDays - minute)],
 	function* ({ reopen, shown, storedDraft }) {
-		expect(yield* storedDraft()).toEqual({ name: "Local" });
+		expect(yield* storedDraft()).toStrictEqual({ name: "Local" });
 
 		yield* reopen({ name: "First" });
 
@@ -74,7 +74,7 @@ draftNames.it(
 	"reopening drops a draft a minute more than seven days old",
 	[...localDraft, draftAged("a minute more than seven days", sevenDays + minute)],
 	function* ({ reopen, shown, storedDraft }) {
-		expect(yield* storedDraft()).toEqual({ name: "Local" });
+		expect(yield* storedDraft()).toStrictEqual({ name: "Local" });
 
 		yield* reopen({ name: "First" });
 

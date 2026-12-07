@@ -33,7 +33,7 @@ host.it(
 			{ id: "public", payload: null, tag: "publicConflict" },
 		]);
 
-		expect(yield* wireAnswers()).toEqual({
+		expect(yield* wireAnswers()).toStrictEqual({
 			private: { failed: { _tag: "<redacted>", detail: "public detail", message: "<redacted>" } },
 			public: { failed: { _tag: "Conflict", message: "Name is taken" } },
 		});

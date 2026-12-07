@@ -21,7 +21,7 @@ for (const code of [
 		function* ({ check }) {
 			const findings = yield* check(queueReadouts);
 
-			expect(findings).toEqual([
+			expect(findings).toStrictEqual([
 				{
 					file: "src/orders.spec.ts",
 					line: 1,
@@ -49,7 +49,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(queueReadouts);
 
-		expect(yield* locations()).toEqual(["src/test-support/jobStates.ts:2"]);
+		expect(yield* locations()).toStrictEqual(["src/test-support/jobStates.ts:2"]);
 	},
 );
 
@@ -70,7 +70,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(queueReadouts);
 
-		expect(yield* locations()).toEqual(["src/test-support/queued.ts:2"]);
+		expect(yield* locations()).toStrictEqual(["src/test-support/queued.ts:2"]);
 	},
 );
 
@@ -86,7 +86,7 @@ for (const code of [
 		`tests/queue-readouts accepts worker controls, visible results and unrelated data: ${code}`,
 		[repositoryHas({ content: code, path: "src/orders.spec.ts" })],
 		function* ({ check }) {
-			expect(yield* check(queueReadouts)).toEqual([]);
+			expect(yield* check(queueReadouts)).toStrictEqual([]);
 		},
 	);
 }
@@ -108,7 +108,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(queueReadouts);
 
-		expect(yield* locations()).toEqual(["packages/jobs/src/app.spec.ts:1", "packages/queue/apps/app/src/app.spec.ts:1"]);
+		expect(yield* locations()).toStrictEqual(["packages/jobs/src/app.spec.ts:1", "packages/queue/apps/app/src/app.spec.ts:1"]);
 	},
 );
 
@@ -121,7 +121,7 @@ ruleStory.it(
 		),
 	],
 	function* ({ check }) {
-		expect(yield* check(queueReadouts)).toEqual([]);
+		expect(yield* check(queueReadouts)).toStrictEqual([]);
 	},
 );
 
@@ -141,6 +141,6 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(queueReadouts);
 
-		expect(yield* locations()).toEqual(["packages/kits/apps/app/src/jobs/app.spec.ts:1", "packages/kits/src/email/app.spec.ts:1"]);
+		expect(yield* locations()).toStrictEqual(["packages/kits/apps/app/src/jobs/app.spec.ts:1", "packages/kits/src/email/app.spec.ts:1"]);
 	},
 );

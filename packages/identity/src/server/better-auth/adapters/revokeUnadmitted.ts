@@ -23,11 +23,12 @@ export const revokeUnadmitted = Effect.fnUntraced(function* <E>(
 	for (let offset = 0; ; offset += PAGE_SIZE) {
 		const users = yield* fromStorage(() => auth.internalAdapter.listUsers(PAGE_SIZE, offset, { direction: "asc", field: "id" }));
 		for (const { id } of users) {
-			if (!(yield* gate.admitsUser(auth, id))) {
-				const sessions = Number(yield* fromStorage(() => auth.adapter.count({ model: "session", where: [{ field: "userId", value: id }] })));
-				if (sessions > 0) {
-					revoked.push({ sessions, userId: id });
-				}
+			if (yield* gate.admitsUser(auth, id)) {
+				continue;
+			}
+			const sessions = Number(yield* fromStorage(() => auth.adapter.count({ model: "session", where: [{ field: "userId", value: id }] })));
+			if (sessions > 0) {
+				revoked.push({ sessions, userId: id });
 			}
 		}
 		if (users.length < PAGE_SIZE) {

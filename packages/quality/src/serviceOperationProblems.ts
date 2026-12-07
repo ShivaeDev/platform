@@ -71,11 +71,12 @@ function operationProblems(
 	const values = expression === undefined ? [member] : operationValues(checker, expression);
 	for (const value of values) {
 		const path = value.getSourceFile().fileName.replaceAll("\\", "/");
-		if (path !== file && posix.dirname(path) === posix.dirname(file)) {
-			const operations = locations.get(path) ?? new Map<string, ts.Node>();
-			operations.set(name.text, member);
-			locations.set(path, operations);
+		if (!(path !== file && posix.dirname(path) === posix.dirname(file))) {
+			continue;
 		}
+		const operations = locations.get(path) ?? new Map<string, ts.Node>();
+		operations.set(name.text, member);
+		locations.set(path, operations);
 	}
 	const found: OperationProblem[] = [];
 	if (service === undefined || !values.every((value) => tracedOperation(checker, value, span))) {

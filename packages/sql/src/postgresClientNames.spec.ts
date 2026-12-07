@@ -48,23 +48,23 @@ snakeCaseNames.it(
 	function* ({ insertRaw, rawCreatedAtWhere }) {
 		yield* insertRaw(noon);
 
-		expect(yield* rawCreatedAtWhere(noon)).toEqual([{ createdAt: noon }]);
+		expect(yield* rawCreatedAtWhere(noon)).toStrictEqual([{ createdAt: noon }]);
 	},
 );
 
 snakeCaseNames.it("a raw SQL stream returns rows with createdAt for the created_at column", [], function* ({ insertRaw, rawCreatedAtStream }) {
 	yield* insertRaw(noon);
 
-	expect(yield* rawCreatedAtStream()).toEqual([{ createdAt: noon }]);
+	expect(yield* rawCreatedAtStream()).toStrictEqual([{ createdAt: noon }]);
 });
 
 snakeCaseNames.it("upsert reports an insert for a new row and an update for the same id", [], function* ({ returned, upsertRow }) {
 	yield* upsertRow(noon);
-	expect(yield* returned()).toEqual({ inserted: true, row: { createdAt: noon, id: 1 } });
+	expect(yield* returned()).toStrictEqual({ inserted: true, row: { createdAt: noon, id: 1 } });
 
 	yield* upsertRow(nextNoon);
 
-	expect(yield* returned()).toEqual({ inserted: false, row: { createdAt: nextNoon, id: 1 } });
+	expect(yield* returned()).toStrictEqual({ inserted: false, row: { createdAt: nextNoon, id: 1 } });
 });
 
 snakeCaseNames.it(
@@ -125,12 +125,12 @@ preservedNames.it(
 	function* ({ rawCreatedAtWithRowId, updateRow }) {
 		yield* updateRow(nextNoon);
 
-		expect(yield* rawCreatedAtWithRowId()).toEqual([{ createdAt: nextNoon, "row_id": 1 }]);
+		expect(yield* rawCreatedAtWithRowId()).toStrictEqual([{ createdAt: nextNoon, "row_id": 1 }]);
 	},
 );
 
 customNames.it("explicit native name transforms take precedence over the snake_case default", [], function* ({ insertRow, rawCreatedAtWithRowId }) {
 	yield* insertRow(noon);
 
-	expect(yield* rawCreatedAtWithRowId()).toEqual([{ createdAt: noon, "row_id": 1 }]);
+	expect(yield* rawCreatedAtWithRowId()).toStrictEqual([{ createdAt: noon, "row_id": 1 }]);
 });
