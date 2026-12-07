@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { brandForm, isBranded } from "#brandForm.ts";
+import { exportedForm, isBranded } from "#brandForm.ts";
 import type { Primitive, WireForm } from "#facts.ts";
 import { classForm, objectForm } from "#objectForm.ts";
 import { isRedacted } from "#serverOnlyPath.ts";
@@ -21,7 +21,6 @@ const UNMAPPED: readonly (readonly [ts.TypeFlags, string])[] = [
 	[ts.TypeFlags.Unknown, "decode the value with a schema, or give it a type"],
 	[ts.TypeFlags.Never, "return a value, or nothing"],
 	[ts.TypeFlags.EnumLike, "return string or number literals instead of an enum"],
-	[ts.TypeFlags.TemplateLiteral | ts.TypeFlags.StringMapping, "return string"],
 	[ts.TypeFlags.ESSymbolLike, "return a string instead of a symbol"],
 	[ts.TypeFlags.TypeParameter | ts.TypeFlags.Index | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Conditional, "give run's return a concrete type"],
 	[ts.TypeFlags.NonPrimitive, "return a type with known properties"],
@@ -89,6 +88,9 @@ export function wireForm(reading: TypeReading, type: ts.Type, path: string, seen
 	if (primitive !== undefined) {
 		return { form: "primitive", primitive: primitive[1] };
 	}
+	if (type.flags & (ts.TypeFlags.TemplateLiteral | ts.TypeFlags.StringMapping)) {
+		return exportedForm(reading, type, [type], path);
+	}
 	const unmapped = UNMAPPED.find(([flags]) => type.flags & flags);
 	if (unmapped !== undefined) {
 		return reading.refuse(type, path, unmapped[1]);
@@ -101,7 +103,7 @@ export function wireForm(reading: TypeReading, type: ts.Type, path: string, seen
 		return unionForm(reading, type, type.types, path, (member, memberPath) => wireForm(reading, member, memberPath, within));
 	}
 	if (isBranded(type)) {
-		return brandForm(reading, type, path);
+		return exportedForm(reading, type, [type], path);
 	}
 	if (type.flags & ts.TypeFlags.Object || type.isIntersection()) {
 		return objectTypeForm(reading, type, path, within);

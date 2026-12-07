@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { brandForm, droppedKeysFix, isBranded, isStringBrand } from "#brandForm.ts";
+import { droppedKeysFix, exportedForm, isBranded, isStringBrand } from "#brandForm.ts";
 import type { Field, WireForm } from "#facts.ts";
 import { isReadonlyProperty } from "#isReadonlyProperty.ts";
 import { redactedPath } from "#serverOnlyPath.ts";
@@ -62,7 +62,7 @@ function recordForm(reading: TypeReading, type: ts.Type, path: string, read: Rea
 	}
 	const keyName = reading.checker.typeToString(keyType);
 	const key: WireForm | undefined = isBranded(keyType)
-		? brandForm(reading, keyType, `${path}[${keyName}]`)
+		? exportedForm(reading, keyType, [keyType], `${path}[${keyName}]`)
 		: { form: "primitive", primitive: "String" };
 	const value = read(index.type, `${path}[${keyName}]`);
 	return key === undefined || value === undefined ? undefined : { form: "record", key, mutable: !index.isReadonly, value };
