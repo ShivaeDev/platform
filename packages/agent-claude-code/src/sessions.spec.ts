@@ -63,3 +63,16 @@ claude.it("an unknown effort is rejected before provider dispatch", [], function
 	expect(outcome).toStrictEqual({ outcome: "rejected", reason: "Unsupported Claude effort: turbo" });
 	expect(yield* requests()).toStrictEqual([]);
 });
+claude.it(
+	"submitting the same operation again fails toward reconciliation without a second provider query",
+	[],
+	function* ({ repeatStart, requests, start }) {
+		yield* start();
+		const sent = yield* requests();
+
+		yield* outcomes([
+			["second submission", () => repeatStart(), "operation already attempted; reconcile instead"],
+			["provider queries", () => requests(), sent],
+		]);
+	},
+);
