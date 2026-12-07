@@ -7,7 +7,7 @@ import { catalogProject, generatedOnce, generator } from "#test/generator.ts";
 const CATALOG = "src/generated/modules/catalog/catalog.ts";
 
 generator.it(
-	"a branded id, a branded template literal, a template, a union of names and a template and a union of a brand and a literal travel as the schemas the catalog exports for them, the union of names also nullable and optional, a record keyed by a string brand as a record over that schema that checks every key, Effect's JSON types as its JSON schemas and string or number with boolean as a union",
+	"a branded id, a branded template literal, a template, a union of names and a template, a union of a brand and a literal, and brands over a guarded unknown, a bare unknown and a struct travel as the schemas the catalog exports for them, the union of names also nullable and optional, a record keyed by a string brand as a record over that schema that checks every key, Effect's JSON types as its JSON schemas and string or number with boolean as a union",
 	[catalogProject(), generatedOnce()],
 	function* ({ generatedFile }) {
 		const text = yield* generatedFile(CATALOG);
@@ -16,6 +16,9 @@ generator.it(
 			["code", () => Effect.succeed(successOf(text, "code")), "ItemCode"],
 			["lookup", () => Effect.succeed(successOf(text, "lookup")), "ItemLookup"],
 			["slug", () => Effect.succeed(successOf(text, "slug")), "ItemSlug"],
+			["stored", () => Effect.succeed(successOf(text, "stored")), "StoredComputed"],
+			["attachment", () => Effect.succeed(successOf(text, "attachment")), "Blob"],
+			["price", () => Effect.succeed(successOf(text, "price")), "ItemPrice"],
 			["node", () => Effect.succeed(successOf(text, "node")), "NodeId"],
 			[
 				"links",
@@ -25,7 +28,7 @@ generator.it(
 			[
 				"the ids' import from the file that declares them, though item's id is imported through a renaming re-export and the node id is written as the operations' own alias",
 				() => Effect.succeed(text.split("\n").find((line) => line.includes("#modules/catalog/model.ts"))),
-				'import { ItemCode, ItemId, ItemLookup, ItemSlug, NodeId } from "#modules/catalog/model.ts";',
+				'import { Blob, ItemCode, ItemId, ItemLookup, ItemPrice, ItemSlug, NodeId, StoredComputed } from "#modules/catalog/model.ts";',
 			],
 			[
 				"prices",
@@ -66,7 +69,7 @@ generator.it(
 const DOCUMENT = { blocks: [{ level: 2, text: "ü\u0000\n" }, null, true, -1.5], empty: {}, title: "Plan" };
 
 generator.it(
-	"each catalog value arrives through the generated wire equal to what run returned, while a code, lookup, slug or node id outside its template, a price keyed outside it and a NaN or infinity inside JSON cannot be encoded",
+	"each catalog value arrives through the generated wire equal to what run returned, while a code, lookup, slug or node id outside its template, a stored total its guard rejects, a NaN inside a stored total or blob, a price keyed outside it and a NaN or infinity inside JSON cannot be encoded",
 	[catalogProject(), generatedOnce()],
 	function* ({ receives }) {
 		const sent = [
@@ -75,6 +78,9 @@ generator.it(
 			["a lookup that finds an item code", "lookup", "item-a"],
 			["a lookup that finds none", "lookup", "none"],
 			["a slug", "slug", "slug-a"],
+			["a stored total", "stored", { parts: [1, 2.5], total: 3.5 }],
+			["a blob of JSON", "attachment", { kind: ["a", 1, null, true] }],
+			["a price", "price", { cents: 250 }],
 			["the root node", "node", "root"],
 			["a named node", "node", "node-a"],
 			["links to no parent", "links", { parent: null }],
@@ -98,6 +104,9 @@ generator.it(
 		}
 		received["a code outside its template"] = yield* receives("code", "other", "catalog");
 		received["a lookup outside the code's template and none"] = yield* receives("lookup", "other", "catalog");
+		received["a stored total its guard rejects"] = yield* receives("stored", { parts: [], total: "3" }, "catalog");
+		received["a stored total holding a NaN"] = yield* receives("stored", { parts: [Number.NaN], total: 0 }, "catalog");
+		received["a blob holding a NaN"] = yield* receives("attachment", { count: Number.NaN }, "catalog");
 		received["a slug outside its template"] = yield* receives("slug", "other", "catalog");
 		received["a node id outside its names and template"] = yield* receives("node", "other", "catalog");
 		received["a price keyed outside the code's template"] = yield* receives("prices", { "item-a": 1, other: 2 }, "catalog");
@@ -106,12 +115,15 @@ generator.it(
 
 		expect(received).toStrictEqual({
 			...Object.fromEntries(sent.map(([label, , value]) => [label, value])),
+			"a blob holding a NaN": "cannot be encoded",
 			"a code outside its template": "cannot be encoded",
 			"a lookup outside the code's template and none": "cannot be encoded",
 			"a NaN inside JSON": "cannot be encoded",
 			"a node id outside its names and template": "cannot be encoded",
 			"a price keyed outside the code's template": "cannot be encoded",
 			"a slug outside its template": "cannot be encoded",
+			"a stored total holding a NaN": "cannot be encoded",
+			"a stored total its guard rejects": "cannot be encoded",
 			"an infinity inside JSON": "cannot be encoded",
 		});
 	},

@@ -1,6 +1,6 @@
 // Operations of the refused module that return a brand, or a record keyed by one, in a form the wire cannot carry exactly.
 export const REFUSED_BRANDS: Readonly<Record<string, string>> = {
-	"src/modules/refused/branded.ts": `import { Brand, Schema } from "effect";
+	"src/modules/refused/branded.ts": `import { Brand, Predicate, Schema } from "effect";
 
 export type NoteId = number & Brand.Brand<"NoteId">;
 
@@ -22,6 +22,23 @@ export interface Box<K extends string> {
 export type LetterRecord = Record<Letter, number>;
 
 export type NoKeys = Record<never, number>;
+
+export interface Computed {
+	readonly total: number;
+}
+
+function isComputed(value: unknown): value is Computed {
+	return Predicate.hasProperty(value, "total") && Predicate.isNumber(value.total);
+}
+
+export type HandComputed = Computed & Brand.Brand<"Hand">;
+
+export const handComputed = Brand.nominal<HandComputed>();
+
+export const TwiceComputed = Schema.Unknown.pipe(Schema.refine(isComputed), Schema.brand("TwiceComputed"));
+export type TwiceComputed = typeof TwiceComputed.Type;
+
+export const StoredTwice = Schema.Unknown.pipe(Schema.refine(isComputed), Schema.brand("TwiceComputed"));
 `,
 	"src/modules/refused/brands.ts": `import { Effect } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
@@ -29,12 +46,14 @@ import type { Record as EffectRecord } from "effect";
 import {
 	type Box,
 	type Counts,
+	handComputed,
 	type Letter,
 	type LetterRecord,
 	type NoKeys,
 	type NoteId,
 	noteId,
 	type Shelf,
+	type TwiceComputed,
 	type UserId,
 } from "#modules/refused/branded.ts";
 import { type Sku, shared } from "#modules/refused/shared.ts";
@@ -50,6 +69,20 @@ export const ReturnsTwiceBranded = query("returnsTwiceBranded", {
 	reads: () => [shared.list],
 	*run() {
 		return yield* Effect.succeed("a" as Sku);
+	},
+});
+
+export const ReturnsUnexportedObjectBrand = query("returnsUnexportedObjectBrand", {
+	reads: () => [shared.list],
+	*run() {
+		return handComputed(yield* Effect.succeed({ total: 1 }));
+	},
+});
+
+export const ReturnsTwiceExportedObjectBrand = query("returnsTwiceExportedObjectBrand", {
+	reads: () => [shared.list],
+	*run() {
+		return yield* Effect.succeed({ total: 1 } as TwiceComputed);
 	},
 });
 

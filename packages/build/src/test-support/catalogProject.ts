@@ -1,20 +1,62 @@
-// An application's catalog module, whose ids are branded, one of them imported through a renaming re-export, whose lookup finds an item code or none, whose slug is a template, whose
-// node ids are a few names or a template that operations write as their own alias, and whose items carry authored JSON: each operation returns
-// a form the wire carries through a schema the module exports or one of Effect's.
+// An application's catalog module. Its ids are branded, one imported through a renaming re-export; its lookup finds an item code or
+// none, its slug is a template and its node ids are a few names or a template that operations write as their own alias; its stored
+// totals, blobs and prices are brands over a guarded unknown, a bare unknown and a struct; and its items carry authored JSON. Each
+// operation returns a form the wire carries through a schema the module exports or one of Effect's.
 export const CATALOG_PROJECT: Readonly<Record<string, string>> = {
 	"src/modules/catalog/catalog.ts": `import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { catalogWire } from "#generated/modules/catalog/catalog.ts";
-import { Answer, Blank, Code, Document, Empties, History, Item, Links, Lookup, Node, Prices, Settings, Slug } from "#modules/catalog/operations.ts";
+import {
+	Answer,
+	Attachment,
+	Blank,
+	Code,
+	Document,
+	Empties,
+	History,
+	Item,
+	Links,
+	Lookup,
+	Node,
+	Price,
+	Prices,
+	Settings,
+	Slug,
+	Stored,
+} from "#modules/catalog/operations.ts";
 
 export const Catalog = defineModule({
 	name: "catalog",
-	operations: [Item, Code, Lookup, Slug, Node, Links, Prices, Document, Settings, History, Answer, Blank, Empties],
+	operations: [Item, Code, Lookup, Slug, Node, Links, Stored, Attachment, Price, Prices, Document, Settings, History, Answer, Blank, Empties],
 	wire: catalogWire,
 });
 `,
 	"src/modules/catalog/ids.ts": `export { ItemId as Id } from "#modules/catalog/model.ts";
 `,
-	"src/modules/catalog/model.ts": `import { Schema } from "effect";
+	"src/modules/catalog/model.ts": `import { Predicate, Schema } from "effect";
+
+export interface Computed {
+	readonly total: number;
+	readonly parts: readonly number[];
+}
+
+function isComputed(value: unknown): value is Computed {
+	return (
+		Predicate.hasProperty(value, "total")
+		&& Predicate.isNumber(value.total)
+		&& Predicate.hasProperty(value, "parts")
+		&& Array.isArray(value.parts)
+		&& value.parts.every(Predicate.isNumber)
+	);
+}
+
+export const StoredComputed = Schema.Unknown.pipe(Schema.refine(isComputed), Schema.brand("StoredComputed"));
+export type StoredComputed = typeof StoredComputed.Type;
+
+export const Blob = Schema.Unknown.pipe(Schema.brand("Blob"));
+export type Blob = typeof Blob.Type;
+
+export const ItemPrice = Schema.Struct({ cents: Schema.Number }).pipe(Schema.brand("ItemPrice"));
+export type ItemPrice = typeof ItemPrice.Type;
 
 export const ItemId = Schema.Number.pipe(Schema.brand("ItemId"));
 export type ItemId = typeof ItemId.Type;
@@ -31,7 +73,7 @@ export const NodeId = Schema.Union([Schema.Literal("root"), Schema.Literal("tras
 	"src/modules/catalog/operations.ts": `import { Effect, type Schema } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
 import type { Id } from "#modules/catalog/ids.ts";
-import type { ItemCode } from "#modules/catalog/model.ts";
+import type { Blob, ItemCode, ItemPrice, StoredComputed } from "#modules/catalog/model.ts";
 
 type NodeId = "root" | "trash" | \`node-\${string}\`;
 
@@ -80,6 +122,27 @@ export const Slug = query("slug", {
 	*run() {
 		const slug = yield* Effect.succeed<\`slug-\${string}\`>("slug-a");
 		return slug;
+	},
+});
+
+export const Stored = query("stored", {
+	*run() {
+		const stored = yield* Effect.succeed({ parts: [1, 2], total: 3 } as unknown as StoredComputed);
+		return stored;
+	},
+});
+
+export const Attachment = query("attachment", {
+	*run() {
+		const blob = yield* Effect.succeed(null as unknown as Blob);
+		return blob;
+	},
+});
+
+export const Price = query("price", {
+	*run() {
+		const price = yield* Effect.succeed({ cents: 1 } as ItemPrice);
+		return price;
 	},
 });
 
