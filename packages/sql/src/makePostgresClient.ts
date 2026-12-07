@@ -18,7 +18,7 @@ export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* 
 		borrower: (use) =>
 			pool.use((connection) => Effect.flatMap(postgresConnection.pipe(Effect.provideService(PgConnection.PgConnection, connection)), use)),
 		commit: (connection) => Effect.flatMap(connection.executeRaw("COMMIT", []), commitResult),
-		compiler: PgClient.makeCompiler(config.transformQueryNames),
+		compiler: PgClient.makeCompiler(config.transformQueryNames, config.transformJson),
 		driver: "pg",
 		prepareTransactionControls: true,
 		releaseSavepoint: (name) => `RELEASE SAVEPOINT ${name}`,
@@ -31,7 +31,8 @@ export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* 
 		transactionAcquirer: Effect.flatMap(pool.reserve, (connection) =>
 			postgresConnection.pipe(Effect.provideService(PgConnection.PgConnection, connection)),
 		),
-		transformRows: config.transformResultNames === undefined ? undefined : Statement.defaultTransforms(config.transformResultNames).array,
+		transformRows:
+			config.transformResultNames === undefined ? undefined : Statement.defaultTransforms(config.transformResultNames, config.transformJson).array,
 	});
 	function queryTextValues(sql: string, params?: readonly unknown[]) {
 		return Effect.withFiber((fiber) => {
