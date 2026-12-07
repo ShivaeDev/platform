@@ -1,7 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { collector } from "#test/app-host/collector.ts";
 import { postgresFeature } from "#test/app-host/database.ts";
 import { postgresHost } from "#test/app-host/story.ts";
-import { collector } from "#test/app-host/telemetry.ts";
 
 postgresHost.it(
 	"a migrated host exports its server and SQL startup and request spans under the Server. and Sql. prefixes",
