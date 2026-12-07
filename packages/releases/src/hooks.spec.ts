@@ -30,7 +30,7 @@ workspace.it(
 );
 
 workspace.it(
-	"apply reports a failing hook's ChangesetError message after collection has written the release",
+	"apply reports a failing hook's ReleaseError message after collection has written the release",
 	[pending(), hookFails("Repair the repository pins.")],
 	function* ({ apply, changesetFiles, lastAnswer, version }) {
 		yield* outcomes([

@@ -1,8 +1,8 @@
 import { Effect } from "effect";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 import type { ReleasePlan, WorkspacePackage } from "#model.ts";
 
-export const updatedRange = Effect.fn("Changesets.updatedRange")(function* (
+export const updatedRange = Effect.fn("Releases.updatedRange")(function* (
 	pkg: WorkspacePackage,
 	plan: ReleasePlan,
 	[name, range]: readonly [string, string],
@@ -13,7 +13,7 @@ export const updatedRange = Effect.fn("Changesets.updatedRange")(function* (
 	}
 	const match = /^(?<prefix>(?:workspace:)?[~^]?)\d+\.\d+\.\d+$/u.exec(range);
 	if (match === null) {
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: `${pkg.manifest.name}: replace ${name}'s ${range} range with an exact version, ^version, ~version or workspace:* before applying a release.`,
 		});
 	}

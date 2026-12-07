@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import { ChangesetError } from "@shivaedev/releases/error.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import type { ReleasePlan } from "@shivaedev/releases/model.ts";
 
 export const releasePrSummary = Effect.fn("Release.releasePrSummary")(function* (plan: ReleasePlan) {
 	const first = plan.releases[0];
 	if (first === undefined) {
-		return yield* new ChangesetError({ message: "A release PR needs a pending release." });
+		return yield* new ReleaseError({ message: "A release PR needs a pending release." });
 	}
 	const title = `Release ${first.name} ${first.to}${plan.releases.length > 1 ? ` and ${plan.releases.length - 1} more packages` : ""}`;
 	const packages = plan.releases.map((release) => `| ${release.name} | ${release.from} | ${release.to} | ${release.bump} |`).join("\n");

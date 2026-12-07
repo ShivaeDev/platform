@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { Clock, DateTime, Effect, FileSystem, Schema } from "effect";
+import { Clock, DateTime, Effect, FileSystem, Schema, Tracer } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ReleasePlan } from "#model.ts";
 import { planRelease } from "#planner.ts";
@@ -75,6 +75,20 @@ export const workspace = storyKit({
 			}),
 			plan: () => releases(["plan"], printedLines),
 			planJson: () => releases(["plan", "--json"], decodePlan),
+			planSpanNames: () =>
+				Effect.suspend(() => {
+					const names = new Set<string>();
+					const tracer = Tracer.make({
+						span: (span) => {
+							names.add(span.name);
+							return new Tracer.NativeSpan(span);
+						},
+					});
+					return planRelease(root).pipe(
+						Effect.withTracer(tracer),
+						Effect.map(() => [...names].toSorted((left, right) => left.localeCompare(right))),
+					);
+				}),
 			releaseNotes: () => planRelease(root).pipe(Effect.flatMap(collectReleaseNotes)),
 			todayInUtc: () => Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis).toISOString().slice(0, 10)),
 			version: Effect.fn("ReleasesStory.version")(function* (name: string) {

@@ -2,7 +2,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Path, Schema } from "effect";
 import { write } from "@shivaedev/github/write.ts";
-import { ChangesetError } from "@shivaedev/releases/error.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { forwardedEntry } from "@shivaedev/releases/forwardedEntry.ts";
 import { type Entry, parseBody, renderEntries } from "@shivaedev/releases/sections.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
@@ -32,7 +32,7 @@ const publishedNotes = Effect.fn("Release.publishedNotes")(function* (root: stri
 		const { name, version } = pkg.manifest;
 		const section = pkg.changelog.split(/^## /mu).find((text) => text.startsWith(`${version} - `) || text.startsWith(`${version}\n`));
 		if (section === undefined) {
-			return yield* new ChangesetError({ message: `${name}@${version}: no released changelog notes.` });
+			return yield* new ReleaseError({ message: `${name}@${version}: no released changelog notes.` });
 		}
 		const notes = section.slice(section.indexOf("\n") + 1).trim();
 		const entries = yield* Effect.fromResult(parseBody(`${name}@${version}`, notes));
@@ -70,7 +70,7 @@ const releaseBody = Effect.fn("Release.releaseBody")(function* (
 		section.text = `## ${name} ${version}\n\nThese notes are too long for one GitHub release; read them in [CHANGELOG.md](${changelogUrl(section.pkg)}).`;
 	}
 	if (body().length > RELEASE_BODY_LIMIT) {
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: `The migration checklist takes ${migrations.length} characters; with every package's notes linked, the release body is still over GitHub's ${RELEASE_BODY_LIMIT}-character limit.`,
 		});
 	}
