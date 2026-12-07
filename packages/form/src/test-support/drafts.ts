@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Redacted, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { formStories } from "#test/formStories.ts";
 
@@ -34,3 +34,19 @@ export const payloads = formStories(() => Schema.Struct({ payload: Schema.Unknow
 
 export const unstorable: { self?: object } = {};
 unstorable.self = unstorable;
+
+export function revealed(value: unknown) {
+	return Redacted.isRedacted(value) ? Redacted.value(value) : value;
+}
+
+export function sentPasswords(received: readonly unknown[]) {
+	return received.map((values) => (typeof values === "object" && values !== null && "password" in values ? revealed(values.password) : values));
+}
+
+export const secrets = formStories(() => Schema.Struct({ name: Schema.String, password: Schema.Redacted(Schema.String) }), {
+	...none,
+	config: () => ({ initialValues: { name: "First", password: Redacted.make("") }, onSubmit: Effect.succeed, runtime }),
+	verbs: (driver) => ({
+		passwordHeld: () => Effect.sync(() => revealed(driver.current().values.value.password)),
+	}),
+});

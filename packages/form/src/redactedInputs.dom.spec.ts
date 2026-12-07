@@ -17,7 +17,7 @@ redactedScreen.it(
 			[
 				"save",
 				() => saved(),
-				'{"password":{"label":null,"redacted":"<redacted>","value":"hunter2"},"token":{"label":"token","redacted":"<redacted:token>","value":"abc123"}}',
+				'{"password":{"label":null,"redacted":"<redacted>","value":"hunter2"},"pin":{"label":null,"redacted":"<redacted>","value":""},"token":{"label":"token","redacted":"<redacted:token>","value":"abc123"}}',
 			],
 		]);
 	},
@@ -31,3 +31,24 @@ redactedScreen.it("a blank Redacted password displays its schema feedback and re
 		["save", () => saved(), "unsaved"],
 	]);
 });
+
+redactedScreen.it(
+	"a nested Redacted pin bound through useFieldAt shows as text while the form and the save hold it Redacted",
+	[],
+	function* ({ enter, held, saved, shown, submit }) {
+		yield* enter("password", "hunter2");
+		yield* enter("vault.pin", "4711");
+
+		yield* submit();
+
+		yield* outcomes([
+			["pin input", () => shown("vault.pin"), "4711"],
+			["pin state", () => held("vault.pin"), '{"label":null,"redacted":"<redacted>","value":"4711"}'],
+			[
+				"save",
+				() => saved(),
+				'{"password":{"label":null,"redacted":"<redacted>","value":"hunter2"},"pin":{"label":null,"redacted":"<redacted>","value":"4711"},"token":{"label":"token","redacted":"<redacted:token>","value":""}}',
+			],
+		]);
+	},
+);

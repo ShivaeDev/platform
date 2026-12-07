@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import type { PersistedDraftConfig, StoredValues } from "#persistence.ts";
+import { redactedValues } from "#redactedInput.ts";
 
 function byteLength(raw: string) {
 	return new TextEncoder().encode(raw).byteLength;
@@ -9,7 +10,18 @@ function positive(value: number) {
 	return Number.isFinite(value) && value > 0;
 }
 
-export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, config: PersistedDraftConfig) {
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, config: PersistedDraftConfig, initialValues: TSchema["Encoded"]) {
+	const omitted = redactedValues(schema, initialValues);
+	function withoutOmitted(values: unknown) {
+		return isRecord(values) ? Object.fromEntries(Object.entries(values).filter(([name]) => !Object.hasOwn(omitted, name))) : values;
+	}
+	function withOmitted(values: unknown) {
+		return isRecord(values) ? { ...values, ...omitted } : values;
+	}
 	const maxAgeMs = config.maxAgeMs ?? 7 * 24 * 60 * 60 * 1000;
 	const maxBytes = config.maxBytes ?? 256 * 1024;
 	const session = config.session?.id ?? "";
@@ -34,14 +46,27 @@ export function draftCodec<TSchema extends Schema.Constraint>(schema: TSchema, c
 	const decodeValues = Schema.decodeUnknownOption(Schema.toEncoded(schema), { disableChecks: true });
 	function read(raw: string): Option.Option<StoredValues<TSchema["Encoded"]>> {
 		return Option.flatMap(decodeStored(raw), (stored) =>
-			Option.all({ baseline: decodeValues(stored.baseline), edited: Option.some(stored.edited), values: decodeValues(stored.values) }),
+			Option.all({
+				baseline: decodeValues(withOmitted(stored.baseline)),
+				edited: Option.some(stored.edited),
+				values: decodeValues(withOmitted(stored.values)),
+			}),
 		);
 	}
 	return {
 		read,
 		write: (baseline: TSchema["Encoded"], values: TSchema["Encoded"], edited: readonly string[]): Option.Option<string> =>
-			Option.filter(encodeRecord({ baseline, edited, revision: crypto.randomUUID(), session, updatedAt: config.now(), values, version: 1 }), (raw) =>
-				Option.isSome(read(raw)),
+			Option.filter(
+				encodeRecord({
+					baseline: withoutOmitted(baseline),
+					edited: edited.filter((name) => !Object.hasOwn(omitted, name)),
+					revision: crypto.randomUUID(),
+					session,
+					updatedAt: config.now(),
+					values: withoutOmitted(values),
+					version: 1,
+				}),
+				(raw) => Option.isSome(read(raw)),
 			),
 	};
 }

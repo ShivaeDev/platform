@@ -6,21 +6,29 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useField, useSubmit } from "#react.ts";
+import { useFieldAt } from "#useFieldAt.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 expectNoReactWarnings();
 
-type Secret = "password" | "token";
+type Secret = "password" | "token" | "vault.pin";
 
 function revealed(value: unknown) {
 	return Redacted.isRedacted(value) ? { label: value.label ?? null, redacted: String(value), value: Redacted.value(value) } : { plain: value };
 }
 
 function makeSecrets() {
-	return form(Schema.Struct({ password: Schema.Redacted(Schema.NonEmptyString), token: Schema.Redacted(Schema.String, { label: "token" }) }), {
-		initialValues: { password: Redacted.make(""), token: Redacted.make("", { label: "token" }) },
-		onSubmit: (values) => Effect.succeed({ password: revealed(values.password), token: revealed(values.token) }),
-	});
+	return form(
+		Schema.Struct({
+			password: Schema.Redacted(Schema.NonEmptyString),
+			token: Schema.Redacted(Schema.String, { label: "token" }),
+			vault: Schema.Struct({ pin: Schema.Redacted(Schema.String) }),
+		}),
+		{
+			initialValues: { password: Redacted.make(""), token: Redacted.make("", { label: "token" }), vault: { pin: Redacted.make("") } },
+			onSubmit: (values) => Effect.succeed({ password: revealed(values.password), pin: revealed(values.vault.pin), token: revealed(values.token) }),
+		},
+	);
 }
 
 type Secrets = ReturnType<typeof makeSecrets>;
@@ -28,11 +36,12 @@ type Secrets = ReturnType<typeof makeSecrets>;
 function SecretScreen({ model }: { readonly model: Secrets }) {
 	const password = useField(model, "password");
 	const token = useField(model, "token");
+	const pin = useFieldAt(model, ["vault", "pin"]);
 	const submit = useSubmit(model);
 	return createElement(
 		"div",
 		null,
-		...[password, token].map((field) =>
+		...[password, token, pin].map((field) =>
 			createElement(
 				"div",
 				{ key: field.name },
@@ -71,7 +80,8 @@ export const redactedScreen = storyKit({
 		const driver = screenDriver({ act, root: view.container, tell: story.tell });
 		return {
 			enter: (name: Secret, value: string) => driver.enter({ name, role: "textbox" }, value),
-			held: (name: Secret) => Effect.sync(() => JSON.stringify(revealed(model.field(name).value))),
+			held: (name: Secret) =>
+				Effect.sync(() => JSON.stringify(revealed(name === "vault.pin" ? model.fieldAt(["vault", "pin"]).value : model.field(name).value))),
 			message: (name: Secret) => Effect.sync(() => view.container.querySelector(`[data-error="${name}"]`)?.textContent),
 			saved: () => Effect.sync(() => view.container.querySelector("output")?.textContent),
 			shown: (name: Secret) => Effect.sync(() => driver.value({ name, role: "textbox" })),

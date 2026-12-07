@@ -35,7 +35,7 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 	);
 	const { decode, snapshot } = validation(schema, config.requiredMessages);
 
-	const editing = draft(initialValues, config.persistedDraft ? persistence(schema, config.persistedDraft) : undefined);
+	const editing = draft(initialValues, config.persistedDraft ? persistence(schema, config.persistedDraft, initialValues) : undefined);
 	const { values } = editing;
 	const status = statusOf();
 	const noted = trackRejections(values, config.arrayKeys, status);

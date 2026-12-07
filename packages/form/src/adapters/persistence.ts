@@ -11,8 +11,12 @@ function operation<A>(run: () => DraftOperation<A>): Effect.Effect<A, DraftStora
 	}).pipe(Effect.catchCause((cause) => Effect.fail(new DraftStorageUnavailable({ cause }))));
 }
 
-export function persistence<TSchema extends Schema.Constraint>(schema: TSchema, config: PersistedDraftConfig): Persistence<TSchema["Encoded"]> {
-	const codec = draftCodec(schema, config);
+export function persistence<TSchema extends Schema.Constraint>(
+	schema: TSchema,
+	config: PersistedDraftConfig,
+	initialValues: TSchema["Encoded"],
+): Persistence<TSchema["Encoded"]> {
+	const codec = draftCodec(schema, config, initialValues);
 	const serial = Semaphore.makeUnsafe(1);
 	let revision: { value: string | undefined } = { value: undefined };
 	function active() {

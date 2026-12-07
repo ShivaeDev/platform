@@ -25,7 +25,7 @@ export function useField<TFields extends Fields, A, E, TRuntimeError, TKey exten
 	name: TKey,
 ): Field<TFields, TKey> {
 	useAtomMount(form.dirty);
-	const binding = useMemo(() => inputBinding<Encoded<TFields>[TKey]>(form.schema.fields[name]), [form, name]);
+	const binding = useMemo(() => inputBinding<Encoded<TFields>[TKey]>(form.schema, [name]), [form, name]);
 	const value = binding.toInput(useAtomRef(form.field(name)));
 	const error = useAtomValue(form.error(name));
 	const onChange = useCallback((next: InputValue<Encoded<TFields>[TKey]>) => form.change(name, binding.fromInput(next)), [form, name, binding]);
