@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -192,6 +193,35 @@ discord.it("sending a message traces the request through the bot's REST pacing",
 		"Discord.request > DiscordRest.request > DiscordRestLimits.observe",
 	]);
 });
+
+discord.it(
+	"a bot whose token comes from DISCORD_TOKEN sends it as its Bot credential",
+	[],
+	function* ({ createMessageWithTokenFrom, credentialsSent }) {
+		const message = yield* createMessageWithTokenFrom({ "DISCORD_TOKEN": "story-discord-token" });
+
+		yield* outcomes([
+			["message", () => Effect.succeed(message), "from the environment"],
+			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
+		]);
+	},
+);
+
+for (const [variables, setting] of [
+	[{}, "missing"],
+	[{ "DISCORD_TOKEN": "" }, "empty"],
+] as const) {
+	discord.it(
+		`a bot built from an environment with DISCORD_TOKEN ${setting} fails as not configured before any request`,
+		[],
+		function* ({ createMessageWithTokenFrom, requests }) {
+			yield* outcomes([
+				["build", () => createMessageWithTokenFrom(variables), expect.stringMatching(/^not configured: .*DISCORD_TOKEN/su)],
+				["outbound requests", requests, []],
+			]);
+		},
+	);
+}
 
 discord.it("a rejected message carries Discord's whole error tree as a typed body", [invalidMessage], function* ({ createRejectedMessage }) {
 	expect(yield* createRejectedMessage("too long")).toStrictEqual({

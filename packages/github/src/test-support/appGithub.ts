@@ -50,7 +50,7 @@ export type Scope = keyof typeof scopes;
 export const appGithub = storyKit({
 	*create() {
 		const { server, state } = yield* appServer;
-		const recording = telemetry();
+		const recording = yield* telemetry;
 		const transport = appTransport();
 		const environment = Layer.mergeAll(transport.layer, Layer.succeed(GitHubConfig)({ apiUrl: server.url }));
 		function layer(
@@ -269,7 +269,7 @@ export const appGithub = storyKit({
 				Effect.sync(() =>
 					server.requests.map(({ headers, method, path, status }) => `${method} ${path} ${status} with ${credentialOf(headers.authorization)}`),
 				),
-			spanNames: () => Effect.sync(() => recording.spans.map(({ name }) => name)),
+			spanNames: recording.names,
 			timePasses: (duration: Duration.Input) =>
 				Effect.suspend(() => {
 					story.tell(`${duration} pass`);

@@ -186,6 +186,27 @@ The registration provides the store to the clock and to the module's operations 
 
 `logicalDay(account, instant)` returns the account's ISO calendar date; omitting the instant uses Effect's current clock. An account without saved preferences reads `UTC`. `dayRange(account, day)` returns UTC `DateTime` values `{ start, end }`, with an inclusive start and exclusive end. Endpoints are constructed separately in local calendar time: a 04:00 New York day spanning spring DST lasts 23 hours, and one spanning autumn DST lasts 25 hours. The exact boundary belongs to the new logical day. Applications use `timestamp >= start && timestamp < end` when grouping records. Day starts within a DST gap use Effect's compatible disambiguation (later in a gap, earlier in an overlap).
 
+`days(account, { from, to })` answers a window of logical days for a trend query. `from` and `to` are inclusive ISO calendar dates. It returns `start` and `end`, the window's UTC bounds, and `days`, each day's `{ day, start, end }` computed exactly as `dayRange` computes one day. `table(alias)` turns those days into a SQL fragment, `(values ...) as alias(day, starts_at, ends_at)`, typed `date`, `timestamptz` and `timestamptz`. Join a `timestamptz` column to it with `>= starts_at` and `< ends_at` to group rows by the account's logical day. PostgreSQL never re-reads the timezone or the day start, so it groups each row into the day `logicalDay` answers for its instant, across DST changes and day starts inside a DST gap. A `left join` from the fragment also returns days without rows:
+
+```ts
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { AccountClock } from "@shivaedev/identity/server/account-clock/service.ts";
+
+const notesPerDay = Effect.fn("Notes.perDay")(function* (account: string) {
+	const sql = yield* SqlClient.SqlClient;
+	const window = yield* (yield* AccountClock).days(account, { from: "2026-03-01", to: "2026-03-14" });
+	const days = yield* window.table("days");
+	return yield* sql`
+		select days.day::text as day, count(notes.id)::int as notes
+		from ${days}
+		left join notes on notes.author = ${account} and notes.created_at >= days.starts_at and notes.created_at < days.ends_at
+		group by days.day order by days.day`;
+});
+```
+
+A window holds at most 366 days. An inverted or longer range fails with `DayWindowLimit` from `@shivaedev/identity/server/account-clock/DayWindowLimit.ts`, whose message names the limit, and a date that is not an ISO calendar date fails with `SchemaError`.
+
 ### Once per application: contracts and session policy
 
 Declare authentication middleware for actor-only boundaries. When a request acts on an account's data, declare its subject on the contract instead of accepting an owner id and checking it in each handler.

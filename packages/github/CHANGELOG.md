@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.21.0 - 2026-12-07
+
+### Added
+
+- `verifyWebhook` is traced as `GitHub.verifyWebhook`, and a GitHub App installation-token exchange as `GitHub.installationToken`.
+
+### Changed
+
+- a 403 that is neither a permission refusal, a locked conversation nor a spent budget now fails as `RemoteForbidden` and still keeps GitHub's message excerpt.
+
+### Fixed
+
+- `createCheckRun`, `updateCheckRun`, `findLatestCheckRun` and `upsertStickyComment` encode the owner and repository into their own path segments, so an owner such as `acme/../evil` can no longer address another repository's API path.
+
 ## 0.20.6 - 2026-12-07
 
 ### Fixed

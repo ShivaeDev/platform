@@ -1,7 +1,8 @@
-import { Clock, type Duration, Effect, Tracer } from "effect";
+import { Clock, type Duration, Effect } from "effect";
 import { isSqlError } from "effect/sql/SqlError";
 import { TestClock } from "effect/testing";
 import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { type RateLimitOptions, rateLimit } from "#rateLimit.ts";
 import { Store, StoreError } from "#Store.ts";
 import { makeRpcLimiter } from "#test/makeRpcLimiter.ts";
@@ -43,15 +44,12 @@ export const makeLimiter = Effect.gen(function* () {
 		passTime: (duration: Duration.Input) => TestClock.adjust(duration),
 		request,
 		spanNamesOfAttempt: (options: RateLimitOptions = limit) =>
-			Effect.suspend(() => {
-				const names: string[] = [];
-				const tracer = Tracer.make({
-					span: (span) => {
-						names.push(span.name);
-						return new Tracer.NativeSpan(span);
-					},
-				});
-				return attempt(options).pipe(Effect.withTracer(tracer), Effect.as(names));
-			}),
+			Effect.scoped(
+				Effect.gen(function* () {
+					const recorder = yield* spanRecorder;
+					yield* attempt(options).pipe(Effect.withTracer(recorder.tracer));
+					return yield* recorder.names();
+				}),
+			),
 	};
 });

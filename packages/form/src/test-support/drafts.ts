@@ -51,13 +51,35 @@ export function sentSecrets(received: readonly unknown[]) {
 	return received.map(secretsOf);
 }
 
-export const secretsInitial = { name: "First", password: Redacted.make(""), vault: { label: "Home", pin: Redacted.make("") } };
+function spareSecretsOf(values: unknown) {
+	if (typeof values !== "object" || values === null || !("backup" in values)) {
+		return values;
+	}
+	const backup = values.backup;
+	return {
+		backupPin: typeof backup === "object" && backup !== null && "pin" in backup ? revealed(backup.pin) : backup,
+		recovery: "recovery" in values ? revealed(values.recovery) : "absent",
+	};
+}
+
+export function sentSpareSecrets(received: readonly unknown[]) {
+	return received.map(spareSecretsOf);
+}
+
+export const secretsInitial = {
+	backup: { label: "Spare", pin: Redacted.make("") },
+	name: "First",
+	password: Redacted.make(""),
+	vault: { label: "Home", pin: Redacted.make("") },
+};
 
 export const secrets = formStories(
 	() =>
 		Schema.Struct({
+			backup: Schema.NullOr(Schema.Struct({ label: Schema.String, pin: Schema.Redacted(Schema.String) })),
 			name: Schema.String,
 			password: Schema.Redacted(Schema.String),
+			recovery: Schema.optional(Schema.Redacted(Schema.String)),
 			vault: Schema.Struct({ label: Schema.String, pin: Schema.Redacted(Schema.String) }),
 		}),
 	{
@@ -65,6 +87,7 @@ export const secrets = formStories(
 		config: () => ({ initialValues: secretsInitial, onSubmit: Effect.succeed, runtime }),
 		verbs: (driver) => ({
 			secretsHeld: () => Effect.sync(() => secretsOf(driver.current().values.value)),
+			spareSecretsHeld: () => Effect.sync(() => spareSecretsOf(driver.current().values.value)),
 		}),
 	},
 );

@@ -1,5 +1,5 @@
 import type { Context } from "effect";
-import { DateTime, Effect, Fiber, Schema, type Scope } from "effect";
+import { type Config, DateTime, Effect, Fiber, Schema, type Scope } from "effect";
 import type { RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -16,6 +16,7 @@ const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String
 type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	context: Context.Context<Context.Service.Identifier<typeof DiscordRest> | Context.Service.Identifier<typeof DiscordGateway>>;
 	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
+	restFromEnvironment: (variables: Record<string, string>) => Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
 	silence: { hold?: FakeHttpHold };
 };
 
@@ -48,6 +49,16 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					return yield* request("POST", "/channels/111/messages", Message, { content }).pipe(Effect.provideService(DiscordRest, rest));
 				}),
 			),
+		createMessageWithTokenFrom: (variables: Record<string, string>) =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const rest = yield* engine.restFromEnvironment(variables);
+					const created = yield* request("POST", "/channels/111/messages", Message, { content: "from the environment" }).pipe(
+						Effect.provideService(DiscordRest, rest),
+					);
+					return created.content;
+				}),
+			).pipe(Effect.catchTag("ConfigError", (error) => Effect.succeed(`not configured: ${error.message}`))),
 		createRejectedMessage: (content: string) =>
 			send(content).pipe(
 				Effect.andThen(Effect.die("Discord accepted a message the story expected it to reject")),
@@ -59,6 +70,7 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 			),
 		createUndeliveredMessage: (content: string) =>
 			send(content).pipe(Effect.catchTag("DiscordTransportError", ({ cause }) => Effect.succeed({ cause: cause?.kind }))),
+		credentialsSent: () => Effect.sync(() => engine.server.requests.map(({ headers }) => headers.authorization)),
 		editMessage: (id: string, content: string) =>
 			request("PATCH", `/channels/111/messages/${id}`, Message, { content }).pipe(Effect.provide(engine.context)),
 		editMissingMessage: () =>
