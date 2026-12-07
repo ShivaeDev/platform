@@ -3,6 +3,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createContext, useCallback, useContext, useMemo } from "react";
 import type { DraftSession } from "#draftSession.ts";
 import type { PersistedDraftConfig } from "#persistence.ts";
+import { type InputValue, inputBinding } from "#redactedInput.ts";
 import type { Encoded, FieldFailure, Fields, Form, Invalid, Name } from "#shape.ts";
 export const DraftSessionContext = createContext<DraftSession | undefined>(undefined);
 export function usePersistedDraft(config: PersistedDraftConfig): PersistedDraftConfig;
@@ -16,17 +17,18 @@ export interface Field<TFields extends Fields, TKey extends Name<TFields>> {
 	readonly error: string | undefined;
 	readonly name: TKey;
 	readonly onBlur: () => void;
-	readonly onChange: (value: Encoded<TFields>[TKey]) => void;
-	readonly value: Encoded<TFields>[TKey];
+	readonly onChange: (value: InputValue<Encoded<TFields>[TKey]>) => void;
+	readonly value: InputValue<Encoded<TFields>[TKey]>;
 }
 export function useField<TFields extends Fields, A, E, TRuntimeError, TKey extends Name<TFields>>(
 	form: Form<TFields, A, E, TRuntimeError>,
 	name: TKey,
 ): Field<TFields, TKey> {
 	useAtomMount(form.dirty);
-	const value = useAtomRef(form.field(name));
+	const binding = useMemo(() => inputBinding<Encoded<TFields>[TKey]>(form.schema.fields[name]), [form, name]);
+	const value = binding.toInput(useAtomRef(form.field(name)));
 	const error = useAtomValue(form.error(name));
-	const onChange = useCallback((next: Encoded<TFields>[TKey]) => form.change(name, next), [form, name]);
+	const onChange = useCallback((next: InputValue<Encoded<TFields>[TKey]>) => form.change(name, binding.fromInput(next)), [form, name, binding]);
 	const onBlur = useCallback(() => form.blur(name), [form, name]);
 	const choices = useMemo(() => form.choices(name), [form, name]);
 	return { choices, error, name, onBlur, onChange, value };
