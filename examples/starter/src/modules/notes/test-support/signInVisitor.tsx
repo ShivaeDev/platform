@@ -1,5 +1,4 @@
 import { createMemoryHistory, createRoute } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import { App } from "#client/App.tsx";
 import { Home } from "#client/Home.tsx";
@@ -35,7 +34,7 @@ export function signInVisitor(initial: string, signedIn = false, moduleLink = fa
 			},
 			[resumeModule(moduleLink)],
 		);
-		yield* Effect.promise(() => view.render(<App app={app} auth={fixture.auth} history={history} />));
+		yield* view.render(<App app={app} auth={fixture.auth} history={history} />);
 	});
 }
 

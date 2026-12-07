@@ -48,3 +48,11 @@ export function storedDraftPaddedTo(bytes: number) {
 export function draftAged(line: string, ms: number) {
 	return draftNames.step(`the draft ages by ${line}`, () => TestClock.adjust(ms));
 }
+
+export const storedDraftFromAnotherSession = draftNames.step("the stored draft belongs to another editing session", (_driver, engine) =>
+	rewriteStoredDraft(engine.storage, (record) => ({ ...record, session: "another-session" })),
+);
+
+export const storedDraftMalformed = draftNames.step("the stored draft is not valid JSON", (_driver, engine) => {
+	engine.storage.saved.set(engine.storage.config.key, "{not json");
+});

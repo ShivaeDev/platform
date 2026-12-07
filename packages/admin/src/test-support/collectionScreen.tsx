@@ -12,15 +12,10 @@ import { collectionDatabase, collectionEngine, configured } from "#test/collecti
 type Engine = Effect.Success<typeof collectionEngine> & { screen: Rendered | undefined };
 
 const openScreen = Effect.fnUntraced(function* (engine: Engine) {
-	engine.screen = yield* Effect.acquireRelease(
-		Effect.promise(() =>
-			render(
-				<RegistryContext.Provider value={engine.registry}>
-					<CollectionView query={engine.query} />
-				</RegistryContext.Provider>,
-			),
-		),
-		(view) => Effect.promise(view.unmount),
+	engine.screen = yield* render(
+		<RegistryContext.Provider value={engine.registry}>
+			<CollectionView query={engine.query} />
+		</RegistryContext.Provider>,
 	);
 	yield* Effect.promise(() =>
 		act(async () => {

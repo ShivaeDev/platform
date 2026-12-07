@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import type { ReleaseHook } from "@shivaedev/releases/config.ts";
-import { ChangesetError } from "@shivaedev/releases/error.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { alignStarterCatalog } from "#release/starterCatalog.ts";
 import { alignStarterPnpm } from "#release/starterPnpm.ts";
 import { alignStarterSkills } from "#release/starterSkills.ts";
@@ -14,7 +14,7 @@ export const releasePlatformHook: ReleaseHook = Effect.fn("Release.releasePlatfo
 	const pins = yield* Schema.decodeUnknownEffect(Versions)(yield* fs.readFileString(pinsPath)).pipe(
 		Effect.mapError(
 			(cause) =>
-				new ChangesetError({
+				new ReleaseError({
 					cause,
 					message: "Fix examples/starter/published-versions.json to map package names to versions, then rerun the release hook.",
 				}),

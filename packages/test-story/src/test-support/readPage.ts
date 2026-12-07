@@ -27,10 +27,7 @@ export const readPage = storyKit({
 		const fetch = domFetch(url);
 		const sessionPending = Atom.make(false);
 		const writer = yield* makeClient({ read: ReadPage }, { url, webSocketConstructor: layerWebSocketConstructor }).client;
-		const view = yield* Effect.acquireRelease(
-			Effect.promise(() => render(createElement(ReadPageView, { client, fetch, sessionPending }))),
-			(rendered) => Effect.promise(rendered.unmount),
-		);
+		const view = yield* render(createElement(ReadPageView, { client, fetch, sessionPending }));
 		const screen = screenDriver({
 			act,
 			activity: activityScreenSignal(clientActivity(client), isClientIdle),

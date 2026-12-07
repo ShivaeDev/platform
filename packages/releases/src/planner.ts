@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import type { ChangesetConfig } from "#config.ts";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 import type { Bump, PackageManifest, Release, ReleasePlan, Source, WorkspacePackage } from "#model.ts";
 import { nextVersion } from "#nextVersion.ts";
 import { type Changeset, parseChangeset } from "#parser.ts";
@@ -31,7 +31,7 @@ function raiseShells(packages: readonly WorkspacePackage[], changesets: readonly
 	}
 	return breakingDependencies;
 }
-const requestedBumps = Effect.fn("Changesets.requestedBumps")(function* (packages: readonly WorkspacePackage[], changesets: readonly Changeset[]) {
+const requestedBumps = Effect.fn("Releases.requestedBumps")(function* (packages: readonly WorkspacePackage[], changesets: readonly Changeset[]) {
 	const bumps = new Map<string, Bump>();
 	for (const changeset of changesets) {
 		for (const [name, bump] of Object.entries(changeset.packages)) {
@@ -44,7 +44,7 @@ const requestedBumps = Effect.fn("Changesets.requestedBumps")(function* (package
 	}
 	return bumps;
 });
-const validateRequest = Effect.fn("Changesets.validateRequest")(function* (
+const validateRequest = Effect.fn("Releases.validateRequest")(function* (
 	packages: readonly WorkspacePackage[],
 	name: string,
 	bump: Bump,
@@ -52,27 +52,27 @@ const validateRequest = Effect.fn("Changesets.validateRequest")(function* (
 ) {
 	const pkg = packages.find((candidate) => candidate.manifest.name === name);
 	if (pkg === undefined) {
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: `${changeset.name}: unknown package ${name}; fix the name or include its directory in config.packages.`,
 		});
 	}
 	if (pkg.manifest.private) {
-		return yield* new ChangesetError({ message: `${changeset.name}: ${name} is private; remove it from release frontmatter.` });
+		return yield* new ReleaseError({ message: `${changeset.name}: ${name} is private; remove it from release frontmatter.` });
 	}
 	yield* nextVersion(name, pkg.manifest.version, bump);
 	if (pkg.manifest.version.startsWith("0.") && bump === "major") {
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: `${changeset.name}: ${name} has a major bump but is a 0.x package; use minor for breaking changes before 1.0.`,
 		});
 	}
 	const needsMinor = changeset.entries.some((entry) => entry.package === name && (entry.section === "Added" || entry.section === "Breaking"));
 	if (pkg.manifest.version.startsWith("0.") && needsMinor && rank[bump] < rank.minor) {
-		return yield* new ChangesetError({
+		return yield* new ReleaseError({
 			message: `${changeset.name}: ${name} has a ${bump} bump but its sections require at least minor; use minor for Added or Breaking before 1.0.`,
 		});
 	}
 });
-const validateDependencies = Effect.fn("Changesets.validateDependencies")(function* (
+const validateDependencies = Effect.fn("Releases.validateDependencies")(function* (
 	packages: readonly WorkspacePackage[],
 	previousPackages: readonly WorkspacePackage[],
 ) {
@@ -82,7 +82,7 @@ const validateDependencies = Effect.fn("Changesets.validateDependencies")(functi
 		for (const field of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
 			for (const [name, range] of Object.entries(manifest[field] ?? {})) {
 				if (removed.has(name) || (range.startsWith("workspace:") && !names.has(name))) {
-					return yield* new ChangesetError({
+					return yield* new ReleaseError({
 						message: `${manifest.name} depends on removed package ${name}; remove or replace this published dependency before planning a release.`,
 					});
 				}
@@ -90,7 +90,7 @@ const validateDependencies = Effect.fn("Changesets.validateDependencies")(functi
 		}
 	}
 });
-export const computePlan = Effect.fn("Changesets.computePlan")(function* (
+export const computePlan = Effect.fn("Releases.computePlan")(function* (
 	packages: readonly WorkspacePackage[],
 	sources: readonly Source[],
 	previousPackages: readonly WorkspacePackage[] = [],
@@ -115,7 +115,7 @@ export const computePlan = Effect.fn("Changesets.computePlan")(function* (
 	for (const [name, bump] of [...bumps].sort(([left], [right]) => left.localeCompare(right))) {
 		const pkg = packages.find((candidate) => candidate.manifest.name === name);
 		if (pkg === undefined) {
-			return yield* new ChangesetError({ message: `Package ${name} disappeared while planning.` });
+			return yield* new ReleaseError({ message: `Package ${name} disappeared while planning.` });
 		}
 		const forwarded = breakingDependencies.get(name);
 		releases.push({
@@ -134,7 +134,7 @@ export function summarizePlan(plan: ReleasePlan): string {
 		? "No pending releases."
 		: plan.releases.map((release) => `${release.name}: ${release.from} -> ${release.to} (${release.bump})`).join("\n");
 }
-export const planRelease = Effect.fn("Changesets.planRelease")(function* (root: string, config: ChangesetConfig = {}) {
+export const planRelease = Effect.fn("Releases.planRelease")(function* (root: string, config: ChangesetConfig = {}) {
 	const workspace = yield* readWorkspace(root, config);
 	const before = yield* readHistory(root, config);
 	return yield* computePlan(workspace.packages, workspace.changesets, before.packages, config);

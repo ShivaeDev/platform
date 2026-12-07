@@ -34,11 +34,3 @@ export const inbox = Effect.fnUntraced(function* () {
 		nextEmail: Queue.take(arrivals).pipe(Effect.timeout("10 seconds")),
 	};
 });
-
-export function emailLink(email: Email): string {
-	const link = email.text.match(/https?:\/\/[^\s<>]+/u)?.[0];
-	if (link === undefined) {
-		throw new Error("The delivered email has no link in its text");
-	}
-	return link;
-}

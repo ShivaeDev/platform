@@ -1,5 +1,5 @@
 import { Context, Data, type Effect, Predicate } from "effect";
-import type { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 
 export class StoreError extends Data.TaggedError("RateLimitStoreError")<{ readonly cause: unknown }> {
 	// A cause that cannot say whether a retry helps is treated as an unreachable store.
@@ -20,3 +20,7 @@ export class Store extends Context.Service<
 		readonly consume: (request: WindowRequest) => Effect.Effect<void, TooManyRequests | StoreError>;
 	}
 >()("@shivaedev/rate-limit/Store") {}
+
+export function tooManyRequests(key: string, retryAt: number) {
+	return new TooManyRequests({ key, message: "Too many attempts. Wait a moment and try again.", retryAt });
+}

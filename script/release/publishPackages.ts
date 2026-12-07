@@ -2,7 +2,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Path, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { ChangesetError } from "@shivaedev/releases/error.ts";
+import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { checkPlatform } from "#release/check.ts";
 import { git } from "#release/git.ts";
 import { preparePublish } from "#release/preparePublish.ts";
@@ -27,7 +27,7 @@ export const publishPackages = Effect.fn("Release.publishPackages")(function* (r
 		),
 	);
 	if (status !== 0) {
-		return yield* new ChangesetError({ message: `Publishing the release failed with exit ${status}.` });
+		return yield* new ReleaseError({ message: `Publishing the release failed with exit ${status}.` });
 	}
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;

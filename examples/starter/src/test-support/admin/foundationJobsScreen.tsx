@@ -9,7 +9,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { foundation } from "#admin/foundation.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { acquireScreen, type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
@@ -33,7 +33,7 @@ export const foundationJobsScreen = storyKit({
 	inspect: ({ surface }) => ({ text: surface.view?.container.textContent }),
 	layer: postgres,
 	name: "foundation jobs screen",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["screen"],
 	verbs: ({ surface }, story) => ({
 		...uiScreenVerbs(surface, story.tell),
@@ -43,5 +43,5 @@ export const foundationJobsScreen = storyKit({
 
 export const foundationJobsOpen = foundationJobsScreen.trait("screen", "an admin opens Jobs administration", function* ({ client, surface }) {
 	const view = yield* acquireScreen(surface);
-	yield* Effect.promise(() => view.render(<JobsView api={client.api.jobs} queues={foundation.queues.map(({ name }) => name)} />));
+	yield* view.render(<JobsView api={client.api.jobs} queues={foundation.queues.map(({ name }) => name)} />);
 });

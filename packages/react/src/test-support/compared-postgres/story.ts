@@ -35,13 +35,10 @@ const create = Effect.gen(function* () {
 		Effect.sync(() => AtomRegistry.make()),
 		(registry) => Effect.sync(() => registry.dispose()),
 	);
-	const screen = yield* Effect.acquireRelease(
-		Effect.promise(() => openScreen(client)),
-		(view) => Effect.promise(view.unmount),
-	);
+	const screen = yield* openScreen(client);
 	const query = client.api.api.list.query(undefined);
 	yield* Effect.promise(() => act(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, query)))));
-	const other: { screen?: Awaited<ReturnType<typeof openScreen>> } = {};
+	const other: { screen?: Effect.Success<ReturnType<typeof openScreen>> } = {};
 	return { client, host, other, query, screen, wire, writer, writerRegistry };
 });
 export type Engine = Effect.Success<typeof create>;

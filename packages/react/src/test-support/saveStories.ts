@@ -6,7 +6,7 @@ import { screenKit } from "#test/screenKit.ts";
 
 type SaveKind = "create" | "editor";
 interface State {
-	view?: Awaited<ReturnType<typeof saveSession>>;
+	view?: Effect.Success<ReturnType<typeof saveSession>>;
 }
 function current(state: State) {
 	if (!state.view) {
@@ -37,7 +37,7 @@ export const saves = storyKit(
 function openSave(kind: SaveKind, dies: boolean) {
 	return function* ({ screen, state }: { readonly screen: Screen; readonly state: State }) {
 		const view = yield* screen.open();
-		state.view = yield* Effect.promise(() => saveSession(view, kind, dies));
+		state.view = yield* saveSession(view, kind, dies);
 	};
 }
 

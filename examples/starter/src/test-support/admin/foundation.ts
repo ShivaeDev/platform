@@ -11,7 +11,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { sessionPermissions } from "#test-support/admin/session.ts";
 import { answer } from "#test-support/answers.ts";
 import { startHost } from "#test-support/host.ts";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const foundationAdmin = storyKit({
 	around: withIsolatedDatabase,
@@ -34,7 +34,7 @@ export const foundationAdmin = storyKit({
 	inspect: ({ host }) => ({ baseUrl: host.baseUrl }),
 	layer: postgres,
 	name: "foundation admin",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["accounts", "worker"],
 	verbs: (engine, story) => {
 		const adminOf = Effect.fn("FoundationAdmin.adminOf")(function* (name: string) {

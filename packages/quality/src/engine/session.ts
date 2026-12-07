@@ -2,6 +2,7 @@ import { Effect, Path } from "effect";
 import { loadConfig, type ResolvedConfig } from "#config/load.ts";
 import { type BaselineFile, readBaseline, readInput } from "#engine/baselineFile.ts";
 import { generateFirst } from "#engine/generateFirst.ts";
+import { installedDependencies } from "#engine/installedDependencies.ts";
 import { runRules } from "#engine/runRules.ts";
 import type { Violation } from "#engine/violation.ts";
 import { biomeExceptions } from "#exceptions/biomeFindings.ts";
@@ -74,6 +75,7 @@ export const openSession = Effect.fn("Engine.openSession")(function* (
 	set: RunSet = "full",
 ): Effect.fn.Return<Session, SetupFailure, RuleServices> {
 	const config = selected(yield* loadConfig(cwd, configPath), set);
+	yield* installedDependencies(config.root);
 	const selection = configPath === undefined ? "" : ` --config ${configPath}`;
 	for (const path of new Set([config.registry, "quality/registry.json"])) {
 		if ((yield* readInput(config.root, path)) !== undefined) {

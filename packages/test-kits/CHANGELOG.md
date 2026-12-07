@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.0 - 2026-12-07
+
+### Added
+
+- `connectionActivity(app)` from `@shivaedev/test-kits/contract/adapters/connectionActivity.ts` wraps a `clientApp` and returns `{ app, activity }`. Render `app` and pass `activity()` to `screenDriver`'s `activity` beside the kit's pending and transport signals; `settle()` then waits for each command to be reflected on the connection the app made last, including after sign-in, sign-out or a session change. It replaces a kit's own connection recording and step-by-step settling.
+
+### Breaking
+
+- `storedProviderAccounts(auth, userId)` from `identity/adapters/providerAccounts.ts` returns an Effect instead of a Promise. Replace `yield* Effect.promise(() => storedProviderAccounts(auth, userId))` with `yield* storedProviderAccounts(auth, userId)`.
+- the IPC helpers in `host/adapters/process.ts` and `collectHostReadouts` in `host/adapters/processReadouts.ts` return Effects that fail with `HostProcessError` instead of Promises; `receiveHostMessage` and `sendHostMessage` take the failure's `operation` in place of an `AbortSignal`, and `waitForSignal(signal, announcement)` replaces `waitForHostStart`. `hostProcess`, `hostProcessReadouts` and the helpers in `host/processChild.ts` keep their signatures.
+
 ## 0.19.1 - 2026-12-07
 
 ### Fixed

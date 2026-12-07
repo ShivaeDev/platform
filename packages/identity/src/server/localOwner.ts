@@ -32,7 +32,7 @@ export const localOwner = Effect.fn("Identity.localOwner")(function* (options: {
 				}
 				return bearer === Redacted.value(token)
 					? Effect.succeed(Option.some({ user: { ...owner, emailVerified: true, ...access } }))
-					: machines.resolve(bearer);
+					: machines.resolve(Redacted.make(bearer));
 			},
 		},
 		streamRevalidationInterval: options.streamRevalidationInterval,

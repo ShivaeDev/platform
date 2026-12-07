@@ -26,7 +26,7 @@ export interface Engine {
 	readonly marked: Map<number, unknown>;
 	readonly narrator: Narrator;
 	readonly runtime: Atom.RuntimeFactory;
-	readonly screen: Awaited<ReturnType<typeof openScreen>>;
+	readonly screen: Effect.Success<ReturnType<typeof openScreen>>;
 	readonly secondHost: Host;
 	readonly worker: Awaited<ReturnType<typeof openWorker>>;
 }
@@ -49,10 +49,7 @@ export function* open() {
 		(value) => Effect.promise(value.close),
 	);
 	const runtime = yield* storyRuntime;
-	const screen = yield* Effect.acquireRelease(
-		Effect.promise(() => openScreen(host.url, runtime)),
-		(value) => Effect.promise(value.unmount),
-	);
+	const screen = yield* openScreen(host.url, runtime);
 	const engine: Engine = { clock, delivered, host, marked: new Map(), narrator: { tell: () => undefined }, runtime, screen, secondHost, worker };
 	return engine;
 }

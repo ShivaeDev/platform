@@ -1,15 +1,9 @@
-import { ConfigProvider, Context, Effect, Layer, Logger, Option, type Redacted, Schema } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Logger, type Redacted } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import type { PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { appDatabase } from "#appDatabase.ts";
-
-const SettingFields = Schema.Struct({ live: Schema.String, setting: Schema.String, wanted: Schema.String });
-const settingFields = Schema.decodeUnknownOption(SettingFields);
-
-export interface SettingWarning extends Schema.Schema.Type<typeof SettingFields> {
-	readonly message: unknown;
-}
+import { type SettingWarning, settingWarningRecorder } from "#test/postgres-settings/warnings.ts";
 
 export const settingsEngine = Effect.fnUntraced(function* () {
 	const database = yield* PostgresTestDatabase;
@@ -26,13 +20,7 @@ export const settingsEngine = Effect.fnUntraced(function* () {
 		warnings: [],
 	};
 	const migrations = { loader: Migrator.fromRecord({}) };
-	const recorder = Logger.make(({ logLevel, message }) => {
-		const [text, fields] = Array.isArray(message) ? message : [message];
-		const decoded = settingFields(fields);
-		if (logLevel === "Warn" && Option.isSome(decoded)) {
-			state.warnings.push({ ...decoded.value, message: text });
-		}
-	});
+	const recorder = settingWarningRecorder(state.warnings);
 	function read(name: string) {
 		return sql<{ "pending_restart": boolean; setting: string }>`select setting, pending_restart from pg_settings where name = ${name}`;
 	}

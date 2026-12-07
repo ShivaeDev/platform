@@ -7,9 +7,6 @@ export const mountApp = Effect.fn("BrowserStory.mountApp")(function* <A, E, R>(o
 }) {
 	const app = yield* options.create;
 	const { render } = yield* Effect.promise(() => import("#client/adapters/react.ts"));
-	const view = yield* Effect.acquireRelease(
-		Effect.promise(() => render(options.render(app))),
-		(mounted) => Effect.promise(mounted.unmount),
-	);
+	const view = yield* render(options.render(app));
 	return { app, ...view };
 });

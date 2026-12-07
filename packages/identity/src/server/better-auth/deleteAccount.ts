@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, type Redacted } from "effect";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
@@ -13,7 +13,7 @@ import { userKeys } from "#users.ts";
 
 // An erase that cannot run is the operator's to fix, so its failure is reported with its tables rather than answered to the person.
 // Cached sessions are evicted last inside the transaction, so a failed eviction deletes nothing and a failed commit only signs out.
-export const deleteAccount = Effect.fn("Identity.deleteAccount")(function* (password: string) {
+export const deleteAccount = Effect.fn("Identity.deleteAccount")(function* (password: Redacted.Redacted<string>) {
 	const { id } = yield* SessionUser;
 	const { auth, handOver } = yield* AccountDeletionPolicy;
 	// Better Auth's own budget for its password-checked routes such as /change-email, kept per person rather than per address.

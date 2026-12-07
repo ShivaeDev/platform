@@ -6,7 +6,7 @@ import type { SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { ColumnKey, type ColumnKeyError } from "#ColumnKey.ts";
+import { ColumnKey } from "#ColumnKey.ts";
 import { clientOptions } from "#clientOptions.ts";
 import { encrypted } from "#encrypted.ts";
 import { makeOrderedChildren } from "#makeOrderedChildren.ts";
@@ -87,7 +87,7 @@ export type Built =
 	| "notes owned by their author bucket"
 	| "unowned note tags";
 
-const repositories: Record<Built, () => Effect.Effect<unknown, ColumnKeyError, SqlClient.SqlClient | ColumnKey>> = {
+const repositories: Record<Built, () => Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey>> = {
 	"checklist steps through makeOrderedChildren": () =>
 		makeOrderedChildren(Step, { parentColumn: "checklistId", parentTable: "checklists", positionColumn: "position", tableName: "checklist_steps" }),
 	"co-authored notes with two owner fields": () => makeRepository(CoAuthored, { tableName: "co_authored_notes" }),

@@ -118,7 +118,7 @@ export function firstSessionDraft(step: "hidden" | "replaced" | "second typed" |
 		const { hideForm, session, type } = verbs(engine);
 		yield* type("name", "First session");
 		if (step === "stored") {
-			yield* Effect.promise(current(engine.state).unmount);
+			yield* current(engine.state).unmount;
 			engine.state.view = undefined;
 			return;
 		}

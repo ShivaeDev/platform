@@ -40,11 +40,7 @@ function NumberScreen({ model }: { readonly model: ReturnType<typeof makeNumbers
 }
 
 export const numberScreen = storyKit({
-	create: () =>
-		Effect.acquireRelease(
-			Effect.promise(() => render(createElement(NumberScreen, { model: makeNumbers() }))),
-			(view) => Effect.promise(() => view.unmount()),
-		),
+	create: () => render(createElement(NumberScreen, { model: makeNumbers() })),
 	inspect: (view) => view.container.innerHTML,
 	name: "number inputs",
 	stages: ["screen"],

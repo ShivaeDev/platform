@@ -28,6 +28,7 @@ export const scriptedPeer = Effect.gen(function* () {
 	const streams = new Set<ServerResponse>();
 	let nextSession = 0;
 	let promptResponse: "accept" | "drop" | "refuse" = "accept";
+	let catalogueResponse: "answer" | "oversized" | "stall" = "answer";
 	const configurations = yield* Queue.unbounded<string>();
 	function reply(url: URL, method: string | undefined, data: string, response: ServerResponse) {
 		response.setHeader("content-type", "application/json");
@@ -38,18 +39,27 @@ export const scriptedPeer = Effect.gen(function* () {
 			nextSession += 1;
 			response.end(JSON.stringify({ directory: "/project", id: `session-${nextSession}` }));
 		} else if (url.pathname === "/config/providers") {
-			response.end(
-				JSON.stringify({
-					default: { acme: "fast" },
-					providers: [{ id: "acme", models: { fast: { id: "fast", name: "Fast", variants: { careful: {} } } } }],
-				}),
-			);
+			answerCatalogue(response);
 		} else if (method === "GET") {
 			response.end(JSON.stringify({ directory: "/project", id: url.pathname.split("/").at(-1) }));
 		} else {
 			response.statusCode = 204;
 			response.end();
 		}
+	}
+	function answerCatalogue(response: ServerResponse) {
+		if (catalogueResponse === "stall") {
+			return;
+		}
+		// A valid catalogue past the adapter's 8 MiB read limit, so only the limit can refuse it.
+		const padding = catalogueResponse === "oversized" ? { padding: "x".repeat(9 * 1024 * 1024) } : {};
+		response.end(
+			JSON.stringify({
+				default: { acme: "fast" },
+				providers: [{ id: "acme", models: { fast: { id: "fast", name: "Fast", variants: { careful: {} } } } }],
+				...padding,
+			}),
+		);
 	}
 	function refusePrompt(request: IncomingMessage, response: ServerResponse): boolean {
 		if (promptResponse === "drop") {
@@ -86,6 +96,9 @@ export const scriptedPeer = Effect.gen(function* () {
 	});
 	const origin = yield* loopbackServer(server);
 	return {
+		catalogueResponse: (mode: "answer" | "oversized" | "stall") => {
+			catalogueResponse = mode;
+		},
 		closeEvents: () =>
 			Effect.sync(() => {
 				for (const stream of streams) {

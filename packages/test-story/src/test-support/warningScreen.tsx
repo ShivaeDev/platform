@@ -26,14 +26,10 @@ export const warningScreen = storyKit({
 		const roots: Rendered[] = [];
 		function open(line: string, node: ReactNode, options?: RootOptions) {
 			story.tell(line);
-			return Effect.acquireRelease(
-				Effect.promise(async () => {
-					const view = await render(node, options);
-					roots.push(view);
-					return view;
-				}),
-				(view) => Effect.promise(view.unmount),
-			).pipe(Effect.asVoid);
+			return render(node, options).pipe(
+				Effect.tap((view) => Effect.sync(() => roots.push(view))),
+				Effect.asVoid,
+			);
 		}
 		function screen() {
 			const view = roots.at(-1);

@@ -65,7 +65,7 @@ export const initialPostgres = storyKit({
 		},
 		open: () => {
 			story.tell("the screen opens its live query");
-			return Effect.promise(() => engine.screen.render(<Screen query={engine.client.api.api.read.query({ allowed: engine.state.allowed })} />));
+			return engine.screen.render(<Screen query={engine.client.api.api.read.query({ allowed: engine.state.allowed })} />);
 		},
 		reads: () => SubscriptionRef.get(engine.host.reads),
 		releaseRead: () => {

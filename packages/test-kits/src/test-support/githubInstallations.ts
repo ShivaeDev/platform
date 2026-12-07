@@ -1,5 +1,5 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
@@ -76,6 +76,30 @@ export const githubInstallations = storyKit({
 					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
 				);
 			},
+			replaysFirstToken: () => {
+				story.tell("a stale copy of the first installation token reads installation 7's repositories");
+				return HttpClient.get(`${provider.server.url}/installation/repositories`, {
+					headers: { authorization: `Bearer ${provider.credentials.tokenPrefix}-1` },
+				}).pipe(
+					Effect.map(({ status }) => status),
+					Effect.provide(FetchHttpClient.layer),
+					Effect.orDie,
+				);
+			},
+			repositoryReads: () =>
+				Effect.sync(() =>
+					provider.server.requests
+						.filter(({ path }) => path === "/installation/repositories")
+						.map(({ headers, status }) => `${tokenName(provider.credentials.tokenPrefix, headers.authorization)}: ${status}`),
+				),
+			revoke: (installationId: number) => {
+				story.tell(`GitHub revokes installation ${installationId}'s tokens`);
+				return provider.revoke(installationId);
+			},
+			setTokenLifetime: (minutes: number) => {
+				story.tell(`GitHub's installation tokens now last ${minutes} minutes`);
+				return provider.setTokenLifetime(`${minutes} minutes`);
+			},
 			suspend: (installationId: number) => {
 				story.tell(`GitHub suspends installation ${installationId}`);
 				return provider.suspend(installationId);
@@ -88,3 +112,7 @@ export const githubInstallations = storyKit({
 		};
 	},
 });
+
+function tokenName(prefix: string, authorization: string | undefined) {
+	return String(authorization).replace(`Bearer ${prefix}-`, "installation token ");
+}

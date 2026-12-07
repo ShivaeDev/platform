@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { ChangesetError } from "#error.ts";
+import { ReleaseError } from "#error.ts";
 import { git } from "#git.ts";
 import { historyBase } from "#historyBase.ts";
 import type { ReleasePlan, Source } from "#model.ts";
 
-const uncoveredChangesets = Effect.fn("Changesets.uncoveredChangesets")(function* (root: string, pending: readonly Source[], reference?: string) {
+const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* (root: string, pending: readonly Source[], reference?: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = join(root, ".changeset/release-base");
 	if (!(yield* fs.exists(path))) {
@@ -14,20 +14,45 @@ const uncoveredChangesets = Effect.fn("Changesets.uncoveredChangesets")(function
 	const base = (yield* fs.readFileString(path)).trim();
 	const current = yield* historyBase(root, reference);
 	if ((yield* git(root, ["merge-base", base, current])).trim() !== base) {
-		return yield* new ChangesetError({ message: "The recorded release base must be an ancestor of the checked main revision." });
+		return yield* new ReleaseError({ message: "The recorded release base must be an ancestor of the checked main revision." });
 	}
 	const original = (yield* git(root, ["ls-tree", "-r", "--name-only", base, "--", ".changeset"])).trim().split("\n");
 	const main = (yield* git(root, ["ls-tree", "-r", "--name-only", current, "--", ".changeset"])).trim().split("\n");
+	const later = yield* addedAfterMain(root, current);
 	return yield* Effect.filter(
 		pending,
-		Effect.fn("Changesets.uncoveredChangeset")(function* (source) {
+		Effect.fn("Releases.uncoveredChangeset")(function* (source) {
 			const file = `.changeset/${source.name}`;
-			return original.includes(file) || !main.includes(file) || (yield* git(root, ["show", `${current}:${file}`])) !== source.text;
+			if (original.includes(file)) {
+				return true;
+			}
+			if (main.includes(file)) {
+				return (yield* git(root, ["show", `${current}:${file}`])) !== source.text;
+			}
+			return !later.has(file) || (yield* git(root, ["show", `HEAD:${file}`])) !== source.text;
 		}),
 	);
 });
 
-export const checkReleaseCoverage = Effect.fn("Changesets.checkReleaseCoverage")(function* (
+// A push or merge group can carry a release next to other merged work. Changesets that such work adds
+// on the mainline after the checked main revision are later inputs; ones a release commit adds are not.
+const addedAfterMain = Effect.fn("Releases.addedAfterMain")(function* (root: string, current: string) {
+	const range = `${current}..HEAD`;
+	const releases = (yield* git(root, ["log", "--first-parent", "--format=%H", range, "--", ".changeset/release-base"])).trim().split("\n");
+	const added = new Set<string>();
+	for (const commit of (yield* git(root, ["rev-list", "--first-parent", range])).trim().split("\n")) {
+		if (commit === "" || releases.includes(commit)) {
+			continue;
+		}
+		const files = yield* git(root, ["diff", "--name-only", "--diff-filter=A", `${commit}^1`, commit, "--", ".changeset"]);
+		for (const file of files.trim().split("\n")) {
+			added.add(file);
+		}
+	}
+	return added;
+});
+
+export const checkReleaseCoverage = Effect.fn("Releases.checkReleaseCoverage")(function* (
 	root: string,
 	plan: ReleasePlan,
 	pending: readonly Source[],
@@ -48,7 +73,7 @@ export const checkReleaseCoverage = Effect.fn("Changesets.checkReleaseCoverage")
 		"--",
 		...uncovered.map((source) => `.changeset/${source.name}`),
 	])).trim();
-	return yield* new ChangesetError({
+	return yield* new ReleaseError({
 		message: `Release leaves pending changesets outside its notes: ${uncovered.map((source) => source.name).join(", ")}.${commits === "" ? "" : `\nCommits:\n${commits}`}\nLet the release PR regenerate before merging or publishing.`,
 	});
 });

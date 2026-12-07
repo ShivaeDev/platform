@@ -10,14 +10,12 @@ export const deleteControls = Effect.fnUntraced(function* (engine: Screen) {
 	const view = yield* acquireScreen(engine);
 	const { live } = connectedIn(engine, view.registry);
 	const notes = yield* Effect.promise(() => loadQuery(view.registry, live.notes.list.query(), { abortController: new AbortController() }));
-	yield* Effect.promise(() =>
-		view.render(
-			<Notices>
-				{notes.map((note) => (
-					<DeleteControl client={live.notes} key={note.id} note={note} />
-				))}
-			</Notices>,
-		),
+	yield* view.render(
+		<Notices>
+			{notes.map((note) => (
+				<DeleteControl client={live.notes} key={note.id} note={note} />
+			))}
+		</Notices>,
 	);
 });
 

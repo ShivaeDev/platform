@@ -140,10 +140,10 @@ export function feedbackVerbs(state: State, screen: Screen) {
 			const next = generation(name, state.current.uninterruptible);
 			const read = next.client.nextRead();
 			return screen
-				.act(`${name}'s session replaces ${state.current.session}'s`, async () => {
+				.act(`${name}'s session replaces ${state.current.session}'s`, () => {
 					state.current = next;
 					state.sessions.set(name, next);
-					await view(state).render(<FeedbackView state={next} />);
+					return view(state).render(<FeedbackView state={next} />);
 				})
 				.pipe(Effect.andThen(screen.act(`wait for ${name}'s first read to reach the server`, () => read)));
 		},

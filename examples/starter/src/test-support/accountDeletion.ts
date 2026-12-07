@@ -4,7 +4,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
-import { configured, postgres } from "#test-support/postgres.ts";
+import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
@@ -47,7 +47,7 @@ export const accountDeletion = storyKit({
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.ownerDocument.body.textContent }),
 	layer: postgres,
 	name: "account deletion",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => accountVerbs(engine, story.tell),
 });

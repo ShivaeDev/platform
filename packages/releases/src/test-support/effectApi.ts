@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { Cause, Deferred, Effect, Exit, Fiber, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { checkRepository } from "#check.ts";
+import { planRelease } from "#planner.ts";
 import { readHistory } from "#readHistory.ts";
 
 const pendingGit = fileURLToPath(new URL("./pendingGit.ts", import.meta.url));
@@ -52,6 +53,13 @@ export function effectApi(root: string, tell: (line: string) => void) {
 		interruptHistoryRead: () => {
 			tell("the Effect caller interrupts the pending history read");
 			return Fiber.interrupt(historyRead()).pipe(Effect.timeout("5 seconds"));
+		},
+		planThroughEffect: () => {
+			tell("the Effect caller plans the release and handles only ReleaseError");
+			return planRelease(root).pipe(
+				Effect.as("planned"),
+				Effect.catchTag("ReleaseError", (error) => Effect.succeed({ message: error.message, tag: error._tag })),
+			);
 		},
 		startHistoryRead: () =>
 			Effect.gen(function* () {

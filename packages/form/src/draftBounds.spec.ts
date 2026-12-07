@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { draftAged, draftNames, storedDraftPaddedTo } from "#test/draftBounds.ts";
+import { draftAged, draftNames, storedDraftFromAnotherSession, storedDraftMalformed, storedDraftPaddedTo } from "#test/draftBounds.ts";
 
 const defaultMaxBytes = 256 * 1024;
 const minute = 60 * 1000;
@@ -85,3 +85,17 @@ draftNames.it(
 	},
 	{ clock: "test" },
 );
+
+for (const [description, step] of [
+	["a stored draft from another editing session", storedDraftFromAnotherSession],
+	["a stored draft that is not valid JSON", storedDraftMalformed],
+] as const) {
+	draftNames.it(`reopening drops ${description}`, [...localDraft, step], function* ({ reopen, shown, storedDraft }) {
+		yield* reopen({ name: "First" });
+
+		yield* outcomes([
+			["shown name", () => shown("name"), "First"],
+			["stored draft", () => storedDraft(), undefined],
+		]);
+	});
+}

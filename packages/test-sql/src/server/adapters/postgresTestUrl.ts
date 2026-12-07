@@ -12,12 +12,20 @@ function localDatabase(name: string): string | undefined {
 	return /^[A-Z][A-Z_]*$/u.test(middle) ? `${LOCAL_SERVER}/platform_test_${middle.toLowerCase()}` : undefined;
 }
 
-export function postgresTestUrl(name: string): { readonly url: string | undefined; readonly configured: boolean } {
+export interface PostgresTestUrl {
+	readonly configured: boolean;
+	readonly requirement: string;
+	readonly url: string | undefined;
+}
+
+export function postgresTestUrl(name: string): PostgresTestUrl {
+	const requirement = `set ${name} to run it against PostgreSQL`;
 	const value = environmentVariable(name);
 	const given = value === "" ? undefined : value;
+	// The check runs while the spec file loads, before any kit exists, so it fails every PostgreSQL gate, a plain boolean included.
 	if (given === undefined && (environmentVariable("CI") ?? "") !== "") {
-		throw new Error(`CI requires ${name}; skipped PostgreSQL tests prove nothing.`);
+		throw new Error(`PostgreSQL kit not run in CI: ${requirement}. CI never skips it, because a skipped test proves nothing.`);
 	}
 	const url = given ?? localDatabase(name);
-	return { configured: url !== undefined, url };
+	return { configured: url !== undefined, requirement, url };
 }
