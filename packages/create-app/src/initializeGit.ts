@@ -1,11 +1,9 @@
 import { Effect } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 
 function git(cwd: string, args: readonly string[], inherit = false) {
-	return Effect.flatMap(ChildProcessSpawner.ChildProcessSpawner, (spawner) =>
-		spawner.exitCode(ChildProcess.make("git", args, { cwd, stderr: inherit ? "inherit" : "pipe", stdout: inherit ? "inherit" : "pipe" })),
-	);
+	return Effect.map(runCommand("git", args, { cwd, inherit }), (result) => result.exitCode);
 }
 
 function shellWord(word: string) {

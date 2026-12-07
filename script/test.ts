@@ -2,12 +2,11 @@ import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { postgresTestEnvironment } from "#lib/postgresTestEnvironment.ts";
 
 const program = Effect.gen(function* () {
 	const env = yield* postgresTestEnvironment;
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const args = process.argv.slice(2);
 	const workspace = args.includes("--workspace");
 	const ciShard = workspace && args.includes("--ci-shard");
@@ -17,37 +16,27 @@ const program = Effect.gen(function* () {
 		command = ["node", "--conditions=@shivaedev/source", "packages/vitest-rerun/src/cli.ts", "--output-dir", ".ci", "--reruns", "1", "--", ...vitest];
 	}
 	if (workspace) {
-		const prepared = yield* spawner.exitCode(
-			ChildProcess.make("pnpm", ["--recursive", "--workspace-concurrency=1", "--if-present", "test:prepare"], {
-				stderr: "inherit",
-				stdout: "inherit",
-			}),
-		);
+		const { exitCode: prepared } = yield* runCommand("pnpm", ["--recursive", "--workspace-concurrency=1", "--if-present", "test:prepare"], {
+			inherit: true,
+		});
 		if (prepared !== 0) {
 			process.exitCode = prepared;
 			return;
 		}
 	}
-	process.exitCode = yield* spawner.exitCode(
-		ChildProcess.make(
-			"node",
-			[
-				"--conditions=@shivaedev/source",
-				"packages/heavy-lock/src/cli.ts",
-				"--",
-				"pnpm",
-				...command,
-				...args.filter((arg) => !["--workspace", "--ci-shard"].includes(arg)),
-			],
-			{
-				env,
-				extendEnv: true,
-				stderr: "inherit",
-				stdin: "inherit",
-				stdout: "inherit",
-			},
-		),
+	const tests = yield* runCommand(
+		"node",
+		[
+			"--conditions=@shivaedev/source",
+			"packages/heavy-lock/src/cli.ts",
+			"--",
+			"pnpm",
+			...command,
+			...args.filter((arg) => !["--workspace", "--ci-shard"].includes(arg)),
+		],
+		{ env, extendEnv: true, inherit: true, interactive: true },
 	);
+	process.exitCode = tests.exitCode;
 });
 
 NodeRuntime.runMain(program.pipe(Effect.provide(NodeServices.layer)));
