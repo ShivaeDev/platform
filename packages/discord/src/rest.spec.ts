@@ -75,7 +75,7 @@ discord.it(
 
 		const failure = yield* finalRetryIntervalPasses();
 
-		expect(failure).toStrictEqual({ retryAfter: 2 });
+		expect(failure).toStrictEqual({ method: "POST", path: "/channels/111/messages", retryAfter: "1970-01-01T00:00:08.000Z", status: 429 });
 		expect((yield* requests()).map(({ status }) => status)).toStrictEqual([429, 429, 429, 429]);
 
 		yield* startMessage("another channel", "222");
