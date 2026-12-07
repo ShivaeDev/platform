@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.0 - 2026-12-07
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
+### Breaking
+
+- `queueSignal` from `@shivaedev/jobs/server/queueSignal.ts` is now an Effect that builds the signal on a replaying `PubSub`, instead of a function that returns one. Replace `queueSignal()` with `yield* queueSignal`, and call `changedUnsafe()` where you called `changed()`: it still publishes synchronously, so it can run inside a library callback. `revision` and `waitForChange` are unchanged.
+
 ## 0.48.2 - 2026-12-07
 
 ### Changed

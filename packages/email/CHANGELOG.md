@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.12 - 2026-12-07
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
 ## 0.10.11 - 2026-12-07
 
 ### Changed

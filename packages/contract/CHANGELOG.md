@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.61.1 - 2026-12-07
+
+### Fixed
+
+- The previous release did not reach npm, so this release publishes its changes.
+
 ## 0.61.0 - 2026-12-07
 
 ### Added
