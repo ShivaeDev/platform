@@ -1,8 +1,13 @@
 import { createConnection, createServer, type Socket } from "node:net";
+import { Effect } from "effect";
 import { notificationFilter } from "#server/adapters/notificationFilter.ts";
 import type { DisconnectProxyOptions } from "#server/disconnectProxy.ts";
 
-export async function openDisconnectProxy(destination: string, options: DisconnectProxyOptions) {
+export function openDisconnectProxy(destination: string, options: DisconnectProxyOptions) {
+	return Effect.promise(() => listen(destination, options));
+}
+
+async function listen(destination: string, options: DisconnectProxyOptions) {
 	const target = new URL(destination);
 	const address = {
 		host: target.searchParams.get("host") || target.hostname,
@@ -85,12 +90,12 @@ export async function openDisconnectProxy(destination: string, options: Disconne
 	}
 	return {
 		allHeld: allHeld.promise,
-		close: async () => {
+		close: Effect.promise(() => {
 			disconnect();
-			await new Promise<void>((resolve) => {
+			return new Promise<void>((resolve) => {
 				server.close(() => resolve());
 			});
-		},
+		}),
 		disconnect,
 		disconnecting: disconnecting.promise,
 		dropped: dropped.promise,

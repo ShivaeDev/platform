@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { fakeHttpAnswer } from "#server/adapters/fakeHttpAnswer.ts";
-import { fakeHttpSend } from "#server/adapters/fakeHttpSend.ts";
+import { fakeHttpRespond } from "#server/adapters/fakeHttpSend.ts";
 import type { fakeHttpControls } from "#server/fakeHttpControls.ts";
 import type { FakeHttpRequestRecord, FakeHttpRoute, FakeHttpServiceOptions } from "#server/fakeHttpService.ts";
 
@@ -95,17 +95,17 @@ export async function fakeHttpReceive(
 		tell(`fake HTTP received ${method} ${path}`);
 		if (!decoded) {
 			tell(`fake HTTP rejected ${method} ${path} with 400`);
-			await fakeHttpSend(response, { status: HttpStatus.fromLiteral("BadRequest") });
+			await fakeHttpRespond(response, { status: HttpStatus.fromLiteral("BadRequest") });
 			return;
 		}
 		if ((options.guard && !options.guard(request)) || (found?.route.guard && !found.route.guard(request))) {
 			tell(`fake HTTP rejected ${method} ${path} with 401`);
-			await fakeHttpSend(response, { status: HttpStatus.fromLiteral("Unauthorized") });
+			await fakeHttpRespond(response, { status: HttpStatus.fromLiteral("Unauthorized") });
 			return;
 		}
 		if (!found) {
 			tell(`fake HTTP answered ${method} ${path} with 404`);
-			await fakeHttpSend(response, { status: HttpStatus.fromLiteral("NotFound") });
+			await fakeHttpRespond(response, { status: HttpStatus.fromLiteral("NotFound") });
 			return;
 		}
 		await fakeHttpAnswer(found.name, found.route, request, response, controls, tell);

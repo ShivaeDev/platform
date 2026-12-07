@@ -1,0 +1,90 @@
+import { Effect, Layer, Redacted, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { TestClock } from "effect/testing";
+import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
+import { GitHub } from "@shivaedev/github/github/service.ts";
+import { githubApp, type InstallationScope } from "@shivaedev/github/githubApp.ts";
+import { read } from "@shivaedev/github/read.ts";
+import { withInstallation } from "@shivaedev/github/withInstallation.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { fakeGitHubApp } from "#github/fake.ts";
+
+const Installed = Schema.Struct({ installation: Schema.Number });
+const SCOPES = {
+	"issue writer on repository 42": { permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] },
+	"widgets reader": { permissions: { contents: "read" }, repositories: ["widgets"] },
+} satisfies Record<string, InstallationScope>;
+
+export const githubInstallations = storyKit({
+	*create() {
+		const provider = yield* fakeGitHubApp({
+			installations: [7],
+			routes: ({ installationOf, installationToken }) => ({
+				repositories: {
+					guard: installationToken,
+					path: "/installation/repositories",
+					reply: (request) => ({ body: { installation: installationOf(request) } }),
+				},
+			}),
+			suspended: [8],
+			tokenLifetime: "10 minutes",
+		});
+		const app = { appId: provider.credentials.appId, privateKey: Redacted.make(provider.credentials.privateKey) };
+		const transport = Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: provider.server.url }));
+		const installations = yield* Layer.build(githubApp(app).pipe(Layer.provide(transport)));
+		const scoped = {
+			"issue writer on repository 42": yield* Layer.build(
+				GitHub.layer.pipe(
+					Layer.provide(githubApp({ ...app, installationId: 7, scope: SCOPES["issue writer on repository 42"] })),
+					Layer.provide(transport),
+				),
+			),
+			"widgets reader": yield* Layer.build(
+				GitHub.layer.pipe(Layer.provide(githubApp({ ...app, installationId: 7, scope: SCOPES["widgets reader"] })), Layer.provide(transport)),
+			),
+		};
+		return { installations, provider, scoped };
+	},
+	inspect: ({ provider }) => ({
+		github: provider.server.requests.map(({ method, path, status }) => ({ method, path, status })),
+		tokenRequests: provider.state.tokenRequests,
+	}),
+	name: "GitHub App installations",
+	stages: ["github"],
+	verbs: ({ installations, provider, scoped }, story) => {
+		provider.server.narrate(story.tell);
+		return {
+			exchangeStatuses: () =>
+				Effect.sync(() => provider.server.requests.filter(({ path }) => path.endsWith("/access_tokens")).map(({ status }) => status)),
+			minutesPass: (minutes: number) => {
+				story.tell(`${minutes} minutes pass`);
+				return TestClock.adjust(`${minutes} minutes`);
+			},
+			readAs: (installationId: number) => {
+				story.tell(`the application reads installation ${installationId}'s repositories`);
+				return withInstallation(installationId, read("/installation/repositories", Installed)).pipe(
+					Effect.provide(installations),
+					Effect.map(({ installation }) => `read as installation ${installation}`),
+					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
+				);
+			},
+			readWithScope: (scope: keyof typeof SCOPES) => {
+				story.tell(`the application reads installation 7's repositories as the ${scope}`);
+				return read("/installation/repositories", Installed).pipe(
+					Effect.provide(scoped[scope]),
+					Effect.map(({ installation }) => `read as installation ${installation}`),
+					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
+				);
+			},
+			suspend: (installationId: number) => {
+				story.tell(`GitHub suspends installation ${installationId}`);
+				return provider.suspend(installationId);
+			},
+			tokenRequests: () => Effect.sync(() => [...provider.state.tokenRequests]),
+			unsuspend: (installationId: number) => {
+				story.tell(`GitHub lifts installation ${installationId}'s suspension`);
+				return provider.unsuspend(installationId);
+			},
+		};
+	},
+});

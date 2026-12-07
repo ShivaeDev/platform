@@ -1,4 +1,5 @@
 import type { ServerResponse } from "node:http";
+import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { FakeHttpFault, FakeHttpReply } from "#server/fakeHttpService.ts";
 
@@ -40,7 +41,7 @@ function replyBody(body: unknown) {
 	return JSON.stringify(body);
 }
 
-export async function fakeHttpSend(response: ServerResponse, reply: FakeHttpReply, pause?: () => Promise<void>) {
+export async function fakeHttpRespond(response: ServerResponse, reply: FakeHttpReply, pause?: () => Promise<void>) {
 	if (response.destroyed || response.writableEnded) {
 		return;
 	}
@@ -58,6 +59,10 @@ export async function fakeHttpSend(response: ServerResponse, reply: FakeHttpRepl
 	if (!(response.destroyed || response.writableEnded)) {
 		response.end(body);
 	}
+}
+
+export function fakeHttpSend(response: ServerResponse, reply: FakeHttpReply) {
+	return Effect.promise(() => fakeHttpRespond(response, reply));
 }
 
 export async function fakeHttpStrike(response: ServerResponse, fault: Exclude<FakeHttpFault, { kind: "status" }>, reply: FakeHttpReply = {}) {

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.46.0 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.3 to 0.7.4.
+- Update `@shivaedev/admin` from 0.30.6 to 0.30.7.
+- Update `@shivaedev/contract` from 0.59.4 to 0.60.0.
+- Update `@shivaedev/email` from 0.10.8 to 0.10.9.
+- Update `@shivaedev/errors` from 0.16.0 to 0.17.0.
+- Update `@shivaedev/form` from 0.21.4 to 0.21.5.
+- Update `@shivaedev/github` from 0.20.4 to 0.20.5.
+- Update `@shivaedev/http` from 0.10.1 to 0.11.0.
+- Update `@shivaedev/identity` from 0.45.1 to 0.45.2.
+- Update `@shivaedev/jobs` from 0.47.0 to 0.48.0.
+- Update `@shivaedev/rate-limit` from 0.8.6 to 0.8.7.
+- Update `@shivaedev/react` from 0.60.5 to 0.61.0.
+- Update `@shivaedev/server` from 0.48.1 to 0.49.0.
+- Update `@shivaedev/webhooks` from 0.13.8 to 0.14.0.
+
+### Breaking
+
+- `@shivaedev/server`: `BROWSER_TRACES_PATH` moved from `@shivaedev/server/browserTraceRoute.ts` to `@shivaedev/contract/browserTraces.ts`. Import it from there.
+- `@shivaedev/jobs`: A `key_strict_fifo` queue must declare `key`, because pg-boss rejects its jobs without a `singletonKey`. Migrate by moving the field you passed as `singletonKey` in send options into the definition, such as `key: ["accountId"]`, and dropping the send option. A `key` part encodes its value as `[["accountId","string","…"]]`, so jobs already waiting under a hand-written key do not share it with new ones.
+- `@shivaedev/jobs`: `DefineScheduleOptions` moved from `@shivaedev/jobs/server/definition.ts` to `@shivaedev/jobs/server/defineSchedule.ts`, beside `defineSchedule`. Import the type from its new module.
+- `@shivaedev/errors`: `RequestRejection` now includes `PayloadTooLarge` and `UnsupportedMediaType`. An exhaustive match over its tags needs cases for both.
+- `@shivaedev/server`: `PlatformRuntime.runWithServices(services, evaluate)` is replaced by `withCurrentServices(evaluate)`, an Effect that runs the Promise callback with the calling fiber's services instead of taking a `Context` as a parameter. Provide the overrides to the Effect: replace `runtime.runWithServices(Context.make(Greeting, "request"), evaluate)` with `Effect.runPromise(runtime.withCurrentServices(evaluate).pipe(Effect.provideService(Greeting, "request")))`. Promise code that already holds a `Context` runs `Effect.runPromiseWith(services)(runtime.withCurrentServices(evaluate))`. A nested call started through the runtime's `runPromise` now inherits the outer call's services and replaces only its own overrides; before, it replaced the outer overrides wholesale.
+- `@shivaedev/server`: `PlatformRuntime`, `PlatformRuntimeOptions`, `PlatformRuntimeServices` and `PlatformRuntimeBuildError` moved from `@shivaedev/server/platformRuntime.ts` to `@shivaedev/server/adapters/makePlatformRuntime.ts`, beside `makePlatformRuntime`, because the runtime's Promise callback belongs in an adapter. Import them from the new path.
+- `@shivaedev/server`: `localTracing` reads `SecureRandom` from Effect's environment for the id of each recorded run. Compose it with `Layer.provide(SecureRandom.layerWebCrypto)` from `effect/crypto`, or `NodeCrypto.layer`. The development configuration of `otlpTracing` still needs nothing extra.
+- `@shivaedev/webhooks`: `WebhookEvent.decode` now returns `WebhookMapping<R>`, which is `readonly WebhookJob<R>[] | WebhookIgnored`. Custom `decode` implementations need no change. Code that calls `event.decode(...)` directly and passes the result on as a job list checks `result instanceof WebhookIgnored` first.
+
 ## 0.45.0 - 2026-12-07
 
 ### Breaking

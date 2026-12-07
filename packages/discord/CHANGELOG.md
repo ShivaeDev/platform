@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.5 - 2026-12-07
+
+### Fixed
+
+- a REST call that Discord never answers, or whose body never arrives, fails with `DiscordTransportError` after ten seconds instead of holding the service's REST lock forever and blocking every later call. The rate-limit wait before each attempt does not count toward the ten seconds.
+
 ## 0.5.4 - 2026-12-07
 
 ### Changed

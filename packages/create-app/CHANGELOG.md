@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.21 - 2026-12-07
+
+### Changed
+
+- Generated apps pin pnpm 12.25.1, and their `pnpm lint` first runs `pnpm audit engines`, which fails when an installed package does not support the running Node.js or platform. An existing app adopts both by setting `packageManager` to `pnpm@12.25.1` and prefixing its `lint` script with `pnpm audit engines &&`.
+
 ## 0.52.20 - 2026-12-07
 
 ### Changed
