@@ -11,5 +11,5 @@
   - `GitHubToken.fromEnvOrCli` → `GitHubToken.layerOrCli()`, which takes the same optional `Config`.
   - `githubApp(credentials)` → `githubApp(Config.succeed(credentials))`.
 - `@shivaedev/email`: `resendMailerLayer({ apiKey })` → `resendMailerLayer(Config.succeed(apiKey))`. `resendMailerLayer()` still reads `RESEND_API_KEY`; another variable is `resendMailerLayer(Config.Redacted("NAME"))`.
-- `@shivaedev/github`: `githubAppFromEnv`, added in this release, is now `githubApp()`, which reads the same variables by default.
-- `@shivaedev/discord`: `DiscordToken.fromEnv`, added in this release, is now `DiscordToken.layer()`, which reads `DISCORD_TOKEN` by default; another variable is `DiscordToken.layer(Config.Redacted("NAME"))`. Provide a fixed token with `DiscordToken.layer(Config.succeed(token))` instead of `Layer.succeed(DiscordToken)(token)`.
+- `@shivaedev/github`: `githubAppFromEnv` → `githubApp()`, which reads the same variables by default.
+- `@shivaedev/discord`: `DiscordToken.fromEnv` → `DiscordToken.layer()`, which reads `DISCORD_TOKEN` by default; another variable is `DiscordToken.layer(Config.Redacted("NAME"))`. Provide a fixed token with `DiscordToken.layer(Config.succeed(token))` instead of `Layer.succeed(DiscordToken)(token)`.
