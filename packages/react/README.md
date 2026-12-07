@@ -282,9 +282,34 @@ declare module "@tanstack/react-router" {
 
 A story kit or host that holds a connection without a session boundary builds the same router with `sessionRouter({ ...routing, auth, connection, history, registry, session })` from `@shivaedev/react/client/sessionRouter.ts` and renders it with `RouterProvider`; `routing` is the object of `forbidden`, `home`, `shell` and the search codec, typed `SessionRouting`.
 
+#### File routes
+
+An application that generates its routes with TanStack's router plugin makes its `routes/__root.tsx` a session root and passes the generated tree as `routeTree`:
+
+```tsx
+// routes/__root.tsx
+import { sessionRoot } from "@shivaedev/react/client/sessionRoot.ts";
+
+export const Route = sessionRoot({ notFound: NotFound });
+```
+
+```tsx
+import { routeTree } from "./routeTree.gen.ts";
+
+<SessionApp app={app} auth={auth.actions} recheck={auth.session.refresh} routeTree={routeTree} session={session} shell={Shell} />;
+
+declare module "@tanstack/react-router" {
+	interface Register {
+		router: SessionRouter<typeof app, typeof routeTree>;
+	}
+}
+```
+
+The router serves the file routes and the connection's module routes, `home` included, side by side under that root, so `signedIn`, `permission` and `marketing` in a file route's `staticData` guard it as they guard a module route, a signed-in file route renders inside the shell with its data, and typed links reach both kinds of route. `hidden` and `notFound` belong to the root then, so passing either beside `routeTree` is a type error. A tree whose root `sessionRoot` did not make, or a file route on a path a module route also serves, stops the app where it is built with an error that names the cause.
+
 #### Shell data
 
-One module may declare `shell`, a `queryRoute(buildQuery, options)` result, for the data the application's `shell` needs before any page renders, such as the viewer's workspace. The signed-in root route spreads it, so its loader runs beside the page's loader and the page first renders with the data already loaded. `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts` returns the query's state as a route's `useQuery()` does, typed through the router registered as `SessionRouter<typeof app>`, and `undefined` for a signed-out visitor:
+One module may declare `shell`, a `queryRoute(buildQuery, options)` result, for the data the application's `shell` needs before any page renders, such as the viewer's workspace. The router names it in its context only while signed in, and the root route loads it from there, so its loader runs beside the page's loader and the page first renders with the data already loaded. `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts` returns the query's state as a route's `useQuery()` does, typed through the router registered as `SessionRouter<typeof app>`, and `undefined` for a signed-out visitor:
 
 ```tsx
 import { queryRoute } from "@shivaedev/react/client/adapters/queryRoute.ts";
@@ -322,7 +347,7 @@ function Shell({ children }: { readonly children: ReactNode }) {
 
 `Workspace` is the application's contract, its `current` query returns `{ name }`, and `notesModule`, `Home`, `auth` and `session` are as in the sections above. The `Register` declaration types `workspace.data` as that row.
 
-When the shell's first load fails, the router shows the `loadFailure` screen without the shell, with Retry, and Retry loads the shell and the page. A page no route matches renders `notFound` inside the shell with its data. Two modules that declare `shell` stop the app where it is built, with an error naming the contracts of both; an app whose shell needs two queries combines them in one Atom. `sessionRoot({ hidden, modules, notFound, signedIn })` from `@shivaedev/react/client/sessionRoot.ts` builds the root route `sessionRouter` uses, the shell's loader included, so a route tree built elsewhere starts from the same root.
+When the shell's first load fails, the router shows the `loadFailure` screen without the shell, with Retry, and Retry loads the shell and the page. A page no route matches renders `notFound` inside the shell with its data. Two modules that declare `shell` stop the app where it is built, with an error naming the contracts of both; an app whose shell needs two queries combines them in one Atom. `sessionRoot({ hidden, notFound })` from `@shivaedev/react/client/sessionRoot.ts` builds the root route `sessionRouter` uses, the shell's loader included, so a route tree built elsewhere, such as [file routes](#file-routes), starts from the same root.
 
 #### Marketing pages
 

@@ -21,9 +21,9 @@ export interface PrerenderedPage {
 	readonly path: string;
 }
 
-export interface PrerenderRouting extends SessionRouting {
+export type PrerenderRouting = SessionRouting & {
 	readonly auth: RegisteredAuth;
-}
+};
 
 type Meta = NonNullable<NonNullable<AnyRouteMatch["meta"]>[number]>;
 

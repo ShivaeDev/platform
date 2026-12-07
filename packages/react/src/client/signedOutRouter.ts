@@ -4,10 +4,10 @@ import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredAuth } from "#client/module.ts";
 import { type SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
 
-export interface SignedOutRouting extends SessionRouting {
+export type SignedOutRouting = SessionRouting & {
 	readonly auth: RegisteredAuth;
 	readonly history: RouterHistory | undefined;
-}
+};
 
 export interface SignedOutRouter {
 	readonly connection: AppConnection;

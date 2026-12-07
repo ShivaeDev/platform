@@ -37,9 +37,9 @@ function ShellData({ children, match, shell }: { readonly children: ReactNode; r
 export function ShellQueryProvider({ children }: { readonly children: ReactNode }): ReactNode {
 	const router = useRouter<AnyRouter>();
 	const match = useRouterState({ router, select: (state) => state.matches.find((candidate) => candidate.routeId === rootRouteId) });
-	const options = router.routesById[rootRouteId]?.options;
-	if (match === undefined || match.status !== "success" || !isShellQuery(options)) {
+	const shell: unknown = router.options.context?.shell;
+	if (match === undefined || match.status !== "success" || !isShellQuery(shell)) {
 		return children;
 	}
-	return createElement(ShellData, { children, match, shell: options });
+	return createElement(ShellData, { children, match, shell });
 }

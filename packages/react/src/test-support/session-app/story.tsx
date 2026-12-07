@@ -12,6 +12,7 @@ import type { SessionRouting } from "#client/sessionRouter.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
+import { fileRoutings } from "#test/session-app/fileRoutings.tsx";
 import { Host } from "#test/session-app/Host.tsx";
 import {
 	accountModule,
@@ -166,7 +167,8 @@ const ROUTINGS = {
 	"refused routes hidden behind its not-found page": { hidden: true, notFound: NotFound },
 	"refused routes hidden with no not-found page of its own": { hidden: true },
 	"route errors reported to the app": {},
-} satisfies Record<string, SessionRouting>;
+	...fileRoutings,
+} satisfies Record<string, SessionRouting & { readonly stops?: true }>;
 
 type Routing = keyof typeof ROUTINGS;
 
@@ -263,7 +265,7 @@ export function openedAt(
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
-		if ("stops" in site) {
+		if ("stops" in site || "stops" in ROUTINGS[routing]) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
 					Effect.sync(() => {

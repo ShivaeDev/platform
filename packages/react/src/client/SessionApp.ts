@@ -12,7 +12,7 @@ import { signedOutRouter } from "#client/signedOutRouter.ts";
 import { RouterProvider } from "#RouterProvider.ts";
 import { signingOut } from "#signInSearch.ts";
 
-export interface SessionAppProps extends SessionRouting {
+export type SessionAppProps = SessionRouting & {
 	readonly app: ClientApp;
 	readonly auth: RegisteredAuth;
 	readonly checking?: ReactNode;
@@ -20,14 +20,14 @@ export interface SessionAppProps extends SessionRouting {
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly recheck: SessionBoundaryProps<unknown, unknown>["recheck"];
 	readonly session: RegisteredSession | null | undefined;
-}
+};
 
-interface RoutedProps extends SessionRouting {
+type RoutedProps = SessionRouting & {
 	readonly auth: RegisteredAuth;
 	readonly connection: AppConnection;
 	readonly history: RouterHistory | undefined;
 	readonly session: RegisteredSession | null | undefined;
-}
+};
 
 function RoutedApp({ connection, session, ...routing }: RoutedProps): ReactNode {
 	const registry = useContext(RegistryContext);
@@ -51,11 +51,13 @@ function land(history: RouterHistory | undefined): void {
 	}
 }
 
-interface SignedOutProps extends Omit<RoutedProps, "connection" | "session"> {
+type SignedOutProps = SessionRouting & {
 	readonly app: ClientApp;
+	readonly auth: RegisteredAuth;
 	readonly checking: ReactNode;
+	readonly history: RouterHistory | undefined;
 	readonly pending: boolean;
-}
+};
 
 function SignedOutRouter({ app, checking, pending, ...routing }: SignedOutProps): ReactNode {
 	const registry = useContext(RegistryContext);

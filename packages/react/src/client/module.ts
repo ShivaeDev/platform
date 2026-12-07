@@ -1,4 +1,4 @@
-import type { AnyRoute, AnyRouteMatch } from "@tanstack/react-router";
+import type { AnyRoute, AnyRouteMatch, LoaderFnContext } from "@tanstack/react-router";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
@@ -29,7 +29,7 @@ export interface AdminNavigation {
 }
 
 export interface ShellQuery {
-	readonly loader: (context: never) => Promise<unknown>;
+	loader: (context: LoaderFnContext) => Promise<unknown>;
 	readonly matchQuery: (match: AnyRouteMatch) => { readonly atom: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> };
 	readonly queryFailures: FailureChoices["failures"];
 	readonly useQuery: (...args: never) => unknown;
