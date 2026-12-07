@@ -1,7 +1,6 @@
 import { Clock, Duration, Effect } from "effect";
 import { sendHostMessage } from "#host/adapters/process.ts";
 import { listenHostReadouts } from "#host/adapters/processReadouts.ts";
-import { HostProcessError } from "#host/ProcessError.ts";
 
 export const hostProcessReadouts = Effect.gen(function* () {
 	const active = new Map<symbol, string>();
@@ -14,10 +13,7 @@ export const hostProcessReadouts = Effect.gen(function* () {
 	function finishShutdown(started: bigint) {
 		return Effect.gen(function* () {
 			shutdownDuration = Duration.toMillis(Duration.nanos((yield* Clock.currentTimeNanos) - started));
-			yield* Effect.tryPromise({
-				catch: (cause) => new HostProcessError({ cause, operation: "readout" }),
-				try: () => sendHostMessage(read()),
-			}).pipe(Effect.orDie);
+			yield* sendHostMessage(read(), "readout").pipe(Effect.orDie);
 		});
 	}
 	yield* Effect.acquireRelease(

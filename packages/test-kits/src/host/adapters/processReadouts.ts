@@ -1,6 +1,6 @@
 import type { ChildProcess } from "node:child_process";
 import process from "node:process";
-import { Option, Predicate, Schema } from "effect";
+import { Effect, Option, Predicate, Schema } from "effect";
 import { receiveHostMessage } from "#host/adapters/process.ts";
 import { HostReadouts } from "#host/processProtocol.ts";
 
@@ -22,8 +22,9 @@ export function collectHostReadouts(child: ChildProcess) {
 			completed = decoded.value;
 		}
 	});
-	return (signal: AbortSignal) =>
+	return Effect.suspend(() =>
 		completed === undefined
-			? receiveHostMessage(child, HostReadouts, signal, () => child.send({ type: "host-readouts" }))
-			: Promise.resolve(completed);
+			? receiveHostMessage(child, HostReadouts, "readout", () => child.send({ type: "host-readouts" }))
+			: Effect.succeed(completed),
+	);
 }
