@@ -55,7 +55,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
 import { marketing } from "#client/pages.ts";
 
-export const pages = prerenderPages([marketing], { auth: { signOut: Atom.make(AsyncResult.initial()) } });
+export const prerender = prerenderPages([marketing], { auth: { signOut: Atom.make(AsyncResult.initial()) } });
 `;
 
 const MAIN = `console.log("the app boots");

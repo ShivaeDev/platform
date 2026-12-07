@@ -14,7 +14,7 @@ function renderEntry(entry: string): Plugin {
 	return {
 		load: (id) =>
 			id === RESOLVED_ENTRY
-				? `import { Effect } from "effect";\nimport { pages } from ${JSON.stringify(entry)};\nexport const render = () => Effect.runPromise(pages);\n`
+				? `import { Effect } from "effect";\nimport { prerender } from ${JSON.stringify(entry)};\nexport const render = () => Effect.runPromise(prerender);\n`
 				: undefined,
 		name: "shivaedev:build-prerender-entry",
 		resolveId: (id) => (id === ENTRY ? RESOLVED_ENTRY : undefined),
