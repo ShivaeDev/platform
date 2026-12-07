@@ -9,13 +9,20 @@ interface RoleControls<TRole extends string> {
 	readonly dates: DateDisplay;
 	readonly dispatch: (input: ChangeRoleInput<TRole>) => void;
 	readonly pending: boolean;
+	readonly roleLabels?: Partial<Record<TRole, string>> | undefined;
 	readonly roles: readonly TRole[];
+}
+
+function roleLabel<TRole extends string>(roles: readonly TRole[], labels: Partial<Record<TRole, string>> | undefined, role: string) {
+	const known = roles.find((candidate) => candidate === role);
+	return (known === undefined ? undefined : labels?.[known]) ?? role;
 }
 
 function UserRole<TRole extends string>({
 	user,
 	canChangeRoles,
 	roles,
+	roleLabels,
 	pending,
 	dispatch,
 }: Omit<RoleControls<TRole>, "dates"> & {
@@ -23,7 +30,7 @@ function UserRole<TRole extends string>({
 	readonly canChangeRoles: boolean;
 }) {
 	if (!canChangeRoles) {
-		return user.role;
+		return roleLabel(roles, roleLabels, user.role);
 	}
 	return (
 		<select
@@ -40,10 +47,22 @@ function UserRole<TRole extends string>({
 		>
 			{roles.map((role) => (
 				<option key={role} value={role}>
-					{role}
+					{roleLabel(roles, roleLabels, role)}
 				</option>
 			))}
 		</select>
+	);
+}
+
+function Username({ username }: { readonly username: string | undefined }) {
+	if (username === undefined) {
+		return null;
+	}
+	return (
+		<span className="text-muted-foreground block">
+			<span className="sr-only">Username: </span>
+			{username}
+		</span>
 	);
 }
 
@@ -55,7 +74,10 @@ function UserRow<TRole extends string>({
 }: RoleControls<TRole> & { readonly user: typeof DirectoryUser.Type; readonly canChangeRoles: boolean }) {
 	return (
 		<tr className="block min-w-0 rounded-md border sm:table-row sm:rounded-none sm:border-0 sm:border-b">
-			<UserCell label="Name">{user.name}</UserCell>
+			<UserCell label="Name">
+				<span>{user.name}</span>
+				<Username username={user.username} />
+			</UserCell>
 			<UserCell label="Email">{user.email}</UserCell>
 			<UserCell label="Role">
 				<UserRole {...controls} canChangeRoles={canChangeRoles} user={user} />

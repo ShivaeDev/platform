@@ -10,13 +10,20 @@ function unavailable() {
 	return new AuthUnavailable({ message: "Could not access app users" });
 }
 
+function withoutEmptyUsername<TUser extends { readonly username?: string | null }>({ username, ...user }: TUser) {
+	return username === undefined || username === null ? user : { ...user, username };
+}
+
 export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends string>(
 	access: Pick<AccessPolicy<TRole>, "Role">,
 	options?: AuthTableOptions,
 ) {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { user } = tables(options);
-	const User = Schema.Struct({ ...DirectoryUser.fields, role: access.Role });
+	const User = Schema.Struct({ ...DirectoryUser.fields, role: access.Role, username: Schema.optionalKey(Schema.NullOr(Schema.String)) });
+	// The username plugin keeps a normalized username for lookups and the user's own spelling as displayUsername.
+	const spelling = user.displayUsername === undefined ? sql`` : sql`${sql(user.displayUsername)}, `;
+	const username = user.username === undefined ? sql`` : sql`, coalesce(${spelling}${sql(user.username)}) as username`;
 	const readRole = SqlSchema.findOneOption({
 		execute: (id) => sql`select ${sql(user.role)} as role from ${sql(user.table)} where id = ${id}`,
 		Request: Schema.String,
@@ -38,14 +45,14 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				read: ({ limit, orderBy, seek }) =>
 					SqlSchema.findAll({
 						execute: () => sql`select id, ${sql(user.name)} as name, ${sql(user.email)} as email,
-							${sql(user.role)} as role, ${sql(user.createdAt)} as "createdAt" from ${sql(user.table)}
+							${sql(user.role)} as role, ${sql(user.createdAt)} as "createdAt"${username} from ${sql(user.table)}
 							where ${seek} order by ${orderBy} limit ${limit}`,
 						Request: Schema.Void,
 						Result: User,
 					})(undefined),
 				tieBreaker: { column: "id", direction: "asc", value: (cursor: string) => cursor },
 			}).pipe(Effect.mapError(unavailable));
-			return { next: page.next, users: page.rows };
+			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
 		names: (ids: readonly string[]) => (ids.length === 0 ? Effect.succeed([]) : readNames(ids).pipe(Effect.mapError(unavailable))),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {

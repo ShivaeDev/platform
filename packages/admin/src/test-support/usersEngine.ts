@@ -109,7 +109,10 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 			Effect.flatMap((protocol) => RpcClient.make(UsersPage.contract).pipe(Effect.provideContext(protocol))),
 		);
 	}
-	return { answers: new Map<string, string>(), assignment: { finished: 0, started: 0 }, clientAs, logs, protocolAs, register, spans };
+	function setUsername(id: string, chosen: string) {
+		return Effect.promise(() => context.internalAdapter.updateUser(id, { displayUsername: chosen, username: chosen.toLowerCase() }));
+	}
+	return { answers: new Map<string, string>(), assignment: { finished: 0, started: 0 }, clientAs, logs, protocolAs, register, setUsername, spans };
 });
 
 export const usersEngine = makeUsersEngine();
