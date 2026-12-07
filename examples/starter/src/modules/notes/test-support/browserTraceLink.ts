@@ -44,7 +44,7 @@ export const browserTraceLink = storyKit({
 				window.location.href = previousUrl;
 			}),
 		);
-		const tracing = yield* Layer.build(browserTracing({ exportInterval: "1 hour", serviceName: "starter-browser" }));
+		const tracing = yield* Layer.build(browserTracing({ exportInterval: "1 hour", serviceName: "notes-browser" }));
 		return { client, receiver, tracing };
 	},
 	inspect: ({ receiver }) => ({ spans: receiver.spans.map((span) => `${serviceOf(span)}: ${span.name}`) }),
@@ -64,7 +64,7 @@ export const browserTraceLink = storyKit({
 				yield* TestClock.adjust("6 seconds");
 				const browser = yield* receiver.untilSpan((span) => span.name === BROWSER_SPAN, { name: "the browser span" });
 				const server = yield* receiver.untilSpan(
-					(span) => span.traceId === browser.traceId && span.kind === SERVER_KIND && serviceOf(span) !== "starter-browser",
+					(span) => span.traceId === browser.traceId && span.kind === SERVER_KIND && serviceOf(span) !== "notes-browser",
 					{ name: "a server span in the browser's trace" },
 				);
 				return ancestry(receiver.spans, server);
