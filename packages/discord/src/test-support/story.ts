@@ -38,6 +38,7 @@ export const discord = storyKit({
 	verbs: (engine, story) => ({
 		...gatewayVerbs(engine, story.tell),
 		...restVerbs(engine, story.tell),
+		spanAttributeValues: () => Effect.sync(engine.recording.attributeValues),
 		spanPaths: () => Effect.sync(engine.recording.paths),
 	}),
 });

@@ -73,6 +73,16 @@ export function statusVerbs({ client, rawClient, remote }: ClientEngine, story: 
 					Effect.catchIf(isRemoteStatusError, (error) => Effect.succeed(error.errorBody ?? "no error body")),
 				);
 		},
+		labelledFailureOfAnswer: (label: string) => {
+			story.tell(`the client POSTs /answer and checks its status, labelling a failure ${label}`);
+			return rawClient()
+				.execute(HttpClientRequest.post(`${remote.url}/answer`))
+				.pipe(
+					Effect.flatMap((response) => checkStatus(response, { url: `${remote.url}${label}` })),
+					Effect.as("no failure"),
+					Effect.catchIf(isRemoteStatusError, ({ message, url }) => Effect.succeed({ message, path: new URL(url).pathname })),
+				);
+		},
 		remoteUrl: () => Effect.succeed(remote.url),
 	};
 }

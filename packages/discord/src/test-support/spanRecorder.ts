@@ -17,6 +17,7 @@ export function spanRecorder() {
 		},
 	});
 	return {
+		attributeValues: () => spans.flatMap((span) => [...span.attributes.values()].map(String)),
 		layer: Layer.succeed(Tracer.Tracer, tracer),
 		paths: () => spans.map(path),
 	};

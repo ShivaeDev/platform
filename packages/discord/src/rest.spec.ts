@@ -214,3 +214,19 @@ discord.it("a call's body limit refuses a larger answer", [], function* ({ creat
 		["history within a kilobyte", () => historyWithin(1024), [{ channelId: "111", content: "hello" }]],
 	]);
 });
+
+const WEBHOOK_TOKEN = "secret-webhook-token";
+const INTERACTION_TOKEN = "secret-interaction-token";
+
+discord.it(
+	"a failed webhook execute and interaction callback keep their tokens out of the error and the trace",
+	[],
+	function* ({ answerUnknownInteraction, executeUnknownWebhook, spanAttributeValues }) {
+		const webhook = yield* executeUnknownWebhook(WEBHOOK_TOKEN);
+		const interaction = yield* answerUnknownInteraction(INTERACTION_TOKEN);
+		const traced = yield* spanAttributeValues();
+
+		expect([webhook.path, interaction.path]).toStrictEqual(["/webhooks/42/:token", "/interactions/5/:token/callback"]);
+		expect(JSON.stringify([webhook, interaction, traced])).not.toMatch(/secret-(?:webhook|interaction)-token/u);
+	},
+);
