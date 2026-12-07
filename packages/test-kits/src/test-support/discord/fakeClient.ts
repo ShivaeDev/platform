@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Queue, Redacted, Schema } from "effect";
+import { Config, Context, Effect, Layer, Queue, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { HttpMethod } from "effect/http/HttpMethod";
 import { DiscordConfig } from "@shivaedev/discord/DiscordConfig.ts";
@@ -22,7 +22,7 @@ export const fakeWithClient = Effect.fnUntraced(function* () {
 				Layer.mergeAll(
 					FetchHttpClient.layer,
 					Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url, gatewayUrl: "wss://gateway.discord.test", intents: 513 }),
-					Layer.succeed(DiscordToken)(Redacted.make("story-discord-token")),
+					DiscordToken.layer(Config.succeed(Redacted.make("story-discord-token"))),
 					Layer.succeed(GatewayTransport)(fake.gateway.transport),
 				),
 			),

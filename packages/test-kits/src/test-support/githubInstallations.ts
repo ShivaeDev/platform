@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
@@ -36,16 +36,19 @@ export const githubInstallations = storyKit({
 		});
 		const app = { appId: provider.credentials.appId, privateKey: Redacted.make(provider.credentials.privateKey) };
 		const transport = Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: provider.server.url }));
-		const installations = yield* Layer.build(githubApp(app).pipe(Layer.provide(transport)));
+		const installations = yield* Layer.build(githubApp(Config.succeed(app)).pipe(Layer.provide(transport)));
 		const scoped = {
 			"issue writer on repository 42": yield* Layer.build(
 				GitHub.layer.pipe(
-					Layer.provide(githubApp({ ...app, installationId: 7, scope: SCOPES["issue writer on repository 42"] })),
+					Layer.provide(githubApp(Config.succeed({ ...app, installationId: 7, scope: SCOPES["issue writer on repository 42"] }))),
 					Layer.provide(transport),
 				),
 			),
 			"widgets reader": yield* Layer.build(
-				GitHub.layer.pipe(Layer.provide(githubApp({ ...app, installationId: 7, scope: SCOPES["widgets reader"] })), Layer.provide(transport)),
+				GitHub.layer.pipe(
+					Layer.provide(githubApp(Config.succeed({ ...app, installationId: 7, scope: SCOPES["widgets reader"] }))),
+					Layer.provide(transport),
+				),
 			),
 		};
 		return { installations, provider, scoped };

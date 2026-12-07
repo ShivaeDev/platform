@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -19,7 +19,7 @@ export const manyInstallations = storyKit({
 	*create() {
 		const { server } = yield* appServer;
 		const context = yield* Layer.build(
-			githubApp({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) }).pipe(
+			githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) })).pipe(
 				Layer.provide(FetchHttpClient.layer),
 				Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
 			),
@@ -43,7 +43,7 @@ export const manyInstallations = storyKit({
 				}),
 			readBesideAppClient: (installationId: number) => {
 				story.tell(`an application graph that also provides the App's own GitHub client reads installation ${installationId}'s repositories`);
-				const app = githubApp({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) });
+				const app = githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) }));
 				const graph = Layer.merge(app, GitHub.layer.pipe(Layer.provide(app))).pipe(
 					Layer.provide(FetchHttpClient.layer),
 					Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
