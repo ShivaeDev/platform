@@ -7,8 +7,5 @@ export interface DisconnectProxyOptions {
 }
 
 export const disconnectProxy = Effect.fnUntraced(function* (destination: string, options: DisconnectProxyOptions = {}) {
-	return yield* Effect.acquireRelease(
-		Effect.promise(() => openDisconnectProxy(destination, options)),
-		(proxy) => Effect.promise(proxy.close),
-	);
+	return yield* Effect.acquireRelease(openDisconnectProxy(destination, options), (proxy) => proxy.close);
 });
