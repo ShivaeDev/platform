@@ -16,11 +16,11 @@ export interface ReflectionFollower {
 }
 
 // A mounted query keeps one place in its connection's waits across attempts; it leaves only when it unmounts or stops retrying.
-export function followReflection(client: object, anchor: StreamAnchor) {
-	return Effect.map(reflectionScope(client), ({ reflection }) => follow(reflection, anchor));
+export function followReflection(client: object, anchor: StreamAnchor, transient: readonly string[] = []) {
+	return Effect.map(reflectionScope(client), ({ reflection }) => follow(reflection, anchor, transient));
 }
 
-function follow(reflection: Reflection, anchor: StreamAnchor) {
+function follow(reflection: Reflection, anchor: StreamAnchor, transient: readonly string[]) {
 	const follower: ReflectionFollower = {
 		armed: () => reflection.armed(anchor),
 		confirmed: (ids) => reflection.confirmed(anchor, ids),
@@ -42,7 +42,7 @@ function follow(reflection: Reflection, anchor: StreamAnchor) {
 				),
 				Stream.onExit((exit) =>
 					Effect.sync(() => {
-						if (anchor.mounted && (Exit.isSuccess(exit) || retriesLive(exit.cause))) {
+						if (anchor.mounted && (Exit.isSuccess(exit) || retriesLive(exit.cause, transient))) {
 							reflection.opening(anchor);
 						} else {
 							reflection.detach(anchor);

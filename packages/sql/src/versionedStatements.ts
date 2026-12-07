@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
 import { selectedUpdate } from "#repositoryUpdate.ts";
@@ -35,8 +36,8 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 		return yield* Effect.die(new Error(`Unknown version column: ${versionColumn}`));
 	}
 	const encodeVersion = Schema.encodeEffect(versionSchema);
-	const encodeInsert = Schema.encodeEffect(storageSchema(model.insert, model.fields, nameTransforms));
-	const encodeUpdate = Schema.encodeEffect(storageSchema(model.update, model.fields, nameTransforms));
+	const encodeInsert = encodeGenerated(model.insert, model.fields, nameTransforms);
+	const encodeUpdate = encodeGenerated(model.update, model.fields, nameTransforms);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const validateVersion = Schema.decodeUnknownEffect(Version);
 	const clause =

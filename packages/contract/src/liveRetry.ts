@@ -1,9 +1,9 @@
 import { Cause, type Duration, Effect, Option, Predicate, Queue, Schedule } from "effect";
-import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
+import { readsAgain } from "#transientRejections.ts";
 
-export function retriesLive<E>(failure: Cause.Cause<E>): boolean {
+export function retriesLive<E>(failure: Cause.Cause<E>, transient: readonly string[] = []): boolean {
 	const error = Cause.findErrorOption(failure);
-	return Option.isNone(error) || Predicate.isTagged(error.value, "RpcClientError") || isTransientFailure(error.value);
+	return Option.isNone(error) || Predicate.isTagged(error.value, "RpcClientError") || readsAgain(error.value, transient);
 }
 
 // A declared failure is the server's answer, so the query shows it even while a transient one is asked again.
@@ -15,12 +15,15 @@ export function shownAsFailed<E>(failure: Option.Option<Cause.Cause<E>>, retry: 
 export function liveRetry<E, R>(
 	attempt: Effect.Effect<void, E, R>,
 	ended: (failure: Option.Option<Cause.Cause<E>>, retry: boolean) => void,
-	delay: Duration.Input = "1 second",
-	resume?: Queue.Queue<void>,
+	{
+		delay = "1 second",
+		resume,
+		transient = [],
+	}: { readonly delay?: Duration.Input | undefined; readonly resume?: Queue.Queue<void>; readonly transient?: readonly string[] | undefined } = {},
 ) {
 	const next = Effect.matchCause(attempt, {
 		onFailure: (failure) => {
-			const retry = retriesLive(failure);
+			const retry = retriesLive(failure, transient);
 			ended(Option.some(failure), retry);
 			return retry;
 		},

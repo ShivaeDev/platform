@@ -3,13 +3,14 @@ import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import type { Filterable } from "#encryptedKeys.ts";
+import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import type { Comparisons, FindManyFilter } from "#repositoryFilter.ts";
 import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { storageSchema } from "#storageSchema.ts";
 import type { UpsertAssignment } from "#upsertColumns.ts";
 import { makeUpsertDecoder, type UpsertRow, upsertReturning } from "#upsertResult.ts";
+import type { WriteInput } from "#WriteInput.ts";
 
 type Fields<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
 interface Incoming<TModel extends Model.Any, TValue> {
@@ -29,7 +30,7 @@ export type UpsertResult<TRow> =
 	| { readonly _tag: "Unchanged" };
 export interface ConditionalUpsert<TModel extends Model.Any, TOptions, TServices> {
 	(
-		input: TModel["insert"]["Type"],
+		input: WriteInput<TModel["insert"]>,
 		options: TOptions & { readonly updateWhere: UpsertFilter<TModel> },
 	): Effect.Effect<
 		UpsertResult<TModel["Type"]>,
@@ -37,13 +38,13 @@ export interface ConditionalUpsert<TModel extends Model.Any, TOptions, TServices
 		TServices | TModel["fields"][keyof TModel["fields"]]["EncodingServices"]
 	>;
 	(
-		input: TModel["insert"]["Type"],
+		input: WriteInput<TModel["insert"]>,
 		options: TOptions & { readonly updateWhere?: never },
 	): Effect.Effect<UpsertRow<TModel["Type"]>, SqlError | Schema.SchemaError, TServices>;
 }
 export interface ConditionalUpsertMany<TModel extends Model.Any, TOptions, TServices> {
 	(
-		inputs: readonly TModel["insert"]["Type"][],
+		inputs: readonly WriteInput<TModel["insert"]>[],
 		options: TOptions & { readonly updateWhere: UpsertFilter<TModel> },
 	): Effect.Effect<
 		UpsertResult<TModel["Type"]>[],
@@ -51,7 +52,7 @@ export interface ConditionalUpsertMany<TModel extends Model.Any, TOptions, TServ
 		TServices | TModel["fields"][keyof TModel["fields"]]["EncodingServices"]
 	>;
 	(
-		inputs: readonly TModel["insert"]["Type"][],
+		inputs: readonly WriteInput<TModel["insert"]>[],
 		options: TOptions & { readonly updateWhere?: never },
 	): Effect.Effect<UpsertRow<TModel["Type"]>[], SqlError | Schema.SchemaError, TServices>;
 }
@@ -70,7 +71,7 @@ export const makeConditionalUpsert = Effect.fnUntraced(function* (
 	const sql = yield* SqlClient.SqlClient;
 	const nameTransforms = yield* sqlNameTransforms;
 	const returning = yield* upsertReturning();
-	const encode = Schema.encodeEffect(storageSchema(model.insert, model.fields, nameTransforms));
+	const encode = encodeGenerated(model.insert, model.fields, nameTransforms);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const decode = makeUpsertDecoder(model, nameTransforms);
 	const clause = yield* makeConflictClause(model, options);
