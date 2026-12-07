@@ -18,13 +18,38 @@ const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* 
 	}
 	const original = (yield* git(root, ["ls-tree", "-r", "--name-only", base, "--", ".changeset"])).trim().split("\n");
 	const main = (yield* git(root, ["ls-tree", "-r", "--name-only", current, "--", ".changeset"])).trim().split("\n");
+	const later = yield* addedAfterMain(root, current);
 	return yield* Effect.filter(
 		pending,
 		Effect.fn("Releases.uncoveredChangeset")(function* (source) {
 			const file = `.changeset/${source.name}`;
-			return original.includes(file) || !main.includes(file) || (yield* git(root, ["show", `${current}:${file}`])) !== source.text;
+			if (original.includes(file)) {
+				return true;
+			}
+			if (main.includes(file)) {
+				return (yield* git(root, ["show", `${current}:${file}`])) !== source.text;
+			}
+			return !later.has(file) || (yield* git(root, ["show", `HEAD:${file}`])) !== source.text;
 		}),
 	);
+});
+
+// A push or merge group can carry a release next to other merged work. Changesets that such work adds
+// on the mainline after the checked main revision are later inputs; ones a release commit adds are not.
+const addedAfterMain = Effect.fn("Releases.addedAfterMain")(function* (root: string, current: string) {
+	const range = `${current}..HEAD`;
+	const releases = (yield* git(root, ["log", "--first-parent", "--format=%H", range, "--", ".changeset/release-base"])).trim().split("\n");
+	const added = new Set<string>();
+	for (const commit of (yield* git(root, ["rev-list", "--first-parent", range])).trim().split("\n")) {
+		if (commit === "" || releases.includes(commit)) {
+			continue;
+		}
+		const files = yield* git(root, ["diff", "--name-only", "--diff-filter=A", `${commit}^1`, commit, "--", ".changeset"]);
+		for (const file of files.trim().split("\n")) {
+			added.add(file);
+		}
+	}
+	return added;
 });
 
 export const checkReleaseCoverage = Effect.fn("Releases.checkReleaseCoverage")(function* (
