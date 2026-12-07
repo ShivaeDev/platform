@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { pageRequests } from "#test/pageRequests.tsx";
@@ -56,6 +57,24 @@ pageRequests.it(
 		yield* second.release;
 
 		expect(yield* settled()).toBe("succeeded");
+	},
+);
+
+pageRequests.it(
+	"a held request from server work to another origin leaves the page's settle free",
+	[],
+	function* ({ holdProvider, serverCallsProvider, click, settle, reports, requestState }) {
+		const job = yield* holdProvider();
+		yield* serverCallsProvider();
+		yield* job.waiting;
+
+		yield* click({ name: "Crash", role: "button" });
+		yield* settle();
+
+		yield* outcomes([
+			["page requests", () => requestState(), "idle"],
+			["reported errors", () => Effect.map(reports(), (sent) => sent.length), 1],
+		]);
 	},
 );
 
