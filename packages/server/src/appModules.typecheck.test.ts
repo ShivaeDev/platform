@@ -13,6 +13,7 @@ import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
 import { appHost } from "#appDatabase.ts";
+import { applicationServices } from "#applicationServices.ts";
 import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { draftsModule, Notes, notesModule } from "#test/defined-modules/features.ts";
@@ -227,4 +228,15 @@ it("a group still needs its handlers and a name, and a module takes neither", ()
 	expectTypeOf({ group, handlers: Layer.empty, module: Notes, name: "example" } satisfies AppModule).not.toBeAny();
 	// @ts-expect-error Handlers without a group answer RPCs no contract declares.
 	expectTypeOf({ handlers: Layer.empty, name: "example" } satisfies AppModule).not.toBeAny();
+});
+
+const greetingsFromApplication = { applicationServices: applicationServices<Greeting>(), module: Greetings } satisfies AppModule;
+
+it("a defined module takes a service from the host's deferred application only when a registration lists it in applicationServices", () => {
+	expectTypeOf(appModules([greetingsFromApplication])).not.toBeAny();
+	expectTypeOf<
+		Layer.Services<Effect.Success<ReturnType<typeof appModules<readonly [typeof greetingsFromApplication]>>>["handlers"]>
+	>().toEqualTypeOf<Greeting>();
+	// @ts-expect-error Listing another service does not provide Greeting, which the hello query yields.
+	expectTypeOf(appModules([{ applicationServices: applicationServices<Port>(), module: Greetings } satisfies AppModule])).not.toBeAny();
 });
