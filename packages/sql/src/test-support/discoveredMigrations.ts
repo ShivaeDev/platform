@@ -31,6 +31,10 @@ export default Effect.gen(function* () {
 	);
 }
 
+function writeScript({ folder, fs, schema }: FolderEngine, name: string, text: string) {
+	return fs.writeFileString(`${folder}/${name}`, text.replaceAll("folder_labels", `${schema}.folder_labels`));
+}
+
 function migrateFolder({ directory, schema }: FolderEngine) {
 	return migratePostgres({
 		loader: loadMigrationsIn(directory).pipe(Effect.provide(NodeServices.layer)),
@@ -63,9 +67,18 @@ export const discoveredMigrations = storyKit({
 			story.tell(`${name} is added to the migrations folder`);
 			return writeMigration(engine, name, statement);
 		},
+		addScript: (name: string, text: string) => {
+			story.tell(`${name} is added to the migrations folder`);
+			return writeScript(engine, name, text);
+		},
 		labels: () =>
 			Effect.map(engine.sql<{ readonly label: string }>`select label from ${engine.sql(`${engine.schema}.folder_labels`)} order by label`, (rows) =>
 				rows.map(({ label }) => label),
+			).pipe(Effect.orDie),
+		labelTableExists: () =>
+			Effect.map(
+				engine.sql<{ readonly name: string | null }>`select to_regclass(${`${engine.schema}.folder_labels`})::text as name`,
+				([row]) => row?.name !== null && row !== undefined,
 			).pipe(Effect.orDie),
 		migrate: () =>
 			Effect.gen(function* () {
