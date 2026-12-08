@@ -1,6 +1,7 @@
 import { type Duration, type Effect, Redacted } from "effect";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
 import type { emailHost } from "#test/better-auth/emailHost.ts";
+import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
 export interface EmailEngine {
 	headers: Headers;
@@ -35,7 +36,7 @@ export function requestEmail(
 		case "ResetPassword":
 			return auth.api.requestPasswordReset({ asResponse: true, body: { email } });
 		case "ApproveEmailChange":
-			return auth.api.changeEmail({ asResponse: true, body: { newEmail: "alice-new@example.test" }, headers: engine.headers });
+			return auth.api.changeEmail({ asResponse: true, body: approvalRequest, headers: engine.headers });
 		case "ConfirmNewAddress": {
 			const approval = messages.find((message) => message._tag === "ApproveEmailChange");
 			if (approval?._tag !== "ApproveEmailChange") {
@@ -47,3 +48,6 @@ export function requestEmail(
 			return auth.api.signUpEmail({ asResponse: true, body: { email, name: person, password: "unused-signup-password" } });
 	}
 }
+
+// Better Auth's body type omits the password the mount's email-change check reads, so the object is built apart from the call.
+const approvalRequest = { newEmail: "alice-new@example.test", password: CURRENT_PASSWORD };

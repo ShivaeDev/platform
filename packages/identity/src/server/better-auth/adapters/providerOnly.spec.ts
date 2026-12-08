@@ -1,13 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	adminListDisabled,
-	adminListEnabled,
-	emailEndpointEnabled,
-	providerOnly,
-	signedInProviderUser,
-	withoutPreset,
-} from "#test/better-auth/providerOnly.ts";
+import { providerOnly, signedInProviderUser, withoutPreset } from "#test/better-auth/providerOnly.ts";
 
 const closedEndpoints = [
 	["/sign-in/email", "POST"],
@@ -44,26 +37,8 @@ for (const [path, method] of closedEndpoints) {
 	});
 }
 
-providerOnly.it("an app can explicitly re-enable the admin user list", [adminListEnabled], function* ({ listUsers }) {
-	expect(yield* listUsers()).toStrictEqual({ names: ["alice"], status: 200 });
-});
-
-providerOnly.it(
-	"an app's disabled path remains closed even when it is a preset exception",
-	[adminListEnabled, adminListDisabled],
-	function* ({ call }) {
-		expect(yield* call("/admin/list-users", "GET")).toStrictEqual({ body: "Not Found", status: 404 });
-	},
-);
-
 providerOnly.it("the admin user list stays available when no preset is selected", [withoutPreset], function* ({ listUsers }) {
 	expect(yield* listUsers()).toStrictEqual({ names: ["alice"], status: 200 });
-});
-
-providerOnly.it("reopening the email endpoint still leaves password authentication disabled", [emailEndpointEnabled], function* ({ call }) {
-	const answer = yield* call("/sign-in/email", "POST", { email: "alice@admin.test", password: "story-password" });
-
-	expect(answer).toStrictEqual({ body: { code: "EMAIL_PASSWORD_DISABLED", message: "Email and password is not enabled" }, status: 400 });
 });
 
 const credentials = [

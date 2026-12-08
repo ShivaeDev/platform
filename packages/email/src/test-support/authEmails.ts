@@ -44,7 +44,7 @@ function send(engine: AuthEmailEngine, kind: AuthEmailKind): Promise<Response> {
 		case "AccountAlreadyExists":
 			return post("sign-up/email", { email, name: "alice", password: "unused-signup-password" });
 		case "ApproveEmailChange":
-			return post("change-email", { newEmail: "alice-new@example.test" }, engine.headers);
+			return post("change-email", { newEmail: "alice-new@example.test", password: ALICE_PASSWORD }, engine.headers);
 		case "ConfirmNewAddress":
 			if (engine.approvalToken === undefined) {
 				throw new Error("Alice has no email change to approve");
@@ -62,6 +62,8 @@ function answer(response: Response) {
 		return `refused: ${Schema.decodeUnknownSync(Refusal)(await response.json()).code}`;
 	});
 }
+
+const ALICE_PASSWORD = "alice-current-password";
 
 export const authEmails = storyKit({
 	after: {
@@ -112,8 +114,11 @@ export const authEmails = storyKit({
 export function aliceAccount(verified: boolean) {
 	return authEmails.trait("account", `alice has ${verified ? "a verified" : "an unverified"} account and is signed in`, (engine) =>
 		Effect.promise(async () => {
-			const { test } = await started(engine).auth.$context;
+			const { internalAdapter, password, test } = await started(engine).auth.$context;
 			const user = await test.saveUser(test.createUser({ email: "alice@example.test", emailVerified: verified, name: "alice" }));
+			// Identity checks the current password before an email change, so Alice signs in with one.
+			const hash = await password.hash(ALICE_PASSWORD);
+			await internalAdapter.createAccount({ accountId: user.id, password: hash, providerId: "credential", userId: user.id });
 			engine.headers = (await test.login({ userId: user.id })).headers;
 		}),
 	);

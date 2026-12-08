@@ -65,7 +65,6 @@ const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | unde
 				...(window === undefined ? {} : { window }),
 				...(windows === undefined ? {} : { windows }),
 			},
-			hardening: { requirePasswordForEmailChange: false },
 		},
 	)
 		.pipe(Effect.provide(recorded.layer), Effect.provide(postgresStore))

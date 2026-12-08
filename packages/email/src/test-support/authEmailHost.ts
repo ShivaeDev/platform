@@ -64,7 +64,7 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 		),
 	);
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
-	const { auth, routes } = yield* betterAuthMount(Auth, { emails, hardening: { requirePasswordForEmailChange: false } }).pipe(
+	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provideContext(sql),
 		Effect.provide(config),

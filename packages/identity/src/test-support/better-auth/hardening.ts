@@ -1,13 +1,11 @@
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { BetterAuthHardeningOptions } from "#server/better-auth/adapters/hardening.ts";
 import { authRequest, type HardeningHost, startHardeningHost } from "#test/better-auth/hardeningHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
 import { databaseUrl, postgres } from "#test/postgres.ts";
 
 interface Engine {
-	hardening: BetterAuthHardeningOptions;
 	headers: Headers;
 	host?: HardeningHost;
 	lastResponse?: { readonly body: unknown; readonly status: number };
@@ -26,12 +24,12 @@ const Session = Schema.NullOr(Schema.Struct({ user: Schema.Struct({ email: Schem
 export const hardening = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: Engine) {
-			engine.host = yield* startHardeningHost(engine.hardening, engine.revokeSessions);
+			engine.host = yield* startHardeningHost(engine.revokeSessions);
 		}),
 	},
 	around: withIdentityDatabase,
 	clock: storyClock,
-	create: (): Engine => ({ hardening: {}, headers: new Headers() }),
+	create: (): Engine => ({ headers: new Headers() }),
 	layer: postgres,
 	name: "Better Auth account hardening",
 	runIf: databaseUrl !== undefined,
@@ -101,10 +99,6 @@ export function signedInAlice({ password = true, verified = false } = {}) {
 			}),
 	);
 }
-
-export const passwordCheckDisabled = hardening.trait("configured", "the app explicitly disables the email-change password check", (engine) => {
-	engine.hardening = { requirePasswordForEmailChange: false };
-});
 
 export const resetRevocationDisabled = hardening.trait("configured", "the app explicitly retains sessions on password reset", (engine) => {
 	engine.revokeSessions = false;
