@@ -23,3 +23,16 @@ storyRunner.it("a story whose atom finalizers succeed passes", [], function* ({ 
 
 	expect(yield* outcome()).toBe("passed");
 });
+
+storyRunner.it(
+	"a story whose kit also spies on console.log still fails on an atom finalizer's unhandled error",
+	[],
+	function* ({ outcome, runStory }) {
+		yield* runStory(
+			"atomFinalizerStories",
+			"Watched Lantern Story: an atom finalizer reads its disposed registry while the kit spies on console.log",
+		);
+
+		expect(yield* outcome()).toContain('The story logged "Unhandled error in atom finalizer" once; the first:');
+	},
+);

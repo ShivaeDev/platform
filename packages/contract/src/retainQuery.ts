@@ -25,6 +25,7 @@ export function retainQuery<A, E>(
 	const signals = querySignals(atom);
 	const retained = wrapAtom(atom, (get) => {
 		get.mount(snapshot);
+		get.mount(signals);
 		const owner = get.once(retainedQueries);
 		const persistence = stored === undefined ? undefined : get.once(queryPersistence);
 		owner.take(retained);

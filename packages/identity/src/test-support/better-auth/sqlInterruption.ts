@@ -20,9 +20,7 @@ export const authSql = storyKit({
 	*create() {
 		const sql = yield* SqlClient.SqlClient;
 		const consoleOutput = yield* Effect.acquireRelease(
-			Effect.sync(() =>
-				(["debug", "error", "info", "log", "warn"] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined)),
-			),
+			Effect.sync(() => (["debug", "error", "info", "log", "warn"] as const).map((method) => vi.spyOn(console, method))),
 			(spies) =>
 				Effect.sync(() => {
 					for (const spy of spies) {
