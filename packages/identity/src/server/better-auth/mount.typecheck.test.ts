@@ -1,4 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
+import type { Effect } from "effect";
+import { expectTypeOf } from "vitest";
 import { defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 
@@ -11,3 +13,10 @@ export const inline = betterAuthMount({ options: { secret: "typecheck-only-secre
 export function appAuth<const TOptions extends Omit<BetterAuthOptions, "secret">>(options: TOptions) {
 	return betterAuthMount(defineAuth({ options }));
 }
+
+const AppAuth = defineAuth({ options: { emailAndPassword: { enabled: true } } });
+
+// An app that mounts its declared options with a host setting spreads them, as Both's web host does.
+export const spreadMount = betterAuthMount(defineAuth({ options: { ...AppAuth.options, basePath: "/auth" } }));
+expectTypeOf<keyof typeof AppAuth.options>().toEqualTypeOf<"emailAndPassword">();
+expectTypeOf<Effect.Success<typeof spreadMount>["auth"]["options"]["basePath"]>().toEqualTypeOf<"/auth">();
