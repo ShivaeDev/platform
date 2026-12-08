@@ -20,5 +20,5 @@ function subscriptionSignal(status: LiveStatus<unknown>): QuerySignals["subscrip
 }
 
 export function recordSubscription(current: QuerySignals, status: LiveStatus<unknown>): QuerySignals {
-	return { ...current, retrying: status.retrying, subscription: subscriptionSignal(status) };
+	return { ...current, rereading: status.rereading, subscription: subscriptionSignal(status) };
 }

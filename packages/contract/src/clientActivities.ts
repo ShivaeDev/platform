@@ -52,7 +52,7 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			let published = false;
 			let shown: AsyncResult.AsyncResult<A, E> | undefined;
 			function busy(result: AsyncResult.AsyncResult<A, E>) {
-				return result.waiting || AsyncResult.isInitial(result) || get.once(signals).retrying;
+				return result.waiting || AsyncResult.isInitial(result) || get.once(signals).rereading;
 			}
 			function observe(result: AsyncResult.AsyncResult<A, E>) {
 				if (!active) {

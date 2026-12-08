@@ -3,13 +3,13 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { LiveStatus } from "#live.ts";
 
 export function statusResult<A>(
-	{ connection, failure, rereading }: LiveStatus<unknown>,
+	{ connection, failure }: LiveStatus<unknown>,
 	previous: Option.Option<AsyncResult.AsyncResult<A, unknown>>,
 ): AsyncResult.AsyncResult<A, unknown> | undefined {
 	const shownFailure = Option.isSome(previous) && AsyncResult.isFailure(previous.value);
-	// A refresh reopens a failed subscription from "connecting", and a resume reopens it while it is rereading, so the failure it keeps
-	// showing is now being read again. A retry on the backoff leaves the failure settled: an outage would otherwise show as loading.
-	if (connection === "connecting" || rereading) {
+	// Only a refresh reopens a failed subscription from "connecting"; a retry or a resume rereads while the failure stays settled, so an
+	// outage does not show as loading.
+	if (connection === "connecting") {
 		return shownFailure && !previous.value.waiting ? AsyncResult.waiting(previous.value) : undefined;
 	}
 	if (Option.isNone(failure)) {

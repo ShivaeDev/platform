@@ -174,3 +174,26 @@ completionStory.it(
 		]);
 	},
 );
+
+completionStory.it(
+	"a resume the service holds during an outage keeps the client busy and keeps showing the failure, not waiting",
+	[unavailable, watching()],
+	function* ({ busy, holdsReads, idle, releaseAnswer, resume, shown, waiting }) {
+		holdsReads();
+		resume();
+		yield* busy();
+
+		yield* outcomes([
+			["shown failure while resuming", () => shown(), "failed with service unavailable: Records are resting."],
+			["waiting while resuming", () => waiting(), false],
+		]);
+
+		yield* releaseAnswer();
+		yield* idle();
+
+		yield* outcomes([
+			["shown failure", () => shown(), "failed with service unavailable: Records are resting."],
+			["waiting", () => waiting(), false],
+		]);
+	},
+);

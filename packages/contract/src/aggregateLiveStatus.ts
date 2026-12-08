@@ -18,6 +18,5 @@ export function aggregateLiveStatus(values: readonly LiveStatus<unknown>[]): Liv
 		needsResync: values.some((value) => value.needsResync),
 		pending: values.reduce((sum, value) => sum + value.pending, 0),
 		rereading: values.some((value) => value.rereading),
-		retrying: values.some((value) => value.retrying),
 	};
 }
