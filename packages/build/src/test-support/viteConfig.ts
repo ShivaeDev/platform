@@ -13,7 +13,7 @@ export const viteConfig = storyKit({
 	name: "application development ports",
 	stages: ["environment"],
 	verbs: (engine, story) => ({
-		build: (ports: { apiPort?: number; webPort?: number } = {}) =>
+		build: (ports: { webPort?: number } = {}) =>
 			Effect.sync(() => {
 				story.tell("the app builds its shared Vite configuration");
 				vi.stubEnv("PORT", engine.env.PORT);

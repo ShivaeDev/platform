@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 - 2026-12-08
+
+### Breaking
+
+- Removed the `ServiceRequirements` type and its module `@shivaedev/service/ServiceRequirements.ts`. Annotate an `Effect.fn` generator with `Effect.fn.Return<Success, Failure, Declared | CallerScope>`, naming the declared services directly.
+- `RequirementRecord` moved from `@shivaedev/service/ServiceRequirements.ts` to `@shivaedev/service/RequirementProof.ts`. Change the import path.
+- `RequirementsOf` moved from `@shivaedev/service/ServiceRequirements.ts` to `@shivaedev/service/RequirementProof.ts`. Change the import path.
+
 ## 0.9.3 - 2026-12-06
 
 ### Changed

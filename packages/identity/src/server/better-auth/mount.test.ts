@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { applicationRateLimit, environment, memoryStorage, mount } from "#test/better-auth/mount.ts";
+import { applicationRateLimit, environment, hostClientAddress, memoryStorage, mount } from "#test/better-auth/mount.ts";
 
 const TRACE_ID = "1234567890abcdef1234567890abcdef";
 
@@ -39,17 +39,14 @@ mount.it(
 	},
 );
 
-const untrustedPeers = { "a different trusted proxy address": { "TRUSTED_PROXY": "127.0.0.2" }, "no trusted proxy": {} };
-const trustedPeers = {
-	"the peer as trusted proxy": { "TRUSTED_PROXY": "127.0.0.1" },
-	"the peer's range as trusted proxy": { "TRUSTED_PROXY": "127.0.0.0/8" },
-};
+const untrustedPeers = { "a different trusted proxy address": "127.0.0.2", "no trusted proxy": undefined };
+const trustedPeers = { "the peer as trusted proxy": "127.0.0.1", "the peer's range as trusted proxy": "127.0.0.0/8" };
 
 for (const header of ["x-forwarded-for", "x-real-ip"]) {
 	for (const [peer, trust] of Object.entries(untrustedPeers)) {
 		mount.it(
-			`with ${header} as client IP header and ${peer}, auth sees the connecting peer and none of the forwarded headers`,
-			[environment({ "AUTH_CLIENT_IP_HEADER": header, ...trust })],
+			`with the host naming clients in ${header} and ${peer}, auth sees the connecting peer and none of the forwarded headers`,
+			[hostClientAddress(header, trust)],
 			function* ({ clientAuthSaw, forwardedHeadersAuthSaw, request }) {
 				yield* request("alice");
 
@@ -62,8 +59,8 @@ for (const header of ["x-forwarded-for", "x-real-ip"]) {
 	}
 	for (const [peer, trust] of Object.entries(trustedPeers)) {
 		mount.it(
-			`with ${header} as client IP header and ${peer}, auth sees alice and the forwarded headers`,
-			[environment({ "AUTH_CLIENT_IP_HEADER": header, ...trust })],
+			`with the host naming clients in ${header} and ${peer}, auth sees alice and the forwarded headers`,
+			[hostClientAddress(header, trust)],
 			function* ({ clientAuthSaw, forwardedHeadersAuthSaw, request }) {
 				yield* request("alice");
 
@@ -75,6 +72,19 @@ for (const header of ["x-forwarded-for", "x-real-ip"]) {
 		);
 	}
 }
+
+mount.it(
+	"the mount ignores TRUSTED_PROXY and AUTH_CLIENT_IP_HEADER in its own configuration, so without host trust auth sees the connecting peer and none of the forwarded headers",
+	[hostClientAddress("x-real-ip"), environment({ "AUTH_CLIENT_IP_HEADER": "x-real-ip", "TRUSTED_PROXY": "127.0.0.1" })],
+	function* ({ clientAuthSaw, forwardedHeadersAuthSaw, request }) {
+		yield* request("alice");
+
+		yield* outcomes([
+			["client auth saw", () => clientAuthSaw(), "the connecting peer"],
+			["forwarded headers auth saw", () => forwardedHeadersAuthSaw(), []],
+		]);
+	},
+);
 
 mount.it(
 	"even when the app's own options switch rate limiting off, a third auth request within a minute is rate limited",
@@ -104,8 +114,8 @@ mount.it(
 
 for (const header of ["x-forwarded-for", "x-real-ip"]) {
 	mount.it(
-		`behind a trusted proxy that names clients in ${header}, alice using up her allowance leaves bob's requests accepted`,
-		[environment({ "AUTH_CLIENT_IP_HEADER": header, "TRUSTED_PROXY": "127.0.0.1" })],
+		`behind a host-trusted proxy that names clients in ${header}, alice using up her allowance leaves bob's requests accepted`,
+		[hostClientAddress(header, "127.0.0.1")],
 		function* ({ request }) {
 			yield* outcomes([
 				["alice's first attempt", () => request("alice"), "accepted"],

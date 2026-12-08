@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/service",
-	"version": "0.9.3",
+	"version": "0.10.0",
 	"description": "Declared Effect services with scoped initialization and bound dependencies",
 	"keywords": [
 		"effect"

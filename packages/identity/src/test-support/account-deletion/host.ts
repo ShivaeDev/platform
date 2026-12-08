@@ -31,6 +31,7 @@ import { authenticatedUserLayer } from "#server/session.ts";
 import { HandOverPlan } from "#test/account-deletion/HandOverPlan.ts";
 import { memorySecondaryStorage } from "#test/account-deletion/memorySecondaryStorage.ts";
 import { ProjectHandOver } from "#test/account-deletion/service.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 import { ORIGIN, type recorder } from "#test/rpc/harness.ts";
 
@@ -112,7 +113,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 		Layer.provide(story),
 	);
 	const app = HttpRouter.toWebHandler(
-		Layer.merge(mounted.routes, rpc).pipe(
+		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(Reactivity.layer),
 			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 		),

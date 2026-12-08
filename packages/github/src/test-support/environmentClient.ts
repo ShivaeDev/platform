@@ -6,7 +6,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { read } from "#read.ts";
 import { fakeRepository } from "#test/fakeRepository.ts";
 import { FIXTURE_TOKEN, PullRequest } from "#test/fixtures.ts";
 import { answered } from "#test/outcome.ts";
@@ -42,7 +41,9 @@ export function environmentClient(transport: "Fetch" | "Node") {
 				},
 				readPull: () => {
 					story.tell("the client reads pull request 1");
-					return read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(context));
+					return Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+						.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+						.pipe(Effect.provide(context));
 				},
 				requestsReceived: () =>
 					Effect.sync(() => server.requests.map(({ headers, path }) => ({ client: headers["x-supplied-client"], path: path.split("?")[0] }))),

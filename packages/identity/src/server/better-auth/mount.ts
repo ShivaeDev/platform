@@ -59,7 +59,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
 	const options =
 		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
-	const { authOptions, clientIpHeader, rateLimitEnabled, trustedProxy } = yield* mountSettings(options);
+	const { authOptions, rateLimitEnabled } = yield* mountSettings(options);
 	const policy = mount.signIn ?? {};
 	if (policy.accounts !== undefined) {
 		yield* policy.accounts;
@@ -99,12 +99,10 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 				basePath,
 				handle: authRouteHandler(auth, {
 					basePath,
-					clientIpHeader,
 					ipv6Subnet: options.advanced?.ipAddress?.ipv6Subnet,
 					nativeOrigins,
 					roles: declaration.roles,
 					runRequest: runtime.runRequest,
-					trustedProxy,
 				}),
 			}),
 		),

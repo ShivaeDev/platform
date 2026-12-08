@@ -1,12 +1,13 @@
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Option, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export type AuthCall = "session lookup" | "provider-account lookup" | "mounted request";
 const SessionReply = Schema.Struct({ user: Schema.Struct({ name: Schema.String }) });
@@ -41,7 +42,7 @@ export const sqlInterruptHost = Effect.gen(function* () {
 	}
 	const handler = mounted.auth.handler;
 	mounted.auth.handler = (request) => track(request.headers, handler(request));
-	const app = HttpRouter.toWebHandler(mounted.routes, { disableLogger: true });
+	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	const provider = betterAuthSessions(
 		(headers) => track(headers, mounted.auth.api.getSession({ headers })),

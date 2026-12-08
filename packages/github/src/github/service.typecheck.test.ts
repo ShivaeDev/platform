@@ -3,14 +3,6 @@ import { expectTypeOf } from "vitest";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { CreateCheckRun } from "#checkRunSchemas.ts";
 import { GitHub } from "#github/service.ts";
-import { graphql } from "#graphql.ts";
-import { read } from "#read.ts";
-import { write } from "#write.ts";
-
-const deleted = write("DELETE", "/repos/acme/widgets/issues/comments/7");
-const changed = write("PUT", "/repos/acme/widgets/issues/1/labels", { labels: ["ready"] }, Schema.Array(Schema.Struct({ name: Schema.String })));
-expectTypeOf<Effect.Success<typeof deleted>>().toEqualTypeOf<void>();
-expectTypeOf<Effect.Success<typeof changed>>().toEqualTypeOf<ReadonlyArray<{ readonly name: string }>>();
 
 const completed: typeof CreateCheckRun.Type = { conclusion: "success", headSha: "abc", name: "Coverage", status: "completed" };
 // @ts-expect-error Completed creates require a conclusion.
@@ -37,9 +29,13 @@ const ListItem = Schema.Struct({ value: Schema.String }).pipe(
 		encode: SchemaGetter.transform((value: string) => ({ value })),
 	}),
 );
-const readWithService = read("/item", WithService);
-const writeWithService = write("POST", "/items", { title: "New" }, WithService);
-const graphqlWithService = graphql("query { viewer { login } }", {}, WithService);
+const readWithService = Effect.flatMap(GitHub, (github) => github.read("/item").pipe(Effect.flatMap((response) => response.decode(WithService))));
+const writeWithService = Effect.flatMap(GitHub, (github) =>
+	github.write("POST", "/items", { title: "New" }).pipe(Effect.flatMap((response) => response.decode(WithService))),
+);
+const graphqlWithService = Effect.flatMap(GitHub, (github) =>
+	github.graphql("query { viewer { login } }", {}).pipe(Effect.flatMap((response) => response.decode(WithService))),
+);
 expectTypeOf<Effect.Services<typeof graphqlWithService>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();
 expectTypeOf<Effect.Success<typeof graphqlWithService>>().toEqualTypeOf<{ data: string; errors: ReadonlyArray<{ readonly message: string }> }>();
 expectTypeOf<Effect.Services<typeof readWithService>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();

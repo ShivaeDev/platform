@@ -15,6 +15,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Mail = "verification" | "reset";
@@ -62,7 +63,7 @@ export const emailLinks = storyKit({
 			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 		);
 		const context = yield* Layer.build(
-			HttpRouter.serve(Layer.merge(mounted.routes, rpc), { disableLogger: true }).pipe(
+			HttpRouter.serve(Layer.mergeAll(mounted.routes, rpc, hostRequestLimit), { disableLogger: true }).pipe(
 				Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 			),
 		);

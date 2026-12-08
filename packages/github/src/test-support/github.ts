@@ -7,7 +7,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { read } from "#read.ts";
 import { artifactVerbs } from "#test/artifactVerbs.ts";
 import { budgetHeaders } from "#test/budgetHeaders.ts";
 import { decodingVerbs } from "#test/decodingVerbs.ts";
@@ -23,7 +22,6 @@ import { stallVerbs } from "#test/stallVerbs.ts";
 import { telemetry } from "#test/telemetry.ts";
 import { rateLimitEvents, rateLimitLogs, seenIn } from "#test/telemetryReadouts.ts";
 import { writeVerbs } from "#test/writeVerbs.ts";
-import { write } from "#write.ts";
 
 const SearchResult = Schema.Struct({ totalCount: Schema.Number }).pipe(Schema.encodeKeys({ totalCount: "total_count" }));
 const credentialNames = new Map<string | undefined, string>([
@@ -144,7 +142,9 @@ export const github = storyKit({
 			listPullsBounded: (pageCap: number, byteLimit?: number) =>
 				attempt(
 					`the client lists pull requests within ${pageCap} pages${byteLimit === undefined ? "" : ` and ${byteLimit} bytes a page`}`,
-					Effect.flatMap(GitHub, (service) => service.listBounded("/repos/acme/widgets/pulls", PullRequest, pageCap, byteLimit)),
+					Effect.flatMap(GitHub, (service) =>
+						service.listBounded("/repos/acme/widgets/pulls", PullRequest, pageCap, { responseByteLimit: byteLimit }),
+					),
 				),
 			listPullsPaced: (refusedCall?: number) =>
 				attempt(
@@ -179,13 +179,34 @@ export const github = storyKit({
 					`the client reads logo.png raw within ${byteLimit} bytes`,
 					Effect.flatMap(GitHub, (service) => service.bytes("/repos/acme/widgets/contents/logo.png", "application/vnd.github.raw", byteLimit)),
 				),
-			readPull: (number = 1) => attempt(`the client reads pull request ${number}`, read(`/repos/acme/widgets/pulls/${number}`, PullRequest)),
+			readPull: (number = 1) =>
+				attempt(
+					`the client reads pull request ${number}`,
+					Effect.flatMap(GitHub, (service) => service.read(`/repos/acme/widgets/pulls/${number}`)).pipe(
+						Effect.flatMap((response) => response.decode(PullRequest)),
+					),
+				),
 			readPullAs: <TSchema extends Schema.ConstraintDecoder<unknown>>(name: string, schema: TSchema) =>
-				attempt(`the client reads pull request 1 as ${name}`, read("/repos/acme/widgets/pulls/1", schema)),
+				attempt(
+					`the client reads pull request 1 as ${name}`,
+					Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1")).pipe(
+						Effect.flatMap((response) => response.decode(schema)),
+					),
+				),
 			readPullWithin: (byteLimit: number) =>
-				attempt(`the client reads pull request 1 within ${byteLimit} bytes`, read("/repos/acme/widgets/pulls/1", PullRequest, byteLimit)),
+				attempt(
+					`the client reads pull request 1 within ${byteLimit} bytes`,
+					Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1", byteLimit)).pipe(
+						Effect.flatMap((response) => response.decode(PullRequest)),
+					),
+				),
 			readPullWithPrivateQuery: () =>
-				attempt("the client reads pull request 1 with a private query", read(`/repos/acme/widgets/pulls/1?ref=${PRIVATE_QUERY}`, PullRequest)),
+				attempt(
+					"the client reads pull request 1 with a private query",
+					Effect.flatMap(GitHub, (service) => service.read(`/repos/acme/widgets/pulls/1?ref=${PRIVATE_QUERY}`)).pipe(
+						Effect.flatMap((response) => response.decode(PullRequest)),
+					),
+				),
 			readWithCliToken: (token: string | undefined, variables?: Record<string, string>) =>
 				Effect.suspend(() => {
 					story.tell("a client reads with environment credentials or gh authentication");
@@ -208,8 +229,20 @@ export const github = storyKit({
 				Effect.sync(() =>
 					received((path) => path.startsWith("/repos/acme/widgets/pulls/")).map(({ headers }) => headers["if-none-match"] ?? "no ETag"),
 				),
-			search: () => attempt("the client searches issues with a private query", read(`/search/issues?q=${PRIVATE_QUERY}`, SearchResult)),
-			searchCode: () => attempt("the client searches code", read("/search/code?q=widgets", SearchResult)),
+			search: () =>
+				attempt(
+					"the client searches issues with a private query",
+					Effect.flatMap(GitHub, (service) => service.read(`/search/issues?q=${PRIVATE_QUERY}`)).pipe(
+						Effect.flatMap((response) => response.decode(SearchResult)),
+					),
+				),
+			searchCode: () =>
+				attempt(
+					"the client searches code",
+					Effect.flatMap(GitHub, (service) => service.read("/search/code?q=widgets")).pipe(
+						Effect.flatMap((response) => response.decode(SearchResult)),
+					),
+				),
 			secondaryLimitStrikesAgain: () =>
 				Effect.gen(function* () {
 					story.tell("GitHub strikes the next read of pull request 1 with a message-only secondary rate limit");
@@ -232,7 +265,9 @@ export const github = storyKit({
 			writeIssue: (method: "POST" | "PATCH", title: string) =>
 				attempt(
 					method === "POST" ? `the client opens an issue titled "${title}"` : `the client retitles issue 2 to "${title}"`,
-					write(method, method === "POST" ? "/repos/acme/widgets/issues" : "/repos/acme/widgets/issues/2", { title }, PullRequest),
+					Effect.flatMap(GitHub, (service) =>
+						service.write(method, method === "POST" ? "/repos/acme/widgets/issues" : "/repos/acme/widgets/issues/2", { title }),
+					).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
 				),
 		};
 	},

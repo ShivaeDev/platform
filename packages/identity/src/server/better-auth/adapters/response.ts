@@ -11,12 +11,10 @@ export interface MountedAuth {
 }
 export interface MountRouteOptions {
 	readonly basePath?: string | undefined;
-	readonly clientIpHeader: string;
 	readonly ipv6Subnet?: number | undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly roles?: RoleSet | undefined;
 	readonly runRequest?: (<A>(request: (signal: AbortSignal) => Promise<A>) => Effect.Effect<A, Cause.UnknownError | HookRefusal>) | undefined;
-	readonly trustedProxy?: string | undefined;
 }
 function replacesSession(request: Request, reply: Response, native: boolean, basePath: string) {
 	return (
