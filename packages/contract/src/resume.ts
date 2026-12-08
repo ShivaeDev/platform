@@ -1,7 +1,6 @@
 import { Context } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { combinedSource, windowSource } from "#resumeSources.ts";
 
 type ResumeEvent = "online" | "visibilitychange" | "pageshow";
 
@@ -14,6 +13,42 @@ export interface ResumeWindow {
 export interface ResumeOptions {
 	readonly native?: ResumeSource;
 	readonly window?: ResumeWindow;
+}
+
+function whileVisible(target: ResumeWindow, type: ResumeEvent): ResumeSource {
+	return (resume) => {
+		function visible() {
+			if (target.document.visibilityState === "visible") {
+				resume();
+			}
+		}
+		target.addEventListener(type, visible);
+		return () => target.removeEventListener(type, visible);
+	};
+}
+
+function combinedSource(sources: readonly ResumeSource[]): ResumeSource {
+	return (resume) => {
+		const stops = sources.map((source) => source(resume));
+		return () => {
+			for (const stop of stops) {
+				stop();
+			}
+		};
+	};
+}
+
+// A window's source is built once, so every client on that window keys the same shared socket.
+const windowSources = new WeakMap<ResumeWindow, ResumeSource>();
+
+function windowSource(target: ResumeWindow): ResumeSource {
+	const existing = windowSources.get(target);
+	if (existing !== undefined) {
+		return existing;
+	}
+	const made = combinedSource([whileVisible(target, "visibilitychange"), whileVisible(target, "online"), whileVisible(target, "pageshow")]);
+	windowSources.set(target, made);
+	return made;
 }
 
 declare const window: ResumeWindow | undefined;
