@@ -18,6 +18,7 @@ import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
+import { guardTopLevelRoute } from "#client/sessionGuards.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import { sessionShell } from "#client/sessionShell.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
@@ -66,6 +67,14 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	const routes = connection.routes(root);
 	refuseGuardedMarketing(routes);
 	refuseSharedPaths(routes);
+	const topLevel = homeRoutes(
+		routes,
+		(others) => (home === undefined || claimsHome(others) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
+		signedIn,
+	);
+	for (const route of topLevel) {
+		guardTopLevelRoute(route);
+	}
 	const router = createRouter({
 		context: {
 			adminPages: connection.adminPages,
@@ -84,13 +93,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		...(history === undefined ? {} : { history }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
-		routeTree: root.addChildren([
-			...homeRoutes(
-				routes,
-				(others) => (home === undefined || claimsHome(others) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
-				signedIn,
-			),
-		]),
+		routeTree: root.addChildren([...topLevel]),
 	});
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;

@@ -1,3 +1,4 @@
+import type { AnyRoute } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import { type PermissionGuardContext, type PermissionGuardOptions, permissionGuard, signInGuard } from "#adapters/permissionGuard.ts";
 import { matchAdminPage } from "#client/matchAdminPage.ts";
@@ -14,8 +15,6 @@ interface GuardInput {
 	readonly location: PermissionGuardContext["location"] & { readonly pathname: string };
 	readonly matches: PermissionGuardContext["matches"];
 }
-
-const GUARDED = Symbol.for("@shivaedev/react/sessionGuards/guarded");
 
 // Pages are matched against the location, not the matched route, so a literal or dispatcher route under a page's path still needs the page's permission.
 function adminPagePermission(pages: readonly AdminNavigation[], pathname: string) {
@@ -34,36 +33,20 @@ function marketing(staticData: unknown): boolean {
 	return Predicate.hasProperty(staticData, "marketing") && staticData.marketing === true;
 }
 
-function pageGuarded(matches: GuardInput["matches"]): boolean {
-	const page = matches[1]?.staticData;
-	return Predicate.hasProperty(page, GUARDED) || marketing(page);
+// A refusal thrown from the root would skip the root's loader and leave the shell without its data, so the root only redirects and each top-level
+// route throws the refusal.
+export function signInAtRoot(input: GuardInput): void {
+	guard(signInGuard, input);
 }
 
-// A refusal thrown from the root would skip the root's loader and leave the shell without its data, so each top-level route throws it, and the root
-// refuses only under a top-level route that was added without its guard.
-export function rootGuard(input: GuardInput): void {
-	guard(pageGuarded(input.matches) ? signInGuard : permissionGuard, input);
-}
-
-export function guardTopLevelRoute(route: unknown): void {
-	if (!(Predicate.hasProperty(route, "options") && Predicate.isObject(route.options))) {
-		return;
-	}
+export function guardTopLevelRoute(route: AnyRoute): void {
 	const options: { beforeLoad?: unknown; staticData?: unknown } = route.options;
 	if (marketing(options.staticData)) {
 		return;
 	}
 	const own = options.beforeLoad;
-	options.staticData = { ...(Predicate.isObject(options.staticData) ? options.staticData : {}), [GUARDED]: true };
 	options.beforeLoad = (input: GuardInput) => {
 		guard(permissionGuard, input);
 		return Predicate.isFunction(own) ? own(input) : undefined;
 	};
-}
-
-export function topLevelRoutes(children: unknown): readonly unknown[] {
-	if (Array.isArray(children)) {
-		return children;
-	}
-	return Predicate.isObject(children) ? Object.values(children) : [];
 }
