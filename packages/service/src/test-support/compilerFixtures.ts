@@ -1,9 +1,8 @@
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Effect } from "effect";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Effect, FileSystem } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const packageDirectory = fileURLToPath(new URL("../..", import.meta.url));
@@ -29,35 +28,27 @@ interface Compilation {
 	readonly errors: readonly string[];
 }
 
-function compile(arguments_: readonly string[]) {
-	const result = spawnSync(join(packageDirectory, "node_modules", ".bin", "tsc"), arguments_, {
-		cwd: packageDirectory,
-		encoding: "utf8",
-	});
-	if (result.error !== undefined) {
-		throw result.error;
-	}
+const compile = Effect.fnUntraced(function* (arguments_: readonly string[]) {
+	const result = yield* runCommand(join(packageDirectory, "node_modules", ".bin", "tsc"), arguments_, { cwd: packageDirectory });
 	const output = `${result.stdout}${result.stderr}`.trim();
 	return output === "" ? [] : output.split(/\n(?=\S)/u).map(normalized);
-}
+});
 
 function normalized(text: string) {
 	return text.replace(/\s+/gu, " ").trim();
 }
 
-function compileValidFixture(): Compilation {
-	const output = mkdtempSync(join(tmpdir(), "service-"));
-	try {
-		const errors = compile(["-p", "src/test-support/fixtures/tsconfig.json", "--outDir", output]);
-		const declaration = errors.length === 0 ? readFileSync(join(output, "src/test-support/fixtures/valid.d.ts"), "utf8") : "";
-		return { declaration: normalized(declaration), errors };
-	} finally {
-		rmSync(output, { force: true, recursive: true });
-	}
-}
+const compileValidFixture = Effect.fnUntraced(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	const output = yield* fs.makeTempDirectoryScoped({ prefix: "service-" });
+	const errors = yield* compile(["-p", "src/test-support/fixtures/tsconfig.json", "--outDir", output]);
+	const declaration = errors.length === 0 ? yield* fs.readFileString(join(output, "src/test-support/fixtures/valid.d.ts")) : "";
+	const compilation: Compilation = { declaration: normalized(declaration), errors };
+	return compilation;
+}, Effect.scoped);
 
-function compileInvalidFixture(fixture: InvalidFixture): Compilation {
-	const errors = compile([
+const compileInvalidFixture = Effect.fnUntraced(function* (fixture: InvalidFixture) {
+	const errors = yield* compile([
 		"--ignoreConfig",
 		"--noEmit",
 		"--noErrorTruncation",
@@ -76,8 +67,9 @@ function compileInvalidFixture(fixture: InvalidFixture): Compilation {
 		"@shivaedev/source",
 		`src/test-support/fixtures/invalid/${fixture}.ts`,
 	]);
-	return { declaration: "", errors };
-}
+	const compilation: Compilation = { declaration: "", errors };
+	return compilation;
+});
 
 function typeEnding(text: string, start: number) {
 	let depth = 0;
@@ -123,6 +115,7 @@ function compilerEngine(): CompilerEngine {
 export const compilerStory = storyKit({
 	create: compilerEngine,
 	inspect: ({ compilation }) => compilation?.errors ?? "nothing compiled yet",
+	layer: NodeServices.layer,
 	name: "service definition compiler",
 	stages: [],
 	verbs: (engine, story) => {
@@ -134,14 +127,14 @@ export const compilerStory = storyKit({
 		return {
 			compileInvalid: (fixture: InvalidFixture) => {
 				story.tell(`the compiler checks the invalid definition in fixtures/invalid/${fixture}.ts`);
-				return Effect.sync(() => {
-					engine.compilation = compileInvalidFixture(fixture);
+				return Effect.map(compileInvalidFixture(fixture), (compiled) => {
+					engine.compilation = compiled;
 				});
 			},
 			compileValid: () => {
 				story.tell("the compiler checks fixtures/valid.ts and emits its declaration");
-				return Effect.sync(() => {
-					engine.compilation = compileValidFixture();
+				return Effect.map(compileValidFixture(), (compiled) => {
+					engine.compilation = compiled;
 				});
 			},
 			emitted: {

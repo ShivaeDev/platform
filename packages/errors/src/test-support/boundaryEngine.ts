@@ -1,4 +1,5 @@
-import { Cause, Deferred, Effect, ErrorReporter, type Exit, Fiber, Schema } from "effect";
+import { inspect } from "node:util";
+import { Cause, Deferred, Effect, ErrorReporter, type Exit, Fiber, Layer, Logger, References, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
 import { rpcBoundary } from "#rpcBoundary.ts";
@@ -26,15 +27,21 @@ export const boundaryEngine = storyKit({
 			releaseFault: undefined,
 			wording: {},
 		};
+		const logged: string[] = [];
 		return {
 			...request,
 			...recording,
+			logged,
 		};
 	},
 	name: "RPC boundary and reporting",
 	stages: ["configuration"],
 	verbs: (state, story) => {
-		const layer = ErrorReporter.layer([state.reporter]);
+		const recording = Logger.make(({ cause, fiber, message: logged }) => {
+			state.logged.push(inspect({ annotations: fiber.getRef(References.CurrentLogAnnotations), cause, message: logged }, { depth: null }));
+		});
+		// The boundary runs as in a native RPC server without the host, so its log lines reach a logger that masks nothing.
+		const layer = Layer.merge(ErrorReporter.layer([state.reporter]), Logger.layer([recording]));
 		function run(operation: Effect.Effect<string, unknown>) {
 			return Effect.gen(function* () {
 				state.last = yield* Effect.exit(state.boundary(operation)).pipe(Effect.provide(layer), Effect.provideService(BoundaryWording, state.wording));
@@ -65,6 +72,7 @@ export const boundaryEngine = storyKit({
 				story.tell("the request fails alongside an interruption");
 				return run(Effect.failCause(Cause.combine(Cause.fail(value), Cause.interrupt(123))));
 			},
+			loggedLines: () => Effect.sync(() => [...state.logged]),
 			recordedReports: () => Effect.sync(() => [...state.reports]),
 			release: (value: string) => {
 				story.tell("the request finishes and releases its resource");

@@ -1,15 +1,17 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { Effect } from "effect";
+import * as TestClock from "effect/testing/TestClock";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
-export function workspaceCoverage(testFile: string) {
+export const workspaceCoverage = Effect.fn("CiStory.workspaceCoverage")(function* (testFile: string) {
 	const reports = mkdtempSync(join(tmpdir(), "platform-coverage-"));
-	const result = spawnSync(
+	const result = yield* runCommand(
 		"env",
 		[
 			"NODE_OPTIONS=--conditions=@shivaedev/source",
@@ -25,9 +27,9 @@ export function workspaceCoverage(testFile: string) {
 			`--coverage.reportsDirectory=${reports}`,
 			testFile,
 		],
-		{ cwd: root, encoding: "utf8", timeout: 120_000 },
-	);
-	const lcov = result.status === 0 ? readFileSync(join(reports, "lcov.info"), "utf8") : "";
+		{ cwd: root },
+	).pipe(Effect.timeout("120 seconds"), TestClock.withLive);
+	const lcov = result.exitCode === 0 ? readFileSync(join(reports, "lcov.info"), "utf8") : "";
 	rmSync(reports, { force: true, recursive: true });
 	return {
 		hitLines(file: string) {
@@ -36,6 +38,6 @@ export function workspaceCoverage(testFile: string) {
 			return hits === undefined ? undefined : Number(hits);
 		},
 		output: result.stdout + result.stderr,
-		status: result.status,
+		status: result.exitCode,
 	};
-}
+});

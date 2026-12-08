@@ -67,6 +67,19 @@ boundaryEngine.it(
 	},
 );
 
+boundaryEngine.it(
+	"without the host's redacting logger, an undeclared retryable failure answers ServiceUnavailable and its warning masks the password in its cause",
+	[],
+	function* ({ answer, fault, loggedLines }) {
+		yield* fault("failure", new StorageBusy({ message: "Storage is busy for password=private-value" }));
+
+		expect(yield* answer()).toBeInstanceOf(ServiceUnavailable);
+		const lines = yield* loggedLines();
+		expect(lines).toStrictEqual([expect.stringMatching(/Storage is busy for password=<redacted>[\s\S]*RPC infrastructure failure/u)]);
+		expect(lines.join("\n")).not.toMatch(/private-value/u);
+	},
+);
+
 for (const kind of ["failure", "defect"] as const) {
 	boundaryEngine.it(
 		`an unexpected ${kind} becomes an internal rejection, retains the original fault and keeps it off the wire`,

@@ -89,7 +89,7 @@ export function deploymentVerbs(engine: DeploymentEngine, tell: (line: string) =
 		}),
 		processState: Effect.fn("DeploymentStory.processState")(function* (name: string) {
 			const process = processOf(name);
-			return (yield* process.child.isRunning) ? "running" : `exited with code ${yield* process.exitCode}`;
+			return (yield* process.isRunning) ? "running" : `exited with code ${yield* process.exitCode}`;
 		}),
 		signsUpOverHttp: Effect.fn("DeploymentStory.signsUpOverHttp")(function* (name: string) {
 			tell(`${name} signs up over HTTP`);

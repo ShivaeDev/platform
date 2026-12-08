@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 - 2026-12-08
+
+### Changed
+
+- starts the app-owned PostgreSQL server through `@shivaedev/command`.
+
 ## 0.18.0 - 2026-12-08
 
 ### Breaking

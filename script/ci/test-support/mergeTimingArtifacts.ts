@@ -1,16 +1,16 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Result } from "effect";
+import { Effect } from "effect";
+import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import type { Workspace } from "#ci/test-support/workspace.ts";
 import { decodeTimingSnapshot } from "#ci/timings.ts";
 
-export function mergeTimingArtifacts(engine: Workspace) {
+export const mergeTimingArtifacts = Effect.fn("CiStory.mergeTimingArtifacts")(function* (engine: Workspace) {
 	const { root } = engine.workspace;
 	writeFileSync(join(root, "jobs.json"), JSON.stringify(engine.jobs));
-	execFileSync(process.execPath, [
+	yield* commandOutput(process.execPath, [
 		"--conditions=@shivaedev/source",
 		fileURLToPath(new URL("../mergeTestTimings.ts", import.meta.url)),
 		"--directory",
@@ -28,5 +28,5 @@ export function mergeTimingArtifacts(engine: Workspace) {
 		"--target-seconds",
 		"240",
 	]);
-	return Result.getOrThrow(decodeTimingSnapshot(JSON.parse(readFileSync(join(root, "snapshot.json"), "utf8"))));
-}
+	return yield* Effect.fromResult(decodeTimingSnapshot(JSON.parse(readFileSync(join(root, "snapshot.json"), "utf8"))));
+});

@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { Config, Effect, Fiber, Layer, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
@@ -43,6 +44,7 @@ export const timingCollection = storyKit({
 		);
 		return { ...engine, collection, context, server, state };
 	},
+	layer: NodeServices.layer,
 	name: "Merge-queue timing collection",
 	stages: ["workspace"],
 	verbs: (engine) => ({
@@ -54,12 +56,11 @@ export const timingCollection = storyKit({
 			Effect.gen(function* () {
 				engine.collection.fiber = yield* queueJobTimings("owner/repo", "42").pipe(
 					Effect.provide(engine.context),
-					Effect.flatMap((jobs) =>
-						Effect.try(() => {
-							engine.jobs = Schema.encodeSync(QueueJobs)(jobs);
-							return mergeTimingArtifacts(engine);
-						}),
-					),
+					Effect.flatMap(Schema.encodeEffect(QueueJobs)),
+					Effect.flatMap((jobs) => {
+						engine.jobs = jobs;
+						return mergeTimingArtifacts(engine);
+					}),
 					Effect.forkScoped,
 				);
 			}),

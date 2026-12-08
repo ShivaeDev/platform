@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { checkPending, persisted, policy, recentQueries, signedIn, signedOutAnswer, storedOnDevice } from "#test/recent-queries/story.tsx";
+import { checkPending, persisted, recentQueries, signedIn, signedOutAnswer, storedOnDevice } from "#test/recent-queries/story.tsx";
 
 recentQueries.it(
 	"a reload shows the stored note in its first render, marked updating, then the subscription's result",
@@ -67,43 +67,43 @@ recentQueries.it(
 );
 
 recentQueries.it(
-	"storage keeps the most recently settled notes up to the retention capacity",
-	[policy({ capacity: 2 }), persisted, signedIn],
+	"storage keeps the 100 most recently settled notes",
+	[persisted, signedIn],
 	function* ({ answer, leave, open, stored, writeWindowPasses }) {
-		for (const id of ["one", "two", "three"]) {
-			yield* open(id);
-			yield* answer(`Note ${id}`);
+		for (let note = 0; note <= 100; note += 1) {
+			yield* open(`n${note}`);
+			yield* answer(`Note ${note}`);
 			yield* leave();
 		}
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toStrictEqual({ alice: ["Note two", "Note three"] });
+		expect(yield* stored()).toStrictEqual({ alice: Array.from({ length: 100 }, (_, index) => `Note ${index + 1}`) });
 	},
 );
 
 recentQueries.it(
-	"storage drops the least recently settled notes past its byte cap",
-	[policy({ storedBytes: 60 }), persisted, signedIn],
+	"storage drops the least recently settled notes past its 5 MB cap",
+	[persisted, signedIn],
 	function* ({ answer, leave, open, stored, writeWindowPasses }) {
 		for (const id of ["one", "two"]) {
 			yield* open(id);
-			yield* answer(`Note ${id}`);
+			yield* answer(id.repeat(1_000_000));
 			yield* leave();
 		}
 
 		yield* writeWindowPasses();
 
-		expect(yield* stored()).toStrictEqual({ alice: ["Note two"] });
+		expect(yield* stored()).toStrictEqual({ alice: ["two".repeat(1_000_000)] });
 	},
 );
 
 recentQueries.it(
-	"the byte cap counts encoded bytes, so a note whose UTF-8 text passes it stays off the device",
-	[policy({ storedBytes: 60 }), persisted, signedIn],
+	"the byte cap counts encoded bytes, so a note of fewer than five million characters whose UTF-8 text passes 5 MB stays off the device",
+	[persisted, signedIn],
 	function* ({ answer, open, stored, writeWindowPasses }) {
 		yield* open("one");
-		yield* answer("✓✓✓✓✓✓✓✓✓✓");
+		yield* answer("✓".repeat(1_700_000));
 
 		yield* writeWindowPasses();
 

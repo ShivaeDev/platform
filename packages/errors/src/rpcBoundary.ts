@@ -92,6 +92,7 @@ function boundaryAnswer<E>(
 	const expected = declaredCause(cause, declared, redactText(wording.unavailable ?? UNAVAILABLE_WORDING, isSensitiveKey));
 	if (expected !== undefined) {
 		// Retryable failures are not bugs, so they skip the error reporter, but an operator still needs to see them.
+		// A native RPC server can run this boundary without the host's redacting logger, so the warning masks its own cause.
 		const warned =
 			expected.infrastructure.length === 0
 				? Effect.void

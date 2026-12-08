@@ -142,11 +142,11 @@ export const notesDeployment = storyKit({
 			}),
 			workerIsAskedToStop: Effect.fn("DeploymentStory.workerIsAskedToStop")(function* (release: string) {
 				story.tell(`the ${release} worker receives SIGTERM`);
-				engine.stopping.set(release, yield* processOf(`${release} worker`).child.kill().pipe(Effect.forkScoped));
+				engine.stopping.set(release, yield* processOf(`${release} worker`).kill().pipe(Effect.forkScoped));
 			}),
 			workerIsKilled: Effect.fn("DeploymentStory.workerIsKilled")(function* (release: string) {
 				story.tell(`the ${release} worker is killed`);
-				yield* processOf(`${release} worker`).child.kill({ killSignal: "SIGKILL" });
+				yield* processOf(`${release} worker`).kill("SIGKILL");
 			}),
 			workerPauses: Effect.fn("DeploymentStory.workerPauses")(function* (release: string) {
 				yield* processOf(`${release} worker`).paused;

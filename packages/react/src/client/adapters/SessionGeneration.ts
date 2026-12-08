@@ -6,7 +6,6 @@ import { createElement, type ReactNode, useEffect, useState } from "react";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
-import { type QueryRetentionOptions, queryRetention } from "@shivaedev/contract/queryRetention.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
 import { mountLive } from "#client/mountLive.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
@@ -23,13 +22,8 @@ interface Connection<TSession, TClient> {
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
 	readonly session: TSession;
 }
-function owning<TSession, TClient>(
-	connection: Connection<TSession, TClient>,
-	identity: string | undefined,
-	retention: QueryRetentionOptions | undefined,
-): Owned<TClient> {
+function owning<TSession, TClient>(connection: Connection<TSession, TClient>, identity: string | undefined): Owned<TClient> {
 	const registry = AtomRegistry.make({ "defaultIdleTTL": 400 });
-	registry.set(queryRetention, retention ?? {});
 	const { connect, session: initialSession } = connection;
 	let client: { readonly value: TClient } | undefined;
 	return {
@@ -48,12 +42,8 @@ function owning<TSession, TClient>(
 	};
 }
 // No cleanup runs when a hidden <Activity> subtree is unmounted, so nodes a hidden render creates must not outlive it.
-function hidden<TSession, TClient>(
-	connection: Connection<TSession, TClient>,
-	identity: string | undefined,
-	retention: QueryRetentionOptions | undefined,
-): Owned<TClient> {
-	const owned = owning(connection, identity, retention);
+function hidden<TSession, TClient>(connection: Connection<TSession, TClient>, identity: string | undefined): Owned<TClient> {
+	const owned = owning(connection, identity);
 	let reaping = false;
 	owned.registry.onNodeAdded = () => {
 		if (reaping || owned.mounted > 0) {
@@ -74,7 +64,6 @@ interface SessionGenerationProps<TSession, TClient> {
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
 	readonly identity: string | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
-	readonly queryRetention?: QueryRetentionOptions | undefined;
 	readonly recheck: () => void;
 	readonly session: TSession;
 	readonly warm?: ((client: TClient) => readonly Atom.Atom<unknown>[]) | undefined;
@@ -87,15 +76,11 @@ export function SessionGeneration<TSession, TClient>({
 	children,
 	identity,
 	persist,
-	queryRetention: retention,
 	warm,
 }: SessionGenerationProps<TSession, TClient>): ReactNode {
 	const recheckLatest = useLatestCallback(recheck);
 	const [connection] = useState(() => ({ connect, session }));
-	const [owned, own] = useState(() => owning(connection, identity, retention));
-	useEffect(() => {
-		owned.registry.set(queryRetention, retention ?? {});
-	}, [owned, retention]);
+	const [owned, own] = useState(() => owning(connection, identity));
 	useEffect(() => registerSessionRecheck(owned.registry, recheckLatest), [owned, recheckLatest]);
 	useEffect(() => {
 		owned.mounted += 1;
@@ -107,9 +92,8 @@ export function SessionGeneration<TSession, TClient>({
 				if (owned.mounted > 0) {
 					return;
 				}
-				const configured = owned.registry.get(queryRetention);
 				owned.registry.dispose();
-				own((current) => (current === owned ? hidden(connection, identity, configured) : current));
+				own((current) => (current === owned ? hidden(connection, identity) : current));
 			});
 		};
 	}, [identity, owned, connection]);

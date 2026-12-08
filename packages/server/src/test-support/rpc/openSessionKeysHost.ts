@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Effect, Layer, Option, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
@@ -70,7 +70,7 @@ export const openSessionKeysHost = Effect.fnUntraced(function* (provider: Provid
 	const context = yield* Layer.build(
 		Layer.fresh(
 			appHost({
-				config: { databaseUrl: database.url, port: 0, ...(trustedProxy === undefined ? {} : { trustedProxy }) },
+				config: { databaseUrl: database.url, port: 0 },
 				group: Api,
 				handlers: handlers.pipe(
 					Layer.provideMerge(
@@ -94,6 +94,12 @@ export const openSessionKeysHost = Effect.fnUntraced(function* (provider: Provid
 				),
 				sessions: Layer.succeed(SessionPolicy, sessions),
 			}),
+		).pipe(
+			Layer.provide(
+				trustedProxy === undefined
+					? Layer.empty
+					: ConfigProvider.layerAdd(ConfigProvider.fromEnv({ env: { "TRUSTED_PROXY": trustedProxy } }), { asPrimary: true }),
+			),
 		),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));

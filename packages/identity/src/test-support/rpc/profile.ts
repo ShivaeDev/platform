@@ -7,7 +7,7 @@ import { Authenticated, AuthenticatedUser } from "#middleware.ts";
 import type { OriginPolicy } from "#server/origin.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedLayer, authenticatedUserLayer, type SessionShape } from "#server/session.ts";
-import { recorder } from "#test/rpc/harness.ts";
+import { type Recorder, recorder } from "#test/rpc/harness.ts";
 
 const Seen = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -53,7 +53,7 @@ interface State {
 	readonly connection: { current?: Effect.Success<ReturnType<typeof openProfile>> };
 	lookups: number;
 	origin: OriginPolicy;
-	readonly recorded: ReturnType<typeof recorder>;
+	readonly recorded: Recorder;
 	session?: Effect.Effect<Option.Option<SessionShape>, AuthUnavailable>;
 }
 
@@ -82,7 +82,10 @@ export const profile = storyKit({
 			);
 		},
 	},
-	create: (): State => ({ connection: {}, lookups: 0, origin: () => true, recorded: recorder() }),
+	*create() {
+		const state: State = { connection: {}, lookups: 0, origin: () => true, recorded: yield* recorder };
+		return state;
+	},
 	name: "RPC profile",
 	stages: ["policy"],
 	verbs: (state, story) => ({

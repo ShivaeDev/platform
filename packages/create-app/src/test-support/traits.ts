@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { application, type Flag } from "#test/application.ts";
 import { appScript } from "#test/environment.ts";
@@ -152,16 +152,14 @@ export const databasesPrepared = application.trait(
 	function* (engine) {
 		const folder = join(engine.root, engine.app);
 		yield* Effect.addFinalizer(() =>
-			Effect.sync(() =>
-				spawnSync(
-					"env",
-					["-u", "DATABASE_URL", "-u", "TEST_DATABASE_URL", "node", "--env-file=.env.local", "--input-type=module", "-e", DROP_DATABASES],
-					{ cwd: folder },
-				),
-			),
+			runCommand(
+				"env",
+				["-u", "DATABASE_URL", "-u", "TEST_DATABASE_URL", "node", "--env-file=.env.local", "--input-type=module", "-e", DROP_DATABASES],
+				{ cwd: folder },
+			).pipe(Effect.ignore),
 		);
-		const result = appScript(folder, "db:setup");
-		if (result.status !== 0) {
+		const result = yield* appScript(folder, "db:setup");
+		if (result.exitCode !== 0) {
 			return yield* Effect.die(new Error(`pnpm db:setup failed:\n${result.stdout}${result.stderr}`));
 		}
 	},
@@ -171,8 +169,8 @@ export const generatedFilesWritten = application.trait(
 	"app",
 	"the app ran pnpm generate, as the prepare script of a real pnpm install does",
 	function* (engine) {
-		const result = appScript(join(engine.root, engine.app), "generate", [], ["NODE_OPTIONS=--conditions=@shivaedev/source"]);
-		if (result.status !== 0) {
+		const result = yield* appScript(join(engine.root, engine.app), "generate", [], ["NODE_OPTIONS=--conditions=@shivaedev/source"]);
+		if (result.exitCode !== 0) {
 			return yield* Effect.die(new Error(`pnpm generate failed:\n${result.stdout}${result.stderr}`));
 		}
 	},

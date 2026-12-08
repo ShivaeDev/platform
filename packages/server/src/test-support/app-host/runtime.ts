@@ -1,12 +1,12 @@
-import { execFile } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Context, Effect, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { requests } from "#test/app-host/requests.ts";
 import { RuntimeValue } from "#test/app-host/runtimeLayer.ts";
-import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
+import { type HostState, runtimeOf } from "#test/app-host/state.ts";
 
 const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -65,14 +65,12 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 			tell(
 				`two production runtimes are made with one cache key ${nodeEnvironment === undefined ? "without NODE_ENV" : `under NODE_ENV=${nodeEnvironment}`} and both answer native RPC`,
 			);
-			return io(async () => {
-				const { stdout } = await promisify(execFile)(
-					process.execPath,
-					["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#test/runtimeProduction.ts"))],
-					{ env: nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment } },
-				);
-				return stdout.trim();
-			});
+			return commandOutput(process.execPath, ["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#test/runtimeProduction.ts"))], {
+				env: nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment },
+			}).pipe(
+				Effect.map((stdout) => stdout.trim()),
+				Effect.provide(NodeServices.layer),
+			);
 		},
 		recreatedDevelopmentRuntime: () => {
 			tell("a cached development runtime is disposed and its key is used again");

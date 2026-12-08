@@ -1,28 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { noticesStory } from "#test/notices/story.tsx";
-import { formSubmitted, noticeScreen, refreshFailed, removalHeldAcrossSessionChange } from "#test/notices/traits.ts";
-
-noticesStory.it("a failed refresh publishes Refresh failed and keeps the shown notes", [noticeScreen()], function* ({ breakRefresh, notices, rows }) {
-	yield* breakRefresh();
-
-	yield* outcomes([
-		["notices", () => notices(), ["Refresh failed"]],
-		["rows", () => rows(), "existing"],
-	]);
-});
-
-noticesStory.it("rendering again after a failed refresh publishes nothing more", [refreshFailed()], function* ({ notices, renderAgain }) {
-	yield* renderAgain();
-
-	expect(yield* notices()).toStrictEqual(["Refresh failed"]);
-});
-
-noticesStory.it("a second failed refresh publishes its own notice", [refreshFailed()], function* ({ notices, refresh }) {
-	yield* refresh();
-
-	expect(yield* notices()).toStrictEqual(["Refresh failed", "Refresh failed"]);
-});
+import { formSubmitted, noticeScreen, removalHeldAcrossSessionChange } from "#test/notices/traits.ts";
 
 noticesStory.it(
 	"a completed form submission publishes a notice that offers Undo",

@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/admin",
-	"version": "0.31.2",
+	"version": "0.32.0",
 	"description": "Explicit admin page contracts and a protected native Effect RPC registry",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme",
 	"bugs": {
@@ -63,7 +63,9 @@
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",
+		"@effect/platform-node": "catalog:",
 		"@shivaedev/build": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",

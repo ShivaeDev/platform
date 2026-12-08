@@ -46,7 +46,7 @@ export const dockerEndpoint = storyKit({
 	inspect: ({ commands, daemon, outcome }) => ({ commands, outcome, requests: daemon.requests }),
 	layer: NodeServices.layer,
 	name: "validated Docker endpoint",
-	runIf: environmentGate("the Docker CLI", "docker", ["--version"]),
+	runIf: await environmentGate("the Docker CLI", "docker", ["--version"]),
 	stages: ["environment"],
 	verbs: (engine, story) => ({
 		commands: () => Effect.sync(() => engine.commands),

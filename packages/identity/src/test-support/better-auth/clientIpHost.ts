@@ -13,7 +13,7 @@ import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recorder } from "#test/rpc/harness.ts";
 
 export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (client: ClientAddressOptions) {
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const pool = yield* betterAuthDatabase();
 	const options = {
 		database: pool,

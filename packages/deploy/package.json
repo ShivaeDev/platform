@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/deploy",
-	"version": "0.12.0",
+	"version": "0.13.0",
 	"description": "Composable Railway web and worker services for Effect applications",
 	"keywords": [
 		"effect",
@@ -55,6 +55,8 @@
 		"@shivaedev/http": "workspace:*"
 	},
 	"devDependencies": {
+		"@effect/platform-node": "catalog:",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",

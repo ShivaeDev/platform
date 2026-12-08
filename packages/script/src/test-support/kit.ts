@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { scriptProcess } from "#test/scriptProcess.ts";
@@ -12,6 +13,7 @@ export const scripts = storyKit({
 		const engine: Engine = { greeting: "Hello", process: undefined };
 		return engine;
 	},
+	layer: NodeServices.layer,
 	name: "defined script process",
 	stages: ["configuration"],
 	verbs: (engine, story) => {

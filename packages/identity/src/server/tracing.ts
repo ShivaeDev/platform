@@ -45,6 +45,7 @@ function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: Se
 		ErrorReporter.isIgnored(error) && Predicate.hasProperty(error, "cause") && Cause.isCause(error.cause) ? Option.some(error.cause) : Option.none(),
 	);
 	if (Option.isSome(mapped)) {
+		// A native RPC server composed without the host logs through unmasked loggers, and this layer's sensitive option is its only mask.
 		return Effect.annotateLogs(Effect.logError("RPC defect", redactDiagnosticCause(mapped.value, sensitive)), annotations);
 	}
 	if (!Cause.hasDies(cause)) {

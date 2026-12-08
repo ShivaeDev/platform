@@ -39,7 +39,7 @@ export const moduleStory = storyKit({
 			);
 		},
 		noteLookups: () => Effect.sync(() => engine.state.lookups),
-		operationSpans: () => Effect.sync(() => engine.spans.filter((name) => name.startsWith("ModuleNotes."))),
+		operationSpans: () => Effect.map(engine.spans.names(), (names) => names.filter((name) => name.startsWith("ModuleNotes."))),
 		read: (person: Person, id: number) => {
 			story.tell(`${person} reads note ${id} over HTTP RPC`);
 			return answered(

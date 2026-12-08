@@ -14,12 +14,6 @@ for (const [name, files, folder, options] of [
 		"content/internal",
 		{ content: [{ glob: "content/", reason: "Content uses its own identifiers." }] },
 	],
-	[
-		"a tool-owned folder",
-		[{ content: "", path: "src/internal/worker.ts" }],
-		"src/internal",
-		{ toolOwned: [{ glob: "src/internal/", reason: "The tool chooses these names." }] },
-	],
 ] as const) {
 	ruleStory.it(`files/folder-names rejects internal as ${name}`, [repositoryHas(...files)], function* ({ check, findings }) {
 		yield* check(folderNames, options);

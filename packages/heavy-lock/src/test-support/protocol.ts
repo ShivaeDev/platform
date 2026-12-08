@@ -22,20 +22,18 @@ function startedAtMsFirst({ startedAtMs, ...rest }: Holder): Holder {
 	return { startedAtMs, ...rest };
 }
 
-export function writeReference(engine: Lock, owner: "the reference pid" | "this process") {
+export const writeReference = Effect.fn("LockStory.writeReference")(function* (engine: Lock, owner: "the reference pid" | "this process") {
 	engine.names.set(referenceHolder.id, REFERENCE_HOLDER);
-	const { pid, processStartedAt } = thisProcess();
+	const { pid, processStartedAt } = yield* thisProcess;
 	writeLock(
 		engine.lock,
 		owner === "the reference pid"
 			? reference
 			: reference.replace(`"pid":${referenceHolder.pid}`, `"pid":${pid}`).replace(referenceHolder.processStartedAt, processStartedAt),
 	);
-}
+});
 
-function thisProcess() {
-	return { cwd: process.cwd(), pid: process.pid, processStartedAt: startTime(process.pid) };
-}
+const thisProcess = Effect.map(startTime(process.pid), (processStartedAt) => ({ cwd: process.cwd(), pid: process.pid, processStartedAt }));
 
 export function protocolVerbs(engine: Lock, tell: (line: string) => void) {
 	return {
@@ -55,6 +53,6 @@ export function protocolVerbs(engine: Lock, tell: (line: string) => void) {
 			}),
 		reference,
 		referenceHolder,
-		thisProcess: () => Effect.sync(thisProcess),
+		thisProcess: () => thisProcess,
 	};
 }

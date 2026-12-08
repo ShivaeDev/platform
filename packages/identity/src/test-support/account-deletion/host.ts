@@ -34,7 +34,7 @@ import { memorySecondaryStorage } from "#test/account-deletion/memorySecondarySt
 import { ProjectHandOver } from "#test/account-deletion/service.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recordPublished } from "#test/recordPublished.ts";
-import { ORIGIN, type recorder } from "#test/rpc/harness.ts";
+import { ORIGIN, type Recorder } from "#test/rpc/harness.ts";
 
 const Profile = contract("profile", {
 	commands: [command("note", { invalidates: () => [], payload: { title: Schema.String } })],
@@ -66,7 +66,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 	plan: HandOverPlan["Service"],
 	announced: unknown[],
 	storage: SessionStorage,
-	recorded: ReturnType<typeof recorder>,
+	recorded: Recorder,
 ) {
 	const options = {
 		"baseURL": ORIGIN,

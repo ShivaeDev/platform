@@ -1,9 +1,10 @@
-import { Effect, Layer, Order, Schema, Tracer } from "effect";
+import { Effect, Layer, Order, Schema } from "effect";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { makeCapture } from "@shivaedev/changes/capture.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
@@ -21,19 +22,13 @@ const collectionTableEngine = Effect.fnUntraced(function* () {
 	const tableName = uniqueTable("bookmarks");
 	yield* ownTable(sql, tableName, sql`id integer generated always as identity primary key, "userId" text not null, url text not null`);
 	const keys = collection(tableName, Schema.Number, { userId: Schema.String });
-	const spans: string[] = [];
-	const tracer = Tracer.make({
-		span: (options) => {
-			spans.push(options.name);
-			return new Tracer.NativeSpan(options);
-		},
-	});
+	const spans = yield* spanRecorder;
 	const capture = yield* makeCapture<unknown>();
 	return {
 		bookmarks: yield* makeRepository(Bookmark, { collection: keys }),
 		capture,
 		ids: new Map<string, number>(),
-		observed: Layer.merge(capture.layer(ChangeObserver), Layer.succeed(Tracer.Tracer, tracer)),
+		observed: Layer.merge(capture.layer(ChangeObserver), spans.layer),
 		spans,
 		sql,
 		tableName,
@@ -58,7 +53,7 @@ export const collectionTable = storyKit({
 					Effect.provide(engine.observed),
 				);
 			},
-			repositorySpans: () => Effect.sync(() => engine.spans.filter((name) => name.startsWith(`${engine.tableName}.`)).map(named)),
+			repositorySpans: () => Effect.map(engine.spans.names(), (names) => names.filter((name) => name.startsWith(`${engine.tableName}.`)).map(named)),
 			save: (userId: string, url: string) => {
 				story.tell(`the repository built from only the bookmarks collection saves ${url} for ${userId}`);
 				return engine.bookmarks.insert({ url, userId }).pipe(

@@ -1,9 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, Fiber, Layer, Stream, Tracer } from "effect";
+import { Effect, Fiber, Layer, Stream } from "effect";
 import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import type { BackendFailure, ReadFailure } from "@shivaedev/agent/failures.ts";
 import type { Receipt } from "@shivaedev/agent/run.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { opencode } from "#opencode.ts";
@@ -30,14 +31,8 @@ export const openCode = storyKit({
 	create: () =>
 		Effect.gen(function* () {
 			const peer = yield* scriptedPeer;
-			const spanNames: string[] = [];
-			const tracer = Tracer.make({
-				span: (options) => {
-					spanNames.push(options.name);
-					return new Tracer.NativeSpan(options);
-				},
-			});
-			const context = yield* Layer.build(opencode({ cwd: "/project", url: peer.url })).pipe(Effect.withTracer(tracer));
+			const spans = yield* spanRecorder;
+			const context = yield* Layer.build(opencode({ cwd: "/project", url: peer.url })).pipe(Effect.withTracer(spans.tracer));
 			const backend = yield* Backend.pipe(Effect.provide(context));
 			const agent = yield* requireFeatures(["sessions", "queuedInput", "steering", "interruption", "models"]).pipe(
 				Effect.provideService(Backend, backend),
@@ -45,7 +40,7 @@ export const openCode = storyKit({
 			const receipts = new Map<string, Receipt>();
 			const deliveries = new Map<string, Fiber.Fiber<void, BackendFailure>>();
 			const listings: Fiber.Fiber<ModelListing>[] = [];
-			return { agent, deliveries, listings, peer, receipts, spanNames, tracer };
+			return { agent, deliveries, listings, peer, receipts, spans };
 		}),
 	layer: NodeServices.layer,
 	name: "OpenCode protocol",
@@ -101,14 +96,14 @@ export const openCode = storyKit({
 					Stream.runCollect,
 				),
 			inspect: (name: string) => engine.agent.inspect(receipt(name)),
-			listModels: () => listing(engine.agent.models.list).pipe(Effect.withTracer(engine.tracer)),
+			listModels: () => listing(engine.agent.models.list).pipe(Effect.withTracer(engine.spans.tracer)),
 			listModelsInFlight: () =>
 				Effect.gen(function* () {
 					story.tell("the application lists models");
 					engine.listings.push(yield* listing(engine.agent.models.list).pipe(Effect.forkScoped({ startImmediately: true })));
 				}),
 			models: () => engine.agent.models.list,
-			operationSpans: () => Effect.sync(() => engine.spanNames.filter((name) => !HTTP_METHOD.test(name))),
+			operationSpans: () => Effect.map(engine.spans.names(), (names) => names.filter((name) => !HTTP_METHOD.test(name))),
 			queue: (name: string, text: string) =>
 				Effect.gen(function* () {
 					story.tell(`${name} queues ${text}`);
@@ -140,7 +135,7 @@ export const openCode = storyKit({
 					});
 					engine.receipts.set(name, result);
 				}).pipe(
-					Effect.withTracer(engine.tracer),
+					Effect.withTracer(engine.spans.tracer),
 					Effect.catchTags({
 						"Rejected": (error) => Effect.succeed({ outcome: "refused", providerCode: error.providerCode }),
 						"UnknownAcceptance": (error) => Effect.succeed({ operationId: error.operationId, outcome: "acceptance unknown" }),

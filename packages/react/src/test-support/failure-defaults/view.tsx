@@ -1,19 +1,17 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { Activity, Suspense, useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
 import { NoticeHost } from "#client/notices.ts";
-import { QueryView, QueryViewDefaults } from "#client/QueryView.ts";
+import { QueryView } from "#client/QueryView.ts";
 import { useAction, useQuery } from "#client/resultState.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
-import { useUndoableChange } from "#client/useUndoableChange.ts";
 import type { FailureClient } from "#test/failure-defaults/client.ts";
 
 export interface FailureScreen {
 	readonly client: FailureClient;
 	readonly hostWording?: ((failure: UnexpectedFailure) => { readonly message: string }) | undefined;
-	readonly queryDefaults: boolean;
 	rechecks: number;
 }
 
@@ -24,9 +22,6 @@ function ActionButton({ label, onClick, pending }: { readonly label: string; rea
 		</button>
 	);
 }
-
-// The deploy gate is open: these stories are about the change's failures, not a pending update.
-const openGate = { block: Effect.succeed(() => undefined) };
 
 // No hook here words a shared rejection, a lost connection or a defect: those reach the defaults.
 function Commands({ client }: { readonly client: FailureClient }) {
@@ -59,19 +54,12 @@ function MoreCommands({ client }: { readonly client: FailureClient }) {
 	const quietHandler = useAction(client.api.rename, { failures: { SubtitleRejected: () => "silent" } });
 	const outage = useAction(client.unavailable);
 	const heldOutage = useAction(client.heldOutage);
-	const undoable = useUndoableChange(client.api.rename, {
-		describe: (title) => `Renamed to ${title}`,
-		failures: { SubtitleRejected: (error, input) => ({ message: `${input.title} kept its title: ${error.message}` }) },
-		undoInput: (_title, input) => input,
-		update: openGate,
-	});
 	const draft = { title: "Draft" };
 	return (
 		<>
 			<ActionButton label="Rename with the server's words" onClick={() => serverWords.dispatch(draft)} pending={serverWords.pending} />
 			<ActionButton label="Rename with a quiet handler" onClick={() => quietHandler.dispatch(draft)} pending={quietHandler.pending} />
 			<ActionButton label="Rename during an outage" onClick={() => outage.dispatch(draft)} pending={outage.pending} />
-			<ActionButton label="Rename with undo" onClick={() => undoable.remove(draft)} pending={undoable.pending} />
 			<button onClick={() => heldOutage.dispatch(draft)} type="button">
 				Rename held by an outage
 			</button>
@@ -112,7 +100,7 @@ function Note({ client }: { readonly client: FailureClient }) {
 }
 
 function Screen({ state }: { readonly state: FailureScreen }) {
-	const body = (
+	return (
 		<>
 			<Commands client={state.client} />
 			<MoreCommands client={state.client} />
@@ -120,16 +108,6 @@ function Screen({ state }: { readonly state: FailureScreen }) {
 			<DyingForm client={state.client} />
 			<Note client={state.client} />
 		</>
-	);
-	return state.queryDefaults ? (
-		<QueryViewDefaults
-			failure={({ message }) => <p role="alert">This draft could not be opened: {message}</p>}
-			loading={() => <p role="status">Fetching the draft</p>}
-		>
-			{body}
-		</QueryViewDefaults>
-	) : (
-		body
 	);
 }
 

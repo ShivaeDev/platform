@@ -13,14 +13,18 @@ import {
 	saveWaitingWithNewerDraft,
 } from "#test/feedback-path/story.tsx";
 
-feedback.it("a failed first load offers Retry and publishes Load failed", [notesLoading()], function* ({ failRead, notices, queryError }) {
-	yield* failRead();
+feedback.it(
+	"a failed first load offers Retry on the screen and publishes no notice",
+	[notesLoading()],
+	function* ({ failRead, notices, queryError }) {
+		yield* failRead();
 
-	yield* outcomes([
-		["notices", () => notices(), ["Load failed"]],
-		["query error", () => queryError(), "Could not load notes Retry"],
-	]);
-});
+		yield* outcomes([
+			["notices", () => notices(), []],
+			["query error", () => queryError(), "Could not load notes Retry"],
+		]);
+	},
+);
 
 feedback.it("Retry reads the notes again and shows them when the server answers", [firstLoadFailed()], function* ({ answerRead, retry, rows }) {
 	yield* retry();
@@ -92,14 +96,14 @@ feedback.it("Refresh reads again while keeping the draft", [notesShownWithDraft(
 });
 
 feedback.it(
-	"a failed refresh keeps the shown notes and the draft and publishes Refresh failed",
+	"a failed refresh keeps the shown notes and the draft and offers Retry on the screen",
 	[refreshWaitingWithDraft("next draft")],
 	function* ({ draft, failRead, notices, queryError, rows }) {
 		yield* failRead();
 
 		yield* outcomes([
 			["draft", () => draft(), "next draft"],
-			["notices", () => notices(), ["Refresh failed"]],
+			["notices", () => notices(), []],
 			["query error", () => queryError(), "Could not load notes Retry"],
 			["rows", () => rows(), "existing"],
 		]);

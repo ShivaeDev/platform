@@ -39,7 +39,7 @@ export const roleHost = Effect.fnUntraced(function* () {
 				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "stored-role-story-secret-at-least-32-characters" } })),
 			),
 		);
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(
 		Layer.provide([handlers, authenticatedUserLayer(), requestTracingLayer(), RpcSerialization.layerJson]),
 	);
