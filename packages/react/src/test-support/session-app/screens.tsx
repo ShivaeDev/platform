@@ -5,6 +5,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
+import { type Notice, NoticeHost } from "#client/notices.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useShellQuery } from "#client/shellQuery.ts";
@@ -41,7 +42,10 @@ export function DeleteAccountButton(): ReactElement {
 	const recheck = useSessionRecheck();
 	const request = useContext(AccountDeletionRequestContext);
 	// The request runs in the signed-in tree's registry, as an app's command does, so the session ending under it interrupts it.
-	const deletion = useMemo(() => Atom.fn<void>()(() => leaving(request).pipe(Effect.andThen(Effect.sync(recheck)))), [leaving, request, recheck]);
+	const deletion = useMemo(
+		() => Atom.fn<void>()(() => leaving(request, { notice: { message: "Your account was deleted." } }).pipe(Effect.andThen(Effect.sync(recheck)))),
+		[leaving, request, recheck],
+	);
 	const handleDelete = useAtomSet(deletion);
 	return (
 		<button onClick={() => handleDelete()} type="button">
@@ -98,11 +102,17 @@ function WorkspaceBar(): ReactElement | null {
 	return <p data-workspace="">{workspaceName(workspace.data)}</p>;
 }
 
+function renderNotice(notice: Notice): ReactNode {
+	return <p data-notice={notice.kind}>{notice.message}</p>;
+}
+
 export function Shell({ children }: { readonly children: ReactNode }): ReactElement {
 	return (
 		<div data-shell="">
-			<WorkspaceBar />
-			{children}
+			<NoticeHost render={renderNotice}>
+				<WorkspaceBar />
+				{children}
+			</NoticeHost>
 		</div>
 	);
 }

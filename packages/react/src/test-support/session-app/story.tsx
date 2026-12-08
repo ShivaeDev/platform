@@ -121,6 +121,7 @@ export const sessionApps = storyKit(
 				settled(state, screen, () =>
 					screen.act("a minute passes", () => Effect.runPromise(TestClock.adjust("1 minute").pipe(Effect.provideService(Clock.Clock, state.clock)))),
 				),
+			notices: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[data-notice]")].map((notice) => notice.textContent)),
 			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),

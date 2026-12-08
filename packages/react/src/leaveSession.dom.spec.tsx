@@ -86,3 +86,48 @@ for (const history of [undefined, "the browser's own"] as const) {
 		},
 	);
 }
+
+sessionApps.it(
+	"an account deletion lands on sign-in with the notice the deletion asked for",
+	[openedAt("/notes", "alice", { site: SIGNED_IN_HOME })],
+	function* ({ askToDeleteAccount, deletionAnswers, notices, path }) {
+		yield* askToDeleteAccount();
+		expect(yield* notices()).toStrictEqual([]);
+
+		yield* deletionAnswers("deleted");
+
+		yield* outcomes([
+			["path", () => path(), "/sign-in"],
+			["notices", () => notices(), ["Your account was deleted."]],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a session check that finds the account deleted before the delete request answers shows the deletion's notice on sign-in once",
+	[openedAt("/notes", "alice", { site: SIGNED_IN_HOME })],
+	function* ({ askToDeleteAccount, deletionAnswers, notices, sessionCheckFindsItEnded }) {
+		yield* askToDeleteAccount();
+		yield* sessionCheckFindsItEnded();
+		expect(yield* notices()).toStrictEqual(["Your account was deleted."]);
+
+		yield* deletionAnswers("deleted");
+
+		expect(yield* notices()).toStrictEqual(["Your account was deleted."]);
+	},
+);
+
+sessionApps.it(
+	"a refused delete request drops its notice, so a later session expiry lands on sign-in without it",
+	[openedAt("/notes", "alice", { site: SIGNED_IN_HOME })],
+	function* ({ askToDeleteAccount, deletionAnswers, notices, path, sessionCheckFindsItEnded }) {
+		yield* askToDeleteAccount();
+		yield* deletionAnswers("refused");
+		yield* sessionCheckFindsItEnded();
+
+		yield* outcomes([
+			["path", () => path(), "/sign-in"],
+			["notices", () => notices(), []],
+		]);
+	},
+);
