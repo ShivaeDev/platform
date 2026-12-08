@@ -4,9 +4,7 @@ A consumer-visible change adds one `.changeset/<short-name>.md` per PR, naming e
 
 ```markdown
 ---
-
 "@shivaedev/react": minor
-
 ---
 
 ### Added
@@ -20,7 +18,6 @@ When frontmatter names several packages, attribute every bullet to exactly one o
 
 ```markdown
 ---
-
 "@shivaedev/releases": minor
 "@shivaedev/react": patch
 ---
@@ -42,9 +39,7 @@ To rename a package, change its manifest name and add a changeset naming the new
 
 ```markdown
 ---
-
 "@shivaedev/new-name": minor
-
 ---
 
 ### Breaking
@@ -89,7 +84,7 @@ The repository uses the workspace `@shivaedev/releases` package. To inspect or p
 
 Published workspace dependents receive at least a patch transitively, including optional dependencies and peers. A dependency shell, a public package whose `exports` hold only `./package.json` such as `@shivaedev/platform`, receives a minor instead when a package it depends on releases a `### Breaking` entry, and its notes repeat those Breaking bullets under its own `### Breaking`, each naming its package. Private packages and development-only dependents do not receive automatic releases. Workspace wildcard declarations stay intact; exact, caret and tilde workspace references advance with the release. After a squash merge, the version diff, deleted changesets and changelogs still show the release plan and collected inputs. Existing changelog history stays unchanged.
 
-`pnpm changelog:check [base-ref]` validates pending changesets and the release diff. It uses `CHANGELOG_BASE_REF` when set; otherwise the package defaults to `origin/main`, falling back to local `main`. Fetch full history or pass a known base if neither exists. It rejects package-local `packages/*/changes/*.md` fragments with a message pointing to `.changeset/`, direct changelog edits without a version bump, altered release inputs, retained consumed changesets, missing dependent releases and edits to released history. Lint and the commit hook run this check. PR CI uses the checked PR base, the merge queue uses its base revision, and publishing checks merged main against the revision before the push before shipping versions not yet on npm.
+`pnpm changelog:check [base-ref]` validates pending changesets and the release diff. It uses `CHANGELOG_BASE_REF` when set; otherwise the package defaults to `origin/main`, falling back to local `main`. Fetch full history or pass a known base if neither exists. It rejects package-local `packages/*/changes/*.md` fragments with a message pointing to `.changeset/`, direct changelog edits without a version bump, altered release inputs, retained consumed changesets, missing dependent releases and edits to released history. `pnpm lint` runs this check, and so does the commit hook in a Claude Code cloud session; a local commit hook runs only Biome on the staged files. PR CI uses the checked PR base, the merge queue uses its base revision, and publishing checks merged main against the revision before the push before shipping versions not yet on npm.
 
 The check also requires starter pins to match the current workspace versions and include each pinned package's published framework dependencies. Align the dependency releases and starter pins; the automated release PR derives the `@shivaedev/create-app` patch when those pins change.
 

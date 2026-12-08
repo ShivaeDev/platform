@@ -1,6 +1,5 @@
 import { Effect, Redacted, Schema } from "effect";
 import { deferralCount } from "#server/adapters/deferralCount.ts";
-import { workerDiagnostics } from "#server/adapters/workerDiagnostics.ts";
 import { type JobPayloadSchema, jobContext, type QueueWorker } from "#server/definition.ts";
 import { PgBossPayloadError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
@@ -25,6 +24,5 @@ export const runQueueWorker = Effect.fnUntraced(function* <R>(
 		Effect.flatMap((payload) =>
 			deferralCount(client, schema, job).pipe(Effect.flatMap((count) => worker.handler(payload, jobContext(job, deadline, count)))),
 		),
-		workerDiagnostics,
 	);
 });

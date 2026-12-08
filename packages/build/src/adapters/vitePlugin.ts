@@ -7,7 +7,6 @@ import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#
 
 export interface BuildPluginOptions {
 	readonly oldFormFolders?: readonly string[];
-	readonly serverOnly?: readonly string[];
 }
 
 type HotUpdateContext = ThisParameterType<HookHandler<NonNullable<Plugin["hotUpdate"]>>>;
@@ -104,6 +103,6 @@ function generateFiles(): Plugin {
 	};
 }
 
-export function buildPlugin({ oldFormFolders = [], serverOnly = [] }: BuildPluginOptions = {}): Plugin[] {
-	return [generateFiles(), bundleCheck(serverOnly, oldFormFolders), prerenderPlugin()];
+export function buildPlugin({ oldFormFolders = [] }: BuildPluginOptions = {}): Plugin[] {
+	return [generateFiles(), bundleCheck({ oldFormFolders }), prerenderPlugin()];
 }
