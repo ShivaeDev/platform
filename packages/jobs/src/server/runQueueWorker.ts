@@ -1,11 +1,11 @@
 import { Effect, Redacted, Schema } from "effect";
 import { deferralCount } from "#server/adapters/deferralCount.ts";
-import { workerDiagnostics } from "#server/adapters/workerDiagnostics.ts";
 import { type JobPayloadSchema, jobContext, type QueueWorker } from "#server/definition.ts";
 import { PgBossPayloadError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 import { payloadOf } from "#server/tracing.ts";
+import { workerDiagnostics } from "#server/workerDiagnostics.ts";
 
 export const runQueueWorker = Effect.fnUntraced(function* <R>(
 	worker: QueueWorker<JobPayloadSchema & { readonly DecodingServices: R }, R>,
