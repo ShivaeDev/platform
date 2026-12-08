@@ -15,7 +15,7 @@ export function databaseActions(engine: Engine, tell: (line: string) => void) {
 		return <A, E, R>(effect: Effect.Effect<A, E, R>) => effect.pipe(Effect.provideService(Current, owner), Effect.provide(engine.logs.layer));
 	}
 	function transaction<A, E, R>(owner: FakeDatabase, body: Effect.Effect<A, E, R>) {
-		return on(owner)(channel.within<A, E, R, E | string, R | Current>(owner.transaction)(body));
+		return on(owner)(channel.within<A, E, R, E | string, R>(owner.transaction)(body));
 	}
 	function databaseVerbs(name: string) {
 		function owner() {

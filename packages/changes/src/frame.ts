@@ -36,3 +36,19 @@ export function keyed<A>(changes: Iterable<A>, keyOf: (change: A) => unknown): M
 	}
 	return entries;
 }
+
+export function commitHook<A, E, R>(
+	name: string,
+	buffer: Buffer<A>,
+	hook: (changes: readonly A[]) => Effect.Effect<void, E, R>,
+): Effect.Effect<void, E, R> {
+	return Effect.suspend(() => {
+		if (!buffer.open) {
+			return settled(name);
+		}
+		if (buffer.parent !== undefined || buffer.changes.size === 0) {
+			return Effect.void;
+		}
+		return hook([...buffer.changes.values()]);
+	});
+}
