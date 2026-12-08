@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.66.1 - 2026-12-08
+
+### Fixed
+
+- live and automatic queries no longer read an atom from a disposed registry while the registry tears them down, so disposing a registry, such as at the end of a session or a story, no longer logs `Unhandled error in atom finalizer` with `Cannot access Atom …: registry is disposed`.
+
 ## 0.66.0 - 2026-12-08
 
 ### Breaking

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 - 2026-12-08
+
+### Changed
+
+- The story-testing skill passes `connectionActivity`'s `sync` to the same `screenDriver` and forbids capturing the session's registry in the kit.
+
 ## 0.10.1 - 2026-12-08
 
 ### Changed
