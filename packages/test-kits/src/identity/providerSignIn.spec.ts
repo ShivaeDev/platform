@@ -45,7 +45,7 @@ for (const [name, fields, error, status] of [
 	});
 }
 
-oauthConsumer.it("a code expires at its configured thirty-second deadline", [], function* ({ authorize, codeLifetimePasses, exchange }) {
+oauthConsumer.it("a code expires at its one-minute deadline", [], function* ({ authorize, codeLifetimePasses, exchange }) {
 	yield* authorize();
 	yield* codeLifetimePasses();
 

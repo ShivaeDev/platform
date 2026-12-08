@@ -17,7 +17,6 @@ export const oauthConsumer = storyKit({
 			accessToken: "",
 			code: "",
 			provider: yield* fakeOauthProvider({
-				codeLifetime: "30 seconds",
 				profile: { email: "carol@example.test", emailVerified: false, name: "Carol", sub: "carol-id" },
 			}),
 		};
@@ -45,7 +44,7 @@ export const oauthConsumer = storyKit({
 					engine.code = callback.searchParams.get("code") ?? "";
 					return { error: callback.searchParams.get("error"), state: callback.searchParams.get("state"), status: response.status };
 				}),
-			codeLifetimePasses: () => TestClock.adjust("30 seconds"),
+			codeLifetimePasses: () => TestClock.adjust("1 minute"),
 			exchange: (fields: Record<string, string> = {}, basic = false) =>
 				Effect.promise(async () => {
 					story.tell("the client exchanges the authorization code over HTTP");
