@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Layer } from "effect";
-import { Cause, Config, Context, Effect, Exit, ManagedRuntime } from "effect";
+import { Cause, Context, Effect, Exit, ManagedRuntime } from "effect";
+import { isDeployment } from "@shivaedev/environment/deployment.ts";
 export interface PlatformRuntimeOptions {
 	readonly developmentCacheKey?: string | symbol;
 }
@@ -70,12 +71,11 @@ function make<TServices, TBuildError>(layer: Layer.Layer<TServices, TBuildError>
 	};
 	return runtime;
 }
-const production = Effect.map(Effect.orDie(Config.String("NODE_ENV").pipe(Config.withDefault(""))), (environment) => environment === "production");
 export function makePlatformRuntime<TServices, TBuildError>(
 	layer: Layer.Layer<TServices, TBuildError>,
 	options: PlatformRuntimeOptions = {},
 ): PlatformRuntime<TServices, TBuildError> {
-	const key = Effect.runSync(production) ? undefined : options.developmentCacheKey;
+	const key = Effect.runSync(Effect.orDie(isDeployment)) ? undefined : options.developmentCacheKey;
 	if (key === undefined) {
 		return make(layer);
 	}

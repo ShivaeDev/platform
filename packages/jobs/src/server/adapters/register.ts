@@ -7,7 +7,6 @@ import type { JobPayloadSchema, JobRegistration, QueueDefinition, QueueWorker, S
 import { validateMaxDeferrals } from "#server/definitionOptions.ts";
 import { PgBossQueueOptionsError, toPgBossError } from "#server/error.ts";
 import { runQueueWorker } from "#server/runQueueWorker.ts";
-import { workerDiagnostics } from "#server/workerDiagnostics.ts";
 
 function registrationDefinition(registration: JobRegistration): QueueDefinition | ScheduleDefinition {
 	if (registration._tag === "QueueDefinition") {
@@ -66,7 +65,7 @@ const registerSchedule = Effect.fnUntraced(function* <R>(
 	stop: StopOptions | undefined,
 ) {
 	const { schedule } = worker;
-	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => workerDiagnostics(worker.effect), schema, schedule.maxDeferrals, stop);
+	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => worker.effect, schema, schedule.maxDeferrals, stop);
 	yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, schedule.name),
 		try: () => client.schedule(schedule.name, schedule.cron, null, schedule.scheduleOptions),

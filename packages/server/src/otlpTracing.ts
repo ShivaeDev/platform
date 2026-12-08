@@ -1,6 +1,7 @@
 import { Config, ConfigProvider, Context, Effect, Layer, Option, References, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
+import { runtimeMode } from "@shivaedev/environment/deployment.ts";
 import { traceDiagnostics } from "#adapters/traceDiagnostics.ts";
 import { localTracing } from "#localTracing.ts";
 import { otlpHeaders, otlpRequestTimeout, otlpTracesEndpoint } from "#otlpExportConfig.ts";
@@ -16,8 +17,7 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 	Effect.gen(function* () {
 		const endpoint = yield* otlpTracesEndpoint;
 		if (endpoint === undefined) {
-			const mode = yield* Config.String("NODE_ENV").pipe(Config.withDefault("production"));
-			if (mode === "development") {
+			if ((yield* runtimeMode) === "development") {
 				const path = yield* Config.String("PLATFORM_TRACE_STORE").pipe(Config.withDefault(undefined));
 				const indexed = yield* Config.Array(Schema.Trim, "PLATFORM_TRACE_INDEXED_ATTRIBUTES").pipe(Config.withDefault([]));
 				return yield* Layer.build(

@@ -5,7 +5,6 @@ import { PgBossPayloadError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 import { payloadOf } from "#server/tracing.ts";
-import { workerDiagnostics } from "#server/workerDiagnostics.ts";
 
 export const runQueueWorker = Effect.fnUntraced(function* <R>(
 	worker: QueueWorker<JobPayloadSchema & { readonly DecodingServices: R }, R>,
@@ -25,6 +24,5 @@ export const runQueueWorker = Effect.fnUntraced(function* <R>(
 		Effect.flatMap((payload) =>
 			deferralCount(client, schema, job).pipe(Effect.flatMap((count) => worker.handler(payload, jobContext(job, deadline, count)))),
 		),
-		workerDiagnostics,
 	);
 });

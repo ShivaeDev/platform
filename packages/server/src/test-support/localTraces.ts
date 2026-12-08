@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Cause, Clock, ConfigProvider, Effect, Exit, Fiber, Layer, Logger, Option, Scope, Tracer } from "effect";
 import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { localTracing } from "#localTracing.ts";
@@ -51,7 +52,7 @@ export const localTraces = storyKit({
 				? otlpTracing
 				: localTracing({ clock, flushInterval: 1000, indexedAttributes: ["orderId", "password"], path, retainedRuns: 2 });
 			const provider = ConfigProvider.fromEnv({
-				env: { "NODE_ENV": mode, "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,password", "PLATFORM_TRACE_STORE": path },
+				env: { "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,password", "PLATFORM_TRACE_STORE": path },
 			});
 			const warned = Logger.make(({ logLevel, message }) => {
 				if (logLevel === "Warn") {
@@ -63,6 +64,7 @@ export const localTraces = storyKit({
 				Layer.provide(Layer.succeed(Tracer.Tracer, nativeTracer)),
 				Layer.provide(Layer.succeed(RedactionPolicy, policy)),
 				Layer.provide(ConfigProvider.layer(provider)),
+				Layer.provide(Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": mode }))),
 			);
 		}
 		return {

@@ -1,6 +1,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { ConfigProvider, DateTime, Effect, Layer, Schema } from "effect";
 import { act } from "react";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { sessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
@@ -37,7 +38,6 @@ export const authEmailApp = storyKit({
 			ConfigProvider.fromEnv({
 				env: {
 					"EMAIL_FROM": "Accounts <accounts@app.test>",
-					"NODE_ENV": "production",
 					"RESEND_API_KEY": "re_story",
 				},
 			}),
@@ -47,7 +47,10 @@ export const authEmailApp = storyKit({
 				databaseUrl: database.url,
 				poolSizes: testPoolSizes,
 				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
-			}).pipe(Layer.provide(workerConfig)),
+			}).pipe(
+				Layer.provide(workerConfig),
+				Layer.provide(Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }))),
+			),
 		);
 		const precondition = yield* storyAuth(AppAuth, host);
 		const alice = yield* signedInUser(precondition, { email: "alice@app.test", emailVerified: false, name: "alice" });

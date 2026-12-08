@@ -12,6 +12,7 @@ import { Home, Shell } from "#test/session-app/screens.tsx";
 // The auth owner answers each session check with the session it finds, which a sign-in has just created, a sign-out has just ended, or which is still none.
 export function Host({
 	answer,
+	answers,
 	app,
 	checks,
 	deleteAccount,
@@ -23,6 +24,7 @@ export function Host({
 	signOut,
 }: {
 	readonly answer: () => SessionUser | null;
+	readonly answers?: ((give: () => void) => void) | undefined;
 	readonly app: ClientApp;
 	readonly checks: (check: () => void) => void;
 	readonly deleteAccount: Effect.Effect<void, string>;
@@ -37,7 +39,11 @@ export function Host({
 	const [appHome] = useState(() => () => <Home signOut={signOut} />);
 	function handleCheck() {
 		countCheck();
-		setSession(answer());
+		if (answers === undefined) {
+			setSession(answer());
+		} else {
+			answers(() => setSession(answer()));
+		}
 	}
 	checks(handleCheck);
 	return (
