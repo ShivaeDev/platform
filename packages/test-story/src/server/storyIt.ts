@@ -11,6 +11,7 @@ import { declareGenre } from "#server/adapters/declareGenre.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
 import { freshDocument, inDom } from "#server/domDocument.ts";
+import { failOnAtomFinalizerLog } from "#server/failOnAtomFinalizerLog.ts";
 import { type Genre, genreOf } from "#server/genre.ts";
 import { type AnyEffect, hooked } from "#server/hooked.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
@@ -57,6 +58,7 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 	const { effectApp } = makeEffectIt({
 		around: (effect) =>
 			Effect.gen(function* () {
+				yield* failOnAtomFinalizerLog;
 				yield* freshDocument;
 				if (outbound !== undefined) {
 					yield* routeOutbound(outbound, { passthrough: definition.outboundPassthrough === true });

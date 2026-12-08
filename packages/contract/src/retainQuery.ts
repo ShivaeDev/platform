@@ -3,6 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { queryPersistence } from "#adapters/queryPersistence.ts";
 import { retainedQueries } from "#adapters/retainedQueries.ts";
+import { readHeld, updateHeld } from "#heldAtoms.ts";
 import { querySignals, shareQuerySignals } from "#querySignals.ts";
 import type { StoredForm } from "#storedQueries.ts";
 import { wrapAtom } from "#wrapAtom.ts";
@@ -24,11 +25,12 @@ export function retainQuery<A, E>(
 	const signals = querySignals(atom);
 	const retained = wrapAtom(atom, (get) => {
 		get.mount(snapshot);
+		get.mount(signals);
 		const owner = get.once(retainedQueries);
 		const persistence = stored === undefined ? undefined : get.once(queryPersistence);
 		owner.take(retained);
 		get.addFinalizer(() => {
-			if (get.registry.getNodes().has(snapshot) && Option.isSome(get.registry.get(snapshot))) {
+			if (Option.isSome(Option.flatten(readHeld(get, snapshot)))) {
 				owner.keep(retained, snapshot, runtime);
 			}
 		});
@@ -50,8 +52,8 @@ export function retainQuery<A, E>(
 				get.set(snapshot, Option.some(result));
 			}
 			persist(result);
-			const kept = AsyncResult.isInitial(result) ? get.once(snapshot) : Option.none<AsyncResult.Success<A, E>>();
-			get.set(signals, { ...get.once(signals), retained: Option.isSome(kept) });
+			const kept = AsyncResult.isInitial(result) ? Option.flatten(readHeld(get, snapshot)) : Option.none<AsyncResult.Success<A, E>>();
+			updateHeld(get, signals, (current) => ({ ...current, retained: Option.isSome(kept) }));
 			return Option.match(kept, { onNone: () => result, onSome: AsyncResult.waiting });
 		}
 		const context = new Proxy(get, {

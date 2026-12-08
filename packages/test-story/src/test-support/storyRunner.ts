@@ -11,6 +11,7 @@ import { rerunStory } from "#test/rerunStory.ts";
 import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } from "#test/runStories.ts";
 
 export type Fixture =
+	| "atomFinalizerStories"
 	| "blockedSnapshotStories"
 	| "brokenHttpStories"
 	| "carriedDocumentStories"
