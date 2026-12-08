@@ -61,17 +61,13 @@ export function otlpReadoutApp(protobuf: boolean, immediate = false, postgres = 
 					Layer.provide(FetchHttpClient.layer),
 				),
 			).pipe(Scope.provide(scope));
-			const sql = postgres
-				? yield* PgClient.makeClient({ url: Redacted.make(database.url ?? "postgresql://integration-tests-disabled") }).pipe(
-						Effect.provide(Reactivity.layer),
-					)
-				: undefined;
+			const sql = postgres ? yield* PgClient.makeClient({ url: database.url }).pipe(Effect.provide(Reactivity.layer)) : undefined;
 			return { contexts, host, receiver, scope, sql };
 		},
 		inspect: ({ receiver }) => ({ errors: receiver.errors(), queries: receiver.queries(), spans: receiver.spans.map(({ name }) => name) }),
 		layer: Logger.layer([]),
 		name: `${protobuf ? "protobuf" : "JSON"} telemetry${immediate ? " in flight" : ""}`,
-		runIf: !postgres || database.configured,
+		...(postgres ? { runIf: database } : {}),
 		stages: [],
 		verbs: ({ contexts, host, receiver, scope, sql }, story) => {
 			function run<A, E>(action: Effect.Effect<A, E>, service: keyof typeof contexts = "story-readouts") {

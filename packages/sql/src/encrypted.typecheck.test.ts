@@ -35,8 +35,6 @@ const program = Effect.gen(function* () {
 	connections.delete({ token });
 	// @ts-expect-error A select statement cannot filter by an encrypted field.
 	connections.select({ where: { token } });
-	// @ts-expect-error A conflict predicate cannot name an encrypted field.
-	yield* makeRepository(Connection, { conflictColumns: ["id"], conflictWhere: { token }, tableName: "connections" });
 });
 
 it("building a repository of an encrypted field loads the column key without failing on it, its writes need the key, Aead and SecureRandom, its reads the key and Aead, and no filter names it", () => {

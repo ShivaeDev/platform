@@ -24,7 +24,6 @@ export interface LiveOptions<E, R> {
 	readonly resume?: Atom.Atom<unknown>;
 	readonly retryDelay?: import("effect").Duration.Input;
 	readonly stream: Stream.Stream<SubscriptionEvent, E, R>;
-	readonly transient?: readonly string[];
 }
 
 const connections = new WeakSet<Atom.Atom<unknown>>();
@@ -69,10 +68,7 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 				});
 				function resyncsOnResume() {
 					const current = get.once(status);
-					if (
-						get.once(paused)
-						|| (current.connection === "failed" && !Option.exists(current.failure, (failure) => retriesLive(failure, options.transient)))
-					) {
+					if (get.once(paused) || (current.connection === "failed" && !Option.exists(current.failure, (failure) => retriesLive(failure)))) {
 						return false;
 					}
 					update({ needsResync: true, rereading: Option.isSome(current.failure) });
@@ -99,7 +95,7 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					reread,
 					(failure, retry) =>
 						update({ connection: shownAsFailed(failure, retry) ? "failed" : "reconnecting", failure, needsResync: true, rereading: false }),
-					{ delay: options.retryDelay, resume: resumed, transient: options.transient },
+					{ delay: options.retryDelay, resume: resumed },
 				);
 			}),
 		)

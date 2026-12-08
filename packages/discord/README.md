@@ -19,22 +19,18 @@ REST and gateway share a redacted `DiscordToken`. A REST-only application provid
 
 ### Bot REST
 
-Provide `layer` from `rest/layer.ts`, a native `HttpClient` and the token:
+Provide `layer` from `rest/layer.ts`, a native `HttpClient` and `DiscordToken.layer()`, which reads the bot token from `DISCORD_TOKEN` through Effect Config as a redacted value:
 
 ```ts
-import { Layer, Redacted } from "effect";
+import { Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { layer } from "@shivaedev/discord/rest/layer.ts";
 import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
 
-const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(Layer.succeed(DiscordToken)(Redacted.make("bot-token"))));
+const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.layer()));
 ```
 
-To read the token from configuration instead, provide `DiscordToken.fromEnv`. It reads `DISCORD_TOKEN` through Effect Config as a redacted value. When the variable is missing or empty, building the Layer fails with `Config.ConfigError` naming `DISCORD_TOKEN`, before the bot sends any request:
-
-```ts
-const restLayer = layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.fromEnv));
-```
+`DiscordToken.layer` is the one way to provide the token. An application whose variable has another name passes that `Config`, such as `DiscordToken.layer(Config.Redacted("BOT_TOKEN"))`, and a story passes `Config.succeed(Redacted.make("story-token"))`. When the configured variable is missing or empty, building the Layer fails with `Config.ConfigError` naming it, before the bot sends any request.
 
 The composed REST Layer provides `DiscordRest` from `rest/service.ts` and its `DiscordRestLimits` dependency. Its registration chooses their lifetime: share one build for a bot, or build a fresh Layer for independent pacing state. Operations yield the HTTP client, token, config and limits from the environment; REST initializer state owns one queue per route and major identifier, and the limits service owns the bucket maps and reset times.
 

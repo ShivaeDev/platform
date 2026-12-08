@@ -7,7 +7,7 @@ import type { PermissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { QueryServerReads } from "#QueryServerReads.ts";
 import type { QueryReadPolicy, Viewer } from "#readPolicy.ts";
 import type { RejectionSpecs } from "#rejection.ts";
-import type { ErrorOf, RaisedTag, RunBody, RunCheck, RunEffect, ServicesOf, SpecsOf } from "#runProof.ts";
+import type { ErrorOf, RunBody, RunCheck, RunEffect, ServicesOf, SpecsOf } from "#runProof.ts";
 
 export interface ServedQuery<
 	TName extends string,
@@ -41,7 +41,6 @@ export interface ServedCommand<
 interface RunFields<TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> {
 	readonly payload?: TPayload;
 	readonly run?: RunBody<PayloadSchema<TPayload>["Type"], TYielded, TReturn>;
-	readonly unavailable?: string;
 }
 
 // A run required where its types are inferred makes TypeScript report a declaration without run against default type
@@ -68,7 +67,6 @@ export type RunQueryDeclaration<
 		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 		readonly readsCollections?: TCollections;
 		readonly serverReads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => TReads;
-		readonly transient?: readonly NoInfer<RaisedTag<ErrorOf<TYielded> | TPolicyError>>[];
 	} & NoInfer<RunCheck<TName, TReturn>>;
 
 export type ServedQueryOf<
@@ -117,8 +115,6 @@ export interface LooseQuery extends Loose {
 	readonly readsCollections?: readonly { readonly name: string }[];
 	readonly run?: RunGenerator;
 	readonly serverReads?: QueryServerReads<unknown, unknown, unknown>;
-	readonly transient?: readonly string[];
-	readonly unavailable?: string;
 }
 
 type Invalidates = (payload: unknown, result: unknown, viewer?: Option.Option<Viewer>) => readonly Key[];
@@ -129,7 +125,6 @@ export type LooseCommand =
 			readonly invalidates?: (payload: unknown, viewer?: Option.Option<Viewer>) => readonly Key[];
 			readonly payload?: Schema.Top | Schema.Struct.Fields;
 			readonly run: RunGenerator;
-			readonly unavailable?: string;
 	  };
 
 export function withAutomatic(declaration: LooseQuery | LooseCommand): Loose {

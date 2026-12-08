@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -10,8 +10,8 @@ import { Api, migrations } from "#test/live-cost/feature.ts";
 import { openHost } from "#test/live-cost/openHost.ts";
 import { openViewer } from "#test/live-cost/openViewer.ts";
 
-const { url: database } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const postgres = makePostgresTestLayer({ migrations, url: Redacted.make(database ?? "postgresql://disabled") });
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const postgres = makePostgresTestLayer({ migrations, url: testDatabase.url });
 export const liveCost = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
@@ -24,7 +24,7 @@ export const liveCost = storyKit({
 	},
 	layer: postgres,
 	name: "shared bucket live cost",
-	runIf: database !== undefined,
+	runIf: testDatabase,
 	stages: ["viewers"],
 	verbs: (state) => ({
 		cost: () => ({

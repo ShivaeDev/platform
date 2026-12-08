@@ -1,4 +1,4 @@
-import { Clock, ConfigProvider, Effect, Layer, Logger, Option, Redacted } from "effect";
+import { Clock, Config, ConfigProvider, Effect, Layer, Logger, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -10,7 +10,8 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
-import { configured, Emails, postgres } from "#test/fixture.ts";
+import { mailerLayer } from "#server/mailerLayer.ts";
+import { Emails, postgres, testDatabase } from "#test/fixture.ts";
 
 export const email = storyKit({
 	around: withIsolatedDatabase,
@@ -27,78 +28,97 @@ export const email = storyKit({
 			),
 		);
 		const logs: unknown[] = [];
+		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Layer.Layer<never> } = {
+			environment: {},
+			mailer: "inbox",
+			process: Layer.empty,
+		};
 		return {
 			database,
+			...worker,
 			id: "",
 			logs,
 			mail,
-			nodeEnvironment: "development",
 			producerContext,
 			testing: makePgBossTesting({ clock }),
-			useLog: false,
 		};
 	},
 	inspect: (engine) => ({ logs: engine.logs }),
 	layer: postgres,
 	name: "transactional email over PostgreSQL and Resend HTTP",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["provider"],
-	verbs: (engine, story) => ({
-		delivered: engine.mail.emails,
-		enqueue: (kind: "Confirm" | "Reset", url: string) =>
-			Effect.gen(function* () {
-				story.tell(`enqueue alice's ${kind} email from the web process`);
-				const id = yield* Emails.enqueue({ _tag: kind, url: Redacted.make(url) }).pipe(Effect.provideContext(engine.producerContext));
-				engine.id = Option.getOrThrow(id);
-				return engine.id;
-			}),
-		failedDiagnostics: () =>
-			Effect.gen(function* () {
-				yield* engine.testing.untilJob(Emails.queue, engine.id, "failed");
-				const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
-				return JSON.stringify(yield* jobs.failedJobs(Emails.queue, { limit: 10 }));
-			}),
-		fallbackRetryDelayPasses: () => {
-			story.tell("the one-second fallback retry delay passes");
-			return engine.testing.timePasses("1 second");
-		},
-		logs: () => Effect.sync(() => JSON.stringify(engine.logs)),
-		nextEmail: () => engine.mail.nextEmail,
-		nextLink: () => Effect.flatMap(engine.mail.nextEmail, emailLink),
-		providerRequests: () =>
-			Effect.sync(() =>
-				engine.mail.endpoint.requests.map(({ headers, status }) => ({
-					idempotencyKey: headers["idempotency-key"],
-					status,
-				})),
-			),
-		retry: () => {
-			story.tell("make the scheduled retry due now");
-			return engine.testing.runDueNow(Emails.queue);
-		},
-		startWorker: () =>
-			Effect.gen(function* () {
+	verbs: (engine, story) => {
+		// Traits set the mailer, the worker's configuration and its process environment on the engine, so the worker reads them only when it starts.
+		const buildWorker = Effect.suspend(() =>
+			Layer.build(
+				Emails.workerLayer.pipe(
+					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer() }[engine.mailer]),
+					Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
+					Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
+					Layer.provide(Logger.layer([Logger.make(({ message }) => engine.logs.push(message))])),
+					Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(engine.environment))),
+				),
+			).pipe(Effect.provide(engine.process)),
+		);
+		return {
+			delivered: engine.mail.emails,
+			enqueue: (kind: "Confirm" | "Reset", url: string) =>
+				Effect.gen(function* () {
+					story.tell(`enqueue alice's ${kind} email from the web process`);
+					const id = yield* Emails.enqueue({ _tag: kind, url: Redacted.make(url) }).pipe(Effect.provideContext(engine.producerContext));
+					engine.id = Option.getOrThrow(id);
+					return engine.id;
+				}),
+			failedDiagnostics: () =>
+				Effect.gen(function* () {
+					yield* engine.testing.untilJob(Emails.queue, engine.id, "failed");
+					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
+					return JSON.stringify(yield* jobs.failedJobs(Emails.queue, { limit: 10 }));
+				}),
+			fallbackRetryDelayPasses: () => {
+				story.tell("the one-second fallback retry delay passes");
+				return engine.testing.timePasses("1 second");
+			},
+			logs: () => Effect.sync(() => JSON.stringify(engine.logs)),
+			nextEmail: () => engine.mail.nextEmail,
+			nextLink: () => Effect.flatMap(engine.mail.nextEmail, emailLink),
+			providerRequests: () =>
+				Effect.sync(() =>
+					engine.mail.endpoint.requests.map(({ headers, status }) => ({
+						idempotencyKey: headers["idempotency-key"],
+						status,
+					})),
+				),
+			retry: () => {
+				story.tell("make the scheduled retry due now");
+				return engine.testing.runDueNow(Emails.queue);
+			},
+			startWorker: () => {
 				story.tell("start the email worker");
-				yield* Layer.build(
-					Emails.workerLayer.pipe(
-						Layer.provide(engine.useLog ? Mailer.layer : engine.mail.mailerLayer),
-						Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
-						Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
-						Layer.provide(Logger.layer([Logger.make(({ message }) => engine.logs.push(message))])),
-						Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "NODE_ENV": engine.nodeEnvironment }))),
+				return buildWorker;
+			},
+			storedRetryPlan: () =>
+				Effect.gen(function* () {
+					const job = yield* engine.testing.untilJob(Emails.queue, engine.id, "retry");
+					return {
+						at: job.startAfter.toISOString(),
+						retryCount: job.retryCount,
+						secondsUntilRetry: (job.startAfter.getTime() - (yield* Clock.currentTimeMillis)) / 1000,
+					};
+				}),
+			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
+			untilIdle: () => engine.testing.waitForIdle,
+			workerStartup: () => {
+				story.tell("start the email worker and read how its startup ended");
+				return buildWorker.pipe(
+					Effect.as("started"),
+					Effect.catchIf(
+						(error) => error instanceof Config.ConfigError,
+						(error) => Effect.succeed(`configuration failed: ${error.message}`),
 					),
 				);
-			}),
-		storedRetryPlan: () =>
-			Effect.gen(function* () {
-				const job = yield* engine.testing.untilJob(Emails.queue, engine.id, "retry");
-				return {
-					at: job.startAfter.toISOString(),
-					retryCount: job.retryCount,
-					secondsUntilRetry: (job.startAfter.getTime() - (yield* Clock.currentTimeMillis)) / 1000,
-				};
-			}),
-		terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
-		untilIdle: () => engine.testing.waitForIdle,
-	}),
+			},
+		};
+	},
 });

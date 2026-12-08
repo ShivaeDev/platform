@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Deferred, Effect, Queue, Redacted, SubscriptionRef } from "effect";
+import { Deferred, Effect, Queue, SubscriptionRef } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act } from "react";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
@@ -17,8 +17,9 @@ import { blankScreen, displayed } from "#test/initial-postgres/readouts.ts";
 import { Screen } from "#test/initial-postgres/Screen.tsx";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: Redacted.make(url ?? "postgresql://disabled") });
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
+const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url });
 
 export const initialPostgres = storyKit({
 	around: withIsolatedDatabase,
@@ -41,7 +42,7 @@ export const initialPostgres = storyKit({
 	inspect: ({ wire, screen }) => ({ requests: wire.requests, results: wire.results, screen: screen.container.textContent }),
 	layer,
 	name: "initial PostgreSQL query in React",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["opening"],
 	verbs: (engine, story) => ({
 		commit: (title: string) => {

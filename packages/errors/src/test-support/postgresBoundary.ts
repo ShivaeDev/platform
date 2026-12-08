@@ -1,4 +1,4 @@
-import { Cause, Deferred, Effect, ErrorReporter, Layer, Logger, Predicate, Redacted, Schema } from "effect";
+import { Cause, Deferred, Effect, ErrorReporter, Layer, Logger, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
@@ -6,11 +6,13 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { BoundaryWording } from "#BoundaryWording.ts";
 import { rpcBoundaryHandlers } from "#rpcBoundaryHandlers.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
 const notes = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -19,7 +21,7 @@ const notes = Effect.gen(function* () {
 });
 
 const database = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(url ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url }),
 	maxConnections: 3,
 	migrations: { loader: Migrator.fromRecord({ "1_notes": notes }), lockTimeout: "5 seconds" },
 });
@@ -59,7 +61,7 @@ const Worded = RpcGroup.make(Rpc.make("RenameShoppingWorded", rename));
 const wordedHandlers = Worded.toLayer(
 	rpcBoundaryHandlers(
 		Worded,
-		{ unavailable: "Notes couldn't save just now. Try again in a minute.", unexpected: (message) => new InternalServerError({ message }) },
+		{ unexpected: (message) => new InternalServerError({ message }) },
 		{ RenameShoppingWorded: ({ title }) => renameShopping(title) },
 	),
 );
@@ -67,10 +69,14 @@ const SecretWorded = RpcGroup.make(Rpc.make("RenameShoppingWordedWithSecret", re
 const secretWordedHandlers = SecretWorded.toLayer(
 	rpcBoundaryHandlers(
 		SecretWorded,
-		{ unavailable: "Notes couldn't reach password=hunter2 just now.", unexpected: (message) => new InternalServerError({ message }) },
+		{ unexpected: (message) => new InternalServerError({ message }) },
 		{ RenameShoppingWordedWithSecret: ({ title }) => renameShopping(title) },
 	),
 );
+
+function wording(unavailable: string) {
+	return Layer.succeed(BoundaryWording, { unavailable });
+}
 
 export const postgresBoundary = storyKit({
 	around: withIsolatedDatabase,
@@ -90,14 +96,18 @@ export const postgresBoundary = storyKit({
 		});
 		const observed = Layer.mergeAll(ErrorReporter.layer([recording.reporter]), Logger.layer([logger]));
 		const client = yield* RpcTest.makeClient(Notes).pipe(Effect.provide(handlers.pipe(Layer.provide(observed))));
-		const worded = yield* RpcTest.makeClient(Worded).pipe(Effect.provide(wordedHandlers.pipe(Layer.provide(observed))));
-		const secretWorded = yield* RpcTest.makeClient(SecretWorded).pipe(Effect.provide(secretWordedHandlers.pipe(Layer.provide(observed))));
+		const worded = yield* RpcTest.makeClient(Worded).pipe(
+			Effect.provide(wordedHandlers.pipe(Layer.provide([observed, wording("Notes couldn't save just now. Try again in a minute.")]))),
+		);
+		const secretWorded = yield* RpcTest.makeClient(SecretWorded).pipe(
+			Effect.provide(secretWordedHandlers.pipe(Layer.provide([observed, wording("Notes couldn't reach password=hunter2 just now.")]))),
+		);
 		const answers: unknown[] = [];
 		return { answers, client, reports: recording.reports, secretWorded, sql, warnings, worded };
 	},
 	layer: database,
 	name: "RPC boundary on PostgreSQL",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["rows"],
 	verbs: ({ answers, client, reports, secretWorded, warnings, worded }, story) => {
 		function call(request: Effect.Effect<void, unknown>) {
@@ -124,11 +134,11 @@ export const postgresBoundary = storyKit({
 				return call(client.RenameShoppingOrConflict({ title }));
 			},
 			renameShoppingWorded: (title: string) => {
-				story.tell(`the client renames Shopping to ${title} through the RPC whose boundary words its outages as "Notes couldn't save just now"`);
+				story.tell(`the client renames Shopping to ${title} through the RPC whose application words its outages as "Notes couldn't save just now"`);
 				return call(worded.RenameShoppingWorded({ title }));
 			},
 			renameShoppingWordedWithSecret: (title: string) => {
-				story.tell(`the client renames Shopping to ${title} through the RPC whose outage wording names password=hunter2`);
+				story.tell(`the client renames Shopping to ${title} through the RPC whose application outage wording names password=hunter2`);
 				return call(secretWorded.RenameShoppingWordedWithSecret({ title }));
 			},
 		};

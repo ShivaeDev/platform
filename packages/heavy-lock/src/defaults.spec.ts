@@ -2,7 +2,6 @@ import { expect } from "vitest";
 import { lockPathsFrom, lockStory, noCommandOption, processArguments } from "#test/kit.ts";
 
 for (const { locked, sources } of [
-	{ locked: "explicit", sources: ["explicit", "HEAVY_PROCESS_LOCK", "HOME"] },
 	{ locked: "HEAVY_PROCESS_LOCK", sources: ["HEAVY_PROCESS_LOCK", "HOME"] },
 	{ locked: "HOME", sources: ["HOME"] },
 ] as const) {

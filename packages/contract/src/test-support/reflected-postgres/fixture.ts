@@ -1,4 +1,4 @@
-import { Deferred, Effect, Queue, Redacted, Schema } from "effect";
+import { Deferred, Effect, Queue, Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { collection, invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
@@ -34,10 +34,10 @@ export const migrations = {
 	}),
 	lockTimeout: "5 seconds" as const,
 };
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
-export const database = makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") });
+export const database = makePostgresTestLayer({ migrations, url });
 
 export interface ReadGate {
 	held: Deferred.Deferred<void> | undefined;

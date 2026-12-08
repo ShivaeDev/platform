@@ -16,7 +16,7 @@ import { adminRegistry } from "#registry.ts";
 import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
 import { registerAdmin } from "#server/registerAdmin.ts";
 import { Access } from "#test/Access.ts";
-import { postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 
 const Jobs = makePgBoss("test/EmptyAdminJobs");
 const emptyJobsEngine = Effect.gen(function* () {
@@ -47,7 +47,7 @@ export const emptyJobsStory = storyKit({
 	create: () => emptyJobsEngine,
 	layer: postgresLayer,
 	name: "admin jobs without queues",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["session"],
 	verbs: ({ client }, story) => ({
 		health: () => {

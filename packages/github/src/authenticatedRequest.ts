@@ -1,8 +1,8 @@
 import { DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
 import { GitHubTransportError } from "#errors.ts";
-import { exchangeTimeout } from "#exchangeTimeout.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { manualRedirects } from "#manualRedirects.ts";
 import { failRateLimited, type RateLimits } from "#rateLimits.ts";
@@ -25,7 +25,7 @@ export function authenticatedRequest(rates: RateLimits) {
 			const sent = client.execute(withCredential(input, current));
 			return (mode === "manual" ? manualRedirects(sent) : sent).pipe(
 				Effect.mapError((cause) => new GitHubTransportError({ path }, { cause })),
-				exchangeTimeout(() => new GitHubTransportError({ path })),
+				withinExchangeBudget(DEFAULT_EXCHANGE_BUDGET, () => new GitHubTransportError({ path })),
 			);
 		}
 		const credential = yield* accessToken;

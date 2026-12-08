@@ -21,7 +21,7 @@ import { readingsModule } from "#test/defined-modules/readings.ts";
 import { rpcClient } from "#test/defined-modules/rpcClient.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
 import { remindersModule, UsagePage, usageModule } from "#test/defined-modules/usage.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { workerHost } from "#workerHost.ts";
 
 type Caller = "alice" | "a visitor";
@@ -170,7 +170,7 @@ export const definedModulesHost = storyKit({
 	}),
 	layer: postgres,
 	name: "defined modules",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (state, story) => {
 		function client(caller: Caller) {

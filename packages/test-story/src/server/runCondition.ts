@@ -1,20 +1,14 @@
-export interface RunRequirement {
-	readonly configured: boolean;
-	readonly requirement: string;
+import type { RunRequirement } from "@shivaedev/test/types.ts";
+
+export function kitRuns(requirement: RunRequirement | undefined): boolean {
+	return requirement?.configured ?? true;
 }
 
-export type RunCondition = boolean | RunRequirement;
-
-export function kitRuns(condition: RunCondition | undefined): boolean {
-	return typeof condition === "object" ? condition.configured : condition !== false;
-}
-
-export function skipNotice(name: string, condition: RunCondition | undefined): string | undefined {
-	return typeof condition === "object" && !condition.configured ? `${name} skipped: ${condition.requirement}` : undefined;
+export function skipNotice(name: string, requirement: RunRequirement | undefined): string | undefined {
+	return requirement !== undefined && !requirement.configured ? `${name} skipped: ${requirement.requirement}` : undefined;
 }
 
 // A composed kit names the first unmet requirement of its parts, so its notice says what to set.
-export function composedCondition(conditions: readonly (RunCondition | undefined)[]): RunCondition {
-	const unmet = conditions.find((condition) => typeof condition === "object" && !condition.configured);
-	return unmet ?? conditions.every(kitRuns);
+export function composedRequirement(requirements: readonly (RunRequirement | undefined)[]): RunRequirement | undefined {
+	return requirements.find((requirement) => requirement !== undefined && !requirement.configured);
 }

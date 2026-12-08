@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber, Redacted } from "effect";
+import { Deferred, Effect, Fiber } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { vi } from "vitest";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
@@ -6,12 +6,12 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AuthCall, sqlInterruptHost } from "#test/better-auth/sqlInterruptHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 
 const postgres = makePostgresTestLayer({
 	maxConnections: 4,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 export const authSql = storyKit({
@@ -40,7 +40,7 @@ export const authSql = storyKit({
 	},
 	layer: postgres,
 	name: "auth SQL interruption",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["session", "lock"],
 	verbs: (engine, story) => {
 		const waiting = engine.sql<{ waiting: string }>`select wait_event_type as waiting from pg_stat_activity

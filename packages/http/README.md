@@ -33,32 +33,25 @@ Everything here wraps a native `HttpClient`, `HttpClientResponse` or `HttpServer
 
 ### Calling outside APIs
 
-For repeated JSON reads from an outside API, create one `makeReadClient` from `readClient.ts` per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
+Every call to an outside JSON API goes through one `makeApiClient` from `apiClient.ts`, built once per source and payload schema. It reads the native `HttpClient`, and the `CircuitBreaker` below when there is one, from the Effect environment when it is built, and keeps them for its lifetime. Build it once in the source's own `Context.Service` Layer, as below, so its cache survives between calls, and let other services list that source in `requires`. Do not build it in a `defineService` `initialize`: it holds those dependencies, and the [service model](https://github.com/shivaedev/platform/blob/main/packages/service/AGENTS.md) keeps initializer state to owned caches, refs and locks, which Quality's `effect/service-model` enforces.
 
 ```ts
-import { Context, Effect, Layer, Schema } from "effect";
-import { makeReadClient, type ReadClientError } from "@shivaedev/http/readClient.ts";
+import { Context, Effect, Layer, type Option, Schema } from "effect";
+import { type ApiClientError, makeApiClient } from "@shivaedev/http/apiClient.ts";
 import { optionalField } from "@shivaedev/http/optionalField.ts";
 
 const Food = Schema.Struct({ name: Schema.String, energy: optionalField(Schema.Number) });
 
 export class FoodSource extends Context.Service<
 	FoodSource,
-	{ readonly search: (query: string) => Effect.Effect<typeof Food.Type, ReadClientError> }
+	{ readonly product: (barcode: string) => Effect.Effect<Option.Option<typeof Food.Type>, ApiClientError> }
 >()("app/FoodSource") {}
 
 export const foodSource = Layer.effect(
 	FoodSource,
 	Effect.gen(function* () {
-		const client = yield* makeReadClient({
-			source: "foods",
-			schema: Food,
-			timeout: "5 seconds",
-			bodyLimit: 256 * 1024,
-			capacity: 100,
-			timeToLive: "5 minutes",
-		});
-		return { search: (query: string) => client.get(`https://api.example/foods?q=${encodeURIComponent(query)}`) };
+		const client = yield* makeApiClient({ source: "foods", schema: Food, bodyLimit: 256 * 1024, cacheFor: "5 minutes", timeout: "6 seconds" });
+		return { product: (barcode: string) => client.read(`https://api.example/products/${encodeURIComponent(barcode)}`) };
 	}),
 );
 ```
@@ -70,85 +63,68 @@ import { Effect } from "effect";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { FoodSource } from "#FoodSource.ts";
 
-export const suggest = Effect.fn("Meals.suggest")(function* (query: string) {
-	return yield* (yield* FoodSource).search(query);
+export const lookUp = Effect.fn("Meals.lookUp")(function* (barcode: string) {
+	return yield* (yield* FoodSource).product(barcode);
 });
 
 export const Meals = defineService({
 	id: "app/Meals",
 	requires: [FoodSource],
 	initialize: Effect.void,
-	methods: () => ({ suggest }),
+	methods: () => ({ lookUp }),
 });
 ```
 
-`get(url)` checks the status with `filterStatus` and decodes through `readBoundedJson`. The timeout covers the request and body read, including decoding. The cache is bounded by `capacity` entries, evicts the least recently read entry, and keeps only successful decoded values for `timeToLive`. A failed read is fetched again on the next call.
+The client has two calls. Both check the status with `filterStatus` and decode through `readBoundedJson`.
 
-`query(request)` reads through the same cache for any native `HttpClientRequest`, such as a search that takes its criteria as a POST body. Use it only for requests the API treats as reads. The cache key is everything the outside API sees: the method, URL, query parameters, headers and body, so `get(url)` is `query(HttpClientRequest.get(url))`. A request whose body is a stream, raw value or form data cannot be compared and is sent uncached.
+- `read(request)` asks the API for something. It takes a URL, which it sends as a GET, or any native `HttpClientRequest`, such as a search that takes its criteria as a POST body. It always answers with an `Option`: an HTTP 404 is the API answering that the thing does not exist, so it succeeds as `Option.none()`, and every other answer is `Option.some(value)`. Other statuses fail.
+- `write(request)` changes something at the API, such as a token refresh or a mutation. It answers with the decoded value, is never cached, and an HTTP 404 fails with reason `status` like any other status. A timed-out write may still have reached the API, so retry it only when the API makes it idempotent.
+
+Each exchange, from sending the request to decoding the body, has a time budget: `timeout` when the client sets one, and 30 seconds otherwise. Set a shorter `timeout` where a caller waits, such as an interactive search, so a dead source answers quickly.
+
+Set `cacheFor` to reuse `read` answers. The cache keeps each successful answer, `Option.none()` from a 404 included, for that long, holds at most 256 answers and evicts the least recently read one; a failed read is fetched again on the next call. The cache key is everything the outside API sees: the method, URL, query parameters, headers and body, so `read(url)` and `read(HttpClientRequest.get(url))` share one entry. A request whose body is a stream, raw value or form data cannot be compared and is sent uncached. Leave out `cacheFor` for an API whose answers must not be reused, such as a provider's measurements or account state; every `read` then reaches the outside API.
 
 ```ts
 const search = (criteria: { readonly query: string; readonly pageSize: number }) =>
-	HttpClientRequest.post("https://api.example/foods/search").pipe(HttpClientRequest.bodyJson(criteria), Effect.orDie, Effect.flatMap(client.query));
+	HttpClientRequest.post("https://api.example/foods/search").pipe(HttpClientRequest.bodyJson(criteria), Effect.orDie, Effect.flatMap(client.read));
 ```
-
-Set `notFound: "none"` when an HTTP 404 means the thing does not exist, such as an unknown barcode. Every call then succeeds with an `Option`: `Option.none()` for a 404 and `Option.some(value)` otherwise. A 404 is an answer, so the cache keeps it for `timeToLive` and the circuit breaker counts it as a success. Without the option a 404 fails with reason `status`.
 
 Set `errorSchema` when the API explains a failure in a JSON body the caller must act on, such as an OAuth token endpoint answering HTTP 400 with `{"error":"invalid_grant"}`. A status failure then carries `errorBody`, typed by the schema, when the failure's `bodyExcerpt` decodes through it. Decoding reads only that excerpt, so `errorBody` holds no more than the bounded, redacted excerpt does: a body cut at its limit does not decode, and secrets such as a `refresh_token` value read `<redacted>`. Decode only the fields you need.
 
 ```ts
 const OauthError = Schema.Struct({ error: Schema.String });
 
-const tokens = yield* makeReadClient({ source: "whoop", schema: Token, errorSchema: OauthError, timeout: "5 seconds", bodyLimit: 64 * 1024 });
-const refreshed = yield* tokens.send(request).pipe(
-	Effect.catchTag("ReadClientError", (failure) =>
-		Effect.fail(failure.errorBody?.error === "invalid_grant" ? new GrantRevoked() : new ProviderUnavailable()),
-	),
-);
-```
-
-### Calls that must not be cached
-
-Leave out `capacity` and `timeToLive` for an API whose answers must not be reused, such as a provider's measurements or account state. Every `get` and `query` then reaches the outside API. `send(request)` takes any native `HttpClientRequest`, such as a token refresh or a write, and is never cached, also on a client built with cache options:
-
-```ts
-import { Effect, Schema } from "effect";
-import { HttpClientRequest } from "effect/http";
-import { makeReadClient } from "@shivaedev/http/readClient.ts";
-
-const refreshToken = Effect.fn(function* (refreshToken: string) {
-	const tokens = yield* makeReadClient({
-		source: "withings",
-		schema: Schema.Struct({ access_token: Schema.String, refresh_token: Schema.String }),
-		timeout: "5 seconds",
-		bodyLimit: 64 * 1024,
-	});
-	return yield* tokens.send(
-		HttpClientRequest.post("https://api.example/oauth2/token").pipe(
-			HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token: refreshToken }),
+const tokens = yield* makeApiClient({ source: "whoop", schema: Token, errorSchema: OauthError, bodyLimit: 64 * 1024, timeout: "20 seconds" });
+const refreshed = yield* tokens
+	.write(HttpClientRequest.post("https://api.example/oauth2/token").pipe(HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token })))
+	.pipe(
+		Effect.catchTag("ApiClientError", (failure) =>
+			Effect.fail(failure.errorBody?.error === "invalid_grant" ? new GrantRevoked() : new ProviderUnavailable()),
 		),
 	);
-});
 ```
 
-Both paths share everything else: the status check, the bounded JSON read, the timeout, the `ReadClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A timed-out `send` may still have reached the API, so retry a write only when the API makes it idempotent. A cached client's request log and spans use the context it was built in; an uncached call's use its caller's.
+Both calls share the status check, the bounded JSON read, the time budget, the `ApiClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A cached read's request log and spans use the context the client was built in; an uncached call's use its caller's.
 
-Failures are `ReadClientError` from `readClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
+
+An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange with `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts`, the combinator the client uses: it fails with `onTimeout()` when the exchange, its body included, outlasts `duration`. `DEFAULT_EXCHANGE_BUDGET` from the same module is the client's thirty-second default, for an integration whose API answers in seconds.
 
 ### Guarding a flaky outside API with a circuit breaker
 
-When an outside API slows down or fails, every read waits for its timeout. Effect's `CircuitBreaker` from `effect/persistence` stops that: after a run of failures it rejects calls at once for its open time, then lets one call through as a probe and closes again when the probe succeeds. `makeReadClient` uses the `CircuitBreaker.CircuitBreaker` it finds in the Effect environment, with the source name as the circuit key:
+When an outside API slows down or fails, every read waits for its timeout. Effect's `CircuitBreaker` from `effect/persistence` stops that: after a run of failures it rejects calls at once for its open time, then lets one call through as a probe and closes again when the probe succeeds. `makeApiClient` uses the `CircuitBreaker.CircuitBreaker` it finds in the Effect environment, with the source name as the circuit key:
 
 ```ts
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, type Option, Schema } from "effect";
 import { CircuitBreaker } from "effect/persistence";
-import { makeReadClient, type ReadClientError } from "@shivaedev/http/readClient.ts";
+import { type ApiClientError, makeApiClient } from "@shivaedev/http/apiClient.ts";
 
 const Movie = Schema.Struct({ title: Schema.String });
 
 class MovieSource extends Context.Service<
 	MovieSource,
 	{
-		readonly movie: (id: number) => Effect.Effect<typeof Movie.Type, ReadClientError>;
+		readonly movie: (id: number) => Effect.Effect<Option.Option<typeof Movie.Type>, ApiClientError>;
 	}
 >()("app/MovieSource") {}
 
@@ -159,20 +135,13 @@ const breaker = CircuitBreaker.layer({ tripPolicy: CircuitBreaker.consecutive(5)
 const movieSource = Layer.effect(
 	MovieSource,
 	Effect.gen(function* () {
-		const client = yield* makeReadClient({
-			source: "movies",
-			schema: Movie,
-			timeout: "5 seconds",
-			bodyLimit: 256 * 1024,
-			capacity: 100,
-			timeToLive: "5 minutes",
-		});
-		return { movie: (id: number) => client.get(`https://api.example/movies/${id}`) };
+		const client = yield* makeApiClient({ source: "movies", schema: Movie, bodyLimit: 256 * 1024, cacheFor: "5 minutes" });
+		return { movie: (id: number) => client.read(`https://api.example/movies/${id}`) };
 	}),
 ).pipe(Layer.provide(breaker));
 ```
 
-The breaker layer lives as long as the source's layer, and the application still provides the native `HttpClient`. The breaker sees the whole read, including the body and the read client's timeout: a timed-out read and an answer with status 408, 500, 502, 503 or 504 count as failures. Other statuses, such as 400 or 404, count as successes because the API answered; 429 is left to rate limiting and changes nothing. A rejected read fails with reason `circuit-open` and sends no request. With `onStoreError: "fail"`, a read whose breaker store cannot be reached fails with `circuit-store`. Keep the store in `layerStoreMemory()` for one process or use `layerStoreRedis` to share circuits between processes, and use one breaker policy per source key. A client built without a `CircuitBreaker` in its environment is not guarded.
+The breaker layer lives as long as the source's layer, and the application still provides the native `HttpClient`. The breaker sees the whole exchange, including the body and its time budget: a timed-out exchange and an answer with status 408, 500, 502, 503 or 504 count as failures. Other statuses, such as 400, and a `read` answered with 404 count as successes because the API answered; 429 is left to rate limiting and changes nothing. A rejected call fails with reason `circuit-open` and sends no request. With `onStoreError: "fail"`, a call whose breaker store cannot be reached fails with `circuit-store`. Keep the store in `layerStoreMemory()` for one process or use `layerStoreRedis` to share circuits between processes, and use one breaker policy per source key. A client built without a `CircuitBreaker` in its environment is not guarded.
 
 For a native client you call directly, use Effect's `HttpClient.withCircuitBreaker` on the native client and `filterStatus` on top: `filterStatus(HttpClient.withCircuitBreaker(client, { breaker }))`. The breaker then classifies the native responses with `HttpClient.circuitBreakerClassifier`. Put the other way round, the breaker sees only the typed status failures of `filterStatus`, which the native classifier ignores, so the circuit never opens on a 503.
 
@@ -182,7 +151,7 @@ For a native client you call directly, use Effect's `HttpClient.withCircuitBreak
 
 The excerpt is the remote's own explanation, read from the error response only, never from a 2xx answer. At most the first 2048 bytes are read; reading stops there and releases the rest of the body, and a cut drops its last partial word and ends with `…`. Whitespace runs collapse to one space. The text then passes through `redactText` from `@shivaedev/errors/sensitive.ts` with its default sensitive keys, so secrets such as `"access_token":"…"` values, also when the JSON is escaped inside a string as `\"access_token\":\"…\"`, and `Bearer` credentials read `<redacted>`. A body that is empty, not UTF-8 or contains control bytes has no excerpt. If the body fails, was already read, or has not ended or reached 2048 bytes within one second of Effect's clock, the status failure is reported without an excerpt. `RemoteRateLimited.retryAfter` is an optional UTC `DateTime`: delay-seconds use Effect's clock, and HTTP dates name the instant directly. Missing or invalid values leave it undefined. `parseRetryAfter(header, now)` exposes the same reading: Effect's `Headers.parseRetryAfter` parses the header, accepting all three HTTP date formats, and this function anchors the result to an instant. A date in the past stays as written, and a delay beyond `DateTime`'s range is undefined.
 
-`checkStatus(response, options?)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus(client, options?)` delegates to it. Both take the read client's `errorSchema`: a status failure whose excerpt decodes through it also carries `errorBody`, typed `unknown` on the error, with the same limits as on the read client. `excerptBytes` raises or lowers the 2048-byte excerpt for an API whose explanations run longer, such as a validation error tree; the same reading rules apply at that size. `url` replaces the request's origin and path that a status failure records, so a caller whose path holds a credential can record a label without it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
+`checkStatus(response, options?)` from `checkStatus.ts` applies the same status mapping to an existing native response. `filterStatus(client, options?)` delegates to it. Both take the API client's `errorSchema`: a status failure whose excerpt decodes through it also carries `errorBody`, typed `unknown` on the error, with the same limits as on the API client. `excerptBytes` raises or lowers the 2048-byte excerpt for an API whose explanations run longer, such as a validation error tree; the same reading rules apply at that size. `url` replaces the request's origin and path that a status failure records, so a caller whose path holds a credential can record a label without it. Use `isRemoteStatusError(error)` from `errors.ts` to recognize any of these typed status failures.
 
 `paginate(client, request)` follows quoted or unquoted `rel=next`, including headers with multiple links and relations, resolves relative links and stops at the last page. Taking one page sends one request. A next link on another origin fails with `PaginationLinkError` before that request is sent. Pagination disables automatic fetch redirects with `redirect: "error"`, preserving other fetch options from the current Effect context: a redirect fails through the native client's error channel before sending custom headers to its destination. Use direct page URLs and a client without redirect-following middleware. Links are parsed with Effect's `Headers.parseLink`.
 
@@ -192,7 +161,7 @@ HEAD responses and statuses 204, 205 and 304 read as empty bytes or text, regard
 
 ### Reading request bodies on a native route
 
-For a native Node HTTP route, use `readBoundedBody()` from `server/boundedBody.ts` with Effect's `HttpIncomingMessage.MaxBodySize`. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
+An Effect handler is a native `HttpRouter` route; it reads its body with `readBoundedBody()` from `server/boundedBody.ts` and Effect's `HttpIncomingMessage.MaxBodySize`. A library's Fetch API handler mounts through `fetchRoute` from [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#fetch-api-routes) instead, which bounds the body the same way. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
 
 ```ts
 import { ByteSize, Effect } from "effect";

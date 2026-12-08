@@ -7,13 +7,12 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { providerOnlyHost } from "#test/better-auth/providerOnlyHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { gitHubSignIn } from "#test/sign-in-policy/flows.ts";
 
 interface Engine {
 	cookie: string;
 	disabledPaths: string[];
-	enabledPaths: string[];
 	host?: Effect.Success<ReturnType<typeof providerOnlyHost>>;
 	preset: boolean;
 }
@@ -33,15 +32,15 @@ export const providerOnly = storyKit({
 		configured: Effect.fnUntraced(function* (engine: Engine) {
 			const provider = yield* fakeOauthProvider();
 			yield* routeOutbound({ "api.github.com": provider.server.url, "github.com": provider.server.url });
-			engine.host = yield* providerOnlyHost(engine.enabledPaths, engine.disabledPaths, engine.preset);
+			engine.host = yield* providerOnlyHost(engine.disabledPaths, engine.preset);
 		}),
 	},
 	around: withIdentityDatabase,
 	clock: storyClock,
-	create: (): Engine => ({ cookie: "", disabledPaths: [], enabledPaths: [], preset: true }),
+	create: (): Engine => ({ cookie: "", disabledPaths: [], preset: true }),
 	layer: postgres,
 	name: "provider-only auth mount",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "account"],
 	verbs: (engine, story) => ({
 		accountHookCalls: () => Effect.sync(() => [...host(engine).accountHooks]),
@@ -104,20 +103,8 @@ export const providerOnly = storyKit({
 	}),
 });
 
-export const adminListEnabled = providerOnly.trait("configured", "the app explicitly re-enables the admin user list", (engine) => {
-	engine.enabledPaths.push("/admin/list-users");
-});
-
-export const adminListDisabled = providerOnly.trait("configured", "the app also disables the admin user list in Better Auth options", (engine) => {
-	engine.disabledPaths.push("/admin/list-users");
-});
-
 export const withoutPreset = providerOnly.trait("configured", "the app does not select a preset", (engine) => {
 	engine.preset = false;
-});
-
-export const emailEndpointEnabled = providerOnly.trait("configured", "the app re-enables the email sign-in endpoint", (engine) => {
-	engine.enabledPaths.push("/sign-in/email");
 });
 
 export const signedInProviderUser = providerOnly.trait("account", "Alice already has a GitHub session", function* (engine) {

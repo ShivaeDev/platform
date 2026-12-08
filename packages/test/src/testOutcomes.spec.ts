@@ -26,8 +26,8 @@ vitestRun.it("a Layer that fails during worker startup fails the file's test wit
 	expect(yield* outcome()).toBe("failed: database connection refused during worker startup");
 });
 
-vitestRun.it("an it.effect test behind a true skip condition is skipped without running its body", [], function* ({ lifecycle, outcome, runs }) {
-	yield* runs("an it.effect body behind a true skip condition");
+vitestRun.it("an it.effect test behind an unmet requirement is skipped without running its body", [], function* ({ lifecycle, outcome, runs }) {
+	yield* runs("an it.effect body behind an unmet requirement");
 
 	yield* outcomes([
 		["lifecycle", () => lifecycle(), []],

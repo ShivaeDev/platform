@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { changedCmd, changedEntrypoint, postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
+import { changedCmd, changedEntrypoint, imageMissing, postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
 
 postgres.it(
 	"the database and its volume are two declared nodes with no attachment, as Railway's config pull writes them",
@@ -42,6 +42,12 @@ for (const [trait, expected] of [
 postgres.it("an unavailable registry refuses the definition with its HTTP failure", [registryUnavailable], function* ({ definitionRefused }) {
 	expect(yield* definitionRefused()).toBe(
 		"Cannot deploy Postgres image ghcr.io/railwayapp-templates/postgres-ssl:18: startup chain verification failed: Registry request failed: HTTP 503",
+	);
+});
+
+postgres.it("a registry that answers HTTP 404 refuses the definition with that status", [imageMissing], function* ({ definitionRefused }) {
+	expect(yield* definitionRefused()).toBe(
+		"Cannot deploy Postgres image ghcr.io/railwayapp-templates/postgres-ssl:18: startup chain verification failed: Registry request failed: HTTP 404",
 	);
 });
 

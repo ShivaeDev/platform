@@ -2,8 +2,8 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node"
 import { acquireHeavyLock } from "@shivaedev/heavy-lock/acquire.ts"
 import { HeavyLockError } from "@shivaedev/heavy-lock/error.ts"
 import { HeldLock } from "@shivaedev/heavy-lock/HeldLock.ts"
-import { heavyLockLayer, withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts"
-import { Effect, Layer } from "effect"
+import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts"
+import { Effect } from "effect"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
 
 const build = Effect.gen(function* () {
@@ -14,13 +14,12 @@ const build = Effect.gen(function* () {
 
 export const program: Effect.Effect<number, HeavyLockError | import("effect").PlatformError.PlatformError> = withHeavyLock(build, {
   command: "pnpm build",
-  lockPath: "/tmp/heavy.lock",
-  pollInterval: "2 seconds",
 }).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]))
 
 export const scoped = Effect.scoped(acquireHeavyLock()).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]))
-export const layered: Layer.Layer<HeldLock, HeavyLockError> = heavyLockLayer().pipe(Layer.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]))
 export const failure = (error: HeavyLockError): string => error.message
 
+// @ts-expect-error The lock path comes from HEAVY_PROCESS_LOCK, not an option.
+export const explicitPath = withHeavyLock(build, { command: "pnpm build", lockPath: "/tmp/heavy.lock" })
 // @ts-expect-error The lock needs Node services until they are provided.
 export const unprovided: Effect.Effect<number, unknown> = withHeavyLock(build)

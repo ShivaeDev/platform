@@ -1,4 +1,4 @@
-import { Clock, Effect, Exit, Fiber, Layer, Option } from "effect";
+import { Clock, Config, Effect, Exit, Fiber, Layer, Option } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
@@ -26,7 +26,7 @@ const create = Effect.fn("ReleasePullRequest.create")(function* () {
 	const context = yield* Layer.build(
 		GitHub.layer.pipe(
 			Layer.provide(
-				Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubToken)(Option.none()), Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
+				Layer.mergeAll(FetchHttpClient.layer, GitHubToken.layer(Config.succeed(Option.none())), Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
 			),
 		),
 	);

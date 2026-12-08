@@ -32,14 +32,16 @@ export type Person = "alice" | "bob";
 const people = { alice: "1001", bob: "1002" };
 
 export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOptions = {}) {
-	const env: Record<string, string | undefined> = { "AUTH_RATE_LIMIT_ENABLED": "false" };
+	const env: Record<string, string | undefined> = {
+		"AUTH_RATE_LIMIT_ENABLED": "false",
+		"BETTER_AUTH_SECRET": "account-role-story-secret-at-least-32-characters",
+	};
 	const config = ConfigProvider.layer(ConfigProvider.fromEnvRecord(env));
 	const options = {
 		...mapping,
 		database: yield* betterAuthDatabase(),
 		logger: { disabled: true },
 		plugins: [...(mapping.plugins ?? []), testUtils()],
-		secret: "account-role-story-secret-at-least-32-characters",
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	const auth = defineAuth({ defaultRole: "user", options, roles: Access });

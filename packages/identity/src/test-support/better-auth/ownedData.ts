@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { Data, Effect, Redacted, Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 import { Migrator, SqlClient, SqlSchema } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { collectRepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
@@ -14,11 +14,11 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { storedExportAccount } from "#server/better-auth/test-support/exportAccounts.ts";
 import { ownedModels } from "#test/better-auth/ownedModels.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 
 // Applications build their client with clientOptions, so stored names are snake case beneath camel-case fields.
 const postgres = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url: testDatabase.url }),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 });
 
@@ -46,7 +46,7 @@ export const ownedData = storyKit({
 	},
 	layer: postgres,
 	name: "owned account data",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["tables", "coverage"],
 	verbs: (engine, story) => {
 		function userId(name: string) {

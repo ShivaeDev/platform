@@ -199,6 +199,10 @@ A repository's own `…Unsafe` function or module export is not reported. Tests,
 
 The rule reports only that narrow form. A layer provided to a whole program, to a call's result or to an Effect that does more than read the service is not reported, so a deliberate boundary, such as a migration loader that supplies its own file system so it needs nothing from the host, stays as it is. Entry modules, as `effect/boundary` recognises them, are composition roots and are not checked, nor are `adapters/`, `test-support/` kits, which are their stories' composition roots, tests and tool configs. The rule reads each module alone and runs in every lint. It permits no config exceptions or inline suppressions; record existing debt with `quality baseline write --rule effect/inline-platform-provide`.
 
+### Host CORS
+
+`effect/host-cors` reports every call of Effect's `HttpMiddleware.cors`, imported from `effect/http` or `effect/http/HttpMiddleware`. `appHost` answers CORS for everything it serves, from identity's `trustedOrigins` and the auth declaration's `nativeOrigins`, so a route that answers CORS itself lets its origins drift from the session policy. Delete the call and list the origin in the session policy instead. The rule checks every file, tests and `test-support/` kits included; only the server package's `hostCors.ts` is not checked. It permits no config exceptions or inline suppressions.
+
 ### Shared error classes
 
 `effect/shared-error-classes` reports a tagged error class that reuses a tag exported by `@shivaedev/errors`. Import the shared class from the module named in the finding instead. The rule reads syntax and builds no TypeScript program. It parses the errors package's exported modules, preferring the published source beside a declaration file, and compares literal tags rather than class names. A tagged error is a class built by a `TaggedError` or `TaggedErrorClass` constructor with a literal tag, such as `Data.TaggedError("NotFound")` or `Schema.TaggedError<NotFound>()("NotFound", …)`, a class with a `readonly _tag` string literal that extends another, or a subclass of a shared class imported from the errors package or of a tagged class in the same file. A tag passed as a constant or through an aliased constructor is not seen. It uses the repository's installed errors package, or Quality's dependency when the repository does not yet depend on errors. It checks adapters and tests too. Shared declarations and imports, distinct tags and non-error classes are accepted.
@@ -415,6 +419,8 @@ Settle on the engine's own signal through a kit verb. A deadline bounds a failur
 
 `boundaries/http-status` rejects comparisons with HTTP error status numbers, switch cases and literal status-list membership outside `options.edge`. It recognizes numeric literals and `HttpStatus.fromLiteral("NotFound")`, for example. Domain code handles typed errors; the named HTTP edge translates them into transport responses. Process exit codes remain ordinary domain values.
 
+`boundaries/node-env` rejects reads of `NODE_ENV` outside `options.owners`: `Config.String("NODE_ENV")` and the other `Config` constructors, `process.env.NODE_ENV`, bracket access and destructuring. Writes, such as a child process's `env` record or a test that assigns `process.env.NODE_ENV`, stay allowed. Code that must know whether it runs in a deployment yields `isDeployment` or `runtimeMode` from `@shivaedev/environment/deployment.ts`, which count only `development` and `test` as development, so no second reading can treat an unset or unknown value as development.
+
 Glob options (`toolOwned`, `content`, `edge`, `owners` and `suites`) use `{ glob, reason }` declarations. Every declaration needs a nonblank reason and must match a current inventoried file; otherwise configuration fails. Remove declarations when their files disappear. Paths and patterns are relative to the config's directory. Naming and suite options use gitignore patterns; `edge` and `owners` use Node glob patterns.
 
 Declare these architectural facts in the repository's quality config:
@@ -425,6 +431,11 @@ export default defineConfig({
 		"boundaries/auth-sql": {
 			options: {
 				owners: [{ glob: "src/auth/**", reason: "This module implements the auth storage API." }],
+			},
+		},
+		"boundaries/node-env": {
+			options: {
+				owners: [{ glob: "src/runtimeMode.ts", reason: "This module adapts the deployment check for a legacy host." }],
 			},
 		},
 		"boundaries/http-status": {
@@ -768,17 +779,16 @@ A skipped test proves nothing. `noSkippedTests` reports unconditional skips as e
 
 `tests/database-url` reports direct `Config` string, redacted and URL reads and `process.env` reads of names ending in `DATABASE_URL` inside `test-support/`. It follows imports and static const aliases, including bracket access and environment destructuring. Use `postgresTestUrl` instead. Environment writes, child-app source strings and forwarding the environment to a generated app are accepted.
 
-The **PostgreSQL URL gate** is the only permitted skip convention: a test that needs real PostgreSQL registers conditionally on its `PLATFORM_*_TEST_DATABASE_URL`. Use `postgresTestUrl(name)` from `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts` at collection time. It returns `{ url, configured }`, treats absent and empty URLs as missing, and throws when a URL is missing and `CI` is nonempty. With a URL, execute the body against PostgreSQL and let connection or setup failures fail the test. Nothing else may skip. Keep the condition next to the database setup, either in the test file or its shared `test-support` module:
+The **PostgreSQL URL gate** is the only permitted skip convention: a test that needs real PostgreSQL registers conditionally on its `PLATFORM_*_TEST_DATABASE_URL`. Use `postgresTestUrl(name)` from `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts` at collection time. It returns `{ url, configured, requirement }`, treats absent and empty URLs as missing, and throws when a URL is missing and `CI` is nonempty. With a URL, execute the body against PostgreSQL and let connection or setup failures fail the test. Nothing else may skip. Keep the condition next to the database setup, either in the test file or its shared `test-support` module:
 
 ```ts
-import { test } from "vitest";
+import { it } from "@shivaedev/test/it.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 
-const { configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const integration = test.skipIf(!configured);
+const integration = it.effect.runIf(postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL"));
 ```
 
-Declare the real PostgreSQL tests with `integration(name, body)`, or pass the whole `postgresTestUrl(name)` result as a story kit's `runIf`, which prints a notice naming the kit when it skips. CI must supply the URL for every such test; a green run with missing URLs gives no PostgreSQL evidence.
+Declare the real PostgreSQL tests with `integration(name, body)`, or pass the whole `postgresTestUrl(name)` result as a story kit's `runIf`. Either prints a notice naming the test or kit when it skips. CI must supply the URL for every such test; a green run with missing URLs gives no PostgreSQL evidence.
 
 #### Configuration limits
 

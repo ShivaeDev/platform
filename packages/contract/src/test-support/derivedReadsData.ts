@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
@@ -6,9 +6,9 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { lists, records, TimelineData, Unavailable } from "#test/derivedReadsContract.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
 export const derivedDatabase = makePostgresTestLayer({
 	migrations: {
 		loader: Migrator.fromRecord({
@@ -22,7 +22,7 @@ export const derivedDatabase = makePostgresTestLayer({
 		}),
 		lockTimeout: "5 seconds",
 	},
-	url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+	url,
 });
 
 export const derivedReadsData = Effect.gen(function* () {

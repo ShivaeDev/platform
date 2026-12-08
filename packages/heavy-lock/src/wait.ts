@@ -6,11 +6,9 @@ import { acquiredLine, waitingLine } from "#status.ts";
 
 export type Claim = Omit<Holder, "startedAtMs">;
 
-export interface WaitOptions {
-	readonly hungAfter?: Duration.Input;
-	readonly pollInterval: Duration.Input;
-	readonly remindEvery: Duration.Duration;
-}
+const POLL_INTERVAL = Duration.seconds(1);
+const HUNG_AFTER = Duration.minutes(15);
+const REMIND_EVERY = Duration.minutes(1);
 
 interface Announced {
 	readonly atMs: number;
@@ -41,9 +39,8 @@ function shouldAnnounce(
 	return announced?.id !== blocker.id || announced.mayBeHung !== mayBeHung || nowMs - announced.atMs >= Duration.toMillis(remindEvery);
 }
 
-export const waitForLock = Effect.fn("HeavyLock.waitForLock")(function* (lock: string, claim: Claim, options: WaitOptions) {
+export const waitForLock = Effect.fn("HeavyLock.waitForLock")(function* (lock: string, claim: Claim) {
 	const waitStartedMs = yield* Clock.currentTimeMillis;
-	const hungAfterMs = Duration.toMillis(options.hungAfter ?? Duration.minutes(15));
 	let announced: Announced | undefined;
 	while (true) {
 		const holder: Holder = { ...claim, startedAtMs: yield* Clock.currentTimeMillis };
@@ -54,11 +51,11 @@ export const waitForLock = Effect.fn("HeavyLock.waitForLock")(function* (lock: s
 			}
 			return holder;
 		}
-		const mayBeHung = holder.startedAtMs - blocker.value.startedAtMs >= hungAfterMs;
-		if (shouldAnnounce(announced, blocker.value, holder.startedAtMs, options.remindEvery, mayBeHung)) {
+		const mayBeHung = holder.startedAtMs - blocker.value.startedAtMs >= Duration.toMillis(HUNG_AFTER);
+		if (shouldAnnounce(announced, blocker.value, holder.startedAtMs, REMIND_EVERY, mayBeHung)) {
 			announced = { atMs: holder.startedAtMs, id: blocker.value.id, mayBeHung };
 			yield* Console.error(waitingLine(blocker.value, holder.startedAtMs, mayBeHung));
 		}
-		yield* Effect.sleep(options.pollInterval);
+		yield* Effect.sleep(POLL_INTERVAL);
 	}
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0 - 2026-12-08
+
+### Breaking
+
+- the PostgreSQL test options no longer take `connectRetrySchedule`, `acquireTimeout` or `transformJson`. Delete them; the fixed values are those of sql's `postgresLayer` above.
+
 ## 0.29.2 - 2026-12-07
 
 ### Changed

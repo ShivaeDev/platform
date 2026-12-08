@@ -121,7 +121,7 @@ const database = appDatabase({
 });
 ```
 
-The component uses `installPgBossSchema` as its only install and upgrade path. It is pending when the schema is missing, its stored version is below the installed pg-boss package's required schema version, or its dead-letter resolution trigger is missing. Version errors name the schema and both versions (`missing` for an absent version); a missing trigger is named in its error. Start every producer and worker with the same schema and `migrate: false`. Use host mode `"wait"` for services that must wait for a deployment's migration process; no additional jobs-layer wait is needed.
+The component is the only install and upgrade path. It is pending when the schema is missing, its stored version is below the installed pg-boss package's required schema version, or its dead-letter resolution trigger is missing. Version errors name the schema and both versions (`missing` for an absent version); a missing trigger is named in its error. Start every producer and worker with the same schema and `migrate: false`. Use host mode `"wait"` for services that must wait for a deployment's migration process; no additional jobs-layer wait is needed.
 
 With server's `appDatabase`, `appHost` or `workerHost` given `migrations.release`, in any migration mode, each jobs Layer automatically reads sql's optional `WorkerRelease` Context service. When the database belongs to another release, it calls pg-boss `offWork` for every registered worker queue, lets active jobs finish, logs `Workers paused for another database release` once, and idles. Producers and enqueueing continue. When its release owns the marker again and old workers have drained, it registers workers through the normal path and logs `Workers resumed for database release`. Equality permits rollbacks; no version ordering or payload compatibility policy is added. Without that service, the Layer registers its workers at startup and never pauses them. A Layer with only queue definitions and no retired names takes no part in the release, so a producer never holds back another release's workers.
 
@@ -129,15 +129,18 @@ A paused worker keeps its process registered with sql's worker release while act
 
 Worker registrations drain concurrently when their Layer closes. `stop.timeout` bounds each drain in milliseconds, defaulting to 30 seconds. Work that finishes within that budget completes normally. At the timeout, the adapter logs a warning naming the queue and interrupts its in-flight Effect fibers before releasing their services. `stop.graceful: false` interrupts without waiting for drain. Keep handlers interruptible, as described under [batch expiry](#size-batches-against-expiry). The drain budget does not bound PostgreSQL disconnect acknowledgements; shutdown still waits for the pool to close.
 
-`installPgBossSchema` installs or upgrades pg-boss through the provided Effect SQL client without starting workers or schedules. Run it outside an application transaction, in a release step or the `fixtures` Effect of `makePostgresTestLayer`, so stories inherit the schema from the migrated template:
+The component installs or upgrades pg-boss through the provided Effect SQL client without starting workers or schedules. Put it in the `components` of `makePostgresTestLayer`'s migrations too, so stories inherit the schema from the migrated template:
 
 ```ts
-import { installPgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 
-const jobsFixture = installPgBossSchema({ schema: "app_jobs" });
+const testLayer = makePostgresTestLayer({
+	migrations: { loader, components: [pgBossSchema({ schema: "app_jobs" })], lockTimeout: "5 seconds" },
+	url,
+});
 ```
 
-The Effect requires `SqlClient` and fails with `PgBossError` whose `operation` is `"install"`. The schema defaults to `"pgboss"`. Repeating installation preserves existing jobs. Upgrades apply pg-boss's migration SQL and concurrent index builds, including partition indexes, before returning. Pending index commands are recorded in pg-boss's BAM table in the same transaction as the schema version. A retry resumes unfinished commands and repairs invalid indexes left by failed builds, even when the schema version has already committed.
+Installation fails with `PgBossError` whose `operation` is `"install"`. The schema defaults to `"pgboss"`. Repeating installation preserves existing jobs. Upgrades apply pg-boss's migration SQL and concurrent index builds, including partition indexes, before returning. Pending index commands are recorded in pg-boss's BAM table in the same transaction as the schema version. A retry resumes unfinished commands and repairs invalid indexes left by failed builds, even when the schema version has already committed.
 
 After installation, pass the same schema and `migrate: false` to `pgBossLayer` to start producers and workers without schema installation or migration. Startup fails if the schema is missing. Ordinary Layer startup retains pg-boss's default migration behavior when `migrate` is omitted.
 
@@ -226,7 +229,7 @@ The queue takes `{ userId: number }` in application code and stores `{ userId: s
 
 The schedule runs a payload-free Effect. This schedule registers its cron expression with `tz: "UTC"`. The package creates a `<name>-dlq` dead-letter queue for both kinds of worker and supplies `retryLimit: 3` and `retryBackoff: true` by default. The email queue above overrides the retry limit to five. These are pg-boss registration settings; pg-boss runs the retry and scheduling engine.
 
-pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field. To run one every few seconds, write the seconds field and pass `schedule: { precision: "second" }`, as in `defineSchedule({ cron: "*/5 * * * * *", name: "pulse", schedule: { precision: "second" } })`; pg-boss then sends a job for every second its expression names, twelve a minute for this one.
+pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field.
 
 Only a Layer whose `jobs` list contains a schedule registration such as `cleanupWorker` registers that cron. A request runtime that declares only queues never runs scheduled Effects. A development process that starts the worker runs its schedules locally too; leave schedule registrations out of that worker when the app should not run them in development.
 
@@ -279,9 +282,9 @@ const waitForQuota = Effect.fail(
 );
 ```
 
-The same job returns to waiting with `startAfter` set to `at`; its ID, singleton key, payload and retry count stay unchanged. A past or current `at` is eligible on the next fetch. Deferral does not dead-letter the job or call `onError`. Its job span ends OK with a `job.deferred` event whose `at` is an ISO UTC string and whose `reason` is the supplied string. The adapter wakes workers in the same registration when the deferral becomes due, including queues using `notify: true`, so they can resume the job without waiting for the polling backstop. Stately jobs sharing a singleton key can defer together and still run one at a time. While waiting, their native job metadata reports the adapter's `effect-stately-deferred` policy; a database trigger restores `stately` when pg-boss claims them, preserving its active-job exclusion.
+The same job returns to waiting with `startAfter` set to `at`; its ID, singleton key, payload and retry count stay unchanged. A past or current `at` is eligible on the next fetch. Deferral does not dead-letter the job or log a client error. Its job span ends OK with a `job.deferred` event whose `at` is an ISO UTC string and whose `reason` is the supplied string. The adapter wakes workers in the same registration when the deferral becomes due, including queues using `notify: true`, so they can resume the job without waiting for the polling backstop. Stately jobs sharing a singleton key can defer together and still run one at a time. While waiting, their native job metadata reports the adapter's `effect-stately-deferred` policy; a database trigger restores `stately` when pg-boss claims them, preserving its active-job exclusion.
 
-Set `queue: { maxDeferrals: 20 }` on a queue or schedule to change the default limit of ten deferrals per job. The limit must be a nonnegative safe integer; zero disables deferral. Once the limit is reached, `RetryAt` follows the normal failure and retry path. The adapter stores the count in its own table in the pg-boss schema, preserving it across worker restarts, ordinary failures, expiry and heartbeat timeouts. Queue handlers read this table before every attempt, including handlers that never defer. Automatic migrations and `installPgBossSchema` create this table and the stately claim trigger; use `installPgBossSchema` or the `pgBossSchema` migration component before starting workers with `migrate: false`.
+Set `queue: { maxDeferrals: 20 }` on a queue or schedule to change the default limit of ten deferrals per job. The limit must be a nonnegative safe integer; zero disables deferral. Once the limit is reached, `RetryAt` follows the normal failure and retry path. The adapter stores the count in its own table in the pg-boss schema, preserving it across worker restarts, ordinary failures, expiry and heartbeat timeouts. Queue handlers read this table before every attempt, including handlers that never defer. Automatic migrations and the `pgBossSchema` migration component create this table and the stately claim trigger; apply the component before starting workers with `migrate: false`.
 
 A queue handler can use `job.deferralCount` to grow its `RetryAt` backoff without an application column. The count survives worker restarts and native retries; a deferral leaves `job.retryCount` unchanged.
 
@@ -397,7 +400,7 @@ export const jobsLayer = (databaseUrl: Redacted.Redacted<string>) =>
 	);
 ```
 
-The redacted connection string is unwrapped only at the pg-boss adapter. Put connection, pool size, schema, migration and stop settings in `pgBossLayer`. Provide the same Layer to the merged registration, worker and producer services so native Layer memoization starts one client. `jobs` is the complete list of registrations for this Layer. The Layer captures `MailLive` for both the queue handler and the scheduled Effect. A client startup or queue registration failure fails Layer acquisition with `PgBossError` or `PgBossQueueOptionsError` and closes its registrations. A name declaration mismatch fails with `PgBossQueueNamesError`. The owning app Layer releases the client. Registration tries a queue creation up to six times in all, with exponential backoff from 25 ms, when PostgreSQL rolls the creation back as a deadlock victim (SQLSTATE `40P01`), which a partitioned queue can meet when other queues in the schema have traffic. A shared client stays running while another scope still owns a reference.
+The redacted connection string is unwrapped only at the pg-boss adapter. Put connection, pool size, schema, migration and stop settings in `pgBossLayer`. Provide the same Layer to the merged registration, worker and producer services so native Layer memoization starts one client. `jobs` is the complete list of registrations for this Layer. The Layer captures `MailLive` for both the queue handler and the scheduled Effect. A client startup or queue registration failure fails Layer acquisition with `PgBossError` or `PgBossQueueOptionsError` and closes its registrations. A name declaration mismatch fails with `PgBossQueueNamesError`. The owning app Layer releases the client. Registration tries a queue creation up to six times in all, with exponential backoff from 25 ms, when PostgreSQL rolls the creation back as a deadlock victim (SQLSTATE `40P01`), which a partitioned queue can meet when other queues in the schema have traffic.
 
 `pgBossLayer` defaults its pool to `maxLifetimeSeconds: 600` and `idleTimeoutMillis: 60_000`. Override either with the native pool option; zero disables that timeout. Expired connections close when released, and subsequent jobs operations acquire a replacement. An application-supplied `db` owns its own connection lifecycle.
 
@@ -406,8 +409,6 @@ Once its workers fetch, the Layer logs `Worker ready to take jobs` at info throu
 Keep the Layer in the application's worker runtime scope. A short scope is useful for an acquisition or health check; a worker process needs its scope to remain open while it handles jobs.
 
 `pgBossLayer` constructs its client with the factory in the `JobsClientFactory` service from `@shivaedev/jobs/server/JobsClientFactory.ts`. The service is a `Context.Reference` whose default is `defaultClientFactory`, so production code provides nothing. To construct every client of a runtime differently, such as with a test controller's factory, provide one Layer where that runtime's jobs Layers are built: `Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory))`. A `pgBossLayer` built outside that Layer keeps the default factory.
-
-Set `clientCacheKey` on `pgBossLayer` to share one reference-counted client across Layer builds with equal pg-boss constructor settings. Reusing a key with different settings fails acquisition with `PgBossClientOptionsError` before constructing another client. Its `key`, `options` and message identify the key and differing option names without exposing connection values. Nested options are compared by value.
 
 ```ts
 import { Effect, type Redacted } from "effect";
@@ -482,7 +483,7 @@ export const readJobCounts = Effect.gen(function* () {
 
 `changes(queue?)` acquires a scoped PostgreSQL listener and returns `revision` and `waitForChange(after)`. Capture its revision before reading, then wait against that revision to avoid missing a change between the read and the wait. The signal wakes for committed job changes from any client, optionally filtered to one queue. Local deferrals advance the revision before the worker continues its batch, without waiting for PostgreSQL notifications. It is a hint to read again, not a durable event log. The caller owns the listener's scope.
 
-Automatic migration and `installPgBossSchema` install the queue-change trigger. Applications using `migrate: false` run `installPgBossSchema` before using change signals. Custom clients need `getDb().listen` to subscribe.
+Automatic migration and the `pgBossSchema` migration component install the queue-change trigger. Applications using `migrate: false` apply the component before using change signals. Custom clients need `getDb().listen` to subscribe.
 
 ### Administer queues and schedules
 
@@ -542,7 +543,7 @@ export const failedEmails = (cursor?: string) =>
 	});
 ```
 
-`health` and `counts` say how many jobs failed; these two listings say which ones and why. `failedJobs(queue, options)` lists the queue's jobs in the `failed` state, the ones that used up their retries. `deadLetteredJobs(queue, options)` lists every job in the queue's dead-letter queue. Dead-letter entries live in the `-dlq` queue: each is a new job with its own ID that pg-boss copied there when the original failed for good. Both listings read pg-boss's `job` table on each call, through the jobs Layer's own pg-boss connection and in its configured schema, so applications never query pg-boss tables themselves. A custom client needs the native `getDb` capability for them. Automatic migration and `installPgBossSchema` install the completion trigger that clears resolved copies, including copies whose retained source already completed. Applications using `migrate: false` must run `installPgBossSchema` when upgrading.
+`health` and `counts` say how many jobs failed; these two listings say which ones and why. `failedJobs(queue, options)` lists the queue's jobs in the `failed` state, the ones that used up their retries. `deadLetteredJobs(queue, options)` lists every job in the queue's dead-letter queue. Dead-letter entries live in the `-dlq` queue: each is a new job with its own ID that pg-boss copied there when the original failed for good. Both listings read pg-boss's `job` table on each call, through the jobs Layer's own pg-boss connection and in its configured schema, so applications never query pg-boss tables themselves. A custom client needs the native `getDb` capability for them. Automatic migration and the `pgBossSchema` migration component install the completion trigger that clears resolved copies, including copies whose retained source already completed. Applications using `migrate: false` must apply the component when upgrading.
 
 Each page holds at most `limit` jobs, newest first by creation time; a dead-letter copy is created when its original fails for good. `limit` must be a positive integer. When more jobs remain, `next` is `Some` opaque cursor; pass it back as `cursor` for the following page, and stop when `next` is `None`. Paging continues from the last job it returned, so jobs that fail while you page appear in a fresh listing instead of shifting later pages, and no job appears twice. A malformed cursor or limit fails with `SchemaError` before pg-boss is called.
 
@@ -568,23 +569,6 @@ Each `ActiveJob` carries `id`, `queue`, `attempt` (the one-based number of the r
 `queue` accepts pg-boss `Queue` options except `name` and `deadLetter`, which the definition and adapter own, plus the adapter’s `maxDeferrals` limit. For prompt delivery, set `queue: { notify: true }` and enable `useListenNotify: true` in the worker Layer's constructor options.
 
 Startup creates missing queues and reconciles declared settings on existing queues through `updateQueue`. Unspecified settings keep their stored values; the adapter always supplies its default retry settings and dead-letter destination. Changing an explicitly declared `policy` or `partition` on an existing queue fails startup with `PgBossQueueOptionsError`; its `queue`, `options` and message identify the conflict. Queue setting changes apply to subsequently enqueued jobs. Schedule queues follow the same registration path.
-
-### Share a client between Layer builds
-
-```ts
-import { Layer, type Redacted } from "effect";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { cleanupWorker, emailWorker } from "./jobs.ts";
-import { Jobs, MailLive } from "./services.ts";
-
-const sharedJobsLayer = (databaseUrl: Redacted.Redacted<string>) =>
-	Jobs.layer({ jobs: [emailWorker, cleanupWorker] }).pipe(
-		Layer.provide(MailLive),
-		Layer.provide(pgBossLayer({ connectionString: databaseUrl, schema: "app_jobs", clientCacheKey: "app-jobs" })),
-	);
-```
-
-Overlapping Layer builds with the same `clientCacheKey` share one started client. The later build replaces the registered worker, and the final scope release stops the shared client. A later build after that release starts a new client. Within one Layer graph, merged feature services share the provided app client without a cache key. Separate app Layer builds create separate clients without a key. The application chooses whether to pass a key; give each distinct constructor configuration its own key.
 
 ### Separate producers and workers
 
@@ -639,9 +623,9 @@ Import the module that defines the name; the package has no root entry.
 | `@shivaedev/jobs/server/service.ts`                       | `makePgBoss`, `pgBossLayer`; `PgBossDefinition`, `PgBossLayerOptions`, `PgBossOptions`, `PgBossService`                                                                                                                                  |
 | `@shivaedev/jobs/server/PgBoss.ts`                        | `PgBoss`: the shared client Context service.                                                                                                                                                                                             |
 | `@shivaedev/jobs/server/JobsClientFactory.ts`             | `JobsClientFactory`: the client factory `pgBossLayer` uses, defaulting to `defaultClientFactory`.                                                                                                                                        |
-| `@shivaedev/jobs/server/schema.ts`                        | `installPgBossSchema`, `pgBossSchema`; `PgBossSchemaOptions`                                                                                                                                                                             |
+| `@shivaedev/jobs/server/schema.ts`                        | `pgBossSchema`; `PgBossSchemaOptions`                                                                                                                                                                                                    |
 | `@shivaedev/jobs/server/health.ts`                        | `deadLetterQueueName`; `ActiveJob`, `DeadLetteredJob`, `JobPage`, `JobPageOptions`, `JobsHealth`, `ListedJob`, `QueueCounts`, `QueueHealth`                                                                                              |
-| `@shivaedev/jobs/server/error.ts`                         | `PgBossError`, `PgBossNotFoundError`, `PgBossPayloadError`, `PgBossQueueNamesError`, `PgBossQueueOptionsError`, `PgBossClientOptionsError`, `toPgBossError`; `PgBossOperation`                                                           |
+| `@shivaedev/jobs/server/error.ts`                         | `PgBossError`, `PgBossNotFoundError`, `PgBossPayloadError`, `PgBossQueueNamesError`, `PgBossQueueOptionsError`, `toPgBossError`; `PgBossOperation`                                                                                       |
 | `@shivaedev/jobs/server/queueOptions.ts`                  | `QueueOptions`, `QueuePolicy`, `RetryOptions`                                                                                                                                                                                            |
 | `@shivaedev/jobs/server/workerOptions.ts`                 | `WorkerOptions`, `GroupConcurrencyConfig`                                                                                                                                                                                                |
 | `@shivaedev/jobs/server/enqueueOptions.ts`                | `EnqueueOptions`, `QueueEnqueueOptions`, `ScheduleOptions`                                                                                                                                                                               |
@@ -660,9 +644,9 @@ Jobs declares its public types independently of pg-boss. The option fields keep 
 
 Queue and scheduled workers reject `perJobResults: true` and `transactional: true` during Layer acquisition with a registration `PgBossError`; its redacted `original` names the unsupported options. Omit these options or set them to `false`. The adapter settles each job itself and does not expose pg-boss's transaction client to handlers.
 
-`pgBossLayer(options)` accepts `PgBossOptions`, built from jobs-owned `ClientOptions` with a redacted connection string and lifecycle settings. `Jobs.layer(options)` accepts registrations, retired names and `onError`. Custom clients must supply native `complete` and `fail` capabilities to register queue or schedule workers; missing settlement capabilities fail Layer acquisition with a registration `PgBossError`. Workers also require `getDb()` to read the PostgreSQL clock when a batch arrives. Producer-only clients do not need these capabilities. Custom clients can also supply the optional native capabilities `findJobs`, `retry`, `update`, `getDb` and `updateQueue` for lookup, retry, live counts and listings, deferral and reconciliation; administration uses optional `deleteQueue`, `getSchedule`, `getSchedules`, `unschedule` and `supervise` capabilities. A requested operation fails with `PgBossError` if its required capability is absent.
+`pgBossLayer(options)` accepts `PgBossOptions`, built from jobs-owned `ClientOptions` with a redacted connection string and lifecycle settings. `Jobs.layer(options)` accepts registrations and retired names. Custom clients must supply native `complete` and `fail` capabilities to register queue or schedule workers; missing settlement capabilities fail Layer acquisition with a registration `PgBossError`. Workers also require `getDb()` to read the PostgreSQL clock when a batch arrives. Producer-only clients do not need these capabilities. Custom clients can also supply the optional native capabilities `findJobs`, `retry`, `update`, `getDb` and `updateQueue` for lookup, retry, live counts and listings, deferral and reconciliation; administration uses optional `deleteQueue`, `getSchedule`, `getSchedules`, `unschedule` and `supervise` capabilities. A requested operation fails with `PgBossError` if its required capability is absent.
 
-`onError` handles pg-boss client `error` events using the services captured by the Layer. The Layer interrupts pending callbacks and waits for them to end before release completes. Only the owning jobs service is supplied automatically; a handler using another jobs definition still requires that definition's Layer.
+pg-boss client `error` events are logged as `{ event: "pg_boss_error", message }` with secrets redacted from the message, at error level, or at debug level for a terminated connection (SQLSTATE `57P01`). Events that arrive after the client stops are logged the same way.
 
 Worker registration always requests `includeMetadata: true`, including when `worker` supplies `includeMetadata: false`; custom clients must return pg-boss's `startedOn` metadata. Direct callers use `jobContext(job, deadline)`, where `deadline` is in runtime Clock milliseconds: measure the remaining expiry against PostgreSQL time, then add it to the runtime Clock time. Registered workers receive that translation automatically.
 

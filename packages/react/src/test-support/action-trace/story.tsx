@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Redacted, Tracer } from "effect";
+import { Effect, Layer, Option, Tracer } from "effect";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { linkedWorkerSpans, makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -82,7 +82,8 @@ function clickWrite(engine: Writer) {
 		);
 }
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
 export const actions = storyKit({
 	around: withIsolatedDatabase,
@@ -93,9 +94,9 @@ export const actions = storyKit({
 		return { ...host, ...recording, client: connect(host.url), screen: new Screen(() => undefined) };
 	},
 	inspect: ({ headers, spans }) => ({ headers, spans: spans.map(({ name, traceId }) => ({ name, traceId })) }),
-	layer: makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://disabled") }),
+	layer: makePostgresTestLayer({ migrations, url }),
 	name: "action traces over HTTP and PostgreSQL",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["screen"],
 	verbs: (engine, story) => {
 		engine.screen.tell = story.tell;

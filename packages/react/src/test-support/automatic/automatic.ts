@@ -1,4 +1,3 @@
-import { Redacted } from "effect";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -7,10 +6,11 @@ import { open } from "#test/automatic/engine.ts";
 import { migrations } from "#test/automatic/feature.ts";
 import { screenVerbs } from "#test/automatic/screenVerbs.ts";
 
-const { url: databaseUrl, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url: databaseUrl } = testDatabase;
 const layer = makePostgresTestLayer({
 	migrations: { ...migrations, lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://disabled"),
+	url: databaseUrl,
 });
 
 export const automatic = storyKit({
@@ -25,7 +25,7 @@ export const automatic = storyKit({
 	}),
 	layer,
 	name: "automatic live queries",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["screen"],
 	verbs: screenVerbs,
 });

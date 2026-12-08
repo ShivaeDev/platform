@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Redacted, Stream } from "effect";
+import { Context, Effect, Layer, Option, Stream } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
@@ -27,12 +27,12 @@ const migrations = {
 	}),
 	lockTimeout: "5 seconds" as const,
 };
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
 export const collectionDatabase = makePostgresTestLayer({
 	migrations,
-	url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+	url,
 });
 
 export const collectionEngine = Effect.gen(function* () {

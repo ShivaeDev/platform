@@ -1,21 +1,22 @@
 import { Schema } from "effect";
+import { AuthoredName, Path, Sha, Url, Word } from "#answerStrings.ts";
 import { PullRequestFile, User } from "#repositorySchemas.ts";
 
-const CommitIdentity = Schema.Struct({ date: Schema.String, email: Schema.String, name: Schema.String });
+const CommitIdentity = Schema.Struct({ date: Word, email: AuthoredName, name: AuthoredName });
 const CommitData = Schema.Struct({
 	author: Schema.NullOr(CommitIdentity),
 	committer: Schema.NullOr(CommitIdentity),
 	message: Schema.String,
-	tree: Schema.Struct({ sha: Schema.String, url: Schema.String }),
+	tree: Schema.Struct({ sha: Sha, url: Url }),
 });
 
 const commitFields = {
 	author: Schema.NullOr(User),
 	commit: CommitData,
 	committer: Schema.NullOr(User),
-	htmlUrl: Schema.String,
-	parents: Schema.Array(Schema.Struct({ sha: Schema.String, url: Schema.String })),
-	sha: Schema.String,
+	htmlUrl: Url,
+	parents: Schema.Array(Schema.Struct({ sha: Sha, url: Url })),
+	sha: Sha,
 };
 
 export const Commit = Schema.Struct(commitFields).pipe(Schema.encodeKeys({ htmlUrl: "html_url" }));
@@ -36,17 +37,17 @@ export const Comparison = Schema.Struct({
 }).pipe(Schema.encodeKeys({ aheadBy: "ahead_by", behindBy: "behind_by", totalCommits: "total_commits" }));
 
 export const GitTree = Schema.Struct({
-	sha: Schema.String,
+	sha: Sha,
 	tree: Schema.Array(
 		Schema.Struct({
-			mode: Schema.String,
-			path: Schema.String,
-			sha: Schema.String,
+			mode: Word,
+			path: Path,
+			sha: Sha,
 			size: Schema.optional(Schema.Number),
 			type: Schema.Literals(["blob", "tree", "commit"]),
-			url: Schema.optional(Schema.String),
+			url: Schema.optional(Url),
 		}),
 	),
 	truncated: Schema.Boolean,
-	url: Schema.String,
+	url: Url,
 });

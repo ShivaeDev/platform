@@ -1,9 +1,9 @@
 import type { JobRegistration, QueueDefinition, QueueWorker, ScheduledWorker } from "#server/definition.ts";
 import type { PgBossDefinition, PgBossLayerOptions } from "#server/service.ts";
 
-export function jobModule<TIdentifier extends string, const TJobs extends readonly JobRegistration[], R = never>(
+export function jobModule<TIdentifier extends string, const TJobs extends readonly JobRegistration[]>(
 	layer: PgBossDefinition<TIdentifier>["layer"],
-	options: PgBossLayerOptions<TJobs, R>,
+	options: PgBossLayerOptions<TJobs>,
 ) {
 	return {
 		queues: moduleQueues(options.jobs),

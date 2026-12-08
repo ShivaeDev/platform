@@ -1,4 +1,4 @@
-import { Context, Data, Deferred, Effect, Exit, Layer, Option, type Queue, Redacted, Schema, Scope } from "effect";
+import { Context, Data, Deferred, Effect, Exit, Layer, Option, type Queue, Schema, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
@@ -18,10 +18,10 @@ import { jobsClient } from "#test/jobsClient.ts";
 import { Mail, Private, pages, queues, Sync } from "#test/jobsPages.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
-const { url, configured: postgresConfigured } = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { postgresConfigured };
-export const postgresLayer = emptyPostgres(Redacted.make(url ?? "postgresql://integration-tests-disabled"));
+export const postgresLayer = emptyPostgres(url);
 
 class WorkerRejected extends Data.TaggedError("WorkerRejected")<{ readonly id: number }> {
 	override get message() {

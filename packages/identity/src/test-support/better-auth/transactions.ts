@@ -1,20 +1,20 @@
 import { getAdapter } from "better-auth/db/adapter";
 import { getMigrations } from "better-auth/db/migration";
-import { Data, Effect, Redacted } from "effect";
+import { Data, Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 
 class Cancelled extends Data.TaggedError("Cancelled")<{ readonly createdName: string }> {}
 const options = { secret: "shared-transaction-story-secret-at-least-32-characters" };
 const postgres = makePostgresTestLayer({
 	maxConnections: 1,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 const createAuthUser = Effect.fn("AuthTransactionStory.createAuthUser")(function* (outcome: "commit" | "rollback" | "auth rollback") {
@@ -43,7 +43,7 @@ export const authTransactions = storyKit({
 	},
 	layer: postgres,
 	name: "auth on the application transaction",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ sql }, story) => ({
 		createUser: (outcome: "commit" | "rollback" | "auth rollback") =>

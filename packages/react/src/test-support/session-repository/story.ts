@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Effect, Option, Redacted } from "effect";
+import { Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
@@ -18,8 +18,9 @@ import { Note } from "#test/session-repository/Note.tsx";
 import { openHost } from "#test/session-repository/openHost.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: Redacted.make(url ?? "postgresql://disabled") });
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
+const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url });
 type Mode = "get" | "compared";
 
 const create = Effect.gen(function* () {
@@ -64,7 +65,7 @@ export const sessionRepository = storyKit({
 	inspect: ({ host, screens }) => ({ reads: host.reads, screens: [...screens].map(([name, { screen }]) => [name, screen.container.textContent]) }),
 	layer,
 	name: "session repository queries over authenticated PostgreSQL WebSocket",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["screens"],
 	verbs: ({ host, run, screens }, story) => ({
 		denyBob: () =>

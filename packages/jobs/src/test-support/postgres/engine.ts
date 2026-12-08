@@ -21,7 +21,6 @@ export type StartOptions = PgBossOptions & {
 	readonly handsBatchesOver?: "by priority";
 	readonly pausesCompletionAt?: string;
 	readonly changeNotificationsWaitFor?: string;
-	readonly reportsErrors?: true;
 	readonly jobLookupsFailWith?: string;
 	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
 	readonly wrapsClient?: true;
@@ -82,7 +81,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		handsBatchesOver,
 		pausesCompletionAt,
 		changeNotificationsWaitFor,
-		reportsErrors,
 		jobLookupsFailWith,
 		startsUnderLogAnnotations,
 		wrapsClient,
@@ -108,9 +106,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 				if (jobLookupsFailWith !== undefined) {
 					Object.defineProperty(client, "findJobs", { configurable: true, value: () => Promise.reject(new Error(jobLookupsFailWith)) });
 				}
-				if (layerOptions.clientCacheKey !== undefined) {
-					engine.sharedClients.set(layerOptions.clientCacheKey, client);
-				}
 				return wrapsClient === true ? new Proxy(client, {}) : client;
 			}),
 		),
@@ -120,7 +115,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		.layer({
 			jobs: registered,
 			...(retired === undefined ? {} : { retired }),
-			...(reportsErrors === true ? { onError: (error: Error) => Effect.sync(() => engine.reported.push(error.message)) } : {}),
 		})
 		.pipe(Layer.provide(clientLayer));
 
@@ -129,7 +123,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		Effect.annotateLogs(startsUnderLogAnnotations ?? {}),
 		Effect.exit,
 	);
-	client ??= layerOptions.clientCacheKey === undefined ? undefined : engine.sharedClients.get(layerOptions.clientCacheKey);
 	if (Exit.isFailure(built) || client === undefined) {
 		const error = Exit.isFailure(built) ? Option.getOrUndefined(Cause.findErrorOption(built.cause)) : undefined;
 		engine.startups.set(name, error === undefined ? "died" : failureOf(error));

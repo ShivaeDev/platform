@@ -41,7 +41,15 @@ A handler fails with `new Conflict({ field: "name", message: "Name is taken" })`
 
 Each class has an `is<Class>` guard in `taxonomy.ts`, such as `isConflict(value)`. Guards narrow actual instances, including errors decoded by the class schema; an object with the same `_tag` and fields does not qualify. Use them with `Effect.catchIf(isConflict, handler)` when matching a taxonomy failure by class.
 
-The classes fall into two groups that clients present differently. `RequestRejection` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` and `UnsupportedMediaType`) refuses one request with a message written for the person, so `@shivaedev/react` shows that message by default. `ServerFailure` (`AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`) means the server could not answer, so a client words it once for the whole application. `isRequestRejection(value)` and `isServerFailure(value)` narrow to each group. A third grouping cuts across them: `TransientFailure` (`AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests`) says the same request may succeed later unchanged, so a client may ask again on its own, and `isTransientFailure(value)` is the one place that decides it; every other failure stays until something changes.
+The classes fall into two groups that clients present differently. `RequestRejection` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` and `UnsupportedMediaType`) refuses one request with a message written for the person, so `@shivaedev/react` shows that message by default. `ServerFailure` (`AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`) means the server could not answer, so a client words it once for the whole application. `isRequestRejection(value)` and `isServerFailure(value)` narrow to each group. A third grouping cuts across them: a `TransientFailure` says the same request may succeed later unchanged, so a client may ask again on its own, and `isTransientFailure(value)` is the one place that decides it; every other failure stays until something changes. The error's class says so with a `get isTransient(): true` getter, which stays out of the error's JSON, as `AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests` do, so it holds everywhere the error appears. An application marks its own class the same way when a second read can change the answer, such as an outside service the server could not reach:
+
+```ts
+export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing", { message: Schema.String }) {
+	get isTransient(): true {
+		return true;
+	}
+}
+```
 
 ### Mapping unexpected failures at the handler edge
 
@@ -70,7 +78,7 @@ export const Handlers = Api.toLayer({
 });
 ```
 
-`storageSave` is the application's Effect. `unexpected` constructs a member of the declared schema from the public message. The default message is `Internal server error`; `message` supplies application text, with credential-shaped strings redacted. Before masking an unexpected failure, the boundary reports its diagnostic-redacted cause through Effect's registered `ErrorReporter`s at `Error` severity. Request tracing logs that masked failure at ERROR with its redacted stack, while declared rejections stay at INFO. The original Effect cause is kept on the server rejection's non-enumerable `cause`, so a server span can trace it. Keep `cause` out of the wire schema, as the taxonomy classes do. `ServiceUnavailable` describes a declared availability failure without implying a session-provider outage.
+`storageSave` is the application's Effect. `unexpected` constructs a member of the declared schema from the public message. The public message is `Internal server error` unless the application words it in `BoundaryWording`, described under infrastructure failures. Before masking an unexpected failure, the boundary reports its diagnostic-redacted cause through Effect's registered `ErrorReporter`s at `Error` severity. Request tracing logs that masked failure at ERROR with its redacted stack, while declared rejections stay at INFO. The original Effect cause is kept on the server rejection's non-enumerable `cause`, so a server span can trace it. Keep `cause` out of the wire schema, as the taxonomy classes do. `ServiceUnavailable` describes a declared availability failure without implying a session-provider outage.
 
 ### Answering plain HTTP with problem details
 
@@ -88,22 +96,20 @@ const refused = ProblemDetails.toResponse(problemDetails(new UnsupportedMediaTyp
 
 ### Infrastructure failures
 
-A failure that states `isRetryable`, as Effect's `SqlError` does, comes from infrastructure: no operation declares it, and the boundary answers it. `infrastructure.ts` exports `InfrastructureFailure`, which is such a failure or Schema's `SchemaError`, and `infrastructureRejection(failure, message?)`, which returns a `ServiceUnavailable` for a failure whose `isRetryable` is `true`, with the failure on its non-enumerable `cause`, and `undefined` for any other value. Its message defaults to `The service is unavailable. Try again later.` `SqlError` is retryable for connection loss, deadlocks, serialization failures, lock timeouts and statement timeouts; unique and constraint violations are not, and nothing turns them into `Conflict`: name the violation in the operation and fail with its declared rejection.
+A failure that states `isRetryable`, as Effect's `SqlError` does, comes from infrastructure: no operation declares it, and the boundary answers it. `infrastructure.ts` exports `InfrastructureFailure`, which is such a failure or Schema's `SchemaError`, and `isRetryable(failure)`, which tells whether a failure states `isRetryable` as `true`. `SqlError` is retryable for connection loss, deadlocks, serialization failures, lock timeouts and statement timeouts; unique and constraint violations are not, and nothing turns them into `Conflict`: name the violation in the operation and fail with its declared rejection.
 
 `rpcBoundary` applies this to failures the RPC does not declare. When the RPC's error schema holds `ServiceUnavailable`, a retryable failure answers it without an unexpected report, and the boundary logs an `RPC infrastructure failure` warning with the diagnostic-redacted cause so an operator still sees it; any other undeclared failure, retryable ones included when `ServiceUnavailable` is not declared, answers the unexpected rejection and is reported. A declared failure passes through unchanged, whether it states `isRetryable` or not.
 
-That `ServiceUnavailable` carries the generic `The service is unavailable. Try again later.` unless the boundary's `unavailable` option words it for the application. The wording is the application's own text, never the failure's, so the cause stays off the wire; credential-shaped strings in it are redacted like `message`. `message` words only the unexpected rejection:
+That `ServiceUnavailable` carries the generic `The service is unavailable. Try again later.` unless the application words its outages in `BoundaryWording` from `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither. Every boundary reads it from its environment when it answers, so the application words its failures once and no boundary or call takes its own text: `unavailable` words the retryable failure's `ServiceUnavailable`, and `message` words the unexpected rejection. The wording is the application's own text, never the failure's, so the cause stays off the wire, and credential-shaped strings in it are redacted. A served application gets it from the server's `appModules(modules, { wording })`; a hand-written handler Layer provides it itself:
 
 ```ts
 const Rejection = Schema.Union([Conflict, ServiceUnavailable, InternalServerError]);
-const expose = rpcBoundary(Rejection, {
+const expose = rpcBoundary(Rejection, { unexpected: (message) => new InternalServerError({ message }) });
+const wording = Layer.succeed(BoundaryWording, {
 	message: "Notes hit an unexpected problem.",
 	unavailable: "Notes couldn't save just now. Try again in a minute.",
-	unexpected: (message) => new InternalServerError({ message }),
 });
 ```
-
-A host that builds boundaries for the application, as the server does for defined modules, reads the wording from `BoundaryWording` in `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither, so the application words its outages once rather than per boundary.
 
 Apply boundary options to an entire handler registration with `rpcBoundaryHandlers(group, options, handlers)`:
 

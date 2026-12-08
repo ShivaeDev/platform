@@ -4,7 +4,7 @@ import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { postgresLayer } from "#postgresLayer.ts";
 import { outcomeOf } from "#test/outcome.ts";
-import { configured, postgresOptions } from "#test/postgres.ts";
+import { postgresOptions, testDatabase } from "#test/postgres.ts";
 import { onSqlError } from "#test/transactionEngine.ts";
 import { transact } from "#transact.ts";
 
@@ -35,7 +35,7 @@ export const acquisition = storyKit({
 	create: () => create,
 	layer: postgresLayer(postgresOptions.url, { maxConnections: 1 }).pipe(Layer.provideMerge(Reactivity.layer)),
 	name: "PostgreSQL transaction acquisition",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		interruptTransaction: () => {

@@ -8,7 +8,7 @@ import { preferencesPlugin } from "#client/preferencesPlugin.ts";
 import { ORIGIN, preferencesHost } from "#test/account-preferences/host.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const browserPreferences = storyKit({
 	around: withIdentityDatabase,
@@ -50,7 +50,7 @@ export const browserPreferences = storyKit({
 	inspect: ({ defaults }) => ({ browser: { locale: defaults.locale, timezone: defaults.timeZone } }),
 	layer: postgres,
 	name: "browser account preferences",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["session"],
 	verbs: ({ alice, client, defaults, headers, host }, story) => ({
 		browserDefaults: () => Effect.succeed({ locale: defaults.locale, timezone: defaults.timeZone, units: "metric" }),

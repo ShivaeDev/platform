@@ -1,4 +1,3 @@
-import { Redacted } from "effect";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -8,7 +7,8 @@ import { openScreen } from "#test/settings-example/openScreen.tsx";
 import { migrations } from "#test/settings-example/repository.ts";
 import { editorVerbs, verbs } from "#test/settings-example/verbs.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 export const settingsStory = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
@@ -16,10 +16,10 @@ export const settingsStory = storyKit({
 	inspect: ({ screen }) => screen.inspect(),
 	layer: makePostgresTestLayer({
 		migrations: { ...migrations, lockTimeout: "5 seconds" },
-		url: Redacted.make(url ?? "postgresql://disabled"),
+		url,
 	}),
 	name: "entity settings",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["editors"],
 	verbs: (engine, story) => verbs(engine, story.tell),
 });

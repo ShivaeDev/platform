@@ -67,11 +67,9 @@ export interface DatabaseEngine {
 	readonly pgBossStops: string[];
 	readonly pollers: Map<string, (workerId: string) => void>;
 	release: Release | undefined;
-	readonly reported: string[];
 	readonly revisionMarks: Map<string, number>;
 	readonly runtimes: Map<string, Runtime>;
 	seenBeforeCommit: unknown;
-	readonly sharedClients: Map<string | symbol, PgBossClient>;
 	readonly sql: SqlClient.SqlClient;
 	readonly startups: Map<string, string>;
 	readonly stopping: Map<string, Fiber.Fiber<void>>;
@@ -112,11 +110,9 @@ export function databaseEngine(url: Redacted.Redacted<string>, sql: SqlClient.Sq
 		pgBossStops: [],
 		pollers: new Map(),
 		release: undefined,
-		reported: [],
 		revisionMarks: new Map(),
 		runtimes: new Map(),
 		seenBeforeCommit: undefined,
-		sharedClients: new Map(),
 		sql,
 		startups: new Map(),
 		stopping: new Map(),

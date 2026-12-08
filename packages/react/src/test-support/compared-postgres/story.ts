@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Deferred, Effect, Queue, Redacted, SubscriptionRef } from "effect";
+import { Deferred, Effect, Queue, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act } from "react";
@@ -17,10 +17,11 @@ import { openScreen } from "#test/compared-postgres/openScreen.ts";
 import { transport } from "#test/compared-postgres/transport.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 const layer = makePostgresTestLayer({
 	migrations: { ...migrations, lockTimeout: "5 seconds" },
-	url: Redacted.make(url ?? "postgresql://disabled"),
+	url,
 });
 
 const create = Effect.gen(function* () {
@@ -72,7 +73,7 @@ export const comparedPostgres = storyKit({
 	inspect: (engine) => ({ requests: engine.wire.requests, results: engine.wire.results, screen: engine.screen.container.textContent }),
 	layer,
 	name: "compared PostgreSQL queries in React over WebSocket",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["transport"],
 	verbs: (engine, story) => ({
 		...independentVerbs(engine),

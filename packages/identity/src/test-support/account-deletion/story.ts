@@ -13,7 +13,7 @@ import { type AccountDeletionHost, accountDeletionHost, type SessionStorage } fr
 import { ownedModels } from "#test/better-auth/ownedModels.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 import { ORIGIN, recorder } from "#test/rpc/harness.ts";
 
 export type Person = "alice" | "bob";
@@ -29,7 +29,7 @@ interface Setup {
 
 // Applications build their client with clientOptions, so the owned tables' snake-case columns sit beneath camel-case fields.
 const postgres = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url: testDatabase.url }),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 });
 
@@ -84,7 +84,7 @@ export const accountDeletion = storyKit({
 	inspect: ({ announced, plan, storage }) => ({ announced, handOver: plan.mode, sessions: storage }),
 	layer: postgres,
 	name: "account deletion",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["hosting", "data"],
 	verbs: (engine, story) => {
 		function host() {

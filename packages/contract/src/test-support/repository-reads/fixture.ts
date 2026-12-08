@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Logger, Option, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Logger, Option, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { Model } from "effect/schema";
 import { Migrator, SqlClient } from "effect/sql";
@@ -260,10 +260,7 @@ export const migrations = {
 	}),
 	lockTimeout: "5 seconds" as const,
 };
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
-export const database = Layer.merge(
-	makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") }),
-	LoggedWarnings.layer,
-);
+export const database = Layer.merge(makePostgresTestLayer({ migrations, url }), LoggedWarnings.layer);

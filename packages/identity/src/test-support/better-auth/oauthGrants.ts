@@ -12,7 +12,7 @@ import { betterAuthOauthProvider } from "#server/better-auth/adapters/oauthProvi
 import { OauthGrants } from "#server/oauthGrants.ts";
 import { grantBanVerbs } from "#test/better-auth/grantBanVerbs.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Person = "alice" | "bob";
 
@@ -56,7 +56,7 @@ export const oauthGrants = storyKit({
 	inspect: ({ people }) => ({ people: [...people.keys()] }),
 	layer: postgres,
 	name: "identity OAuth grants on PostgreSQL",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["grants"],
 	verbs: (engine, story) => {
 		function id(name: Person) {

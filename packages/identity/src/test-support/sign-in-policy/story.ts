@@ -3,7 +3,7 @@ import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { allowedAccounts } from "#server/better-auth/allowedAccounts.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { fakeGitHub, type GitHubAccount, ORGANIZATION } from "#test/sign-in-policy/fakeGitHub.ts";
 import { policyHost } from "#test/sign-in-policy/host.ts";
 import { type Engine, entriesOf, host, membershipRule, type Person, people, RECHECK_INTERVAL, UNLISTED_USERS } from "#test/sign-in-policy/model.ts";
@@ -38,7 +38,7 @@ export const signInPolicy = storyKit({
 	inspect: (engine) => ({ allowed: engine.env.AUTH_ALLOWED_ACCOUNTS, signedIn: [...engine.cookies.keys()] }),
 	layer: postgres,
 	name: "sign-in policy",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["policy", "sessions", "conditions"],
 	verbs: (engine, story) => policyVerbs(engine, story.tell),
 });

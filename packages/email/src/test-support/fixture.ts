@@ -7,17 +7,20 @@ const Message = Schema.Union([
 	Schema.Struct({ _tag: Schema.Literal("Confirm"), url: Schema.Redacted(Schema.String) }),
 	Schema.Struct({ _tag: Schema.Literal("Reset"), url: Schema.Redacted(Schema.String) }),
 ]);
-export const Emails = defineEmailQueue(Message, ({ _tag, url }) =>
-	Effect.succeed({
-		from: "App <app@example.test>",
-		html: `<a href="${Redacted.value(url)}">${_tag}</a>`,
-		subject: `${_tag} your account`,
-		text: `${_tag}: ${Redacted.value(url)}`,
-		to: "alice@example.test",
-	}),
+export const Emails = defineEmailQueue(
+	Message,
+	({ _tag, url }) =>
+		Effect.succeed({
+			from: "App <app@example.test>",
+			html: `<a href="${Redacted.value(url)}">${_tag}</a>`,
+			subject: `${_tag} your account`,
+			text: `${_tag}: ${Redacted.value(url)}`,
+			to: "alice@example.test",
+		}),
+	{ name: "story-email" },
 );
 
-const { url: databaseUrl, configured } = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+const { url: databaseUrl } = testDatabase;
 
-export { configured };
-export const postgres = emptyPostgres(Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"));
+export const postgres = emptyPostgres(databaseUrl);

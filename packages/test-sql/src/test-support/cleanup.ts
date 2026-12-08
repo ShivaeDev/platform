@@ -6,7 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type WatchedClock, watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { cleanupVerbs } from "#test/cleanupVerbs.ts";
 import { createDatabaseEngine, type DatabaseEngine } from "#test/databaseEngine.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 import { withCatalogClock } from "#test/withCatalogClock.ts";
 
 export interface CleanupEngine {
@@ -48,7 +48,7 @@ export const cleanup = storyKit({
 	inspect: ({ clone, crashed, leftover, otherHost }) => ({ clone, crashed, leftover, otherHost }),
 	layer: PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)),
 	name: "database cleanup",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configuration", "run", "activity"],
 	verbs: cleanupVerbs,
 });

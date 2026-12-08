@@ -5,10 +5,12 @@ import { postgresTestDatabase } from "@shivaedev/rate-limit/postgresTestDatabase
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
+import { credentialPassword } from "#test/better-auth/credentialPassword.ts";
 import { emailHost } from "#test/better-auth/emailHost.ts";
 import { type EmailEngine, emailEngineHost, requestEmail } from "#test/better-auth/emailRequests.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { CURRENT_PASSWORD } from "#test/passwords.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const emails = storyKit({
 	after: {
@@ -25,7 +27,7 @@ export const emails = storyKit({
 	},
 	layer: postgres,
 	name: "typed auth emails",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "account", "mounts", "delivery", "approval"],
 	verbs: (engine, story) => {
 		let pending: Effect.Effect<unknown> | undefined;
@@ -39,7 +41,7 @@ export const emails = storyKit({
 				}),
 			changeEmailTo: (newEmail: string) => {
 				story.tell(`alice requests a change to ${newEmail}`);
-				return Effect.promise(() => emailEngineHost(engine).auth.api.changeEmail({ body: { newEmail }, headers: engine.headers }));
+				return Effect.promise(() => emailEngineHost(engine).auth.api.changeEmail({ body: withPassword(newEmail), headers: engine.headers }));
 			},
 			deliveryAvailable: (available: boolean) =>
 				Effect.sync(() => {
@@ -85,6 +87,7 @@ export const emails = storyKit({
 export function aliceAccount(verified = false) {
 	return emails.trait("account", `alice has ${verified ? "a verified" : "an unverified"} account`, (engine) =>
 		signedInUser(emailEngineHost(engine).auth, { email: "alice@example.test", emailVerified: verified, name: "alice" }).pipe(
+			Effect.tap((account) => credentialPassword(emailEngineHost(engine).auth, account.user.id)),
 			Effect.tap((account) =>
 				Effect.sync(() => {
 					engine.headers = account.headers;
@@ -117,3 +120,9 @@ export const deliveryHeld = emails.trait("delivery", "the app's mail transport h
 export const twoMounts = emails.trait("mounts", "two mounts share PostgreSQL through independent pools", function* (engine) {
 	engine.second = yield* emailHost(engine.window, emailEngineHost(engine).messages, engine.windows);
 });
+
+// Better Auth's body type omits the password the mount's email-change check reads, so the object is built apart from the call.
+function withPassword(newEmail: string) {
+	const body = { newEmail, password: CURRENT_PASSWORD };
+	return body;
+}

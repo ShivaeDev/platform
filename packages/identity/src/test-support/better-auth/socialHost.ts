@@ -32,7 +32,6 @@ export const socialHost = Effect.fn("SocialStory.socialHost")(function* (discove
 				],
 			}),
 		],
-		secret: "social-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	} satisfies BetterAuthOptions;
@@ -41,7 +40,13 @@ export const socialHost = Effect.fn("SocialStory.socialHost")(function* (discove
 	});
 	const mounted = yield* betterAuthMount({ options }).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "social-story-secret-with-at-least-32-characters" },
+				}),
+			),
+		),
 	);
 	const { auth } = mounted;
 	let accountLookupFails = false;

@@ -5,7 +5,7 @@ import { assignRole } from "#server/better-auth/assignRole.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { documents, liveSubscriptionEngine } from "#test/rpc/liveSubscriptionEngine.ts";
 import { DocumentRoles } from "#test/rpc/liveSubscriptionProvider.ts";
-import { databaseUrl, postgres } from "#test/rpc/postgres.ts";
+import { postgres, testDatabase } from "#test/rpc/postgres.ts";
 import { revalidationClock } from "#test/rpc/revalidationClock.ts";
 import { expireSession, signOut } from "#test/rpc/sessionLifecycle.ts";
 
@@ -15,7 +15,7 @@ export const liveSubscriptionStory = storyKit({
 	create: () => liveSubscriptionEngine(),
 	layer: postgres,
 	name: "server-pushed subscription sessions",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		aliceSessionExpires: () => {

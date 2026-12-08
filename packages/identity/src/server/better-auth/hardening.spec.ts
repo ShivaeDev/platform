@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { hardening, passwordCheckDisabled, resetRevocationDisabled, signedInAlice } from "#test/better-auth/hardening.ts";
+import { hardening, resetRevocationDisabled, signedInAlice } from "#test/better-auth/hardening.ts";
 
 for (const [description, password] of Object.entries({
 	empty: "",
@@ -59,19 +59,6 @@ hardening.it(
 				() => response(),
 				{ body: expect.objectContaining({ code: "INVALID_PASSWORD" }), status: HttpStatus.fromLiteral("BadRequest") },
 			],
-		]);
-	},
-);
-
-hardening.it(
-	"the app's named opt-out lets alice change her email without a password",
-	[passwordCheckDisabled, signedInAlice()],
-	function* ({ changeEmail, response, sessionEmail }) {
-		yield* changeEmail();
-
-		yield* outcomes([
-			["alice's email", () => sessionEmail(), "alice-new@example.test"],
-			["email change response", () => response(), { body: { status: true }, status: HttpStatus.fromLiteral("OK") }],
 		]);
 	},
 );

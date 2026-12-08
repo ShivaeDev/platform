@@ -8,7 +8,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { completePublication } from "#test/completePublication.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { Api, handlers, migrations } from "#test/publication-recovery/feature.ts";
 import { followHints } from "#test/rpc/followHints.ts";
 
@@ -48,7 +48,7 @@ export const publicationRecoveryStory = storyKit({
 	},
 	layer: postgres,
 	name: "publication recovery through two hosts",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		errors: () => engine.local.errors,

@@ -1,4 +1,4 @@
-import { DateTime, Effect, Redacted } from "effect";
+import { ConfigProvider, DateTime, Effect, Redacted } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -21,8 +21,11 @@ export const authStartup = storyKit({
 				Effect.gen(function* () {
 					const { auth } = yield* betterAuthMount({
 						...AppAuth,
-						options: { ...AppAuth.options, "baseURL": "http://localhost:3000", secret: Redacted.value(secret) },
-					}).pipe(Effect.provide(memoryStore));
+						options: { ...AppAuth.options, "baseURL": "http://localhost:3000" },
+					}).pipe(
+						Effect.provide(memoryStore),
+						Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": Redacted.value(secret) } }))),
+					);
 					const context = yield* Effect.promise(() => auth.$context);
 					if (context.checkSchema === undefined) {
 						return yield* Effect.die("The PostgreSQL auth adapter must provide schema validation");

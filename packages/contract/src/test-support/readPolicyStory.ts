@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Redacted, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Schema, Stream } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcMiddleware, RpcTest } from "effect/rpc";
@@ -39,8 +39,9 @@ const Read = query("read", {
 });
 const Reads = contract("reads", { queries: [Read] }).middleware(Guard);
 const viewer = Option.some({ id: "alice" });
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const layer = makePostgresTestLayer({ initialize: Effect.void, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") });
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
+const layer = makePostgresTestLayer({ initialize: Effect.void, url });
 
 export const readPolicyStory = storyKit({
 	around: withIsolatedDatabase,
@@ -75,7 +76,7 @@ export const readPolicyStory = storyKit({
 	inspect: ({ registry }) => ({ mountedAtoms: registry.getNodes().size, viewer: Option.getOrNull(viewer) }),
 	layer,
 	name: "fallible live read policies",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ api, client, live, registry, sql }, story) => {
 		let finished: Effect.Effect<void, unknown> | undefined;

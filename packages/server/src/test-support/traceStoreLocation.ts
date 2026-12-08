@@ -11,7 +11,7 @@ const REFUSED = /and (?<folder>\S+) is not a folder that only this user can reac
 const ANOTHER_USER = 65_534;
 
 // Only root can hand a folder to another user.
-export const runsAsRoot = process.getuid?.() === 0;
+export const runsAsRoot = { configured: process.getuid?.() === 0, requirement: "run it as root to hand a folder to another user" };
 
 function announcedFolders(output: readonly string[]) {
 	return output.flatMap((line) => ANNOUNCED.exec(line)?.groups?.path ?? []).map((path) => dirname(path));

@@ -4,7 +4,7 @@ import { AuthUnavailable, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeSocketSession, SocketSession } from "#server/socketSession.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/rpc/postgres.ts";
+import { postgres, testDatabase } from "#test/rpc/postgres.ts";
 import { revalidationClock } from "#test/rpc/revalidationClock.ts";
 import { signOut } from "#test/rpc/sessionLifecycle.ts";
 import { streamSessionEngine } from "#test/rpc/streamSessionEngine.ts";
@@ -30,7 +30,7 @@ export const streamSession = storyKit({
 	create: streamSessionEngine,
 	layer: postgres,
 	name: "stream session",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["policy", "connection", "subscription"],
 	verbs: (engine, story) => {
 		function subscribed() {
