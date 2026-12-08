@@ -14,11 +14,7 @@ import { postgres } from "#test-support/postgres.ts";
 
 const signing = ConfigProvider.layer(
 	ConfigProvider.fromEnv({
-		env: {
-			"BETTER_AUTH_SECRET": "adoption-auth-secret-with-at-least-32-characters",
-			"GITHUB_WEBHOOK_SECRET": "adoption-signing-secret",
-			"NODE_ENV": "test",
-		},
+		env: { "BETTER_AUTH_SECRET": "adoption-auth-secret-with-at-least-32-characters", "GITHUB_WEBHOOK_SECRET": "adoption-signing-secret" },
 	}),
 );
 

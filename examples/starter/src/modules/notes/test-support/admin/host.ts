@@ -167,7 +167,7 @@ export const adminHost = storyKit({
 						databaseUrl: database.url,
 						poolSizes: testPoolSizes,
 						replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
-					}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test" } })))),
+					}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
 					scope,
 				);
 				yield* jobs.waitForIdle;

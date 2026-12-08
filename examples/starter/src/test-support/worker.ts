@@ -43,7 +43,7 @@ export const worker = storyKit({
 					databaseUrl: engine.database.url,
 					poolSizes: testPoolSizes,
 					replacements: Layer.succeed(JobsClientFactory, engine.testing.clientFactory),
-				}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test", ...engine.env } })))),
+				}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env })))),
 			).pipe(
 				Effect.as("ready"),
 				Effect.catchIf(

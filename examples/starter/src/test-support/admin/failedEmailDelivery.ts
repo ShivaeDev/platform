@@ -26,6 +26,6 @@ export const failedEmailDelivery = foundationAdmin.trait("worker", "the email pr
 			databaseUrl: database.url,
 			poolSizes: testPoolSizes,
 			replacements: Layer.merge(Layer.succeed(JobsClientFactory, engine.workerTesting.clientFactory), mail.mailerLayer),
-		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "NODE_ENV": "test" } })))),
+		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
 	).pipe(Effect.asVoid);
 });
