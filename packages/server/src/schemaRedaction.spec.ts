@@ -130,7 +130,7 @@ host.it(
 		yield* close();
 
 		yield* outcomes([
-			["client answer", () => answerMentions("diagnostic defect", "hidden-"), ["diagnostic defect"]],
+			["client answer", () => answerMentions("diagnostic defect", "hidden-", "Failed to encode response"), ["Failed to encode response"]],
 			["leaked into exports", () => exportMentions("hidden-"), []],
 			["leaked into logs", () => logMentions("hidden-"), []],
 		]);

@@ -23,24 +23,29 @@ for (const position of ["omitted", "first", "last"] as const) {
 	);
 }
 
-host.it("a loopback RPC defect reaches the native client with its password redacted", [defectiveRpc], function* ({ pingOutcome }) {
-	expect(yield* pingOutcome()).toBe("failed with password=<redacted>");
-});
+host.it(
+	"a loopback RPC defect answers the native client with an encode failure that carries none of the defect, because the RPC cannot carry InternalServerError",
+	[defectiveRpc],
+	function* ({ pingOutcome }) {
+		expect(yield* pingOutcome()).toMatch(/^failed with Failed to encode response for RPC "ping": Expected never/u);
+	},
+);
 
 host.it(
 	"a loopback RPC defect is logged once at Error with its password redacted",
 	[defectiveRpc],
-	function* ({ logMentions, pingOutcome, rpcLogs }) {
+	function* ({ diagnosticLogMentions, logMentions, pingOutcome, rpcLogs }) {
 		yield* pingOutcome();
 
 		yield* outcomes([
 			["leaked secrets", () => logMentions("hidden-defect-password"), []],
+			["logged defect", () => diagnosticLogMentions("RPC defect", "password=<redacted>"), ["password=<redacted>"]],
 			[
 				"ping logs",
 				() => rpcLogs("ping"),
 				[
 					expect.objectContaining({
-						annotations: expect.objectContaining({ requestId, "rpc.defect": [expect.objectContaining({ message: "password=<redacted>" })] }),
+						annotations: expect.objectContaining({ requestId, "rpc.method": "ping" }),
 						level: "Error",
 						message: "RPC defect",
 					}),

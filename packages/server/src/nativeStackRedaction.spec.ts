@@ -23,15 +23,12 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 	);
 }
 
+// The RPC cannot carry InternalServerError, so the RPC server also reports the boundary's answer as an encode failure.
+const encodeFailure = { annotations: {}, reason: "defect" };
+
 for (const [kind, reasons] of [
-	["defect", [{ annotations: kept, reason: "defect" }]],
-	[
-		"interruption",
-		[
-			{ annotations: kept, reason: "defect" },
-			{ annotations: kept, reason: "interruption by fiber 123" },
-		],
-	],
+	["defect", [{ annotations: kept, reason: "defect" }, encodeFailure]],
+	["interruption", [{ annotations: kept, reason: "defect" }, { annotations: kept, reason: "interruption by fiber 123" }, encodeFailure]],
 ] as const) {
 	host.it(
 		`a sensitive stack drops the native stack annotations from a reported ${kind} but keeps its reasons and public notes`,
