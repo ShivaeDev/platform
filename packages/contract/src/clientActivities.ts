@@ -3,7 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { activityState } from "#adapters/activityState.ts";
 import { clientConnection } from "#adapters/clientConnection.ts";
-import { querySignals, shareQuerySignals } from "#querySignals.ts";
+import { querySignals, querySubscription, shareQuerySignals } from "#querySignals.ts";
 import { wrapAtom } from "#wrapAtom.ts";
 
 export type ActivityTracker = ReturnType<typeof makeActivity>;
@@ -51,25 +51,24 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			let active = true;
 			let published = false;
 			let shown: AsyncResult.AsyncResult<A, E> | undefined;
+			const subscription = querySubscription(atom);
 			function busy(result: AsyncResult.AsyncResult<A, E>) {
-				return result.waiting || AsyncResult.isInitial(result) || get.once(signals).rereading;
+				const rereading = subscription !== undefined && get.once(subscription).rereading;
+				return result.waiting || AsyncResult.isInitial(result) || (AsyncResult.isFailure(result) && rereading);
 			}
 			function observe(result: AsyncResult.AsyncResult<A, E>) {
 				if (!active) {
 					return;
 				}
-				shown = result;
 				received ||= !AsyncResult.isInitial(result);
 				initial.set(!received);
 				excused.set(!received && (warm(get) || get.once(signals).retained === true));
+				shown = result;
 				refreshing.set(busy(result));
 			}
 			get.subscribe(signals, ({ retained }) => {
 				if (active) {
 					excused.set(!received && (warm(get) || retained === true));
-					if (shown !== undefined) {
-						refreshing.set(busy(shown));
-					}
 				}
 			});
 			get.addFinalizer(() => {
@@ -86,6 +85,13 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			// An extra query listener would make abandoned screen work look observed.
 			const context = new Proxy(get, { get: (target, key, receiver) => (key === "setSelf" ? publish : Reflect.get(target, key, receiver)) });
 			const value = atom.read(context);
+			if (subscription !== undefined) {
+				get.subscribe(subscription, () => {
+					if (active && shown !== undefined) {
+						refreshing.set(busy(shown));
+					}
+				});
+			}
 			if (!published) {
 				observe(value);
 			}

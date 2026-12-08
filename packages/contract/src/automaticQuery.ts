@@ -57,6 +57,7 @@ export function automaticQuery<A, E>({
 				get.set(signals, recordCompletion(get.once(signals), result));
 			}
 			function observe(value: LiveStatus<unknown>) {
+				get.set(signals, recordSubscription(get.once(signals), value));
 				dispatcher.scheduleTask(() => {
 					if (active) {
 						for (const state of [statuses, clientStatuses]) {
@@ -68,7 +69,6 @@ export function automaticQuery<A, E>({
 					denied = false;
 					registry.set(ready, true);
 				}
-				get.set(signals, recordSubscription(get.once(signals), value));
 			}
 			get.addFinalizer(() => {
 				active = false;
@@ -81,20 +81,6 @@ export function automaticQuery<A, E>({
 						});
 					}
 				}
-			});
-			// The answer a status settles shows before observe records the read's end, so the client is not idle one step early.
-			get.subscribe(subscription.status, (status) => {
-				const result = statusResult(status, get.self<AsyncResult.AsyncResult<A, E>>());
-				if (result === undefined) {
-					return;
-				}
-				if (status.connection === "failed" && AsyncResult.isFailure(result) && isDenial(result.cause)) {
-					denied = true;
-					registry.set(ready, false);
-					stopSource?.();
-					stopSource = undefined;
-				}
-				show(result);
 			});
 			get.addFinalizer(registry.subscribe(subscription.status, observe, { immediate: true }));
 			function start() {
@@ -119,13 +105,27 @@ export function automaticQuery<A, E>({
 					}
 				}
 			});
+			get.subscribe(subscription.status, (status) => {
+				const result = statusResult(status, get.self<AsyncResult.AsyncResult<A, E>>());
+				if (result === undefined) {
+					return;
+				}
+				if (status.connection === "failed" && AsyncResult.isFailure(result) && isDenial(result.cause)) {
+					denied = true;
+					registry.set(ready, false);
+					stopSource?.();
+					stopSource = undefined;
+				}
+				show(result);
+			});
 			get.addFinalizer(registry.subscribe(paused, (value) => registry.set(subscription.paused, value), { immediate: true }));
 			get.subscribe(paused, (value) => {
 				if (!value && get.once(subscription.status).connection !== "failed") {
 					get.refresh(subscription.connection);
 				}
 			});
-			// The subscription settles its own failures, so a failed connection means its runtime never started; no retry recovers it.
+			// The subscription settles its own failures, so a failed connection means its runtime never started, such as a protocol Layer
+			// that failed while building; no retry can recover it.
 			get.subscribe(
 				subscription.connection,
 				(connection) => {
