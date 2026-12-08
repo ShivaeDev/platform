@@ -273,7 +273,7 @@ Unix clients can call HTTP RPC and subscribe through WebSocket RPC over the same
 
 RPC request bodies are limited to 1 MiB by default. Set `MAX_BODY_SIZE` to a byte count or override it with `config.maxBodySize`, a nonnegative safe integer. An oversized NDJSON body, fixed-length or chunked, returns a 4xx before any RPC handler runs. The same byte limit applies to each WebSocket RPC message, including binary messages and the combined payload of continuation frames. The limit is per message and the same for every RPC on the socket; no operation has a limit of its own. An oversized message closes the whole connection with code 1009 before any RPC in that message runs, so every call in flight on it fails; native Effect socket clients receive a typed `SocketError` with a `SocketCloseError` reason. The host logs one warning for each refusal with the limit, the message size and the RPC path, annotated as `rpc.maxBodySize`, `rpc.messageSize` and `url.path`, and never any of the message's content. The size is `unknown` when the Node listener's WebSocket server refuses the message as it arrives, before the host reads it. The limit includes bearer authentication frames, and zero refuses every nonempty message. This limit applies to the host's RPC route.
 
-For a native Node HTTP route outside RPC, read the request body with `readBoundedBody` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme), which rejects oversized bodies with a typed 413 failure.
+For a native `HttpRouter` route outside RPC, an Effect handler reads the request body with `readBoundedBody` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme), which rejects oversized bodies with a typed 413 failure.
 
 On TCP, ordinary POST RPC uses `localRpcGuard` from `@shivaedev/identity/server/adapters/local.ts`: it requires a loopback peer and Host, same-origin or absent Origin, and the NDJSON content type. The WebSocket upgrade uses the same loopback, origin and trusted-proxy checks without an HTTP body content type. Session lookup uses the upgrade's transport headers; RPC message headers cannot replace its cookie or Origin. Session middleware revalidates authenticated streams at `streamRevalidationInterval` and ends revoked subscriptions with typed `Unauthorized`. Cookie-authenticated sockets remain open; later protected calls use the same session checks. Automatic live subscriptions reload the session before each hint and use its current roles and grants for the query policy and any pushed query result. A policy denial keeps an established subscription open; delivery resumes on the next authorized hint. POST RPC refuses `$changes` subscriptions with the contract’s typed `WebSocketRequired` error and a message saying they need the WebSocket protocol. The host applies `RequestTracing` last to every served RPC, including loopback RPC, so it wraps authentication and handlers without a per-contract tracing declaration. Existing tracing declarations run once at that outermost boundary. With a session policy, contracts declare `Authenticated` and `MaybeAuthenticated` as needed; the host supplies their implementations. For `AuthenticatedUser`, merge `authenticatedUserLayer()` from `@shivaedev/identity/server/session.ts` beside the handlers. Declared errors retain their Schema types. Applications still own resource authorization and use `rpcBoundary` when they need to map unexpected failures.
 
@@ -477,20 +477,21 @@ For a native RPC server composed without `appHost`, `requestTracingLayer({ sensi
 
 ### Fetch API routes
 
-A library that answers a Web `Request` with a `Response` mounts as a native route through `fetchRoute` from `@shivaedev/server/fetchRoute.ts`:
+`fetchRoute` from `@shivaedev/server/fetchRoute.ts` exists only to mount a library's Fetch API handler, a `(request: Request) => Promise<Response>`, as a native route. A handler written in Effect is a native `HttpRouter` route instead, and reads its body with `readBoundedBody` from `@shivaedev/http/server/boundedBody.ts`, as [the http guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#reading-request-bodies-on-a-native-route) shows.
 
 ```ts
+import { Effect } from "effect";
 import { HttpRouter } from "effect/http";
 import { fetchRoute } from "@shivaedev/server/fetchRoute.ts";
 
 const webhooks = HttpRouter.add(
 	"POST",
 	"/hooks/*",
-	fetchRoute((request, client) => handleWebhook(request, client.address)),
+	fetchRoute((request) => Effect.promise(() => hooks.handler(request))),
 );
 ```
 
-The handler receives the Fetch `Request` and the `ClientAddress` that `@shivaedev/identity` resolves for it. Inside `appHost`'s `routes`, the request body is bounded by the host's `maxBodySize` and answers 413 beyond it, and the client address follows the host's `trustedProxy` and `AUTH_CLIENT_IP_HEADER`, the same settings Better Auth's client IP uses: an untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and a trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost untrusted hop as a `forwarded` address. Browser error and trace reports are rate limited per client address resolved the same way. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
+`hooks.handler` is the library's Fetch handler. The callback receives the Fetch `Request` and, as its second argument, the `ClientAddress` that `@shivaedev/identity` resolves for it. Inside `appHost`'s `routes`, the request body is bounded by the host's `maxBodySize` and answers 413 beyond it, and the client address follows the host's `trustedProxy` and `AUTH_CLIENT_IP_HEADER`, the same settings Better Auth's client IP uses: an untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and a trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost untrusted hop as a `forwarded` address. Browser error and trace reports are rate limited per client address resolved the same way. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
 
 ### Calling outside APIs
 
