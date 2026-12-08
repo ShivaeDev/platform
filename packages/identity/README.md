@@ -977,7 +977,7 @@ Declare a native middleware service for each required permission and provide its
 import { Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { permissionMiddleware } from "@shivaedev/identity/permission.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
@@ -1001,7 +1001,7 @@ const routes = HttpRouter.use((router) =>
 );
 ```
 
-An operation on one record reads that record's owner and uses the application's access policy. With a request-local user, `const { role } = yield* Access.resolve(user.role)` recovers the application's closed role type; `yield* Access.requireAccess({ id: user.id, role }, UseTools, record.ownerId)` then permits an explicit `any` grant or an `own` grant for that owner. Keep these resource decisions in the handler or domain service. Browser interfaces can use `hasPermission(user, permission)` from `@shivaedev/identity/permission.ts` over the client session's grants; the server always resolves its own grants. To enforce a grant in a handler, import `requirePermission` from `@shivaedev/access/requirePermission.ts` and call `yield* requirePermission(yield* SessionUser, permission)`.
+An operation on one record reads that record's owner and uses the application's access policy. With a request-local user, `const { role } = yield* Access.resolve(user.role)` recovers the application's closed role type; `yield* Access.requireAccess({ id: user.id, role }, UseTools, record.ownerId)` then permits an explicit `any` grant or an `own` grant for that owner. Keep these resource decisions in the handler or domain service. Browser interfaces can use `hasPermission(user.permissions, permission)` from `@shivaedev/access/permission.ts` over the client session's grants; the server always resolves its own grants. To enforce a grant inside a handler, call `yield* requirePermission(permission)` from `@shivaedev/identity/server/requirePermission.ts`: it reads `SessionUser` from the environment and fails with `Forbidden` when the session lacks the grant. Permission middleware runs this same check before the handler and again at every stream recheck.
 
 ### Session-scoped contract keys
 
@@ -1283,8 +1283,9 @@ Import the module that defines the name; there is no package-root entry. Paths b
 | `identity.ts`                                     | `RequestId`, `Identity`, `OptionalIdentity`, `SessionUser`, `SessionUserWithProviderAccounts`, `SessionUserSchema`: request-local services and the shared user schema.                                                                                                            |
 | `middleware.ts`                                   | `RequestTracing`, `Authenticated`, `AuthenticatedUser`, `AuthenticatedUserWithProviderAccounts`, `MaybeAuthenticated`, `IdentityFailures`: native RPC middleware declarations and their shared failure schema.                                                                    |
 | `server/providerFailure.ts`                       | `providerFailure(cause)`: log a redacted provider failure and fail with `AuthUnavailable`.                                                                                                                                                                                        |
-| `permission.ts`                                   | `permissionMiddleware`, `hasPermission`: native permission middleware declarations and predicates over resolved grants.                                                                                                                                                           |
+| `permissionMiddleware.ts`                         | `permissionMiddleware`: native permission middleware declarations.                                                                                                                                                                                                                |
 | `server/permissionLayer.ts`                       | `permissionLayer`: permission middleware Layers.                                                                                                                                                                                                                                  |
+| `server/requirePermission.ts`                     | `requirePermission`: the request-time grant check over `SessionUser`, which permission middleware also runs.                                                                                                                                                                      |
 | `server/adapters/permissionRoute.ts`              | `permissionRoute`: HTTP route guards.                                                                                                                                                                                                                                             |
 | `server/session.ts`                               | `authenticatedLayer`, `maybeAuthenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer`, `withSessionUser`, `resolveSession`: session middleware implementations and the identity boundary.                                                       |
 | `server/trustedOrigins.ts`                        | `trustedOrigins({ allow, missing })`: an exact Origin allowlist.                                                                                                                                                                                                                  |
@@ -1317,7 +1318,7 @@ Import the module that defines the name; there is no package-root entry. Paths b
 
 ### Install, setup and limits
 
-Install `@shivaedev/identity` with `effect` as its peer. Everything outside `server/better-auth/` works with only `effect` installed. Better Auth mounts and test fixtures need the optional peer `better-auth` and the application’s PostgreSQL `SqlClient`; `sweepExpiredSessions` needs only the application's Effect SQL client. Browser code imports `identity.ts`, `middleware.ts`, `permission.ts` and the client contracts in `generated/`. The package's build writes `src/generated` and `dist/generated` before compiling, so the published archive holds them although the repository does not commit them.
+Install `@shivaedev/identity` with `effect` as its peer. Everything outside `server/better-auth/` works with only `effect` installed. Better Auth mounts and test fixtures need the optional peer `better-auth` and the application’s PostgreSQL `SqlClient`; `sweepExpiredSessions` needs only the application's Effect SQL client. Browser code imports `identity.ts`, `middleware.ts`, `permissionMiddleware.ts` and the client contracts in `generated/`. The package's build writes `src/generated` and `dist/generated` before compiling, so the published archive holds them although the repository does not commit them.
 
 - The package needs Node 24 or newer.
 - Keep the auth provider's configuration, cookie settings and resource authorization in the application. The session provider that `betterAuthMount` returns reads the session and its provider accounts through the mount and returns a session result; it does not write provider refresh cookies into RPC responses.

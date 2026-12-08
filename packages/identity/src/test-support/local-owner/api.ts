@@ -1,12 +1,12 @@
 import { Effect, Layer, Option, Schema } from "effect";
-import { permission } from "@shivaedev/access/permission.ts";
+import { hasPermission, permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
-import { hasPermission, permissionMiddleware } from "#permission.ts";
+import { permissionMiddleware } from "#permissionMiddleware.ts";
 
 const Manage = permission("app.manage");
 const Read = permission("app.read");
@@ -18,7 +18,7 @@ const Reads = contract("local", {
 	queries: [
 		query("profile", {
 			readPolicy: (_payload, viewer) =>
-				Effect.map(SessionUser, (user) => Option.isSome(viewer) && viewer.value.id === owner.id && hasPermission(user, Read)),
+				Effect.map(SessionUser, (user) => Option.isSome(viewer) && viewer.value.id === owner.id && hasPermission(user.permissions, Read)),
 			reads: () => [],
 			success: Schema.Struct({ actor: Schema.String, role: Schema.String }),
 		}),

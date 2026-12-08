@@ -1,8 +1,7 @@
 import { Schema } from "effect";
-import { requirePermission } from "@shivaedev/access/requirePermission.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command } from "@shivaedev/contract/operation.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
 import { adminJobsWire } from "#generated/JobsWithRetry.ts";
 import { jobsKeys } from "#jobs/keys.ts";
 import { JobsPermission, RetryJobs } from "#permissions.ts";
@@ -20,7 +19,7 @@ const Retry = command("retry", {
 	],
 	payload: { id: Schema.String, queue: Schema.String },
 	*run({ id, queue }) {
-		yield* requirePermission(yield* SessionUser, RetryJobs);
+		yield* requirePermission(RetryJobs);
 		yield* (yield* RegisteredQueues).retry(queue, id);
 	},
 });
@@ -35,7 +34,7 @@ const RunScheduleNow = command("runScheduleNow", {
 	],
 	payload: { queue: Schema.String },
 	*run({ queue }) {
-		yield* requirePermission(yield* SessionUser, RetryJobs);
+		yield* requirePermission(RetryJobs);
 		return yield* (yield* RegisteredQueues).runScheduleNow(queue);
 	},
 });

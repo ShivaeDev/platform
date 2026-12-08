@@ -1,9 +1,8 @@
 import { DateTime, Effect, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { requirePermission } from "@shivaedev/access/requirePermission.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
-import { SessionUser } from "#identity.ts";
+import { requirePermission } from "#server/requirePermission.ts";
 import { ManageSessions } from "#sessionPermissions.ts";
 import { type SessionList, type SessionListInput, SignedInSession } from "#signedInSessions.ts";
 
@@ -12,7 +11,7 @@ function unavailable() {
 }
 
 export const listSessions = Effect.fn("Identity.listSessions")(function* (input: typeof SessionListInput.Type) {
-	yield* requirePermission(yield* SessionUser, ManageSessions);
+	yield* requirePermission(ManageSessions);
 	const sql = yield* SqlClient.SqlClient;
 	const now = DateTime.toDateUtc(yield* DateTime.now);
 	const page = yield* keysetPage({
@@ -37,7 +36,7 @@ export const listSessions = Effect.fn("Identity.listSessions")(function* (input:
 });
 
 export const revokeSession = Effect.fn("Identity.revokeSession")(function* (id: string) {
-	yield* requirePermission(yield* SessionUser, ManageSessions);
+	yield* requirePermission(ManageSessions);
 	const sql = yield* SqlClient.SqlClient;
 	const remove = SqlSchema.findOneOption({
 		execute: (sessionId) => sql`delete from "session" where id = ${sessionId} returning id`,

@@ -1,14 +1,13 @@
 import { Context, Deferred, Effect, Layer, Option } from "effect";
 import type { Rpc } from "effect/rpc";
-import type { Permission } from "@shivaedev/access/permission.ts";
+import { hasPermission, type Permission } from "@shivaedev/access/permission.ts";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { DefinedModule } from "@shivaedev/contract/defineModule.ts";
 import { operationKind } from "@shivaedev/contract/operationKind.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { subjectHeader } from "@shivaedev/contract/subjectHeader.ts";
-import { Identity, SessionUser } from "#identity.ts";
+import { Identity, SessionUser, type SessionUserValue } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
-import { hasPermission } from "#permission.ts";
 import { decodeSessionUser } from "#server/decodeSessionUser.ts";
 import { recheckSession } from "#server/recheckSession.ts";
 import { revalidateStream } from "#server/revalidateStream.ts";
@@ -32,7 +31,7 @@ function delegationRequest(rpc: Rpc.AnyWithProps, subject: string): DelegationRe
 // recheck and, for a delegated subject, before each update a live query's changes stream sends.
 function authorize<E>(
 	policy: Policy<E>,
-	actor: Parameters<typeof hasPermission>[0],
+	actor: Pick<SessionUserValue, "id" | "permissions">,
 	subject: string,
 	rpc: Rpc.AnyWithProps,
 ): Effect.Effect<void, E | IdentityFailures> {
@@ -40,7 +39,7 @@ function authorize<E>(
 		return Effect.void;
 	}
 	if (policy.kind === "account") {
-		return hasPermission(actor, { ...policy.permission, strength: "any" }) ? Effect.void : Effect.fail(policy.deny(subject));
+		return hasPermission(actor.permissions, { ...policy.permission, strength: "any" }) ? Effect.void : Effect.fail(policy.deny(subject));
 	}
 	return policy.rule.allows(delegationRequest(rpc, subject)).pipe(
 		Effect.provideService(CurrentViewer, Option.some({ id: actor.id })),
