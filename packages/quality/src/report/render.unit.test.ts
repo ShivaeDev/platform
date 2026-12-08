@@ -10,7 +10,7 @@ function context(overrides: Partial<ReportContext> = {}): ReportContext {
 		baseline: "quality-baseline.jsonl",
 		checked: 12,
 		descriptions: new Map([["structure/max-lines", "Keep each module to one job."]]),
-		registry: "quality.config.ts exceptions",
+		exceptions: "quality.config.ts exceptions",
 		...overrides,
 	};
 }

@@ -35,3 +35,43 @@ exceptionStory.it("accept every file but a named generated folder for biome/file
 exceptionStory.it("refuse a file-pattern exclusion for biome/files/includes", [], function* ({ decodeDeclarations }) {
 	expect(yield* decodeDeclarations([{ files: ["**", "!**/*.ts"], reason: REASON, rules: ["biome/files/includes"] }])).toMatchObject(INVALID);
 });
+
+const WHOLE_CHECKS = [
+	["lint", ["src/a.ts"]],
+	["lint/style", ["src/a.ts"]],
+	["lint/domains/react", ["src/a.ts"]],
+	["format", ["src/a.ts"]],
+	["lint/style/noNonNullAssertion", ["**"]],
+	["lint/style/noNonNullAssertion", ["src/**"]],
+	["lint/style/noNonNullAssertion", ["src"]],
+	["files/includes", ["src/**"]],
+	["files/includes", ["**", "!**"]],
+	["files/includes", ["**", "!**/*.ts"]],
+	["files/includes", ["**", "!**/src/**/*.ts"]],
+	["files/includes", ["**", "!src/*.ts"]],
+	["files/includes", ["**", "!src/a.ts"]],
+	["files/includes", ["**", "!**/src/**"]],
+	["files/includes", ["**", "!**/src/*"]],
+	["files/includes", ["**", "!**/src/**/*"]],
+	["files/includes", ["**", "!**/src/**/generated"]],
+	["files/includes", ["**", "!**/src/{generated,fixtures}"]],
+	["files/includes", ["**", "!**/src/generated*"]],
+	["files/includes", ["**", "!**/src/../generated"]],
+	["files/includes", ["**", "!**/src//generated"]],
+	["files/includes", ["**", "!!src/generated"]],
+] as const;
+
+for (const [rule, files] of WHOLE_CHECKS) {
+	exceptionStory.it(`refuse biome/${rule} for ${JSON.stringify(files)} as switching off a whole check`, [], function* ({ decodeDeclarations }) {
+		expect(yield* decodeDeclarations([{ files, reason: REASON, rules: [`biome/${rule}`] }])).toMatchObject(INVALID);
+	});
+}
+
+for (const files of [
+	["**", "!**/test-support/generated", "!**/test-support/*/generated"],
+	...["!generated", "!src/generated", "!**/generated", "!**/src/*/generated", "!**/.generated"].map((pattern) => ["**", pattern]),
+]) {
+	exceptionStory.it(`accept biome/files/includes excluding the named directories ${JSON.stringify(files)}`, [], function* ({ decodeDeclarations }) {
+		expect(yield* decodeDeclarations([{ files, reason: REASON, rules: ["biome/files/includes"] }])).toMatchObject(VALID);
+	});
+}

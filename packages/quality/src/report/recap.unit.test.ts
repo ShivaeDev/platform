@@ -5,7 +5,7 @@ import { levels, violation } from "#test/violations.ts";
 
 const known = levels({ "local/todo": "error", "structure/max-lines": "error" });
 
-const context = { baseline: "quality-baseline.jsonl", checked: 12, descriptions: new Map(), registry: "quality.config.ts exceptions" };
+const context = { baseline: "quality-baseline.jsonl", checked: 12, descriptions: new Map(), exceptions: "quality.config.ts exceptions" };
 
 describe("recap", () => {
 	it("counts each rule's errors and names its first three files once each", () => {
