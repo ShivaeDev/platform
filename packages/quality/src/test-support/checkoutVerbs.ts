@@ -91,17 +91,18 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 		commitCheckKilledWhileBiomeRuns: () =>
 			Effect.gen(function* () {
 				tell("the commit check is killed while Biome checks the staged content");
-				engine.answer = answerOf(yield* heldCheck(engine.root, (hook) => hook.kill("SIGKILL")));
+				engine.answer = answerOf(yield* heldCheck(engine.root, (hook) => hook.kill));
 			}),
 		commitCheckWhileFolderReplaces: (path: string) =>
 			Effect.gen(function* () {
 				tell(`the commit check runs, and while Biome checks the staged content a folder takes the place of ${path}`);
-				const run = yield* heldCheck(engine.root, (hook) => {
-					rmSync(join(engine.root, path));
-					mkdirSync(join(engine.root, path));
-					writeFileSync(join(engine.root, path, "kept.txt"), "kept\n");
-					hook.send("continue");
-				});
+				const run = yield* heldCheck(engine.root, (hook) =>
+					Effect.sync(() => {
+						rmSync(join(engine.root, path));
+						mkdirSync(join(engine.root, path));
+						writeFileSync(join(engine.root, path, "kept.txt"), "kept\n");
+					}).pipe(Effect.andThen(hook.resume)),
+				);
 				engine.answer = answerOf(run);
 			}),
 		commitErrors: () => Effect.sync(() => committed(engine).stderr),

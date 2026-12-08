@@ -54,7 +54,9 @@
 		"@shivaedev/sql": "workspace:*"
 	},
 	"devDependencies": {
+		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",

@@ -63,7 +63,9 @@
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",
+		"@effect/platform-node": "catalog:",
 		"@shivaedev/build": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",

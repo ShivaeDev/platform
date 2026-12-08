@@ -1,6 +1,6 @@
 import process from "node:process";
 import { Deferred, Effect, Fiber, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
 import { qualityArgs } from "#testing/adapters/cli.ts";
@@ -33,52 +33,43 @@ local: [defineRule({
 			path: "quality.config.ts",
 		});
 		linkEffect(root);
-		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-		const child = yield* spawner.spawn(
-			ChildProcess.make(process.execPath, qualityArgs(["lint"]), {
-				cwd: root,
-				env: isolatedEnvironment(root),
-				extendEnv: false,
-				stdin: "ignore",
-			}),
-		);
+		const child = yield* startCommand(process.execPath, qualityArgs(["lint"]), { cwd: root, env: isolatedEnvironment(root) });
+		const exited = yield* Effect.forkScoped(child.exitCode);
 		const ready = yield* Deferred.make<void>();
 		const output = { stderr: "", stdout: "" };
 		const stdout = yield* child.stdout.pipe(
-			Stream.decodeText,
-			Stream.runForEach((chunk) => {
-				output.stdout += chunk;
-				return output.stdout.includes("local rule ready") ? Deferred.succeed(ready, undefined) : Effect.void;
+			Stream.runForEach((line) => {
+				output.stdout += `${line}\n`;
+				return line.includes("local rule ready") ? Deferred.succeed(ready, undefined) : Effect.void;
 			}),
 			Effect.forkScoped,
 		);
 		const stderr = yield* child.stderr.pipe(
-			Stream.decodeText,
-			Stream.runForEach((chunk) =>
+			Stream.runForEach((line) =>
 				Effect.sync(() => {
-					output.stderr += chunk;
+					output.stderr += `${line}\n`;
 				}),
 			),
 			Effect.forkScoped,
 		);
 		yield* Effect.raceFirst(
 			Deferred.await(ready),
-			Effect.flatMap(child.exitCode, (code) => Effect.die(new Error(`quality exited ${code} before its rule was ready: ${output.stderr}`))),
+			Effect.flatMap(Fiber.join(exited), (code) => Effect.die(new Error(`quality exited ${code} before its rule was ready: ${output.stderr}`))),
 		);
 		const state: { status: number | undefined } = { status: undefined };
-		return { child, output, readers: [stdout, stderr], state };
+		return { child, exited, output, readers: [stdout, stderr], state };
 	},
 	inspect: (engine) => ({ output: engine.output, status: engine.state.status }),
 	layer: services,
 	name: "Quality executable signals",
 	stages: [],
 	verbs: (engine, story) => ({
-		isRunning: () => engine.child.isRunning,
+		isRunning: () => Effect.sync(() => engine.exited.pollUnsafe() === undefined),
 		outcome: () => Effect.sync(() => (engine.state.status === 130 ? "interrupted" : `exited ${engine.state.status}`)),
 		receives: Effect.fn("QualitySignal.receives")(function* (signal: "SIGINT" | "SIGTERM") {
 			story.tell(`the quality executable receives ${signal}`);
-			yield* Effect.sync(() => process.kill(Number(engine.child.pid), signal));
-			engine.state.status = Number(yield* engine.child.exitCode);
+			yield* engine.child.signal(signal);
+			engine.state.status = yield* Fiber.join(engine.exited);
 			yield* Effect.forEach(engine.readers, Fiber.join);
 		}),
 		ruleAborted: () => Effect.sync(() => engine.output.stdout.includes("local rule aborted")),

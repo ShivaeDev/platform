@@ -28,7 +28,7 @@ export const createProcesses = Effect.gen(function* () {
 		marks: new Map<string, number>(),
 		privateClients: new Map<string, Awaited<ReturnType<typeof privateClient>>>(),
 		privateSaving,
-		servers: new Map<string, Awaited<ReturnType<typeof startProcess>>>(),
+		servers: new Map<string, Effect.Success<ReturnType<typeof startProcess>>>(),
 		sql,
 	};
 });
@@ -54,11 +54,7 @@ export const openCluster = Effect.fn("OrderProcesses.openCluster")(function* (en
 			applicationName: name === "second" ? `${engine.configuration.applicationName}_second` : engine.configuration.applicationName,
 			role: name === "worker" ? ("worker" as const) : ("server" as const),
 		};
-		const server = yield* Effect.acquireRelease(
-			Effect.promise(() => startProcess(configuration)),
-			(opened) => Effect.promise(opened.close),
-		);
-		engine.servers.set(name, server);
+		engine.servers.set(name, yield* startProcess(configuration));
 	}
 	for (const [name, server] of [
 		["a", "first"],

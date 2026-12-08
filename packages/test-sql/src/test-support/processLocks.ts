@@ -1,4 +1,5 @@
-import { Effect } from "effect";
+import { NodeServices } from "@effect/platform-node";
+import { Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { PostgresTestDatabase } from "#server/database.ts";
@@ -13,11 +14,12 @@ type Process = Effect.Success<ReturnType<typeof lockProcess>>;
 type Database = "story database" | "another database";
 
 export const processLocks = storyKit({
-	around: withIsolatedDatabase,
+	// A lambda lets TypeScript infer the services of the merged layer before it checks the wrapper.
+	around: (effect) => withIsolatedDatabase(effect),
 	clock: "test",
 	create: () => Effect.succeed({ processes: new Map<Actor, Process>() }),
 	inspect: ({ processes }) => ({ processes: [...processes.keys()] }),
-	layer: setup().layer,
+	layer: Layer.merge(setup().layer, NodeServices.layer),
 	name: "cross-process locks",
 	runIf: testDatabase,
 	stages: [],

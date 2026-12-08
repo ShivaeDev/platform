@@ -6,11 +6,14 @@ import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { migrations, repository } from "#test/automatic/feature.ts";
+import { parentChannel } from "#test/parentChannel.ts";
 
 const Configuration = Schema.Struct({ databaseUrl: Schema.String, schema: Schema.String });
 const config = Schema.decodeUnknownSync(Schema.fromJsonString(Configuration))(process.argv[2]);
 const Work = Schema.Struct({ id: Schema.Number, rollback: Schema.Boolean, title: Schema.String });
 const Message = Schema.Union([Schema.Struct({ _tag: Schema.Literal("Close") }), Schema.Struct({ _tag: Schema.Literal("Write"), work: Work })]);
+const decodeMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Message));
+const parent = parentChannel();
 const queue = defineQueue({ name: "rename-note", schema: Work, worker: { pollingIntervalSeconds: 0.5 } });
 const Jobs = makePgBoss("automatic/Jobs");
 const runtime = ManagedRuntime.make(
@@ -22,7 +25,7 @@ const runtime = ManagedRuntime.make(
 					const result = yield* rows
 						.update({ id: work.id, title: work.title })
 						.pipe(Effect.andThen(work.rollback ? Effect.fail("rollback") : Effect.void), transact(), Effect.result);
-					process.send?.({ _tag: "Handled", result: result._tag });
+					parent.send({ _tag: "Handled", result: result._tag });
 				}),
 			),
 		],
@@ -40,16 +43,16 @@ const runtime = ManagedRuntime.make(
 		.pipe(Layer.provide(NodeCrypto.layer)),
 );
 await runtime.runPromise(Jobs);
-process.on("message", (message) => {
-	const input = Schema.decodeUnknownSync(Message)(message);
+parent.onLine((line) => {
+	const input = decodeMessage(line);
 	async function handle() {
 		if (input._tag === "Close") {
 			await runtime.dispose();
-			process.disconnect();
+			await parent.close();
 		} else {
 			await runtime.runPromise(Jobs.use((jobs) => jobs.enqueue(queue, input.work)));
 		}
 	}
-	void handle().catch((error: unknown) => process.send?.({ _tag: "Failure", message: String(error) }));
+	void handle().catch((error: unknown) => parent.send({ _tag: "Failure", message: String(error) }));
 });
-process.send?.({ _tag: "Ready" });
+parent.send({ _tag: "Ready" });

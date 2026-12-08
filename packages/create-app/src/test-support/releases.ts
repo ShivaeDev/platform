@@ -1,9 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 
 export const releases = Effect.fn("CreateAppStory.releases")(function* (root: string) {
@@ -35,16 +35,14 @@ export const releases = Effect.fn("CreateAppStory.releases")(function* (root: st
 	const origin = yield* loopbackServer(server);
 	return {
 		origin,
-		publish(version: string, template: string) {
+		publish: Effect.fn("CreateAppStory.publish")(function* (version: string, template: string) {
 			const directory = join(root, "release");
 			mkdirSync(join(directory, "package"), { recursive: true });
 			writeFileSync(join(directory, "package/package.json"), JSON.stringify({ name: "@shivaedev/create-app", version }));
 			writeFileSync(join(directory, "package/template.json"), readFileSync(template));
-			const archive = spawnSync("tar", ["-czf", "-", "package"], { cwd: directory });
-			if (archive.status !== 0) {
-				throw new Error(archive.stderr.toString());
-			}
-			archives.set(version, archive.stdout);
-		},
+			// Command output is text, so tar writes the binary archive to a file instead of stdout.
+			yield* commandOutput("tar", ["-czf", "package.tgz", "package"], { cwd: directory });
+			archives.set(version, readFileSync(join(directory, "package.tgz")));
+		}),
 	};
 });

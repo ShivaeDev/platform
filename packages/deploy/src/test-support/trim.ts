@@ -1,9 +1,11 @@
+import { NodeServices } from "@effect/platform-node";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { configurePostgres } from "#railway/configurePostgres.ts";
 import { runTrimShell, type TrimCheck } from "#test-support/trimShell.ts";
 
 export const trim = storyKit({
 	create: () => ({}),
+	layer: NodeServices.layer,
 	name: "Postgres page cache",
 	stages: [],
 	verbs: (_engine, story) => ({

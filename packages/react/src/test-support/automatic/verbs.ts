@@ -39,7 +39,10 @@ export function automaticVerbs(engine: Engine) {
 		);
 	}
 	function worker(id: number, title: string, rollback: boolean) {
-		return Effect.promise(() => act(async () => engine.worker.write(id, title, rollback))).pipe(
+		return Effect.gen(function* () {
+			const run = Effect.runPromiseWith(yield* Effect.context());
+			return yield* Effect.promise(() => act(async () => run(engine.worker.write(id, title, rollback))));
+		}).pipe(
 			Effect.flatMap((result) =>
 				result === (rollback ? "Failure" : "Success") ? Effect.void : Effect.die(new Error(`The worker reported ${result}`)),
 			),

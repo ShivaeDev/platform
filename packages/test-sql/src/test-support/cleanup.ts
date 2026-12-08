@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Clock, Deferred, Effect, Exit, Layer, Scope } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -46,7 +47,7 @@ export const cleanup = storyKit({
 			return state;
 		}),
 	inspect: ({ clone, crashed, leftover, otherHost }) => ({ clone, crashed, leftover, otherHost }),
-	layer: PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)),
+	layer: Layer.mergeAll(PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)), NodeServices.layer),
 	name: "database cleanup",
 	runIf: testDatabase,
 	stages: ["configuration", "run", "activity"],

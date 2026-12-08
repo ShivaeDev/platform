@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { ConfigProvider, Effect, FileSystem, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { decodeHolder, type Holder } from "#holder.ts";
 import { reclaim, release, tryAcquire } from "#lockFile.ts";
 import type { CliRun } from "#test/cliProcess.ts";
@@ -99,24 +99,26 @@ export const configured = Effect.fn("LockStory.configured")(function* <A, E, R>(
 
 export type HolderProcess = "live" | "exited" | "reused";
 
-export function makeHolder(name: string, kind: HolderProcess = "live", startedAtMs = 0): Holder {
-	const pid = kind === "exited" ? (spawnSync("/bin/sh", ["-c", ":"]).pid ?? 0) : process.pid;
+const exitedPid = Effect.scoped(Effect.flatMap(startCommand("/bin/sh", ["-c", ":"]), (child) => Effect.as(child.exitCode, child.pid)));
+
+export const makeHolder = Effect.fn("LockStory.makeHolder")(function* (name: string, kind: HolderProcess = "live", startedAtMs = 0) {
+	const pid = kind === "exited" ? yield* exitedPid : process.pid;
 	return {
 		command: `pnpm ${name}`,
 		cwd: "/repo",
 		id: name,
 		pid,
-		processStartedAt: kind === "live" ? startTime(pid) : "Thu Jan  1 00:00:00 1970",
+		processStartedAt: kind === "live" ? yield* startTime(pid) : "Thu Jan  1 00:00:00 1970",
 		startedAtMs,
-	};
-}
+	} satisfies Holder;
+});
 
 function answerOf(engine: Lock, blocker: Option.Option<Holder>) {
 	return Option.match(blocker, { onNone: () => "took the lock", onSome: ({ id }) => `blocked by ${nameOf(engine, id)}` });
 }
 
 export const seedHolder = Effect.fn("LockStory.seedHolder")(function* (engine: Lock, name: string, kind: HolderProcess, startedAtMs: number) {
-	const holder = makeHolder(name, kind, startedAtMs);
+	const holder = yield* makeHolder(name, kind, startedAtMs);
 	engine.holders[name] = holder;
 	engine.names.set(holder.id, name);
 	const blocker = yield* tryAcquire(engine.lock, holder);
@@ -149,7 +151,7 @@ export function lockVerbs(engine: Lock, tell: (line: string) => void) {
 		tries: (name: string) =>
 			Effect.gen(function* () {
 				tell(`${name} tries to take the lock`);
-				const attempt = makeHolder(name);
+				const attempt = yield* makeHolder(name);
 				engine.holders[name] = attempt;
 				engine.names.set(attempt.id, name);
 				engine.answers[name] = answerOf(

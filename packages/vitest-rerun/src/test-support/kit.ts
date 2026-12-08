@@ -1,7 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DEFAULT_OUTPUT_DIR } from "#defaults.ts";
 import { changingIdentity, type IdentityChange } from "#test/identityFiles.ts";
@@ -47,11 +46,10 @@ export const rerunStory = storyKit({
 			story.tell(`vitest-rerun runs${withArgs(args)}`);
 			return runProgram(suite, args);
 		},
-		runExecutable: (...args: string[]) =>
-			Effect.promise(() => {
-				story.tell(`the vitest-rerun executable runs in its own process${withArgs(args)}`);
-				return spawnCli(suite, args);
-			}),
+		runExecutable: (...args: string[]) => {
+			story.tell(`the vitest-rerun executable runs in its own process${withArgs(args)}`);
+			return spawnCli(suite, args);
+		},
 	}),
 });
 

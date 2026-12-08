@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ConfigProvider, DateTime, Effect, Redacted } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -37,8 +37,8 @@ export const adminSetup = storyKit({
 		return {
 			adminCommandRuns: Effect.fn("AdminSetup.adminCommandRuns")(function* (email: string, password: string) {
 				story.tell(`the admin bootstrap command runs for ${email}`);
-				const { code } = yield* adminCommand(email, password);
-				return code === 0 ? "completed" : "failed";
+				const { exitCode } = yield* adminCommand(email, password);
+				return exitCode === 0 ? "completed" : "failed";
 			}),
 			appStarts: Effect.fn("AdminSetup.appStarts")(function* (ownerAccounts?: string) {
 				story.tell(ownerAccounts === undefined ? "the app starts" : `the app starts with ${ownerAccounts} configured as owner`);
@@ -48,16 +48,13 @@ export const adminSetup = storyKit({
 				Effect.gen(function* () {
 					story.tell("the app runs pnpm db:seed");
 					const database = yield* PostgresTestDatabase;
-					const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-					return yield* spawner.exitCode(
-						ChildProcess.make("pnpm", ["db:seed"], {
-							cwd: fileURLToPath(new URL("../../../", import.meta.url)),
-							env: { "BETTER_AUTH_SECRET": Redacted.value(secret), "DATABASE_URL": Redacted.value(database.url) },
-							extendEnv: true,
-							stderr: "inherit",
-							stdout: "inherit",
-						}),
-					);
+					const { exitCode } = yield* runCommand("pnpm", ["db:seed"], {
+						cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+						env: { "BETTER_AUTH_SECRET": Redacted.value(secret), "DATABASE_URL": Redacted.value(database.url) },
+						extendEnv: true,
+						inherit: true,
+					});
+					return exitCode;
 				}).pipe(Effect.provide(NodeServices.layer)),
 			signedInAccount: () => signedInAccount(host().baseUrl, engine.cookie),
 			signsIn: Effect.fn("AdminSetup.signsIn")(function* (email: string, password: string) {
