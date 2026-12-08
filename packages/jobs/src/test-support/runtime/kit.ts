@@ -9,7 +9,6 @@ import { FakeClient } from "#test/fakeClient.ts";
 import type { JobRequest } from "#test/JobRequest.ts";
 import { delivered, finished } from "#test/runtime/delivery.ts";
 import { described, type Fetched, type Options, provided, type RuntimeEngine, runningIn, runtimeEngine, startRuntime } from "#test/runtime/engine.ts";
-import { errorReportingVerbs } from "#test/runtime/errorReporting.ts";
 import { scriptedClient } from "#test/runtime/scriptedClient.ts";
 import { spanTree } from "#test/spanTree.ts";
 import { ApplicationLog, type Registration, untilWork } from "#test/workers.ts";
@@ -23,7 +22,6 @@ export const runtime = storyKit({
 	name: "jobs runtime over a recording pg-boss client",
 	stages: ["client", "runtime"],
 	verbs: (engine, story) => ({
-		...errorReportingVerbs(engine, story.tell),
 		answered: () => Effect.sync(() => engine.answered),
 		applicationLog: () => Effect.sync(() => [...engine.applicationLog]),
 		ask: <A, E>(name: string, request: string, call: JobRequest<A, E>) => {
@@ -78,13 +76,6 @@ export const runtime = storyKit({
 			);
 		},
 		errorListeners: () => Effect.sync(() => engine.client.errors.listenerCount("error")),
-		failClientStart: (message: string) => {
-			story.tell(`the shared client's start fails with "${message}"`);
-			return Effect.gen(function* () {
-				engine.releaseStart?.(new Error(message));
-				yield* finished(engine);
-			});
-		},
 		failureMessage: (name: string) => Effect.sync(() => engine.failureMessages.get(name) ?? "no failure"),
 		handled: (queue: string) => Effect.sync(() => engine.work.handled(queue)),
 		interrupted: () => Effect.sync(() => engine.work.interrupted.map(({ id }) => id)),
@@ -118,15 +109,6 @@ export const runtime = storyKit({
 				const fiber = yield* startRuntime(engine, name, jobs).pipe(Effect.forkChild({ startImmediately: true }));
 				engine.pending.push(Fiber.join(fiber));
 			});
-		},
-		startTogether: (...names: readonly string[]) => {
-			story.tell(`${names.join(" and ")} start the jobs runtime while the shared client is still starting`);
-			return Effect.forEach(names, (name) =>
-				Effect.gen(function* () {
-					const fiber = yield* startRuntime(engine, name, []).pipe(Effect.forkChild({ startImmediately: true }));
-					engine.pending.push(Fiber.join(fiber));
-				}),
-			);
 		},
 		startup: (name: string) => Effect.sync(() => engine.startups.get(name) ?? "never started"),
 		startupFinishes: (name: string) => {
@@ -176,12 +158,6 @@ export function failedToStart(name: string, jobs: readonly Registration[] = []) 
 	});
 }
 
-export function sharedClientKey() {
-	return runtime.trait("client", "runtimes share one started client under one client key", (engine) => {
-		engine.options = { ...engine.options, clientCacheKey: Symbol("shared") };
-	});
-}
-
 export function clientFrom(client: () => PgBossClient, description: string) {
 	return runtime.trait("client", description, (engine) => {
 		const created = client();
@@ -198,15 +174,6 @@ export const settlementlessClient = clientFrom(() => {
 	return withoutSettlement;
 }, "the custom pg-boss client cannot complete or fail jobs");
 
-export const freshClientEachTime = runtime.trait("client", "each construction returns a fresh pg-boss client", (engine) => {
-	engine.factory = () => {
-		const now = engine.client.now;
-		engine.client = engine.clientsConstructed === 1 ? engine.client : new FakeClient();
-		engine.client.now = now;
-		return engine.client;
-	};
-});
-
 export function clientStartFails(message: string) {
 	return runtime.trait("client", `the pg-boss client's start fails with "${message}"`, (engine) => {
 		engine.client.startFailure = new Error(message);
@@ -218,13 +185,6 @@ export function clientStopFails(message: string) {
 		engine.client.stopFailure = new Error(message);
 	});
 }
-
-export const clientStartPending = runtime.trait("client", "the pg-boss client's start has not finished yet", (engine) => {
-	engine.client.starting = new Promise((_resolve, reject) => {
-		engine.releaseStart = reject;
-	}).then(() => undefined);
-	engine.client.starting.catch(() => undefined);
-});
 
 export function queueCreationFails(description: string, ...failures: readonly unknown[]) {
 	return runtime.trait("client", description, (engine) => {
@@ -275,10 +235,6 @@ export function connectionTerminatedDuring(phase: "startup" | "shutdown") {
 		}
 	});
 }
-
-export const errorsReported = runtime.trait("client", "the application reports pg-boss client errors through onError", (engine) => {
-	engine.reporting = true;
-});
 
 export function connectionTerminated(): Error {
 	return Object.assign(new Error("terminating connection due to administrator command: password=client-secret"), { code: "57P01" });
