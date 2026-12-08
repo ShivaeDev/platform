@@ -1,6 +1,12 @@
 import { Option } from "effect";
 import { localTransport } from "#server/adapters/local.ts";
-import type { OriginPolicy, OriginRequest, TrustedOriginsOptions } from "#server/origin.ts";
+import type { OriginPolicy, OriginRequest } from "#server/origin.ts";
+
+export interface TrustedOriginsOptions {
+	readonly allow: readonly string[];
+	readonly missing: "allow" | "reject";
+	readonly sameOrigin?: boolean;
+}
 
 export function trustedOrigins(options: TrustedOriginsOptions): OriginPolicy {
 	function sameOrigin(request: OriginRequest) {

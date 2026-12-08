@@ -2,10 +2,9 @@ import { Effect, Option } from "effect";
 import { Headers, HttpServerRequest } from "effect/http";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { TrustedOriginsOptions } from "#server/origin.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { resolveSession } from "#server/session.ts";
-import { trustedOrigins } from "#server/trustedOrigins.ts";
+import { type TrustedOriginsOptions, trustedOrigins } from "#server/trustedOrigins.ts";
 
 export const originPolicy = storyKit({
 	create: (): { options: TrustedOriginsOptions; trustedProxy: string | undefined } => ({

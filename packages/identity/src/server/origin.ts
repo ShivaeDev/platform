@@ -13,11 +13,6 @@ export interface OriginPolicy {
 	readonly trustedOrigins?: readonly string[];
 	(request: OriginRequest): boolean;
 }
-export interface TrustedOriginsOptions {
-	readonly allow: readonly string[];
-	readonly missing: "allow" | "reject";
-	readonly sameOrigin?: boolean;
-}
 export function originRequest(
 	headers: Headers.Headers,
 	rpc: string,
