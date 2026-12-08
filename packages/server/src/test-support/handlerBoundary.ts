@@ -1,13 +1,19 @@
 import { Effect, Layer, Schema, Stream } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
+import { ConnectionError, SqlError } from "effect/sql/SqlError";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
-import { Conflict, InternalServerError } from "@shivaedev/errors/taxonomy.ts";
+import { Conflict, InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hostBoundary } from "#hostBoundary.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
-const Outcome = Schema.Literals(["success", "throws", "defect", "declared"]);
+const Outcome = Schema.Literals(["success", "throws", "defect", "declared", "lost connection"]);
 type Outcome = typeof Outcome.Type;
-const declaration = { error: Schema.Union([Conflict, InternalServerError]), payload: { outcome: Outcome }, success: Schema.String };
+const declaration = {
+	error: Schema.Union([Conflict, InternalServerError, ServiceUnavailable]),
+	payload: { outcome: Outcome },
+	success: Schema.String,
+};
 const Api = RpcGroup.make(
 	Rpc.make("Read", declaration),
 	Rpc.make("ForkRead", declaration),
@@ -15,7 +21,7 @@ const Api = RpcGroup.make(
 	Rpc.make("ForkFollow", { ...declaration, stream: true }),
 );
 
-function perform(outcome: Outcome) {
+function perform(outcome: Outcome): Effect.Effect<string, Conflict | SqlError> {
 	switch (outcome) {
 		case "throws":
 			throw new Error("database password=private-value");
@@ -25,18 +31,20 @@ function perform(outcome: Outcome) {
 			return Effect.die(new Error("database unavailable"));
 		case "declared":
 			return Effect.fail(new Conflict({ field: "title", message: "Title is taken" }));
+		case "lost connection":
+			return Effect.fail(new SqlError({ reason: new ConnectionError({ cause: new Error("socket reset"), message: "Connection lost" }) }));
 	}
 }
 
 const handlers = hostBoundary(
 	Api,
-	Api.toLayer({
+	rpcHandlers(Api, {
 		Follow: ({ outcome }) => Stream.fromEffect(perform(outcome)),
 		ForkFollow: ({ outcome }) => Rpc.fork(Stream.fromEffect(perform(outcome))),
 		ForkRead: ({ outcome }) => Rpc.fork(perform(outcome)),
 		Read: ({ outcome }) => perform(outcome),
 	}),
-).pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
+).pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable", unavailable: "Notes are offline" })));
 
 export const handlerBoundary = storyKit({
 	*create() {

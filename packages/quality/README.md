@@ -209,7 +209,7 @@ The rule reports only that narrow form. A layer provided to a whole program, to 
 
 ### RPC handler boundaries
 
-`effect/rpc-boundary` reports imports and re-exports of the errors package's `rpcBoundary.ts` and its removed `boundary.ts` and `rpcBoundaryHandlers.ts`, and of `@shivaedev/server/hostBoundary.ts`. The application host bounds every handler it serves, so a handler declares its expected failures and leaves every other failure to the host, which answers `InternalServerError` in the application's `BoundaryWording`. The rule reads syntax and builds no TypeScript program. Test-support kits and the two packages that own the boundary, `@shivaedev/server` and `@shivaedev/mcp`, are accepted. The rule refuses config exceptions and inline suppressions.
+`effect/rpc-boundary` reports imports and re-exports of the errors package's `rpcBoundary.ts` and its removed `boundary.ts` and `rpcBoundaryHandlers.ts`, and of `@shivaedev/server/hostBoundary.ts`. The application host bounds every handler it serves, so a handler declares its expected failures and leaves every other failure to the host, which answers `InternalServerError` in the application's `BoundaryWording`. The rule reads syntax and builds no TypeScript program. Only the two packages that own the boundary, `@shivaedev/server` and `@shivaedev/mcp`, are accepted; a test-support kit serves its handlers through the server's `servedHandlers` as an application does. The rule refuses config exceptions and inline suppressions.
 
 ### Failure honesty
 

@@ -22,7 +22,7 @@ for (const statement of [
 				{
 					file: "src/notes/handlers.ts",
 					line: 2,
-					message: `Imports ${module}, the boundary appHost applies to every handler it serves. Remove the wrapping and declare the operation's expected failures; the host answers every other failure with InternalServerError in the application's BoundaryWording.`,
+					message: `Imports ${module}, the boundary appHost applies to every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures; the host answers every other failure in the application's BoundaryWording.`,
 				},
 			]);
 		},
@@ -30,13 +30,8 @@ for (const statement of [
 }
 
 ruleCases.it(
-	"effect/rpc-boundary accepts unrelated boundary modules and boundary test kits",
-	[
-		repository.has(
-			{ content: 'import { rpcBoundary } from "#notes/rpcBoundary.ts"; rpcBoundary();', path: "src/notes/registration.ts" },
-			{ content: 'import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts"; rpcBoundary;', path: "src/test-support/boundary.ts" },
-		),
-	],
+	"effect/rpc-boundary accepts an unrelated boundary module",
+	[repository.has({ content: 'import { rpcBoundary } from "#notes/rpcBoundary.ts"; rpcBoundary();', path: "src/notes/registration.ts" })],
 	function* ({ check, findings }) {
 		yield* check(rpcBoundary);
 
@@ -45,7 +40,7 @@ ruleCases.it(
 );
 
 ruleStory.it(
-	"effect/rpc-boundary accepts the boundary in the server and MCP packages that own it, and reports it in another workspace package",
+	"effect/rpc-boundary accepts the boundary in the server and MCP packages that own it, and reports it in another workspace package and its test kits",
 	[
 		repositoryHas(
 			{ content: 'packages:\n  - "packages/*"\n', path: "pnpm-workspace.yaml" },
@@ -55,11 +50,15 @@ ruleStory.it(
 			{ content: 'import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts"; rpcBoundary;', path: "packages/mcp/src/toolHandlers.ts" },
 			{ content: '{"name":"@shivaedev/notes"}', path: "packages/notes/package.json" },
 			{ content: 'import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts"; rpcBoundary;', path: "packages/notes/src/handlers.ts" },
+			{ content: 'import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts"; rpcBoundary;', path: "packages/notes/src/test-support/host.ts" },
 		),
 	],
 	function* ({ check }) {
 		const findings = yield* check(rpcBoundary);
 
-		expect(findings.map((finding) => `${finding.file}:${String(finding.line)}`)).toStrictEqual(["packages/notes/src/handlers.ts:1"]);
+		expect(findings.map((finding) => `${finding.file}:${String(finding.line)}`)).toStrictEqual([
+			"packages/notes/src/handlers.ts:1",
+			"packages/notes/src/test-support/host.ts:1",
+		]);
 	},
 );

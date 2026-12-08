@@ -1,7 +1,9 @@
 import { Cause, Effect, Exit, Layer, Predicate, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
-import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
+import { ConnectionError, SqlError } from "effect/sql/SqlError";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 export class MaskedRejection extends Schema.TaggedError<MaskedRejection>()("MaskedRejection", {
 	active: Schema.Boolean.annotate({ sensitive: true }),
@@ -19,6 +21,7 @@ export const maskedFailureApi = RpcGroup.make(
 	Rpc.make("maskedFailureStream", { error: Failures, payload: { interrupt: Schema.Boolean }, stream: true, success: Schema.Void }),
 	Rpc.make("maskedNull", { error: Schema.Null.annotate({ sensitive: true }), success: Schema.Void }),
 	Rpc.make("nativeDefect", { success: Schema.Void }),
+	Rpc.make("lostConnection", { error: Schema.Union([InternalServerError, ServiceUnavailable]), success: Schema.Void }),
 	Rpc.make("maskedFailure", {
 		error: Failures,
 		payload: { interrupt: Schema.Boolean },
@@ -38,7 +41,8 @@ function rejection(interrupt: boolean) {
 	});
 	return Effect.failCause(interrupt ? Cause.combine(Cause.fail(failure), Cause.interrupt(123)) : Cause.fail(failure));
 }
-export const maskedFailureHandlers = maskedFailureApi.toLayer({
+export const maskedFailureHandlers = rpcHandlers(maskedFailureApi, {
+	lostConnection: () => Effect.fail(new SqlError({ reason: new ConnectionError({ cause: new Error("socket reset"), message: "Connection lost" }) })),
 	maskedFailure: ({ interrupt }) => rejection(interrupt),
 	maskedFailureStream: ({ interrupt }) => Stream.fromEffect(rejection(interrupt)),
 	maskedNull: () => Effect.fail(null),

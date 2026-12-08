@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import ts from "typescript";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
-import { isTestSupport } from "#naming/testName.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { parse } from "#rules/parse.ts";
 import { findingAt, nodesWhere } from "#rules/stories/syntax.ts";
@@ -22,7 +21,7 @@ function specifier(node: ts.Node): ts.StringLiteral | undefined {
 }
 
 function findings(file: SourceFile): readonly Finding[] {
-	const source = isTestSupport(file.path) || !file.text.includes("oundary") ? undefined : parse(file);
+	const source = file.text.includes("oundary") ? parse(file) : undefined;
 	if (source === undefined) {
 		return [];
 	}
@@ -30,7 +29,7 @@ function findings(file: SourceFile): readonly Finding[] {
 		findingAt(
 			source,
 			node,
-			`Imports ${specifier(node)?.text}, the boundary appHost applies to every handler it serves. Remove the wrapping and declare the operation's expected failures; the host answers every other failure with InternalServerError in the application's BoundaryWording.`,
+			`Imports ${specifier(node)?.text}, the boundary appHost applies to every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures; the host answers every other failure in the application's BoundaryWording.`,
 		),
 	);
 }
@@ -41,7 +40,7 @@ export const rpcBoundary = defineRule({
 			inputs.sources.flatMap((file) => (OWNERS.has(packageOf(packages, file.path)?.name ?? "") ? [] : findings(file))),
 		),
 	description:
-		"The application host bounds every handler it serves, so only @shivaedev/server and @shivaedev/mcp apply the RPC boundary; other modules declare their expected failures instead of importing it. Test-support kits are accepted. No config exceptions or inline suppressions; baseline existing debt.",
+		"The application host bounds every handler it serves, so only @shivaedev/server and @shivaedev/mcp apply the RPC boundary; other modules declare their expected failures instead of importing it. Test-support kits serve handlers through the host as applications do. No config exceptions or inline suppressions; baseline existing debt.",
 	id: "effect/rpc-boundary",
 	registrable: false,
 });
