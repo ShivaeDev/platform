@@ -10,14 +10,17 @@ Confirmation and password reset emails need more than an HTTP call: a durable pa
 import { Effect, Redacted, Schema } from "effect";
 import { defineEmailQueue } from "@shivaedev/email/server/defineEmailQueue.ts";
 
-const Confirmation = defineEmailQueue(Schema.Struct({ to: Schema.String, url: Schema.Redacted(Schema.String) }), ({ to, url }) =>
-	Effect.succeed({
-		from: "Accounts <accounts@example.com>",
-		to,
-		subject: "Confirm your account",
-		text: `Confirm your account: ${Redacted.value(url)}`,
-		html: `<p>Confirm your account</p>`,
-	}),
+const Confirmation = defineEmailQueue(
+	Schema.Struct({ to: Schema.String, url: Schema.Redacted(Schema.String) }),
+	({ to, url }) =>
+		Effect.succeed({
+			from: "Accounts <accounts@example.com>",
+			to,
+			subject: "Confirm your account",
+			text: `Confirm your account: ${Redacted.value(url)}`,
+			html: `<p>Confirm your account</p>`,
+		}),
+	{ name: "confirmation-email" },
 );
 
 const confirm = Confirmation.enqueue({
@@ -30,7 +33,7 @@ const confirm = Confirmation.enqueue({
 
 ### Describe a message and render it
 
-`defineEmailQueue(schema, render, options?)` accepts an object Schema or an object union, and an Effect renderer returning `Email` from `@shivaedev/email/Email.ts`: `from`, `to`, `subject`, `text` and `html`. The optional `name` defaults to `transactional-email`; give separate queues distinct names. The renderer can read application services. Escape application values when interpolating them into HTML.
+`defineEmailQueue(schema, render, { name })` accepts an object Schema or an object union, and an Effect renderer returning `Email` from `@shivaedev/email/Email.ts`: `from`, `to`, `subject`, `text` and `html`. `name` is the pg-boss queue name; give each queue its own. The renderer can read application services. Escape application values when interpolating them into HTML.
 
 Use `Schema.Redacted(Schema.String)` for one-time links and keep them wrapped until rendering. The jobs codec durably stores the value and restores its Redacted wrapper in the worker. Redaction masks diagnostics; it does not encrypt PostgreSQL storage.
 
