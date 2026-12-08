@@ -128,6 +128,18 @@ export function WorkspacePage(): ReactElement {
 	);
 }
 
+export function StartPage(): ReactElement {
+	return (
+		<main>
+			<h1>Start</h1>
+			<Link to="/journal">Journal</Link>
+			<Link to="/admin/reports">Reports</Link>
+			<Link to="/ledger">Ledger</Link>
+			<Link to="/vault">Vault</Link>
+		</main>
+	);
+}
+
 export function NotFound(): ReactElement {
 	return <h1>Page not found</h1>;
 }
