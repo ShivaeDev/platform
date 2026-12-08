@@ -119,7 +119,7 @@ To verify the generated app, run `pnpm --filter @shivaedev/starter check:publish
 
 Package adoption proofs live in the Packed starter app. Packages do not add their own adoption jobs or generate another app: the packed check copies sample features into the full app it already installed and runs their lint, typecheck and PostgreSQL/HTTP stories there. Each run logs the added elapsed time, including fixture wiring and checks.
 
-To add an adoption proof, add one folder under [`script/starter-published/adoption`](https://github.com/ShivaeDev/platform/tree/main/script/starter-published/adoption) with `.ts.txt` source files and stories. The runner discovers every folder, copies its files to `src/adoption/<folder>` with the `.txt` suffix removed, mounts `sample.routes(sql)` from its `sample.ts` among the host's routes. Use the webhooks fixture as the example. No additional dependency install is needed: features use the packages brought by Platform. Adoption stories must pass without skips.
+To add an adoption proof, add one folder under [`script/starter-published/adoption`](https://github.com/ShivaeDev/platform/tree/main/script/starter-published/adoption) with `.ts.txt` source files and stories. The runner discovers every folder, copies its files to `src/adoption/<folder>` with the `.txt` suffix removed and mounts `sample.routes(sql)` from its `sample.ts` among the host's routes. Use the webhooks fixture as the example. No additional dependency install is needed: features use the packages brought by Platform. Adoption stories must pass without skips.
 
 ### Transactional email
 
