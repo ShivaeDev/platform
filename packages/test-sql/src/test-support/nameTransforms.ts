@@ -12,7 +12,7 @@ import { tableColumns } from "#server/tableColumns.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
 import { createDatabaseEngine } from "#test/databaseEngine.ts";
 import { failureOf } from "#test/outcome.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 
 class NamedRow extends Model.Class<NamedRow>("NamedRow")({ id: Schema.Int, runId: Schema.String }) {}
 
@@ -79,7 +79,7 @@ export const names = storyKit({
 	inspect: (engine) => ({ template: engine.template }),
 	layer: PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)),
 	name: "test client SQL names",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configuration"],
 	verbs: (engine, story) => {
 		function run<A, E, R>(client: Client, effect: Effect.Effect<A, E, R>) {

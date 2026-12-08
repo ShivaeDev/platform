@@ -7,12 +7,12 @@ import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { compositionHost, compositionOptions, signUpAlice } from "#test/better-auth/compositionHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 
 const postgres = makePostgresTestLayer({
 	maxConnections: 1,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });
 
 const applicationTables = Effect.gen(function* () {
@@ -53,7 +53,7 @@ export const authMigrationTransactions = storyKit({
 	},
 	layer: postgres,
 	name: "auth inside numbered migrations",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		migrate: () => {

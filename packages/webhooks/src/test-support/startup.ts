@@ -2,7 +2,7 @@ import { Cause, Config, Effect, Exit, Layer } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hostLayer, inboxState } from "#test/host.ts";
-import { configured, postgresLayer } from "#test/postgresLayer.ts";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 
 function startupOutcome(exit: Exit.Exit<unknown, unknown>) {
 	return Exit.isSuccess(exit)
@@ -22,7 +22,7 @@ export const startup = storyKit({
 	},
 	layer: postgresLayer,
 	name: "webhook startup",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configuration"],
 	verbs: (state, story) => ({
 		buildHost: () => {

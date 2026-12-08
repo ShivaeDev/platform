@@ -30,9 +30,12 @@ export const roleAdoptionHost = Effect.fnUntraced(function* () {
 	const storage = yield* authTestDatabase;
 	const legacy = yield* Effect.cached(Effect.sync(() => betterAuth(options)));
 	function start(defaultRole: string) {
-		return betterAuthMount({ defaultRole, options, roles: Access })
+		const { secret, ...hosted } = options;
+		return betterAuthMount({ defaultRole, options: hosted, roles: Access })
 			.pipe(Effect.provide(memoryStore))
-			.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+			.pipe(
+				Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
+			);
 	}
 	const application = yield* Effect.cached(
 		Effect.gen(function* () {

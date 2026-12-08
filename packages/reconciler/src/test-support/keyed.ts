@@ -5,7 +5,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { each } from "#each.ts";
-import { configured, database } from "#test/database.ts";
+import { database, testDatabase } from "#test/database.ts";
 import { makeEngine, type Task, tasks } from "#test/engine.ts";
 
 export const keyed = storyKit({
@@ -41,7 +41,7 @@ export const keyed = storyKit({
 	},
 	layer: database,
 	name: "keyed PostgreSQL reconciliation",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ gates, handle, names, settled, sql, started, stopped }) => ({
 		add: (id: number, title: string) =>

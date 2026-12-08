@@ -5,7 +5,7 @@ import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { makeApp } from "#test/rpc/api.ts";
 import { createProvider, mintSession, ORIGIN } from "#test/rpc/harness.ts";
-import { databaseUrl, postgres } from "#test/rpc/postgres.ts";
+import { postgres, testDatabase } from "#test/rpc/postgres.ts";
 import { type Engine, type OriginName, origins, type Person, transportHeaders } from "#test/rpc/sessionModel.ts";
 import { sessionVerbs } from "#test/rpc/sessionVerbs.ts";
 
@@ -30,7 +30,7 @@ export const sessions = storyKit({
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], lookups: engine.provider.lookups() }),
 	layer: postgres,
 	name: "RPC session",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["policy", "accounts", "upgrade"],
 	verbs: (engine, story) => sessionVerbs(engine, story.tell),
 });

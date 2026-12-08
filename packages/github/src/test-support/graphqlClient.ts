@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
+import { Config, Context, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
@@ -33,7 +33,7 @@ export const graphqlClient = storyKit({
 			const { server } = base.startsWith("/api/v3") ? enterprise : root;
 			return yield* Layer.build(
 				GitHub.layer.pipe(
-					Layer.provide(githubApp({ appId: APP_ID, installationId: 7, privateKey: Redacted.make(PRIVATE_KEY) })),
+					Layer.provide(githubApp(Config.succeed({ appId: APP_ID, installationId: 7, privateKey: Redacted.make(PRIVATE_KEY) }))),
 					Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: `${server.url}${base}` }))),
 				),
 			);

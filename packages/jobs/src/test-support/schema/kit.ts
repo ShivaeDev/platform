@@ -8,7 +8,7 @@ import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { installPgBossSchema, pgBossSchema } from "#server/schema.ts";
 import { type DatabaseEngine, databaseEngine } from "#test/postgres/databaseEngine.ts";
-import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
+import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
 import { listingVerbs } from "#test/postgres/listingVerbs.ts";
 import { readouts } from "#test/postgres/readouts.ts";
 import { answer, runtimeVerbs } from "#test/postgres/verbs.ts";
@@ -130,7 +130,7 @@ export const schemaKit = storyKit({
 	},
 	inspect: ({ engine }) => ({ logs: engine.logs, startups: [...engine.startups] }),
 	name: "the jobs schema over a real PostgreSQL database",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["database", "runtime", "jobs", "afterwards"],
 	verbs: (state, story) => ({
 		...runtimeVerbs(state.engine, story.tell),

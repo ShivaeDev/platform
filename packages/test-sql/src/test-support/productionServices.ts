@@ -8,7 +8,7 @@ import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { createDatabaseEngine } from "#test/databaseEngine.ts";
 import { inPlace } from "#test/inPlace.ts";
-import { adminUrl, configured, ITEMS_KEY, values } from "#test/postgres.ts";
+import { adminUrl, ITEMS_KEY, testDatabase, values } from "#test/postgres.ts";
 
 const sessions = Effect.gen(function* () {
 	const pool = yield* PgPool.PgPool;
@@ -44,7 +44,7 @@ export const productionServices = storyKit({
 	inspect: ({ preparation, readers }) => ({ preparation, readers: [...readers.keys()] }),
 	layer: postgresLayer(adminUrl),
 	name: "production SQL fixtures",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configuration"],
 	verbs: (state, story) => {
 		const { engine } = state;

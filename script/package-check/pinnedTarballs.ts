@@ -1,6 +1,6 @@
 import { Config, Effect, Option, Order, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
-import { makeReadClient } from "@shivaedev/http/readClient.ts";
+import { makeApiClient } from "@shivaedev/http/apiClient.ts";
 import type { ReleasePlan, WorkspacePackage } from "@shivaedev/releases/model.ts";
 import { parseChangeset } from "@shivaedev/releases/parser.ts";
 import { computePlan, publishedDependencies } from "@shivaedev/releases/planner.ts";
@@ -32,18 +32,10 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 ) {
 	const registry = yield* Config.String("npm_config_registry").pipe(Config.withDefault("https://registry.npmjs.org"));
 	// Abbreviated packuments list every published version, so a long-lived package's document reaches several megabytes.
-	const packuments = yield* makeReadClient({
-		bodyLimit: 32 * 1024 * 1024,
-		capacity: 256,
-		notFound: "none",
-		schema: RegistryPackage,
-		source: "npm registry",
-		timeout: "30 seconds",
-		timeToLive: "10 minutes",
-	});
+	const packuments = yield* makeApiClient({ bodyLimit: 32 * 1024 * 1024, cacheFor: "10 minutes", schema: RegistryPackage, source: "npm registry" });
 	const publishedVersion = Effect.fn("Packed.publishedVersion")(function* ({ name, version }: { name: string; version: string }) {
 		const packument = yield* packuments
-			.query(HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")))
+			.read(HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")))
 			.pipe(
 				Effect.mapError(
 					({ reason, status }) => new Error(`npm lookup for ${name} failed ${status === undefined ? `(${reason})` : `with HTTP ${status}`}.`),

@@ -1,6 +1,5 @@
 import { Effect, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { clientContract } from "@shivaedev/contract/clientContract.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { AuthUnavailable, Conflict, InternalServerError, ServiceUnavailable, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
@@ -8,12 +7,16 @@ import { layerLiveMemoryProtocol } from "@shivaedev/test-kits/contract/liveMemor
 
 export class ReportArchived extends Schema.TaggedError<ReportArchived>()("ReportArchived", { year: Schema.Number }) {}
 export class ReportLocked extends Schema.TaggedError<ReportLocked>()("ReportLocked", { message: Schema.String }) {}
-export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing", { message: Schema.String }) {}
+export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing", { message: Schema.String }) {
+	get isTransient(): true {
+		return true;
+	}
+}
 export class ReportMoved extends Schema.TaggedError<ReportMoved>()("ReportMoved", { to: Schema.String }) {}
 
 const Report = Schema.Struct({ title: Schema.String });
 
-// The report can fail with every class of failure a screen meets: shared rejections, the server's own failures and four the app declared, one of which a second read can change.
+// The report can fail with every class of failure a screen meets: shared rejections, the server's own failures and four the app declared, one of which marks its class transient because a second read can change it.
 export const Reports = contract("reports", {
 	commands: [command("rename", { invalidates: () => [], payload: { title: Schema.String }, success: Report })],
 	queries: [
@@ -32,24 +35,8 @@ export const Reports = contract("reports", {
 				TooManyRequests,
 			},
 			success: Report,
-			transient: ["ReportSyncing"],
 		}),
 	],
-});
-
-export const GeneratedReports = clientContract({
-	commands: ["rename"],
-	name: "reports",
-	payloads: { rename: { title: Schema.String } },
-	queries: ["report"],
-	wire: {
-		rename: { rejections: {}, success: Report },
-		report: {
-			rejections: { AuthUnavailable, Conflict, ReportArchived, ReportLocked, ReportMoved, ReportSyncing, TooManyRequests },
-			success: Report,
-			transient: ["ReportSyncing"],
-		},
-	},
 });
 
 export type Answer =

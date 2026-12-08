@@ -28,7 +28,7 @@ import { read } from "@shivaedev/github/read.ts";
 import { write } from "@shivaedev/github/write.ts";
 import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
 
-const github = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.fromEnv));
+const github = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.layer()));
 const Issue = Schema.Struct({ number: Schema.Number, title: Schema.String });
 const program = Effect.gen(function* () {
 	const github = yield* GitHub;
@@ -46,9 +46,9 @@ const program = Effect.gen(function* () {
 await Effect.runPromise(program.pipe(Effect.provide(github)));
 ```
 
-`GitHubToken.fromEnv` reads `GH_TOKEN`, then `GITHUB_TOKEN`, through Effect Config. If neither is set, requests are unauthenticated. To supply a token directly, provide `GitHubToken` with `Option.some(Redacted.make(token))`; use `Option.none()` for anonymous access. Requests send `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`.
+`GitHubToken.layer()` is the one way to provide the token. By default it reads `GH_TOKEN`, then `GITHUB_TOKEN`, through Effect Config, and if neither is set, requests are unauthenticated. An application whose variable has another name passes that `Config`, such as `GitHubToken.layer(Config.option(Config.Redacted("BOT_GITHUB_TOKEN")))`; a fixed token is `Config.succeed(Option.some(Redacted.make(token)))`, and anonymous access is `Config.succeed(Option.none())`. Requests send `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`.
 
-`GitHubToken.fromEnvOrCli` uses the same environment precedence, then runs `gh auth token` through Effect `ChildProcessSpawner` when neither variable is set. Provide the spawner with this Layer. Authentication failure is a typed `GitHubTokenError` with a string `reason` (`config`, `command` or `refused`) and a non-enumerable `cause`.
+`GitHubToken.layerOrCli()` takes the same `Config` and default, then runs `gh auth token` through [`@shivaedev/command`](https://github.com/ShivaeDev/platform/tree/main/packages/command#readme) when neither variable is set. Provide Effect's `ChildProcessSpawner`, such as `NodeServices.layer` from `@effect/platform-node`, with this Layer. Authentication failure is a typed `GitHubTokenError` with a string `reason` (`config`, `command` or `refused`) and a non-enumerable `cause`.
 
 The default base URL is `https://api.github.com`. Provide `GitHubConfig` from `@shivaedev/github/GitHubConfig.ts` with `{ apiUrl }` for another GitHub API endpoint.
 
@@ -74,7 +74,7 @@ import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 
 const largeGithub = GitHub.layer.pipe(
 	Layer.provide(FetchHttpClient.layer),
-	Layer.provide(GitHubToken.fromEnv),
+	Layer.provide(GitHubToken.layer()),
 	Layer.provide(
 		Layer.succeed(GitHubConfig)({
 			apiUrl: "https://api.github.com",
@@ -158,14 +158,14 @@ These reads share the client's authentication, conditional representations and b
 
 ### Acting as a GitHub App
 
-Provide `githubApp` as the `GitHubToken` Layer. With just the App ID and a PEM private key wrapped in `Redacted`, the client signs App JWTs for App-level requests. Add an installation ID for installation requests. Both use the same Schema-aware `read` and paginated `list` functions.
+Provide `githubApp(config)` as the `GitHubToken` Layer. Its `Config` yields the credentials. With just the App ID and a PEM private key wrapped in `Redacted`, the client signs App JWTs for App-level requests. Add an installation ID for installation requests. Both use the same Schema-aware `read` and paginated `list` functions.
 
 The Layer signs with `Signature` from `effect/crypto`, so it requires that service. The application host provides it through `NodeCrypto.layer`; elsewhere, such as a CLI or script, provide `NodeCrypto.layerSignature` from `@effect/platform-node/NodeCrypto`. The private key is the PKCS#1 PEM that GitHub issues, or the same key as PKCS#8.
 
-To read the credentials from configuration, provide `githubAppFromEnv` from `githubApp.ts` in place of `githubApp(credentials)`. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
+`githubApp()` without a `Config` reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
 
 ```ts
-import { Layer, Redacted, Schema, Stream } from "effect";
+import { Config, Layer, Redacted, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { read } from "@shivaedev/github/read.ts";
@@ -175,14 +175,16 @@ const clients = (privateKey: Redacted.Redacted<string>) => {
 	const credentials = { appId: "123456", privateKey };
 	const client = (auth: ReturnType<typeof githubApp>) => GitHub.layer.pipe(Layer.provide(auth), Layer.provide(FetchHttpClient.layer));
 	return {
-		app: client(githubApp(credentials)),
-		background: client(githubApp({ ...credentials, installationId: 7 })),
+		app: client(githubApp(Config.succeed(credentials))),
+		background: client(githubApp(Config.succeed({ ...credentials, installationId: 7 }))),
 		accessCheck: client(
-			githubApp({
-				...credentials,
-				installationId: 7,
-				scope: { repositoryIds: [42], permissions: { metadata: "read" } },
-			}),
+			githubApp(
+				Config.succeed({
+					...credentials,
+					installationId: 7,
+					scope: { repositoryIds: [42], permissions: { metadata: "read" } },
+				}),
+			),
 		),
 	};
 };
@@ -200,16 +202,17 @@ const repository = read("/repos/acme/widgets", Schema.Struct({ id: Schema.Number
 
 Provide `clients(privateKey).app` to `appInfo` or `installations`, and `.accessCheck` to `repository`, using `Effect.provide`. The `.background` client receives a full installation token. These Layers replace application-written JWT signing, installation-token exchanges, expiry timers and the resource-401 refresh wrapper; provide the client Layer once around the application or job for each installation and scope to share its token cache.
 
-A single `githubApp(credentials)` Layer also provides `GitHubApp`, whose `installation(id)` method returns a cached `GitHub` client. Use `withInstallation` to run the usual GitHub operations for a selected installation without maintaining client Layers in the application:
+A single `githubApp(config)` Layer also provides `GitHubApp`, whose `installation(id)` method returns a cached `GitHub` client. Use `withInstallation` to run the usual GitHub operations for a selected installation without maintaining client Layers in the application:
 
 ```ts
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { read } from "@shivaedev/github/read.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
 import { withInstallation } from "@shivaedev/github/withInstallation.ts";
 
-const app = (privateKey: Redacted.Redacted<string>) => githubApp({ appId: "123456", privateKey }).pipe(Layer.provide(FetchHttpClient.layer));
+const app = (privateKey: Redacted.Redacted<string>) =>
+	githubApp(Config.succeed({ appId: "123456", privateKey })).pipe(Layer.provide(FetchHttpClient.layer));
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
 const repositories = read("/installation/repositories", Repositories);
 const bothInstallations = Effect.all([withInstallation(7, repositories), withInstallation(8, repositories)]);
@@ -223,7 +226,7 @@ To narrow an installation's token, pass a scope: `withInstallation(7, repositori
 
 ### Repositories visible to an account
 
-Pass the target GitHub account to `GitHubApp.viewerRepositories(account)`. A number is a GitHub account ID; a string is a login. Provide the same `githubApp(credentials)` Layer as above. The account is the target of the lookup, not the acting caller. The package has no dependency on your session or identity service.
+Pass the target GitHub account to `GitHubApp.viewerRepositories(account)`. A number is a GitHub account ID; a string is a login. Provide the same `githubApp(config)` Layer as above. The account is the target of the lookup, not the acting caller. The package has no dependency on your session or identity service.
 
 ```ts
 import { Effect } from "effect";
@@ -243,7 +246,7 @@ Successful results are cached for 60 seconds, across at most 100 account keys, e
 
 Alternatively, pass `{ appId, privateKey, owner: "acme", repository: "widgets", scope? }`. The Layer resolves the installation through `GET /repos/{owner}/{repo}/installation` before exchanging the App JWT for an installation token. The RS256 JWT carries the App ID as `iss`, `iat` 60 seconds before the current time, and `exp` nine minutes after the current time, a ten-minute window that ends a minute inside GitHub's documented limit. GitHub's documentation allows an `exp` no more than ten minutes into the future and recommends an `iat` in the past against clock drift; under that rule the JWT stays valid while the host clock runs less than a minute ahead of GitHub's or less than nine minutes behind it.
 
-`GitHubToken` accepts a static Option or a lazy Effect returning one; the client resolves it on each request. Code that reads the service directly must evaluate an Effect value before inspecting the Option, using `Effect.isEffect(value) ? yield* value : value`. Custom injection keeps the caller's token lifecycle.
+`GitHubToken` accepts a static Option or a lazy Effect returning one; the client resolves it on each request. Code that reads the service directly must evaluate an Effect value before inspecting the Option, using `Effect.isEffect(value) ? yield* value : value`.
 
 An installation token is fetched on the first request and reused until five minutes before `expires_at`, using Effect's Clock. Concurrent requests through the same Layer share the in-flight exchange, including at refresh. A resource 401 invalidates only the rejected cached token and retries once with a newly exchanged token; simultaneous 401s share that exchange. A second 401 fails with typed `RemoteUnauthorized`. App-level JWTs and custom tokens are not automatically retried.
 

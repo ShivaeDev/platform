@@ -7,7 +7,7 @@ import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { compositionHost, compositionOptions, signUpAlice } from "#test/better-auth/compositionHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
 class RegistrationCancelled extends Data.TaggedError("RegistrationCancelled")<{ readonly status: number }> {}
@@ -15,7 +15,7 @@ class RegistrationCancelled extends Data.TaggedError("RegistrationCancelled")<{ 
 const postgres = makePostgresTestLayer({
 	maxConnections: 3,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });
 
 export const applicationAuthTransactions = storyKit({
@@ -33,7 +33,7 @@ export const applicationAuthTransactions = storyKit({
 	},
 	layer: postgres,
 	name: "application and auth transaction composition",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["adapter", "admission", "refresh"],
 	verbs: (engine, story) => ({
 		announcedLists: () => Effect.sync(() => engine.announced.filter((key) => typeof key === "string" && !key.includes(":"))),

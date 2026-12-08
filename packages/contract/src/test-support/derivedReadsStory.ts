@@ -6,7 +6,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { answered } from "#test/answers.ts";
-import { configured, derivedDatabase } from "#test/derivedReadsData.ts";
+import { derivedDatabase, testDatabase } from "#test/derivedReadsData.ts";
 import { derivedReadsEngine } from "#test/derivedReadsEngine.ts";
 
 export const derivedReadsStory = storyKit({
@@ -15,7 +15,7 @@ export const derivedReadsStory = storyKit({
 	create: () => derivedReadsEngine,
 	layer: derivedDatabase,
 	name: "server-derived timeline reads",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["adapter", "data", "view"],
 	verbs: ({ client, query, registry, sql }, story) => ({
 		create: (scope: string, id: number, body: string) => {

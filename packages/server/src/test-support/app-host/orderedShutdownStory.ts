@@ -8,7 +8,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { type OtlpSpan, otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DRAINING_MILLIS, ShutdownApi } from "#test/app-host/ShutdownApi.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface OrderedShutdownState {
 	readonly database: Effect.Success<typeof PostgresTestDatabase>;
@@ -30,7 +30,7 @@ export const orderedShutdownHost = storyKit({
 	},
 	layer: postgres,
 	name: "SIGTERM host drain",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (state, story) => {
 		function running() {

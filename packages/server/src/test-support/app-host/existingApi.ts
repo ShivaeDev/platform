@@ -1,22 +1,17 @@
 import { Context, Effect, Layer } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpRouter } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
-import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { appHost } from "#appDatabase.ts";
+import { fetchRoute } from "#fetchRoute.ts";
 import { applicationConfig, databaseOf } from "#test/app-host/state.ts";
 import { host, postgresHost } from "#test/app-host/story.ts";
 
 class ExistingApi extends Context.Service<ExistingApi, (request: Request) => Promise<Response>>()("@shivaedev/server/test/ExistingApi") {}
 
-const routes = HttpRouter.add("*", "/rpc", () =>
-	Effect.gen(function* () {
-		const request = yield* HttpServerRequest.HttpServerRequest;
-		const body = request.method === "POST" ? yield* readBoundedBody() : undefined;
-		const web = yield* HttpServerRequest.toWeb(request);
-		const handle = yield* ExistingApi;
-		const response = yield* Effect.promise(() => handle(body === undefined ? web : new Request(web, { body, method: web.method })));
-		return HttpServerResponse.fromWeb(response);
-	}),
+const routes = HttpRouter.add(
+	"*",
+	"/rpc",
+	fetchRoute((request) => ExistingApi.use((handle) => Effect.promise(() => handle(request)))),
 );
 
 function services<R>(lifecycle: string[], calls: (string | Buffer)[], greeting: Effect.Effect<string, never, R>) {

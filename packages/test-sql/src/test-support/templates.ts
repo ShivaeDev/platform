@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { PostgresTestTemplate } from "#server/database.ts";
 import { storyDatabase } from "#server/storyDatabase.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
-import { configured } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 import { tableNames } from "#test/tableNames.ts";
 import { preparation, templateLayer } from "#test/templateLayer.ts";
 
@@ -21,7 +21,7 @@ export const templates = storyKit({
 	inspect: () => ({ preparation }),
 	layer: templateLayer,
 	name: "database templates",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["database"],
 	verbs: (_engine, story) => ({
 		appliedMigrations: () => {

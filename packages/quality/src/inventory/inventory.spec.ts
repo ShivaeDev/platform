@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { folderBlocked, inventoryStory, repositoryHas, repositoryLinks, runsAsRoot } from "#test/inventoryStory.ts";
+import { folderBlocked, inventoryStory, repositoryHas, repositoryLinks, runsUnprivileged } from "#test/inventoryStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const APP = { content: "a\nb\n", path: "src/app.ts" };
@@ -103,7 +103,7 @@ inventoryStory.it(
 	},
 );
 
-inventoryStory.it.skipIf(runsAsRoot)(
+inventoryStory.it.runIf(runsUnprivileged)(
 	"the walk fails on a folder git may not enter and names it",
 	[folderBlocked("packages")],
 	function* ({ failure, walks }) {

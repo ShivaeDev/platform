@@ -15,7 +15,7 @@ import {
 	storedForeignSchema,
 } from "#server/better-auth/test-support/foreignSchema.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const ORIGIN = "http://localhost:3000";
 const Session = Schema.Struct({ user: Schema.Struct({ email: Schema.String, name: Schema.String }) });
@@ -39,9 +39,10 @@ export const foreignMigrations = storyKit({
 		const application = yield* Effect.cached(
 			Effect.gen(function* () {
 				yield* assertBetterAuthSchema({ options });
-				const mounted = yield* betterAuthMount({ options }).pipe(
+				const { secret, ...hosted } = options;
+				const mounted = yield* betterAuthMount({ options: hosted }).pipe(
 					Effect.provide(memoryStore),
-					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
 				);
 				const app = HttpRouter.toWebHandler(mounted.routes, { disableLogger: true });
 				yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
@@ -52,7 +53,7 @@ export const foreignMigrations = storyKit({
 	},
 	layer: postgres,
 	name: "auth on externally migrated tables",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["schema", "accounts", "fault"],
 	verbs: (engine, story) => ({
 		session: (name: string) =>

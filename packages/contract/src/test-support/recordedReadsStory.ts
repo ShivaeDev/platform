@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import { engine, type Hold, type Watch } from "#test/recorded-reads/engine.ts";
-import { configured, database } from "#test/recorded-reads/fixture.ts";
+import { database, testDatabase } from "#test/recorded-reads/fixture.ts";
 
 function titles(value: unknown): string {
 	return Array.isArray(value) ? value.map(String).join(", ") : String(value);
@@ -30,7 +30,7 @@ export const recordedReadsStory = storyKit({
 	create: () => engine,
 	layer: database,
 	name: "keys recorded during a live run over PostgreSQL and WebSocket",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["view"],
 	verbs: (current, story) => {
 		function shelf() {

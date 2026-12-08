@@ -1,6 +1,7 @@
-import { Effect, Schema, Stream } from "effect";
+import { Effect, Layer, Schema, Stream } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { BoundaryWording } from "#BoundaryWording.ts";
 import { rpcBoundaryHandlers } from "#rpcBoundaryHandlers.ts";
 import { Conflict, InternalServerError } from "#taxonomy.ts";
 
@@ -29,10 +30,7 @@ function perform(outcome: Outcome) {
 	}
 }
 
-const boundaryOptions = {
-	message: "Notes unavailable",
-	unexpected: (message: string) => new InternalServerError({ message }),
-};
+const boundaryOptions = { unexpected: (message: string) => new InternalServerError({ message }) };
 const handlers = Api.toLayer(
 	rpcBoundaryHandlers(Api, boundaryOptions, {
 		Follow: ({ outcome }) => Stream.fromEffect(perform(outcome)),
@@ -40,7 +38,7 @@ const handlers = Api.toLayer(
 		ForkRead: ({ outcome }) => Rpc.fork(perform(outcome)),
 		Read: ({ outcome }) => perform(outcome),
 	}),
-);
+).pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
 
 export const handlerBoundary = storyKit({
 	*create() {

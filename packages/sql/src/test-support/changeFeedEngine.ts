@@ -4,17 +4,15 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { type ListenerControls, type ListenerEvents, listenerEvents } from "#test/changeFeedListener.ts";
-import type { copiesTables, documentsTable, generatedTable, readingsTable, rowsTable } from "#test/changeFeedTables.ts";
+import type { documentsTable, generatedTable, readingsTable, rowsTable } from "#test/changeFeedTables.ts";
 import { postgresLayer } from "#test/postgres.ts";
 import { RecordedLogs } from "#test/RecordedLogs.ts";
 
 export interface FeedTables {
-	copies?: Effect.Success<typeof copiesTables>["copies"];
 	documents?: Effect.Success<typeof documentsTable>;
 	generated?: Effect.Success<typeof generatedTable>;
 	readings?: Effect.Success<typeof readingsTable>;
 	rows?: Effect.Success<typeof rowsTable>;
-	sources?: Effect.Success<typeof copiesTables>["sources"];
 }
 
 export interface FeedTiming {

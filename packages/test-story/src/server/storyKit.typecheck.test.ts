@@ -47,7 +47,7 @@ const shelf = storyKit({
 			yield* new Lost();
 		},
 	},
-	runIf: true,
+	runIf: { configured: true, requirement: "set SHELF_URL to count the books" },
 	stages: ["built", "stocked"],
 	verbs: (state, story) => ({
 		clerk: {
@@ -89,8 +89,16 @@ it("keeps every modifier's inferred story signature when the kit has a run condi
 	expectTypeOf(shelf.it.fails).toEqualTypeOf<Test>();
 	expectTypeOf(shelf.it.only).toEqualTypeOf<Test>();
 	expectTypeOf(shelf.it.skip).toEqualTypeOf<Test>();
-	expectTypeOf(shelf.it.runIf(true)).toEqualTypeOf<Test>();
-	expectTypeOf(shelf.it.skipIf(true)).toEqualTypeOf<Test>();
+	expectTypeOf(shelf.it.runIf({ configured: true, requirement: "set SHELF_URL to count the books" })).toEqualTypeOf<Test>();
+});
+
+it("takes a run requirement that names what is missing, never a bare boolean", () => {
+	// @ts-expect-error A story condition names what it needs, so a skip is never silent.
+	shelf.it.runIf(true);
+	// @ts-expect-error A skip on the environment goes through runIf, which names what is missing.
+	shelf.it.skipIf(true);
+	// @ts-expect-error A kit condition names what it needs, so a skip is never silent.
+	storyKit({ create: () => Effect.succeed({}), name: "silent", runIf: true, stages: [], verbs: () => ({}) });
 });
 
 it("takes traits and body effects whose services the layer provides", () => {

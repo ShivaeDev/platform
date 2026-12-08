@@ -1,7 +1,8 @@
 import { expect } from "vitest";
-import { delivered, inbox, receiptsAged, receiptsInSchema, receiptsReceived } from "#test/story.ts";
+import { delivered, inbox, manyReceiptsReceived, receiptsAged, receiptsInSchema, receiptsReceived } from "#test/story.ts";
 
 const ping = { event: "ping", jobs: [], outcome: "ignored", source: "github" } as const;
+const BACKLOG = 2500;
 const agedReceipts = receiptsReceived([
 	["old-1", 45],
 	["old-2", 40],
@@ -10,10 +11,22 @@ const agedReceipts = receiptsReceived([
 ]);
 
 inbox.it(
-	"the retention schedule deletes every receipt older than 30 days in batches of two and keeps the younger one",
+	"the retention schedule deletes every receipt older than 30 days and keeps the younger one",
 	[agedReceipts],
 	function* ({ retentionRuns, storedReceipts }) {
 		expect(yield* storedReceipts()).toStrictEqual(["old-1", "old-2", "old-3", "recent-1"].map((delivery) => ({ ...ping, delivery })));
+
+		yield* retentionRuns();
+
+		expect(yield* storedReceipts()).toStrictEqual([{ ...ping, delivery: "recent-1" }]);
+	},
+);
+
+inbox.it(
+	"the retention schedule keeps deleting past one batch until all 2,500 receipts older than 30 days are gone, and keeps the younger one",
+	[manyReceiptsReceived(BACKLOG, 31), receiptsReceived([["recent-1", 29]])],
+	function* ({ retentionRuns, storedReceiptCount, storedReceipts }) {
+		expect(yield* storedReceiptCount()).toBe(BACKLOG + 1);
 
 		yield* retentionRuns();
 

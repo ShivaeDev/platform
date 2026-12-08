@@ -6,9 +6,10 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import createReceipts from "#server/migrations/0001_create_receipts.ts";
 import { Receipt } from "#server/Receipt.ts";
+import { WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { hostLayer, inboxState, startHost } from "#test/host.ts";
-import { configured, postgresLayer } from "#test/postgresLayer.ts";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 
 function startup(exit: Exit.Exit<unknown, unknown>) {
 	if (Exit.isSuccess(exit)) {
@@ -26,12 +27,12 @@ export const schemaInbox = storyKit({
 	},
 	layer: postgresLayer,
 	name: "webhook receipt migrations",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["database", "host"],
 	verbs: (state, story) => ({
 		applyReceipts: () => {
 			story.tell("the deployment applies the webhook receipts component");
-			return webhookReceipts({ schema: state.receiptsSchema }).apply;
+			return webhookReceipts().apply.pipe(Effect.provideService(WebhookReceiptsSchema, state.receiptsSchema));
 		},
 		host: () =>
 			Effect.gen(function* () {
@@ -51,7 +52,11 @@ export const schemaInbox = storyKit({
 			story.tell("one migration poll interval passes");
 			return untilTimer("10 millis").pipe(Effect.andThen(passes("10 millis", Effect.void)));
 		},
-		pending: () => Effect.map(webhookReceipts({ schema: state.receiptsSchema }).pending, (pending) => pending ?? "nothing pending"),
+		pending: () =>
+			Effect.map(
+				webhookReceipts().pending.pipe(Effect.provideService(WebhookReceiptsSchema, state.receiptsSchema)),
+				(pending) => pending ?? "nothing pending",
+			),
 		receiptJobIdsType: () => SqlClient.SqlClient.use((sql) => sql`select pg_typeof(job_ids)::text as type from webhook_receipts limit 1`),
 		receipts: () =>
 			SqlClient.SqlClient.use((sql) => sql`select * from webhook_receipts order by delivery_id`.withoutTransform).pipe(

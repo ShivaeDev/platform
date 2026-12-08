@@ -3,7 +3,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type ManagedRole, type Person, type RoleActor, roleManagementHost } from "#test/better-auth/roleManagementHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const roleManagement = storyKit({
 	around: withIdentityDatabase,
@@ -11,7 +11,7 @@ export const roleManagement = storyKit({
 	create: () => roleManagementHost().pipe(Effect.provide(Reactivity.layer)),
 	layer: postgres,
 	name: "framework role management",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (host, story) => ({
 		changeOnUsersPage: (person: Person, role: ManagedRole) => {

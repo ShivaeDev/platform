@@ -8,7 +8,7 @@ import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Api, openHost } from "#test/host-clock/feature.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { followHints } from "#test/rpc/followHints.ts";
 
 export const hostClock = storyKit({
@@ -32,7 +32,7 @@ export const hostClock = storyKit({
 	},
 	layer: postgres,
 	name: "host test clock",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (state, story) => ({
 		daysPass: (days: number) =>

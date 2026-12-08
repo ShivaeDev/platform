@@ -202,8 +202,6 @@ export const notesMatchModule: ClientMatchesModule<typeof Notes, typeof NotesMod
 
 The browser's contract names the module's queries and commands and carries what the browser calls them with. Payloads and the module's `middleware`, `subject` and `keyScope` are copied as written, with the imports they use. Two imports that share a name get distinct local names, so a `NoteMissing` from one file and a `NoteMissing` from another both fit. A copied value declared in the operation's own file, or imported there by a relative path, is refused, because the generated file cannot import it: move it to a module the operation imports through a package import such as `#modules/notes/model.ts`.
 
-A query's `transient` tags, the rejections its run or policy raises that a second read can change, go into its wire entry, such as `report: { rejections: { ReportSyncing }, success: Report, transient: ["ReportSyncing"] }`, so the browser reads the query again on its own after one of them, as it does for a query declared without `run`.
-
 A query's `reads` and `readsCollections` and a command's `invalidates` are not copied. The host serves the module, so the server announces each change from the module's own keys, and the browser's queries refresh from those announcements. A key may therefore be declared in the operation's own file, beside the operation that uses it.
 
 ### The server's module list

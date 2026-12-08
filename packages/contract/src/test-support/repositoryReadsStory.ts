@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import { engine, type View, type Watched } from "#test/repository-reads/engine.ts";
-import { configured, database, type Handlers } from "#test/repository-reads/fixture.ts";
+import { database, type Handlers, testDatabase } from "#test/repository-reads/fixture.ts";
 
 function shown(value: unknown): string {
 	return Array.isArray(value) ? value.map(String).join(" | ") : String(value);
@@ -31,7 +31,7 @@ export const repositoryReadsStory = storyKit({
 	create: () => engine,
 	layer: database,
 	name: "live queries built from repository and raw SQL reads over PostgreSQL",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["view"],
 	verbs: (current, story) => {
 		function watched() {

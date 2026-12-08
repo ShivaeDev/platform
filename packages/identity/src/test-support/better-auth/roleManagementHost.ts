@@ -40,13 +40,16 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		disabledPaths: ["/update-user"],
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
-		secret: "role-management-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Access })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "role-management-story-secret-at-least-32-characters" } })),
+			),
+		);
 	// Minted sessions start the story after registration and sign-in.
 	const alice = yield* signedInUser(mounted.auth, { email: "alice@roles.test", name: "alice", role: "admin" });
 	const bob = yield* signedInUser(mounted.auth, { email: "bob@roles.test", name: "bob", role: "user" });

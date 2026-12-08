@@ -4,7 +4,7 @@ import { changeEmail } from "#client/changeEmail.ts";
 import { emailChangeHost } from "#test/better-auth/emailChangeHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const emailChanges = storyKit({
 	around: withIdentityDatabase,
@@ -12,7 +12,7 @@ export const emailChanges = storyKit({
 	create: emailChangeHost,
 	layer: postgres,
 	name: "typed email changes behind bearer sessions for alice's verified password account",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ client, messages }, story) => ({
 		approvalMessages: () => Effect.sync(() => messages.filter((message) => message._tag === "ApproveEmailChange")),

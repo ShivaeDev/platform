@@ -38,7 +38,7 @@ export const postgresLogging = storyKit({
 	},
 	layer: NodeServices.layer,
 	name: "CI PostgreSQL logging",
-	runIf: postgresTestUrl("TEST_DATABASE_URL").configured,
+	runIf: postgresTestUrl("TEST_DATABASE_URL"),
 	stages: ["service"],
 	verbs: (_, story) => ({
 		enableLogging: () => {

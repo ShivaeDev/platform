@@ -5,6 +5,8 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { releasePullRequest } from "#release/test-support/pullRequest.ts";
 
 const PENDING = '---\n"@shivaedev/platform": patch\n---\n\n### Fixed\n\n- Keep a saved draft.\n';
+const OPENCODE = '{"name":"@shivaedev/agent-opencode","version":"0.1.0"}\n';
+const LATER = '---\n"@shivaedev/agent-opencode": minor\n---\n\n### Added\n\n- Run the OpenCode provider.\n';
 
 releasePullRequest.it(
 	"a main push publishes an applied release branch and a PR ready for CI approval",
@@ -70,15 +72,16 @@ releasePullRequest.it(
 );
 
 releasePullRequest.it(
-	"queued release PRs retain their branch and metadata even with new pending changes",
+	"queued release PRs retain their branch and metadata even with new pending changes for packages they do not release",
 	[],
 	function* ({ pushMain, run, git, queue, readGitHub }) {
+		yield* pushMain("packages/agent-opencode/package.json", OPENCODE);
 		yield* pushMain(".changeset/draft.md", PENDING);
 		yield* run();
 		yield* queue();
 		const before = yield* readGitHub();
 		const head = yield* git("rev-parse", "origin/release/next");
-		yield* pushMain(".changeset/next.md", PENDING);
+		yield* pushMain(".changeset/next.md", LATER);
 		yield* outcomes([
 			["run", () => run(), "held: merge queue"],
 			["release head", () => git("rev-parse", "origin/release/next"), head],

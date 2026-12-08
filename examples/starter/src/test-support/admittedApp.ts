@@ -1,10 +1,11 @@
-import { ConfigProvider, DateTime, Effect } from "effect";
+import { ConfigProvider, DateTime, Effect, Redacted } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { admittedHost } from "#test-support/admittedHost.ts";
 import { gitHub, gitHubSignIn } from "#test-support/gitHub.ts";
+import { secret } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 
 export const admittedApp = storyKit({
@@ -14,7 +15,11 @@ export const admittedApp = storyKit({
 		const github = gitHub();
 		const provider = yield* github.provider;
 		yield* routeOutbound({ "api.github.com": provider.url, "github.com": provider.url });
-		const env = { "AUTH_ALLOWED_ACCOUNTS": "github:1001,github:1003", "AUTH_RATE_LIMIT_ENABLED": "false" };
+		const env = {
+			"AUTH_ALLOWED_ACCOUNTS": "github:1001,github:1003",
+			"AUTH_RATE_LIMIT_ENABLED": "false",
+			"BETTER_AUTH_SECRET": Redacted.value(secret),
+		};
 		const host = yield* admittedHost(env).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 		return { cookies: new Map<string, string>(), env, github, host, signIns: new Map<string, string>() };
 	},

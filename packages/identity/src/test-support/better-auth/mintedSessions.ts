@@ -1,10 +1,10 @@
-import { Config, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
-import { mintUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { AUTH_TEST_SECRET, mintUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
@@ -19,7 +19,7 @@ import { AdminApi, adminHandlers, adminRoutes } from "#test/auth/adminApi.ts";
 import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/permissions.ts";
 import { ProviderAccounts, providerAccountHandlers, readProviderAccounts } from "#test/better-auth/providerAccounts.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const mintedSessions = storyKit({
 	around: withIdentityDatabase,
@@ -33,7 +33,6 @@ export const mintedSessions = storyKit({
 				password: { hash: () => Promise.reject(new Error("A session precondition must not hash passwords")) },
 			},
 			logger: { disabled: true },
-			secret: "minted-session-story-secret-with-at-least-32-characters",
 			session: { cookieCache: { enabled: false } },
 			socialProviders: { github: { clientId: "minted-client", clientSecret: "minted-secret" } },
 		};
@@ -41,7 +40,10 @@ export const mintedSessions = storyKit({
 		yield* migrateBetterAuth(auth);
 		const mounted = yield* betterAuthMount(auth, {
 			roleSeed: accountRoleSeed(auth, "operator", Config.succeed([{ accountId: "alice-github", providerId: "github" }])),
-		}).pipe(Effect.provide(memoryStore));
+		}).pipe(
+			Effect.provide(memoryStore),
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+		);
 		const activity: { handlerRequests: string[] } = { handlerRequests: [] };
 		const accountRpc = RpcServer.layerHttp({ group: ProviderAccounts, path: "/accounts", protocol: "http" }).pipe(
 			Layer.provide([providerAccountHandlers, authenticatedUserWithProviderAccountsLayer(), RpcSerialization.layerNdjson]),
@@ -74,7 +76,7 @@ export const mintedSessions = storyKit({
 	},
 	layer: postgres,
 	name: "sessions minted through the mounted host",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["signed in"],
 	verbs: (engine, story) => ({
 		accessToken: (name: string, providerId: string) =>

@@ -3,6 +3,7 @@ import { FetchHttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Rpc, RpcClient, RpcSerialization } from "effect/rpc";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { rpcBoundaryHandlers } from "@shivaedev/errors/rpcBoundaryHandlers.ts";
 import { Conflict, InternalServerError, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
@@ -45,17 +46,16 @@ function perform(result: Outcome, operation: "read" | "save") {
 	}
 }
 
-const boundaryOptions = {
-	message: "Notes unavailable",
-	unexpected: (message: string) => new InternalServerError({ message }),
-};
-const handlers = Api.application.toLayer(
-	rpcBoundaryHandlers(Api.application, boundaryOptions, {
-		"boundary.follow": ({ outcome }) => Rpc.fork(Stream.concat(Stream.succeed("first note"), Stream.fromEffect(perform(outcome, "read")))),
-		"boundary.read": ({ outcome }) => perform(outcome, "read"),
-		"boundary.save": ({ outcome }) => perform(outcome, "save"),
-	}),
-);
+const boundaryOptions = { unexpected: (message: string) => new InternalServerError({ message }) };
+const handlers = Api.application
+	.toLayer(
+		rpcBoundaryHandlers(Api.application, boundaryOptions, {
+			"boundary.follow": ({ outcome }) => Rpc.fork(Stream.concat(Stream.succeed("first note"), Stream.fromEffect(perform(outcome, "read")))),
+			"boundary.read": ({ outcome }) => perform(outcome, "read"),
+			"boundary.save": ({ outcome }) => perform(outcome, "save"),
+		}),
+	)
+	.pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
 
 export const boundaryStory = storyKit({
 	clock: "test",
