@@ -20,6 +20,16 @@ for (const [variables, sent] of [
 }
 
 github.it(
+	"a client whose application names its own token variable passes that Config and reads with the token it names",
+	[],
+	function* ({ credentialsSent, readWithEnvironment }) {
+		yield* readWithEnvironment(["BOT_GITHUB_TOKEN", "GH_TOKEN"], "BOT_GITHUB_TOKEN");
+
+		expect(yield* credentialsSent()).toStrictEqual(["BOT_GITHUB_TOKEN"]);
+	},
+);
+
+github.it(
 	"a dropped connection fails the read as a transport failure at its path without the query",
 	[connectionDrops],
 	function* ({ readPullWithPrivateQuery }) {

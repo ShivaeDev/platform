@@ -12,7 +12,7 @@ export const watcherLayer = Watcher.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			StateFile.layer,
-			GitHub.layer.pipe(Layer.provide(GitHubHttp.layer.pipe(Layer.provide(GitHubClient.layer), Layer.provide(GitHubToken.fromEnvOrCli)))),
+			GitHub.layer.pipe(Layer.provide(GitHubHttp.layer.pipe(Layer.provide(GitHubClient.layer), Layer.provide(GitHubToken.layerOrCli())))),
 		),
 	),
 	Layer.provide(

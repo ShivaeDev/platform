@@ -2,7 +2,7 @@ import { ConfigProvider, type Context, Effect, Layer, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 import type { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
-import { githubAppFromEnv } from "#githubApp.ts";
+import { githubApp } from "#githubApp.ts";
 import { read } from "#read.ts";
 import { PullRequest } from "#test/fixtures.ts";
 
@@ -14,7 +14,7 @@ export function environmentAppVerbs(
 ) {
 	function fromEnvironment(variables: Record<string, string>) {
 		return GitHub.layer.pipe(
-			Layer.provide(githubAppFromEnv),
+			Layer.provide(githubApp()),
 			Layer.provide(environment),
 			Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
 		);
