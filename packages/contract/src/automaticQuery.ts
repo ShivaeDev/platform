@@ -2,6 +2,7 @@ import { Cause, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
+import { updateHeld } from "#heldAtoms.ts";
 import type { LiveStatus } from "#live.ts";
 import { recordCompletion, recordSubscription } from "#queryProgress.ts";
 import { queryResult } from "#queryResult.ts";
@@ -25,7 +26,7 @@ export function automaticQuery<A, E>({
 	subscription,
 	subscriptionVersion,
 }: GateOptions<A, E>) {
-	const gated = Atom.readable(
+	return Atom.readable(
 		(get) => {
 			get.mount(signals);
 			const error = ownerFailure(get);
@@ -54,10 +55,10 @@ export function automaticQuery<A, E>({
 			let active = true;
 			function show(result: AsyncResult.AsyncResult<A, unknown>) {
 				get.setSelf(result);
-				get.set(signals, recordCompletion(get.once(signals), result));
+				updateHeld(get, signals, (current) => recordCompletion(current, result));
 			}
 			function observe(value: LiveStatus<unknown>) {
-				get.set(signals, recordSubscription(get.once(signals), value));
+				updateHeld(get, signals, (current) => recordSubscription(current, value));
 				dispatcher.scheduleTask(() => {
 					if (active) {
 						for (const state of [statuses, clientStatuses]) {
@@ -146,5 +147,4 @@ export function automaticQuery<A, E>({
 			refresh(subscription.connection);
 		},
 	).pipe(Atom.setIdleTTL(0));
-	return gated;
 }

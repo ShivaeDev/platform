@@ -6,13 +6,12 @@ import { activityScreenSignal, clientActivity } from "@shivaedev/contract/client
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
-import type { SessionUser } from "#client/module.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
+import { authOwner, CHECKS, type Viewer } from "#test/session-app/authOwner.tsx";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { type ErrorReport, recordErrorReports } from "#test/session-app/errorReports.ts";
-import { Host } from "#test/session-app/Host.tsx";
-import { accountModule, brokenModule, countModule, diaryModule, notesModule, ReadReports, reportsModule } from "#test/session-app/modules.tsx";
+import { accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule } from "#test/session-app/modules.tsx";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
 import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
 
@@ -27,19 +26,13 @@ interface State {
 	readonly errorReports: ErrorReport[];
 	readonly headings: string[];
 	history?: RouterHistory | "browser";
+	readonly nativeResumes: Set<() => void>;
 	signedOut: boolean;
 	readonly signOutResponse: PromiseWithResolvers<void>;
 	stopped?: string;
 	view?: Rendered;
 	readonly visits: string[];
 }
-
-const VIEWERS = {
-	alice: { user: { id: "alice", permissions: [] } },
-	"alice, who may read reports": { user: { id: "alice", permissions: [ReadReports] } },
-} satisfies Record<string, SessionUser>;
-
-type Viewer = keyof typeof VIEWERS;
 
 function opened(state: State) {
 	if (state.view === undefined || state.connection === undefined || state.history === undefined) {
@@ -77,11 +70,20 @@ export const sessionApps = storyKit(
 			deletionAnswer: Promise.withResolvers(),
 			errorReports: [],
 			headings: [],
+			nativeResumes: new Set(),
 			signedOut: false,
 			signOutResponse: Promise.withResolvers<void>(),
 			visits: [],
 		}),
 		(state, screen) => ({
+			appComesBack: () =>
+				settled(state, screen, () =>
+					screen.act("the native app comes back to the foreground", () => {
+						for (const resume of state.nativeResumes) {
+							resume();
+						}
+					}),
+				),
 			askToDeleteAccount: () => settled(state, screen, () => driver(state, screen).click({ name: "Delete account", role: "button" })),
 			clock: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Clock"]')?.textContent ?? "no clock"),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
@@ -176,17 +178,6 @@ function storyClockRuntime(clock: Clock.Clock) {
 	return runtime;
 }
 
-const CHECKS = {
-	"only when the story answers": ", and each session check stays in flight until the story answers it",
-	"signed out": ", and every session check answers signed out",
-};
-
-function heldAnswers(state: State) {
-	return (give: () => void) => {
-		state.checkAnswers.push(give);
-	};
-}
-
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
 	"the loader's refusal as not found": (error: unknown) => Predicate.hasProperty(error, "isNotFound") && error.isNotFound === true,
@@ -199,6 +190,7 @@ export function openedAt(
 	options: {
 		readonly caught?: keyof typeof CAUGHT;
 		readonly checkAnswers?: keyof typeof CHECKS;
+		readonly checkedBy?: "the package's session check";
 		readonly history?: "the browser's own";
 		readonly routing?: Routing;
 		readonly site?: keyof typeof SITES;
@@ -210,7 +202,8 @@ export function openedAt(
 	const checked = options.checkAnswers === undefined ? "" : CHECKS[options.checkAnswers];
 	const caught = options.caught === undefined ? "" : `, where React catches ${options.caught}`;
 	const browser = options.history === undefined ? "" : ", passing it no history so it reads the browser's own";
-	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${pages}${browser}${checked}${caught}`;
+	const owner = options.checkedBy === undefined ? "" : `, whose auth owner is ${options.checkedBy}`;
+	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${pages}${browser}${checked}${caught}${owner}`;
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
 		state.backend.workspaceAnswers.push(...("workspace" in site ? site.workspace : []));
@@ -237,26 +230,19 @@ export function openedAt(
 				() => Effect.sync(() => window.history.replaceState(null, "", "/")),
 			);
 		}
+		const deleteAccount = Effect.promise(() => state.deletionAnswer.promise).pipe(
+			Effect.flatMap((answer) => (answer === "refused" ? Effect.fail("The password is incorrect.") : Effect.void)),
+		);
+		const node = authOwner(state, viewer, options, {
+			app: recorded,
+			deleteAccount,
+			history: state.history === "browser" ? undefined : state.history,
+			home: site.home,
+			routing: ROUTINGS[routing].routing,
+			signOut,
+		});
 		const open = screen.open(
-			<Host
-				answer={() => (state.signedOut || options.checkAnswers === "signed out" ? null : VIEWERS.alice)}
-				answers={options.checkAnswers === "only when the story answers" ? heldAnswers(state) : undefined}
-				app={recorded}
-				checks={(check) => {
-					state.check = check;
-				}}
-				countCheck={() => {
-					state.checks += 1;
-				}}
-				deleteAccount={Effect.promise(() => state.deletionAnswer.promise).pipe(
-					Effect.flatMap((answer) => (answer === "refused" ? Effect.fail("The password is incorrect.") : Effect.void)),
-				)}
-				history={state.history === "browser" ? undefined : state.history}
-				home={site.home}
-				initial={viewer === undefined ? null : VIEWERS[viewer]}
-				routing={ROUTINGS[routing].routing}
-				signOut={signOut}
-			/>,
+			node,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
 		if ("stops" in site || "stops" in ROUTINGS[routing]) {

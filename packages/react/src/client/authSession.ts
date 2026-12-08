@@ -34,20 +34,9 @@ export interface RememberedSessionOptions extends AuthSessionOptions {
 const defaultRuntime = Atom.runtime(Layer.empty);
 const retrySchedule = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("30 seconds")]);
 
-// Sees the check through to an answer: a failed attempt waits out the schedule, and the app coming back starts a fresh
-// attempt and schedule at once, restarting even a check still on the wire. Subscribing re-delivers the current count, which
-// is not a resume.
 function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
-	const resumed = resumeSignal(runtime);
 	return runtime
 		.atom((get) => {
-			const seen = get.once(resumed);
-			get.subscribe(resumed, (resumes) => {
-				if (resumes !== seen) {
-					get.refresh(check);
-					get.refreshSelf();
-				}
-			});
 			const attempt = Effect.suspend(() => {
 				if (!get.once(check).waiting) {
 					get.refresh(check);
@@ -59,11 +48,35 @@ function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime
 		.pipe(Atom.setIdleTTL(0));
 }
 
+// The app coming back asks again: an answered session can have ended elsewhere, such as through a sign-out on another
+// device, and a check still on the wire, which may hang on a connection the app lost, starts over with a fresh schedule.
+// The recheck a resume started answers for the burst of events one return fires. Subscribing re-delivers the current count.
+function resuming<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, answer: Atom.Atom<unknown>, runtime: SessionRuntime) {
+	const resumed = resumeSignal(runtime);
+	return Atom.readable((get) => {
+		const seen = get.once(resumed);
+		let started: AsyncResult.AsyncResult<A, E> | undefined;
+		get.subscribe(resumed, (resumes) => {
+			const result = get.once(check);
+			if (resumes === seen || result === started) {
+				return;
+			}
+			get.refresh(check);
+			if (!AsyncResult.isSuccess(result)) {
+				get.refresh(answer);
+			}
+			started = get.once(check);
+		});
+	});
+}
+
 // While the check has not answered, it keeps retrying, and a failure reads as waiting so a screen can say it is trying again.
 function retrying<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
 	const answer = answered(check, runtime);
+	const resume = resuming(check, answer, runtime);
 	return Atom.readable(
 		(get): AsyncResult.AsyncResult<A, E> => {
+			get(resume);
 			const result = get(check);
 			if (!result.waiting && AsyncResult.isSuccess(result)) {
 				return result;

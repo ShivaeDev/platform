@@ -122,3 +122,20 @@ sessionApps.it(
 		]);
 	},
 );
+
+sessionApps.it(
+	"the app coming back after the server ended alice's session lands on sign-in, with the page to return to",
+	[openedAt("/notes", "alice", { checkedBy: "the package's session check" })],
+	function* ({ appComesBack, heading, path, returnTo, serverEndsSession }) {
+		yield* serverEndsSession();
+		yield* outcomes([["heading before the app comes back", () => heading(), "Notes for alice"]]);
+
+		yield* appComesBack();
+
+		yield* outcomes([
+			["heading", () => heading(), "Sign in"],
+			["path", () => path(), "/sign-in"],
+			["return to", () => returnTo(), "/notes"],
+		]);
+	},
+);
