@@ -22,3 +22,13 @@ export function githubAnswers(path: string, reply: FakeHttpReply) {
 		readReplies.set(path, reply);
 	});
 }
+
+export function githubAnswersRepositoryFixture(path: string, change: string, changed: (answer: Record<string, unknown>) => unknown) {
+	return github.trait("github", `GitHub answers ${path} with its daily fixture changed to ${change}`, ({ readReplies }) => {
+		const answer = repositoryFixtures.get(path);
+		if (typeof answer !== "object" || answer === null) {
+			throw new Error(`no daily repository fixture answers ${path}`);
+		}
+		readReplies.set(path, { body: changed({ ...answer }) });
+	});
+}

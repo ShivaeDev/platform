@@ -139,7 +139,7 @@ The `GitHub` service includes Schema-decoded reads for common repository work:
 | `listPullRequestFiles(owner, repo, number, options?)`          | Effect containing a Stream of decoded file pages                   |
 | `listCommits(owner, repo, options?)`                           | Effect containing a Stream of decoded commit pages                 |
 
-The Schemas live in `@shivaedev/github/repositorySchemas.ts` and `@shivaedev/github/gitSchemas.ts`. Results use camelCase field names. Commit authors can be null, file patches can be absent for binary files, and renamed files expose `previousFilename`.
+The Schemas live in `@shivaedev/github/repositorySchemas.ts` and `@shivaedev/github/gitSchemas.ts`. Results use camelCase field names. Commit authors can be null, file patches can be absent for binary files, and renamed files expose `previousFilename`. A collaborator permission always carries `permission`; its `user` can be absent or null and its `roleName` absent. GitHub answers are hostile input, so these Schemas cap identifiers from `@shivaedev/github/answerStrings.ts`: `Login` at 39 characters, `Word` (permissions, types, statuses, modes, timestamps) at 32, `Name` (role, label, repository, check run and commit author names and emails) at 255, `Url` at 2048, `Sha` at 64 and `Path` at 4096. An answer over a cap fails with `Schema.SchemaError`. Bodies, commit messages and patches stay bounded only by the response byte limit.
 
 ```ts
 const review = Effect.gen(function* () {

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Name, Sha, Url } from "#answerStrings.ts";
 
 export const CheckRunOutput = Schema.Struct({
 	summary: Schema.String,
@@ -41,10 +42,10 @@ export const UpdateCheckRun = Schema.Union([
 export const CheckRun = Schema.Struct({
 	app: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.Number }))),
 	conclusion: Schema.NullOr(CheckRunConclusion),
-	detailsUrl: Schema.NullOr(Schema.String),
-	headSha: Schema.String,
+	detailsUrl: Schema.NullOr(Url),
+	headSha: Sha,
 	id: Schema.Number,
-	name: Schema.String,
+	name: Name,
 	output: Schema.Struct({ summary: Schema.NullOr(Schema.String), text: Schema.NullOr(Schema.String), title: Schema.NullOr(Schema.String) }),
 	status: CheckRunStatus,
 }).pipe(Schema.encodeKeys({ detailsUrl: "details_url", headSha: "head_sha" }));
