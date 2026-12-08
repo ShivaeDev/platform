@@ -65,7 +65,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	});
 	const sessions = {
 		...mounted.sessions,
-		origin: trustedOrigins({ allow: siblingOrigins, missing: "allow", sameOrigin: { trustedProxy } }),
+		origin: trustedOrigins({ allow: siblingOrigins, missing: "allow", sameOrigin: true }),
 		streamRevalidationInterval: REVALIDATION_INTERVAL,
 	};
 	const logs: unknown[] = [];
