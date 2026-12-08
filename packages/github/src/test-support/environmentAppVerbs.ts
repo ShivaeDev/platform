@@ -12,12 +12,11 @@ export function environmentAppVerbs(
 	environment: Layer.Layer<HttpClient.HttpClient | Context.Service.Identifier<typeof GitHubConfig>>,
 	attempt: <A, E, R>(line: string, effect: Effect.Effect<A, E, R>) => Effect.Effect<A | string, never, R>,
 ) {
+	function appFromEnvironment(variables: Record<string, string>) {
+		return githubApp().pipe(Layer.provide(environment), Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))));
+	}
 	function fromEnvironment(variables: Record<string, string>) {
-		return GitHub.layer.pipe(
-			Layer.provide(githubApp()),
-			Layer.provide(environment),
-			Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
-		);
+		return GitHub.layer.pipe(Layer.provide(appFromEnvironment(variables)), Layer.provide(environment));
 	}
 	function configuredFrom(variables: Record<string, string>) {
 		return Object.keys(variables).join(", ") || "no variables";
@@ -26,9 +25,12 @@ export function environmentAppVerbs(
 		appIdFromEnvironment: (variables: Record<string, string>) =>
 			attempt(
 				`the App configured from ${configuredFrom(variables)} reports its App ID`,
-				Effect.flatMap(GitHubApp, (app) => app.appId()).pipe(
-					Effect.provide(githubApp().pipe(Layer.provide(environment), Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))))),
-				),
+				Effect.flatMap(GitHubApp, (app) => app.appId()).pipe(Effect.provide(appFromEnvironment(variables))),
+			),
+		buildAppWithEnvironment: (variables: Record<string, string>) =>
+			attempt(
+				`the App Layer configured from ${configuredFrom(variables)} is built`,
+				Layer.build(appFromEnvironment(variables)).pipe(Effect.as("built"), Effect.scoped),
 			),
 		readAppWithEnvironment: (variables: Record<string, string>) =>
 			attempt(

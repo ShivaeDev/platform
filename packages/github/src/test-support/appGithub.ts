@@ -11,7 +11,6 @@ import {
 	APP_TOKEN,
 	appJwtOf,
 	INVALID_PRIVATE_KEY,
-	PKCS1_PRIVATE_KEY,
 	PRIVATE_KEY,
 	unencodableScope,
 	WEBHOOK_SECRET,
@@ -26,6 +25,7 @@ import { mutationAppVerbs } from "#test/mutationAppVerbs.ts";
 import { offsetClock } from "#test/offsetClock.ts";
 import { answered } from "#test/outcome.ts";
 import { pooledApp } from "#test/pooledApp.ts";
+import { privateKeyVerbs } from "#test/privateKeyVerbs.ts";
 import { telemetry } from "#test/telemetry.ts";
 import { seenIn } from "#test/telemetryReadouts.ts";
 import { type Delivery, deliveries } from "#test/webhookDeliveries.ts";
@@ -122,6 +122,7 @@ export const appGithub = storyKit({
 		return {
 			...environmentAppVerbs(environment, attempt),
 			...mutationAppVerbs(contexts.background, server, attempt, credentialOf),
+			...privateKeyVerbs((privateKey) => layer({ installationId: 7 }, privateKey), attempt),
 			appFailures: () => Effect.sync(() => [...failures]),
 			appJwts: () => Effect.sync(() => state.jwts),
 			bodiesDecoded: () => Effect.sync(() => decoded.count),
@@ -237,16 +238,6 @@ export const appGithub = storyKit({
 					);
 				}),
 			readRepositoryPull: () => attempt("a client for acme/widgets reads pull request 1", readPullRequest.pipe(Effect.provide(contexts.repository))),
-			readWithInvalidKey: () =>
-				attempt(
-					"a client with an invalid private key reads pull request 1",
-					readPullRequest.pipe(Effect.provide(layer({ installationId: 7 }, INVALID_PRIVATE_KEY))),
-				),
-			readWithPkcs1Key: () =>
-				attempt(
-					"a client with the App key in GitHub's PKCS#1 PEM reads pull request 1",
-					readPullRequest.pipe(Effect.provide(layer({ installationId: 7 }, PKCS1_PRIVATE_KEY))),
-				),
 			readWithUnencodableScope: () =>
 				attempt(
 					"a client with an unencodable repository scope reads pull request 1",
