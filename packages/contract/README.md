@@ -702,19 +702,7 @@ Server subscriptions and committed writes use the same plain record, list and bu
 
 ### Compose feature bindings
 
-Use `composeBindings(client, bindings)` when a connection contains several feature modules. The returned object keeps the client's fields and types and carries an explicit list of bound APIs. `liveBindings(connection)` reads this list; without an explicit list it finds bindings through nested object properties and arrays at any depth. It visits shared objects once and handles cycles. Explicit lists remain authoritative at each composition.
-
-```ts
-import { composeBindings } from "@shivaedev/contract/composeBindings.ts";
-
-const modules = [notesModule, tasksModule] as const;
-const connection = composeBindings(
-	{ modules },
-	modules.map((module) => module.api),
-);
-```
-
-`notesModule` and `tasksModule` are application modules whose `api` values are bindings from `makeClient`. Return `connection` from React's `SessionBoundary` connection callback to mount both bindings while keeping the modules nested.
+An application composes its feature modules with react's `clientApp`, as [react's client modules](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#an-applications-client-modules) describe; it builds the one connection over every module's bindings with `composeBindings(client, bindings)` from `@shivaedev/contract/composeBindings.ts`. The returned object keeps the client's fields and types and carries an explicit list of bound APIs. `liveBindings(connection)` reads this list; without an explicit list it finds bindings through nested object properties and arrays at any depth. It visits shared objects once and handles cycles. Explicit lists remain authoritative at each composition.
 
 ### 4. Server-pushed live queries
 

@@ -73,27 +73,21 @@ Use `withHeavyLock` when one Effect owns the heavy work. Read `HeldLock.env` and
 
 ```ts
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { HeldLock } from "@shivaedev/heavy-lock/HeldLock.ts";
 import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { Effect } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const build = Effect.gen(function* () {
 	const held = yield* HeldLock;
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-	const command = ChildProcess.make("pnpm", ["build"], {
-		env: { ...held.env },
-		extendEnv: true,
-		stderr: "inherit",
-		stdout: "inherit",
-	});
-	return yield* spawner.exitCode(command);
+	const { exitCode } = yield* runCommand("pnpm", ["build"], { env: { ...held.env }, extendEnv: true, inherit: true });
+	return exitCode;
 });
 
 const program = withHeavyLock(build, { command: "pnpm build" }).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]));
 ```
 
-`withHeavyLock` provides `HeldLock` to `build`. `NodeServices.layer` supplies the filesystem, path and process-spawning services, and `NodeCrypto.layerSecureRandom` supplies Effect's `SecureRandom`, which draws the lock IDs. The lock is released when the Effect succeeds, fails or is interrupted; a failure from `build` stays its own failure. Interrupting a waiter leaves the existing holder and no temporary draft behind.
+`withHeavyLock` provides `HeldLock` to `build`. `runCommand` from [`@shivaedev/command`](https://github.com/ShivaeDev/platform/tree/main/packages/command#readme) starts the child. `NodeServices.layer` supplies the filesystem, path and process-spawning services, and `NodeCrypto.layerSecureRandom` supplies Effect's `SecureRandom`, which draws the lock IDs. The lock is released when the Effect succeeds, fails or is interrupted; a failure from `build` stays its own failure. Interrupting a waiter leaves the existing holder and no temporary draft behind.
 
 Filesystem cleanup failures are reported. Draft and reclamation-gate cleanup failures fail acquisition; a scoped release failure surfaces as a defect containing a `HeavyLockError` and the filesystem cause. Effect retains a work failure alongside a release failure. The CLI reports cleanup failures and exits with code 1.
 
