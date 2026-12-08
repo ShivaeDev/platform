@@ -27,6 +27,7 @@ export function start(state: HostState) {
 					Layer.provideMerge(runtimeLayer(state.runtimeLifecycle)),
 					(built) => clockedLayer(built, clock),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env, preserveEmptyStrings: true }))),
+					Layer.provide(state.process),
 					Layer.provideMerge(Layer.merge(Logger.layer([logger]), Layer.succeed(References.MinimumLogLevel, state.minimumLogLevel))),
 				);
 			state.runtime = makePlatformRuntime(layer);

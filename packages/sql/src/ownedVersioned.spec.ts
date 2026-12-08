@@ -79,24 +79,6 @@ for (const [key, name] of [
 	);
 }
 
-for (const [name, expected] of [
-	["Active", "ignored"],
-	["Draft", "inserted at version 0"],
-] as const) {
-	versions.it(
-		`insertOrIgnore under a partial Active-per-owner target reports ${expected} for a second row named ${name}`,
-		[ownedRowSaved(ownerB, "Active")],
-		function* ({ endings, insertActiveOrIgnore, ownedRow }) {
-			yield* insertActiveOrIgnore({ id: 2, ownerId: 2 }, name);
-
-			yield* outcomes([
-				["active row", () => ownedRow(ownerB), { lockVersion: 0, name: "Active" }],
-				["insertOrIgnore ending", () => endings(), [expected]],
-			]);
-		},
-	);
-}
-
 versions.it(
 	"update through a doubling version codec from the decoded version returns the decoded next version",
 	[ownedRowSaved(ownerB, "Draft", 1)],

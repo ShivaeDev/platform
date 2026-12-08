@@ -1,4 +1,4 @@
-import { Cache, type Duration, Effect, Option, type Scope, Semaphore } from "effect";
+import { Cache, Effect, Option, type Scope, Semaphore } from "effect";
 import { failuresFor, type ProtocolFailure } from "#failures.ts";
 import type { Receipt, Reconciliation } from "#run.ts";
 
@@ -11,21 +11,16 @@ export interface RunRegistry<TRun> {
 	readonly register: (operationId: string, reference: string, run: TRun) => Effect.Effect<void, never, Scope.Scope>;
 }
 
-export interface RunRetention {
-	readonly capacity?: number | undefined;
-	readonly timeToLive?: Duration.Input | undefined;
-}
-
 // A caller needs an attempt's claim and evidence only until it reconciles a lost acknowledgement, so both expire together, generously.
 export const makeRunRegistry = Effect.fnUntraced(function* <TRun>(
 	backend: string,
-	options: { readonly unknownReason: string } & RunRetention,
+	options: { readonly unknownReason: string },
 ): Effect.fn.Return<RunRegistry<TRun>> {
 	const failures = failuresFor(backend);
 	const attempts = yield* Cache.make<string, Option.Option<Reconciliation>>({
-		capacity: options.capacity ?? 10_000,
+		capacity: 10_000,
 		lookup: () => Effect.succeedNone,
-		timeToLive: options.timeToLive ?? "24 hours",
+		timeToLive: "24 hours",
 	});
 	const claiming = yield* Semaphore.make(1);
 	const live = new Map<string, { readonly reference: string; readonly run: TRun }>();

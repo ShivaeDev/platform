@@ -9,7 +9,7 @@ export const readiness = storyKit({
 	clock: "test",
 	name: "PostgreSQL readiness delays",
 	verbs: (engine, story) => {
-		const verbs = postgresVerbs(engine, story);
+		const verbs = postgresVerbs(engine, story, "held");
 		return {
 			...verbs,
 			beginStart: () => verbs.start().pipe(Effect.forkScoped, Effect.andThen(TestClock.adjust(0))),

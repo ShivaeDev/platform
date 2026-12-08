@@ -81,9 +81,9 @@ function identify(session: RegisteredSession): string {
 }
 
 // A visitor who signed in at the sign-in route continues to the location sign-in was asked to return to.
-function returnTarget(history: RouterHistory | undefined, signIn: string): string | undefined {
+function returnTarget(history: RouterHistory | undefined): string | undefined {
 	const location = history?.location ?? window.location;
-	return location.pathname === signIn ? (new URLSearchParams(location.search).get("returnTo") ?? "/") : undefined;
+	return location.pathname === SIGN_IN ? (new URLSearchParams(location.search).get("returnTo") ?? "/") : undefined;
 }
 
 export function SessionApp({ app, checking = null, history, persist, recheck, session, ...routing }: SessionAppProps): ReactNode {
@@ -99,7 +99,7 @@ export function SessionApp({ app, checking = null, history, persist, recheck, se
 		pending,
 		persist,
 		recheck,
-		redirectTo: returnTarget(history, routing.signIn ?? SIGN_IN),
+		redirectTo: returnTarget(history),
 		session: session ?? undefined,
 		signedOut: createElement(SignedOutApp, { ...routing, app, checking, history, pending }),
 		signOut: routing.auth.signOut,

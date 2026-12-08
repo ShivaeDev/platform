@@ -19,13 +19,20 @@ export const sqlInterruptHost = Effect.gen(function* () {
 		"baseURL": ORIGIN,
 		database: yield* betterAuthDatabase(),
 		plugins: [testUtils()],
-		secret: "auth-sql-interruption-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const mounted = yield* betterAuthMount({ options })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-sql-interruption-story-secret-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const calls = new Map<string, Promise<unknown>[]>();
 	function track<A>(headers: Headers, call: Promise<A>): Promise<A> {
 		const caller = headers.get(CALLER) ?? "";

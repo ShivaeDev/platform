@@ -1,6 +1,6 @@
 import { Effect, PlatformError, Predicate } from "effect";
 import { type ChildProcess, ChildProcessSpawner } from "effect/process";
-import { LOCAL_SERVER, localPostgres, type ReadinessOptions } from "#server/localPostgres.ts";
+import { LOCAL_SERVER, localPostgres } from "#server/localPostgres.ts";
 import { dockerScript } from "#test/dockerScript.ts";
 import { scriptedProcess } from "#test/scriptedProcess.ts";
 
@@ -36,7 +36,7 @@ export const createPostgres = Effect.gen(function* () {
 		environment,
 		failure: undefined,
 		hostPsql: false,
-		manager: localPostgres(environment, { delayMillis: 0 }),
+		manager: localPostgres(environment),
 		mode: "scripted",
 		outcome: undefined,
 		plan: [],
@@ -83,8 +83,4 @@ export function connectCli(engine: PostgresEngine) {
 			return scriptedProcess(result);
 		}),
 	);
-}
-
-export function configureReadiness(engine: PostgresEngine, options: ReadinessOptions) {
-	engine.manager = localPostgres(engine.environment, options);
 }

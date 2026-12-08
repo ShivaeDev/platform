@@ -4,14 +4,13 @@ import { SqlClient } from "effect/sql";
 import { makeRepository } from "#repository.ts";
 import type { Table } from "#test/createQueryTables.ts";
 import type { crossTableReads } from "#test/cross-table/reads.ts";
-import { CopiedRow, InvoiceLine, LatestRun, LedgerEntry, PartialRow, Payment, Sample, SourceRow, TestResult, UtcPayment } from "#test/queryModels.ts";
+import { InvoiceLine, LatestRun, LedgerEntry, PartialRow, Payment, Sample, SourceRow, TestResult, UtcPayment } from "#test/queryModels.ts";
 
 export type Compiled = readonly [string, readonly unknown[]];
 
 function tableNames(): Readonly<Record<Table, string>> {
 	const suffix = crypto.randomUUID().replaceAll("-", "");
 	return {
-		copies: `query_copies_${suffix}`,
 		ledger: `query_ledger_${suffix}`,
 		lines: `query_lines_${suffix}`,
 		partialRows: `query_partial_rows_${suffix}`,
@@ -33,7 +32,6 @@ export const queryEngine = Effect.fnUntraced(function* () {
 	const endings: string[] = [];
 	return {
 		announced,
-		copies: yield* makeRepository(CopiedRow, { conflictColumns: ["copiedKey"], idColumn: "id", spanPrefix: "CopiedRow", tableName: tables.copies }),
 		dashboard,
 		endings,
 		last,

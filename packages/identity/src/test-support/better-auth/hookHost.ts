@@ -53,8 +53,9 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 		secret: "effect-hooks-story-secret-at-least-32-characters",
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
+	const { secret, ...hosted } = options;
 	const mounted = yield* betterAuthMount(
-		{ options },
+		{ options: hosted },
 		{
 			databaseHooks: application.state.userHooks ? userCreationHooks(application.state.userTransforms) : application.hooks,
 			onPasswordReset: ({ user }) =>
@@ -69,7 +70,7 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provideService(Admission, application.admission("nobody at mount time")),
-			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
 		);
 	const app = HttpRouter.toWebHandler(mounted.routes, {
 		disableLogger: true,

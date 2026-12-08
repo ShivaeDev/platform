@@ -88,29 +88,25 @@ queries.it(
 	},
 );
 
-queries.it(
-	"select applies a tuple filter beside equality when copying sources",
-	[queryTables("copies", "sources"), sourceRows()],
-	function* ({ copySelected }) {
-		const copied = yield* copySelected({
-			select: ["sourceKey", "displayName", "amount"],
-			where: {
-				...tupleIn(
-					SourceRow,
-					["amount", "displayName"],
-					[
-						[20, "second"],
-						[40, "first"],
-					],
-					{ "amount": "text", "displayName": "text" },
-				),
-				status: "flaky",
-			},
-		});
+queries.it("select applies a tuple filter beside equality", [queryTables("sources"), sourceRows()], function* ({ selectSources }) {
+	const selected = yield* selectSources({
+		select: ["sourceKey", "displayName", "amount"],
+		where: {
+			...tupleIn(
+				SourceRow,
+				["amount", "displayName"],
+				[
+					[20, "second"],
+					[40, "first"],
+				],
+				{ "amount": "text", "displayName": "text" },
+			),
+			status: "flaky",
+		},
+	});
 
-		expect(copied).toStrictEqual([expect.objectContaining({ amount: 20, copiedKey: 2, name: "second" })]);
-	},
-);
+	expect(selected).toStrictEqual([{ amount: "20", displayName: "second", sourceKey: 2 }]);
+});
 
 queries.it(
 	"delete removes only rows matching a whole tuple and the equality beside it, and announces the removed row's key",
