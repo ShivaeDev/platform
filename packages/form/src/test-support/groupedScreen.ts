@@ -32,6 +32,7 @@ function FoodScreen({ model }: { readonly model: ReturnType<typeof makeFood> }) 
 				{ key: field.name },
 				field.name,
 				createElement("input", {
+					inputMode: "decimal",
 					name: field.name,
 					onBlur: field.onBlur,
 					onInput: (event) => field.onChange(event.currentTarget.value),

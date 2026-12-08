@@ -7,7 +7,9 @@ Keep input values, decoded submissions and fresh server data in one form. Define
 An input gives you a string; your service needs a number. Meanwhile, fresh server data can arrive beside an unsaved edit. Repeating those conversions and merge rules in components makes every form another state machine. Here, the schema owns the conversion and the form owns the editing session:
 
 ```ts
-const order = form(Schema.Struct({ name: Schema.String, quantity: Schema.NumberFromString }), {
+const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
+
+const order = form(Schema.Struct({ name: Schema.String, quantity: Quantity }), {
 	initialValues: { name: "Paper", quantity: "300" },
 	onSubmit: Effect.succeed,
 });
@@ -22,7 +24,7 @@ The name stays `"Copy paper"`; the untouched quantity becomes `"350"`. Submittin
 
 ### How to think about it
 
-A form is one **editing session** over a `Schema.Struct`. Its fields hold the schema's **encoded values**, the values an input edits. Its handler receives **decoded values**, the domain values produced by Schema. For `Schema.NumberFromString`, that means a field holds `"350"` and the handler receives `350`.
+A form is one **editing session** over a `Schema.Struct`. Its fields hold the schema's **encoded values**, the values an input edits. Its handler receives **decoded values**, the domain values produced by Schema. For the `Quantity` codec above, which trims the input, requires it to be non-empty and decodes it with `Schema.FiniteFromString`, a field holds `"350"` and the handler receives `350`. Keep the non-empty step: `Schema.FiniteFromString` alone decodes a blank input to `0`.
 
 The **baseline** is the encoded value against which the form recognizes edits. It starts with `initialValues`, moves when the form receives server values, and normally moves to a successful submission's encoded snapshot. A **submission** captures the encoded values before decoding and saving. Editing can continue afterwards; those later edits are separate from that submission.
 
@@ -41,9 +43,11 @@ import { Effect, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { form } from "@shivaedev/form/form.ts";
 
+const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
+
 const fields = Schema.Struct({
 	name: Schema.NonEmptyString,
-	quantity: Schema.NumberFromString,
+	quantity: Quantity,
 });
 
 const order = form(fields, {
@@ -103,7 +107,8 @@ import { createRoot } from "react-dom/client";
 import { form } from "@shivaedev/form/form.ts";
 import { useDirty, useField, useSubmit } from "@shivaedev/form/react.ts";
 
-const fields = Schema.Struct({ name: Schema.NonEmptyString, quantity: Schema.NumberFromString });
+const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
+const fields = Schema.Struct({ name: Schema.NonEmptyString, quantity: Quantity });
 
 function OrderEditor() {
 	const [order] = useState(() =>
@@ -317,11 +322,11 @@ import { emptyAsNull } from "@shivaedev/form/emptyAsNull.ts";
 
 const fields = Schema.Struct({
 	visibility: Schema.Literals(["private", "public"]),
-	quantity: emptyAsNull(Schema.NumberFromString),
+	quantity: Schema.Trim.pipe(Schema.decodeTo(emptyAsNull(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))))),
 });
 ```
 
-For a form made with these fields, `order.choices("visibility")` returns the encoded literals `"private"` and `"public"`. Choices also stay encoded when the field's codec transforms those literals. `emptyAsNull` decodes `""` to `null` and uses the inner codec for populated input; encoding `null` gives `""`.
+For a form made with these fields, `order.choices("visibility")` returns the encoded literals `"private"` and `"public"`. Choices also stay encoded when the field's codec transforms those literals. `emptyAsNull` decodes `""` to `null` and uses the inner codec for populated input; encoding `null` gives `""`. Trim before `emptyAsNull` so a whitespace-only input also decodes to `null`, and keep `Schema.NonEmptyString` before `Schema.FiniteFromString` inside it, because `Schema.FiniteFromString` alone decodes a blank to `0` and `Schema.NumberFromString` decodes text such as `"abc"` to `NaN`.
 
 ### Secret inputs
 
