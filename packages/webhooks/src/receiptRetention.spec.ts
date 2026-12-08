@@ -1,19 +1,13 @@
 import { expect } from "vitest";
-import { delivered, inbox, receiptsAged, receiptsInSchema, receiptsReceived } from "#test/story.ts";
+import { delivered, inbox, receiptsAged, receiptsBacklog, receiptsInSchema, receiptsReceived } from "#test/story.ts";
 
 const ping = { event: "ping", jobs: [], outcome: "ignored", source: "github" } as const;
-const agedReceipts = receiptsReceived([
-	["old-1", 45],
-	["old-2", 40],
-	["old-3", 31],
-	["recent-1", 29],
-]);
-
+const BACKLOG = 2500;
 inbox.it(
-	"the retention schedule deletes every receipt older than 30 days in batches of two and keeps the younger one",
-	[agedReceipts],
-	function* ({ retentionRuns, storedReceipts }) {
-		expect(yield* storedReceipts()).toStrictEqual(["old-1", "old-2", "old-3", "recent-1"].map((delivery) => ({ ...ping, delivery })));
+	"the retention schedule deletes a BACKLOG of 2500 receipts older than 30 days in batches of 1000 and keeps the younger one",
+	[receiptsBacklog(BACKLOG, 31), receiptsReceived([["recent-1", 29]])],
+	function* ({ retentionRuns, storedReceiptCount, storedReceipts }) {
+		expect(yield* storedReceiptCount()).toBe(BACKLOG + 1);
 
 		yield* retentionRuns();
 

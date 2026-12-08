@@ -76,6 +76,13 @@ export const inbox = storyKit({
 			SqlClient.SqlClient.use((sql) => sql<{ issue: number }>`select issue from webhook_ledger order by issue`).pipe(
 				Effect.map((rows) => rows.map(({ issue }) => issue)),
 			),
+		storedReceiptCount: () =>
+			Effect.gen(function* () {
+				yield* workersIdle(state);
+				const table = yield* receiptsTable(state);
+				const [row] = yield* SqlClient.SqlClient.use((sql) => sql<{ count: number }>`select count(*)::int as count from ${table}`);
+				return row?.count ?? 0;
+			}),
 		storedReceipts: () =>
 			Effect.gen(function* () {
 				yield* workersIdle(state);
@@ -178,6 +185,18 @@ export function receiptsReceived(receipts: ReadonlyArray<readonly [delivery: str
 						values ('github', ${delivery}, 'ping', now() - ${days} * interval '1 day', 'ignored', array[]::text[])`;
 				}
 			}),
+	);
+}
+
+export function receiptsBacklog(count: number, daysAgo: number) {
+	return inbox.trait("inbox", `the inbox holds ${count} ignored receipts received ${daysAgo} days ago`, (state) =>
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			const table = yield* receiptsTable(state);
+			yield* sql`insert into ${table} (source, delivery_id, event, received_at, outcome, job_ids)
+				select 'github', 'backlog-' || n, 'ping', now() - ${daysAgo} * interval '1 day', 'ignored', array[]::text[]
+				from generate_series(1, ${count}) as n`;
+		}),
 	);
 }
 
