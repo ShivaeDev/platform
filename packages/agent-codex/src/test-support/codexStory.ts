@@ -1,8 +1,10 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { codexState } from "#test/codexState.ts";
 import { codexVerbs } from "#test/codexVerbs.ts";
 export const codex = storyKit({
 	create: codexState,
+	layer: NodeServices.layer,
 	name: "Codex local adapter",
 	stages: ["peer", "running"],
 	verbs: (state, story) => codexVerbs(state, story.tell),

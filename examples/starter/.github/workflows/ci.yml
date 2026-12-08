@@ -50,7 +50,7 @@ jobs:
           node-version-file: false
       - run: pnpm install --frozen-lockfile
       - name: Lint, typecheck, build and test
-        run: pnpm run ci --coverage
+        run: pnpm ready --coverage
       - name: Record the measured commits
         if: ${{ !cancelled() }}
         run: mkdir -p coverage && git rev-parse HEAD HEAD^1 > coverage/measured-commits.txt

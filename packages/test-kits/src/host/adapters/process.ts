@@ -1,7 +1,7 @@
-import { type ChildProcess, type ForkOptions, fork } from "node:child_process";
+import { Socket } from "node:net";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Effect, Option, type Redacted, Schema } from "effect";
+import { Effect, type Redacted } from "effect";
 import { HostProcessError } from "#host/ProcessError.ts";
 
 export interface HostProcessOptions {
@@ -13,76 +13,10 @@ export interface HostProcessOptions {
 	readonly module: string | URL;
 }
 
-export function forkHost(options: HostProcessOptions, databaseUrl?: string) {
-	const settings: ForkOptions = {
-		cwd: options.cwd,
-		env: databaseUrl === undefined ? options.env : { ...options.env, "DATABASE_URL": databaseUrl },
-		execArgv: [...(options.execArgv ?? [])],
-		stdio: ["ignore", "ignore", "inherit", "ipc"],
-	};
-	return fork(typeof options.module === "string" ? options.module : fileURLToPath(options.module), [...(options.args ?? [])], settings);
-}
-
-export function receiveHostMessage<A>(child: ChildProcess, schema: Schema.Codec<A>, operation: "launch" | "signal" | "readout", action?: () => void) {
-	return Effect.tryPromise({
-		catch: (cause) => new HostProcessError({ cause, operation }),
-		try: (signal) => nextMessage(child, schema, signal, action),
-	});
-}
-
-function nextMessage<A>(child: ChildProcess, schema: Schema.Codec<A>, signal: AbortSignal, action?: () => void) {
-	return new Promise<A>((resolve, reject) => {
-		function cleanup() {
-			child.off("message", message);
-			child.off("exit", exited);
-			child.off("error", failed);
-			signal.removeEventListener("abort", aborted);
-		}
-		function failed(cause: unknown) {
-			cleanup();
-			reject(cause);
-		}
-		function exited(code: number | null, delivered: NodeJS.Signals | null) {
-			failed(new Error(`Host exited (${delivered ?? code}) before IPC acknowledgement`));
-		}
-		function aborted() {
-			failed(signal.reason);
-		}
-		function message(value: unknown) {
-			const decoded = Schema.decodeUnknownOption(schema)(value);
-			if (Option.isSome(decoded)) {
-				cleanup();
-				resolve(decoded.value);
-			}
-		}
-		child.on("message", message);
-		child.once("exit", exited);
-		child.once("error", failed);
-		signal.addEventListener("abort", aborted, { once: true });
-		if (signal.aborted) {
-			aborted();
-		} else if (child.exitCode !== null || child.signalCode !== null) {
-			exited(child.exitCode, child.signalCode);
-		} else {
-			try {
-				action?.();
-			} catch (cause) {
-				failed(cause);
-			}
-		}
-	});
-}
-
-export function stopHost(child: ChildProcess) {
-	return Effect.promise(() => {
-		if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) {
-			return Promise.resolve();
-		}
-		return new Promise<void>((resolve) => {
-			child.once("exit", () => resolve());
-			child.kill("SIGKILL");
-		});
-	});
+// The host runs its module on the same Node as the parent, with only the Node options the caller gives.
+export function hostCommand(options: HostProcessOptions) {
+	const module = typeof options.module === "string" ? options.module : fileURLToPath(options.module);
+	return [process.execPath, [...(options.execArgv ?? []), module, ...(options.args ?? [])]] as const;
 }
 
 export function sendHostMessage(message: unknown, operation: "launch" | "signal" | "readout") {
@@ -92,13 +26,21 @@ export function sendHostMessage(message: unknown, operation: "launch" | "signal"
 	});
 }
 
+let channel: Socket | undefined;
+
+// The parent opens a two-way channel on descriptor 3. Unreferenced, it lets a host that has finished its work exit.
+export function parentChannel() {
+	if (channel === undefined) {
+		channel = new Socket({ fd: 3, readable: true, writable: true });
+		channel.setEncoding("utf8");
+		channel.unref();
+	}
+	return channel;
+}
+
 function sent(message: unknown) {
 	return new Promise<void>((resolve, reject) => {
-		if (process.send === undefined) {
-			reject(new Error("Host process needs a parent IPC channel"));
-			return;
-		}
-		process.send(message, (error) => (error === null ? resolve() : reject(error)));
+		parentChannel().write(`${JSON.stringify(message)}\n`, (error) => (error === undefined || error === null ? resolve() : reject(error)));
 	});
 }
 

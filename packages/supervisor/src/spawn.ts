@@ -1,5 +1,6 @@
 import { Deferred, type Duration, Effect, Exit, Fiber, type PlatformError, Scope, Stream } from "effect";
-import { ChildProcess, type ChildProcessSpawner } from "effect/process";
+import type { ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import type { Process } from "#Process.ts";
 export interface Output {
 	readonly source: "stdout" | "stderr";
@@ -22,25 +23,22 @@ export const spawn = Effect.fn("Supervisor.spawn")(function* <A, E, R>(
 	R | Scope.Scope | ChildProcessSpawner.ChildProcessSpawner
 > {
 	const processScope = yield* Scope.fork(yield* Effect.scope);
-	const child = yield* ChildProcess.make(options.command, options.args ?? [], {
+	const running = yield* startCommand(options.command, options.args ?? [], {
 		cwd: options.cwd,
 		env: options.env,
 		extendEnv: true,
 		forceKillAfter: options.stopTimeout ?? "5 seconds",
 		killSignal: "SIGTERM",
-		stderr: "pipe",
-		stdin: "ignore",
-		stdout: "pipe",
 	}).pipe(Scope.provide(processScope));
 	function record(source: Output["source"]) {
-		return (text: string) => options.onOutput?.({ source, text }) ?? Effect.logInfo(text).pipe(Effect.annotateLogs({ pid: child.pid, source }));
+		return (text: string) => options.onOutput?.({ source, text }) ?? Effect.logInfo(text).pipe(Effect.annotateLogs({ pid: running.pid, source }));
 	}
-	const [logs, readiness] = yield* child.stdout.pipe(Stream.decodeText(), Stream.splitLines, Stream.broadcastN({ capacity: 16, n: 2 }));
+	const [logs, readiness] = yield* Stream.broadcastN(running.stdout, { capacity: 16, n: 2 });
 	const output = yield* Effect.forkScoped(
-		Effect.all(
-			[Stream.runForEach(logs, record("stdout")), child.stderr.pipe(Stream.decodeText(), Stream.splitLines, Stream.runForEach(record("stderr")))],
-			{ concurrency: "unbounded", discard: true },
-		),
+		Effect.all([Stream.runForEach(logs, record("stdout")), Stream.runForEach(running.stderr, record("stderr"))], {
+			concurrency: "unbounded",
+			discard: true,
+		}),
 	);
 	const ready = yield* Deferred.make<A, E>();
 	const readinessWorker = yield* Effect.forkScoped(
@@ -59,8 +57,8 @@ export const spawn = Effect.fn("Supervisor.spawn")(function* <A, E, R>(
 		}).pipe(Effect.orDie),
 	);
 	return {
-		exited: child.exitCode,
-		pid: Number(child.pid),
+		exited: running.exitCode,
+		pid: running.pid,
 		ready: Deferred.await(ready).pipe(Effect.raceFirst(Fiber.join(output).pipe(Effect.andThen(Effect.never)))),
 	};
 });

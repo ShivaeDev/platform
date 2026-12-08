@@ -1,4 +1,4 @@
-import { Cause, type Duration, Effect, Option, Predicate, Queue, Schedule } from "effect";
+import { Cause, Effect, Option, Predicate, Queue, Schedule } from "effect";
 import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 
 export function retriesLive<E>(failure: Cause.Cause<E>): boolean {
@@ -15,7 +15,7 @@ export function shownAsFailed<E>(failure: Option.Option<Cause.Cause<E>>, retry: 
 export function liveRetry<E, R>(
 	attempt: Effect.Effect<void, E, R>,
 	ended: (failure: Option.Option<Cause.Cause<E>>, retry: boolean) => void,
-	{ delay = "1 second", resume }: { readonly delay?: Duration.Input | undefined; readonly resume?: Queue.Queue<void> } = {},
+	{ resume }: { readonly resume?: Queue.Queue<void> } = {},
 ) {
 	const next = Effect.matchCause(attempt, {
 		onFailure: (failure) => {
@@ -29,7 +29,7 @@ export function liveRetry<E, R>(
 		},
 	});
 	const run = Effect.repeat(next, {
-		schedule: Schedule.jittered(Schedule.min([Schedule.exponential(delay, 2), Schedule.spaced("30 seconds")])),
+		schedule: Schedule.jittered(Schedule.min([Schedule.exponential("1 second", 2), Schedule.spaced("30 seconds")])),
 		while: (retry) => retry,
 	}).pipe(Effect.asVoid);
 	return resume === undefined
