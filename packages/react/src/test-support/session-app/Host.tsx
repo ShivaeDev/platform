@@ -1,9 +1,11 @@
 import type { RouterHistory } from "@tanstack/react-router";
-import type { Effect } from "effect";
+import { type Effect, Option } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 import type { ClientApp } from "#client/app.ts";
+import type { AuthSession } from "#client/authSession.ts";
 import type { SessionUser } from "#client/module.ts";
+import { useQuery } from "#client/resultState.ts";
 import { SessionApp } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { AccountDeletionRequestContext } from "#test/session-app/AccountDeletionRequestContext.ts";
@@ -57,6 +59,42 @@ export function Host({
 				notices={Notices}
 				recheck={handleCheck}
 				session={session}
+				shell={Shell}
+			/>
+		</AccountDeletionRequestContext>
+	);
+}
+
+// The auth owner is the package's own session check, so the app follows whatever that check answers when it comes back.
+export function CheckedHost({
+	app,
+	auth,
+	deleteAccount,
+	history,
+	home,
+	routing,
+	signOut,
+}: {
+	readonly app: ClientApp;
+	readonly auth: AuthSession<SessionUser | null, never>;
+	readonly deleteAccount: Effect.Effect<void, string>;
+	readonly history: RouterHistory | undefined;
+	readonly home: boolean;
+	readonly routing: SessionRouting;
+	readonly signOut: Atom.AtomResultFn<void, void>;
+}) {
+	const query = useQuery(auth.atom);
+	const [appHome] = useState(() => () => <Home signOut={signOut} />);
+	return (
+		<AccountDeletionRequestContext value={deleteAccount}>
+			<SessionApp
+				{...routing}
+				app={app}
+				auth={{ signOut }}
+				history={history}
+				{...(home ? { home: appHome } : {})}
+				recheck={auth.refresh}
+				session={Option.getOrUndefined(query.data)}
 				shell={Shell}
 			/>
 		</AccountDeletionRequestContext>
