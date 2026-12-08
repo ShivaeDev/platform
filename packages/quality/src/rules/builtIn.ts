@@ -47,6 +47,7 @@ import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { httpStatus } from "#rules/stories/httpStatus.ts";
 import { importedChangeKeys } from "#rules/stories/importedChangeKeys.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
+import { nodeEnv } from "#rules/stories/nodeEnv.ts";
 import { noExpect } from "#rules/stories/noExpect.ts";
 import { noLimitImports } from "#rules/stories/noLimitImports.ts";
 import { positiveRefusals } from "#rules/stories/positiveRefusals.ts";
@@ -125,6 +126,7 @@ export const builtInRules = [
 	noExpect,
 	specHelpers,
 	httpStatus,
+	nodeEnv,
 	namedValues,
 	noLimitImports,
 	domainOutcomes,

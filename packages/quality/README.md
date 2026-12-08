@@ -419,6 +419,8 @@ Settle on the engine's own signal through a kit verb. A deadline bounds a failur
 
 `boundaries/http-status` rejects comparisons with HTTP error status numbers, switch cases and literal status-list membership outside `options.edge`. It recognizes numeric literals and `HttpStatus.fromLiteral("NotFound")`, for example. Domain code handles typed errors; the named HTTP edge translates them into transport responses. Process exit codes remain ordinary domain values.
 
+`boundaries/node-env` rejects reads of `NODE_ENV` outside `options.owners`: `Config.String("NODE_ENV")` and the other `Config` constructors, `process.env.NODE_ENV`, bracket access and destructuring. Writes, such as a child process's `env` record or a test that assigns `process.env.NODE_ENV`, stay allowed. Code that must know whether it runs in a deployment yields `isDeployment` or `runtimeMode` from `@shivaedev/environment/deployment.ts`, which count only `development` and `test` as development, so no second reading can treat an unset or unknown value as development.
+
 Glob options (`toolOwned`, `content`, `edge`, `owners` and `suites`) use `{ glob, reason }` declarations. Every declaration needs a nonblank reason and must match a current inventoried file; otherwise configuration fails. Remove declarations when their files disappear. Paths and patterns are relative to the config's directory. Naming and suite options use gitignore patterns; `edge` and `owners` use Node glob patterns.
 
 Declare these architectural facts in the repository's quality config:
@@ -429,6 +431,11 @@ export default defineConfig({
 		"boundaries/auth-sql": {
 			options: {
 				owners: [{ glob: "src/auth/**", reason: "This module implements the auth storage API." }],
+			},
+		},
+		"boundaries/node-env": {
+			options: {
+				owners: [{ glob: "src/runtimeMode.ts", reason: "This module adapts the deployment check for a legacy host." }],
 			},
 		},
 		"boundaries/http-status": {

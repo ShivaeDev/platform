@@ -23,6 +23,7 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/test-story`](./packages/test-story): Tests that read like short stories and run the real engine: a spec names its setup in domain words and acts through the application's verbs.
 - [`@shivaedev/platform`](./packages/platform): The framework in one dependency: a code-free shell that depends on every runtime piece, for applications that import each piece by its own name.
 - [`@shivaedev/errors`](./packages/errors): The shared failure taxonomy, typed field rejections and redaction of sensitive values, safe in the browser.
+- [`@shivaedev/environment`](./packages/environment): One fail-closed answer to whether a process is a deployment: only `NODE_ENV=development` or `test` means development.
 - [`@shivaedev/http`](./packages/http): Bounded bodies, typed status failures with retry hints, and paginated requests for Effect's HTTP client and server.
 - [`@shivaedev/webhooks`](./packages/webhooks): Signed webhook deliveries verified, deduplicated and recorded with their queued work in one transaction.
 - [`@shivaedev/identity`](./packages/identity): Request identity, session resolution, transport trust and permission checks, with an optional Better Auth adapter.
