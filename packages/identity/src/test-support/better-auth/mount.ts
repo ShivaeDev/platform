@@ -6,10 +6,11 @@ import type { BetterAuthOptions } from "better-auth";
 import { Clock, Effect, Layer } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { emptyMount, type MountEngine, PROVIDER_SECRETS, type ProviderView, startMountHost } from "#test/better-auth/mountHost.ts";
-import { storyClock, withControlledDate } from "#test/clock.ts";
+import { storyClock } from "#test/clock.ts";
 
 const clients = { alice: "198.51.100.10", bob: "198.51.100.20" } as const;
 
