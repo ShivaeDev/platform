@@ -25,6 +25,37 @@ sessionApps.it(
 );
 
 sessionApps.it(
+	"a viewer whose session the server ended sees the sign-in page outside the app's shell while the session check still reports them",
+	[
+		openedAt("/start", "alice", {
+			checkAnswers: "only when the story answers",
+			site: "a start page linking to a journal that reads the diary",
+		}),
+	],
+	function* ({ follow, heading, path, serverEndsSession, shelled }) {
+		yield* serverEndsSession();
+		yield* follow("Journal");
+
+		yield* outcomes([
+			["heading", () => heading(), "Sign in"],
+			["path", () => path(), "/sign-in"],
+			["in the shell", () => shelled(), false],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a signed-out visitor sees the sign-in page inside the app's shell",
+	[openedAt("/sign-in", undefined, { site: "a start page linking to a journal that reads the diary" })],
+	function* ({ heading, shelled }) {
+		yield* outcomes([
+			["heading", () => heading(), "Sign in"],
+			["in the shell", () => shelled(), true],
+		]);
+	},
+);
+
+sessionApps.it(
 	"a viewer whose read the server refused while the session check still finds them signed in is held on sign-in only there, so going back opens their pages",
 	[
 		openedAt("/start", "alice", {
