@@ -1,6 +1,6 @@
 import { Data, Result, Schema } from "effect";
 import { expect, it } from "vitest";
-import { infrastructureRejection } from "#infrastructure.ts";
+import { infrastructureRejection, isRetryable } from "#infrastructure.ts";
 import { ServiceUnavailable } from "#taxonomy.ts";
 
 class LostConnection extends Data.TaggedError("LostConnection")<{ readonly message: string }> {
@@ -48,3 +48,11 @@ for (const [name, failure] of [
 		expect(infrastructureRejection(failure)).toBeUndefined();
 	});
 }
+
+it("only a failure whose isRetryable is true is retryable", () => {
+	expect(
+		[new LostConnection({ message: "connection reset" }), new DuplicateTitle({ message: "duplicate key" }), "connection reset", null].map(
+			isRetryable,
+		),
+	).toStrictEqual([true, false, false, false]);
+});

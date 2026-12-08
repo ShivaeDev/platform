@@ -6,8 +6,12 @@ export interface Retryable {
 }
 export type InfrastructureFailure = Retryable | Schema.SchemaError;
 
+export function isRetryable(failure: unknown): failure is Retryable {
+	return typeof failure === "object" && failure !== null && Reflect.get(failure, "isRetryable") === true;
+}
+
 export function infrastructureRejection(failure: unknown): ServiceUnavailable | undefined {
-	if (typeof failure !== "object" || failure === null || Reflect.get(failure, "isRetryable") !== true) {
+	if (!isRetryable(failure)) {
 		return undefined;
 	}
 	const rejection = new ServiceUnavailable({ message: "The service is unavailable. Try again later." });

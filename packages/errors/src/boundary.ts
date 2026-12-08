@@ -1,6 +1,6 @@
 import { Cause, Effect, ErrorReporter, Predicate, Schema } from "effect";
 import { BoundaryWording } from "#BoundaryWording.ts";
-import { infrastructureRejection } from "#infrastructure.ts";
+import { infrastructureRejection, isRetryable } from "#infrastructure.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { isSensitiveKey, redactText } from "#sensitive.ts";
 import { ServiceUnavailable } from "#taxonomy.ts";
@@ -42,12 +42,12 @@ function reportUnexpected(cause: Cause.Cause<unknown>): Effect.Effect<void> {
 		),
 	);
 }
-function worded(rejection: ServiceUnavailable | undefined, unavailable: string | undefined) {
-	if (rejection === undefined || unavailable === undefined) {
-		return rejection;
+function infrastructureAnswer(failure: unknown, unavailable: string | undefined) {
+	if (unavailable === undefined || !isRetryable(failure)) {
+		return infrastructureRejection(failure);
 	}
 	const answer = new ServiceUnavailable({ message: unavailable });
-	Object.defineProperty(answer, "cause", { configurable: true, enumerable: false, value: rejection.cause });
+	Object.defineProperty(answer, "cause", { configurable: true, enumerable: false, value: failure });
 	return answer;
 }
 function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown) => value is E, unavailable: string | undefined) {
@@ -61,7 +61,7 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 		if (!Cause.isFailReason(reason)) {
 			return undefined;
 		}
-		const rejection = declared(reason.error) ? undefined : worded(infrastructureRejection(reason.error), unavailable);
+		const rejection = declared(reason.error) ? undefined : infrastructureAnswer(reason.error, unavailable);
 		const answer = rejection ?? reason.error;
 		if (!declared(answer)) {
 			return undefined;
