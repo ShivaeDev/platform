@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-08
+
+### Breaking
+
+- `codexLayer` starts `codex app-server` through `@shivaedev/command` and now requires `ChildProcessSpawner` from `effect/process`; provide `NodeServices.layer` from `@effect/platform-node/NodeServices`. Import `ProcessSpawner`, `LineProcess` and `spawnLineProcess` from `@shivaedev/agent-codex/ProcessSpawner.ts` instead of `@shivaedev/agent-codex/adapters/process.ts`. A custom `ProcessSpawner` returns an Effect of its `LineProcess` (`Effect.succeed(peer)` for a fixed one) instead of the process itself, and `LineProcess` is stream-based: replace `onLine`, `onStderr` and `onExit` listeners with `stdout` and `stderr` streams of lines and an `exitCode` Effect, return `write(line)` as an Effect, and rename `kill()` to the `endInput` Effect, which closes the process's input. `connect` moves from `@shivaedev/agent-codex/adapters/connect.ts` to `@shivaedev/agent-codex/connect.ts` and returns an Effect: it takes the `LineProcess`, the timeout and one handlers object whose `notified`, `serverRequest` and `exited` return Effects, instead of three callbacks.
+
 ## 0.8.3 - 2026-12-08
 
 ### Changed

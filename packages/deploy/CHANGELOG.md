@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 - 2026-12-08
+
+### Breaking
+
+- `webService` and `workerService` no longer take a database as a third argument; each service names its database in its own `env`. Migrate `webService("web", config, database)` to `webService("web", { ...config, env: { ...config.env, DATABASE_URL: database.env.DATABASE_URL } })`, and do the same for `workerService`.
+
 ## 0.12.0 - 2026-12-08
 
 ### Breaking

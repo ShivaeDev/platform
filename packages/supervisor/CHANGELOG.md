@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2 - 2026-12-08
+
+### Changed
+
+- starts supervised children through `@shivaedev/command`.
+
 ## 0.5.1 - 2026-12-06
 
 ### Changed
