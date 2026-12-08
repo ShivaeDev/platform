@@ -1,6 +1,8 @@
 import { expect } from "@effect/vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { CORE } from "#test/fixture.ts";
 import {
+	changeset,
 	changesetDeleted,
 	changesetEdited,
 	historyRewritten,
@@ -54,12 +56,21 @@ for (const [description, change] of [
 	["deleted", changesetDeleted("feature")],
 	["edited into a Fixed patch", changesetEdited("feature", { [CORE]: "patch" }, "### Fixed\n\n- A fix.\n")],
 ] as const) {
-	workspace.it(`check refuses main's pending feature.md ${description} without a release`, [pending(), onMain, change], function* ({ check }) {
-		expect(yield* check()).toBe(
-			"refused: feature.md: keep pending changesets unchanged; add a new file for later changes or run releases apply to consume them.",
-		);
+	workspace.it(`check accepts main's pending feature.md ${description} outside a release`, [pending(), onMain, change], function* ({ check }) {
+		expect(yield* check()).toBe("valid");
 	});
 }
+
+workspace.it(
+	"check accepts withdrawing main's pending feature.md while another changeset stays pending, and the plan releases only what stays",
+	[pending(), changeset("later", { "@test/api": "patch" }, "### Fixed\n\n- `@test/api`: Fix API behavior.\n"), onMain, changesetDeleted("feature")],
+	function* ({ check, plan }) {
+		yield* outcomes([
+			["check", () => check(), "valid"],
+			["plan", () => plan(), ["@test/api: 0.5.0 -> 0.5.1 (patch)", "@test/optional: 1.0.0 -> 1.0.1 (patch)", "@test/peer: 1.0.0 -> 1.0.1 (patch)"]],
+		]);
+	},
+);
 
 workspace.it("check names a missing base and the fetch command", [], function* ({ check }) {
 	expect(yield* check("missing-ref")).toBe(

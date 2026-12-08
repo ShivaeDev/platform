@@ -150,7 +150,7 @@ workspace.it(
 	],
 	function* ({ check }) {
 		expect(yield* check("main")).toBe(
-			"refused: breaking.md: keep pending changesets unchanged; add a new file for later changes or run releases apply to consume them.",
+			"refused: breaking.md: a release keeps the changesets it leaves pending unchanged; edit them in a separate pull request.",
 		);
 	},
 );

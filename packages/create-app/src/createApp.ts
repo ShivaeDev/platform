@@ -2,7 +2,7 @@ import { basename, join, resolve } from "node:path";
 import { Console, Effect, FileSystem } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Base64Url from "effect/encoding/Base64Url";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { databaseName } from "#appFiles.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { readTemplate, renderTemplate, writeGeneration } from "#generation.ts";
@@ -37,12 +37,11 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 		{ flag: "wx", mode: 0o600 },
 	);
 	const initialized = options.git && (yield* initializeGit(target));
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-	const code = yield* spawner.exitCode(ChildProcess.make("pnpm", ["run", "setup"], { cwd: target, stderr: "inherit", stdout: "inherit" }));
+	const { exitCode: code } = yield* runCommand("pnpm", ["run", "setup"], { cwd: target, inherit: true });
 	if (code !== 0) {
 		return yield* new CreateAppError({ message: `pnpm run setup failed (exit ${code}). Run pnpm run setup in ${folder} to retry.` });
 	}
-	const formatted = yield* spawner.exitCode(ChildProcess.make("pnpm", ["run", "format"], { cwd: target, stderr: "inherit", stdout: "inherit" }));
+	const { exitCode: formatted } = yield* runCommand("pnpm", ["run", "format"], { cwd: target, inherit: true });
 	if (formatted !== 0) {
 		return yield* new CreateAppError({ message: `pnpm run format failed (exit ${formatted}). Run pnpm run format in ${folder} to retry.` });
 	}
@@ -53,7 +52,7 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 		}
 	}
 	if (initialized) {
-		const pruned = yield* spawner.exitCode(ChildProcess.make("pnpm", ["baseline", "prune"], { cwd: target, stderr: "inherit", stdout: "inherit" }));
+		const { exitCode: pruned } = yield* runCommand("pnpm", ["baseline", "prune"], { cwd: target, inherit: true });
 		if (pruned !== 0) {
 			return yield* new CreateAppError({ message: `pnpm baseline prune failed (exit ${pruned}). Run pnpm baseline prune in ${folder} to retry.` });
 		}

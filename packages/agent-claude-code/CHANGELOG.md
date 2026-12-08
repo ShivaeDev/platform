@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 - 2026-12-07
+
+### Changed
+
+- Keep a run's scope open until you have read its events and transcript; once the scope closes, reads on its receipt fail with `ProtocolFailure` while its acknowledgement stays reconcilable.
+
+### Fixed
+
+- The provider stream is consumed by a fiber in the session's scope, so the transcript repair after the stream ends keeps the caller's services and tracing, and closing the session interrupts the consumer.
+
+### Breaking
+
+- A second submission of an operation ID this instance already attempted fails with `ProtocolFailure` "operation already attempted; reconcile instead". Before, it awaited the first submission's acknowledgement. Call `reconcile(operationId)` instead of resubmitting.
+- A run's event replay and transcript are dropped when the run's scope closes. Afterwards, reads on its receipt fail with `ProtocolFailure` and `inspect` returns missing evidence. Its acknowledgement stays reconcilable for the backend instance's lifetime.
+- The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.332 to 0.3.333. Install `@anthropic-ai/claude-agent-sdk@0.3.333`. The SDK now sends MCP servers that Claude Code runs or connects to over stdin by default (`mcpServersDelivery: 'initialize'`), which needs Claude Code 2.1.326 or newer. The tool server this package binds runs in process and is not affected. Application code that starts the SDK itself with such servers and an older Claude Code through `pathToClaudeCodeExecutable` sets `mcpServersDelivery: 'argv'` or updates that Claude Code.
+
 ## 0.8.0 - 2026-12-07
 
 ### Breaking

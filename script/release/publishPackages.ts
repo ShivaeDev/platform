@@ -1,7 +1,7 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Path, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { checkPlatform } from "#release/check.ts";
 import { git } from "#release/git.ts";
@@ -14,17 +14,10 @@ export const publishPackages = Effect.fn("Release.publishPackages")(function* (r
 		return [];
 	}
 	yield* checkPlatform(root, base);
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-	const status = yield* spawner.exitCode(
-		ChildProcess.make(
-			"pnpm",
-			[...packages.flatMap(({ name }) => ["--filter", name]), "--recursive", "publish", "--no-git-checks", "--report-summary"],
-			{
-				cwd: root,
-				stderr: "inherit",
-				stdout: "inherit",
-			},
-		),
+	const { exitCode: status } = yield* runCommand(
+		"pnpm",
+		[...packages.flatMap(({ name }) => ["--filter", name]), "--recursive", "publish", "--no-git-checks", "--report-summary"],
+		{ cwd: root, inherit: true },
 	);
 	if (status !== 0) {
 		return yield* new ReleaseError({ message: `Publishing the release failed with exit ${status}.` });
