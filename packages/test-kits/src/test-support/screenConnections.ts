@@ -1,4 +1,5 @@
 import { Effect, Layer, Schema } from "effect";
+import { constVoid } from "effect/Function";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcClient } from "effect/rpc";
@@ -34,10 +35,9 @@ export const screenConnections = storyKit({
 		// One in-process host serves the screen's client and the other viewer, so a write either makes reaches the other's live query.
 		const host = Layer.succeedContext(yield* Layer.build(layerLiveMemoryProtocol(Board, handlers)));
 		const otherViewer = yield* RpcClient.make(Board, { flatten: true }).pipe(Effect.provide(host));
-		const registry = yield* Effect.acquireRelease(
-			Effect.sync(() => AtomRegistry.make()),
-			(current) => Effect.sync(() => current.dispose()),
-		);
+		// Each session renders in a registry of its own, and the screen shows only the session that connected last.
+		const shownSession = { close: constVoid };
+		yield* Effect.addFinalizer(() => Effect.sync(() => shownSession.close()));
 		const connected = yield* connectionActivity({
 			connect: (session: string, sessionRegistry: AtomRegistry.AtomRegistry) =>
 				makeClient({ board: Board }, { protocol: host, registry: sessionRegistry, url: `memory://board/${session}` }),
@@ -45,17 +45,19 @@ export const screenConnections = storyKit({
 		const root = document.createElement("main");
 		document.body.append(root);
 		yield* Effect.addFinalizer(() => Effect.sync(() => root.remove()));
-		return { connected, otherViewer, registry, root };
+		return { connected, otherViewer, root, shownSession };
 	},
 	inspect: ({ root }) => ({ text: root.textContent }),
 	name: "app screens that connect inside a session",
 	stages: [],
-	verbs: ({ connected, otherViewer, registry, root }, story) => {
+	verbs: ({ connected, otherViewer, root, shownSession }, story) => {
 		const driver = screenDriver({ activity: connected.activity(), root, sync: connected.sync, tell: story.tell });
 		return {
-			connects: (session: string) => {
-				story.tell(`${session} signs in and the app connects and shows the board`);
-				const connection = connected.app.connect(session, registry);
+			connects: (user: string) => {
+				story.tell(`${user} signs in and the app connects and shows the board`);
+				shownSession.close();
+				const registry = AtomRegistry.make();
+				const connection = connected.app.connect(user, registry);
 				const unsubscribe = registry.subscribe(
 					connection.api.board.shown.query(),
 					(result) => {
@@ -63,10 +65,11 @@ export const screenConnections = storyKit({
 					},
 					{ immediate: true },
 				);
-				return Effect.andThen(
-					Effect.addFinalizer(() => Effect.sync(unsubscribe)),
-					driver.settle(),
-				);
+				shownSession.close = () => {
+					unsubscribe();
+					registry.dispose();
+				};
+				return driver.settle();
 			},
 			otherViewerWrites: (value: string) => {
 				story.tell(`another viewer writes ${value} to the board`);

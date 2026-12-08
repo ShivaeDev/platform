@@ -1,33 +1,24 @@
 import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { act } from "react";
-import { activityScreenSignal } from "@shivaedev/contract/clientActivity.ts";
-import { screenSync } from "@shivaedev/contract/screenSync.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { screenActions } from "#modules/notes/test-support/screenActions.ts";
-import { connected, type Screen } from "#modules/notes/test-support/screenState.ts";
+import { boundNotes, connections, type Screen } from "#modules/notes/test-support/screenState.ts";
 import { settleQuery } from "#modules/notes/test-support/settleQuery.ts";
 import { screenView } from "#test-support/screenState.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
 
 export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 	function driver() {
-		const view = screenView(engine);
-		return screenDriver({
-			act,
-			activity: activityScreenSignal(connected(engine).activity),
-			root: view.container,
-			sync: screenSync(connected(engine), view.registry),
-			tell,
-		});
+		const { activity, sync } = connections(engine);
+		return screenDriver({ act, activity: activity(), root: screenView(engine).container, sync, tell });
 	}
 	return {
 		cachedTitle: () =>
 			Effect.sync(
 				() =>
-					AsyncResult.getOrElse(screenView(engine).registry.get(connected(engine).notes.get.query({ id: 1 })), () => undefined)?.title
-					?? "nothing cached",
+					AsyncResult.getOrElse(screenView(engine).registry.get(boundNotes(engine).get.query({ id: 1 })), () => undefined)?.title ?? "nothing cached",
 			),
 		finishWordCount: (count: number) =>
 			Effect.promise(async () => {
@@ -45,7 +36,7 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		route: () => Effect.sync(() => engine.router?.state.location.pathname ?? "no route"),
 		// A login screen renders without the app, so nothing connects and only the screen itself settles.
 		settle: () =>
-			engine.live === undefined
+			engine.connections === undefined
 				? settleScreen(engine, tell)
 				: driver()
 						.settle()

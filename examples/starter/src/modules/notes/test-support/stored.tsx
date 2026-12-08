@@ -15,9 +15,8 @@ import { acquireScreen, screenView } from "#test-support/screenState.ts";
 const openStoredApp = Effect.fn("StoredNotes.openStoredApp")(function* (engine: Screen, storage: ReturnType<typeof memoryQueryStorage>) {
 	const fixture = appAuth({ baseUrl: "http://app.test", signedIn: true });
 	const view = yield* acquireScreen(engine);
-	yield* view.render(
-		<App app={screenApp(engine)} auth={fixture.auth} history={createMemoryHistory({ initialEntries: ["/"] })} persist={storage.layer} />,
-	);
+	const app = yield* screenApp(engine);
+	yield* view.render(<App app={app} auth={fixture.auth} history={createMemoryHistory({ initialEntries: ["/"] })} persist={storage.layer} />);
 	yield* screenDriver({
 		act,
 		pending: () => fixture.sessionPending(view.registry) || view.container.querySelector('section[aria-label="Saved notes"]') === null,

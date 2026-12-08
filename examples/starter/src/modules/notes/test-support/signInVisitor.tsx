@@ -3,7 +3,7 @@ import { clientModule } from "@shivaedev/react/client/module.ts";
 import { App } from "#client/App.tsx";
 import { Home } from "#client/Home.tsx";
 import { notesClient } from "#modules/notes/test-support/client.ts";
-import { fakeHostApp } from "#modules/notes/test-support/fakeHostApp.ts";
+import { screenApp } from "#modules/notes/test-support/screenState.ts";
 import { screens } from "#modules/notes/test-support/screens.ts";
 import { appAuth } from "#test-support/appAuth.ts";
 import { acquireScreen } from "#test-support/screenState.ts";
@@ -27,13 +27,7 @@ export function signInVisitor(initial: string, signedIn = false, moduleLink = fa
 			|| (engine.view !== undefined
 				&& (engine.view.registry.get(fixture.auth.actions.submit).waiting || engine.view.registry.get(fixture.auth.actions.signOut).waiting));
 		const view = yield* acquireScreen(engine);
-		const app = fakeHostApp(
-			engine.client.options,
-			(live) => {
-				engine.live = live;
-			},
-			[resumeModule(moduleLink)],
-		);
+		const app = yield* screenApp(engine, [resumeModule(moduleLink)]);
 		yield* view.render(<App app={app} auth={fixture.auth} history={history} />);
 	});
 }

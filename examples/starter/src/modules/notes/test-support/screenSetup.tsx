@@ -33,17 +33,17 @@ export const openRoute = Effect.fn("ScreenStory.openRoute")(function* (engine: S
 	engine.client.session.signedIn = signedIn;
 
 	const view = yield* acquireScreen(engine);
-	const { connection, live } = connectedIn(engine, view.registry);
+	const { connection, notes } = yield* connectedIn(engine, view.registry);
 	if (signedIn) {
 		if (route === "/") {
-			live.notes.list.query();
+			notes.list.query();
 		} else {
-			live.notes.get.query({ id: 1 });
+			notes.get.query({ id: 1 });
 		}
-		view.registry.mount(live.notes[LiveConnection].connection);
+		view.registry.mount(notes[LiveConnection].connection);
 		yield* screenDriver({
 			act,
-			pending: () => view.registry.get(live.notes[LiveConnection].status).connection !== "live",
+			pending: () => view.registry.get(notes[LiveConnection].status).connection !== "live",
 			root: view.container,
 			tell: () => undefined,
 		}).settle();
@@ -112,7 +112,8 @@ export const openApp = Effect.fn("ScreenStory.openApp")(function* (engine: Scree
 			&& (engine.view.registry.get(fixture.auth.actions.submit).waiting || engine.view.registry.get(fixture.auth.actions.signOut).waiting));
 	const view = yield* acquireScreen(engine);
 	const history = createMemoryHistory({ initialEntries: [route] });
-	yield* view.render(<App app={screenApp(engine)} auth={fixture.auth} history={history} />);
+	const app = yield* screenApp(engine);
+	yield* view.render(<App app={app} auth={fixture.auth} history={history} />);
 	yield* screenDriver({
 		act,
 		pending: () => fixture.sessionPending(view.registry),
@@ -131,7 +132,7 @@ function launchApp(engine: Screen, view: Rendered, check: "held" | "failing", ru
 	});
 	engine.auth = fixture;
 	engine.pending = () => check === "failing" && fixture.sessionPending(view.registry);
-	return view.render(<App app={screenApp(engine)} auth={fixture.auth} history={createMemoryHistory()} />);
+	return Effect.flatMap(screenApp(engine), (app) => view.render(<App app={app} auth={fixture.auth} history={createMemoryHistory()} />));
 }
 
 export const openReturningApp = Effect.fn("ScreenStory.openReturningApp")(function* (engine: Screen, check: "held" | "failing") {
@@ -163,19 +164,19 @@ export const openNotes = Effect.fn("ScreenStory.openNotes")(function* (engine: S
 					}),
 				);
 	engine.pending = () => signOut !== undefined && view.registry.get(signOut).waiting;
-	const { live } = connectedIn(engine, view.registry);
-	live.notes.list.query();
-	view.registry.mount(live.notes[LiveConnection].connection);
+	const { notes } = yield* connectedIn(engine, view.registry);
+	notes.list.query();
+	view.registry.mount(notes[LiveConnection].connection);
 	yield* screenDriver({
 		act,
-		pending: () => view.registry.get(live.notes[LiveConnection].status).connection !== "live",
+		pending: () => view.registry.get(notes[LiveConnection].status).connection !== "live",
 		root: view.container,
 		tell: () => undefined,
 	}).settle();
-	const loaded = yield* Effect.promise(() => loadQuery(view.registry, live.notes.list.query(), { abortController: new AbortController() }));
+	const loaded = yield* Effect.promise(() => loadQuery(view.registry, notes.list.query(), { abortController: new AbortController() }));
 	yield* view.render(
 		<Notices>
-			<LoadedScreen client={live.notes} loaded={loaded} signOut={signOut} />
+			<LoadedScreen client={notes} loaded={loaded} signOut={signOut} />
 		</Notices>,
 	);
 	yield* settleQuery(engine);
@@ -195,8 +196,8 @@ export const openSession = Effect.fn("ScreenStory.openSession")(function* (engin
 	const view = yield* acquireScreen(engine);
 	function switchSession(id: string) {
 		engine.client = connection({ id });
-		return view.render(
-			<SessionApp {...routing} app={screenApp(engine)} auth={auth} history={history} recheck={recheck} session={{ user: { id } }} />,
+		return Effect.flatMap(screenApp(engine), (app) =>
+			view.render(<SessionApp {...routing} app={app} auth={auth} history={history} recheck={recheck} session={{ user: { id } }} />),
 		);
 	}
 	engine.switchSession = switchSession;
