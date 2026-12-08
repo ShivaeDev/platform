@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.66.0 - 2026-12-08
+
+### Added
+
+- `leaving(effect, { notice })` from `useLeaveSession()` shows a notice on the page a visitor lands on after their session ends, such as "Your account was deleted." The signed-out app's `NoticeHost` publishes it when it mounts; a failed `effect` drops it.
+
+### Changed
+
+- `useFailureWording` shows the `message` of a rejection the app declared, as it already did for a shared request rejection, so an app's failure renderer needs no wrapper of its own. A route's failure screen does the same for a declared rejection its handlers do not word, where it showed the failure host's `"unexpected"` words before. A rejection without a message still gets the failure host's wording.
+
+### Fixed
+
+- `sessionRouter` and `SessionApp` no longer stop the app with "Two routes serve …" when a module has a layout route with a path and an index child (`path: "/"`); TanStack serves the pair as one layout over one page, and a second route at the layout's path still stops the app.
+
 ## 0.65.0 - 2026-12-08
 
 ### Added

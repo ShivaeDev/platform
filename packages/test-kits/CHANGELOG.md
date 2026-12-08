@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 - 2026-12-08
+
+### Breaking
+
+- `fakeOauthProvider` no longer takes `clientId`, `clientSecret` or `codeLifetime`. Read the client credentials from `provider.credentials`, and advance the story clock by one minute to expire a code.
+
 ## 0.23.0 - 2026-12-08
 
 ### Breaking
