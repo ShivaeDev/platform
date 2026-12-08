@@ -1,8 +1,10 @@
 import { type Duration, Effect, type PlatformError, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { sendSignal } from "#adapters/sendSignal.ts";
 import { CommandFailed } from "#CommandFailed.ts";
 
 export interface CommandOptions {
+	readonly channel?: Stream.Stream<string> | undefined;
 	readonly cwd?: string | undefined;
 	readonly env?: Readonly<Record<string, string | undefined>> | undefined;
 	readonly extendEnv?: boolean | undefined;
@@ -20,15 +22,20 @@ export interface CommandResult {
 }
 
 export interface RunningCommand {
+	readonly channel: Stream.Stream<string, PlatformError.PlatformError>;
 	readonly exitCode: Effect.Effect<number, PlatformError.PlatformError>;
 	readonly kill: (signal?: ChildProcess.Signal) => Effect.Effect<void, PlatformError.PlatformError>;
 	readonly pid: number;
 	readonly result: Effect.Effect<CommandResult, PlatformError.PlatformError>;
+	readonly signal: (signal: ChildProcess.Signal) => Effect.Effect<void, PlatformError.PlatformError>;
 	readonly stderr: Stream.Stream<string, PlatformError.PlatformError>;
 	readonly stdout: Stream.Stream<string, PlatformError.PlatformError>;
 }
 
 const EXCERPT = 2000;
+
+// A child opens its end of the channel as a socket on descriptor 3, the first one after stdin, stdout and stderr.
+const CHANNEL = "fd3";
 
 function excerpt(stderr: string) {
 	const trimmed = stderr.trim();
@@ -50,6 +57,9 @@ const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly 
 	const output = options.inherit === true ? "inherit" : "pipe";
 	return yield* spawner.spawn(
 		ChildProcess.make(command, args, {
+			...(options.channel === undefined
+				? {}
+				: { additionalFds: { [CHANNEL]: { stream: Stream.encodeText(options.channel), type: "duplex" as const } } }),
 			...(options.cwd === undefined ? {} : { cwd: options.cwd }),
 			...(options.env === undefined ? {} : { env: { ...options.env } }),
 			...(options.extendEnv === undefined ? {} : { extendEnv: options.extendEnv }),
@@ -63,12 +73,12 @@ const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly 
 });
 
 function running(child: ChildProcessSpawner.ChildProcessHandle, options: CommandOptions): RunningCommand {
-	// An inheriting child writes to the caller's own output, so there is nothing to read.
 	const stdout = options.inherit === true ? Stream.empty : Stream.decodeText(child.stdout);
 	const stderr = options.inherit === true ? Stream.empty : Stream.decodeText(child.stderr);
 	const exitCode = Effect.map(child.exitCode, Number);
 	// The lines and the collected result read the same pipes, so a caller reads each pipe through one of them.
 	return {
+		channel: options.channel === undefined ? Stream.empty : Stream.splitLines(Stream.decodeText(child.getOutputFd(3))),
 		exitCode,
 		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
 		pid: Number(child.pid),
@@ -76,6 +86,7 @@ function running(child: ChildProcessSpawner.ChildProcessHandle, options: Command
 			Effect.all([Stream.mkString(stdout), Stream.mkString(stderr), exitCode], { concurrency: "unbounded" }),
 			([out, err, code]) => ({ exitCode: code, stderr: err, stdout: out }),
 		),
+		signal: (signal) => sendSignal(Number(child.pid), signal),
 		stderr: Stream.splitLines(stderr),
 		stdout: Stream.splitLines(stdout),
 	};

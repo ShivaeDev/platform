@@ -19,21 +19,20 @@ export default defineConfig({
 			"rules": ["effect/process-starts"],
 		},
 		{
-			"files": ["packages/test-kits/src/host/adapters/process.ts"],
-			"reason": "The host talks to its child over Node's IPC channel, and effect/process has no IPC channel, so @shivaedev/command cannot start it.",
+			"files": ["packages/quality/src/adapters/runWithHeapLimit.ts"],
+			"reason":
+				"Node fixes its heap limit at startup, so the Quality CLI re-executes itself with a larger limit before any Effect runtime exists to run @shivaedev/command.",
 			"rules": ["effect/process-starts"],
 		},
 		{
 			"files": [
-				"packages/quality/src/adapters/runWithHeapLimit.ts",
 				"packages/quality/src/testing/adapters/cli.ts",
 				"packages/quality/src/testing/adapters/git.ts",
 				"packages/quality/src/testing/adapters/hookRepository.ts",
 				"packages/quality/src/testing/adapters/qualityTree.ts",
 				"packages/test-story/src/server/adapters/isolatedGit.ts",
 			],
-			"reason":
-				"These run before an Effect runtime exists or behind published synchronous test helpers: Node fixes its heap limit at startup, and fixture setup calls the helpers synchronously.",
+			"reason": "These back published synchronous test helpers that fixture setup calls outside Effect.",
 			"rules": ["effect/process-starts"],
 		},
 		{

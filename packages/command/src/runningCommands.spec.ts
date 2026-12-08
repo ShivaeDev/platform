@@ -3,10 +3,10 @@ import { expect } from "vitest";
 import { command } from "#test/command.ts";
 
 command.it(
-	"a started command keeps running while the caller reads its lines and receives the signal the caller sends",
+	"a started command keeps running after a signal the caller sends and stops when the caller kills it",
 	[],
 	function* ({ signalAfterReady }) {
-		expect(yield* signalAfterReady()).toStrictEqual({ exitCode: 0, lines: ["ready", "got SIGUSR2"] });
+		expect(yield* signalAfterReady()).toStrictEqual({ exitCode: 0, lines: ["ready", "got SIGUSR2", "stopping"] });
 	},
 );
 
@@ -16,6 +16,10 @@ command.it("a started command hands out its stdout and stderr as separate stream
 		stderr: ["warned"],
 		stdout: ["one", "two", "three"],
 	});
+});
+
+command.it("a started command talks with its child over the channel on descriptor 3", [], function* ({ channel }) {
+	expect(yield* channel(["ping", "pong"])).toStrictEqual({ answers: ["PING", "PONG"], exitCode: 0 });
 });
 
 command.it("a command reads a stream of input as it arrives", [], function* ({ result }) {

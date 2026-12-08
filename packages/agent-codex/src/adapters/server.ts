@@ -1,10 +1,10 @@
 import process from "node:process";
-import { Clock, Context, Deferred, Effect, Exit, Fiber, Option, PubSub, Queue, Schema, type Scope } from "effect";
+import { Clock, Context, Deferred, Effect, Exit, Fiber, Option, PubSub, Queue, Schema, type Scope, Stream } from "effect";
 import { BackendUnavailable } from "@shivaedev/agent/failures.ts";
-import { connect } from "#adapters/connect.ts";
-import { ProcessSpawner } from "#adapters/process.ts";
 import type { CodexConfiguration } from "#config.ts";
+import { connect } from "#connect.ts";
 import { handshake } from "#handshake.ts";
+import { ProcessSpawner } from "#ProcessSpawner.ts";
 import { DynamicToolCallParams } from "#protocol.ts";
 import { residualApproval } from "#residualApproval.ts";
 import type { RpcNotification } from "#rpc.ts";
@@ -15,51 +15,34 @@ export const openServer = Effect.fn("Codex.openServer")(function* (config: Codex
 	const notifications = yield* PubSub.unbounded<RpcNotification>();
 	const requests = yield* Queue.unbounded<{ id: number | string; method: string; params: unknown }>();
 	const exited = yield* Deferred.make<void>();
-	const stderr = yield* Queue.unbounded<string>();
 	const child = yield* Effect.acquireRelease(
 		spawner
 			.spawn({ args: config.args ?? ["app-server"], command: config.command ?? "codex", cwd: config.cwd ?? process.cwd() })
 			.pipe(Effect.mapError(() => new BackendUnavailable({ backend: "codex", message: "Could not start Codex app-server" }))),
-		(processHandle) => Effect.sync(() => processHandle.kill()),
+		(processHandle) => processHandle.endInput,
 	);
-	const rpc = connect(
-		child,
-		config.requestTimeoutMs ?? 30_000,
-		(n) => {
-			PubSub.publishUnsafe(notifications, n);
-		},
-		(id, method, params) => {
-			PubSub.publishUnsafe(notifications, { method, params });
-			Queue.offerUnsafe(requests, { id, method, params });
-		},
-		() => {
-			Deferred.doneUnsafe(exited, Effect.void);
-		},
-	);
-	child.onStderr((text) => {
-		Queue.offerUnsafe(stderr, text);
+	yield* Effect.forkScoped(Stream.runForEach(child.stderr, (text) => Effect.logWarning("Codex app-server", { stderr: text })).pipe(Effect.ignore));
+	const rpc = yield* connect(child, config.requestTimeoutMs ?? 30_000, {
+		exited: Deferred.done(exited, Exit.void).pipe(Effect.asVoid),
+		notified: (n) => PubSub.publish(notifications, n).pipe(Effect.asVoid),
+		serverRequest: (id, method, params) =>
+			PubSub.publish(notifications, { method, params }).pipe(Effect.andThen(Queue.offer(requests, { id, method, params })), Effect.asVoid),
 	});
-	yield* Effect.forkScoped(
-		Queue.take(stderr).pipe(
-			Effect.flatMap((text) => Effect.logWarning("Codex app-server", { stderr: text })),
-			Effect.forever,
-		),
-	);
 	const claims = openThreadClaims();
 	const registrations = new Map<string, Scope.Scope>();
 	const handle = Effect.fn("Codex.handle")(function* (request: { id: number | string; method: string; params: unknown }) {
 		if (request.method === "currentTime/read") {
 			const millis = yield* Clock.currentTimeMillis;
-			yield* Effect.sync(() => rpc.respond(request.id, { currentTimeAt: Math.floor(millis / 1000) }));
+			yield* rpc.respond(request.id, { currentTimeAt: Math.floor(millis / 1000) });
 			return;
 		}
 		const declined = residualApproval(request);
 		if (declined._tag === "Some") {
-			yield* Effect.sync(() => rpc.respond(request.id, declined.value));
+			yield* rpc.respond(request.id, declined.value);
 			return;
 		}
 		if (request.method !== "item/tool/call") {
-			yield* Effect.sync(() => rpc.deny(request.id));
+			yield* rpc.deny(request.id);
 			return;
 		}
 		const call = Schema.decodeUnknownOption(DynamicToolCallParams)(request.params);
@@ -76,7 +59,7 @@ export const openServer = Effect.fn("Codex.openServer")(function* (config: Codex
 						Effect.map((exit) => (Exit.isSuccess(exit) ? exit.value : { ok: false, text: "The session closed or tool execution failed" })),
 					)
 				: { ok: false, text: "No registered tool for this thread" };
-		yield* Effect.sync(() => rpc.respond(request.id, { contentItems: [{ text: outcome.text, type: "inputText" }], success: outcome.ok }));
+		yield* rpc.respond(request.id, { contentItems: [{ text: outcome.text, type: "inputText" }], success: outcome.ok });
 	});
 	yield* Effect.forkScoped(
 		Queue.take(requests).pipe(
@@ -85,7 +68,7 @@ export const openServer = Effect.fn("Codex.openServer")(function* (config: Codex
 		),
 	);
 	const version = yield* handshake(rpc.request);
-	yield* Effect.sync(() => rpc.notify("initialized", {}));
+	yield* rpc.notify("initialized", {});
 	const tell = yield* tellCliVersionOnce;
 	yield* tell(version);
 	return { ...rpc, claims, exited: Deferred.await(exited), notifications, registrations };

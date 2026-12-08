@@ -27,8 +27,10 @@ const head = commandOutput("git", ["rev-parse", "HEAD"], { cwd: repository });
 - `stdout` and `stderr`: streams of the lines the child prints to each pipe, for scanning a server's output until it is ready or showing a long run live. Each ends when the child closes that pipe.
 - `exitCode`: waits for the child to exit.
 - `result`: reads the whole output and the exit code into the same `{ exitCode, stderr, stdout }` that `runCommand` answers.
-- `kill(signal)`: sends the child a signal.
+- `signal(signal)`: sends the child and its process group a signal and returns at once, for a signal the child answers and keeps running, such as `SIGUSR2` or a forwarded `SIGINT`.
+- `kill(signal)`: stops the child with the signal, `SIGTERM` by default, and waits until it exits.
 - `pid`: the child's process id.
+- `channel`: a stream of the lines the child writes back over the channel, when the caller opened one with the `channel` option, and empty otherwise.
 
 The line streams and `result` read the same pipes, so read each pipe through one of them. The child waits when nobody reads a full pipe, so read both streams and keep reading after the line you waited for, for example in fibers forked into the same scope.
 
@@ -54,6 +56,7 @@ A command that cannot start fails with Effect's `PlatformError`. `missingExecuta
 
 ### Options
 
+- `channel`: a stream of text written to a two-way channel on the child's file descriptor 3, for a child that talks with its caller while it runs, as a test host reporting that it is ready does. A Node child opens its end with `new Socket({ fd: 3 })` from `node:net`. The channel's write side closes when the stream ends, and `RunningCommand.channel` reads its answers.
 - `cwd`: the working directory of the child.
 - `env`: variables for the child. As in `effect/process`, the child sees only these variables unless `extendEnv` is `true`, which adds them on top of the current environment.
 - `inherit`: the child writes straight to this process's stdout and stderr, as a command run from a terminal does. The result's `stdout` and `stderr` are then empty, and `CommandFailed` carries only the exit code.

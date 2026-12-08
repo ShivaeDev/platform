@@ -1,3 +1,4 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Exit, type Redacted, Result, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
@@ -42,19 +43,20 @@ const processOptions = {
 			healthConnection: () =>
 				Effect.suspend(() => running().health()).pipe(Effect.match({ onFailure: () => "refused", onSuccess: () => "connected" })),
 			launch: (mode = "http") => {
-				story.tell(`the ${mode} host launches and reports readiness over IPC`);
+				story.tell(`the ${mode} host launches and reports readiness over its channel`);
 				return Effect.gen(function* () {
 					yield* Effect.addFinalizer(() => Scope.close(state.scope, Exit.void));
 					state.host = yield* hostProcess({
 						...options,
 						args: [mode],
 						...(state.databaseUrl === undefined ? {} : { databaseUrl: state.databaseUrl }),
-					}).pipe(Effect.provideService(Scope.Scope, state.scope));
+					}).pipe(Effect.provide(NodeServices.layer), Effect.provideService(Scope.Scope, state.scope));
 				});
 			},
 			launchFailure: () => {
 				story.tell("the child exits without reporting readiness");
 				return hostProcess({ ...options, args: ["exit-before-ready"] }).pipe(
+					Effect.provide(NodeServices.layer),
 					Effect.result,
 					Effect.map((result) => (Result.isFailure(result) ? result.failure.operation : "started")),
 				);

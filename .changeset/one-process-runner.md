@@ -11,8 +11,8 @@
 
 ### Added
 
-- `@shivaedev/command`: `startCommand(command, args, options)` starts a child in the caller's scope and returns a `RunningCommand` whose `result` answers `{ exitCode, stderr, stdout }` and whose `kill(signal)` signals the child, so a caller can work or forward signals while it runs. `inherit: true` lets the child write straight to the caller's stdout and stderr, and `interactive: true` lets it read the caller's stdin.
-- `@shivaedev/quality`: `effect/process-starts` reports a value import of `node:child_process` and of `ChildProcess` from `effect/process` outside tests and `test-support/`, adapters included. Run commands through `@shivaedev/command`; a long-lived child, such as a server or a supervised worker, takes a config exception with its reason.
+- `@shivaedev/command`: `startCommand(command, args, options)` starts a child in the caller's scope and returns a `RunningCommand`, so a caller can work, read output or forward signals while the child runs. It hands out `stdout` and `stderr` as streams of lines, `exitCode`, `pid`, `signal(signal)`, which signals the child and returns at once, `kill(signal)`, which stops the child and waits for its exit, and `result`, which collects `{ exitCode, stderr, stdout }` from the same streams. The `channel` option opens a two-way channel of lines on the child's file descriptor 3, which `RunningCommand.channel` reads. Output is read only when a caller reads it, so a child waits on a full pipe that nobody reads. `input` takes a string or a stream of text, `inherit: true` lets the child write straight to the caller's stdout and stderr, `interactive: true` lets it read the caller's stdin, and `killSignal` and `forceKillAfter` choose how the child is stopped when its scope closes.
+- `@shivaedev/quality`: `effect/process-starts` reports a value import of `node:child_process` and of `ChildProcess` from `effect/process` outside tests and `test-support/`, adapters included. Run commands through `@shivaedev/command`, long-lived children such as servers and supervised workers included.
 
 ### Changed
 

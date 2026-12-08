@@ -1,3 +1,4 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { layerWebSocket } from "@effect/platform-node/NodeSocket";
 import { Deferred, Effect, Fiber, Layer, Stream } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -63,7 +64,7 @@ export const orderedShutdownHost = storyKit({
 						},
 						execArgv: ["--conditions=@shivaedev/source"],
 						module: new URL("./orderedShutdownProcess.ts", import.meta.url),
-					});
+					}).pipe(Effect.provide(NodeServices.layer));
 				}),
 			openWebSocket: () =>
 				Effect.gen(function* () {

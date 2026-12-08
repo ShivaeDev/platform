@@ -33,6 +33,18 @@ export const command = storyKit({
 			return [process.execPath, ["--eval", script, "--", ...args]] as const;
 		}
 		return {
+			channel: Effect.fn("CommandStory.channel")(function* (sent: readonly string[]) {
+				story.tell(`the caller sends ${JSON.stringify(sent)} over the channel to a script that answers each line in capitals`);
+				const running = yield* startCommand(
+					...node(
+						"const socket = new (require('node:net').Socket)({ fd: 3 }); let rest = ''; socket.setEncoding('utf8'); socket.on('data', (text) => { const lines = (rest + text).split('\\n'); rest = lines.pop(); for (const line of lines) socket.write(line.toUpperCase() + '\\n'); }); socket.on('end', () => socket.end());",
+						[],
+					),
+					{ channel: Stream.fromIterable(sent.map((line) => `${line}\n`)) },
+				);
+				const [answers, exitCode] = yield* Effect.all([Stream.runCollect(running.channel), running.exitCode], { concurrency: "unbounded" });
+				return { answers: [...answers], exitCode };
+			}),
 			childRunning: () => Effect.flatMap(Deferred.await(engine.child), (child) => child.isRunning),
 			interrupt: Effect.fn("CommandStory.interrupt")(function* () {
 				story.tell("the caller interrupts the command");
@@ -69,17 +81,19 @@ export const command = storyKit({
 				return runCommand(...node(script, []), options);
 			},
 			signalAfterReady: Effect.fn("CommandStory.signalAfterReady")(function* () {
-				story.tell("the caller starts a script that prints ready and waits for SIGUSR2, reads ready, then sends it SIGUSR2");
+				story.tell("the caller starts a script that prints ready and answers SIGUSR2, sends it SIGUSR2 after ready, then stops it");
 				const running = yield* startCommand(
 					...node(
-						"process.on('SIGUSR2', () => { console.log('got SIGUSR2'); process.exit(0); }); console.log('ready'); setInterval(() => {}, 60_000);",
+						"process.on('SIGUSR2', () => console.log('got SIGUSR2')); process.on('SIGTERM', () => { console.log('stopping'); process.exit(0); }); console.log('ready'); setInterval(() => {}, 60_000);",
 						[],
 					),
 				);
 				const [first, rest] = yield* Stream.peel(running.stdout, Sink.head());
-				yield* running.kill("SIGUSR2");
-				const later = yield* Stream.runCollect(rest);
-				return { exitCode: yield* running.exitCode, lines: [...Option.toArray(first), ...later] };
+				yield* running.signal("SIGUSR2");
+				const [answer, remaining] = yield* Stream.peel(rest, Sink.head());
+				yield* running.kill();
+				const later = yield* Stream.runCollect(remaining);
+				return { exitCode: yield* running.exitCode, lines: [...Option.toArray(first), ...Option.toArray(answer), ...later] };
 			}),
 			startWaiting: Effect.fn("CommandStory.startWaiting")(function* () {
 				story.tell("the caller runs a script that writes once and then waits forever");

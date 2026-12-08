@@ -19,7 +19,7 @@ export function runCommand(commandLine: CommandLine, env: Readonly<Record<string
 			}
 			const running = started.value;
 			yield* Queue.take(signals).pipe(
-				Effect.flatMap((signal) => Effect.forkScoped(Effect.ignore(running.kill(signal)))),
+				Effect.flatMap((signal) => Effect.ignore(running.signal(signal))),
 				Effect.forever,
 				Effect.forkScoped,
 			);

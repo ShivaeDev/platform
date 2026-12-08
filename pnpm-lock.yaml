@@ -2226,6 +2226,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
