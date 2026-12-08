@@ -39,7 +39,7 @@ function seedConfig(env: Record<string, string>) {
 }
 const postgres = makePostgresTestLayer({
 	initialize: migrateBetterAuth(auth),
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 export const demoSeedStory = storyKit({

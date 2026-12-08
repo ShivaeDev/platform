@@ -1,4 +1,4 @@
-import { Context, Effect, Redacted, Schema } from "effect";
+import { Context, Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { Migrator, SqlClient } from "effect/sql";
 import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
@@ -55,4 +55,4 @@ export const migrations = {
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
 
-export const database = makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") });
+export const database = makePostgresTestLayer({ migrations, url });
