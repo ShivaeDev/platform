@@ -1,18 +1,15 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
-import type { ChangesetConfig } from "#config.ts";
 import { git } from "#git.ts";
 import { historyBase } from "#historyBase.ts";
 import type { Workspace } from "#model.ts";
-import { decodePackage, isChangeset, packagePatterns } from "#workspace.ts";
+import { decodePackage, isChangeset, packageFolders } from "#workspace.ts";
 
-export const readHistory = Effect.fn("Releases.readHistory")(function* (root: string, config: ChangesetConfig, reference?: string) {
+export const readHistory = Effect.fn("Releases.readHistory")(function* (root: string, reference?: string) {
 	const base = yield* historyBase(root, reference);
 	const paths = (yield* git(root, ["ls-tree", "-r", "--name-only", base])).trim().split("\n");
 	const packages = yield* Effect.forEach(
-		paths.filter(
-			(path) => posix.basename(path) === "package.json" && packagePatterns(config).some((pattern) => posix.matchesGlob(posix.dirname(path), pattern)),
-		),
+		paths.filter((path) => posix.basename(path) === "package.json" && packageFolders.some((parent) => posix.dirname(posix.dirname(path)) === parent)),
 		Effect.fn("Releases.historyPackage")(function* (path) {
 			const directory = posix.dirname(path);
 			const text = yield* git(root, ["show", `${base}:${path}`]);

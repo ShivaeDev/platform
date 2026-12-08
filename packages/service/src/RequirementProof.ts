@@ -1,5 +1,8 @@
 import type { Context, Scope } from "effect";
-import type { RequirementRecord } from "#ServiceRequirements.ts";
+
+export type RequirementRecord = readonly Context.Service.Any[];
+
+export type RequirementsOf<TRequirements extends RequirementRecord> = Context.Service.Identifier<TRequirements[number]>;
 
 interface ScopeCannotBeDeclaredAsServiceRequirement {
 	readonly _serviceDefinitionError: "Scope.Scope is caller-owned and cannot be declared as a service requirement";

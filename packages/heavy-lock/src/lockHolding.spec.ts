@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { acquiredInScope, ci, heldBy, idBytes, inheritsHolderIdOf, layerBuilt, lockStory, psFails, running } from "#test/kit.ts";
+import { acquiredInScope, ci, heldBy, idBytes, inheritsHolderIdOf, lockStory, psFails, running } from "#test/kit.ts";
 
 lockStory.it("ready records the lock id supplied by Effect's SecureRandom service", [idBytes(17)], function* ({ protocol, starts }) {
 	yield* starts("ready");
@@ -157,11 +157,3 @@ lockStory.it(
 		expect(yield* lock.holder()).toBe("nobody");
 	},
 );
-
-lockStory.it("the lock check's Layer took stays held until the Layer's scope closes", [layerBuilt("check")], function* ({ closesLayer, lock }) {
-	expect(yield* lock.holder()).toBe("check");
-
-	yield* closesLayer("check");
-
-	expect(yield* lock.holder()).toBe("nobody");
-});

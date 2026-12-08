@@ -31,9 +31,7 @@ export const starterSkill = repository.trait(
 		yield* syncSkills(join(root, "examples/starter"), yield* readInstalled(join(root, "packages/skills")));
 		yield* write("packages/skills/skills/story-testing/SKILL.md", PENDING_INSTRUCTIONS);
 		yield* write(".changeset/skills.md", '---\n"@shivaedev/skills": patch\n---\n\n### Changed\n\n- Changed story-testing instructions.\n');
-		yield* Effect.sync(() => {
-			git(root, "add", ".");
-			git(root, "commit", "-m", "Starter skill and its pending change");
-		});
+		yield* git(root, "add", ".");
+		yield* git(root, "commit", "-m", "Starter skill and its pending change");
 	},
 );

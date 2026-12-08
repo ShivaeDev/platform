@@ -20,3 +20,7 @@ sharedClient.it(
 		expect(yield* lifecycle()).toStrictEqual({ created: 1, stopped: 1 });
 	},
 );
+
+sharedClient.it("two worker Layers on the one app client log their readiness once between them", [], function* ({ logged }) {
+	expect(yield* logged()).toStrictEqual(["Worker ready to take jobs"]);
+});

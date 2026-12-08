@@ -68,7 +68,7 @@ export const clientIp = storyKit({
 
 export const railway = clientIp.trait("configured", "Railway proxy settings with a simulated transport peer", (engine) => {
 	Object.assign(engine.env, {
-		"AUTH_CLIENT_IP_HEADER": "x-forwarded-for",
+		"AUTH_CLIENT_IP_HEADER": "x-real-ip",
 		"HOST": "0.0.0.0",
 		"PUBLIC_URL": "https://app.example",
 		"TRUSTED_PROXY": "100.64.0.0/10",

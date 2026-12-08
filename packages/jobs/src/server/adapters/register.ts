@@ -23,12 +23,7 @@ export function registrationName(registration: JobRegistration): string {
 	return registrationDefinition(registration).name;
 }
 
-const prepareQueues = Effect.fnUntraced(function* (client: PgBossClient, registrations: readonly JobRegistration[], replaceWorkers: boolean) {
-	for (const registration of registrations) {
-		if (replaceWorkers && registration._tag !== "QueueDefinition") {
-			yield* Effect.tryPromise({ catch: (error) => toPgBossError("register", error), try: () => client.offWork(registrationName(registration)) });
-		}
-	}
+const prepareQueues = Effect.fnUntraced(function* (client: PgBossClient, registrations: readonly JobRegistration[]) {
 	for (const registration of registrations) {
 		const definition = registrationDefinition(registration);
 		yield* ensureQueue(client, definition.name, definition.queueOptions).pipe(
@@ -84,7 +79,6 @@ export function registrationNames(registrations: readonly JobRegistration[]): re
 export const registerJobs = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	registrations: readonly JobRegistration<R>[],
-	replaceWorkers: boolean,
 	schema = "pgboss",
 	startWorkers = true,
 	stop?: StopOptions,
@@ -94,7 +88,7 @@ export const registerJobs = Effect.fnUntraced(function* <R>(
 		yield* validateMaxDeferrals(registrationDefinition(registration).maxDeferrals);
 	}
 	yield* Effect.try({ catch: (error) => toPgBossError("register", error), try: () => registrationNames(registrations) });
-	yield* prepareQueues(client, registrations, replaceWorkers);
+	yield* prepareQueues(client, registrations);
 	if (!startWorkers) {
 		return;
 	}

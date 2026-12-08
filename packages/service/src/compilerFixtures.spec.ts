@@ -49,7 +49,6 @@ const rejections: ReadonlyArray<readonly [definition: string, fixture: InvalidFi
 		"MethodHasUndeclaredServiceRequirements",
 	],
 	["a service that declares Scope.Scope as a requirement", "scopeRequirement", "ScopeCannotBeDeclaredAsServiceRequirement"],
-	["a requirements alias whose caller scope is another service", "callerRequirement", "is missing the following properties from type 'Scope'"],
 	["an Effect value in place of a method", "methodValue", "ServiceMembersMustBeMethods"],
 	["an unmarked generic method", "generic", "GenericOrStructurallyOverloadedMethodsAreUnsupported"],
 	["an overloaded method", "overloaded", "GenericOrStructurallyOverloadedMethodsAreUnsupported"],

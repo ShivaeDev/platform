@@ -1,4 +1,4 @@
-import { Cause, type Clock, Context, Deferred, Effect, Exit, Layer, Logger, Option, Redacted, References, Scope } from "effect";
+import { Cause, type Clock, Context, Effect, Exit, Layer, Logger, Option, Redacted, References, Scope } from "effect";
 import type { ConstructorOptions } from "pg-boss";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClientFactory } from "#server/adapters/client.ts";
@@ -10,7 +10,7 @@ import { failureOf } from "#test/failureOf.ts";
 import { FakeClient } from "#test/fakeClient.ts";
 import { ApplicationLog, Jobs, type Registration, registrations, type WorkLog, workLog } from "#test/workers.ts";
 
-export type Options = PgBossOptions & Partial<PgBossLayerOptions<readonly [], ApplicationLog>>;
+export type Options = PgBossOptions & Partial<PgBossLayerOptions<readonly []>>;
 
 export interface Fetched {
 	readonly data?: unknown;
@@ -33,28 +33,16 @@ export interface RuntimeEngine {
 	callerClient: FakeClient | undefined;
 	client: FakeClient;
 	clientsConstructed: number;
-	readonly errorReport: ReturnType<typeof errorReportState>;
 	factory: PgBossClientFactory;
 	readonly failureMessages: Map<string, string>;
 	readonly logs: { readonly level: string; readonly message: unknown }[];
 	options: Options;
 	readonly pending: Effect.Effect<void>[];
-	releaseStart: ((failure: unknown) => void) | undefined;
-	reporting: boolean;
 	returnedAfterDeadline: number;
 	readonly runtimes: Map<string, RunningRuntime>;
 	readonly startups: Map<string, string>;
 	readonly trace: SpanRecorder;
 	readonly work: WorkLog;
-}
-
-function errorReportState() {
-	return {
-		allowed: Deferred.makeUnsafe<void>(),
-		finished: Deferred.makeUnsafe<void>(),
-		started: Deferred.makeUnsafe<void>(),
-		stopped: Deferred.makeUnsafe<void>(),
-	};
 }
 
 export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeEngine {
@@ -68,14 +56,11 @@ export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeE
 		callerClient: undefined,
 		client,
 		clientsConstructed: 0,
-		errorReport: errorReportState(),
 		factory: () => client,
 		failureMessages: new Map(),
 		logs: [],
 		options: {},
 		pending: [],
-		releaseStart: undefined,
-		reporting: false,
 		returnedAfterDeadline: Number.NaN,
 		runtimes: new Map(),
 		startups: new Map(),
@@ -98,7 +83,7 @@ export function provided<A, E, R>(engine: RuntimeEngine, effect: Effect.Effect<A
 	const ambient =
 		engine.callerClient === undefined
 			? effect
-			: effect.pipe(Effect.provideService(PgBoss, { client: engine.callerClient, reused: false, schema: "caller", stop: undefined }));
+			: effect.pipe(Effect.provideService(PgBoss, { client: engine.callerClient, schema: "caller", stop: undefined }));
 	return ambient.pipe(
 		Effect.provide(logger),
 		Effect.provideService(References.MinimumLogLevel, "Debug"),
@@ -109,7 +94,7 @@ export function provided<A, E, R>(engine: RuntimeEngine, effect: Effect.Effect<A
 
 export const startRuntime = Effect.fnUntraced(function* (engine: RuntimeEngine, name: string, jobs: readonly Registration[], options: Options = {}) {
 	const scope = yield* Scope.fork(yield* Scope.Scope);
-	const { jobs: _jobs, onError, ...settings } = { ...engine.options, ...options };
+	const { jobs: _jobs, ...settings } = { ...engine.options, ...options };
 	const clientLayer = pgBossLayer({
 		connectionString: Redacted.make("postgresql://fake"),
 		schema: "jobs_fake",
@@ -122,13 +107,7 @@ export const startRuntime = Effect.fnUntraced(function* (engine: RuntimeEngine, 
 			}),
 		),
 	);
-	const layer = Jobs.layer({
-		jobs: registrations(engine.work, jobs),
-		...(onError === undefined ? {} : { onError }),
-		...(engine.reporting
-			? { onError: (error: Error) => Effect.flatMap(ApplicationLog, (note) => Effect.sync(() => note(`onError: ${error.message}`))) }
-			: {}),
-	}).pipe(Layer.provide(clientLayer));
+	const layer = Jobs.layer({ jobs: registrations(engine.work, jobs) }).pipe(Layer.provide(clientLayer));
 
 	const built = yield* provided(engine, Layer.buildWithScope(layer, scope)).pipe(Effect.exit);
 	if (Exit.isFailure(built)) {

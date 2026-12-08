@@ -56,13 +56,11 @@ const create = Effect.fn("ReleaseRepository.create")(function* () {
 	yield* fs.makeDirectory(join(root, ".claude/skills"), { recursive: true });
 	yield* fs.symlink("AGENTS.md", join(root, "CLAUDE.md"));
 	yield* fs.symlink("../../.agents/skills/package-docs", join(root, ".claude/skills/package-docs"));
-	yield* Effect.sync(() => {
-		initRepository(root);
-		git(root, "config", "user.email", "release@example.test");
-		git(root, "config", "user.name", "Release Stories");
-		git(root, "add", ".");
-		git(root, "commit", "-m", "Pending workspace release");
-	});
+	yield* initRepository(root);
+	yield* git(root, "config", "user.email", "release@example.test");
+	yield* git(root, "config", "user.name", "Release Stories");
+	yield* git(root, "add", ".");
+	yield* git(root, "commit", "-m", "Pending workspace release");
 	return { copy, root };
 });
 
@@ -78,16 +76,14 @@ export const repository = storyKit({
 		),
 		copy: Effect.fn("ReleaseRepository.copy")(function* () {
 			yield* copyRepository(root, copy);
-			yield* Effect.sync(() => {
-				initRepository(copy);
-				git(copy, "config", "user.email", "release@example.test");
-				git(copy, "config", "user.name", "Release Stories");
-				git(copy, "add", ".");
-				git(copy, "commit", "-m", "Copied repository");
-			});
+			yield* initRepository(copy);
+			yield* git(copy, "config", "user.email", "release@example.test");
+			yield* git(copy, "config", "user.name", "Release Stories");
+			yield* git(copy, "add", ".");
+			yield* git(copy, "commit", "-m", "Copied repository");
 		}),
-		git: Effect.fn("ReleaseRepository.git")((...args: readonly string[]) => Effect.sync(() => git(root, ...args))),
-		gitCopy: Effect.fn("ReleaseRepository.gitCopy")((...args: readonly string[]) => Effect.sync(() => git(copy, ...args))),
+		git: Effect.fn("ReleaseRepository.git")((...args: readonly string[]) => git(root, ...args)),
+		gitCopy: Effect.fn("ReleaseRepository.gitCopy")((...args: readonly string[]) => git(copy, ...args)),
 		plan: Effect.fn("ReleaseRepository.plan")(() => planPullRequest(root)),
 		read: Effect.fn("ReleaseRepository.read")(function* (relative: string) {
 			return yield* (yield* FileSystem.FileSystem).readFileString(join(root, relative));

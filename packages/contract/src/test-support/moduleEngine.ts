@@ -2,15 +2,18 @@ import { layerWebSocket } from "@effect/platform-node/NodeSocket";
 import { Context, Effect, Layer, Option, Ref, Tracer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { invalidationKeys, readKeys } from "@shivaedev/changes/keys.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
+import { makeClient } from "#makeClient.ts";
 import { moduleHandlers } from "#moduleHandlers.ts";
 import { CurrentViewer } from "#readPolicy.ts";
 import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable } from "#test/moduleNotes.ts";
+import { storyRuntime } from "#test/storyRuntime.ts";
 
 export type Person = "alice" | "bob" | "anonymous";
 // The notes app words its own outages once, as an application host does for every module it serves.
@@ -109,6 +112,16 @@ export const moduleEngine = Effect.gen(function* () {
 		const protocol = RpcClient.layerProtocolSocket().pipe(Layer.provide([layerWebSocket(url.replace(/^http/u, "ws")), RpcSerialization.layerNdjson]));
 		return Effect.flatMap(Layer.build(protocol), (context) => RpcClient.make(Notes, { flatten: true }).pipe(Effect.provideContext(context)));
 	}
-	return { heard, overHttp, overSocket, spans, state, stored, viewerHeaders };
+	const runtime = yield* storyRuntime;
+	const registry = yield* Effect.acquireRelease(
+		Effect.sync(() => AtomRegistry.make()),
+		(current) => Effect.sync(() => current.dispose()),
+	);
+	// The browser's bound client over the host's real socket, as an application screen reads a module's live query.
+	function boundOverSocket() {
+		const protocol = RpcClient.layerProtocolSocket().pipe(Layer.provide([layerWebSocket(url.replace(/^http/u, "ws")), RpcSerialization.layerNdjson]));
+		return makeClient({ moduleNotes: Notes }, { protocol, runtime }).api.moduleNotes;
+	}
+	return { boundOverSocket, heard, overHttp, overSocket, registry, spans, state, stored, viewerHeaders };
 });
 export type ModuleEngine = Effect.Success<typeof moduleEngine>;

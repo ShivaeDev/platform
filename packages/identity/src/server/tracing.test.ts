@@ -44,14 +44,6 @@ tracing.it("each request without a request id gets its own generated id", [], fu
 	]);
 });
 
-tracing.it(
-	"an app-chosen request id header carries the caller's id",
-	[tracePolicy("the app reads request ids from x-correlation-id", { header: "x-correlation-id" })],
-	function* ({ echo }) {
-		expect(yield* echo("accepted-id", "x-correlation-id")).toBe("accepted-id");
-	},
-);
-
 tracing.it("a declared field rejection reaches the caller as a conflict on the email field", [], function* ({ register, rejection }) {
 	yield* register();
 

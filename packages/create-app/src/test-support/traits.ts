@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { application, type Flag } from "#test/application.ts";
 import { appScript } from "#test/environment.ts";
 import { createAppIn, generateApp } from "#test/generate.ts";
@@ -64,10 +64,10 @@ export const missingGit = application.trait("installation", "Git is not on the P
 	engine.options = { ...engine.options, gitAvailable: false };
 });
 
-export const enclosingRepository = application.trait("workspace", "the workspace is a Git repository without commits", (engine) => {
-	const result = isolatedGit(engine.root, ["init", "--quiet"]);
-	if (result.status !== 0) {
-		throw new Error(result.stderr);
+export const enclosingRepository = application.trait("workspace", "the workspace is a Git repository without commits", function* (engine) {
+	const result = yield* isolatedGit(engine.root, ["init", "--quiet"]);
+	if (result.exitCode !== 0) {
+		return yield* Effect.die(new Error(result.stderr));
 	}
 });
 

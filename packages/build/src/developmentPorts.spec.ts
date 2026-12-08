@@ -3,7 +3,13 @@ import { environmentPorts, viteConfig } from "#test/viteConfig.ts";
 
 for (const { name, env, options, webPort, apiPort } of [
 	{ apiPort: 3000, env: {}, name: "defaults", options: {}, webPort: 5173 },
-	{ apiPort: 3100, env: { "PORT": "3100", "VITE_PORT": "5273" }, name: "environment ports", options: {}, webPort: 5273 },
+	{
+		apiPort: 3100,
+		env: { "PORT": "3100", "VITE_PORT": "5273" },
+		name: "the API port from PORT and the default web port, ignoring VITE_PORT",
+		options: {},
+		webPort: 5173,
+	},
 	{
 		apiPort: 3200,
 		env: { "PORT": "3100", "VITE_PORT": "5273" },

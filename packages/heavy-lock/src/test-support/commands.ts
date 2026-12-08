@@ -1,11 +1,11 @@
-import { Cause, Clock, Console, Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
+import { Cause, Clock, Console, Context, Deferred, Duration, Effect, Exit, Fiber, Queue, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { acquireHeavyLock } from "#acquire.ts";
 import { HeavyLockError } from "#error.ts";
-import { HeldLock, type HeldLockShape } from "#HeldLock.ts";
+import { HeldLock } from "#HeldLock.ts";
 import { HOLDER_ID_ENV } from "#holder.ts";
 import { configured, type Lock, nameOf } from "#test/lock.ts";
-import { heavyLockLayer, withHeavyLock } from "#withHeavyLock.ts";
+import { withHeavyLock } from "#withHeavyLock.ts";
 
 type Observation =
 	| { readonly kind: "runs" }
@@ -117,14 +117,6 @@ export const acquireInScope = Effect.fn("LockStory.acquireInScope")(function* (e
 	engine.holds[name] = { env: held.env, scope };
 });
 
-export const buildLayer = Effect.fn("LockStory.buildLayer")(function* (engine: Lock, name: string) {
-	const scope = yield* Scope.fork(yield* Effect.scope);
-	const context = yield* configured(engine, Layer.buildWithScope(heavyLockLayer({ ...engine.options, command: `pnpm ${name}` }), scope));
-	const held: HeldLockShape = Context.get(context, HeldLock);
-	remember(engine, name, held.env);
-	engine.holds[name] = { env: held.env, scope };
-});
-
 function holdOf(engine: Lock, name: string) {
 	const hold = engine.holds[name];
 	return hold === undefined ? Effect.die(new Error(`${name} never acquired the lock in a scope of its own.`)) : Effect.succeed(hold);
@@ -149,10 +141,6 @@ export function commandVerbs(engine: Lock, tell: (line: string) => void) {
 		return Effect.flatMap(holdOf(engine, name), ({ scope }) => Scope.close(scope, Exit.void));
 	}
 	return {
-		closesLayer: (name: string) => {
-			tell(`the scope of ${name}'s Layer closes`);
-			return closes(name);
-		},
 		closesScope: (name: string) => {
 			tell(`the scope ${name} acquired the lock in closes`);
 			return closes(name);

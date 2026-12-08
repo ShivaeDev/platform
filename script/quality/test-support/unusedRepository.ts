@@ -1,5 +1,6 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { runQuality } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
@@ -35,7 +36,8 @@ function repository() {
 }
 
 export const unusedRepository = storyKit({
-	create: () => Effect.acquireRelease(Effect.sync(repository), (root) => Effect.sync(() => rmSync(root, { force: true, recursive: true }))),
+	create: () => Effect.acquireRelease(repository(), (root) => Effect.sync(() => rmSync(root, { force: true, recursive: true }))),
+	layer: NodeServices.layer,
 	name: "Quality unused code",
 	stages: ["repository"],
 	verbs: (root, story) => ({

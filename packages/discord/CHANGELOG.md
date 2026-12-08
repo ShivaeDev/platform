@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-08
+
+### Breaking
+
+- `DiscordToken.fromEnv` → `DiscordToken.layer()`, which reads `DISCORD_TOKEN` by default; another variable is `DiscordToken.layer(Config.Redacted("NAME"))`. Provide a fixed token with `DiscordToken.layer(Config.succeed(token))` instead of `Layer.succeed(DiscordToken)(token)`.
+
 ## 0.7.0 - 2026-12-07
 
 ### Added

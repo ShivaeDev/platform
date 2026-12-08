@@ -36,7 +36,7 @@ The planner takes the highest requested bump for each package. Every published w
 
 Write each Breaking entry as the consumer’s old API → new API and its migration steps. Declare every new or stricter quality rule under `### Quality rules`, with its rule id, what it checks, and how an app records or fixes its findings. For existing debt, name the command `quality baseline write --rule <id>`; describe the repair as well. These entries stay in package changelogs.
 
-`apply` prints one migration checklist before the version summary: all Breaking entries grouped by package, then quality rule entries once, each attributed to its owning package. A release without either prints one line saying there are no breaking changes or new or stricter quality rules. `collectMigrationNotes(plan)` and `collectReleaseNotes(plan)` from `@shivaedev/releases/releaseNotes.ts` produce the checklist and full release notes for PR bodies and release publishing. They use the source entries without rewriting their migration instructions.
+`apply` prints one migration checklist before the version summary: all Breaking entries grouped by package, then quality rule entries once, each attributed to its owning package. A release without either prints one line saying there are no breaking changes or new or stricter quality rules. `collectMigrationNotes(plan)` from `@shivaedev/releases/collectMigrationNotes.ts` produces the checklist for PR bodies and release publishing. It uses the source entries without rewriting their migration instructions.
 
 ### Rename or remove a package
 
@@ -58,14 +58,13 @@ For a removal, name a remaining package and its bump in frontmatter, and add a `
 
 ### Configure the repository
 
-By default, package directories are `packages/*` and `examples/*`. Override them in `.changeset/changesets.config.ts` with relative directory paths or `parent/*` patterns. Hooks receive the release plan and run after collection. They are Effect functions with filesystem access and typed `ReleaseError` or platform failures.
+Package directories are `packages/*` and `examples/*`. `.changeset/changesets.config.ts` declares hooks, which receive the release plan and run after collection. They are Effect functions with filesystem access and typed `ReleaseError` or platform failures.
 
 ```ts
 import { Effect, FileSystem } from "effect";
 import { defineConfig } from "@shivaedev/releases/config.ts";
 
 export default defineConfig({
-	packages: ["packages/*"],
 	hooks: [
 		({ root, plan }) =>
 			Effect.gen(function* () {
@@ -76,22 +75,6 @@ export default defineConfig({
 	],
 });
 ```
-
-### Continue a moved package's version line
-
-When a package already has published versions from another repository, declare its latest published stable version in `versionFloors`:
-
-```ts
-import { defineConfig } from "@shivaedev/releases/config.ts";
-
-export default defineConfig({
-	versionFloors: {
-		"@acme/core": "0.47.9",
-	},
-});
-```
-
-For each requested or dependent release, the planner applies its bump to the higher of the manifest version and its floor. A manifest at `0.44.2` with floor `0.47.9` and a minor changeset releases `0.48.0`. Lower or equal floors leave the normal bump unchanged. A floor alone does not request a release. Floors use stable `major.minor.patch` versions, just like manifests. `apply` writes the planned version and `check` validates it through the same planner; hand-edited versions still fail. Planning uses the configured floors without querying npm.
 
 ### Plan, apply and check
 
@@ -114,12 +97,12 @@ Hook failures are returned through Effect; collection has already written its fi
 
 ### Effect API
 
-Import `planRelease(root, config?)` and `summarizePlan(plan)` from `@shivaedev/releases/planner.ts`, `applyRelease(root, config?)` from `/applyRelease.ts`, and `checkRepository(root, config?, baseRef?)` from `/check.ts`. Provide `FileSystem.FileSystem` to filesystem operations and `ChildProcessSpawner.ChildProcessSpawner` from `effect/process` to planning, applying, history reads and repository checks. `NodeServices.layer` from `@effect/platform-node` supplies both for Node applications. `/model.ts` defines the plan schemas and types; `/error.ts` defines `ReleaseError`. `computePlan` from `/planner.ts`, `collectChangelog` from `/collectChangelog.ts`, `decodePackage` from `/workspace.ts`, and `planDiff` and `validateDiff` from `/check.ts` return Effects. `collectChangelog` accepts an optional fifth argument with the package's published dependency names to include their old and new versions from the plan in dependency-only notes; without those names it retains the generic dependency note. Yield them inside your application’s Effect program; invalid inputs fail with `ReleaseError`. Git commands that exit unsuccessfully fail with `GitError`; platform failures retain their platform tags. Errors preserve their original failure in a non-enumerable `cause`. The CLI loads `.changeset/changesets.config.ts`; callers of the Effect API pass config directly.
+Import `planRelease(root)` and `summarizePlan(plan)` from `@shivaedev/releases/planner.ts`, `applyRelease(root, config?)` from `/applyRelease.ts`, and `checkRepository(root, baseRef?)` from `/check.ts`. Provide `FileSystem.FileSystem` to filesystem operations and `ChildProcessSpawner.ChildProcessSpawner` from `effect/process` to planning, applying, history reads and repository checks. `NodeServices.layer` from `@effect/platform-node` supplies both for Node applications. `/model.ts` defines the plan schemas and types; `/error.ts` defines `ReleaseError`. `computePlan` from `/planner.ts`, `collectChangelog` from `/collectChangelog.ts`, `decodePackage` from `/workspace.ts`, and `planDiff` and `validateDiff` from `/check.ts` return Effects. `collectChangelog` takes the package's published dependency names as its fifth argument and lists their old and new versions from the plan in dependency-only notes. Yield them inside your application’s Effect program; invalid inputs fail with `ReleaseError`. Git commands that exit unsuccessfully fail with `GitError`; platform failures retain their platform tags. Errors preserve their original failure in a non-enumerable `cause`. The CLI loads `.changeset/changesets.config.ts` for `apply`'s hooks; callers of `applyRelease` pass the config directly.
 
 `parseChangeset({ name, text })` from `@shivaedev/releases/parser.ts` and `parseBody(name, body)` from `/sections.ts` return synchronous Effect `Result` values. Use Result combinators for pure parsing, or `Effect.fromResult` before yielding in an Effect program. Parse failures retain their `ReleaseError` and non-enumerable cause.
 
 Install with `pnpm add -D @shivaedev/releases effect @effect/platform-node @effect/platform-node-shared`. Node.js 24 or later runs the CLI and TypeScript config. Publishing remains the repository's job.
 
-For Git-free snapshot planning, call `computePlan(packages, sources, previousPackages?, config?)`. Pass the base packages as the third argument so removed dependencies are checked regardless of their version range; without them, only missing `workspace:` targets can be identified. Pass `versionFloors` in the fourth argument to use floors. `planDiff(before, after, config?)` and `validateDiff(before, after, config?)` accept the same config when composing diff checks.
+For Git-free snapshot planning, call `computePlan(packages, sources, previousPackages?)`. Pass the base packages as the third argument so removed dependencies are checked regardless of their version range; without them, only missing `workspace:` targets can be identified. `planDiff(before, after)` and `validateDiff(before, after)` compose the same planning into diff checks.
 
 Repositories composing their own diff validation can call `checkReleaseCoverage(root, plan, pending, baseRef?)` from `/checkReleaseCoverage.ts` after validating their release plan. It checks remaining pending changesets against the recorded release base and checked main revision, using Git history to name uncovered inputs. Provide `FileSystem.FileSystem` and `ChildProcessSpawner.ChildProcessSpawner`; the optional reference uses the same default as `checkRepository`.
