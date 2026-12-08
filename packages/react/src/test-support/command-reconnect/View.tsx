@@ -6,7 +6,7 @@ import type { connect } from "#test/socket-clock/connect.ts";
 type Client = Effect.Success<ReturnType<typeof connect>>;
 export function View({ client }: { readonly client: Client }) {
 	const action = useAction({ ...client.api.save, runtime: client.runtime }, { failures: { EditExpired: "silent" } });
-	const connection = useConnectionStatus(client.connection);
+	const connection = useConnectionStatus();
 	const message = Option.match(action.cause, {
 		onNone: () => Option.getOrElse(action.data, () => "Ready"),
 		onSome: (cause) =>

@@ -1,6 +1,6 @@
 import { Context, Effect, ErrorReporter, Layer, Logger, References } from "effect";
-import { redact, redactRecord } from "@shivaedev/errors/redact.ts";
-import { redactDiagnosticCause, redactingErrorReporter } from "@shivaedev/errors/redactCause.ts";
+import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
+import { redactingErrorReporter } from "@shivaedev/errors/redactCause.ts";
 import { type HostRedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
 
 function requestErrorReporter(reporter: ErrorReporter.ErrorReporter, policy: HostRedactionPolicy): ErrorReporter.ErrorReporter {
@@ -18,20 +18,7 @@ export function redactingDiagnostics(policy: HostRedactionPolicy) {
 			const loggers = yield* Logger.CurrentLoggers;
 			const reporters = yield* ErrorReporter.CurrentErrorReporters;
 			const safeLoggers = new Set(
-				[...loggers].map((logger) =>
-					Logger.make((options) => {
-						const context = options.fiber.context;
-						const raw = options.fiber.getRef(References.CurrentLogAnnotations);
-						const sensitive = redactionForRpc(policy, raw["rpc.method"]);
-						const annotations = redactRecord(raw, sensitive);
-						options.fiber.setContext(Context.add(context, References.CurrentLogAnnotations, annotations));
-						try {
-							return logger.log({ ...options, cause: redactDiagnosticCause(options.cause, sensitive), message: redact(options.message, sensitive) });
-						} finally {
-							options.fiber.setContext(context);
-						}
-					}),
-				),
+				[...loggers].map((logger) => redactingLogger(logger, (annotations) => redactionForRpc(policy, annotations["rpc.method"]))),
 			);
 			return Context.make(Logger.CurrentLoggers, safeLoggers).pipe(
 				Context.add(ErrorReporter.CurrentErrorReporters, new Set([...reporters].map((reporter) => requestErrorReporter(reporter, policy)))),

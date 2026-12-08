@@ -7,7 +7,6 @@ const DEFAULT_SETTINGS = {
 	baseline: "quality-baseline.jsonl",
 	entries: [],
 	file: "quality.config.ts",
-	registry: "quality/registry.json",
 	root: "",
 	sources: ["."],
 };
@@ -17,7 +16,7 @@ for (const [repository, traits] of [
 	["no config", []],
 ] as const) {
 	configLoading.it(
-		`quality loads ${repository} with the default baseline, registry and sources, and activates every built-in rule`,
+		`quality loads ${repository} with the default baseline and sources, and activates every built-in rule`,
 		traits,
 		function* ({ activeRules, loads, settings }) {
 			yield* loads();

@@ -224,11 +224,10 @@ discord.it("sending a message traces the request through the bot's REST pacing",
 	yield* createMessage("traced");
 
 	expect(yield* spanPaths()).toStrictEqual([
-		"Discord.request",
-		"Discord.request > DiscordRest.request",
-		"Discord.request > DiscordRest.request > DiscordRestLimits.wait",
-		"Discord.request > DiscordRest.request > POST",
-		"Discord.request > DiscordRest.request > DiscordRestLimits.observe",
+		"DiscordRest.request",
+		"DiscordRest.request > DiscordRestLimits.wait",
+		"DiscordRest.request > POST",
+		"DiscordRest.request > DiscordRestLimits.observe",
 	]);
 });
 

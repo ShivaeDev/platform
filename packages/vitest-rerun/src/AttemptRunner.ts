@@ -1,4 +1,4 @@
-import { Context, type Effect, type FileSystem, type PlatformError, type Schema, type Scope } from "effect";
+import type { Effect, FileSystem, PlatformError, Schema } from "effect";
 import type { VitestRerunError } from "#error.ts";
 import type { Snapshot } from "#snapshot.ts";
 import type { Files, SnapshotSummary } from "#tasks.ts";
@@ -31,8 +31,3 @@ export interface AttemptRunner {
 	rerun: (selected: readonly Selection[]) => Effect.Effect<undefined, VitestRerunError>;
 	start: () => Effect.Effect<void, VitestRerunError>;
 }
-
-export class VitestRuntime extends Context.Service<
-	VitestRuntime,
-	{ readonly open: (input: RunOptions) => Effect.Effect<AttemptRunner, VitestRerunError, Scope.Scope> }
->()("@shivaedev/vitest-rerun/VitestRuntime") {}

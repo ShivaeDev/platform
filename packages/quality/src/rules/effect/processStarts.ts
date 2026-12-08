@@ -14,7 +14,7 @@ const EFFECT_CHILD_PROCESS = /^effect\/(?:unstable\/)?process\/ChildProcess$/u;
 const MENTIONS = /child_process|ChildProcess/u;
 
 const REPAIR =
-	"Run it with runCommand or commandOutput from @shivaedev/command/runCommand.ts, or startCommand when the caller works or sends signals while the child runs; inherit and interactive share the terminal. A long-lived child, such as a server, a watcher or a supervised worker, takes a config exception that says why.";
+	"Run it with runCommand or commandOutput from @shivaedev/command/runCommand.ts, or startCommand when the caller works or sends signals while the child runs; inherit and interactive share the terminal. A long-lived child, such as a server, a watcher or a supervised worker, runs through startCommand too and reads its stdout and stderr line streams while it runs.";
 
 function named(clause: ts.ImportClause | undefined, name: string): boolean {
 	const bindings = clause?.namedBindings;
@@ -105,6 +105,6 @@ function checked(file: SourceFile): boolean {
 export const processStarts = defineRule({
 	check: (inputs) => inputs.sources.filter(checked).flatMap(moduleFindings),
 	description:
-		"Start child processes through @shivaedev/command, the one runner with typed exit failures, scoped lifetimes and interruption that stops the child. The rule reports a value import of node:child_process, including require and dynamic import, and a value import of ChildProcess from effect/process or effect/unstable/process, which builds the command a spawner starts. Type-only imports, ChildProcessSpawner alone, test-support/ kits, tests and tool configs are accepted. adapters/ are checked: a library adapter needs no second runner. A long-lived child, such as a server, a watcher or a supervised worker, takes a config exception with its reason.",
+		"Start child processes through @shivaedev/command, the one runner with typed exit failures, scoped lifetimes and interruption that stops the child. The rule reports a value import of node:child_process, including require and dynamic import, and a value import of ChildProcess from effect/process or effect/unstable/process, which builds the command a spawner starts. Type-only imports, ChildProcessSpawner alone, test-support/ kits, tests and tool configs are accepted. adapters/ are checked: a library adapter needs no second runner. A long-lived child, such as a server, a watcher or a supervised worker, runs through startCommand too and reads its stdout and stderr line streams while it runs.",
 	id: "effect/process-starts",
 });

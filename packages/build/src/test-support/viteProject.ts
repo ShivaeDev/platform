@@ -93,16 +93,6 @@ console.log(sessionCookie);
 console.log(readFileSync);
 `,
 	},
-	"a package listed as server-only": {
-		"node_modules/fixture-queue/index.js": `export const queue = "jobs";
-`,
-		"node_modules/fixture-queue/package.json": `{ "name": "fixture-queue", "type": "module", "exports": "./index.js" }
-`,
-		"src/client.ts": `import { queue } from "fixture-queue";
-
-console.log(queue);
-`,
-	},
 	"an operation file": {
 		"src/client.ts": `import { List } from "#modules/notes/list.ts";
 

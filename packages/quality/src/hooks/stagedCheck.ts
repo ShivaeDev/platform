@@ -46,7 +46,7 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 		baseline: config.baseline,
 		checked: staged.length,
 		descriptions: new Map(config.active.map((rule) => [rule.id, rule.description])),
-		registry: config.exceptions.length === 0 ? config.registry : `${relative(config.root, config.file)} exceptions`,
+		exceptions: `${relative(config.root, config.file)} exceptions`,
 	};
 	yield* Console.log(renderFindings(outcome, context));
 	return passes(outcome);

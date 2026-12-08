@@ -1,6 +1,5 @@
 import { Cause, Clock, Console, Context, Deferred, Duration, Effect, Exit, Fiber, Queue, Scope } from "effect";
 import { TestClock } from "effect/testing";
-import { acquireHeavyLock } from "#acquire.ts";
 import { HeavyLockError } from "#error.ts";
 import { HeldLock } from "#HeldLock.ts";
 import { HOLDER_ID_ENV } from "#holder.ts";
@@ -108,13 +107,29 @@ function commandOf(engine: Lock, name: string) {
 	return command === undefined ? Effect.die(new Error(`${name} was never started in this story.`)) : Effect.succeed(command);
 }
 
+// The hold lasts until the story closes this scope, so the kit keeps withHeavyLock's work waiting on it.
 export const acquireInScope = Effect.fn("LockStory.acquireInScope")(function* (engine: Lock, name: string) {
 	const scope = yield* Scope.fork(yield* Effect.scope);
-	const held = yield* configured(engine, acquireHeavyLock({ ...engine.options, command: `pnpm ${name}` })).pipe(
-		Effect.provideService(Scope.Scope, scope),
+	const acquired = yield* Deferred.make<Readonly<Record<string, string>>, unknown>();
+	yield* configured(
+		engine,
+		withHeavyLock(
+			Effect.andThen(
+				Effect.flatMap(HeldLock, (held) => Deferred.succeed(acquired, held.env)),
+				Effect.never,
+			),
+			{
+				...engine.options,
+				command: `pnpm ${name}`,
+			},
+		),
+	).pipe(
+		Effect.onError((cause) => Deferred.failCause(acquired, cause)),
+		Effect.forkIn(scope),
 	);
-	remember(engine, name, held.env);
-	engine.holds[name] = { env: held.env, scope };
+	const env = yield* Deferred.await(acquired);
+	remember(engine, name, env);
+	engine.holds[name] = { env, scope };
 });
 
 function holdOf(engine: Lock, name: string) {
