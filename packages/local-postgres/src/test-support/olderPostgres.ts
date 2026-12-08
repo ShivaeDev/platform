@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
+import { rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { runCommand } from "#server/runCommand.ts";
 import { containerReady } from "#test/containerReady.ts";
 import { postgres } from "#test/postgres.ts";

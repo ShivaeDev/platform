@@ -204,11 +204,10 @@ Import `hostProcess`, `hostProcessReadouts`, `hostTime` and the child channel he
 
 ### Commands for stand-in spawners
 
-A kit that stands in for the `ChildProcessSpawner` the code under test takes changes the commands that code starts: it points `psql` at a container, puts a stub tool on `PATH`, or swaps a command for a Node child that stays open so the story can interrupt it. A library such as `McpClient.stdio` from `effect/ai` takes a command instead of starting one. `@shivaedev/test-kits/process/adapters/commands.ts` builds and changes those commands, so a kit never imports `ChildProcess` itself and starts its own children through `@shivaedev/command`:
+A kit that stands in for the `ChildProcessSpawner` the code under test takes changes the commands that code hands it before the real spawner starts them: it points `psql` at a container, puts a stub tool on `PATH`, or swaps a command for a Node child that stays open so the story can interrupt it. `@shivaedev/test-kits/process/commands.ts` makes those changes, so a stand-in spawner never imports `ChildProcess` itself:
 
 - `rewriteCommand(command, { env })` adds variables to any command's environment, replacing those with the same name.
 - `rewriteCommand(command, { command, args, env })` changes a single command's executable or arguments and keeps its other options.
-- `nodeCommand(args, options)` builds a command that runs the story's own Node binary.
 
 ```ts
 const stubbed = ChildProcessSpawner.make((command) => spawner.spawn(rewriteCommand(command, { env: { PATH: stubs } })));

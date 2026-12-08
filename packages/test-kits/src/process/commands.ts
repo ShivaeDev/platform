@@ -1,4 +1,3 @@
-import process from "node:process";
 import type { CommandLine } from "effect/process";
 import { ChildProcess } from "effect/process";
 
@@ -10,11 +9,6 @@ export interface CommandChange {
 
 export interface EnvironmentChange {
 	readonly env: Readonly<Record<string, string>>;
-}
-
-// A Node child runs on the same Node binary as the story, so a kit does not depend on the PATH it may be rewriting.
-export function nodeCommand(args: readonly string[], options?: ChildProcess.CommandOptions): ChildProcess.StandardCommand {
-	return ChildProcess.make(process.execPath, args, options);
 }
 
 export function rewriteCommand(command: ChildProcess.StandardCommand, change: CommandChange): ChildProcess.StandardCommand;

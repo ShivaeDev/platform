@@ -5,7 +5,7 @@ import { ConfigProvider, Effect, FileSystem, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { ChildProcessSpawner } from "effect/process";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
-import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
+import { rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { decodeHolder, type Holder } from "#holder.ts";
 import { reclaim, release, tryAcquire } from "#lockFile.ts";
 import type { CliRun } from "#test/cliProcess.ts";

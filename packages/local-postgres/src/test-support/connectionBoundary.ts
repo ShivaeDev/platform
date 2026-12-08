@@ -1,6 +1,6 @@
 import { Effect, Predicate } from "effect";
 import { ChildProcessSpawner } from "effect/process";
-import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
+import { rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { containerReady } from "#test/containerReady.ts";
 import { scriptedProcess } from "#test/scriptedProcess.ts";
 

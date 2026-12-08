@@ -3,7 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { ConfigProvider, Effect, FileSystem, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
-import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
+import { rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";

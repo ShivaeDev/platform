@@ -60,15 +60,32 @@ export default defineConfig({
 			"rules": ["boundaries/node-env"],
 		},
 		{
-			"files": ["packages/command/src/runCommand.ts", "packages/test-kits/src/process/adapters/commands.ts"],
+			"files": ["packages/command/src/runCommand.ts"],
+			"reason": "This is the one runner that effect/process-starts sends every other process start to.",
+			"rules": ["effect/process-starts"],
+		},
+		{
+			"files": ["packages/test-kits/src/process/commands.ts"],
 			"reason":
-				"These are the one runner that effect/process-starts sends every other process start to, and the one place that builds or rewrites a command for a test spawner or a library that takes a ChildProcess.Command.",
+				"A kit that stands in for an engine's ChildProcessSpawner rewrites the ChildProcess.Command the engine hands it before the real spawner starts it, and this is the one place that rewrite happens, because the command runner hands back a RunningCommand, not a spawner handle.",
 			"rules": ["effect/process-starts"],
 		},
 		{
 			"files": ["packages/quality/src/adapters/runWithHeapLimit.ts"],
 			"reason":
 				"Node fixes its heap limit at startup, so quality's launcher starts itself again under the limit before the program or an Effect runtime loads, and stays only to forward signals and re-raise the child's.",
+			"rules": ["effect/process-starts"],
+		},
+		{
+			"files": ["packages/test-kits/src/process/commands.unit.test.ts"],
+			"reason":
+				"The test builds and compares ChildProcess.Command values with no ChildProcessSpawner in its environment, so it reaches effect/process only for the data type and can start no process.",
+			"rules": ["tests/story-specs"],
+		},
+		{
+			"files": ["packages/mcp/src/test-support/stdio/story.ts"],
+			"reason":
+				"The kit proves Effect's McpClient.stdio transport, which takes a ChildProcess.Command and spawns it through ChildProcessSpawner itself, so the kit builds that command but starts no process.",
 			"rules": ["effect/process-starts"],
 		},
 		{
