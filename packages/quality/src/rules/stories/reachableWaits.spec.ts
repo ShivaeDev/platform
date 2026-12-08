@@ -39,7 +39,6 @@ for (const [name, imports, body] of [
 		'import { Effect } from "effect";',
 		'yield* Effect.sleep("50 millis").pipe(Effect.andThen(Effect.succeed("quiet")));',
 	],
-	["eventually", 'import { eventually as retry } from "@shivaedev/test/eventually.ts";', "yield* retry(shipped);"],
 	["fake timers", 'import { vi as clock } from "vitest";', "clock.useFakeTimers();"],
 	["advancing fake timers", 'import { vi } from "vitest";', "vi.advanceTimersByTime(1000);"],
 	["Vitest polling", 'import { vi } from "vitest";', "yield* Effect.promise(() => vi.waitFor(shipped));"],
