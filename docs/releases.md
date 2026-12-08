@@ -34,7 +34,7 @@ When frontmatter names several packages, attribute every bullet to exactly one o
 - `@shivaedev/react`: Keep the editor draft during refresh.
 ```
 
-`pnpm changelog:check` rejects unattributed bullets and names the changeset file. Existing pending changesets may gain attribution while keeping their frontmatter and bullet wording unchanged. Once attributed, pending bullets cannot change owners. Released history remains unchanged.
+`pnpm changelog:check` rejects unattributed bullets and names the changeset file. A pull request that releases nothing may edit or delete a pending changeset, such as to withdraw a change before it ships. A release PR may only add attribution to the changesets it leaves pending, keeping their frontmatter and bullet wording. Released history remains unchanged.
 
 ## Rename or remove packages
 

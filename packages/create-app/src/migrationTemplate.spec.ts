@@ -13,13 +13,8 @@ for (const path of ["src/server/migrations/20261018-create-labels.ts", "src/modu
 }
 
 application.it(
-	"packing accepts a numbered .sql migration beside the TypeScript ones",
-	[
-		customTemplate(
-			{ "src/server/migrations/0099_seed_labels.sql": "select 1;" },
-			"the template holds the migration src/server/migrations/0099_seed_labels.sql",
-		),
-	],
+	"packing accepts a numbered .sql file that a TypeScript migration reads",
+	[customTemplate({ "src/server/migrations/0099_seed_labels.sql": "select 1;" }, "the template holds src/server/migrations/0099_seed_labels.sql")],
 	function* ({ pack }) {
 		expect(yield* pack()).toBe("packed");
 	},

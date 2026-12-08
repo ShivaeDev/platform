@@ -20,6 +20,7 @@ import {
 	countHomeModule,
 	countModule,
 	countShellModule,
+	deskModule,
 	diaryModule,
 	guardedMarketingModule,
 	marketingModule,
@@ -182,6 +183,7 @@ const SITES = {
 	"a shell whose first workspace read fails": { home: true, modules: [workspaceShellModule], workspace: ["InternalServerError"] },
 	"only its own home": { home: true, modules: [] },
 	"two modules that declare the shell's data": { home: true, modules: [workspaceShellModule, countShellModule], stops: true },
+	"two modules that serve the same paths": { home: true, modules: [deskModule], stops: true },
 } satisfies Record<string, { home: boolean; modules: readonly ClientModule[]; stops?: true; workspace?: SessionBackend["workspaceAnswers"] }>;
 
 const CAUGHT = {

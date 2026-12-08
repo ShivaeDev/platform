@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/server",
-	"version": "0.51.0",
+	"version": "0.52.0",
 	"description": "The Effect application host: HTTP and RPC serving, health, OTLP export, database and migrations, and development mode",
 	"keywords": [
 		"effect"
@@ -53,6 +53,7 @@
 	},
 	"dependencies": {
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",

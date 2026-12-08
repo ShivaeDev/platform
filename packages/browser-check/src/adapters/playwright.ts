@@ -1,8 +1,9 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { Console, Effect, FileSystem, Layer } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
 import { chromium } from "playwright";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { attempt } from "#adapters/attempt.ts";
 import { pageAdapter } from "#adapters/page.ts";
 import { Browser } from "#Browser.ts";
@@ -20,8 +21,9 @@ export const playwright = Layer.effect(
 			} else {
 				yield* Console.log("browser-check: installing Chromium on first run; pnpm install does not download browsers.");
 				const cli = join(dirname(createRequire(import.meta.url).resolve("playwright/package.json")), "cli.js");
-				const child = yield* spawner.spawn(ChildProcess.make("node", [cli, "install", "chromium"], { stderr: "inherit", stdout: "inherit" }));
-				const code = Number(yield* child.exitCode);
+				const { exitCode: code } = yield* runCommand("node", [cli, "install", "chromium"], { inherit: true }).pipe(
+					Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+				);
 				if (code !== 0) {
 					return yield* new BrowserCheckError({ message: "Chromium installation failed." });
 				}

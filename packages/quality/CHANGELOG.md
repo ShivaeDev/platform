@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.90.0 - 2026-12-07
+
+### Fixed
+
+- `runQualityWith` from `testing/adapters/cli.ts` now hands the git variables it is given, such as `GIT_CONFIG_GLOBAL`, to the git commands Quality runs, as a spawned `quality` would. Before, Quality's own configuration saw them but its git children kept the isolated values, so an in-process `quality hooks install` could not find a story's global hooks path.
+- `effect/service-model` no longer reports "Initializer state carries a dependency" for a `Cache` or `ScopedCache` made with `requireServicesAt: "lookup"`, because each lookup takes its services from the caller. It still reports a lookup that closes over a service yielded in the initializer.
+- `effect/service-parameters` no longer reports every parameter holding a `Redacted<string>` once a program depends on a service shaped that way, such as discord's `DiscordToken`. A service shaped like another package's data type, one with only Effect's pipe, equality, hashing and inspection methods, is now matched by its tag. A parameter that takes the service itself is still reported, and so is a foreign shape with behaviour, such as a Node server.
+- `tests/wait-on-events` counts Effect's `Fiber.join` and test-story's `untilTimer` as event consumption, so a kit verb that loops or repeats while it joins a fiber or waits for a watched timer is no longer reported as polling.
+
+### Breaking
+
+- `run` from `@shivaedev/quality/git/command.ts` returns `CommandResult` from `@shivaedev/command/runCommand.ts`, and `GitResult` is gone. Read `result.exitCode` where you read `result.code`.
+
 ## 0.89.0 - 2026-12-07
 
 ### Added

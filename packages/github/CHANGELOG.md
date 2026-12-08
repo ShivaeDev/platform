@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.22.0 - 2026-12-07
+
+### Added
+
+- `githubAppFromEnv` builds the `githubApp` Layer from `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (redacted) and an optional `GITHUB_APP_INSTALLATION_ID` through Effect Config. A missing App ID or key, or a non-integer installation ID, fails the Layer with `Config.ConfigError` before any request.
+- `GitHubApp.installation(id, { scope })` and `withInstallation(id, effect, { scope })` return an installation client whose token is narrowed to the `permissions`, `repositories` or `repositoryIds` of the `InstallationScope`. Clients are cached per installation and scope, keep that scope when their token is exchanged again after expiry, and share the existing 100-client limit and 30-minute idle lifetime. Without a scope the client keeps the installation's full access, as before.
+
+### Fixed
+
+- An application graph that provides `GitHub.layer` beside `githubApp` no longer hands that memoized client to every installation. `withInstallation` and the App's own client now build their own `GitHub` service, so installation requests carry their installation token instead of the App JWT and no longer fail with 401.
+- `githubAppFromEnv` refuses a `GITHUB_APP_INSTALLATION_ID` of zero or below as not configured before any request. Before, it exchanged tokens for an installation that cannot exist.
+
 ## 0.21.0 - 2026-12-07
 
 ### Added
