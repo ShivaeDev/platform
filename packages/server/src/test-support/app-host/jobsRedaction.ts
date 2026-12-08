@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -35,7 +35,7 @@ export const jobsRedaction = storyKit({
 	layer: makePostgresTestLayer({
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 		prepare: false,
-		url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+		url: testDatabase.url,
 	}),
 	name: "Jobs beside application RPCs",
 	runIf: testDatabase,

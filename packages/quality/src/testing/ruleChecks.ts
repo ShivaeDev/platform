@@ -1,12 +1,12 @@
 import { Cause, Effect, Path } from "effect";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { configureRegistered } from "#adapters/rule.ts";
 import { permitted, reported } from "#engine/unsafeFindings.ts";
 import type { Findings, RegisteredRule, Rule, RuleInputs } from "#rule.ts";
-import type { Run } from "#testing/adapters/cli.ts";
 import { scanned } from "#testing/scanned.ts";
 
 export interface RuleEngine {
-	answer: Run | undefined;
+	answer: CommandResult | undefined;
 	failure: string | undefined;
 	findings: Findings | undefined;
 	readonly root: string;

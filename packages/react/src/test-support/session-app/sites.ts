@@ -8,6 +8,7 @@ import {
 	deskModule,
 	guardedMarketingModule,
 	journalModule,
+	ledgerModule,
 	marketingModule,
 	pathlessHomeModule,
 	signedInHomeModule,
@@ -30,6 +31,7 @@ export const SITES = {
 	"a clock page that reads no contract": { home: true, modules: [clockModule] },
 	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
 	"a home that needs a session and loads the count": { home: false, modules: [countHomeModule] },
+	"a ledger layout with an index page and an entry page": { home: true, modules: [ledgerModule] },
 	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
 	"a marketing home and a module home under a pathless signed-in layout": { home: false, modules: [marketingModule, pathlessHomeModule] },
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
@@ -43,6 +45,7 @@ export const SITES = {
 	},
 	"a start page linking to a journal that reads the diary": { home: true, modules: [journalModule] },
 	"only its own home": { home: true, modules: [] },
+	"two ledger modules that each serve a layout and its index page": { home: true, modules: [ledgerModule, ledgerModule], stops: true },
 	"two modules that declare the shell's data": { home: true, modules: [workspaceShellModule, countShellModule], stops: true },
 	"two modules that serve the same paths": { home: true, modules: [deskModule], stops: true },
 } satisfies Record<string, { home: boolean; modules: readonly ClientModule[]; stops?: true; workspace?: SessionBackend["workspaceAnswers"] }>;

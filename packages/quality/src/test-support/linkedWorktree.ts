@@ -77,8 +77,8 @@ export function outsideGit() {
 }
 
 export function qualityFileAt(path: string) {
-	return checkoutStory.trait("checkout", `the repository runs quality from its own file ${path}`, (engine) => {
-		engine.ownQuality = withQualityAt(builtRepository(engine), path);
+	return checkoutStory.trait("checkout", `the repository runs quality from its own file ${path}`, function* (engine) {
+		engine.ownQuality = yield* withQualityAt(builtRepository(engine), path);
 	});
 }
 
@@ -94,10 +94,10 @@ export function linkedWorktree(name: string, { dependencies = true, files = [], 
 		...(files.length === 0 ? [] : [`${pathsOf(files)} written`]),
 		...(scripts === undefined ? [] : [`package.json scripts ${JSON.stringify(scripts)}`]),
 	];
-	return checkoutStory.trait("checkout", `a linked worktree .worktrees/${name} has ${changes.join(", ")}`, (engine) => {
+	return checkoutStory.trait("checkout", `a linked worktree .worktrees/${name} has ${changes.join(", ")}`, function* (engine) {
 		const repository = builtRepository(engine);
 		const at = join(repository.root, ".worktrees", name);
-		const folder = join(dependencies ? withWorktree(repository, name, at) : withBareWorktree(repository, name, at), repository.folder);
+		const folder = join(yield* (dependencies ? withWorktree : withBareWorktree)(repository, name, at), repository.folder);
 		writeAll(folder, files);
 		if (scripts !== undefined) {
 			withScripts(folder, scripts);
@@ -109,7 +109,7 @@ export function linkedWorktree(name: string, { dependencies = true, files = [], 
 export function hookInstalled() {
 	return checkoutStory.trait("hook", "quality hooks install has installed quality's pre-commit hook", function* (engine) {
 		const run = yield* runQuality(engine.root, "hooks", "install");
-		if (run.status !== 0) {
+		if (run.exitCode !== 0) {
 			return yield* Effect.die(new Error(`quality hooks install failed: ${run.stderr}`));
 		}
 	});
@@ -122,9 +122,9 @@ export function stagedPreCommit() {
 }
 
 export function stages(...files: readonly SeedFile[]) {
-	return checkoutStory.trait("checkout", `the author writes and stages ${pathsOf(files)}`, (engine) => {
+	return checkoutStory.trait("checkout", `the author writes and stages ${pathsOf(files)}`, function* (engine) {
 		writeAll(engine.root, files);
-		git(engine.root, "add", "--", ...files.map((file) => file.path));
+		yield* git(engine.root, "add", "--", ...files.map((file) => file.path));
 	});
 }
 
@@ -145,9 +145,9 @@ export function makesExecutable(path: string) {
 }
 
 export function stagesLink(path: string, target: string) {
-	return checkoutStory.trait("checkout", `the author links ${path} to ${target} and stages the link`, (engine) => {
+	return checkoutStory.trait("checkout", `the author links ${path} to ${target} and stages the link`, function* (engine) {
 		symlinkSync(target, join(engine.root, path));
-		git(engine.root, "add", "--", path);
+		yield* git(engine.root, "add", "--", path);
 	});
 }
 
@@ -159,11 +159,15 @@ export function relinks(path: string, target: string) {
 }
 
 export function checkoutFails(path: string) {
-	return checkoutStory.trait("checkout", `Git's required smudge filter for ${path} fails, so writing its staged content to disk fails`, (engine) => {
-		const repository = builtRepository(engine);
-		git(repository.root, "config", "filter.broken.clean", "cat");
-		git(repository.root, "config", "filter.broken.smudge", "false");
-		git(repository.root, "config", "filter.broken.required", "true");
-		writes(repository.root, ".git/info/attributes", `/${join(repository.folder, path)} filter=broken\n`);
-	});
+	return checkoutStory.trait(
+		"checkout",
+		`Git's required smudge filter for ${path} fails, so writing its staged content to disk fails`,
+		function* (engine) {
+			const repository = builtRepository(engine);
+			yield* git(repository.root, "config", "filter.broken.clean", "cat");
+			yield* git(repository.root, "config", "filter.broken.smudge", "false");
+			yield* git(repository.root, "config", "filter.broken.required", "true");
+			writes(repository.root, ".git/info/attributes", `/${join(repository.folder, path)} filter=broken\n`);
+		},
+	);
 }

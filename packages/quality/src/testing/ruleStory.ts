@@ -1,8 +1,9 @@
 import { Effect, FileSystem, Path } from "effect";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
 import type { Finding } from "#rule.ts";
-import { type Run, runQuality } from "#testing/adapters/cli.ts";
+import { runQuality } from "#testing/adapters/cli.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 import { type RuleEngine, ruleChecks } from "#testing/ruleChecks.ts";
 
@@ -38,17 +39,17 @@ function answered(engine: RuleEngine) {
 	return Effect.succeed(engine.answer);
 }
 
-function outcomeOf({ status }: Run): string {
-	if (status === 0) {
+function outcomeOf({ exitCode }: CommandResult): string {
+	if (exitCode === 0) {
 		return "passed";
 	}
-	if (status === 1) {
+	if (exitCode === 1) {
 		return "rejected";
 	}
-	if (status === 2) {
+	if (exitCode === 2) {
 		return "invalid";
 	}
-	return `exited ${String(status)}`;
+	return `exited ${String(exitCode)}`;
 }
 
 export function makeRuleStory() {

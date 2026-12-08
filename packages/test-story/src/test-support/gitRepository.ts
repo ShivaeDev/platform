@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem } from "effect";
 import { vi } from "vitest";
-import { isolatedGit } from "#server/adapters/isolatedGit.ts";
+import { isolatedGit } from "#server/isolatedGit.ts";
 import { storyKit } from "#server/storyKit.ts";
 
 const IDENTITY = ["-c", "user.name=Story", "-c", "user.email=story@example.com"];
@@ -12,8 +12,11 @@ function lines(text: string) {
 }
 
 function inRepository(cwd: string, args: readonly string[], handed: Readonly<Record<string, string>> = {}) {
-	const run = isolatedGit(cwd, args, handed);
-	return run.status === 0 ? "done" : `refused: ${run.stderr.trim()}`;
+	return Effect.map(isolatedGit(cwd, args, handed), (run) => (run.exitCode === 0 ? "done" : `refused: ${run.stderr.trim()}`));
+}
+
+function outputLines(cwd: string, args: readonly string[]) {
+	return Effect.map(isolatedGit(cwd, args), (run) => lines(run.stdout));
 }
 
 export const gitRepository = storyKit({
@@ -39,23 +42,23 @@ export const gitRepository = storyKit({
 	stages: ["machine", "kit"],
 	verbs: (engine, story) => ({
 		commits: () =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				story.tell("the kit commits README.md in a new repository through the isolated runner");
 				for (const args of [
 					["init", "--quiet"],
 					["add", "README.md"],
 					[...IDENTITY, "commit", "--quiet", "--message", "Add the README"],
 				]) {
-					const outcome = inRepository(engine.repository, args, engine.handed);
+					const outcome = yield* inRepository(engine.repository, args, engine.handed);
 					if (outcome !== "done") {
 						return outcome;
 					}
 				}
 				return "committed";
 			}),
-		committedFiles: () => Effect.sync(() => lines(isolatedGit(engine.repository, ["ls-tree", "--name-only", "HEAD"]).stdout)),
-		outerCommits: () => Effect.sync(() => lines(isolatedGit(engine.outer, ["log", "--format=%an, %cn: %s"]).stdout)),
-		repositoryCommits: () => Effect.sync(() => lines(isolatedGit(engine.repository, ["log", "--format=%an, %cn: %s"]).stdout)),
+		committedFiles: () => outputLines(engine.repository, ["ls-tree", "--name-only", "HEAD"]),
+		outerCommits: () => outputLines(engine.outer, ["log", "--format=%an, %cn: %s"]),
+		repositoryCommits: () => outputLines(engine.repository, ["log", "--format=%an, %cn: %s"]),
 	}),
 });
 
@@ -87,7 +90,7 @@ export const outerRepositoryHook = gitRepository.trait(
 			["-c", "user.name=Outer", "-c", "user.email=outer@example.com", "commit", "--quiet", "--allow-empty", "--message", "Outer commit"],
 			["add", "outer.txt"],
 		]) {
-			const outcome = inRepository(engine.outer, args);
+			const outcome = yield* inRepository(engine.outer, args);
 			if (outcome !== "done") {
 				return yield* Effect.die(new Error(`git ${args.join(" ")} failed in the outer repository: ${outcome}`));
 			}

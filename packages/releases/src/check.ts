@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { checkPackageFiles } from "#checkPackageFiles.ts";
 import { checkReleaseCoverage } from "#checkReleaseCoverage.ts";
-import type { ChangesetConfig } from "#config.ts";
 import { ReleaseError } from "#error.ts";
 import type { Source, Workspace } from "#model.ts";
 import { packageAttribution } from "#packageAttribution.ts";
@@ -41,7 +40,7 @@ function bumpedPackages(before: Workspace, after: Workspace, declarations: reado
 	});
 }
 
-export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
+export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Workspace, after: Workspace) {
 	const declarations = yield* parseDeclarations(before, after);
 	const packages = after.packages.map((pkg) => ({
 		...pkg,
@@ -52,12 +51,12 @@ export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Worksp
 		bumpedPackages(before, after, declarations).length > 0
 			? before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name))
 			: [];
-	return yield* computePlan(packages, consumed, before.packages, config);
+	return yield* computePlan(packages, consumed, before.packages);
 });
 
-export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
+export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before: Workspace, after: Workspace) {
 	yield* checkPackageFiles(after.packages);
-	const plan = yield* planDiff(before, after, config);
+	const plan = yield* planDiff(before, after);
 	const declarations = yield* parseDeclarations(before, after);
 	for (const old of before.packages) {
 		const replacement = after.packages.find((pkg) => pkg.directory === old.directory);
@@ -100,10 +99,10 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 	yield* validateRelease(before, after, declarations, plan);
 });
 
-export const checkRepository = Effect.fn("Releases.checkRepository")(function* (root: string, config: ChangesetConfig = {}, reference?: string) {
-	const after = yield* readWorkspace(root, config);
-	yield* computePlan(after.packages, after.changesets, [], config);
-	const before = yield* readHistory(root, config, reference);
-	yield* validateDiff(before, after, config);
-	yield* checkReleaseCoverage(root, yield* planDiff(before, after, config), after.changesets, reference);
+export const checkRepository = Effect.fn("Releases.checkRepository")(function* (root: string, reference?: string) {
+	const after = yield* readWorkspace(root);
+	yield* computePlan(after.packages, after.changesets, []);
+	const before = yield* readHistory(root, reference);
+	yield* validateDiff(before, after);
+	yield* checkReleaseCoverage(root, yield* planDiff(before, after), after.changesets, reference);
 });

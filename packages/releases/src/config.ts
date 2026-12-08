@@ -9,8 +9,6 @@ export interface HookContext {
 export type ReleaseHook = (context: HookContext) => Effect.Effect<void, ReleaseError | PlatformError.PlatformError, FileSystem.FileSystem>;
 export interface ChangesetConfig {
 	readonly hooks?: readonly ReleaseHook[];
-	readonly packages?: readonly string[];
-	readonly versionFloors?: Readonly<Record<string, string>>;
 }
 export function defineConfig(config: ChangesetConfig): ChangesetConfig {
 	return config;

@@ -2,7 +2,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import process from "node:process";
 import { Effect } from "effect";
-import type { Run } from "#testing/adapters/cli.ts";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
+import { closedWith } from "#test/cliAnswers.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";
 
 const require = createRequire(import.meta.url);
@@ -35,10 +36,10 @@ process.disconnect();
 process.exitCode = exitCode(exit);
 `;
 
-export function heldCheck(root: string, whileBiomeHeld: (hook: ChildProcess) => void): Effect.Effect<Run> {
+export function heldCheck(root: string, whileBiomeHeld: (hook: ChildProcess) => void): Effect.Effect<CommandResult> {
 	return Effect.promise(
 		() =>
-			new Promise<Run>((resolve, reject) => {
+			new Promise<CommandResult>((resolve, reject) => {
 				const hook = spawn(process.execPath, ["--conditions=@shivaedev/source", "--input-type=module", "--eval", SCRIPT], {
 					cwd: root,
 					env: isolatedEnvironment(root),
@@ -54,7 +55,7 @@ export function heldCheck(root: string, whileBiomeHeld: (hook: ChildProcess) => 
 				});
 				hook.once("error", reject);
 				hook.once("message", () => whileBiomeHeld(hook));
-				hook.once("close", (status) => resolve({ status, stderr, stdout }));
+				hook.once("close", (code, signal) => resolve({ exitCode: closedWith(code, signal), stderr, stdout }));
 			}),
 	);
 }

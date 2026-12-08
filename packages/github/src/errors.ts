@@ -8,12 +8,6 @@ export class GitHubGraphqlError extends Schema.TaggedError<GitHubGraphqlError>()
 	}
 }
 
-export class GitHubAddressInvalid extends Schema.TaggedError<GitHubAddressInvalid>()("GitHubAddressInvalid", {}) {}
-
-export class MarkdownBudgetTooSmall extends Schema.TaggedError<MarkdownBudgetTooSmall>()("MarkdownBudgetTooSmall", {
-	byteLimit: Schema.Number,
-}) {}
-
 export class GitHubPermissionDenied extends Schema.TaggedError<GitHubPermissionDenied>()("GitHubPermissionDenied", {
 	path: Schema.String,
 }) {}

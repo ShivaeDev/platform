@@ -1,7 +1,7 @@
 import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Clock, Deferred, Effect, Exit, Fiber, Layer, Redacted, Scope } from "effect";
+import { Clock, Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 import { acknowledgeHostSignal, reportHostReady } from "@shivaedev/test-kits/host/processChild.ts";
@@ -43,7 +43,7 @@ NodeRuntime.runMain(
 			process.argv[2] === "database"
 				? PgClient.layer({
 						applicationName: `host-process-${process.pid}`,
-						url: Redacted.make(postgresTestUrl("DATABASE_URL").url ?? "postgresql://integration-tests-disabled"),
+						url: postgresTestUrl("DATABASE_URL").url,
 					})
 				: Layer.empty;
 		const context = yield* Layer.buildWithScope(

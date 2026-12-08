@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Effect, FileSystem } from "effect";
+import { FileSystem } from "effect";
 import { git } from "#release/test-support/git.ts";
 import { repository } from "#release/test-support/repository.ts";
 
@@ -27,9 +27,7 @@ export const platformShell = repository.trait(
 			join(root, ".changeset/breaking.md"),
 			`---\n"@shivaedev/work-board": minor\n---\n\n### Breaking\n\n- ${WORK_BOARD_BREAKING}\n`,
 		);
-		yield* Effect.sync(() => {
-			git(root, "add", ".");
-			git(root, "commit", "-m", "Platform shell over a breaking work-board");
-		});
+		yield* git(root, "add", ".");
+		yield* git(root, "commit", "-m", "Platform shell over a breaking work-board");
 	},
 );

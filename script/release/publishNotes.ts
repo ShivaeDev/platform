@@ -1,14 +1,13 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Path, Schema } from "effect";
-import { write } from "@shivaedev/github/write.ts";
+import { GitHub } from "@shivaedev/github/github/service.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { forwardedEntry } from "@shivaedev/releases/forwardedEntry.ts";
 import { type Entry, parseBody, renderEntries } from "@shivaedev/releases/sections.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 import { type PublishedPackage, PublishedPackages } from "#release/publishedPackages.ts";
-import config from "#release-config";
 
 // GitHub's releases API refuses a longer body with "body is too long (maximum is 125000 characters)". Its REST
 // documentation states no limit; the number is taken from that refusal, which other release tools also truncate for.
@@ -23,7 +22,7 @@ interface PackageNotes {
 }
 
 const publishedNotes = Effect.fn("Release.publishedNotes")(function* (root: string, published: readonly PublishedPackage[]) {
-	const workspace = yield* readWorkspace(root, config);
+	const workspace = yield* readWorkspace(root);
 	const packages: PackageNotes[] = [];
 	const rules: Entry[] = [];
 	for (const pkg of workspace.packages.filter(({ manifest }) =>
@@ -93,12 +92,15 @@ export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 		packages,
 		({ directory }) => `https://github.com/${repository}/blob/${tag}/${directory}/CHANGELOG.md`,
 	);
-	yield* write(
-		"POST",
-		`/repos/${repository}/releases`,
-		{ body, name: `Release ${commit.slice(0, 7)}`, "tag_name": tag, "target_commitish": commit },
-		Schema.Struct({ id: Schema.Number }),
-	);
+	const github = yield* GitHub;
+	yield* github
+		.write("POST", `/repos/${repository}/releases`, {
+			body,
+			name: `Release ${commit.slice(0, 7)}`,
+			"tag_name": tag,
+			"target_commitish": commit,
+		})
+		.pipe(Effect.flatMap((response) => response.decode(Schema.Struct({ id: Schema.Number }))));
 });
 
 if (import.meta.main) {

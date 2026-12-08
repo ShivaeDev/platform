@@ -3,7 +3,6 @@ import type { HttpClient } from "effect/http";
 import type { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import { githubApp } from "#githubApp.ts";
-import { read } from "#read.ts";
 import { PullRequest } from "#test/fixtures.ts";
 
 const App = Schema.Struct({ slug: Schema.String });
@@ -26,12 +25,16 @@ export function environmentAppVerbs(
 		readAppWithEnvironment: (variables: Record<string, string>) =>
 			attempt(
 				`the App configured from ${configuredFrom(variables)} reads itself`,
-				read("/app", App).pipe(Effect.provide(fromEnvironment(variables))),
+				Effect.flatMap(GitHub, (service) => service.read("/app"))
+					.pipe(Effect.flatMap((response) => response.decode(App)))
+					.pipe(Effect.provide(fromEnvironment(variables))),
 			),
 		readWithEnvironment: (variables: Record<string, string>) =>
 			attempt(
 				`a client configured from ${configuredFrom(variables)} reads pull request 1`,
-				read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(fromEnvironment(variables))),
+				Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+					.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+					.pipe(Effect.provide(fromEnvironment(variables))),
 			),
 	};
 }

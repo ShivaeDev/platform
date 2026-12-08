@@ -5,6 +5,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { createElement, Fragment, type ReactNode, useContext, useInsertionEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { closeInactiveNotice } from "#client/adapters/closeInactiveNotice.ts";
 import { type FailureHost, FailureHostContext } from "#client/FailureHostContext.ts";
+import { landingNotice } from "#client/landingNotice.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
 import type { NoticeClock, NoticeEntry, NoticeKind } from "#noticeEntry.ts";
@@ -102,8 +103,13 @@ export function NoticeHost({
 	);
 	useLayoutEffect(() => {
 		store.active = true;
+		const landing = registry.get(landingNotice);
+		if (landing !== undefined) {
+			registry.set(landingNotice, undefined);
+			store.publish(landing, "success");
+		}
 		return () => closeInactiveNotice(store);
-	}, [store]);
+	}, [registry, store]);
 	return createElement(
 		NoticeContext.Provider,
 		{ value: store },

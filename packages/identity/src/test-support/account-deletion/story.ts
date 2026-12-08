@@ -29,7 +29,7 @@ interface Setup {
 
 // Applications build their client with clientOptions, so the owned tables' snake-case columns sit beneath camel-case fields.
 const postgres = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url: testDatabase.url }),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 });
 

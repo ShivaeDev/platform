@@ -7,18 +7,14 @@ import { worker } from "#test/workers.ts";
 
 const Broken = defineQueue({ name: "broken", schema: Schema.Struct({}) });
 
-runtime.it(
-	"two runtimes without a client key each construct and start their own client",
-	[running("first")],
-	function* ({ clientCalls, clientsConstructed, start }) {
-		yield* start("second", []);
+runtime.it("two runtimes each construct and start their own client", [running("first")], function* ({ clientCalls, clientsConstructed, start }) {
+	yield* start("second", []);
 
-		yield* outcomes([
-			["client calls", () => clientCalls(), ["start", "start"]],
-			["clients constructed", () => clientsConstructed(), 2],
-		]);
-	},
-);
+	yield* outcomes([
+		["client calls", () => clientCalls(), ["start", "start"]],
+		["clients constructed", () => clientsConstructed(), 2],
+	]);
+});
 
 runtime.it(
 	"a runtime whose queue registration fails stops the client it started",

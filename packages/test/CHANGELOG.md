@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 - 2026-12-08
+
+### Breaking
+
+- `eventually` no longer takes `wait`. It pauses for `interval` on the active clock. Drop the option.
+
 ## 0.19.0 - 2026-12-08
 
 ### Added

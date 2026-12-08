@@ -45,9 +45,21 @@ for (const [name, fields, error, status] of [
 	});
 }
 
-oauthConsumer.it("a code expires at its configured thirty-second deadline", [], function* ({ authorize, codeLifetimePasses, exchange }) {
+oauthConsumer.it(
+	"a code exchanged one second before its one-minute deadline still grants access",
+	[],
+	function* ({ authorize, codeAgesBy, exchange }) {
+		yield* authorize();
+		yield* codeAgesBy("59 seconds");
+
+		const grant = yield* exchange();
+		expect(grant).toStrictEqual({ error: null, status: 200 });
+	},
+);
+
+oauthConsumer.it("a code expires at its one-minute deadline", [], function* ({ authorize, codeAgesBy, exchange }) {
 	yield* authorize();
-	yield* codeLifetimePasses();
+	yield* codeAgesBy("1 minute");
 
 	const refusal = yield* exchange();
 	expect(refusal).toStrictEqual({ error: "invalid_grant", status: 400 });
