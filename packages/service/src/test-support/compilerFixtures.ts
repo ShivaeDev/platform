@@ -9,7 +9,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 const packageDirectory = fileURLToPath(new URL("../..", import.meta.url));
 
 export type InvalidFixture =
-	| "callerRequirement"
 	| "fake"
 	| "generic"
 	| "genericMarkerOverloaded"

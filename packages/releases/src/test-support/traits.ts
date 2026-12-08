@@ -251,10 +251,6 @@ export function configured(description: string, source: string) {
 	return workspace.trait("changed", `${CONFIG} ${description}`, ({ root }) => write(root, CONFIG, source));
 }
 
-export const extraModule = workspace.trait("changed", "modules/extra holds @test/extra 1.0.0, outside the default package folders", ({ root }) =>
-	write(root, "modules/extra/package.json", JSON.stringify({ name: "@test/extra", version: "1.0.0" })),
-);
-
 export const hookFromSiblingModule = workspace.trait(
 	"changed",
 	`${CONFIG} imports its hook from the sibling module recordPlan.ts, which records each planned release`,

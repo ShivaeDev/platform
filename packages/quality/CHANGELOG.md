@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.0 - 2026-12-08
+
+### Breaking
+
+- the git, fixture and executable helpers under `testing/adapters/` are now Effects that run their child through `@shivaedev/command` and require `ChildProcessSpawner`: `git`, `commitAll`, `mergeBranch` and `branchOff` from `git.ts`, `formatTree` and `qualityTree` from `qualityTree.ts`, `hookRepository`, `withQualityAt`, `withBareWorktree`, `withWorktree` and `commits` from `hookRepository.ts`, and `quality` from `cli.ts`. `yield*` them in the kit and give the kit a layer with `ChildProcessSpawner`, such as `NodeServices.layer`. A git command that exits non-zero fails with `CommandFailed` instead of throwing. `quality`, `runQuality`, `runQualityWith` and `commits` now answer `CommandResult` from `@shivaedev/command/runCommand.ts`, the shape `isolatedGit` answers: read `exitCode` where you read `status`. `Run` is gone; use `CommandResult`. `mergeBranch` answers `conflicted` only when git stopped the merge on conflicts; a merge git refuses to start, such as one of an unknown branch, fails with `CommandFailed` instead of reading as a conflict.
+
 ## 0.91.0 - 2026-12-08
 
 ### Added

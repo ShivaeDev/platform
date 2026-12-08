@@ -25,7 +25,7 @@ for (const { description, file, refusal, text } of [
 	{
 		description: "naming the unknown package @test/missing",
 		file: "unknown-package",
-		refusal: "unknown package @test/missing; fix the name or include its directory in config.packages.",
+		refusal: "unknown package @test/missing; fix the name or move the package under packages/ or examples/.",
 		text: changeset({ "@test/missing": "patch" }),
 	},
 	{

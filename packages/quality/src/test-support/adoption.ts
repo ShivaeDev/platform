@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { services } from "#adapters/runMain.ts";
+import { answerOf, type CliAnswer, cliVerbs, closedWith } from "#test/cliAnswers.ts";
 import { qualityArgs, runQuality } from "#testing/adapters/cli.ts";
 import { branchOff } from "#testing/adapters/git.ts";
 import { qualityTree } from "#testing/adapters/qualityTree.ts";
@@ -19,7 +20,7 @@ interface Adoption {
 export const adoption = storyKit({
 	*create() {
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
-		const root = qualityTree([
+		const root = yield* qualityTree([
 			config('{ sources: ["src"] }'),
 			{ content: "export function value() { return 1; }", path: "src/value.ts" },
 			{ content: JSON.stringify({ scripts: { baseline: `node ${qualityArgs(["baseline"]).join(" ")}` }, type: "module" }), path: "package.json" },
@@ -28,6 +29,7 @@ export const adoption = storyKit({
 		return engine;
 	},
 	inspect: ({ answer }) => ({ answer }),
+	layer: services,
 	name: "Quality adoption",
 	stages: ["repository"],
 	verbs: (engine, story) => {
@@ -42,7 +44,7 @@ export const adoption = storyKit({
 				Effect.sync(() => {
 					story.tell(`the app runs pnpm baseline write --rule ${rule}`);
 					const result = spawnSync("pnpm", ["baseline", "write", "--rule", rule], { cwd: engine.root, encoding: "utf8" });
-					engine.answer = answerOf({ status: result.status, stderr: result.stderr, stdout: result.stdout });
+					engine.answer = answerOf({ exitCode: closedWith(result.status, result.signal), stderr: result.stderr, stdout: result.stdout });
 					return engine.answer;
 				}),
 			rendered: (original = false) =>
@@ -60,13 +62,13 @@ export const adoption = storyKit({
 
 function recordDebt(root: string) {
 	return runQuality(root, "baseline", "write").pipe(
-		Effect.flatMap((result) => (result.status === 0 ? Effect.void : Effect.die(new Error(result.stdout + result.stderr)))),
+		Effect.flatMap((result) => (result.exitCode === 0 ? Effect.void : Effect.die(new Error(result.stdout + result.stderr)))),
 	);
 }
 
 export const newRuleDebt = adoption.trait("repository", "the upgrade finds a TODO above the existing baseline", function* (engine) {
 	yield* recordDebt(engine.root);
-	branchOff(engine.root);
+	yield* branchOff(engine.root);
 	writeFileSync(join(engine.root, "src/value.ts"), `// TODO: finish the feature\n${readFileSync(join(engine.root, "src/value.ts"), "utf8")}`);
 });
 

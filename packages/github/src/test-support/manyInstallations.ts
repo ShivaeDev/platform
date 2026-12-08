@@ -2,18 +2,23 @@ import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { GitHubApp } from "#app/service.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import type { InstallationScope } from "#githubApp.ts";
 import { githubApp } from "#githubApp.ts";
-import { read } from "#read.ts";
 import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appServer } from "#test/appServer.ts";
 import { answered } from "#test/outcome.ts";
-import { withInstallation } from "#withInstallation.ts";
 
 const TokenScope = Schema.Struct({ scope: Schema.Unknown });
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
+function installationRepositories(installationId: number) {
+	return Effect.flatMap(GitHubApp, (app) => app.installation(installationId)).pipe(
+		Effect.flatMap((service) => service.read("/installation/repositories")),
+		Effect.flatMap((response) => response.decode(Repositories)),
+	);
+}
 
 export const manyInstallations = storyKit({
 	*create() {
@@ -43,23 +48,25 @@ export const manyInstallations = storyKit({
 				}),
 			readBesideAppClient: (installationId: number) => {
 				story.tell(`an application graph that also provides the App's own GitHub client reads installation ${installationId}'s repositories`);
-				const app = githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) }));
-				const graph = Layer.merge(app, GitHub.layer.pipe(Layer.provide(app))).pipe(
+				const appLayer = githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) }));
+				const graph = Layer.merge(appLayer, GitHub.layer.pipe(Layer.provide(appLayer))).pipe(
 					Layer.provide(FetchHttpClient.layer),
 					Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
 				);
-				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(graph)));
+				return answered(installationRepositories(installationId).pipe(Effect.provide(graph)));
 			},
 			readRepositories: (installationId: number) => {
 				story.tell(`installation ${installationId} reads its repositories`);
-				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(context)));
+				return answered(installationRepositories(installationId).pipe(Effect.provide(context)));
 			},
 			readScope: (installationId: number, scope?: InstallationScope) => {
 				story.tell(
 					`installation ${installationId} asks which scope its ${scope === undefined ? "full-access" : JSON.stringify(scope)} token carries`,
 				);
 				return answered(
-					withInstallation(installationId, read("/installation/scope", TokenScope), scope === undefined ? undefined : { scope }).pipe(
+					Effect.flatMap(GitHubApp, (app) => app.installation(installationId, scope === undefined ? undefined : { scope })).pipe(
+						Effect.flatMap((service) => service.read("/installation/scope")),
+						Effect.flatMap((response) => response.decode(TokenScope)),
 						Effect.map(({ scope: carried }) => carried),
 						Effect.provide(context),
 					),
@@ -67,12 +74,7 @@ export const manyInstallations = storyKit({
 			},
 			readTogether: (installationIds: readonly number[]) => {
 				story.tell(`installations ${installationIds.join(", ")} read their repositories concurrently`);
-				return answered(
-					Effect.all(
-						installationIds.map((id) => withInstallation(id, read("/installation/repositories", Repositories))),
-						{ concurrency: "unbounded" },
-					).pipe(Effect.provide(context)),
-				);
+				return answered(Effect.all(installationIds.map(installationRepositories), { concurrency: "unbounded" }).pipe(Effect.provide(context)));
 			},
 			repositoryRequests: () =>
 				Effect.sync(() =>
@@ -114,7 +116,7 @@ export const bothInstallationsUsed = manyInstallations.trait(
 	"installations 7 and 8 have already read their repositories",
 	function* ({ context }) {
 		for (const installation of [7, 8]) {
-			yield* withInstallation(installation, read("/installation/repositories", Repositories)).pipe(Effect.provide(context));
+			yield* installationRepositories(installation).pipe(Effect.provide(context));
 		}
 	},
 );

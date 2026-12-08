@@ -1,7 +1,6 @@
 import { Context, Data, Effect, Layer, type PubSub, type Scope } from "effect";
 import { defineService } from "#defineService.ts";
 import { genericMethod } from "#genericMethod.ts";
-import type { ServiceRequirements } from "#ServiceRequirements.ts";
 
 class Declared extends Context.Service<Declared, { readonly value: string }>()("@shivaedev/service/fixture/Declared") {}
 
@@ -22,11 +21,10 @@ interface PrivateState {
 }
 
 const requirements = [Declared, Residual] as const;
-type Requirements<TSuccess, TFailure = never, TCallerRequirements extends Scope.Scope = never> = ServiceRequirements<
-	typeof requirements,
+type Requirements<TSuccess, TFailure = never, TCallerScope extends Scope.Scope = never> = Effect.fn.Return<
 	TSuccess,
 	TFailure,
-	TCallerRequirements
+	Declared | Residual | TCallerScope
 >;
 
 const initialize = Effect.fn("Ordinary.initialize")(function* (): Requirements<PrivateState, InitializationFailure, Scope.Scope> {

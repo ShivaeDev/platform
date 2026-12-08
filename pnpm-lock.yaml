@@ -2362,6 +2362,9 @@ importers:
 
   packages/test-story:
     dependencies:
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract

@@ -1,33 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { change } from "#test/fakeDatabase.ts";
 import { changes } from "#test/kit.ts";
-
-changes.it(
-	"a driver that commits ada's transaction again and then rolls it back still has published her change only once",
-	[],
-	function* ({ driverOpens, published }) {
-		const transaction = yield* driverOpens();
-		yield* transaction.record(change("ada"));
-		yield* transaction.commit();
-		expect(yield* published()).toStrictEqual([["ada:orders"]]);
-
-		yield* transaction.commit();
-		yield* transaction.rollBack();
-
-		expect(yield* published()).toStrictEqual([["ada:orders"]]);
-	},
-);
-
-changes.it("a driver that commits ada's transaction after rolling it back publishes nothing", [], function* ({ driverOpens, published }) {
-	const transaction = yield* driverOpens();
-	yield* transaction.record(change("ada"));
-	yield* transaction.rollBack();
-
-	yield* transaction.commit();
-
-	expect(yield* published()).toStrictEqual([]);
-});
 
 for (const work of ["record bob's change", "open a transaction for bob's order"] as const) {
 	changes.it(
@@ -47,21 +20,3 @@ for (const work of ["record bob's change", "open a transaction for bob's order"]
 		},
 	);
 }
-
-changes.it(
-	"dan's savepoint that commits after its transaction already committed dies, and dan's change is not published",
-	[],
-	function* ({ driverOpens, published }) {
-		const transaction = yield* driverOpens();
-		const savepoint = yield* transaction.openSavepoint();
-		yield* savepoint.record(change("dan"));
-		yield* transaction.commit();
-
-		yield* savepoint.commit();
-
-		yield* outcomes([
-			["how the savepoint's commit ended", () => savepoint.ending(), "died"],
-			["published changes", () => published(), []],
-		]);
-	},
-);

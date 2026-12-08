@@ -1,8 +1,10 @@
 import { Effect, Schema } from "effect";
-import * as Field from "#field.ts";
 import { formStories } from "#test/formStories.ts";
+import { RequiredNumber } from "#test/RequiredNumber.ts";
 
-const Food = Schema.Struct({ energy: Schema.Struct({ expected: Field.number(), high: Field.number(), low: Field.number() }) });
+const Food = Schema.Struct({
+	energy: Schema.Struct({ expected: RequiredNumber, high: RequiredNumber, low: RequiredNumber }),
+});
 
 export const groupedForm = formStories(() => Food, {
 	config: () => ({ initialValues: { energy: { expected: "20", high: "30", low: "10" } }, onSubmit: Effect.succeed }),

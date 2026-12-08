@@ -9,9 +9,9 @@ for (const formatter of ["quality fix", "biome check --write --unsafe"] as const
 			const original = read("src/contains.ts");
 			const result = yield* formatter === "quality fix" ? fix() : biomeWrite();
 			expect(read("src/contains.ts")).toBe(original);
-			expect(result.status).toBe(formatter === "quality fix" ? 0 : 1);
+			expect(result.exitCode).toBe(formatter === "quality fix" ? 0 : 1);
 			const finding = yield* fullLint();
-			const exitCode = finding.status;
+			const exitCode = finding.exitCode;
 			expect(exitCode).toBe(1);
 			expect(finding.stdout).toContain("error biome/lint/nursery/useIncludes (1)\n  src/contains.ts:2");
 		},

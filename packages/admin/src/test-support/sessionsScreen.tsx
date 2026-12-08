@@ -5,7 +5,6 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { DateDisplay } from "#client/timestampText.ts";
 import { browserZone } from "#test/browserZone.ts";
 import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { SessionsScreenApp } from "#test/SessionsScreenApp.tsx";
@@ -68,28 +67,20 @@ export const sessionsScreen = storyKit({
 
 export const unprivilegedViewer = sessionsScreen.trait("viewer", "bob has no sessions permission", (engine) => engine.as("bob"));
 
-const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay) {
+const openView = Effect.fnUntraced(function* (engine: Engine) {
 	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-	engine.screen = yield* render(<SessionsScreenApp dates={dates} engine={engine} />);
+	engine.screen = yield* render(<SessionsScreenApp engine={engine} />);
 	yield* driverFor(engine, () => undefined).settle();
 });
 
 export const sessionsViewOpen = sessionsScreen.trait(
 	"screen",
-	"the Sessions view opens against the admin socket host, set to British English and Berlin time",
-	(engine) => openView(engine, { locale: "en-GB", timeZone: "Europe/Berlin" }),
+	"the Sessions view opens against the admin socket host in a browser whose time zone is Europe/Berlin",
+	function* (engine) {
+		yield* browserZone("Europe/Berlin");
+		yield* openView(engine);
+	},
 );
-
-export function sessionsViewOpenInBrowserZone(timeZone: string) {
-	return sessionsScreen.trait(
-		"screen",
-		`the Sessions view opens against the admin socket host in British English with no time zone of its own, in a browser whose time zone is ${timeZone}`,
-		function* (engine) {
-			yield* browserZone(timeZone);
-			yield* openView(engine, { locale: "en-GB" });
-		},
-	);
-}
 
 export const anotherPageOfSessions = sessionsScreen.trait(
 	"sessions",

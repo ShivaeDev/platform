@@ -1,4 +1,4 @@
-import { Predicate } from "effect";
+import { Option, Predicate } from "effect";
 import type { ReactElement } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
@@ -6,6 +6,7 @@ import type { LoadedRow } from "#client/adapters/queryRoute.ts";
 import { useEditor } from "#client/editor.ts";
 import { type FailureLayout, QueryView } from "#client/QueryView.ts";
 import { useQuery } from "#client/resultState.ts";
+import { useFailureWording } from "#client/useFailureWording.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import type { Reports } from "#test/query-failures/backend.ts";
 
@@ -30,6 +31,23 @@ export function ReportView({ reports }: { readonly reports: ContractClient<typeo
 	return (
 		<main>
 			<QueryView content={(data) => <h1>{data.title}</h1>} failure={(error) => <p role="alert">{error._tag}</p>} query={report} />
+			<button data-pending={report.pending} onClick={report.refresh} type="button">
+				Refresh
+			</button>
+		</main>
+	);
+}
+
+export function WordedReportView({ reports }: { readonly reports: ContractClient<typeof Reports> }): ReactElement {
+	const report = useQuery(reports.report.query());
+	const word = useFailureWording();
+	return (
+		<main>
+			<QueryView
+				content={(data) => <h1>{data.title}</h1>}
+				failure={(_, query) => <p role="alert">{Option.match(query.cause, { onNone: () => null, onSome: word })}</p>}
+				query={report}
+			/>
 			<button data-pending={report.pending} onClick={report.refresh} type="button">
 				Refresh
 			</button>

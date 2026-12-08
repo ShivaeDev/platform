@@ -1,4 +1,4 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { permission } from "@shivaedev/access/permission.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
@@ -183,6 +183,18 @@ export const deskModule = clientModule({}, () => ({
 			desk.addChildren([
 				createRoute({ component: () => <h1>Desk notes</h1>, getParentRoute: () => desk, path: "/notes" }),
 				createRoute({ component: () => <h1>Desk report</h1>, getParentRoute: () => desk, path: "/admin/reports/$id" }),
+			]),
+		];
+	},
+}));
+
+export const ledgerModule = clientModule({}, () => ({
+	routes: (root) => {
+		const ledger = createRoute({ component: Outlet, getParentRoute: () => root, path: "/ledger", staticData: { signedIn: true } });
+		return [
+			ledger.addChildren([
+				createRoute({ component: () => <h1>Ledger index</h1>, getParentRoute: () => ledger, path: "/" }),
+				createRoute({ component: () => <h1>Ledger entry</h1>, getParentRoute: () => ledger, path: "/entries/$entryId" }),
 			]),
 		];
 	},

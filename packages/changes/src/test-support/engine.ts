@@ -1,4 +1,4 @@
-import { Cause, type Deferred, Effect, Exit, type Fiber, Option } from "effect";
+import { Cause, Context, type Deferred, Effect, Exit, type Fiber, Option } from "effect";
 import { type Channel, type ChannelOptions, makeChannel } from "#channel.ts";
 import { type Change, Current, captureLogs, type FakeDatabase, label, makeDatabase } from "#test/fakeDatabase.ts";
 
@@ -8,12 +8,11 @@ export type Options = { -readonly [TOption in keyof Configured]?: Configured[TOp
 
 export type TransactionEnding = "rejected" | "died" | "interrupted" | "commit failed";
 
-export type BatchEnding = "succeeds" | "fails" | "is interrupted";
-
 export const COMMIT_REFUSED = "the database refused the commit";
 
+export const Note = Context.Reference<string>("@shivaedev/changes/ChangesStory/Note", { defaultValue: () => "no note" });
+
 export interface Engine {
-	batchEnding: BatchEnding;
 	readonly callbackNotes: string[];
 	readonly channel: () => Channel<Change, Current, string>;
 	commitGate: { readonly begun: Deferred.Deferred<void>; readonly release: Deferred.Deferred<void> } | undefined;
@@ -26,12 +25,7 @@ export interface Engine {
 	readonly options: Options;
 	order: Exit.Exit<unknown, unknown> | undefined;
 	readonly owners: Map<string, FakeDatabase>;
-	promiseCommit: () => Promise<void>;
-	promiseExit: Exit.Exit<unknown, string> | undefined;
-	promiseFiber: Fiber.Fiber<void> | undefined;
-	promiseGate: { readonly begun: Deferred.Deferred<void>; readonly release: PromiseWithResolvers<void> } | undefined;
 	readonly published: string[][];
-	readonly scopedSink: string[][];
 	straggler: { readonly fiber: Fiber.Fiber<void, unknown>; readonly release: Deferred.Deferred<void> } | undefined;
 	stragglerExit: Exit.Exit<unknown, unknown> | undefined;
 	readonly timeline: string[];
@@ -48,7 +42,6 @@ export function createEngine(): Engine {
 	const options: Options = {};
 	let channel: Channel<Change, Current, string> | undefined;
 	return {
-		batchEnding: "succeeds",
 		callbackNotes: [],
 		channel: () => {
 			channel ??= makeChannel<Change, Current, string>({
@@ -74,12 +67,7 @@ export function createEngine(): Engine {
 		options,
 		order: undefined,
 		owners: new Map([["main", makeDatabase("main")]]),
-		promiseCommit: () => Promise.resolve(),
-		promiseExit: undefined,
-		promiseFiber: undefined,
-		promiseGate: undefined,
 		published,
-		scopedSink: [],
 		straggler: undefined,
 		stragglerExit: undefined,
 		timeline,

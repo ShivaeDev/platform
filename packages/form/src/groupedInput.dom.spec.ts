@@ -21,3 +21,13 @@ groupedScreen.it("a nested React input displays its validation error and refuses
 		["save result", () => saved(), "unsaved"],
 	]);
 });
+
+groupedScreen.it("a blank required nested React input shows Required and refuses a save", [], function* ({ enterLow, submit, feedback, saved }) {
+	yield* enterLow("");
+	yield* submit();
+
+	yield* outcomes([
+		["low feedback", () => feedback(), "Required"],
+		["save result", () => saved(), "unsaved"],
+	]);
+});

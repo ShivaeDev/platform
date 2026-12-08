@@ -5,7 +5,7 @@ import type {
 	GenericOrStructurallyOverloadedMethodsAreUnsupported,
 	HasDistinctCallSignatures,
 } from "#genericMethod.ts";
-import type { RequirementRecord, RequirementsOf } from "#ServiceRequirements.ts";
+import type { RequirementRecord, RequirementsOf } from "#RequirementProof.ts";
 
 export type MethodEntry = AnyMethod | GenericMethodDescriptor<AnyMethod>;
 

@@ -6,10 +6,9 @@ import { JobCell } from "#client/JobTable.tsx";
 import type { JobsViewClient } from "#client/jobsTypes.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
 import { timeLeftText } from "#client/timeLeftText.ts";
-import type { DateDisplay } from "#client/timestampText.ts";
 import type { JobsRunning } from "#jobs/Running.ts";
 
-export function RunningList({ api, dates, queue }: { readonly api: JobsViewClient; readonly dates: DateDisplay; readonly queue: string }) {
+export function RunningList({ api, queue }: { readonly api: JobsViewClient; readonly queue: string }) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const cursor = cursors.at(-1);
 	const state = useQuery(api.running.query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
@@ -17,7 +16,7 @@ export function RunningList({ api, dates, queue }: { readonly api: JobsViewClien
 		<JobsQueryPanel state={state}>
 			{(page) => (
 				<>
-					<RunningTable dates={dates} jobs={page.jobs} />
+					<RunningTable jobs={page.jobs} />
 					<JobPagination change={setCursors} cursors={cursors} next={page.next} pending={state.pending} />
 				</>
 			)}
@@ -25,7 +24,7 @@ export function RunningList({ api, dates, queue }: { readonly api: JobsViewClien
 	);
 }
 
-function RunningTable({ dates, jobs }: { readonly dates: DateDisplay; readonly jobs: readonly JobsRunning[] }) {
+function RunningTable({ jobs }: { readonly jobs: readonly JobsRunning[] }) {
 	if (jobs.length === 0) {
 		return <p>No running jobs.</p>;
 	}
@@ -43,24 +42,24 @@ function RunningTable({ dates, jobs }: { readonly dates: DateDisplay; readonly j
 			</thead>
 			<tbody className="grid gap-4 sm:table-row-group">
 				{jobs.map((job) => (
-					<RunningRow dates={dates} job={job} key={job.id} />
+					<RunningRow job={job} key={job.id} />
 				))}
 			</tbody>
 		</table>
 	);
 }
 
-function RunningRow({ dates, job }: { readonly dates: DateDisplay; readonly job: JobsRunning }) {
+function RunningRow({ job }: { readonly job: JobsRunning }) {
 	return (
 		<tr className="block min-w-0 rounded-md border sm:table-row">
 			<JobCell label="Queue">{job.queue}</JobCell>
 			<JobCell label="Job">{job.id}</JobCell>
 			<JobCell label="Attempt">{job.attempt}</JobCell>
 			<JobCell label="Started">
-				<Timestamp dates={dates} time={job.startedOn} />
+				<Timestamp time={job.startedOn} />
 			</JobCell>
 			<JobCell label="Deadline">
-				<Timestamp dates={dates} time={job.deadline} />
+				<Timestamp time={job.deadline} />
 			</JobCell>
 			<JobCell label="Time left">{timeLeftText(job.timeLeft)}</JobCell>
 		</tr>

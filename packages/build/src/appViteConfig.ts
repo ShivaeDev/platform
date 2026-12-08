@@ -3,7 +3,6 @@ import { type BuildPluginOptions, buildPlugin } from "#adapters/vitePlugin.ts";
 import { vitePort } from "#adapters/vitePort.ts";
 
 export interface AppViteOptions extends BuildPluginOptions {
-	readonly apiPort?: number;
 	readonly webPort?: number;
 }
 
@@ -11,8 +10,9 @@ export function appViteConfig(
 	plugins: PluginOption[],
 	conditions: string[] = [],
 	proxyPaths: string[] = [],
-	{ webPort = vitePort("VITE_PORT", 5173), apiPort = vitePort("PORT", 3000), ...build }: AppViteOptions = {},
+	{ webPort = 5173, ...build }: AppViteOptions = {},
 ) {
+	const apiPort = vitePort("PORT", 3000);
 	return {
 		plugins: [...plugins, ...buildPlugin(build)],
 		resolve: { conditions, tsconfigPaths: true },
