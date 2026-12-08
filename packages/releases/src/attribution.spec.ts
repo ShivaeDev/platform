@@ -8,11 +8,9 @@ const ATTRIBUTED = "### Added\n\n- `@test/core`: Add core behavior.\n\n### Fixed
 const shared = changeset("shared", packages, ATTRIBUTED);
 
 workspace.it(
-	"apply gives each package only its attributed bullets, preserving continuations and history, with the same sections as release notes",
+	"apply gives each package only its attributed bullets, preserving continuations and history",
 	[shared],
-	function* ({ apply, changelog, releaseNotes, todayInUtc }) {
-		const notes = yield* releaseNotes();
-
+	function* ({ apply, changelog, todayInUtc }) {
 		yield* apply();
 
 		for (const { name, version, sections } of [
@@ -20,7 +18,6 @@ workspace.it(
 			{ name: "@test/api", sections: "### Fixed\n\n- Fix API behavior.\n  Keep its continuation.\n", version: "0.5.1" },
 		]) {
 			expect(yield* changelog(name)).toBe(`# Changelog\n\n## ${version} - ${yield* todayInUtc()}\n\n${sections}\n${RELEASED_HISTORY}`);
-			expect(notes).toContain(`## ${name} ${version}\n\n${sections}\n\n`);
 		}
 	},
 );

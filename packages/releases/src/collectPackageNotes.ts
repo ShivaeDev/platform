@@ -7,7 +7,7 @@ import { renderEntries } from "#sections.ts";
 export const collectPackageNotes = Effect.fn("Releases.collectPackageNotes")(function* (
 	release: Release,
 	plan: ReleasePlan,
-	dependencies: readonly string[] = [],
+	dependencies: readonly string[],
 ) {
 	const changesets = yield* Effect.forEach(plan.changesets, (source) => Effect.fromResult(parseChangeset(source)));
 	const entries = changesets.flatMap((changeset) => changeset.entries.filter((entry) => entry.package === release.name));
