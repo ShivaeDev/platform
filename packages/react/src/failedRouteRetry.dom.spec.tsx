@@ -46,6 +46,6 @@ routes.it(
 
 		yield* leave();
 
-		expect(yield* heading()).toBe("Choose a note you can read");
+		expect(yield* heading()).toBe("Members sign in here");
 	},
 );

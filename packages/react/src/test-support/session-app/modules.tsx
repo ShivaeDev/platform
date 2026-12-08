@@ -1,6 +1,7 @@
 import { createRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { permission } from "@shivaedev/access/permission.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
@@ -117,7 +118,17 @@ export const vaultModule = clientModule({ tally: Counter }, ({ tally }) => ({
 }));
 
 export const brokenModule = clientModule({}, () => ({
-	routes: (root) => [createRoute({ component: Broken, errorComponent: () => <h1>Broken</h1>, getParentRoute: () => root, path: "/broken" })],
+	routes: (root) => [
+		createRoute({ component: Broken, errorComponent: () => <h1>Broken</h1>, getParentRoute: () => root, path: "/broken" }),
+		createRoute({
+			component: () => <h1>Sealed</h1>,
+			getParentRoute: () => root,
+			loader: () => {
+				throw new Forbidden({ message: "Sealed for alice" });
+			},
+			path: "/sealed",
+		}),
+	],
 }));
 
 export const marketingModule = clientModule({}, () => ({
@@ -125,6 +136,32 @@ export const marketingModule = clientModule({}, () => ({
 		createRoute({ component: () => <MarketingPage title="Welcome" />, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
 		createRoute({ component: () => <MarketingPage title="About" />, getParentRoute: () => root, path: "/about", staticData: { marketing: true } }),
 	],
+}));
+
+export const blogModule = clientModule({}, () => ({
+	routes: (root) => {
+		const blog = createRoute({
+			component: () => (
+				<>
+					<MarketingPage title="Blog" />
+					<Outlet />
+				</>
+			),
+			getParentRoute: () => root,
+			path: "/blog",
+			staticData: { marketing: true },
+		});
+		return [
+			blog.addChildren([
+				createRoute({
+					component: () => <h2>Members post</h2>,
+					getParentRoute: () => blog,
+					path: "/members",
+					staticData: { permission: ReadReports },
+				}),
+			]),
+		];
+	},
 }));
 
 export const signedInHomeModule = clientModule({}, () => ({

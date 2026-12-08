@@ -87,10 +87,10 @@ for (const [link, path] of [
 	["Vault", "/vault"],
 ] as const) {
 	sessionApps.it(
-		`with refused routes hidden and a shell that loads its data, a viewer who follows the ${link} link to a page they may not open sees the not-found page there`,
+		`with a shell that loads its data, a viewer who follows the ${link} link to a page they may not open sees the not-found page there`,
 		[
 			openedAt("/start", "alice", {
-				routing: "refused routes hidden behind its not-found page",
+				routing: "its own not-found page",
 				site: "a shell, a start page and a vault under a layout that loads the count",
 			}),
 		],
@@ -106,10 +106,10 @@ for (const [link, path] of [
 }
 
 sessionApps.it(
-	"with refused routes hidden, a viewer whose grant a session check revokes sees the not-found page where they are",
+	"a viewer whose grant a session check revokes sees the not-found page where they are",
 	[
 		openedAt("/vault", "alice, who may read reports", {
-			routing: "refused routes hidden behind its not-found page",
+			routing: "its own not-found page",
 			site: "a shell, a start page and a vault under a layout that loads the count",
 		}),
 	],

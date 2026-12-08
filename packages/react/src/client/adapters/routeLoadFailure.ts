@@ -1,4 +1,4 @@
-import { type AnyRouteMatch, type AnyRouter, useMatch, useRouter } from "@tanstack/react-router";
+import { type AnyRouteMatch, type AnyRouter, notFound, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect } from "react";
@@ -10,7 +10,6 @@ import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { useFailureWording } from "#client/useFailureWording.ts";
-import { PermissionContext } from "#PermissionContext.ts";
 
 export const LoadFailureContext = createContext<ComponentType<FailureLayout>>(FailureMessage);
 
@@ -67,10 +66,9 @@ function noField(): undefined {
 }
 
 // A loader that failed shows the application's one failure screen. A rejection the app declared reads as the route's handler words its
-// refresh notice; anything else is worded as a notice would be. A refusal shows the forbidden screen, and an error thrown while rendering
+// refresh notice; anything else is worded as a notice would be. A refusal answers as a page that does not exist, and an error thrown while rendering
 // reaches the application.
 export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactNode {
-	const permission = useContext(PermissionContext);
 	const screen = useContext(LoadFailureContext);
 	const router = useRouter<AnyRouter>();
 	const loadFailed = useMatch({ select: (match) => match.status === "error" && match.error === error, strict: false });
@@ -81,7 +79,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const word = useFailureWording();
 	useTransientRecovery(error, loadFailed);
 	if (isForbidden(error)) {
-		return permission?.fallback;
+		throw notFound();
 	}
 	if (!loadFailed) {
 		throw error;

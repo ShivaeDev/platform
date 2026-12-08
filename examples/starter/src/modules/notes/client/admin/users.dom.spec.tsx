@@ -72,13 +72,13 @@ adminScreens.it(
 );
 
 adminScreens.it(
-	"alice without users.read sees Permission denied instead of the Users table",
+	"alice without users.read sees Page not found instead of the Users table",
 	[adminScreen("/admin/users", "user")],
 	function* ({ heading, settle, shown }) {
 		yield* settle();
 
 		yield* outcomes([
-			["page", heading, "Permission denied"],
+			["page", heading, "Page not found"],
 			["users table", () => shown('[aria-label="App users"]'), "hidden"],
 		]);
 	},

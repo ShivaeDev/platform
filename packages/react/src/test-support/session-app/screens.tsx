@@ -96,10 +96,15 @@ function workspaceName(data: unknown): string {
 
 function WorkspaceBar(): ReactElement | null {
 	const workspace = useShellQuery();
+	const [first] = useState(() => (workspace === undefined ? "no shell data" : workspaceName(workspace.data)));
 	if (workspace === undefined) {
 		return null;
 	}
-	return <p data-workspace="">{workspaceName(workspace.data)}</p>;
+	return (
+		<p data-first-workspace={first} data-workspace="">
+			{workspaceName(workspace.data)}
+		</p>
+	);
 }
 
 function renderNotice(notice: Notice): ReactNode {

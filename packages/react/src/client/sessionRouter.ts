@@ -8,7 +8,7 @@ import {
 	type SearchSerializer,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ComponentType, createElement, type ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
@@ -18,10 +18,10 @@ import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
+import { guardBranch } from "#client/sessionGuards.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import { sessionShell } from "#client/sessionShell.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
-import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
 declare module "@tanstack/react-router" {
@@ -32,7 +32,6 @@ declare module "@tanstack/react-router" {
 }
 
 export interface SessionRouting extends SessionRootOptions {
-	readonly forbidden?: ReactNode;
 	readonly home?: RouteComponent;
 	readonly loadFailure?: ComponentType<FailureLayout>;
 	readonly parseSearch?: SearchParser;
@@ -53,8 +52,6 @@ export const SIGN_IN = "/sign-in";
 export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
 	auth,
 	connection,
-	forbidden = createElement(Forbidden, { to: "/" }),
-	hidden,
 	history,
 	home,
 	loadFailure = FailureMessage,
@@ -66,10 +63,18 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	stringifySearch,
 }: SessionRouterOptions<TRoute, TShell>) {
 	const signedIn = session() !== null && session() !== undefined;
-	const root = sessionRoot({ hidden, notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
+	const root = sessionRoot({ notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
 	const routes = connection.routes(root);
 	refuseGuardedMarketing(routes);
 	refuseSharedPaths(routes);
+	const topLevel = homeRoutes(
+		routes,
+		(others) => (home === undefined || claimsHome(others) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
+		signedIn,
+	);
+	for (const route of topLevel) {
+		guardBranch(route);
+	}
 	const router = createRouter({
 		context: {
 			adminPages: connection.adminPages,
@@ -84,17 +89,11 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultOnCatch: (error) => reportBrowserError("error", error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: sessionShell({ connection, forbidden, loadFailure, session, shell }),
+		InnerWrap: sessionShell({ connection, loadFailure, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
-		routeTree: root.addChildren([
-			...homeRoutes(
-				routes,
-				(others) => (home === undefined || claimsHome(others) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
-				signedIn,
-			),
-		]),
+		routeTree: root.addChildren([...topLevel]),
 	});
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;

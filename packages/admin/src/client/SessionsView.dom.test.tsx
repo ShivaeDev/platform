@@ -91,11 +91,11 @@ sessionsScreen.it(
 );
 
 sessionsScreen.it(
-	"a viewer without the sessions permission is refused without showing sessions",
+	"a viewer without the sessions permission sees the refused read worded as a refusal and no sessions",
 	[unprivilegedViewer, sessionsViewOpen],
 	function* ({ content, shownSessions }) {
 		yield* outcomes([
-			["content", () => content(), "Permission required to manage sessions."],
+			["content", () => content(), "Refresh sessionsYou do not have permission to do this. Retry"],
 			["sessions", () => shownSessions(), []],
 		]);
 	},

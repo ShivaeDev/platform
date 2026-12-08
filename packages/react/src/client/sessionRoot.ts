@@ -1,8 +1,8 @@
 import { createRootRouteWithContext, type NotFoundRouteComponent } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type PermissionGuardOptions, permissionGuard } from "#adapters/permissionGuard.ts";
-import { matchAdminPage } from "#client/matchAdminPage.ts";
+import type { PermissionGuardOptions } from "#adapters/permissionGuard.ts";
 import type { AdminNavigation, ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
+import { signInAtRoot } from "#client/sessionGuards.ts";
 
 export interface SessionRouteContext {
 	readonly adminPages: readonly AdminNavigation[];
@@ -15,14 +15,7 @@ export interface SessionRouteContext {
 	readonly session: () => RegisteredSession | null | undefined;
 }
 
-// Pages are matched against the location, not the matched route, so a literal or dispatcher route under a page's path still needs the page's permission.
-function adminPagePermission(pages: readonly AdminNavigation[], pathname: string) {
-	const page = matchAdminPage(pages, pathname);
-	return page === undefined ? [] : [{ staticData: { permission: page.route.permission } }];
-}
-
 export interface SessionRootOptions {
-	readonly hidden?: boolean | undefined;
 	readonly notFound?: NotFoundRouteComponent | undefined;
 }
 
@@ -34,14 +27,10 @@ function shellOptions(shell: ShellQuery | undefined): object {
 	return shell === undefined ? {} : { ...shell, loaderDeps: noDeps };
 }
 
-export function sessionRoot({ hidden = false, notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
+export function sessionRoot({ notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		...shellOptions(shell),
-		beforeLoad: ({ context, location, matches }) =>
-			permissionGuard({ hidden, session: context.session, signedOut: context.redirects.signedOut })({
-				location,
-				matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
-			}),
+		beforeLoad: ({ context, location, matches }) => signInAtRoot({ context, location, matches }),
 		...(notFound === undefined ? {} : { notFoundComponent: notFound }),
 	});
 }

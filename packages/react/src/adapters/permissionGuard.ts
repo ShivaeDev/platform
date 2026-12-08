@@ -1,7 +1,6 @@
 import { notFound, redirect } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import { forbidden } from "@shivaedev/access/refusal.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import { can } from "#can.ts";
 import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
@@ -17,7 +16,6 @@ declare module "@tanstack/react-router" {
 }
 
 export interface PermissionGuardOptions {
-	readonly hidden?: boolean;
 	readonly session: () => PermissionSession | null | undefined;
 	readonly signedOut: (location: SignInLocation) => QueryRouteRedirect;
 }
@@ -41,28 +39,36 @@ function leaveGuestPage(context: PermissionGuardContext): void {
 	}
 }
 
-function requireGrants(current: PermissionSession, required: readonly Permission[], hidden: boolean): void {
-	for (const permission of required) {
-		if (!can(current, permission)) {
-			throw hidden ? notFound() : forbidden(permission);
-		}
+function notFoundWithoutGrants(current: PermissionSession, required: readonly Permission[]): void {
+	if (required.some((permission) => !can(current, permission))) {
+		throw notFound();
 	}
 }
 
-export function permissionGuard({ session, signedOut, hidden = false }: PermissionGuardOptions): (context: PermissionGuardContext) => void {
+function requiredGrants(matches: PermissionGuardContext["matches"]): readonly Permission[] {
+	return matches.flatMap((match) => (match.staticData.permission === undefined ? [] : [match.staticData.permission]));
+}
+
+export function signInGuard({ session, signedOut }: PermissionGuardOptions): (context: PermissionGuardContext) => void {
 	return (context) => {
 		const { matches, location } = context;
-		const current = session() ?? undefined;
-		if (current !== undefined) {
+		if ((session() ?? undefined) !== undefined) {
 			leaveGuestPage(context);
-		}
-		const required = matches.flatMap((match) => (match.staticData.permission === undefined ? [] : [match.staticData.permission]));
-		if (required.length === 0 && !matches.some((match) => match.staticData.signedIn === true)) {
 			return;
 		}
-		if (current === undefined) {
+		if (requiredGrants(matches).length > 0 || matches.some((match) => match.staticData.signedIn === true)) {
 			throw signedOut(location);
 		}
-		requireGrants(current, required, hidden);
+	};
+}
+
+export function permissionGuard(options: PermissionGuardOptions): (context: PermissionGuardContext) => void {
+	const signIn = signInGuard(options);
+	return (context) => {
+		signIn(context);
+		const current = options.session() ?? undefined;
+		if (current !== undefined) {
+			notFoundWithoutGrants(current, requiredGrants(context.matches));
+		}
 	};
 }

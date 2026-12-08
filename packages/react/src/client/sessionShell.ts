@@ -14,7 +14,6 @@ function PassThrough({ children }: { readonly children: ReactNode }): ReactNode 
 
 export interface Shell {
 	readonly connection: AppConnection;
-	readonly forbidden: ReactNode;
 	readonly loadFailure: ComponentType<FailureLayout>;
 	readonly session: () => RegisteredSession | null | undefined;
 	readonly shell: ComponentType<{ readonly children: ReactNode }> | undefined;
@@ -25,10 +24,11 @@ function outsideShell(staticData: StaticDataRouteOption | undefined, signedIn: b
 }
 
 // The router renders its InnerWrap again whenever the provider above it renders, so the boundary and the shell read the session as it is now. A signed-in viewer reaches a guest-only page only while the auth owner still reports a session the server has ended, so the signed-in shell, with its way to sign out, never wraps one.
-export function sessionShell({ connection, forbidden, loadFailure, session, shell }: Shell) {
+export function sessionShell({ connection, loadFailure, session, shell }: Shell) {
 	return function SessionShell(props: { readonly children: ReactNode }) {
 		const router = useRouter<AnyRouter>();
-		const signedIn = session() !== null && session() !== undefined;
+		const current = session();
+		const signedIn = current !== null && current !== undefined;
 		// The first render has no matches until its load finishes, so it reads the routes the location will match, and a prerendered page hydrates without the shell.
 		const bare = useRouterState({
 			router,
@@ -39,10 +39,6 @@ export function sessionShell({ connection, forbidden, loadFailure, session, shel
 		});
 		const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children));
 		const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
-		return createElement(
-			ConnectionProvider,
-			{ client: connection },
-			createElement(PermissionBoundary, { children, fallback: forbidden, session: session() }),
-		);
+		return createElement(ConnectionProvider, { client: connection }, createElement(PermissionBoundary, { children, session: current }));
 	};
 }

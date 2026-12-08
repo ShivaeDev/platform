@@ -30,11 +30,11 @@ adminSessions.it(
 );
 
 adminSessions.it(
-	"the Sessions page refuses alice without the sessions permission",
+	"the Sessions page answers Page not found to alice without the sessions permission",
 	[withoutSessionsPermission, adminSessionsOpen],
 	function* ({ heading, sessions }) {
 		yield* outcomes([
-			["page", heading, "Permission denied"],
+			["page", heading, "Page not found"],
 			["listed sessions", sessions, []],
 		]);
 	},

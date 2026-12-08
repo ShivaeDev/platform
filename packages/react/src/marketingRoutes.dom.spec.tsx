@@ -179,3 +179,26 @@ sessionApps.it(
 		]);
 	},
 );
+
+sessionApps.it(
+	"a signed-in viewer without the grant sees the not-found page at a guarded page under a marketing route",
+	[openedAt("/blog/members", "alice", { routing: "its own not-found page", site: "a marketing blog with a members post that needs a grant" })],
+	function* ({ heading, path }) {
+		yield* outcomes([
+			["heading", () => heading(), "Page not found"],
+			["path", () => path(), "/blog/members"],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a signed-out visitor at a guarded page under a marketing route goes to sign-in with that page to return to",
+	[openedAt("/blog/members", undefined, { site: "a marketing blog with a members post that needs a grant" })],
+	function* ({ heading, path, returnTo }) {
+		yield* outcomes([
+			["heading", () => heading(), "Sign in"],
+			["path", () => path(), "/sign-in"],
+			["return to", () => returnTo(), "/blog/members"],
+		]);
+	},
+);

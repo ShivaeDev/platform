@@ -3,7 +3,6 @@ import { Cause, Clock, Effect, Layer, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
-import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
@@ -149,6 +148,8 @@ export const sessionApps = storyKit(
 				),
 			sessionChecks: () => Effect.sync(() => state.checks),
 			shelled: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]") !== null),
+			shellFirstWorkspace: () =>
+				Effect.sync(() => opened(state).container.querySelector("[data-shell] [data-workspace]")?.getAttribute("data-first-workspace") ?? "no shell"),
 			shellHeading: () => Effect.sync(() => opened(state).container.querySelector("[data-shell] h1")?.textContent ?? "no heading in the shell"),
 			shellText: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]")?.textContent ?? "no shell"),
 			signIn: () => settled(state, screen, () => driver(state, screen).click({ name: "Sign in", role: "button" })),
@@ -188,7 +189,7 @@ function heldAnswers(state: State) {
 
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
-	forbidden: isForbidden,
+	"the loader's refusal as not found": (error: unknown) => Predicate.hasProperty(error, "isNotFound") && error.isNotFound === true,
 	"the shell's failed read": (error: unknown) => Predicate.isTagged(error, "InternalServerError"),
 };
 

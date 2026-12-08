@@ -52,7 +52,6 @@ export function Host({
 				{...routing}
 				app={app}
 				auth={{ signOut }}
-				forbidden={<h1>Refused</h1>}
 				history={history}
 				{...(home ? { home: appHome } : {})}
 				recheck={handleCheck}

@@ -1,4 +1,3 @@
-import { Cause, Option, Predicate } from "effect";
 import { createElement, useState } from "react";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
@@ -20,10 +19,6 @@ export function JobsView({ api, queues, retry, schedules, runScheduleNow }: Jobs
 	const [name, selectQueue] = useState(definitions[0]?.name ?? "");
 	const queue = definitions.find((candidate) => candidate.name === name);
 	const health = useQuery(api.health.query(undefined));
-	const denied = Option.exists(Option.flatMap(health.cause, Cause.findErrorOption), (error) => Predicate.isTagged(error, "Forbidden"));
-	if (denied) {
-		return createElement("p", { role: "alert" }, "Permission required to view jobs.");
-	}
 	return createElement(
 		"div",
 		{ className: "min-w-0 space-y-8" },
