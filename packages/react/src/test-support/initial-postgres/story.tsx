@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Deferred, Effect, Queue, Redacted, SubscriptionRef } from "effect";
+import { Deferred, Effect, Queue, SubscriptionRef } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act } from "react";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
@@ -19,7 +19,7 @@ import { storyRuntime } from "#test/storyRuntime.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
-const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: Redacted.make(url ?? "postgresql://disabled") });
+const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url });
 
 export const initialPostgres = storyKit({
 	around: withIsolatedDatabase,

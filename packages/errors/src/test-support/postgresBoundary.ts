@@ -1,4 +1,4 @@
-import { Cause, Deferred, Effect, ErrorReporter, Layer, Logger, Predicate, Redacted, Schema } from "effect";
+import { Cause, Deferred, Effect, ErrorReporter, Layer, Logger, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
@@ -21,7 +21,7 @@ const notes = Effect.gen(function* () {
 });
 
 const database = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(url ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url }),
 	maxConnections: 3,
 	migrations: { loader: Migrator.fromRecord({ "1_notes": notes }), lockTimeout: "5 seconds" },
 });

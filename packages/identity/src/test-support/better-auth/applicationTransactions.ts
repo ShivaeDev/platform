@@ -1,4 +1,4 @@
-import { Data, Effect, Redacted } from "effect";
+import { Data, Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -15,7 +15,7 @@ class RegistrationCancelled extends Data.TaggedError("RegistrationCancelled")<{ 
 const postgres = makePostgresTestLayer({
 	maxConnections: 3,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 export const applicationAuthTransactions = storyKit({

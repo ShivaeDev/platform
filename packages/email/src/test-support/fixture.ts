@@ -20,4 +20,4 @@ export const Emails = defineEmailQueue(Message, ({ _tag, url }) =>
 export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const { url: databaseUrl } = testDatabase;
 
-export const postgres = emptyPostgres(Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"));
+export const postgres = emptyPostgres(databaseUrl);
