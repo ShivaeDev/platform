@@ -1,8 +1,9 @@
 import { Effect, Schema } from "effect";
 import { formStories } from "#test/formStories.ts";
+import { RequiredNumber } from "#test/RequiredNumber.ts";
 
 const Food = Schema.Struct({
-	energy: Schema.Struct({ expected: Schema.FiniteFromString, high: Schema.FiniteFromString, low: Schema.FiniteFromString }),
+	energy: Schema.Struct({ expected: RequiredNumber, high: RequiredNumber, low: RequiredNumber }),
 });
 
 export const groupedForm = formStories(() => Food, {

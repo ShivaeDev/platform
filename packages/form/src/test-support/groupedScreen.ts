@@ -6,19 +6,17 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useSubmit } from "#react.ts";
+import { RequiredNumber } from "#test/RequiredNumber.ts";
 import { useFieldAt } from "#useFieldAt.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 expectNoReactWarnings();
 
 function makeFood() {
-	return form(
-		Schema.Struct({ energy: Schema.Struct({ expected: Schema.FiniteFromString, high: Schema.FiniteFromString, low: Schema.FiniteFromString }) }),
-		{
-			initialValues: { energy: { expected: "20", high: "30", low: "10" } },
-			onSubmit: Effect.succeed,
-		},
-	);
+	return form(Schema.Struct({ energy: Schema.Struct({ expected: RequiredNumber, high: RequiredNumber, low: RequiredNumber }) }), {
+		initialValues: { energy: { expected: "20", high: "30", low: "10" } },
+		onSubmit: Effect.succeed,
+	});
 }
 
 function FoodScreen({ model }: { readonly model: ReturnType<typeof makeFood> }) {
