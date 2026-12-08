@@ -322,7 +322,7 @@ function Shell({ children }: { readonly children: ReactNode }) {
 
 `Workspace` is the application's contract, its `current` query returns `{ name }`, and `notesModule`, `Home`, `auth` and `session` are as in the sections above. The `Register` declaration types `workspace.data` as that row.
 
-When the shell's first load fails, the router shows the `loadFailure` screen without the shell, with Retry, and Retry loads the shell and the page. A page no route matches renders `notFound` inside the shell with its data. Two modules that declare `shell` stop the app where it is built, with an error naming the contracts of both; an app whose shell needs two queries combines them in one Atom. `sessionRoot({ hidden, modules, notFound, signedIn })` from `@shivaedev/react/client/sessionRoot.ts` builds the root route `sessionRouter` uses, the shell's loader included, so a route tree built elsewhere starts from the same root.
+When the shell's first load fails, the router shows the `loadFailure` screen without the shell, with Retry, and Retry loads the shell and the page. A page no route matches renders `notFound` inside the shell with its data. Two modules that declare `shell` stop the app where it is built, with an error naming the contracts of both; an app whose shell needs two queries combines them in one Atom.
 
 #### Marketing pages
 

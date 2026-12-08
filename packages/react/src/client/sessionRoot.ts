@@ -2,7 +2,7 @@ import { createRootRouteWithContext, type NotFoundRouteComponent } from "@tansta
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type PermissionGuardOptions, permissionGuard } from "#adapters/permissionGuard.ts";
 import { matchAdminPage } from "#client/matchAdminPage.ts";
-import type { AdminNavigation, ModuleParts, RegisteredAuth, RegisteredSession } from "#client/module.ts";
+import type { AdminNavigation, ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 
 export interface SessionRouteContext {
 	readonly adminPages: readonly AdminNavigation[];
@@ -26,17 +26,11 @@ export interface SessionRootOptions {
 	readonly notFound?: NotFoundRouteComponent | undefined;
 }
 
-interface RootModules {
-	readonly modules?: readonly ModuleParts[] | undefined;
-	readonly signedIn?: boolean | undefined;
-}
-
 function noDeps() {
 	return {};
 }
 
-function shellOptions({ modules = [], signedIn = false }: RootModules): object {
-	const shell = signedIn ? modules.find((part) => part.shell !== undefined)?.shell : undefined;
+function shellOptions(shell: ShellQuery | undefined): object {
 	return shell === undefined ? {} : { ...shell, loaderDeps: noDeps };
 }
 
@@ -44,9 +38,9 @@ function pageOrigin(): string {
 	return window.location.origin;
 }
 
-export function sessionRoot({ hidden = false, notFound, ...modules }: SessionRootOptions & RootModules = {}) {
+export function sessionRoot({ hidden = false, notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
-		...shellOptions(modules),
+		...shellOptions(shell),
 		beforeLoad: ({ context, location, matches }) =>
 			permissionGuard({ hidden, origin: pageOrigin, session: context.session, signedOut: context.redirects.signedOut })({
 				location,
