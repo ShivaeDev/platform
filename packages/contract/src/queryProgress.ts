@@ -7,14 +7,18 @@ export function recordCompletion<A, E>(current: QuerySignals, result: AsyncResul
 	return { ...current, completed: current.completed + (pending ? 0 : 1), pending };
 }
 
-export function recordSubscription(current: QuerySignals, status: LiveStatus<unknown>): QuerySignals {
+function subscriptionSignal(status: LiveStatus<unknown>): QuerySignals["subscription"] {
 	switch (status.connection) {
 		case "live":
-			return { ...current, subscription: "open" };
+			return "open";
 		case "failed":
-			return { ...current, subscription: "refused" };
+			return "refused";
 		case "connecting":
 		case "reconnecting":
-			return { ...current, subscription: "opening" };
+			return "opening";
 	}
+}
+
+export function recordSubscription(current: QuerySignals, status: LiveStatus<unknown>): QuerySignals {
+	return { ...current, retrying: status.retrying, subscription: subscriptionSignal(status) };
 }

@@ -151,3 +151,26 @@ completionStory.it(
 		]);
 	},
 );
+
+completionStory.it(
+	"a retry the service holds keeps the client busy and keeps showing the failure, not waiting, until the service refuses again",
+	[unavailable, watching()],
+	function* ({ busy, holdsReads, idle, releaseAnswer, secondsPass, shown, waiting }) {
+		holdsReads();
+		yield* secondsPass(2);
+		yield* busy();
+
+		yield* outcomes([
+			["shown failure while retrying", () => shown(), "failed with service unavailable: Records are resting."],
+			["waiting while retrying", () => waiting(), false],
+		]);
+
+		yield* releaseAnswer();
+		yield* idle();
+
+		yield* outcomes([
+			["shown failure", () => shown(), "failed with service unavailable: Records are resting."],
+			["waiting", () => waiting(), false],
+		]);
+	},
+);

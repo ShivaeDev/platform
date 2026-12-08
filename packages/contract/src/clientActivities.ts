@@ -50,18 +50,26 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			let received = false;
 			let active = true;
 			let published = false;
+			let shown: AsyncResult.AsyncResult<A, E> | undefined;
+			function busy(result: AsyncResult.AsyncResult<A, E>) {
+				return result.waiting || AsyncResult.isInitial(result) || get.once(signals).retrying;
+			}
 			function observe(result: AsyncResult.AsyncResult<A, E>) {
 				if (!active) {
 					return;
 				}
+				shown = result;
 				received ||= !AsyncResult.isInitial(result);
 				initial.set(!received);
 				excused.set(!received && (warm(get) || get.once(signals).retained === true));
-				refreshing.set(result.waiting || AsyncResult.isInitial(result));
+				refreshing.set(busy(result));
 			}
 			get.subscribe(signals, ({ retained }) => {
 				if (active) {
 					excused.set(!received && (warm(get) || retained === true));
+					if (shown !== undefined) {
+						refreshing.set(busy(shown));
+					}
 				}
 			});
 			get.addFinalizer(() => {

@@ -1,4 +1,5 @@
 import { Effect, Option, Ref, Schema, Stream } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import { answered, updateWords } from "#test/answers.ts";
@@ -59,11 +60,33 @@ export const moduleStory = storyKit({
 					}),
 			);
 		},
+		subscribeList: (person: Person) => {
+			story.tell(`${person} subscribes to their notes over WebSocket`);
+			return answered(
+				Effect.flatMap(engine.overSocket(), (client) =>
+					Stream.runHead(
+						client("moduleNotes.$changes", { queries: [{ payload: undefined, query: "list" }] }, { headers: engine.viewerHeaders(person) }),
+					),
+				),
+				(update) =>
+					Option.match(update, {
+						onNone: () => "ended without a result",
+						onSome: pushed,
+					}),
+			);
+		},
 		touch: (person: Person, title: string) => {
 			story.tell(`${person} touches their note titled ${title} over HTTP RPC`);
 			return answered(
 				Effect.flatMap(engine.overHttp(person), (client) => client("moduleNotes.touch", { title })),
 				titled,
+			);
+		},
+		watchList: (person: Person) => {
+			story.tell(`${person} opens their bound notes query, which the host keeps live over WebSocket`);
+			return answered(
+				AtomRegistry.getResult(engine.registry, engine.boundOverSocket().list.query(undefined, { headers: engine.viewerHeaders(person) })),
+				(notes) => notes.map(titled).join(", "),
 			);
 		},
 	}),

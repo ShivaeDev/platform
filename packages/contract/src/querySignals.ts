@@ -4,6 +4,7 @@ export interface QuerySignals {
 	readonly completed: number;
 	readonly pending: boolean;
 	readonly retained?: boolean;
+	readonly retrying: boolean;
 	readonly subscription: "disabled" | "opening" | "open" | "refused";
 }
 
@@ -12,7 +13,7 @@ const states = new WeakMap<Atom.Atom<unknown>, Atom.Writable<QuerySignals>>();
 export function querySignals(query: Atom.Atom<unknown>): Atom.Writable<QuerySignals> {
 	let state = states.get(query);
 	if (state === undefined) {
-		state = Atom.make<QuerySignals>({ completed: 0, pending: true, subscription: "disabled" });
+		state = Atom.make<QuerySignals>({ completed: 0, pending: true, retrying: false, subscription: "disabled" });
 		states.set(query, state);
 	}
 	return state;

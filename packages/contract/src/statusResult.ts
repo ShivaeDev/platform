@@ -7,8 +7,8 @@ export function statusResult<A>(
 	previous: Option.Option<AsyncResult.AsyncResult<A, unknown>>,
 ): AsyncResult.AsyncResult<A, unknown> | undefined {
 	const shownFailure = Option.isSome(previous) && AsyncResult.isFailure(previous.value);
-	// A refresh reopens a failed subscription from "connecting", and a retry or resume reopens it while it is rereading, so the failure
-	// it keeps showing is now being read again.
+	// A refresh reopens a failed subscription from "connecting", and a resume reopens it while it is rereading, so the failure it keeps
+	// showing is now being read again. A retry on the backoff leaves the failure settled: an outage would otherwise show as loading.
 	if (connection === "connecting" || rereading) {
 		return shownFailure && !previous.value.waiting ? AsyncResult.waiting(previous.value) : undefined;
 	}
