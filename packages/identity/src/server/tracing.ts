@@ -6,7 +6,6 @@ import { isSensitiveKey, REDACTED, redactText, type SensitiveKey } from "@shivae
 import { RequestId } from "#identity.ts";
 import { RequestTracing } from "#middleware.ts";
 export interface RequestTracingOptions {
-	readonly header?: string;
 	readonly sensitive?: SensitiveKey;
 }
 const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/u;
@@ -57,7 +56,7 @@ function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: Se
 export function requestTracingLayer(options: RequestTracingOptions = {}): Layer.Layer<RequestTracing> {
 	return Layer.succeed(RequestTracing, (effect, { headers, payload, rpc }) =>
 		Effect.gen(function* () {
-			const requestId = yield* requestIdOf(headers, options.header ?? "x-request-id");
+			const requestId = yield* requestIdOf(headers, "x-request-id");
 			yield* Effect.annotateCurrentSpan({ "request.id": requestId, "rpc.method": rpc._tag });
 
 			return yield* effect.pipe(
