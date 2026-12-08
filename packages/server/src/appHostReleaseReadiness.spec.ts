@@ -20,7 +20,7 @@ migrationHost.it(
 	"waiting for an unrecorded release fails startup with a migration error when the poll budget expires, logging the missing release",
 	[migrated],
 	function* ({ applicationLifecycle, hostEnding, hostStarts, migrationLog, pollBudgetExpires }) {
-		yield* hostStarts({ release: "next", waitTimeout: "25 millis" });
+		yield* hostStarts({ release: "next" });
 
 		yield* pollBudgetExpires();
 

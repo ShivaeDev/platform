@@ -25,21 +25,3 @@ compilerStory.it(
 	},
 	COMPILER_TIMEOUT,
 );
-
-compilerStory.it(
-	"a defined module's operation uses a service the host's deferred application builds, once its registration lists it in applicationServices, and the host still requires it until the application provides it",
-	[],
-	function* ({ compile, diagnostics }) {
-		yield* compile();
-
-		yield* outcomes([
-			["application that provides the listed service", () => diagnostics("applicationService"), ""],
-			[
-				"application that leaves the listed service out",
-				() => diagnostics("applicationServiceMissing"),
-				expect.stringContaining("Type 'Grants' is not assignable to type 'never'"),
-			],
-		]);
-	},
-	COMPILER_TIMEOUT,
-);

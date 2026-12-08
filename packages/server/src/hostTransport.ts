@@ -10,7 +10,6 @@ interface Options {
 		readonly port?: number;
 		readonly socketPath?: string;
 		readonly maxBodySize?: number;
-		readonly trustedProxy?: string;
 	};
 	readonly policy?: "loopback" | undefined;
 }
@@ -22,18 +21,13 @@ function configured<T>(schema: Schema.ConstraintCodec<T, unknown>, value: unknow
 	return Config.schema(schema).parse(ConfigProvider.fromUnknown(value, { preserveEmptyStrings: true }));
 }
 
-const configuredTrustedProxy = Effect.fnUntraced(function* (explicit: string | undefined) {
-	return explicit === undefined
-		? Option.getOrUndefined(yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(Config.option))
-		: yield* configured(TrustedProxy, explicit);
-});
-
 export const hostTransport = Effect.fn("Server.hostTransport")(function* (options: Options) {
 	const bodySize =
 		options.config?.maxBodySize === undefined
 			? yield* Config.schema(BodySize, "MAX_BODY_SIZE").pipe(Config.withDefault(DEFAULT_BODY_SIZE))
 			: yield* configured(BodySize, options.config.maxBodySize);
-	const trustedProxy = options.policy === "loopback" ? undefined : yield* configuredTrustedProxy(options.config?.trustedProxy);
+	const trustedProxy =
+		options.policy === "loopback" ? undefined : Option.getOrUndefined(yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(Config.option));
 	const socketOnly = options.config?.socketPath !== undefined && options.config.port === undefined;
 	const host = options.config?.host ?? (yield* Config.String("HOST").pipe(Config.withDefault("127.0.0.1")));
 	const loopback =

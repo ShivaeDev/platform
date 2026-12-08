@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { reportedDiagnostics } from "#test/app-host/diagnostics.ts";
-import { configuration, environment, host, sessionPolicy } from "#test/app-host/story.ts";
+import { environment, host, sessionPolicy } from "#test/app-host/story.ts";
 
 for (const protocol of ["http/json", "http/protobuf"]) {
 	host.it(
@@ -91,7 +91,7 @@ for (const [header, env] of [
 ] as const) {
 	host.it(
 		`a second client behind a trusted proxy keeps its own browser reporting budget by ${header}`,
-		[sessionPolicy, configuration({ trustedProxy: "127.0.0.1" }), environment(env)],
+		[sessionPolicy, environment({ ...env, "TRUSTED_PROXY": "127.0.0.1" })],
 		function* ({ reportBrowserError }) {
 			for (let index = 0; index < 20; index += 1) {
 				yield* reportBrowserError("first client", { headers: { [header]: "203.0.113.1" } });
