@@ -1,7 +1,12 @@
 import { type Context, Deferred, Effect } from "effect";
+import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 
-interface RecordedLog {
-	readonly message: readonly unknown[];
+export function messageParts(log: RecordedLog): readonly unknown[] {
+	return Array.isArray(log.message) ? log.message : [log.message];
+}
+
+export function loggedValue(logs: readonly RecordedLog[], message: string) {
+	return Effect.sync(() => logs.map(messageParts).find((parts) => parts[0] === message)?.[1] ?? `no log ${message}`);
 }
 
 export interface Construction {
@@ -37,7 +42,7 @@ export const logDuringConstruction = Effect.fnUntraced(function* (construction: 
 
 export function constructionVerbs(construction: Construction, logs: readonly RecordedLog[], story: { readonly tell: (line: string) => void }) {
 	function logged(message: string) {
-		return Effect.sync(() => logs.find((entry) => entry.message[0] === message)?.message[1] ?? `no log ${message}`);
+		return loggedValue(logs, message);
 	}
 	return {
 		capturedContextLog: () => {

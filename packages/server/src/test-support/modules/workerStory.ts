@@ -1,4 +1,4 @@
-import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, Logger } from "effect";
+import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, type Scope } from "effect";
 import { FetchHttpClient, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -8,6 +8,7 @@ import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { type OtlpSpan, otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
@@ -29,7 +30,7 @@ interface State {
 	sensitiveKeys?: readonly string[];
 	readonly testing: ReturnType<typeof makePgBossTesting>;
 	url: string;
-	readonly workerLogs: { readonly cause: Cause.Cause<unknown>; readonly message: readonly unknown[] }[];
+	readonly workerLogs: LogRecorder;
 }
 
 export const moduleWorkers = storyKit({
@@ -70,27 +71,20 @@ export const moduleWorkers = storyKit({
 				return yield* Effect.die("Expected TCP address");
 			}
 			state.url = `http://127.0.0.1:${server.address.port}/rpc`;
-			const recorded = Logger.make(({ cause, message }) => {
-				state.workerLogs.push({ cause, message: Array.isArray(message) ? message : [message] });
-			});
 			const reporter = ErrorReporter.make(({ cause }) => {
 				state.reported.push(cause);
 			});
 			const workerConfig = { ...config, ...(state.sensitiveKeys === undefined ? {} : { sensitiveKeys: state.sensitiveKeys }) };
 			yield* Layer.build(
 				workerHost({ postgresSettings: {}, ...modules, config: workerConfig, migrations: { ...modules.migrations, mode: "check" }, services }).pipe(
-					Layer.provide([
-						Logger.layer([recorded]),
-						ErrorReporter.layer([reporter]),
-						ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env })),
-					]),
+					Layer.provide([state.workerLogs.layer, ErrorReporter.layer([reporter]), ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env }))]),
 				),
 			);
 		}),
 	},
 	around: withIsolatedDatabase,
 	clock: "test",
-	*create(): Effect.fn.Return<State> {
+	*create(): Effect.fn.Return<State, never, Scope.Scope> {
 		const clock = yield* TestClock.testClockWith(Effect.succeed);
 		return {
 			env: {},
@@ -99,7 +93,7 @@ export const moduleWorkers = storyKit({
 			sender: makePgBossTesting({ clock }),
 			testing: makePgBossTesting({ clock }),
 			url: "",
-			workerLogs: [],
+			workerLogs: yield* logRecorder,
 		};
 	},
 	layer: postgres,
@@ -118,7 +112,9 @@ export const moduleWorkers = storyKit({
 			);
 		}
 		function workerLog(message: string) {
-			return state.workerLogs.find((entry) => entry.message[0] === message);
+			return state.workerLogs.logs
+				.map(({ cause, message: logged }) => ({ cause, message: Array.isArray(logged) ? logged : [logged] }))
+				.find((entry) => entry.message[0] === message);
 		}
 		return {
 			auditMember: (id: number) => {

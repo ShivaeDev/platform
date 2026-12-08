@@ -6,9 +6,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
 import { serverOnly } from "#serverOnly.ts";
 import { buildOutcome } from "#test/buildOutcome.ts";
-import { onPostgres } from "#test/engines.ts";
+import { onPostgres, StoryLogs } from "#test/engines.ts";
 import { attempt } from "#test/outcome.ts";
-import { RecordedLogs } from "#test/RecordedLogs.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 export class Credential extends Model.Class<Credential>("Credential")({
@@ -104,7 +103,7 @@ export const serverOnlyCredentials = storyKit({
 					story.tell(`${owner}'s credential row is logged, and a defect carries it`);
 					const row = yield* credentials.findById(yield* idOf(engine, owner));
 					yield* Effect.logWarning(row);
-					const logs = yield* RecordedLogs;
+					const { logs } = yield* StoryLogs;
 					return { defect: Cause.pretty(Cause.die(row)), logged: JSON.stringify(logs.at(-1)?.message) };
 				}),
 			ownersWithDigest: (digest: string) => attempt(Effect.map(credentials.findMany({ where: { digest: Redacted.make(digest) } }), owners)),

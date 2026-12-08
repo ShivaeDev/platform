@@ -115,7 +115,7 @@ export const adminHost = storyKit({
 				Effect.sync(() => {
 					story.tell("read the role changes the app host logged");
 					return engine.host.logs
-						.filter(({ message }) => Array.isArray(message) && message.includes("User role changed"))
+						.filter(({ message }) => [message].flat().includes("User role changed"))
 						.map(({ annotations }) => roleChange(engine, annotations));
 				}),
 			servesAppShell: (path: string) =>

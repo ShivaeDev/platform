@@ -1,6 +1,7 @@
-import { ConfigProvider, Context, Deferred, Effect, Fiber, Layer, Logger } from "effect";
+import { ConfigProvider, Context, Deferred, Effect, Fiber, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -25,8 +26,7 @@ export const authStartup = storyKit({
 		const storage = yield* authTestDatabase;
 		yield* storage.migrate({ options });
 		const initialization: { failure?: Error } = {};
-		const logs: unknown[] = [];
-		const logger = Logger.make(({ message }) => logs.push(message));
+		const recorder = yield* logRecorder;
 		const initializing = Promise.withResolvers<void>();
 		const initialized = Promise.withResolvers<void>();
 		const checking = yield* Deferred.make<void>();
@@ -57,8 +57,8 @@ export const authStartup = storyKit({
 					Effect.asVoid,
 				);
 			}),
-		).pipe(Layer.provide(Logger.layer([logger])));
-		return { checked, checking, initialization, initialized, initializing, layer, logs, storage };
+		).pipe(Layer.provide(recorder.layer));
+		return { checked, checking, initialization, initialized, initializing, layer, logs: recorder.messages, storage };
 	},
 	layer: postgres,
 	name: "authentication startup",
@@ -95,7 +95,7 @@ export const authStartup = storyKit({
 				story.tell("the auth provider finishes initializing its context");
 				return Effect.sync(() => engine.initialized.resolve());
 			},
-			recordedProviderFailures: () => Effect.sync(() => engine.logs),
+			recordedProviderFailures: () => engine.logs(),
 			releaseSchemaCheck: () => {
 				story.tell("PostgreSQL is allowed to answer the schema check");
 				return Deferred.succeed(engine.checked, undefined);

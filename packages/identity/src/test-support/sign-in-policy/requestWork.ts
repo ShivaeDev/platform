@@ -1,4 +1,5 @@
 import { Deferred, Effect, Fiber } from "effect";
+import { mentions } from "#test/rpc/harness.ts";
 import type { PolicyHost } from "#test/sign-in-policy/host.ts";
 
 export const policyProbe = Effect.gen(function* () {
@@ -43,7 +44,7 @@ export function requestWork<TPerson extends string>(
 		gateLogs: () =>
 			Effect.sync(() =>
 				host()
-					.logs.filter(({ message }) => Array.isArray(message) && message.includes("The sign-in policy revoked a user's sessions"))
+					.logs.filter((log) => mentions(log, "The sign-in policy revoked a user's sessions"))
 					.map(({ annotations, traceId }) => ({ method: annotations["rpc.method"], requestId: annotations.requestId, traceId })),
 			),
 		policyInterrupted: () => probe.interrupted,

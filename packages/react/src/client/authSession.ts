@@ -2,6 +2,7 @@ import { Effect, Layer, Option, Schedule } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { resumeSignal } from "@shivaedev/contract/resume.ts";
 import {
 	forgetSession,
 	type RememberedSession,
@@ -20,7 +21,7 @@ export interface RememberedAuthSession<E> extends AuthSession<RememberedSession 
 	readonly signOut: <A, TError, R>(request: Effect.Effect<A, TError, R>) => Effect.Effect<A, TError, R>;
 }
 
-export type SessionRuntime = Pick<Atom.AtomRuntime<never, unknown>, "atom">;
+export type SessionRuntime = Atom.AtomRuntime<never, unknown>;
 
 export interface AuthSessionOptions {
 	readonly runtime?: SessionRuntime | undefined;
@@ -33,22 +34,19 @@ export interface RememberedSessionOptions extends AuthSessionOptions {
 const defaultRuntime = Atom.runtime(Layer.empty);
 const retrySchedule = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("30 seconds")]);
 
-// Sees the check through to an answer: a failed attempt waits out the schedule, and a visible online or
-// visibilitychange event starts a fresh attempt and schedule at once.
+// Sees the check through to an answer: a failed attempt waits out the schedule, and the app coming back starts a fresh
+// attempt and schedule at once, restarting even a check still on the wire. Subscribing re-delivers the current count, which
+// is not a resume.
 function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
+	const resumed = resumeSignal(runtime);
 	return runtime
 		.atom((get) => {
-			function resume() {
-				if (window.document.visibilityState === "visible") {
+			const seen = get.once(resumed);
+			get.subscribe(resumed, (resumes) => {
+				if (resumes !== seen) {
 					get.refresh(check);
 					get.refreshSelf();
 				}
-			}
-			window.addEventListener("online", resume);
-			window.addEventListener("visibilitychange", resume);
-			get.addFinalizer(() => {
-				window.removeEventListener("online", resume);
-				window.removeEventListener("visibilitychange", resume);
 			});
 			const attempt = Effect.suspend(() => {
 				if (!get.once(check).waiting) {

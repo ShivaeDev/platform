@@ -1,8 +1,9 @@
-import { type Cause, ConfigProvider, Context, Effect, Exit, Layer, Logger, References, Scope, Tracer } from "effect";
+import { ConfigProvider, Effect, Exit, Layer, References, Scope } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import { type Rpc, RpcClient, type RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -10,28 +11,11 @@ import { aroundApi } from "#test/better-auth/aroundApi.ts";
 
 export const ORIGIN = "http://localhost:3000";
 
-export interface LogRecord {
-	readonly annotations: Readonly<Record<string, unknown>>;
-	readonly cause: Cause.Cause<unknown>;
-	readonly level: string;
-	readonly message: unknown;
-	readonly traceId: string | undefined;
-}
-
 export const recorder = Effect.gen(function* () {
-	const logs: LogRecord[] = [];
+	const logging = yield* logRecorder;
 	const tracing = yield* spanRecorder;
-	const logger = Logger.make((options) => {
-		logs.push({
-			annotations: options.fiber.getRef(References.CurrentLogAnnotations),
-			cause: options.cause,
-			level: options.logLevel,
-			message: options.message,
-			traceId: Context.getOrUndefined(options.fiber.context, Tracer.ParentSpan)?.traceId,
-		});
-	});
-	const layer = Layer.mergeAll(Logger.layer([logger]), tracing.layer, Layer.succeed(References.MinimumLogLevel, "All"));
-	return { layer, logs, spans: tracing.spans };
+	const layer = Layer.mergeAll(logging.layer, tracing.layer, Layer.succeed(References.MinimumLogLevel, "All"));
+	return { layer, logs: logging.logs, spans: tracing.spans };
 });
 
 export type Recorder = Effect.Success<typeof recorder>;
@@ -87,6 +71,10 @@ export function httpClient(app: { readonly handler: (request: Request) => Promis
 	);
 }
 
-export function annotationsOf(logs: readonly LogRecord[], message: string) {
-	return logs.filter((log) => (Array.isArray(log.message) ? log.message.includes(message) : log.message === message)).map((log) => log.annotations);
+export function mentions(log: RecordedLog, message: string) {
+	return Array.isArray(log.message) ? log.message.includes(message) : log.message === message;
+}
+
+export function annotationsOf(logs: readonly RecordedLog[], message: string) {
+	return logs.filter((log) => mentions(log, message)).map((log) => log.annotations);
 }

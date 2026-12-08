@@ -9,6 +9,7 @@ import { type ContractsClient, makeClient } from "#makeClient.ts";
 import { makeLiveServer } from "#makeLiveServer.ts";
 import { querySubscription } from "#querySubscription.ts";
 import { CurrentViewer } from "#readPolicy.ts";
+import { ResumeSource } from "#resume.ts";
 import { Access, Guard, Records } from "#test/deniedContract.ts";
 import { syntheticNative } from "#test/resumeSources.ts";
 
@@ -46,6 +47,7 @@ export const deniedEngine = Effect.gen(function* () {
 		(current) => Effect.sync(() => current.dispose()),
 	);
 	const native = syntheticNative();
+	runtime.addGlobalLayer(Layer.succeed(ResumeSource, native.source));
 	const connection = makeClient(
 		{ records: Records },
 		{
@@ -56,7 +58,6 @@ export const deniedEngine = Effect.gen(function* () {
 				);
 				return layerMemoryProtocol(Records).pipe(Layer.provide(Layer.merge(handlers, guard)));
 			},
-			resume: native.source,
 			runtime,
 		},
 	);

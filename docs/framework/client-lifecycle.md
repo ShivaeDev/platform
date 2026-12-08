@@ -65,17 +65,24 @@ The registry is disposed one microtask after the generation's effects unmount, s
 
 ## Resume reopens the live subscriptions
 
-A bound query is live: it shows what the server pushes, and the browser does not refresh it. When the page becomes visible again or the browser comes back online, the session's client reopens its subscriptions, and the server answers each open query with its current result. A native shell adds its own resume events through the client's `resume` option, a function that subscribes a callback and returns its unsubscribe function. `clientApp` passes it to the client it makes:
+A bound query is live: it shows what the server pushes, and the browser does not refresh it. When the page becomes visible again or the browser comes back online, the session's client reopens its subscriptions, and the server answers each open query with its current result. A native shell adds its own resume events by providing `ResumeSource`, a function that subscribes a callback and returns its unsubscribe function, once to every atom runtime before it starts. `appResume` combines the window's visible events with the native source. The client `clientApp` makes and the shell's `authSession` both read it from their runtime, so the session check asks again on the same events as the live queries:
 
 ```ts
+import { appResume, ResumeSource } from "@shivaedev/contract/resume.ts";
+import { authSession } from "@shivaedev/react/client/authSession.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
+import { Layer } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { modules } from "#generated/client/modules.ts";
 import { onAppResume } from "#client/adapters/nativeLifecycle.ts";
+import { readStoredSession } from "#client/adapters/session.ts";
 
-const app = clientApp(modules, { resume: onAppResume });
+Atom.runtime.addGlobalLayer(Layer.succeed(ResumeSource, appResume({ native: onAppResume, window })));
+const session = authSession(readStoredSession);
+const app = clientApp(modules);
 ```
 
-The application implements `onAppResume` in its own adapter, for example over Capacitor's `App` `resume` listener; the package does not depend on Capacitor. A module's bound query, such as the notes module's `notes.list.query()` that its route reads and its `warm` list names, keeps its value while the reopened subscription catches up and then shows the server's result. Disposing the session's registry releases the listeners. The react README's [resume from a native shell](../../packages/react/README.md#resume-from-a-native-shell) shows the same source on `makeClient`, and [resume and refresh policy](../../packages/react/README.md#resume-and-refresh-policy) covers a native atom that is not a bound query.
+The application implements `onAppResume` and its session read `readStoredSession` in its own adapters, `onAppResume` for example over Capacitor's `App` `resume` listener; the package does not depend on Capacitor. A module's bound query, such as the notes module's `notes.list.query()` that its route reads and its `warm` list names, keeps its value while the reopened subscription catches up and then shows the server's result. Disposing the session's registry releases the listeners. The react README's [resume from a native shell](../../packages/react/README.md#resume-from-a-native-shell) shows the same layer with `makeClient`, and [resume and refresh policy](../../packages/react/README.md#resume-and-refresh-policy) covers a native atom that is not a bound query.
 
 ## Refresh and authentication failures are different decisions
 

@@ -26,9 +26,7 @@ profile.it(
 				"warnings",
 				() => warnings(),
 				[
-					[
-						"The session policy refused origin https://elsewhere.example calling Whoami. Add the origin to the policy's trusted origins if the application is served from it.",
-					],
+					"The session policy refused origin https://elsewhere.example calling Whoami. Add the origin to the policy's trusted origins if the application is served from it.",
 				],
 			],
 		]);
@@ -55,9 +53,7 @@ profile.it(
 				"errors",
 				() => errors(),
 				[
-					[
-						"The session provider returned a user without a valid emailVerified, so the request fails with AuthUnavailable. A provider that serves SessionUser returns id, name, email and emailVerified on its user.",
-					],
+					"The session provider returned a user without a valid emailVerified, so the request fails with AuthUnavailable. A provider that serves SessionUser returns id, name, email and emailVerified on its user.",
 				],
 			],
 		]);

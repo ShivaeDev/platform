@@ -1,5 +1,6 @@
 import { inspect } from "node:util";
-import { Cause, Context, Deferred, Effect, ErrorReporter, type Exit, Fiber, Layer, Logger, References, Schema } from "effect";
+import { Cause, Context, Deferred, Effect, ErrorReporter, type Exit, Fiber, Layer, Logger, Schema } from "effect";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { redactingLogger } from "#adapters/redactingLogger.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
@@ -14,7 +15,7 @@ interface Pending {
 }
 
 export const errors = storyKit({
-	create: () => {
+	*create() {
 		const recording = recordingReporter();
 		const request: {
 			boundary: (operation: Effect.Effect<string, unknown>) => Effect.Effect<string, unknown>;
@@ -29,7 +30,7 @@ export const errors = storyKit({
 			releaseFault: undefined,
 			wording: {},
 		};
-		const logged: string[] = [];
+		const logged = yield* logRecorder;
 		return {
 			...request,
 			...recording,
@@ -39,9 +40,7 @@ export const errors = storyKit({
 	name: "errors boundary and reporting",
 	stages: ["configuration"],
 	verbs: (state, story) => {
-		const recording = Logger.make(({ cause, fiber, message: logged }) => {
-			state.logged.push(inspect({ annotations: fiber.getRef(References.CurrentLogAnnotations), cause, message: logged }, { depth: null }));
-		});
+		const recording = state.logged.logger;
 		// The boundary runs as in a native RPC server without the host, so its log lines reach a logger that masks nothing.
 		const layer = Layer.merge(ErrorReporter.layer([state.reporter]), Logger.layer([recording]));
 		function run(operation: Effect.Effect<string, unknown>) {
@@ -81,7 +80,8 @@ export const errors = storyKit({
 					Effect.provide(Logger.layer([redactingLogger(recording)])),
 				);
 			},
-			loggedLines: () => Effect.sync(() => [...state.logged]),
+			loggedLines: () =>
+				Effect.sync(() => state.logged.logs.map(({ annotations, cause, message }) => inspect({ annotations, cause, message }, { depth: null }))),
 			recordedReports: () => Effect.sync(() => [...state.reports]),
 			release: (value: string) => {
 				story.tell("the request finishes and releases its resource");

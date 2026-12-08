@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Logger, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { Model } from "effect/schema";
 import { Migrator, SqlClient } from "effect/sql";
@@ -9,6 +9,7 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { defineModule } from "#defineModule.ts";
 import { moduleHandlers } from "#moduleHandlers.ts";
 import { command, query } from "#operation.ts";
@@ -34,18 +35,8 @@ export class Library extends Context.Service<
 		readonly readers: Effect.Success<typeof makeReaders>;
 	}
 >()("@shivaedev/contract/test/Library") {}
-export class LoggedWarnings extends Context.Service<LoggedWarnings, string[]>()("@shivaedev/contract/test/LoggedWarnings") {
-	static readonly layer = Layer.unwrap(
-		Effect.sync(() => {
-			const warnings: string[] = [];
-			const logger = Logger.make(({ logLevel, message }) => {
-				if (logLevel === "Warn") {
-					warnings.push(Array.isArray(message) ? message.join(" ") : String(message));
-				}
-			});
-			return Layer.merge(Layer.succeed(LoggedWarnings, warnings), Logger.layer([logger]));
-		}),
-	);
+export class LoggedWarnings extends Context.Service<LoggedWarnings, LogRecorder>()("@shivaedev/contract/test/LoggedWarnings") {
+	static readonly layer = Layer.unwrap(Effect.map(logRecorder, (recorder) => Layer.merge(Layer.succeed(LoggedWarnings, recorder), recorder.layer)));
 }
 export class LibraryViewer extends RpcMiddleware.Service<LibraryViewer>()("@shivaedev/contract/test/LibraryViewer") {}
 

@@ -1,4 +1,4 @@
-import { Deferred, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
+import { Cause, Deferred, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
@@ -44,7 +44,7 @@ function deepestReason(cause: string) {
 
 function logLine(entry: ChangeFeedEngine["logs"][number]) {
 	const annotations = Object.entries(entry.annotations).map(([name, value]) => `${name} ${String(value)}`);
-	const reason = deepestReason(entry.cause);
+	const reason = deepestReason(Cause.pretty(entry.cause));
 	return [
 		`${entry.level}: ${String(entry.message)}`,
 		...(annotations.length > 0 ? [`(${annotations.join(", ")})`] : []),

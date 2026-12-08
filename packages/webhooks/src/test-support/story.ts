@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
 import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { auditQueue } from "#test/fixture.ts";
-import { type HandledJob, type InboxState, inboxState, retention, startHost } from "#test/host.ts";
+import { type HandledJob, type InboxState, inboxState, loggedLines, retention, startHost } from "#test/host.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
@@ -58,7 +58,7 @@ export const inbox = storyKit({
 			return deliver(state, delivery);
 		},
 		deliveryJobs: () => Effect.map(workersIdle(state), () => [...state.deliveries]),
-		errorLogs: () => Effect.sync(() => state.logs.filter(({ level }) => level === "Error")),
+		errorLogs: () => Effect.sync(() => loggedLines(state).filter(({ level }) => level === "Error")),
 		handledJobs: () => Effect.map(workersIdle(state), () => state.handled.map(jobName).toSorted()),
 		registeredSchedules: () => Effect.flatMap(testingOf(state), (testing) => testing.schedules()).pipe(Effect.orDie),
 		requestOutcomes: () => Effect.sync(() => requestOutcomes(state)),

@@ -20,7 +20,7 @@ export function tokenVerbs(engine: Engine, tell: (line: string) => void) {
 			}),
 		tokenClaimLogs: () =>
 			Effect.sync(() =>
-				engine.jwks.logs.filter(([message]) => typeof message === "string" && message.startsWith("MCP access token has a missing or invalid ")),
+				engine.jwks.logs().filter(([message]) => typeof message === "string" && message.startsWith("MCP access token has a missing or invalid ")),
 			),
 	};
 }

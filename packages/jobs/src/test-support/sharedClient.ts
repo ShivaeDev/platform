@@ -1,8 +1,9 @@
-import { Context, Effect, Exit, Layer, Logger, Queue, Schema, Scope } from "effect";
+import { Context, Effect, Exit, Layer, Queue, Schema, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { defineQueue } from "#server/definition.ts";
@@ -26,7 +27,7 @@ export const sharedClient = storyKit({
 		const scope = yield* Scope.fork(yield* Scope.Scope);
 		const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 		const lifecycle = { created: 0, stopped: 0 };
-		const logs: unknown[] = [];
+		const recorder = yield* logRecorder;
 		const app = pgBossLayer({ connectionString: database.url, max: 2 });
 		const services = Layer.mergeAll(
 			Registration.layer({ jobs: [Work] }),
@@ -47,9 +48,16 @@ export const sharedClient = storyKit({
 				}),
 			),
 		);
-		const logger = Logger.layer([Logger.make(({ message }) => logs.push(Array.isArray(message) && message.length === 1 ? message[0] : message))]);
-		const context = yield* Layer.buildWithScope(services, scope).pipe(Effect.provide(logger));
-		return { delivered, lifecycle, logs, producer: Context.get(context, Producer), registration: Context.get(context, Registration), scope, testing };
+		const context = yield* Layer.buildWithScope(services, scope).pipe(Effect.provide(recorder.layer));
+		return {
+			delivered,
+			lifecycle,
+			producer: Context.get(context, Producer),
+			recorder,
+			registration: Context.get(context, Registration),
+			scope,
+			testing,
+		};
 	},
 	inspect: ({ lifecycle }) => lifecycle,
 	layer: postgresLayer,
@@ -63,7 +71,7 @@ export const sharedClient = storyKit({
 		},
 		deliveredMessage: () => Queue.take(engine.delivered),
 		lifecycle: () => Effect.sync(() => ({ ...engine.lifecycle })),
-		logged: () => Effect.sync(() => [...engine.logs]),
+		logged: engine.recorder.messages,
 		publish: (message: string) => {
 			story.tell(`the producer publishes ${message}`);
 			return engine.producer.enqueue(Work, { message }).pipe(Effect.tap(() => engine.testing.waitForIdle));

@@ -2,7 +2,9 @@ import { layerWebSocket } from "@effect/platform-node/NodeSocket";
 import { Cause, Effect, Layer, Option, Predicate, Stream } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
+import { loggedValue, messageParts } from "#test/defined-modules/constructionLogs.ts";
 import { Members } from "#test/defined-modules/members.ts";
 import { PulseOutOfRange, Readings } from "#test/defined-modules/readings.ts";
 import { rpcClient } from "#test/defined-modules/rpcClient.ts";
@@ -10,7 +12,7 @@ import { spanAttribute } from "#test/spanAttribute.ts";
 
 export interface DiagnosedHost {
 	readonly collector?: { readonly untilSpan: (name: string) => Effect.Effect<OtlpSpan, unknown> };
-	readonly logs: readonly { readonly cause: Cause.Cause<unknown>; readonly message: readonly unknown[] }[];
+	readonly logs: { readonly logs: readonly RecordedLog[] };
 	readonly url: string;
 }
 
@@ -21,7 +23,7 @@ function rejectionWords(error: unknown) {
 // The members and readings modules mark fields sensitive; these verbs drive them and read what their diagnostics recorded.
 export function maskedDiagnosticsVerbs(host: DiagnosedHost, story: { readonly tell: (line: string) => void }) {
 	function logged(message: string) {
-		return Effect.sync(() => host.logs.find((entry) => entry.message[0] === message)?.message[1] ?? `no log ${message}`);
+		return loggedValue(host.logs.logs, message);
 	}
 	function exported(span: string, attribute: string) {
 		return Effect.gen(function* () {
@@ -74,7 +76,7 @@ export function maskedDiagnosticsVerbs(host: DiagnosedHost, story: { readonly te
 		loggedDefect: () =>
 			Effect.sync(
 				() =>
-					host.logs.flatMap(({ cause, message }) => (message[0] === "RPC defect" ? cause.reasons.filter(Cause.isDieReason) : []))[0]?.defect
+					host.logs.logs.flatMap((log) => (messageParts(log)[0] === "RPC defect" ? log.cause.reasons.filter(Cause.isDieReason) : []))[0]?.defect
 					?? "no RPC defect was logged",
 			),
 		loggedGoal: () => logged("goal read"),

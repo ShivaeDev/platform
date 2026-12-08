@@ -3,6 +3,7 @@ import { appBinariesInstalled, appServices } from "@shivaedev/local-postgres/tes
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clusterEngine } from "#test/postgres-settings/clusterEngine.ts";
+import { settingWarnings } from "#test/postgres-settings/warnings.ts";
 
 export const settingsCluster = storyKit({
 	create: clusterEngine,
@@ -16,7 +17,7 @@ export const settingsCluster = storyKit({
 		// PostgreSQL applies a reload in each backend on its own schedule and announces nothing, so the readout waits on the catalog.
 		liveSettingChangedFrom: (name: string, before: string | undefined) =>
 			observeUntil(engine.liveSetting(name), (live) => live !== before, `live ${name} to change from ${before}`),
-		recordedSettingWarnings: () => Effect.succeed(engine.state.warnings),
+		recordedSettingWarnings: () => Effect.sync(() => settingWarnings(engine.recorder.logs)),
 		settingsFileAtFirstMigration: () => Effect.succeed(engine.state.settingsFileAtFirstMigration),
 		start: () => {
 			story.tell("the app builds its database on the cluster and runs its startup migration");

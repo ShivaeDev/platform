@@ -261,6 +261,8 @@ app.it("continues the trace context a request's headers carry", [], function* ({
 });
 ```
 
+A kit collects log lines the same way, with `logRecorder` from `@shivaedev/test-story/server/logRecorder.ts`. `yield* logRecorder` in the kit's scoped `create` acquires an in-memory Effect logger for that story, and recording stops when the acquiring Scope closes. It gives `logger`, `layer` (the logger as a Layer that replaces the default loggers), the recorded `logs` and the readout `messages()`. Each recorded line holds its `level`; its `message`, which is a single argument unwrapped to itself or several arguments as an array; its `cause`; its `annotations`; and its `traceId`, the trace id of the span it was written in, or `undefined` outside a span. The layer leaves Effect's minimum log level alone, so a kit that reads debug lines also provides `References.MinimumLogLevel`. Readouts derive what a story asserts from `logs`, such as the warnings alone or each failure's tag.
+
 `describeSpan` turns each span into words, so the specs compare sentences instead of reading span fields and tags. Detachment only removes the incoming parent: spans that application startup explicitly creates still follow native Effect semantics.
 
 #### Visiting an app over HTTP
@@ -870,7 +872,7 @@ A library package has an engine too: its own services or Layer under test. Keep 
 
 The [`backfill` kit](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/src/test-support/migrationStory.ts) in `test-sql` is a library example. Its `create` returns the package's `migrationSteps(migrations)` API, its worker Layer provides PostgreSQL, and `around: withIsolatedDatabase` isolates each story. The `oldSchema` and `existingContacts` traits put contacts with email addresses into the old schema; the `backfill` verb calls `steps.migrateToLatest`. Its [story](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/src/server/migrationStory.spec.ts) proves that those existing addresses survive the migration into a new table. It runs only when `PLATFORM_TEST_SQL_TEST_DATABASE_URL` is configured; a skipped story proves nothing.
 
-A fake belongs only at a true external boundary, wired in `create`; keep the package's own engine real. The [resume kit](https://github.com/ShivaeDev/platform/blob/main/packages/contract/src/test-support/resumeStory.ts), for example, creates synthetic browser and native event sources while running the package's real `resumeSignal` API.
+A fake belongs only at a true external boundary, wired in `create`; keep the package's own engine real. The [resume kit](https://github.com/ShivaeDev/platform/blob/main/packages/contract/src/test-support/resumeStory.ts), for example, creates synthetic browser and native event sources while running the package's real `appResume` and `resumeSignal` API.
 
 ### Whole-stack application kits
 

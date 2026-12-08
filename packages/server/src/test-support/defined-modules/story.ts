@@ -1,4 +1,4 @@
-import { type Cause, ConfigProvider, Effect, Layer, Logger, Option, Predicate } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Predicate, type Scope } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
@@ -6,6 +6,7 @@ import { COLUMN_KEY_CONFIG, ColumnKeyError } from "@shivaedev/sql/ColumnKey.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
@@ -36,7 +37,7 @@ interface State {
 	readonly env: Record<string, string>;
 	greetings: typeof greetingsModule | (typeof greetingsModule & { readonly queues: readonly (typeof draftsQueue)[] });
 	host: "app" | "application" | "worker";
-	logs: { readonly cause: Cause.Cause<unknown>; readonly message: readonly unknown[] }[];
+	readonly logs: LogRecorder;
 	members: typeof membersModule | typeof privateJoinMembersModule;
 	notes: typeof notesModule | typeof handWrittenNotesModule | typeof replacedNotesModule;
 	reminders: { readonly queues: readonly { readonly name: string }[] };
@@ -81,11 +82,8 @@ export const definedModulesHost = storyKit({
 				return;
 			}
 			const modules = composed.value;
-			const recorded = Logger.make(({ cause, message }) => {
-				state.logs.push({ cause, message: Array.isArray(message) ? message : [message] });
-			});
 			const configured = Layer.mergeAll(
-				Logger.layer([recorded]),
+				state.logs.layer,
 				ConfigProvider.layerAdd(
 					ConfigProvider.fromUnknown({ ...state.env, ...(state.columnKey === undefined ? {} : { [COLUMN_KEY_CONFIG]: state.columnKey }) }),
 					{ asPrimary: true },
@@ -151,23 +149,25 @@ export const definedModulesHost = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	// The provider tokens module's model has an encrypted field, so every host starts with a generated key unless a trait changes it.
-	create: (): State => ({
-		columnKey: Base64.encode(globalThis.crypto.getRandomValues(new Uint8Array(32))),
-		construction: makeConstruction(),
-		drafts: draftsModule,
-		env: {},
-		greetings: greetingsModule,
-		host: "app",
-		logs: [],
-		members: membersModule,
-		notes: notesModule,
-		reminders: remindersModule,
-		sensitiveKeys: [],
-		startup: "not built",
-		url: "",
-		usage: usageModule,
-		wording: {},
-	}),
+	*create(): Effect.fn.Return<State, never, Scope.Scope> {
+		return {
+			columnKey: Base64.encode(globalThis.crypto.getRandomValues(new Uint8Array(32))),
+			construction: makeConstruction(),
+			drafts: draftsModule,
+			env: {},
+			greetings: greetingsModule,
+			host: "app",
+			logs: yield* logRecorder,
+			members: membersModule,
+			notes: notesModule,
+			reminders: remindersModule,
+			sensitiveKeys: [],
+			startup: "not built",
+			url: "",
+			usage: usageModule,
+			wording: {},
+		};
+	},
 	layer: postgres,
 	name: "defined modules",
 	runIf: testDatabase,
@@ -177,7 +177,7 @@ export const definedModulesHost = storyKit({
 			return rpcClient(Api, state.url, caller === "alice" ? "alice" : "");
 		}
 		return {
-			...constructionVerbs(state.construction, state.logs, story),
+			...constructionVerbs(state.construction, state.logs.logs, story),
 			...maskedDiagnosticsVerbs(state, story),
 			createNote: (title: string, caller: Caller = "alice") => {
 				story.tell(`${caller} creates the note ${title} through notes.create`);
