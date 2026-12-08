@@ -1,4 +1,4 @@
-import { ConfigProvider, Context, Effect, Layer, Queue, Redacted } from "effect";
+import { Config, ConfigProvider, Context, Effect, Layer, Queue, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -24,7 +24,7 @@ export const discord = storyKit({
 			Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url, gatewayUrl: "wss://gateway.discord.test", intents: 513 }),
 			Layer.succeed(GatewayTransport)(fake.gateway.transport),
 		);
-		const dependencies = Layer.merge(tokenless, Layer.succeed(DiscordToken)(Redacted.make("story-discord-token")));
+		const dependencies = Layer.merge(tokenless, DiscordToken.layer(Config.succeed(Redacted.make("story-discord-token"))));
 		const recording = spanRecorder();
 		const context = yield* Layer.build(
 			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(restLayer)), recording.layer).pipe(Layer.provide(dependencies)),
@@ -36,11 +36,11 @@ export const discord = storyKit({
 		// Pinning Effect's random draw at the middle of its range makes a jittered backoff wait exactly its base delay.
 		const jitter = { draw: 0.5 };
 		const logs: { annotations: Record<string, unknown>; message: unknown }[] = [];
-		function restFromEnvironment(variables: Record<string, string>) {
+		function restFromEnvironment(variables: Record<string, string>, token?: Config.Config<Redacted.Redacted<string>>) {
 			return Layer.build(
 				Layer.fresh(
 					restLayer.pipe(
-						Layer.provide(Layer.merge(tokenless, DiscordToken.fromEnv)),
+						Layer.provide(Layer.merge(tokenless, DiscordToken.layer(token))),
 						Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
 					),
 				),

@@ -6,7 +6,7 @@ import { waitForBlockedSessions } from "#server/waitForBlockedSessions.ts";
 import { waitForHeldLock } from "#server/waitForHeldLock.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
 import { lockProcess } from "#test/lockProcess.ts";
-import { adminUrl, configured, secondClient, setup } from "#test/postgres.ts";
+import { adminUrl, secondClient, setup, testDatabase } from "#test/postgres.ts";
 
 type Actor = "alice" | "bob";
 type Process = Effect.Success<ReturnType<typeof lockProcess>>;
@@ -19,7 +19,7 @@ export const processLocks = storyKit({
 	inspect: ({ processes }) => ({ processes: [...processes.keys()] }),
 	layer: setup().layer,
 	name: "cross-process locks",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		function actor(name: Actor) {

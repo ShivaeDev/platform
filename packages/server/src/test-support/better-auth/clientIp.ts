@@ -3,7 +3,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { post } from "#test/app-host/fixture.ts";
 import { clientIpHost } from "#test/better-auth/clientIpHost.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface Engine {
 	readonly env: Record<string, string>;
@@ -23,7 +23,7 @@ export const clientIp = storyKit({
 	inspect: (engine) => ({ env: engine.env, url: engine.host?.baseUrl }),
 	layer: postgres,
 	name: "auth client IP through appHost",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (engine, story) => {
 		const host = engine.host;
@@ -66,15 +66,19 @@ export const clientIp = storyKit({
 	},
 });
 
-export const railway = clientIp.trait("configured", "Railway proxy settings with a simulated transport peer", (engine) => {
-	Object.assign(engine.env, {
-		"AUTH_CLIENT_IP_HEADER": "x-forwarded-for",
-		"HOST": "0.0.0.0",
-		"PUBLIC_URL": "https://app.example",
-		"TRUSTED_PROXY": "100.64.0.0/10",
-	});
-	engine.proxyPeer = "100.64.0.2";
-});
+export const railway = clientIp.trait(
+	"configured",
+	"Railway proxy settings, naming clients in X-Real-IP, with a simulated transport peer",
+	(engine) => {
+		Object.assign(engine.env, {
+			"AUTH_CLIENT_IP_HEADER": "x-real-ip",
+			"HOST": "0.0.0.0",
+			"PUBLIC_URL": "https://app.example",
+			"TRUSTED_PROXY": "100.64.0.0/10",
+		});
+		engine.proxyPeer = "100.64.0.2";
+	},
+);
 
 export const untrustedPeer = clientIp.trait("configured", "the transport peer is outside Railway's trusted proxy range", (engine) => {
 	engine.proxyPeer = "203.0.113.5";

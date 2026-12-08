@@ -11,6 +11,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { PASSWORD_HASH } from "#test/passwords.ts";
 
 export const emailChangeHost = Effect.fnUntraced(function* () {
@@ -29,7 +30,6 @@ export const emailChangeHost = Effect.fnUntraced(function* () {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "email-change-story-secret-with-at-least-32-characters",
 		user: { changeEmail: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
@@ -49,8 +49,16 @@ export const emailChangeHost = Effect.fnUntraced(function* () {
 		},
 	)
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
-	yield* Layer.build(HttpRouter.serve(mounted.routes, { disableLogger: true })).pipe(Effect.provideContext(context));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-change-story-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
+	yield* Layer.build(HttpRouter.serve(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(context));
 	const { test, internalAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	const user = yield* Effect.promise(() => test.saveUser(test.createUser({ email: "alice@example.test", emailVerified: true, name: "alice" })));
 	yield* Effect.promise(() =>

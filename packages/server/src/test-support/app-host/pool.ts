@@ -6,7 +6,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appDatabase, appHost } from "#appDatabase.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
-import { postgres, databaseUrl as testDatabaseUrl } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface PoolState {
 	limit: number;
@@ -52,7 +52,7 @@ export const pool = storyKit({
 	inspect: (state) => ({ heldBackends: [...state.releases.keys()], limit: state.limit, mode: state.mode }),
 	layer: postgres,
 	name: "host pool",
-	runIf: testDatabaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (state, story) => {
 		function client() {

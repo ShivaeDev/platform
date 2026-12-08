@@ -9,11 +9,11 @@ import { browserTraceRoute } from "#browserTraceRoute.ts";
 import { healthRoute } from "#healthRoute.ts";
 import { hostApplicationRoutes } from "#hostApplicationRoutes.ts";
 import { hostAssets } from "#hostAssets.ts";
+import { hostCors } from "#hostCors.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
 import type { HostOptions, HostPolicy, HostRouteRequirements } from "#hostOptions.ts";
 import { hostRpcRoutes } from "#hostRpcRoutes.ts";
 import { hostTransport } from "#hostTransport.ts";
-import { nativeClientOrigins } from "#nativeClientOrigins.ts";
 import { type HostSensitivePolicy, redactedHost } from "#redactedHost.ts";
 
 export function appHostHttp<
@@ -97,8 +97,7 @@ export function servedHost<
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, client);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;
 			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.browserErrors), browserTraces, assets, applicationRoutes).pipe(
-				Layer.provide(options.group === undefined ? Layer.empty : nativeClientOrigins(trustedProxy, "rpc", options.rpcPath)),
-				Layer.provide(nativeClientOrigins(trustedProxy, "auth")),
+				Layer.provide(hostCors(trustedProxy)),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),
 			);
 			return Layer.unwrap(

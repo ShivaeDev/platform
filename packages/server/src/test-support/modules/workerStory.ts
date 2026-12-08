@@ -14,7 +14,7 @@ import { appHost } from "#appDatabase.ts";
 import { appModules } from "#appModules.ts";
 import { indexingModule, Published, Publisher, PublishingApi, publishingModule } from "#test/modules/jobs.ts";
 import { MemberCardsApi, memberCardsModule } from "#test/modules/memberCards.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { spanAttribute } from "#test/spanAttribute.ts";
 import { workerHost } from "#workerHost.ts";
 
@@ -104,7 +104,7 @@ export const moduleWorkers = storyKit({
 	},
 	layer: postgres,
 	name: "module workers",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (state, story) => {
 		function client() {

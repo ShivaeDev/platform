@@ -1,12 +1,13 @@
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Option, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export type AuthCall = "session lookup" | "provider-account lookup" | "mounted request";
 const SessionReply = Schema.Struct({ user: Schema.Struct({ name: Schema.String }) });
@@ -19,13 +20,20 @@ export const sqlInterruptHost = Effect.gen(function* () {
 		"baseURL": ORIGIN,
 		database: yield* betterAuthDatabase(),
 		plugins: [testUtils()],
-		secret: "auth-sql-interruption-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const mounted = yield* betterAuthMount({ options })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-sql-interruption-story-secret-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const calls = new Map<string, Promise<unknown>[]>();
 	function track<A>(headers: Headers, call: Promise<A>): Promise<A> {
 		const caller = headers.get(CALLER) ?? "";
@@ -34,7 +42,7 @@ export const sqlInterruptHost = Effect.gen(function* () {
 	}
 	const handler = mounted.auth.handler;
 	mounted.auth.handler = (request) => track(request.headers, handler(request));
-	const app = HttpRouter.toWebHandler(mounted.routes, { disableLogger: true });
+	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	const provider = betterAuthSessions(
 		(headers) => track(headers, mounted.auth.api.getSession({ headers })),

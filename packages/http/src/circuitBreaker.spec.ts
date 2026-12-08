@@ -56,7 +56,7 @@ readApis.it(
 	},
 );
 
-for (const status of [400, 404, 429]) {
+for (const status of [400, 429]) {
 	readApis.it(
 		`HTTP ${status} answers leave tmdb's circuit closed, so every search reaches the outside API`,
 		[outsideReply({}, status)],
@@ -71,6 +71,20 @@ for (const status of [400, 404, 429]) {
 		},
 	);
 }
+
+readApis.it(
+	"HTTP 404 answers read as not found and leave withings' circuit closed, so every search reaches the outside API",
+	[outsideReply({}, 404)],
+	function* ({ read, searches }) {
+		yield* read("withings");
+		yield* read("withings");
+
+		yield* outcomes([
+			["third search", () => read("withings"), "not found"],
+			["outside searches", searches, ["private search", "private search", "private search"]],
+		]);
+	},
+);
 
 readApis.it("a search whose breaker store cannot be reached fails as circuit-store without an outside request", [], function* ({ read, searches }) {
 	const result = yield* read("tmdb-unshared");

@@ -7,7 +7,7 @@ import { type Rendered, render } from "@shivaedev/test-story/client/adapters/rea
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Access } from "#test/Access.ts";
 import { CollectionView } from "#test/CollectionView.tsx";
-import { collectionDatabase, collectionEngine, configured } from "#test/collectionEngine.ts";
+import { collectionDatabase, collectionEngine, testDatabase } from "#test/collectionEngine.ts";
 
 type Engine = Effect.Success<typeof collectionEngine> & { screen: Rendered | undefined };
 
@@ -32,7 +32,7 @@ export const collectionScreen = storyKit({
 	},
 	layer: collectionDatabase,
 	name: "session-scoped admin collection screen",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["session", "workspaces"],
 	verbs: (engine, story) => ({
 		open: () => {

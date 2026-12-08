@@ -15,6 +15,7 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { TestRoles } from "#test/auth/permissions.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { annotationsOf, httpClient, ORIGIN, recorder } from "#test/rpc/harness.ts";
 
 const Api = RpcGroup.make(Rpc.make("Profile", { success: SessionUserSchema }))
@@ -29,18 +30,21 @@ export const roleHost = Effect.fnUntraced(function* () {
 		database: pool,
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "stored-role-story-secret-at-least-32-characters",
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: TestRoles })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "stored-role-story-secret-at-least-32-characters" } })),
+			),
+		);
 	const recorded = recorder();
 	const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(
 		Layer.provide([handlers, authenticatedUserLayer(), requestTracingLayer(), RpcSerialization.layerJson]),
 	);
 	const app = HttpRouter.toWebHandler(
-		Layer.merge(mounted.routes, rpc).pipe(
+		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(recorded.layer),
 			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 		),

@@ -22,6 +22,7 @@ import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import type { AuthTableOptions } from "#server/better-auth/tables.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { gitHubSignIn } from "#test/sign-in-policy/flows.ts";
 import { userKeys } from "#users.ts";
 
@@ -32,20 +33,22 @@ export type Person = "alice" | "bob";
 const people = { alice: "1001", bob: "1002" };
 
 export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOptions = {}) {
-	const env: Record<string, string | undefined> = { "AUTH_RATE_LIMIT_ENABLED": "false" };
+	const env: Record<string, string | undefined> = {
+		"AUTH_RATE_LIMIT_ENABLED": "false",
+		"BETTER_AUTH_SECRET": "account-role-story-secret-at-least-32-characters",
+	};
 	const config = ConfigProvider.layer(ConfigProvider.fromEnvRecord(env));
 	const options = {
 		...mapping,
 		database: yield* betterAuthDatabase(),
 		logger: { disabled: true },
 		plugins: [...(mapping.plugins ?? []), testUtils()],
-		secret: "account-role-story-secret-at-least-32-characters",
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	const auth = defineAuth({ defaultRole: "user", options, roles: Access });
 	yield* migrateBetterAuth(auth);
 	const base = yield* betterAuthMount(auth).pipe(Effect.provide(memoryStore)).pipe(Effect.provide(config));
-	const baseApp = HttpRouter.toWebHandler(base.routes, { disableLogger: true });
+	const baseApp = HttpRouter.toWebHandler(Layer.merge(base.routes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => baseApp.dispose()));
 	const cookies = new Map<Person, string>();
 	let baseUrl = "";
@@ -65,7 +68,7 @@ export const accountRoleHost = Effect.fnUntraced(function* (mapping: AuthTableOp
 				)
 			: mount.pipe(Effect.provideService(Reactivity.Reactivity, reactivity));
 		const context = yield* Layer.build(
-			HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
+			HttpRouter.serve(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true }).pipe(
 				Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 			),
 		);

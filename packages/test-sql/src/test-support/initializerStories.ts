@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { storyDatabase } from "#server/storyDatabase.ts";
 import { type InitializerSource, initializerLayer } from "#test/initializerLayer.ts";
-import { configured } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 import { tableNames } from "#test/tableNames.ts";
 
 const appState = Effect.gen(function* () {
@@ -21,7 +21,7 @@ function initializerKit(source: InitializerSource) {
 		inspect: () => ({ preparation }),
 		layer,
 		name: `initializer through ${source}`,
-		runIf: configured,
+		runIf: testDatabase,
 		stages: ["database"],
 		verbs: (_engine, story) => ({
 			appState: () => {

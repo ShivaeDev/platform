@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
-import { HttpRouter, HttpServer } from "effect/http";
+import { ByteSize, ConfigProvider, Effect, Layer } from "effect";
+import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { TestClock } from "effect/testing";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -30,7 +30,15 @@ export const appPaths = {
 	ResetPassword: "/reset-password",
 } as const;
 
-const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }));
+const config = ConfigProvider.layer(
+	ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" } }),
+);
+
+// appHost's default body limit, which the auth routes need from a server built outside it.
+const hostRequestLimit = HttpRouter.middleware(
+	(effect) => Effect.provideService(effect, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(1024 * 1024)),
+	{ global: true },
+);
 
 export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout">, env: Record<string, string>) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
@@ -45,7 +53,6 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 			emailAndPassword: { enabled: true, requireEmailVerification: true },
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			secret: "auth-email-queue-stories-secret-with-32-characters",
 			user: { changeEmail: { enabled: true } },
 		},
 	});
@@ -69,6 +76,6 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 		Effect.provideContext(sql),
 		Effect.provide(config),
 	);
-	yield* Layer.build(HttpRouter.serve(routes, { disableLogger: true })).pipe(Effect.provideContext(server));
+	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(server));
 	return { auth, baseUrl, jobs, mail };
 });

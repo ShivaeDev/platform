@@ -40,7 +40,7 @@ function answerOf(status: number): Answer {
 }
 
 function clientIpHeader(engine: MountEngine) {
-	return engine.env.AUTH_CLIENT_IP_HEADER ?? "x-forwarded-for";
+	return engine.hostClient.clientIpHeader ?? "x-forwarded-for";
 }
 
 function visit(engine: MountEngine, host: number, headers: Record<string, string>, body?: Uint8Array<ArrayBuffer>) {
@@ -177,13 +177,38 @@ export const mount = storyKit({
 			story.tell("a second auth mount starts with the same host store");
 			return startMountHost(engine).pipe(Effect.provideContext(engine.store));
 		},
+		startWithoutSecret: () => {
+			story.tell("an auth host starts without BETTER_AUTH_SECRET");
+			const { BETTER_AUTH_SECRET: _secret, ...env } = engine.env;
+			return startMountHost({ ...engine, env }).pipe(
+				Effect.provide(memoryStore),
+				Effect.as("started"),
+				Effect.catchTag("ConfigError", (error) =>
+					Effect.succeed(String(error).includes("BETTER_AUTH_SECRET") ? "failed naming BETTER_AUTH_SECRET" : String(error)),
+				),
+			);
+		},
 	}),
 });
 
 export function hostBodyLimit(bytes: number) {
-	return mount.trait("configured", `the auth routes' own HttpServer limits request bodies to ${bytes} bytes`, (engine) => {
+	return mount.trait("configured", `the auth routes' HttpServer limits request bodies to ${bytes} bytes`, (engine) => {
 		engine.hostBodyLimit = bytes;
 	});
+}
+
+export const noHostBodyLimit = mount.trait("configured", "the auth routes' HttpServer sets no request body limit", (engine) => {
+	engine.hostBodyLimit = undefined;
+});
+
+export function hostClientAddress(header: string, trustedProxy?: string) {
+	return mount.trait(
+		"configured",
+		`the auth routes' HttpServer provides HostClientAddress naming clients in ${header}${trustedProxy === undefined ? " with no trusted proxy" : ` and trusting ${trustedProxy}`}`,
+		(engine) => {
+			engine.hostClient = { clientIpHeader: header, trustedProxy };
+		},
+	);
 }
 
 export function authOptions(line: string, options: Pick<BetterAuthOptions, "baseURL" | "trustedOrigins">) {

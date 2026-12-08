@@ -8,7 +8,7 @@ it.effect("an it.effect body that fails", function* () {
 	return yield* new BodyFailure({ message: "the body failed" });
 });
 
-it.effect.skipIf(true)("an it.effect body behind a true skip condition", function* () {
+it.effect.runIf({ configured: false, requirement: "set TESTER_URL to run it" })("an it.effect body behind an unmet requirement", function* () {
 	yield* note("the skipped body ran");
 });
 

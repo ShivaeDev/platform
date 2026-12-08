@@ -37,7 +37,7 @@ const fixtures: Readonly<Record<string, readonly Line[]>> = {
 		["\t\treturn yield* Effect.succeed(id);"],
 		["\t}),"],
 		[");"],
-		['it.effect.skipIf(false)("writes the item", () => {', "effect-test-bodies"],
+		['it.effect.runIf({ configured: true, requirement: "set ITEMS_URL to run it" })("writes the item", () => {', "effect-test-bodies"],
 		["\treturn Effect.gen(function* () {"],
 		["\t\treturn yield* Effect.succeed(1);"],
 		["\t});"],

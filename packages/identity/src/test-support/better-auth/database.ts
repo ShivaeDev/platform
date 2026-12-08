@@ -17,7 +17,8 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { sweepExpiredSessions } from "#server/better-auth/sweepExpiredSessions.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
 type Person = "alice" | "bob";
@@ -43,11 +44,14 @@ export const authStorage = storyKit({
 			if (!engine.hosting) {
 				return;
 			}
-			const mounted = yield* betterAuthMount({ options: engine.options })
+			const { secret, ...options } = engine.options;
+			const mounted = yield* betterAuthMount({ options })
 				.pipe(Effect.provide(memoryStore))
-				.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+				.pipe(
+					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
+				);
 			const context = yield* Layer.build(
-				HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
+				HttpRouter.serve(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true }).pipe(
 					Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 				),
 			);
@@ -86,7 +90,7 @@ export const authStorage = storyKit({
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], baseUrl: engine.baseUrl, swept: Option.getOrUndefined(engine.swept) }),
 	layer: postgres,
 	name: "auth storage fixtures",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["accounts", "expiry", "hosting"],
 	verbs: (engine, story) => ({
 		expireAllSessions: () => {

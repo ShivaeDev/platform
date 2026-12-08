@@ -1,43 +1,28 @@
 # Native SQL migrations
 
-Author numbered migrations with Effect's migration loaders. Use `migratePostgres` for PostgreSQL runner serialization and `assertPostgresMigrations` for a startup ledger check, as described in the [PostgreSQL guide](./postgres-migrations.md). A migration is an ordinary Effect that uses the same `SqlClient` as application repositories.
+A migration is a numbered `.ts` file whose default export is an Effect that uses the same `SqlClient` as the application's repositories. Each module keeps its migrations in a `migrations` folder beside its server registration. Use `migratePostgres` to serialize runners and `assertPostgresMigrations` to check the ledger at startup, as described in the [PostgreSQL guide](./postgres-migrations.md).
 
-## Start with numbered effects
+## Add a migration file
 
 ```ts
+// src/modules/orders/server/migrations/0001_create_orders.ts
 import { Effect } from "effect";
-import { Migrator, SqlClient } from "effect/sql";
+import { SqlClient } from "effect/sql";
 
-const createOrders = Effect.gen(function* () {
+export default Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
-	yield* sql`create table orders (
-    id integer primary key,
-    name text not null unique
-  )`;
-});
-
-const seedOrders = Effect.gen(function* () {
-	const sql = yield* SqlClient.SqlClient;
-	yield* sql`insert into orders (name) values ('Printer paper')`;
-});
-
-export const migrate = Migrator.make({})({
-	loader: Migrator.fromRecord({
-		"1_create_orders": createOrders,
-		"2_seed_orders": seedOrders,
-	}),
+	yield* sql`create table orders (id integer primary key, name text not null unique)`;
 });
 ```
 
-This example uses SQLite SQL. Provide the application's database Layer and run `migrate` during its explicit initialization phase, before serving requests. Keep the database scope alive for the application; a new in-memory SQLite connection would create a separate empty database.
+The module's registration writes `migrations: migrationsIn(import.meta.dirname)` from `@shivaedev/server/migrationsIn.ts`, which loads the `migrations` folder beside it with Node's file system provided. Adding a migration means adding one file, with the next four-digit number and a snake_case name; there is no import list. The first run returns `[[1, "create_orders"]]`, and running again returns `[]`.
 
-The first successful run returns `[[1, "create_orders"], [2, "seed_orders"]]`. Running the same loader again returns `[]`. The default `effect_sql_migrations` table records migration IDs, names, and creation timestamps. The native `table` option can change its name without a Platform wrapper.
+Only `.ts` files are migrations. SQL kept in a `.sql` file runs when a `.ts` migration reads it and passes its text to `sqlScript` from `@shivaedev/sql/sqlScript.ts`, as [the sql guide](../../packages/sql/README.md#postgresql-migrations-one-discovered-folder) shows; a `.sql` file nothing reads never runs.
 
-## What the native runner owns
+## What the runner owns
 
-- `fromRecord` sorts numbered effects by ID. IDs should be positive and increasing.
-- `fromGlob` loads numbered modules with a default Effect export; `fromFileSystem` adds filesystem/path service requirements. An application module's registration on the server host writes `migrations: migrationsIn(import.meta.dirname)` from `@shivaedev/server/migrationsIn.ts`, which loads the `migrations` folder beside the registration with Node's file system provided. A runner outside the host calls `loadMigrationsIn(directory)` from `@shivaedev/sql/loadMigrationsIn.ts`, which takes the same folder that contains `migrations`, uses `fromFileSystem` on the `migrations` folder in it and leaves `FileSystem` and `Path` to the caller; `migrationsIn` returns `{ loader }` holding that loader with Node's services provided.
-- The runner ensures the ledger exists and runs the pending batch through `SqlClient.withTransaction`, including its ledger entries.
+- A runner outside the host calls `loadMigrationsIn(directory)` from `@shivaedev/sql/loadMigrationsIn.ts` with the same folder that contains `migrations`, and provides `FileSystem` and `Path` itself. It delegates discovery to Effect's `MigratorFileSystem.fromFileSystem`.
+- The runner ensures the ledger exists and runs the pending batch through `SqlClient.withTransaction`, including its ledger entries. The default ledger table is `effect_sql_migrations`, recording migration IDs, names and creation timestamps; `migratePostgres`'s `table` option names another.
 - A migration-body failure aborts the batch. The runner fails with a typed `MigrationError` with `kind: "Failed"` whose `cause` is the body's failure, such as its `SqlError`. Startup should fail visibly, so let it reach the host rather than catching it inside the run.
 
 ## Ledger policy

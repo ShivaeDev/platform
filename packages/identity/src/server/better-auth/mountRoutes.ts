@@ -1,6 +1,8 @@
-import { Context, Effect } from "effect";
+import { Context, Effect, Option } from "effect";
 import { HttpRouter, type HttpServerError, type HttpServerRequest, type HttpServerResponse } from "effect/http";
 import type { RequestBodyTooLarge } from "@shivaedev/http/server/boundedBody.ts";
+import { localAuthGuard } from "#server/adapters/local.ts";
+import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 export class AuthRouteHandler extends Context.Service<
 	AuthRouteHandler,
@@ -14,9 +16,13 @@ export class AuthRouteHandler extends Context.Service<
 	}
 >()("@shivaedev/identity/AuthRouteHandler") {}
 
+// With native origins the route serves bearer sessions, so every method is held to the transport /rpc requires.
 export const mountRoutes = HttpRouter.use((router) =>
 	Effect.gen(function* () {
 		const handler = yield* AuthRouteHandler;
-		yield* router.add("*", `${handler.basePath ?? "/api/auth"}/*`, handler.handle);
+		const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
+		const native = policy?.nativeOrigins;
+		const handle = native === undefined ? handler.handle : localAuthGuard(handler.handle, [...native, ...(policy?.origin.trustedOrigins ?? [])]);
+		yield* router.add("*", `${handler.basePath ?? "/api/auth"}/*`, handle);
 	}),
 );

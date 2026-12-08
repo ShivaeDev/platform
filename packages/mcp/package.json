@@ -51,6 +51,7 @@
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/http": "workspace:*",
 		"@shivaedev/identity": "workspace:*"
 	},
 	"devDependencies": {

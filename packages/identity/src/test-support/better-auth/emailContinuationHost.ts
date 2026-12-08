@@ -10,6 +10,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export const emailContinuationHost = Effect.fnUntraced(function* () {
 	yield* postgresMigration;
@@ -27,7 +28,6 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 		emailAndPassword: { enabled: true, requireEmailVerification: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "email-continuation-secret-with-at-least-32-characters",
 		trustedOrigins: [baseUrl, authOrigin, "https://other.example.test"],
 		user: { changeEmail: { enabled: true } },
 	};
@@ -50,8 +50,16 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 		},
 	)
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-continuation-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const routes = Layer.merge(mounted.routes, HttpRouter.add("GET", "/invite", Effect.succeed(HttpServerResponse.text("Continue to the invitation"))));
-	yield* Layer.build(HttpRouter.serve(routes, { disableLogger: true })).pipe(Effect.provideContext(context));
+	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(context));
 	return { auth: mounted.auth, authOrigin, baseUrl, headers: new Headers(), messages };
 });

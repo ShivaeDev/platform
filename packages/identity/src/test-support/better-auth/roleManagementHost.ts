@@ -24,6 +24,7 @@ import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { betterAuthUserDirectory } from "#server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 const Access = roleSet(declareRole("user", []), declareRole("admin", [ReadUsers, AssignRoles]), declareRole("delegate", [ReadUsers, AssignRoles]));
 const ORIGIN = "http://localhost";
@@ -40,13 +41,16 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		disabledPaths: ["/update-user"],
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
-		secret: "role-management-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Access })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "role-management-story-secret-at-least-32-characters" } })),
+			),
+		);
 	// Minted sessions start the story after registration and sign-in.
 	const alice = yield* signedInUser(mounted.auth, { email: "alice@roles.test", name: "alice", role: "admin" });
 	const bob = yield* signedInUser(mounted.auth, { email: "bob@roles.test", name: "bob", role: "user" });
@@ -65,7 +69,7 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		Layer.provide([handlers, RpcSerialization.layerJson]),
 		Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 	);
-	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, rpcRoutes), { disableLogger: true });
+	const app = HttpRouter.toWebHandler(Layer.mergeAll(mounted.routes, rpcRoutes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	function client() {
 		const protocol = RpcClient.layerProtocolHttp({ url: `${ORIGIN}/rpc` }).pipe(

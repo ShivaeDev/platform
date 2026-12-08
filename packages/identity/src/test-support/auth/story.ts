@@ -4,7 +4,7 @@ import { startAdminHost } from "#test/auth/adminHost.ts";
 import { adminVerbs } from "#test/auth/adminVerbs.ts";
 import type { TestRoles } from "#test/auth/permissions.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const auth = storyKit({
 	around: withIdentityDatabase,
@@ -14,7 +14,7 @@ export const auth = storyKit({
 	},
 	layer: postgres,
 	name: "auth",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["session"],
 	verbs: adminVerbs,
 });

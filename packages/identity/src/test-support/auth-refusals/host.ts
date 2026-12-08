@@ -14,6 +14,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
 
 export const ApplicationCode = Schema.Literals(["MEMBERS_ONLY", "MAIL_UNAVAILABLE"]);
@@ -37,6 +38,7 @@ export const refusalHost = Effect.fnUntraced(function* (refusals: Refusals, sign
 		secret: "auth-refusal-stories-secret-at-least-32-characters",
 	};
 	yield* migrateBetterAuth({ defaultRole: "member", options });
+	const { secret, ...hosted } = options;
 	const host = {
 		databaseHooks: {
 			session: {
@@ -65,11 +67,13 @@ export const refusalHost = Effect.fnUntraced(function* (refusals: Refusals, sign
 				}
 			: {}),
 	};
-	const mounted = yield* betterAuthMount({ defaultRole: "member", options, roles: Access }, host)
+	const mounted = yield* betterAuthMount({ defaultRole: "member", options: hosted, roles: Access }, host)
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
+		);
 	const context = yield* Layer.build(
-		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
+		HttpRouter.serve(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 		),
 	);

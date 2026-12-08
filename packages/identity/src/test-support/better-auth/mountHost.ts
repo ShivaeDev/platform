@@ -5,6 +5,8 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { ByteSize, ConfigProvider, Context, Effect, Layer, Logger, type LogLevel, Tracer } from "effect";
 import { HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServer, type HttpServerRequest, type HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import type { ClientAddressOptions } from "@shivaedev/http/server/clientAddress.ts";
+import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 
@@ -21,7 +23,8 @@ export interface MountEngine {
 	authDown: boolean;
 	readonly authOptions: Pick<BetterAuthOptions, "baseURL" | "trustedOrigins">;
 	readonly env: Record<string, string>;
-	hostBodyLimit?: number;
+	hostBodyLimit: number | undefined;
+	hostClient: ClientAddressOptions;
 	readonly logs: Array<{ readonly level: LogLevel.LogLevel; readonly message: unknown; readonly traceId: string | undefined }>;
 	nativeOrigins?: readonly string[];
 	readonly providerLogs: Array<{ level: string; message: string }>;
@@ -35,7 +38,9 @@ export function emptyMount(): MountEngine {
 	return {
 		authDown: false,
 		authOptions: {},
-		env: {},
+		env: { "BETTER_AUTH_SECRET": "mount-story-secret-with-at-least-32-characters" },
+		hostBodyLimit: 1024 * 1024,
+		hostClient: {},
 		logs: [],
 		providerLogs: [],
 		rateLimit: { max: 2, window: 60 },
@@ -64,11 +69,14 @@ function applicationProvider(engine: MountEngine) {
 	};
 }
 
-function hostBodyLimit<E, R>(
+// What appHost provides to its routes: its default 1 MiB body limit, without which the mount refuses bodies, and its one client-address policy.
+function hostServices<E, R>(
 	app: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R | HttpServerRequest.HttpServerRequest>,
-	limit: number | undefined,
+	engine: MountEngine,
 ) {
-	return limit === undefined ? app : Effect.provideService(app, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(limit));
+	const limited =
+		engine.hostBodyLimit === undefined ? app : Effect.provideService(app, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(engine.hostBodyLimit));
+	return Effect.provideService(limited, HostClientAddress, engine.hostClient);
 }
 
 export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(function* (engine: MountEngine) {
@@ -87,11 +95,10 @@ export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(functio
 			"onAPIError": { throw: true },
 			plugins: [applicationProvider(engine)],
 			rateLimit: engine.rateLimit,
-			secret: "mount-story-secret-with-at-least-32-characters",
 		},
 	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
 	const context = yield* Layer.build(
-		HttpRouter.serve(auth.routes, { disableLogger: true, middleware: (app) => HttpMiddleware.tracer(hostBodyLimit(app, engine.hostBodyLimit)) }).pipe(
+		HttpRouter.serve(auth.routes, { disableLogger: true, middleware: (app) => HttpMiddleware.tracer(hostServices(app, engine)) }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 			Layer.provide(Logger.layer([logger])),
 		),

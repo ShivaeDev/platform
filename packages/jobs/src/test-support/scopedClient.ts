@@ -10,7 +10,7 @@ import type { PgBossClientOptionsError, PgBossError } from "#server/error.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
 import { pgBossLayer } from "#server/service.ts";
-import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
+import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
 
 interface Acquisition {
 	readonly fiber: Fiber.Fiber<Context.Context<PgBoss>, PgBossError | PgBossClientOptionsError>;
@@ -49,7 +49,7 @@ export const scopedClient = storyKit({
 	inspect: ({ acquisitions }) => ({ acquisitions: [...acquisitions.keys()] }),
 	layer: postgresLayer,
 	name: "scoped jobs engine over PostgreSQL",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		function acquisition(name: string) {

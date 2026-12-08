@@ -8,7 +8,7 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clientIpHost } from "#test/better-auth/clientIpHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const signInLimits = storyKit({
 	around: withIdentityDatabase,
@@ -17,16 +17,16 @@ export const signInLimits = storyKit({
 		yield* postgresMigration;
 		const database = yield* PostgresTestDatabase;
 		const remote = postgresStore.pipe(Layer.provide(postgresLayer(database.url, clientOptions({ maxConnections: 2 }))));
-		const env = { "TRUSTED_PROXY": "127.0.0.1" };
+		const client = { trustedProxy: "127.0.0.1" };
 		const localStore = yield* Layer.build(Layer.fresh(postgresStore));
 		const remoteStore = yield* Layer.build(remote);
-		const first = yield* clientIpHost(env).pipe(Effect.provideContext(localStore));
-		const second = yield* clientIpHost(env).pipe(Effect.provideContext(remoteStore));
+		const first = yield* clientIpHost(client).pipe(Effect.provideContext(localStore));
+		const second = yield* clientIpHost(client).pipe(Effect.provideContext(remoteStore));
 		return { hosts: { first: first.baseUrl, second: second.baseUrl }, sql: yield* SqlClient.SqlClient };
 	},
 	layer: postgres,
 	name: "sign-in limits across PostgreSQL hosts",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		signIn: (host: "first" | "second", client: "alice" | "bob" = "alice") => {

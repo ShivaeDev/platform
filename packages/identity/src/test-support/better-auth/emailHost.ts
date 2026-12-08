@@ -46,7 +46,6 @@ const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | unde
 		emailAndPassword: { enabled: true, requireEmailVerification: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "email-stories-secret-with-at-least-32-characters",
 		user: { changeEmail: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
@@ -69,6 +68,14 @@ const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | unde
 		},
 	)
 		.pipe(Effect.provide(recorded.layer), Effect.provide(postgresStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-stories-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	return { auth: mounted.auth, delivery, messages, recorded, release, started };
 });

@@ -1,4 +1,4 @@
-import { type Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Config, type Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -65,7 +65,7 @@ export const jsonResponses = storyKit({
 			return Layer.build(
 				GitHub.layer.pipe(
 					Layer.provide(FetchHttpClient.layer),
-					Layer.provide(Layer.succeed(GitHubToken)(Option.none())),
+					Layer.provide(GitHubToken.layer(Config.succeed(Option.none()))),
 					Layer.provide(Layer.succeed(GitHubConfig)(config)),
 				),
 			);

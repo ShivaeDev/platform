@@ -1,30 +1,31 @@
 import { request } from "node:http";
 import { Effect } from "effect";
+import type { ClientAddressOptions } from "@shivaedev/http/server/clientAddress.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { clientIpHost, STORY_PEER_HEADER } from "#test/better-auth/clientIpHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface Engine {
-	env: Record<string, string>;
+	client: ClientAddressOptions;
 	host?: Effect.Success<ReturnType<typeof clientIpHost>>;
 }
 
 export const clientIp = storyKit({
 	after: {
 		*configured(engine) {
-			engine.host = yield* clientIpHost(engine.env).pipe(Effect.provide(memoryStore));
+			engine.host = yield* clientIpHost(engine.client).pipe(Effect.provide(memoryStore));
 		},
 	},
 	around: withIdentityDatabase,
 	clock: storyClock,
-	create: (): Engine => ({ env: { "TRUSTED_PROXY": "127.0.0.1" } }),
-	inspect: (engine) => ({ env: engine.env, url: engine.host?.baseUrl }),
+	create: (): Engine => ({ client: { trustedProxy: "127.0.0.1" } }),
+	inspect: (engine) => ({ client: engine.client, url: engine.host?.baseUrl }),
 	layer: postgres,
 	name: "auth client IP through the mounted identity routes",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (engine, story) => {
 		const host = engine.host;
@@ -52,7 +53,7 @@ export const clientIp = storyKit({
 			},
 			signUp: () => {
 				story.tell("Alice registers an email and password over HTTP without signing in");
-				return emailRequest(baseUrl, "sign-up", engine.env.PUBLIC_URL === undefined ? {} : { origin: engine.env.PUBLIC_URL });
+				return emailRequest(baseUrl, "sign-up", {});
 			},
 			storedSessions: () => {
 				story.tell("read the session IP addresses stored in PostgreSQL");
@@ -62,15 +63,14 @@ export const clientIp = storyKit({
 	},
 });
 
-export function proxyEnvironment(env: Record<string, string>) {
-	return clientIp.trait("configured", `proxy configuration is ${JSON.stringify(env)}`, (engine) => {
-		Object.assign(engine.env, env);
+export function hostProxy(client: ClientAddressOptions) {
+	return clientIp.trait("configured", `the host's HostClientAddress is ${JSON.stringify(client)}`, (engine) => {
+		engine.client = { ...engine.client, ...client };
 	});
 }
 
-export const noProxy = clientIp.trait("configured", "no trusted proxy is configured", (engine) => {
-	const { TRUSTED_PROXY: _proxy, ...env } = engine.env;
-	engine.env = env;
+export const noProxy = clientIp.trait("configured", "the host's HostClientAddress trusts no proxy", (engine) => {
+	engine.client = { clientIpHeader: engine.client.clientIpHeader };
 });
 
 function emailRequest(baseUrl: string, path: string, headers: Record<string, string>) {

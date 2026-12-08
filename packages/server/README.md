@@ -48,8 +48,8 @@ For an app migrating from tRPC or another HTTP API, omit both `group` and `handl
 ```ts
 import { Effect } from "effect";
 import { HttpRouter } from "effect/http";
-import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { handleRequest } from "./existing-api.ts";
 
 const Routes = HttpRouter.add(
@@ -64,7 +64,7 @@ const Server = appHost({
 });
 ```
 
-`handleRequest` is the app's existing `(request: Request) => Promise<Response>`. [`fetchRoute`](#fetch-api-routes) bounds the forwarded body by the host's `MAX_BODY_SIZE` or `config.maxBodySize` and answers 413 on overflow. Configure the actual proxy peer in `trustedProxy`; the host still requires trust when binding publicly and applies it at its own transport boundaries, including browser error reports. This setting does not install authentication or an Origin guard around application routes.
+`handleRequest` is the app's existing `(request: Request) => Promise<Response>`, mounted through `fetchRoute` as described in [Fetch API routes](#fetch-api-routes): the body it receives is bounded by `MAX_BODY_SIZE` or `config.maxBodySize` with a 413 beyond it, and its client address follows `trustedProxy`. Configure the actual proxy peer in `trustedProxy`; the host still requires trust when binding publicly. This setting does not install authentication or an Origin guard around application routes.
 
 The host provides scoped `services`, `/health`, HTTP tracing with incoming W3C trace context, and diagnostic redaction. This entry needs `@effect/platform-node` and runs without `@effect/sql-pg`. Health returns 503 without SQL and 200 with reachable PostgreSQL. For migrations or deferred `application` construction, import `appHost` from `@shivaedev/server/appDatabase.ts` with the same HTTP route options. Add the native `group`, `handlers` and session policy as the app adopts native RPC, alongside any remaining HTTP routes.
 
@@ -216,27 +216,9 @@ Omit `services` when the app has no service Layer of its own. The host uses `Lay
 
 Pass application HTTP endpoints through `routes`, including routes that read app services. Use `handlers` for RPC implementations and their middleware Layers. `routes` accepts native HTTP router Layers; the host supplies `services` during route construction and request handling, preserves route Layer build errors and leaves missing services in the host’s requirement type.
 
-Every request matched by `routes` logs one `HTTP request` entry at Info through Effect's installed logger by default, including error responses. Its structured annotations are `http.method`, `http.route` (the registered route template), `http.status`, `http.duration` (milliseconds until the response is ready) and `requestId` (a generated UUID). The entry omits request and response headers, cookies, authorization values, URL parameter and query values, and bodies. No logging middleware needs to be added to the application routes; the middleware pattern below adds the application's CORS policy.
+Every request matched by `routes` logs one `HTTP request` entry at Info through Effect's installed logger by default, including error responses. Its structured annotations are `http.method`, `http.route` (the registered route template), `http.status`, `http.duration` (milliseconds until the response is ready) and `requestId` (a generated UUID). The entry omits request and response headers, cookies, authorization values, URL parameter and query values, and bodies. No logging middleware needs to be added to the application routes.
 
-```ts
-import { Effect, Layer } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
-
-const Routes = HttpRouter.add("*", "/.well-known/app", AppMetadata.pipe(Effect.map(HttpServerResponse.text))).pipe(
-	Layer.provide(
-		HttpRouter.middleware(
-			HttpMiddleware.cors({
-				allowedOrigins: ["*"],
-				allowedMethods: ["GET"],
-			}),
-		).layer,
-	),
-);
-
-const Server = appHost({ group: Api, handlers: Handlers, services: Services, routes: Routes, sessions });
-```
-
-`AppMetadata` is an app service supplied by `Services`. Register `OPTIONS` or `"*"` for a route whose native `HttpMiddleware.cors` must answer preflight. The host restricts foreign-origin preflights only on `rpcPath` (default `/rpc`) and `/api/auth/*`, including `/api/auth` itself. Application endpoints own their CORS policy. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them through its RPC, RPC socket and auth CORS policy. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on those preflights.
+The host answers CORS for everything it serves, and an application route declares none of its own: routes passed through `routes`, including `fetchRoute` handlers and mounted package routes such as webhooks, and the host's own routes such as `/health`. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them on RPC, the RPC socket and auth, and answers them with bearer CORS everywhere. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on every preflight.
 
 To let a separate frontend call HTTP RPC with the user's session cookie, declare its exact origin through identity:
 
@@ -253,20 +235,9 @@ const sessions = Layer.succeed(SessionPolicy, {
 const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions });
 ```
 
-Identity owns this list; the host uses it for transport admission, RPC CORS and mounted auth CORS, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Other application HTTP endpoints still own their CORS policy. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
+Identity owns this list; the host uses it for transport admission and for CORS on everything it serves, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
 
-An application route that a sibling frontend calls with the session cookie opts into the same list with `trustedOriginsCors`, provided to the routes that should answer it:
-
-```ts
-import { trustedOriginsCors } from "@shivaedev/server/trustedOriginsCors.ts";
-
-const Exports = HttpRouter.add("*", "/api/export", ExportHandler).pipe(
-	Layer.provide(trustedOriginsCors({ headers: ["Content-Type"], methods: ["GET", "POST"] })),
-);
-const Server = appHost({ group: Api, handlers: Handlers, routes: Layer.mergeAll(Exports, Webhooks), sessions });
-```
-
-It reads `trustedOrigins` from the `SessionPolicy` that the host's `sessions` Layer provides, so a host without `sessions`, including a loopback host, does not typecheck with it. A listed origin receives its exact value and `Access-Control-Allow-Credentials: true`, and the middleware answers its preflight without running the handler. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers are unaffected. Register the route for `OPTIONS` or `"*"` so the preflight reaches the middleware. Routes that do not take the Layer, such as `Webhooks` above, answer no CORS. Bundled clients' `nativeOrigins` are not admitted here.
+A listed origin's preflight is answered without running the handler, allowing `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE` and the headers the preflight asks for, so a route registered only for `GET` needs no `OPTIONS` route. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers such as webhook senders are unaffected. An origin in `SessionPolicy.nativeOrigins` receives the same answers without `Access-Control-Allow-Credentials`, with `set-auth-token` exposed and the browser's cookie removed from the request.
 
 Cookie SameSite and Secure settings remain the application's choice. Same-site HTTPS sibling subdomains can keep their current attributes; a frontend on another registrable domain needs Better Auth's `advanced.defaultCookieAttributes: { sameSite: "none", secure: true }` and an HTTPS API for cross-site cookies. Browser third-party-cookie restrictions still apply.
 
@@ -302,7 +273,7 @@ Unix clients can call HTTP RPC and subscribe through WebSocket RPC over the same
 
 RPC request bodies are limited to 1 MiB by default. Set `MAX_BODY_SIZE` to a byte count or override it with `config.maxBodySize`, a nonnegative safe integer. An oversized NDJSON body, fixed-length or chunked, returns a 4xx before any RPC handler runs. The same byte limit applies to each WebSocket RPC message, including binary messages and the combined payload of continuation frames. The limit is per message and the same for every RPC on the socket; no operation has a limit of its own. An oversized message closes the whole connection with code 1009 before any RPC in that message runs, so every call in flight on it fails; native Effect socket clients receive a typed `SocketError` with a `SocketCloseError` reason. The host logs one warning for each refusal with the limit, the message size and the RPC path, annotated as `rpc.maxBodySize`, `rpc.messageSize` and `url.path`, and never any of the message's content. The size is `unknown` when the Node listener's WebSocket server refuses the message as it arrives, before the host reads it. The limit includes bearer authentication frames, and zero refuses every nonempty message. This limit applies to the host's RPC route.
 
-Application routes receive the same limit as `HttpIncomingMessage.MaxBodySize`. Serve a Fetch API handler through [`fetchRoute`](#fetch-api-routes), which reads its body within that limit and answers 413 beyond it.
+For a native `HttpRouter` route outside RPC, an Effect handler reads the request body with `readBoundedBody` from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme), which rejects oversized bodies with a typed 413 failure.
 
 On TCP, ordinary POST RPC uses `localRpcGuard` from `@shivaedev/identity/server/adapters/local.ts`: it requires a loopback peer and Host, same-origin or absent Origin, and the NDJSON content type. The WebSocket upgrade uses the same loopback, origin and trusted-proxy checks without an HTTP body content type. Session lookup uses the upgrade's transport headers; RPC message headers cannot replace its cookie or Origin. Session middleware revalidates authenticated streams at `streamRevalidationInterval` and ends revoked subscriptions with typed `Unauthorized`. Cookie-authenticated sockets remain open; later protected calls use the same session checks. Automatic live subscriptions reload the session before each hint and use its current roles and grants for the query policy and any pushed query result. A policy denial keeps an established subscription open; delivery resumes on the next authorized hint. POST RPC refuses `$changes` subscriptions with the contract’s typed `WebSocketRequired` error and a message saying they need the WebSocket protocol. The host applies `RequestTracing` last to every served RPC, including loopback RPC, so it wraps authentication and handlers without a per-contract tracing declaration. Existing tracing declarations run once at that outermost boundary. With a session policy, contracts declare `Authenticated` and `MaybeAuthenticated` as needed; the host supplies their implementations. For `AuthenticatedUser`, merge `authenticatedUserLayer()` from `@shivaedev/identity/server/session.ts` beside the handlers. Declared errors retain their Schema types. Applications still own resource authorization and use `rpcBoundary` when they need to map unexpected failures.
 
@@ -413,7 +384,7 @@ To pass worker-release time in a story, build `hostTime()` from `@shivaedev/test
 
 For a deployment behind a proxy, set `HOST=0.0.0.0` and `TRUSTED_PROXY` to a comma-separated list of proxy peer IPs or CIDR ranges (IPv4 or IPv6), or use `config.host` and `config.trustedProxy`. Only matching peers may supply `X-Forwarded-Host` and `X-Forwarded-Proto` (`http` or `https`) for the guard's same-origin check; the proxy must overwrite both headers and preserve Origin. A single authority is required, and comma-separated forwarding chains are refused. IPv4-mapped IPv6 peers match their IPv4 address. A session host bound to a non-loopback address refuses to boot without `TRUSTED_PROXY` or `config.trustedProxy`, with a typed `TrustedProxyRequired` error from `@shivaedev/server/TrustedProxyRequired.ts` naming both settings and how to supply proxy peer addresses or CIDR ranges. Local loopback hosts keep working without proxy trust; `policy: "loopback"` does not use proxy trust. Malformed addresses or ranges fail `appHost` startup with a typed `ConfigError`. The starter's Railway deployment works out of the box: its web configuration supplies `TRUSTED_PROXY=100.64.0.0/10` and `AUTH_CLIENT_IP_HEADER=x-real-ip`, so matching peers supply forwarded client IPs for auth and the HTTPS authority for RPC origin checks. Set `PUBLIC_URL` to the app's HTTPS URL for secure session cookies. NDJSON and the application's session Origin policy still apply. See the [deployment quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy).
 
-When mounting Better Auth routes yourself on Railway, use `betterAuthMount(AppAuth, { clientIp: "railway" })` from `@shivaedev/identity/server/better-auth/mount.ts` with `TRUSTED_PROXY=100.64.0.0/10`. The `clientIp` preset selects `X-Real-IP` for auth and ignores spoofed `X-Forwarded-For`, overriding `AUTH_CLIENT_IP_HEADER`. Untrusted peers and requests without `X-Real-IP` use the connection address.
+Better Auth's mount follows the same `HostClientAddress` as the host, so inside `appHost` the Railway settings above choose its client address too. A mount served by its own `HttpServer` provides `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` with the same `trustedProxy` and `clientIpHeader`, and `HttpIncomingMessage.MaxBodySize`.
 
 A host given an RPC group directly, rather than the `appModules` result, takes handlers for that group: build them with `Api.application.toLayer(...)` (and `Api.application.of(...)` for an Effect-built handler map), then pass the full `Api` to the host and client. `Api.application` is the native RPC group without the reserved `$changes` stream; the host supplies that handler. The explicit `Api.omit("<namespace>.$changes")` form also works.
 
@@ -470,7 +441,7 @@ Render inside the application's native registry provider. The query's `data` is 
 
 Tracing logs declared failures with `RPC failure` and their tag, and defects with `RPC defect`. Interrupt-only causes emit `RPC interrupted` at debug instead, with `rpc.method`, `requestId`, the `rpc.duration` log span and the same redacted payload. The RPC trace span carries `rpc.interrupted: true`; Effect exports interruption with an unset span status. Completed and failed RPCs receive no interruption marker. The diagnostic payload masks nested credential-shaped keys and Effect `Redacted` values. Credential-shaped strings, such as bearer tokens, URL passwords and sensitive `key=value` text, are masked too. Strings retain at most 2,048 characters before a truncation marker; collections retain at most 50 entries with a marker for the remainder, and binary values become size summaries.
 
-`appHost` derives sensitive field names from the served RPC group's payload, success, error, defect and middleware error schemas, including nested schemas and the elements a streaming RPC such as `$changes` delivers. Use `Schema.Redacted(...)`, `Schema.RedactedFromValue(...)`, or annotate a field with `sensitive: true`. The host applies each RPC's schema-derived names to that RPC's diagnostics and failures, even when a diagnostic contains an unwrapped value. A defined module's success comes from its generated wire, which restates a plain object's fields without annotations but imports an exported Schema class that `run` returns, so the class's marks count for every RPC whose success carries it, its module's `$changes` included, and a restated field never counts as public. Decode a raw read, such as a `readSql` aggregate or join, with an exported Schema class and mark its fields there. A name the class marks is also masked in that RPC's failures sent to the browser, so a declared rejection that must show the value uses a different field name. A module's `$changes` carries every query's success, so through a live subscription every query's rejections lose that field, while a direct call of a query whose own success does not carry the class answers it whole. Every repository built while the host starts, through `makeRepository` or `makeOrderedChildren`, declares its model to that host, including one that a deferred `application` Effect builds itself with `Layer.build`, and the names of the model's sensitive fields apply to every RPC and every diagnostic like `config.sensitiveKeys`, before the host serves its first request. A repository made inside a handler declares its model only when it runs, after the RPC failure masks are compiled; build repositories in Layers. The host also collects each model whose field is marked with `owner` from `@shivaedev/sql/owner.ts`, through sql's `collectRepositoryModels`, from the same repositories, and an operation it serves reads them with their tables and owner columns through `(yield* RepositoryModels).owned`. Keep `config.sensitiveKeys` for values that only jobs handle or third parties produce, which neither a repository model nor a returned class describes. Application-wide keys configured below apply to every RPC. Add other exact, case-sensitive names once in `config.sensitiveKeys`:
+`appHost` derives sensitive field names from the served RPC group's payload, success, error, defect and middleware error schemas, including nested schemas and the elements a streaming RPC such as `$changes` delivers. Use `Schema.Redacted(...)`, `Schema.RedactedFromValue(...)`, or annotate a field with `sensitive: true`. The host applies each RPC's schema-derived names to that RPC's diagnostics and failures, even when a diagnostic contains an unwrapped value. A defined module's success comes from its generated wire, which restates a plain object's fields without annotations but imports an exported Schema class that `run` returns, so the class's marks count for every RPC whose success carries it, its module's `$changes` included, and a restated field never counts as public. Decode a raw read, such as a `readSql` aggregate or join, with an exported Schema class and mark its fields there. A name the class marks is also masked in that RPC's failures sent to the browser, so a declared rejection that must show the value uses a different field name. A module's `$changes` carries every query's success, so through a live subscription every query's rejections lose that field, while a direct call of a query whose own success does not carry the class answers it whole. Every repository built while the host starts, through `makeRepository`, declares its model to that host, including one that a deferred `application` Effect builds itself with `Layer.build`, and the names of the model's sensitive fields apply to every RPC and every diagnostic like `config.sensitiveKeys`, before the host serves its first request. A repository made inside a handler declares its model only when it runs, after the RPC failure masks are compiled; build repositories in Layers. The host also collects each model whose field is marked with `owner` from `@shivaedev/sql/owner.ts`, through sql's `collectRepositoryModels`, from the same repositories, and an operation it serves reads them with their tables and owner columns through `(yield* RepositoryModels).owned`. Keep `config.sensitiveKeys` for values that only jobs handle or third parties produce, which neither a repository model nor a returned class describes. Application-wide keys configured below apply to every RPC. Add other exact, case-sensitive names once in `config.sensitiveKeys`:
 
 ```ts
 import { Schema } from "effect";
@@ -506,7 +477,21 @@ For a native RPC server composed without `appHost`, `requestTracingLayer({ sensi
 
 ### Fetch API routes
 
-A library that answers a Web `Request` with a `Response` mounts as a native route through `fetchRoute` from `@shivaedev/http/server/fetchRoute.ts`; [its guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#serving-a-fetch-api-handler) shows the route. Inside `appHost`'s `routes`, the request body is bounded by the host's `maxBodySize` and answers 413 beyond it, and the host provides `HostClientAddress` from its `trustedProxy` and `AUTH_CLIENT_IP_HEADER`, the same settings Better Auth's client IP uses: an untrusted peer's forwarding headers and the configured header are removed before the handler sees the request, and a trusted proxy's configured header yields the rightmost untrusted hop as a `forwarded` address. Browser error and trace reports are rate limited per client address resolved the same way.
+`fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` exists only to mount a library's Fetch API handler, a `(request: Request) => Promise<Response>`, as a native route. A handler written in Effect is a native `HttpRouter` route instead, and reads its body with `readBoundedBody` from `@shivaedev/http/server/boundedBody.ts`, as [the http guide](https://github.com/ShivaeDev/platform/tree/main/packages/http#reading-request-bodies-on-a-native-route) shows.
+
+```ts
+import { Effect } from "effect";
+import { HttpRouter } from "effect/http";
+import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
+
+const webhooks = HttpRouter.add(
+	"POST",
+	"/hooks/*",
+	fetchRoute((request) => Effect.promise(() => hooks.handler(request))),
+);
+```
+
+`hooks.handler` is the library's Fetch handler. The callback receives the Fetch `Request` and, as its second argument, the `ClientAddress` that `@shivaedev/http` resolves for it. Inside `appHost`'s `routes`, the request body is bounded by the host's `maxBodySize` and answers 413 beyond it, and the client address follows the host's `trustedProxy` and `AUTH_CLIENT_IP_HEADER`, the same settings Better Auth's client IP uses: an untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and a trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost untrusted hop as a `forwarded` address. Browser error and trace reports are rate limited per client address resolved the same way. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
 
 ### Calling outside APIs
 

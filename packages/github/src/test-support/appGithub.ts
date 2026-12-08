@@ -1,4 +1,4 @@
-import { Clock, type Duration, Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect";
+import { Clock, Config, type Duration, Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -62,7 +62,7 @@ export const appGithub = storyKit({
 			privateKey = PRIVATE_KEY,
 		) {
 			return GitHub.layer.pipe(
-				Layer.provide(githubApp({ appId: APP_ID, privateKey: Redacted.make(privateKey), ...installation })),
+				Layer.provide(githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(privateKey), ...installation }))),
 				Layer.provide(environment),
 			);
 		}

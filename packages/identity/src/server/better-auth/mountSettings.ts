@@ -1,14 +1,11 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Config, Effect, Option, Redacted } from "effect";
-import { clientIpHeaderConfig } from "@shivaedev/http/server/clientAddress.ts";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
 
-export const mountSettings = Effect.fnUntraced(function* (options: BetterAuthOptions, clientIp?: "railway") {
-	const secret = options.secret ?? Redacted.value(yield* Config.Redacted("BETTER_AUTH_SECRET"));
+export const mountSettings = Effect.fnUntraced(function* (options: BetterAuthOptions) {
+	const secret = Redacted.value(yield* Config.Redacted("BETTER_AUTH_SECRET"));
 	const publicUrl = yield* Config.URL("PUBLIC_URL").pipe(Config.option);
 	const origin = Option.map(publicUrl, (url) => url.origin);
-	const trustedProxy = Option.getOrUndefined(yield* Config.String("TRUSTED_PROXY").pipe(Config.option));
-	const clientIpHeader = clientIp === "railway" ? "x-real-ip" : yield* clientIpHeaderConfig;
 	const rateLimitEnabled = yield* Config.Boolean("AUTH_RATE_LIMIT_ENABLED").pipe(Config.withDefault(true));
 	return {
 		authOptions: {
@@ -22,8 +19,6 @@ export const mountSettings = Effect.fnUntraced(function* (options: BetterAuthOpt
 			trustedOrigins:
 				options.trustedOrigins ?? Option.match(origin, { onNone: () => ["http://127.0.0.1:*", "http://localhost:*"], onSome: (url) => [url] }),
 		} satisfies BetterAuthOptions,
-		clientIpHeader,
 		rateLimitEnabled,
-		trustedProxy,
 	};
 });

@@ -6,8 +6,6 @@ import type { PrimaryKey, Repository } from "#compositeRepository.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import type { Column, Columns, Selected, UpdateInput } from "#repositoryUpdate.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { storageSchema } from "#storageSchema.ts";
 import { type VersionedOptions, versionedStatements } from "#versionedStatements.ts";
 
 export type IdColumn<TModel extends Model.Any> = keyof TModel["Type"] & keyof TModel["update"]["Type"] & keyof TModel["fields"];
@@ -67,10 +65,9 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 	options: VersionedOptions & { readonly changes: RepositoryChanges; readonly spanPrefix: string },
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const nameTransforms = yield* sqlNameTransforms;
 	const { spanPrefix, changes } = options;
 	const statements = yield* versionedStatements(model, options);
-	const decodeRow = Schema.decodeUnknownEffect(storageSchema(model, model.fields, nameTransforms));
+	const decodeRow = Schema.decodeUnknownEffect(model);
 	function insert(input: unknown) {
 		return Effect.gen(function* () {
 			const statement = yield* statements.insert(input);

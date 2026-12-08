@@ -53,7 +53,6 @@ export interface OperationFacts {
 	readonly name: string;
 	readonly payload: readonly CodePart[] | undefined;
 	readonly success: WireForm | undefined;
-	readonly transient: readonly string[];
 }
 
 export interface ModuleFacts {

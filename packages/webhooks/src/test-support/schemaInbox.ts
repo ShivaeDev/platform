@@ -8,7 +8,7 @@ import createReceipts from "#server/migrations/0001_create_receipts.ts";
 import { Receipt } from "#server/Receipt.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { hostLayer, inboxState, startHost } from "#test/host.ts";
-import { configured, postgresLayer } from "#test/postgresLayer.ts";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 
 function startup(exit: Exit.Exit<unknown, unknown>) {
 	if (Exit.isSuccess(exit)) {
@@ -26,7 +26,7 @@ export const schemaInbox = storyKit({
 	},
 	layer: postgresLayer,
 	name: "webhook receipt migrations",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["database", "host"],
 	verbs: (state, story) => ({
 		applyReceipts: () => {

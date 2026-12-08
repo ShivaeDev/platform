@@ -18,6 +18,9 @@ function exactly(names: readonly string[]) {
 }
 
 export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, reporter, root, tests }: VitestRunOptions) {
+	const stderr = new PassThrough();
+	const written: string[] = [];
+	stderr.on("data", (chunk: Buffer) => written.push(chunk.toString()));
 	return Effect.acquireUseRelease(
 		Effect.promise(() =>
 			VitestNode.createVitest(
@@ -33,7 +36,7 @@ export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, r
 					...(tests === undefined ? {} : { testNamePattern: exactly(tests) }),
 				},
 				{ resolve: { conditions: ["@shivaedev/source"] }, ssr: { resolve: { conditions: ["@shivaedev/source"] } } },
-				{ stderr: new PassThrough(), stdout: new PassThrough() },
+				{ stderr, stdout: new PassThrough() },
 			),
 		),
 		(vitest) =>
@@ -41,6 +44,10 @@ export function runVitest({ allowOnly = false, env = {}, hookTimeout, include, r
 				const { testModules } = await vitest.start();
 				return {
 					moduleErrors: testModules.flatMap((module) => module.errors().map((error) => error.message)),
+					stderrLines: written
+						.join("")
+						.split("\n")
+						.filter((line) => line !== ""),
 					tests: testModules.flatMap((module) =>
 						[...module.children.allTests()].map((test) => ({
 							errorNames: (test.result().errors ?? []).map((error) => error.name ?? "(unnamed)"),

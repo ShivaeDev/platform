@@ -1,5 +1,4 @@
 import { expect } from "vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { queries, queryTables, sourceRows } from "#test/queries.ts";
 import { SourceRow } from "#test/queryModels.ts";
 import { tupleIn } from "#tupleIn.ts";
@@ -12,18 +11,11 @@ queries.it("findMany with an empty tuple list reads no sources", [queryTables("s
 	expect(found).toStrictEqual([]);
 });
 
-queries.it(
-	"a select with an empty tuple list copies no sources",
-	[queryTables("copies", "sources"), sourceRows()],
-	function* ({ copies, copySelected, lastResult }) {
-		yield* copySelected({ where: noTuples });
+queries.it("a select with an empty tuple list reads no sources", [queryTables("sources"), sourceRows()], function* ({ selectSources }) {
+	const selected = yield* selectSources({ where: noTuples });
 
-		yield* outcomes([
-			["copied rows returned", () => lastResult(), []],
-			["stored copies", () => copies(), []],
-		]);
-	},
-);
+	expect(selected).toStrictEqual([]);
+});
 
 queries.it("delete with an empty tuple list keeps every source", [queryTables("sources"), sourceRows()], function* ({ deleteSources, sources }) {
 	yield* deleteSources(noTuples);

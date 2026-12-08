@@ -20,7 +20,6 @@ export type BucketMove =
 	| "versionedUpdate"
 	| "versionedUpdateVoid";
 export type BucketDelete = "delete" | "versionedDelete";
-export type BucketCopy = "insertFromSelect" | "insertFromSelectOrIgnore";
 export type OwnedWrite = "delete" | "insertOrIgnore" | "insertVoid" | "update" | "updateVoid";
 export type LedgerWrite = "delete" | "insert" | "update";
 
@@ -136,11 +135,6 @@ export function changeKeysVerbs(engine: ChangeKeysEngine, tell: (line: string) =
 			Effect.suspend(() => {
 				tell("record 1 leaves its list, which becomes null");
 				return observed(buckets.rows.updateVoid({ id: 1, listId: null, owner: "alice", slug: "note", version: 0 }));
-			}),
-		copySourceRecordThrough: (operation: BucketCopy) =>
-			Effect.suspend(() => {
-				tell(`${operation} copies the source record for list 2 and bob into the buckets table`);
-				return observed(buckets.rows[operation](buckets.source.select(), { listId: "listId", owner: "owner", slug: "slug" }));
 			}),
 		createdIds: () => Effect.sync(() => [...engine.createdIds]),
 		deleteRecordThrough: (operation: BucketDelete) =>

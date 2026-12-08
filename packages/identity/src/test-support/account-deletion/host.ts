@@ -1,6 +1,6 @@
 import { testUtils } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
-import { Effect, Layer, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
@@ -31,6 +31,7 @@ import { authenticatedUserLayer } from "#server/session.ts";
 import { HandOverPlan } from "#test/account-deletion/HandOverPlan.ts";
 import { memorySecondaryStorage } from "#test/account-deletion/memorySecondaryStorage.ts";
 import { ProjectHandOver } from "#test/account-deletion/service.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 import { ORIGIN, type recorder } from "#test/rpc/harness.ts";
 
@@ -72,13 +73,17 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
-		secret: "account-deletion-story-secret-with-32-characters",
 		...sessionOptions(storage),
 		user: { changeEmail: { enabled: true }, deleteUser: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
 	const store = Layer.succeed(Store, yield* Store.pipe(Effect.provide(memoryStore)));
-	const mounted = yield* betterAuthMount({ options }).pipe(Effect.provide(store));
+	const mounted = yield* betterAuthMount({ options }).pipe(
+		Effect.provide(store),
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "account-deletion-story-secret-with-32-characters" } })),
+		),
+	);
 	const sql = yield* SqlClient.SqlClient;
 	const story = Layer.mergeAll(
 		Layer.succeed(SqlClient.SqlClient, sql),
@@ -108,7 +113,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 		Layer.provide(story),
 	);
 	const app = HttpRouter.toWebHandler(
-		Layer.merge(mounted.routes, rpc).pipe(
+		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(Reactivity.layer),
 			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 		),

@@ -49,23 +49,13 @@ command("rename", {
 	},
 });
 
-const Lookup = query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["NoteMissing"] });
-expectTypeOf(Lookup.transient).toEqualTypeOf<readonly "NoteMissing"[] | undefined>();
-// @ts-expect-error A query names only its own rejections as transient.
-query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["Undeclared"] });
-
+// @ts-expect-error A rejection's class says whether a second read can change it, so a query lists no transient tags.
+query("lookup", { readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NoteMissing }, transient: ["NoteMissing"] });
 query("lookup", {
 	reads: () => [],
 	*run() {
 		return yield* Effect.fail(new NoteMissing({ id: 1 }));
 	},
+	// @ts-expect-error A query written with run lists no transient tags either.
 	transient: ["NoteMissing"],
-});
-query("lookup", {
-	reads: () => [],
-	*run() {
-		return yield* Effect.fail(new NoteMissing({ id: 1 }));
-	},
-	// @ts-expect-error A query written with run names only what its run or policy raises as transient.
-	transient: ["Undeclared"],
 });

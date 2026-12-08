@@ -1,4 +1,3 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { openedAt, reportApps } from "#test/query-failures/story.tsx";
 
@@ -32,32 +31,5 @@ reportApps.it(
 			["heading", () => heading(), "Edit report"],
 			["failure screen", () => screenFailure(), ["The server could not read the report Retry"]],
 		]);
-	},
-);
-
-reportApps.it(
-	"a route that offers Retry for the app's own ReportLocked shows its message with Retry, and Retry shows the report",
-	[openedAt("/report/retryable", "its default failure wording", "ReportLocked")],
-	function* ({ heading, pressRetry, retryOffered, screenFailure }) {
-		expect(yield* screenFailure()).toStrictEqual(["The report is locked for the audit Retry"]);
-
-		yield* pressRetry();
-
-		yield* outcomes([
-			["heading", () => heading(), "Quarterly report"],
-			["Retry offered", () => retryOffered(), false],
-		]);
-	},
-);
-
-reportApps.it(
-	"a route that offers Retry for ReportLocked still shows its message when a refresh fails with it",
-	[openedAt("/report/retryable")],
-	function* ({ notices, pressRefresh, serverAnswers }) {
-		yield* serverAnswers("ReportLocked");
-
-		yield* pressRefresh();
-
-		expect(yield* notices()).toStrictEqual(["The report is locked for the audit"]);
 	},
 );

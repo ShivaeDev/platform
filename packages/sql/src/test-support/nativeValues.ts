@@ -3,7 +3,6 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { int4Array } from "#int4Array.ts";
 import { int8 } from "#int8.ts";
-import { inValues } from "#inValues.ts";
 import { onPostgres } from "#test/engines.ts";
 import { attempt } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
@@ -21,10 +20,7 @@ const nativeEngine = Effect.fnUntraced(function* () {
 	const insert = SqlSchema.void({ execute: (row) => sql`insert into ${sql(table)} ${sql.insert(row)}`, Request: Row });
 	const list = SqlSchema.findAll({
 		execute: ({ labels, qualified }) =>
-			Effect.gen(function* () {
-				const predicate = yield* inValues(qualified ? sql`item.${sql("label")}` : "label", labels);
-				return yield* sql`select item.* from ${sql(table)} item where ${predicate} order by item.id`;
-			}),
+			sql`select item.* from ${sql(table)} item where ${qualified ? sql`item.${sql("label")} in ${sql.in(labels)}` : sql.in("label", labels)} order by item.id`,
 		Request: Schema.Struct({ labels: Schema.Array(Schema.String), qualified: Schema.Boolean }),
 		Result: Row,
 	});

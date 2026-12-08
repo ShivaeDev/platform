@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { roleHost } from "#test/better-auth/roleHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const storedRole = storyKit({
 	around: withIdentityDatabase,
@@ -10,7 +10,7 @@ export const storedRole = storyKit({
 	create: () => roleHost(),
 	layer: postgres,
 	name: "stored session role",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["session"],
 	verbs: (host, story) => ({
 		defectLogs: host.defectLogs,

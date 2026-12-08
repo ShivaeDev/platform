@@ -11,7 +11,7 @@ class ExistingApi extends Context.Service<ExistingApi, (request: Request) => Pro
 const routes = HttpRouter.add(
 	"*",
 	"/rpc",
-	fetchRoute((request) => Effect.flatMap(ExistingApi, (handle) => Effect.promise(() => handle(request)))),
+	fetchRoute((request) => ExistingApi.use((handle) => Effect.promise(() => handle(request)))),
 );
 
 function services<R>(lifecycle: string[], calls: (string | Buffer)[], greeting: Effect.Effect<string, never, R>) {
