@@ -1,34 +1,30 @@
-import { Effect, Schema } from "effect";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
+import { Effect } from "effect";
 import { defineRule } from "#rule.ts";
 import { authTables } from "#rules/stories/authTables.ts";
-import { matchesAny } from "#rules/stories/matchesAny.ts";
 import { sqlTables } from "#rules/stories/sqlTables.ts";
-import { sqlTexts } from "#rules/stories/sqlText.ts";
+import { type SqlText, sqlTexts } from "#rules/stories/sqlText.ts";
 
-const AuthSqlOptions = Schema.Struct({
-	owners: GlobDeclarations,
-});
+// Identity wraps every auth migration it generates in this DO block, lengthening the tag when the DDL contains it.
+const IDENTITY_MIGRATION = /^\s*do\s+\$auth_*migration\$/iu;
+
+function identityMigration(query: SqlText): boolean {
+	return IDENTITY_MIGRATION.test(query.text);
+}
 
 export const authSql = defineRule({
-	check: ({ options, ...inputs }) =>
+	check: (inputs) =>
 		Effect.gen(function* () {
 			const queries = yield* sqlTexts(inputs);
-			function owns(file: string): boolean {
-				return matchesAny(file, globPatterns(options.owners));
-			}
-			const tables = authTables(queries, owns);
+			const tables = authTables(queries, identityMigration);
 			return queries
-				.filter((query) => !owns(query.file) && sqlTables(query.text).some((table) => tables.has(table.name) && !table.userReference))
+				.filter((query) => !identityMigration(query) && sqlTables(query.text).some((table) => tables.has(table.name) && !table.userReference))
 				.map((query) => ({
 					file: query.file,
 					line: query.line,
 					message:
-						"SQL accesses a table owned by Better Auth or matching its schema. Use platform's auth API (@shivaedev/identity) for account data; app migrations may only reference user(id) with ON DELETE CASCADE or ON DELETE SET NULL. Only the configured auth-sql owners manage auth storage.",
+						"SQL accesses a table owned by Better Auth or matching its schema. Use platform's auth API (@shivaedev/identity) for account data; app migrations may only reference user(id) with ON DELETE CASCADE or ON DELETE SET NULL. Only the auth migrations Identity generates manage auth storage.",
 				}));
 		}),
 	description: "Apps reference user IDs by foreign key and use identity for account data.",
 	id: "boundaries/auth-sql",
-	options: Schema.toStandardSchemaV1(AuthSqlOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
-	validate: (context) => validateGlobs(context, (file, glob) => matchesAny(file, [glob])),
 });

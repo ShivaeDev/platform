@@ -1,15 +1,15 @@
 import { authSql } from "#rules/stories/authSql.ts";
 import { domainOutcomes } from "#rules/stories/domainOutcomes.ts";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
-import { durableEvents, durableSessions, eventWaits } from "#test/consumerHeuristics.ts";
+import { durableEvents, durableSessions, eventWaits, identityMigration } from "#test/consumerHeuristics.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 ruleStory.it(
-	"auth-sql accepts durable agent sessions while keeping auth-owned sessions private",
+	"auth-sql accepts durable agent sessions and Identity's own migration while keeping auth sessions private",
 	[repositoryHas(...durableSessions)],
 	function* ({ check, locations }) {
-		yield* check(authSql, { owners: [{ glob: "src/identity/**", reason: "Identity owns Better Auth storage." }] });
+		yield* check(authSql);
 
 		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/leak.ts:1"]));
 	},
@@ -86,5 +86,23 @@ ruleStory.it(
 		yield* check(authSql);
 
 		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/reads.ts:1", "src/schema.sql:1"]));
+	},
+);
+
+ruleStory.it(
+	"auth-sql keeps a table Identity's migration creates private even without Better Auth's column signatures",
+	[
+		repositoryHas(
+			{
+				content: identityMigration('"oauthClient" ("id" text not null primary key, "clientSecret" text)'),
+				path: "src/server/migrations/0006_oauth.ts",
+			},
+			{ content: 'sql`SELECT "clientSecret" FROM "oauthClient"`;', path: "src/clients.ts" },
+		),
+	],
+	function* ({ check, locations }) {
+		yield* check(authSql);
+
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/clients.ts:1"]));
 	},
 );

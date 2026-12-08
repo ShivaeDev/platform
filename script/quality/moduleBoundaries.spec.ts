@@ -19,16 +19,9 @@ ruleKit.it(
 );
 
 ruleKit.it(
-	"the HTTP edge translates errors while domain code handles their tags",
-	[
-		repositoryHas(
-			{ content: "if (error.status === 404) return notFound;", path: "src/http/orders.ts" },
-			{ content: 'if (error._tag === "OrderMissing") recover(); if (processResult.status !== 0) fail();', path: "src/orders.ts" },
-		),
-	],
+	"domain code handles error tags and process exit statuses without HTTP statuses",
+	[repositoryHas({ content: 'if (error._tag === "OrderMissing") recover(); if (processResult.status !== 0) fail();', path: "src/orders.ts" })],
 	function* ({ check }) {
-		expect(
-			yield* check(httpStatus, { edge: [{ glob: "src/http/**", reason: "This HTTP adapter translates transport statuses into domain errors." }] }),
-		).toStrictEqual([]);
+		expect(yield* check(httpStatus)).toStrictEqual([]);
 	},
 );

@@ -58,7 +58,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		const findings = yield* check(authSql, { owners: authStorage.owners });
+		const findings = yield* check(authSql);
 		expect(findings.map((finding) => finding.file)).toStrictEqual([
 			"src/test-support/users.ts",
 			"src/users.spec.ts",
@@ -71,44 +71,29 @@ ruleKit.it(
 );
 
 ruleKit.it(
-	"the auth owner and its migrations can manage auth storage while apps use the auth API",
+	"Identity's generated auth migrations can manage auth storage while apps use the auth API",
 	[
 		repositoryHas(
 			authStorage.file,
-			{ content: 'sql`select * from "user"`;', path: "platform/auth/adapter.ts" },
-			{ content: 'create table "session" (id text);', path: "platform/migrations/0001.sql" },
+			{ content: 'do $auth_migration$\nbegin\ncreate table "session" (id text);\nend;\n$auth_migration$;', path: "platform/migrations/0001.sql" },
 			{ content: "yield* auth.findUser(userId); sql`select session, account from orders where title = 'user'`;", path: "src/users.ts" },
 		),
 	],
 	function* ({ check }) {
-		expect(
-			yield* check(authSql, {
-				owners: [
-					...authStorage.owners,
-					{ glob: "platform/auth/**", reason: "The auth implementation and its migrations own auth storage." },
-					{ glob: "platform/migrations/**", reason: "The auth implementation and its migrations own auth storage." },
-				],
-			}),
-		).toStrictEqual([]);
+		expect(yield* check(authSql)).toStrictEqual([]);
 	},
 );
 
 ruleKit.it(
-	"auth ownership does not excuse app SQL and joins reach auth storage too",
+	"Identity's migrations do not excuse app SQL and joins reach auth storage too",
 	[
-		repositoryHas(
-			authStorage.file,
-			{ content: 'sql`select * from "user"`;', path: "platform/auth/adapter.ts" },
-			{
-				content: sqlInputs.authInterpolation,
-				path: "src/users.ts",
-			},
-		),
+		repositoryHas(authStorage.file, {
+			content: sqlInputs.authInterpolation,
+			path: "src/users.ts",
+		}),
 	],
 	function* ({ check }) {
-		const findings = yield* check(authSql, {
-			owners: [...authStorage.owners, { glob: "platform/auth/**", reason: "This adapter implements auth storage." }],
-		});
+		const findings = yield* check(authSql);
 		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 1]);
 	},
 );
@@ -123,7 +108,7 @@ ruleKit.it(
 		}),
 	],
 	function* ({ check }) {
-		const findings = yield* check(authSql, { owners: authStorage.owners });
+		const findings = yield* check(authSql);
 		expect(findings.map((finding) => finding.line)).toStrictEqual([1, 1, 1, 1, 1]);
 	},
 );
