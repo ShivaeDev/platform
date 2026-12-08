@@ -3,7 +3,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { bodyExcerptDeadline } from "@shivaedev/http/bodyExcerpt.ts";
 import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { read } from "#read.ts";
+import { GitHub } from "#github/service.ts";
 import { appGithub } from "#test/appGithub.ts";
 import { PullRequest } from "#test/fixtures.ts";
 import { github } from "#test/github.ts";
@@ -12,7 +12,9 @@ export const holdsPooledInstallationToken = appGithub.trait(
 	"github",
 	"the pooled client already holds installation token 1",
 	function* ({ contexts }) {
-		yield* read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(contexts.pooled));
+		yield* Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+			.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+			.pipe(Effect.provide(contexts.pooled));
 	},
 );
 

@@ -3,7 +3,6 @@ import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { read } from "#read.ts";
 import { PullRequest } from "#test/fixtures.ts";
 
 export type TokenVariable = "BOT_GITHUB_TOKEN" | "GH_TOKEN" | "GITHUB_TOKEN";
@@ -20,5 +19,7 @@ export function readWithEnvironment(apiUrl: string, variables: readonly TokenVar
 			ConfigProvider.layer(ConfigProvider.fromEnvRecord(Object.fromEntries(variables.map((variable) => [variable, environmentToken(variable)])))),
 		),
 	);
-	return read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(layer));
+	return Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+		.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+		.pipe(Effect.provide(layer));
 }
