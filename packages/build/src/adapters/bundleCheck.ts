@@ -111,7 +111,7 @@ async function graphOf(
 	return { entries, modules };
 }
 
-export function bundleCheck(serverOnly: readonly string[], oldFormFolders: readonly string[] = []): Plugin {
+export function bundleCheck(oldFormFolders: readonly string[]): Plugin {
 	let root = ".";
 	return {
 		apply: "build",
@@ -123,7 +123,7 @@ export function bundleCheck(serverOnly: readonly string[], oldFormFolders: reado
 			const project = await runNode(projectFolder(root));
 			const { markers, operation } = await bundleMarkers(this, root);
 			const graph = await graphOf(this, project, oldFormFolders, operation);
-			const found = await runNode(serverCodeIn(graph, markers, { oldFormFolders, root: project, serverOnly }));
+			const found = await runNode(serverCodeIn(graph, markers, { oldFormFolders, root: project }));
 			if (Option.isSome(found)) {
 				this.error(found.value);
 			}
