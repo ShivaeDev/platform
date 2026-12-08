@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import type { Observation } from "#observe.ts";
 import { type Body, effectOf } from "#test/body.ts";
 import { type Engine, labels, Note } from "#test/engine.ts";
@@ -19,7 +19,17 @@ export function observationVerbs(engine: Engine) {
 		committedSinkReceived: () => Effect.sync(() => [...engine.committedSink]),
 		guardAsked: () => Effect.sync(() => [...engine.guardAsked]),
 		hookCalls: () => Effect.sync(() => [...engine.hookCalls]),
-		loggedErrors: () => Effect.sync(() => [...engine.logs.errors]),
+		loggedErrors: () =>
+			Effect.sync(() =>
+				engine.logs.logs
+					.filter(({ level }) => level === "Error")
+					.map(({ annotations, cause, message }) => ({
+						cause: Cause.pretty(cause),
+						changes: annotations.changes,
+						channel: annotations.channel,
+						message: Array.isArray(message) ? message.join(" ") : message,
+					})),
+			),
 		noteCaller: () =>
 			Effect.map(Note, (note) => {
 				engine.callbackNotes.push(`body: ${note}`);

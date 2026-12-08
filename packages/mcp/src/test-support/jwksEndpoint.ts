@@ -1,24 +1,23 @@
 import { toIncomingMessage } from "@effect/platform-node/NodeHttpServerRequest";
-import { Effect, Layer, Logger, References } from "effect";
+import { Effect, Layer, References } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
+import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { tokenSigner } from "#test/tokenSigner.ts";
 
 export function jwksEndpoint(
 	auth: { readonly api: { readonly getJwks: () => Promise<{ readonly keys: readonly object[] }> } },
 	jwk: ReturnType<typeof tokenSigner>["jwk"],
+	recorder: LogRecorder,
 ) {
 	async function keys() {
 		return { keys: [...(await auth.api.getJwks()).keys, jwk] };
 	}
 	const state: { failure?: "unavailable" | "unreachable" } = {};
-	const logs: unknown[][] = [];
-	const logger = Logger.layer([
-		Logger.make(({ logLevel, message }) => {
-			if (logLevel === "Error" || logLevel === "Warn") {
-				logs.push(Array.isArray(message) ? message : [message]);
-			}
-		}),
-	]);
+	function logs(): unknown[][] {
+		return recorder.logs
+			.filter(({ level }) => level === "Error" || level === "Warn")
+			.map(({ message }) => (Array.isArray(message) ? message : [message]));
+	}
 	const routes = HttpRouter.use((router) =>
 		router.add("GET", "/api/auth/jwks", (request) => {
 			if (state.failure === "unreachable") {
@@ -32,5 +31,5 @@ export function jwksEndpoint(
 				: Effect.promise(keys).pipe(Effect.map(HttpServerResponse.jsonUnsafe));
 		}),
 	);
-	return { keys, logger: Layer.merge(logger, Layer.succeed(References.MinimumLogLevel, "All")), logs, routes, state };
+	return { keys, logger: Layer.merge(recorder.layer, Layer.succeed(References.MinimumLogLevel, "All")), logs, routes, state };
 }

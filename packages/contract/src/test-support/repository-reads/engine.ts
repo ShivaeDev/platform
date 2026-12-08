@@ -46,7 +46,7 @@ export interface Watched {
 
 export const engine = Effect.gen(function* () {
 	const logged = yield* LoggedWarnings;
-	const warningsBefore = logged.length;
+	const warningsBefore = logged.logs.length;
 	const shared = yield* Reactivity.Reactivity;
 	const registrations: (readonly string[])[] = [];
 	const reactivity = Reactivity.Reactivity.of({
@@ -98,7 +98,10 @@ export const engine = Effect.gen(function* () {
 		return updates;
 	});
 	function warnings() {
-		return logged.slice(warningsBefore);
+		return logged.logs
+			.slice(warningsBefore)
+			.filter(({ level }) => level === "Warn")
+			.map(({ message }) => (Array.isArray(message) ? message.join(" ") : String(message)));
 	}
 	return { client, registrations, warnings, watch, watched };
 });

@@ -4,17 +4,18 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { postgres } from "#test/postgres.ts";
 import { settingsEngine } from "#test/postgres-settings/engine.ts";
+import { settingWarnings } from "#test/postgres-settings/warnings.ts";
 
 export const postgresSettings = storyKit({
 	around: withIsolatedDatabase,
 	create: settingsEngine,
-	inspect: (engine) => ({ env: engine.state.env, settings: engine.state.settings, warnings: engine.state.warnings }),
+	inspect: (engine) => ({ env: engine.state.env, settings: engine.state.settings, warnings: settingWarnings(engine.recorder.logs) }),
 	layer: postgres,
 	name: "PostgreSQL settings on app start",
 	stages: ["configured", "connected"],
 	verbs: (engine, story) => ({
 		liveSetting: (name: string) => Effect.map(engine.read(name), (rows) => rows[0]),
-		recordedSettingWarnings: () => Effect.succeed(engine.state.warnings),
+		recordedSettingWarnings: () => Effect.sync(() => settingWarnings(engine.recorder.logs)),
 		start: () => {
 			story.tell("the app builds its database and runs its startup migrations");
 			return engine.start();

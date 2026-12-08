@@ -5,11 +5,11 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { emptyMount, startMountHost } from "#test/better-auth/mountHost.ts";
 
-const engine = emptyMount();
 await Effect.runPromise(
 	Effect.scoped(
 		Effect.gen(function* () {
 			yield* TestClock.setTime(Number(process.argv[2]));
+			const engine = yield* emptyMount;
 			yield* Effect.gen(function* () {
 				yield* startMountHost(engine).pipe(Effect.provide(memoryStore));
 				const status = yield* Effect.promise(async () => {

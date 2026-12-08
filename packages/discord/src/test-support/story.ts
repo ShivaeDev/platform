@@ -2,6 +2,7 @@ import { Config, ConfigProvider, Context, Effect, Layer, Queue, Redacted } from 
 import { FetchHttpClient } from "effect/http";
 import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
@@ -35,7 +36,7 @@ export const discord = storyKit({
 		const silence: { hold?: FakeHttpHold } = {};
 		// Pinning Effect's random draw at the middle of its range makes a jittered backoff wait exactly its base delay.
 		const jitter = { draw: 0.5 };
-		const logs: { annotations: Record<string, unknown>; message: unknown }[] = [];
+		const logs = yield* logRecorder;
 		function restFromEnvironment(variables: Record<string, string>, token?: Config.Config<Redacted.Redacted<string>>) {
 			return Layer.build(
 				Layer.fresh(

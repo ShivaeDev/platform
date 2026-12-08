@@ -6,6 +6,7 @@ import { Cause, Clock, ConfigProvider, Effect, Exit, Fiber, Layer, Logger, Optio
 import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -34,13 +35,13 @@ export const localTraces = storyKit({
 		yield* Effect.addFinalizer(() => Effect.sync(() => rmSync(root, { force: true, recursive: true })));
 		const path = join(root, "nested", "traces.db");
 		const writer: { held?: DatabaseSync } = {};
-		const warnings: string[] = [];
 		const native = yield* spanRecorder;
-		return { native, path, warnings, writer };
+		const logged = yield* logRecorder;
+		return { logged, native, path, writer };
 	},
 	name: "local development traces",
 	stages: [],
-	verbs: ({ native, path, warnings, writer }, story) => {
+	verbs: ({ logged, native, path, writer }, story) => {
 		function recorderLayer(automatic: boolean, mode: string, clock: Clock.Clock) {
 			const recorder: Layer.Layer<never, unknown, SecureRandom.SecureRandom> = automatic
 				? otlpTracing
@@ -48,13 +49,8 @@ export const localTraces = storyKit({
 			const provider = ConfigProvider.fromEnv({
 				env: { "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,password", "PLATFORM_TRACE_STORE": path },
 			});
-			const warned = Logger.make(({ logLevel, message }) => {
-				if (logLevel === "Warn") {
-					warnings.push(String(message));
-				}
-			});
 			return recorder.pipe(
-				Layer.provide(Logger.layer([warned], { mergeWithExisting: true })),
+				Layer.provide(Logger.layer([logged.logger], { mergeWithExisting: true })),
 				Layer.provide(native.layer),
 				Layer.provide(Layer.succeed(RedactionPolicy, policy)),
 				Layer.provide(ConfigProvider.layer(provider)),
@@ -85,7 +81,7 @@ export const localTraces = storyKit({
 					yield* untilTimer(FIRST_BUSY_WAIT);
 					yield* TestClock.adjust("2 seconds");
 				}),
-			loggedWarnings: () => Effect.sync(() => [...warnings]),
+			loggedWarnings: () => Effect.sync(() => logged.logs.filter(({ level }) => level === "Warn").map(({ message }) => String(message))),
 			nativeFailure: () =>
 				Effect.sync(() => {
 					const span = native.spans.find((entry) => entry.name === "failed");

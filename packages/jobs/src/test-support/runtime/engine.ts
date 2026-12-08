@@ -1,5 +1,6 @@
-import { Cause, type Clock, Context, Effect, Exit, Layer, Logger, Option, Redacted, References, Scope } from "effect";
+import { Cause, type Clock, Context, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
 import type { ConstructorOptions } from "pg-boss";
+import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClientFactory } from "#server/adapters/client.ts";
 import { PgBossError } from "#server/error.ts";
@@ -35,9 +36,9 @@ export interface RuntimeEngine {
 	clientsConstructed: number;
 	factory: PgBossClientFactory;
 	readonly failureMessages: Map<string, string>;
-	readonly logs: { readonly level: string; readonly message: unknown }[];
 	options: Options;
 	readonly pending: Effect.Effect<void>[];
+	readonly recorder: LogRecorder;
 	returnedAfterDeadline: number;
 	readonly runtimes: Map<string, RunningRuntime>;
 	readonly startups: Map<string, string>;
@@ -45,7 +46,7 @@ export interface RuntimeEngine {
 	readonly work: WorkLog;
 }
 
-export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeEngine {
+export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder, recorder: LogRecorder): RuntimeEngine {
 	const client = new FakeClient();
 	client.now = () => clock.currentTimeMillisUnsafe();
 	return {
@@ -58,9 +59,9 @@ export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeE
 		clientsConstructed: 0,
 		factory: () => client,
 		failureMessages: new Map(),
-		logs: [],
 		options: {},
 		pending: [],
+		recorder,
 		returnedAfterDeadline: Number.NaN,
 		runtimes: new Map(),
 		startups: new Map(),
@@ -69,10 +70,13 @@ export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeE
 	};
 }
 
+// The redacting logger hands loggers a masked plain copy of a tagged error, so the tag marks a failure as well as the class.
 function logMessage(message: unknown): unknown {
-	const single = Array.isArray(message) && message.length === 1 ? message[0] : message;
-	// The redacting logger hands loggers a masked plain copy of a tagged error, so the tag marks a failure as well as the class.
-	return single instanceof PgBossError || (typeof single === "object" && single !== null && "_tag" in single) ? failureOf(single) : single;
+	return message instanceof PgBossError || (typeof message === "object" && message !== null && "_tag" in message) ? failureOf(message) : message;
+}
+
+export function loggedLines(engine: RuntimeEngine): { readonly level: string; readonly message: unknown }[] {
+	return engine.recorder.logs.map(({ level, message }) => ({ level, message: logMessage(message) }));
 }
 
 export function described(value: unknown): unknown {
@@ -80,13 +84,12 @@ export function described(value: unknown): unknown {
 }
 
 export function provided<A, E, R>(engine: RuntimeEngine, effect: Effect.Effect<A, E, R>) {
-	const logger = Logger.layer([Logger.make(({ logLevel, message }) => engine.logs.push({ level: logLevel, message: logMessage(message) }))]);
 	const ambient =
 		engine.callerClient === undefined
 			? effect
 			: effect.pipe(Effect.provideService(PgBoss, { client: engine.callerClient, schema: "caller", stop: undefined }));
 	return ambient.pipe(
-		Effect.provide(logger),
+		Effect.provide(engine.recorder.layer),
 		Effect.provideService(References.MinimumLogLevel, "Debug"),
 		Effect.provideService(ApplicationLog, (line) => engine.applicationLog.push(line)),
 		Effect.withTracer(engine.trace.tracer),

@@ -1,35 +1,30 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Context, Effect, Layer, Logger } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import type { Receipt } from "@shivaedev/agent/run.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { codexLayer } from "#codexLayer.ts";
 import { CodexConfig } from "#config.ts";
 export const localProcess = storyKit({
 	create: () =>
 		Effect.gen(function* () {
-			const logs: unknown[] = [];
+			const recorder = yield* logRecorder;
 			const layer = codexLayer.pipe(
 				Layer.provide(Layer.succeed(CodexConfig)({ args: [fileURLToPath(new URL("./stdioPeer.ts", import.meta.url))], command: process.execPath })),
-				Layer.provide(
-					Logger.layer([
-						Logger.make(({ message }) => {
-							logs.push(message);
-						}),
-					]),
-				),
+				Layer.provide(recorder.layer),
 			);
 			const context = yield* Layer.build(layer);
 			const receipt: { value: Receipt | undefined } = { value: undefined };
-			return { backend: Context.get(context, Backend), logs, receipt };
+			return { backend: Context.get(context, Backend), receipt, recorder };
 		}),
 	layer: NodeServices.layer,
 	name: "Codex stdio process",
 	stages: ["process"],
 	verbs: (state) => ({
-		logs: () => Effect.sync(() => state.logs),
+		logs: state.recorder.messages,
 		start: () =>
 			state.backend.start({ cwd: process.cwd(), input: { parts: [{ text: "hello", type: "text" }] }, operationId: "stdio-operation" }).pipe(
 				Effect.tap((receipt) =>

@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin } from "better-auth/plugins";
-import { ConfigProvider, Duration, Effect, Exit, Layer, Logger, Scope } from "effect";
+import { ConfigProvider, Duration, Effect, Exit, Layer, Scope } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
@@ -11,6 +11,7 @@ import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
@@ -73,7 +74,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 		),
 		streamRevalidationInterval: REVALIDATION_INTERVAL,
 	};
-	const logs: unknown[] = [];
+	const recorder = yield* logRecorder;
 	const changes = yield* LiveServer.pipe(Effect.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer))));
 	const receiver = yield* otlpReceiver({});
 	const hostScope = yield* Scope.make();
@@ -92,13 +93,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 			services: Layer.succeed(LiveServer, changes),
 			sessions: Layer.succeed(SessionPolicy, sessions),
 		}).pipe(
-			Layer.provide(
-				Logger.layer([
-					Logger.make(({ message }) => {
-						logs.push(message);
-					}),
-				]),
-			),
+			Layer.provide(recorder.layer),
 			Layer.provide(
 				ConfigProvider.layer(
 					ConfigProvider.fromEnv({
@@ -116,6 +111,6 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die("The native session host needs a TCP listener");
 	}
-	return { activity, auth: mounted.auth, baseUrl: `http://127.0.0.1:${server.address.port}`, logs, pool, preferences, receiver, stop };
+	return { activity, auth: mounted.auth, baseUrl: `http://127.0.0.1:${server.address.port}`, logs: recorder.logs, pool, preferences, receiver, stop };
 });
 export type Host = Effect.Success<ReturnType<typeof startHost>>;
