@@ -3,7 +3,6 @@ import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const OWNER = { glob: "src/toolHandlers.ts", reason: "This module wraps every tool handler in the error boundary." };
 const TOOLS =
 	'import { Effect } from "effect";\nimport { McpServer, Tool, Toolkit } from "effect/ai";\nconst Tools = Toolkit.make(Tool.make("greet"));';
 
@@ -18,10 +17,10 @@ for (const [shape, content] of [
 	],
 ] as const) {
 	ruleStory.it(
-		`effect/tool-handlers reports the native toLayer of ${shape} outside the configured owner`,
-		[effectResolves(), repositoryHas({ content, path: "src/tools.ts" }, { content, path: "src/toolHandlers.ts" })],
+		`effect/tool-handlers reports the native toLayer of ${shape}`,
+		[effectResolves(), repositoryHas({ content, path: "src/tools.ts" })],
 		function* ({ check, locations }) {
-			yield* check(toolHandlers, { owners: [OWNER] });
+			yield* check(toolHandlers);
 
 			yield* assertThat(yield* locations(), (actual) => actual.toEqual([`src/tools.ts:${content.split("\n").length}`]));
 		},
