@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/agent` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/http` from 0.14.0 to 0.15.0.
+
 ## 0.7.0 - 2026-12-07
 
 ### Changed
