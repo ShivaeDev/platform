@@ -30,7 +30,7 @@ class LedgerUnavailable extends Schema.TaggedError<LedgerUnavailable>()("LedgerU
 	}
 }
 class AuditBroken extends Schema.TaggedError<AuditBroken>()("AuditBroken", { message: Schema.String }) {}
-export const SECRET = "postgres://ledger:hunter2@db.internal";
+const SECRET = "postgres://ledger:hunter2@db.internal";
 export const OutageTools = Toolkit.make(
 	Tool.make("ledger", { failure: Outage }),
 	Tool.make("audit", { failure: Outage }),

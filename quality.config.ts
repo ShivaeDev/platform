@@ -171,13 +171,7 @@ export default defineConfig({
 		},
 		"effect/tool-handlers": {
 			options: {
-				owners: [
-					{ glob: "packages/mcp/src/toolHandlers.ts", reason: "This module wraps every MCP tool handler in the RPC error boundary." },
-					{
-						glob: "packages/service/src/test-support/**",
-						reason: "Service fixtures prove that a native tool's dependencies carry a service's requirement tuple, which toolHandlers keeps.",
-					},
-				],
+				owners: [{ glob: "packages/mcp/src/toolHandlers.ts", reason: "This module wraps every MCP tool handler in the RPC error boundary." }],
 			},
 		},
 	},

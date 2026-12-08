@@ -214,7 +214,7 @@ export const noteTools = toolHandlers(NoteTools, {
 });
 ```
 
-A tool that also reads another service lists it beside the spread, such as `[Identity, ...NOTES_REQUIREMENTS]`. Leaving one of the service's requirements out of the dependencies is a compile error in `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts`.
+A tool that also reads another service lists it beside the spread, such as `[Identity, ...NOTES_REQUIREMENTS]`. Leaving one of the service's requirements out of the dependencies is a compile error in `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts`, which `@shivaedev/mcp`'s type test proves, as it is in a toolkit's native `toLayer`.
 
 ### Preserve a generic method's signature
 

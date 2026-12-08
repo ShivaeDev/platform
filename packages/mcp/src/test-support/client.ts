@@ -33,7 +33,7 @@ function callFailure(
 	if (reason instanceof McpClientError.ProtocolError && reason.code === -32_602 && reason.description === `Tool '${tool}' not found`) {
 		return Effect.succeed({ refused: "tool not found", tool });
 	}
-	// Only these tools declare failures; any other tool error is a client failure the stories read as such.
+	// These tools fail on purpose, so their error result is the answer; any other tool error is a client failure the stories read as such.
 	if (["audit", "ledger", "reconcile", "refuse"].includes(tool) && reason instanceof McpClientError.ToolError) {
 		const [content] = reason.result.content;
 		if (reason.result.content.length === 1 && content?.type === "text") {

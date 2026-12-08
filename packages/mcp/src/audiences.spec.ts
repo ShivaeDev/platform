@@ -5,7 +5,7 @@ import { connectedAs } from "#test/traits.ts";
 for (const [title, name, role, tools] of [
 	["alice's client, connected as a user, discovers only whoami", "alice", "user", ["whoami"]],
 	[
-		"ada's client, connected as an admin, discovers whoami, adminOnly, refuse, ledger and audit",
+		"ada's client, connected as an admin, discovers whoami, adminOnly, refuse, ledger, audit and reconcile",
 		"ada",
 		"admin",
 		["whoami", "adminOnly", "refuse", "ledger", "audit", "reconcile"],
