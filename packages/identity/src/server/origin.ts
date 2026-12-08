@@ -11,11 +11,6 @@ export interface OriginPolicy {
 	readonly trustedOrigins?: readonly string[];
 	(request: OriginRequest): boolean;
 }
-export interface TrustedOriginsOptions {
-	readonly allow: readonly string[];
-	readonly missing: "allow" | "reject";
-	readonly sameOrigin?: { readonly trustedProxy?: string | undefined };
-}
 export function originRequest(headers: Headers.Headers, rpc: string, remoteAddress: Option.Option<string> = Option.none()): OriginRequest {
 	return {
 		headers,

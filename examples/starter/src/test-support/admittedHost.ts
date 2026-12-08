@@ -35,10 +35,6 @@ export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (e
 	const sessions = {
 		...mounted.sessions,
 		origin: () => true,
-		provider: mounted.admittedSessions(
-			(headers) => mounted.auth.api.getSession({ headers }),
-			(headers) => mounted.auth.api.listUserAccounts({ headers }),
-		),
 	};
 	const context = yield* Layer.build(
 		appHost({

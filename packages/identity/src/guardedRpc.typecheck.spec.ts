@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import type { MissingReadPolicy, QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
@@ -14,9 +14,8 @@ import {
 } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, OptionalIdentity, RequestId } from "#identity.ts";
 import { Authenticated, RequestTracing } from "#middleware.ts";
-import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-import { authenticatedLayer } from "#server/session.ts";
+import { authenticatedLayer, type SessionProvider, type SessionShape } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { trustedOrigins } from "#server/trustedOrigins.ts";
 
@@ -47,7 +46,7 @@ Effect.gen(function* () {
 			Layer.provide(
 				Layer.succeed(SessionPolicy, {
 					origin: trustedOrigins({ allow: [], missing: "reject" }),
-					provider: betterAuthSessions(() => Promise.resolve({ user: { id: "typed" } })),
+					provider: { get: () => Effect.succeed(Option.some({ user: { id: "typed" } })) },
 				}),
 			),
 		),
@@ -70,6 +69,7 @@ const rejections: Readonly<Record<string, TaggedRejection>> = {
 void rejections;
 
 // @ts-expect-error Sessions must carry a user id.
-betterAuthSessions(() => Promise.resolve({ user: {} }));
+const withoutId: SessionProvider<SessionShape> = { get: () => Effect.succeed(Option.some({ user: {} })) };
+void withoutId;
 // @ts-expect-error The missing-Origin decision has no default.
 trustedOrigins({ allow: [] });
