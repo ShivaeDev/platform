@@ -13,7 +13,7 @@ export const configuration = storyKit({
 	after: { configured: start },
 	clock: "test",
 	*create() {
-		const state = emptyHost();
+		const state = yield* emptyHost;
 		yield* Effect.addFinalizer(() => close(state).pipe(Effect.orDie));
 		return state;
 	},

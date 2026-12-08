@@ -1,9 +1,10 @@
-import type { Cause, Context, Effect, Fiber, Redacted, Schema } from "effect";
+import type { Context, Effect, Fiber, Redacted, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
 import { type PgBoss, TestClock } from "pg-boss";
 import type { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
+import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import type { JobPayloadSchema } from "#server/definition.ts";
@@ -35,6 +36,11 @@ export interface Release {
 	readonly setActive: (active: boolean) => Effect.Effect<void, unknown>;
 }
 
+export interface TimelineEvent {
+	readonly line: string;
+	readonly loggedBefore: number;
+}
+
 export interface DatabaseEngine {
 	readonly admins: Map<string, PgBoss>;
 	answered: unknown;
@@ -56,14 +62,7 @@ export interface DatabaseEngine {
 	>;
 	readonly jobs: Map<string, Labelled>;
 	readonly labels: Map<string, string>;
-	readonly logs: {
-		readonly annotations: Readonly<Record<string, unknown>>;
-		readonly cause: Cause.Cause<unknown>;
-		readonly level: string;
-		readonly message: unknown;
-		readonly runtime: string;
-		readonly spanId: string | undefined;
-	}[];
+	readonly logs: LogRecorder;
 	readonly pgBossStops: string[];
 	readonly pollers: Map<string, (workerId: string) => void>;
 	release: Release | undefined;
@@ -73,21 +72,27 @@ export interface DatabaseEngine {
 	readonly sql: SqlClient.SqlClient;
 	readonly startups: Map<string, string>;
 	readonly stopping: Map<string, Fiber.Fiber<void>>;
-	readonly timeline: string[];
+	readonly timeline: TimelineEvent[];
 	readonly trace: SpanRecorder;
 	readonly url: Redacted.Redacted<string>;
 	readonly wakes: Map<string, string[]>;
 	readonly work: WorkLog;
 }
 
-export function databaseEngine(url: Redacted.Redacted<string>, sql: SqlClient.SqlClient, now: number, trace: SpanRecorder): DatabaseEngine {
+export function databaseEngine(
+	url: Redacted.Redacted<string>,
+	sql: SqlClient.SqlClient,
+	now: number,
+	trace: SpanRecorder,
+	logs: LogRecorder,
+): DatabaseEngine {
 	const work = workLog();
-	const timeline: string[] = [];
+	const timeline: TimelineEvent[] = [];
 	const labels = new Map<string, string>();
 	let finished = 0;
 	work.changed.add(() => {
 		for (const { id } of work.finished.slice(finished)) {
-			timeline.push(`${labels.get(id) ?? id} finished`);
+			timeline.push({ line: `${labels.get(id) ?? id} finished`, loggedBefore: logs.logs.length });
 		}
 		finished = work.finished.length;
 	});
@@ -106,7 +111,7 @@ export function databaseEngine(url: Redacted.Redacted<string>, sql: SqlClient.Sq
 		inspectionWatches: new Map(),
 		jobs: new Map(),
 		labels,
-		logs: [],
+		logs,
 		pgBossStops: [],
 		pollers: new Map(),
 		release: undefined,

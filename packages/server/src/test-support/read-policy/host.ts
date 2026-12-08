@@ -20,7 +20,7 @@ export const readPolicyHost = storyKit({
 			["alice", "Alice's document"],
 			["bob", "Bob's document"],
 		]);
-		const state = { ...emptyHost(), checks, feeds: new Map<string, Feed>(), revoked, rows };
+		const state = { ...(yield* emptyHost), checks, feeds: new Map<string, Feed>(), revoked, rows };
 		state.build = () => policyHost(state, state.checks, revoked, rows);
 		yield* Effect.addFinalizer(() => close(state).pipe(Effect.orDie));
 		yield* start(state);

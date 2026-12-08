@@ -1,17 +1,17 @@
-import { Cause, Clock, Context, Deferred, Effect, Exit, Layer, Logger, Option, Redacted, References, Scope, Tracer } from "effect";
+import { Cause, Clock, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { makePgBossTesting, type PgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { defaultClientFactory } from "#server/adapters/defaultClientFactory.ts";
 import { registrationName } from "#server/adapters/register.ts";
-import { PgBossError } from "#server/error.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { observeStops, observeWakes, pauseChangeNotifications, pauseCompletion, sortBatches } from "#test/postgres/clientObservers.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
-import { ApplicationLog, Jobs, notifyWork, type Registration, registrations } from "#test/workers.ts";
+import { underRuntime } from "#test/postgres/runtimeLogs.ts";
+import { ApplicationLog, Jobs, type Registration, registrations } from "#test/workers.ts";
 
 export type StartOptions = PgBossOptions & {
 	readonly retired?: readonly string[];
@@ -26,35 +26,12 @@ export type StartOptions = PgBossOptions & {
 	readonly wrapsClient?: true;
 };
 
-function logMessage(message: unknown, cause: Cause.Cause<unknown>): unknown {
-	if (Array.isArray(message) && message.length === 0 && cause.reasons.length > 0) {
-		const error = Cause.squash(cause);
-		return error instanceof Error ? error.message : String(error);
-	}
-	const single = Array.isArray(message) && message.length === 1 ? message[0] : message;
-	return single instanceof PgBossError ? failureOf(single) : single;
-}
-
 export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effect: Effect.Effect<A, E, R>) {
-	const logger = Logger.make(({ cause, fiber, logLevel, message }) => {
-		const logged = logMessage(message, cause);
-		const span = Context.getOption(fiber.context, Tracer.ParentSpan);
-		engine.logs.push({
-			annotations: fiber.getRef(References.CurrentLogAnnotations),
-			cause,
-			level: logLevel,
-			message: logged,
-			runtime,
-			spanId: Option.isSome(span) ? span.value.spanId : undefined,
-		});
-		engine.timeline.push(`${runtime}: ${String(logged)}`);
-		notifyWork(engine.work);
-	});
 	const release = engine.release;
-	const logged = effect.pipe(
-		Effect.provide(Logger.layer([logger])),
+	const logged = underRuntime(runtime, effect).pipe(
+		Effect.provide(engine.logs.layer),
 		Effect.provideService(References.MinimumLogLevel, "Debug"),
-		Effect.provide(Layer.succeed(ApplicationLog, (line) => engine.timeline.push(line))),
+		Effect.provide(Layer.succeed(ApplicationLog, (line) => engine.timeline.push({ line, loggedBefore: engine.logs.logs.length }))),
 		Effect.withTracer(engine.trace.tracer),
 	);
 	return release === undefined ? logged : Effect.provideService(logged, WorkerRelease, release.service);
@@ -179,7 +156,7 @@ export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine, schema
 	}
 	const client = new PgBoss({ clock: engine.clock, connectionString: Redacted.value(engine.url), schedule: false, schema, supervise: false });
 	client.on("error", (error) =>
-		engine.logs.push({ annotations: {}, cause: Cause.empty, level: "Error", message: error.message, runtime: "administrator", spanId: undefined }),
+		Effect.runSync(underRuntime("administrator", Effect.logError(error.message)).pipe(Effect.provide(engine.logs.layer))),
 	);
 	engine.admins.set(schema, client);
 	yield* Effect.acquireRelease(

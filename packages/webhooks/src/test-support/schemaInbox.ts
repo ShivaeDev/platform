@@ -1,4 +1,4 @@
-import { Cause, Deferred, Effect, Exit, Fiber, Layer, Schema } from "effect";
+import { Cause, Effect, Exit, Fiber, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -8,7 +8,7 @@ import createReceipts from "#server/migrations/0001_create_receipts.ts";
 import { Receipt } from "#server/Receipt.ts";
 import { WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
-import { hostLayer, inboxState, startHost } from "#test/host.ts";
+import { hostLayer, inboxState, isMigrationWait, pendingNames, startHost } from "#test/host.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 
 function startup(exit: Exit.Exit<unknown, unknown>) {
@@ -35,11 +35,12 @@ export const schemaInbox = storyKit({
 			return webhookReceipts().apply.pipe(Effect.provideService(WebhookReceiptsSchema, state.receiptsSchema));
 		},
 		host: () =>
-			Effect.gen(function* () {
+			Effect.sync(() => {
 				if (state.url !== "") {
 					return "started";
 				}
-				return (yield* Deferred.isDone(state.waiting)) ? `waiting for ${(yield* Deferred.await(state.waiting)).join(", ")}` : "not started";
+				const waiting = state.logs.logs.find(isMigrationWait);
+				return waiting === undefined ? "not started" : `waiting for ${pendingNames(waiting).join(", ")}`;
 			}),
 		hostStart: () =>
 			Effect.gen(function* () {
@@ -86,7 +87,7 @@ export const jobsSchemaInstalled = schemaInbox.trait(
 export const hostWaitsForMigrations = schemaInbox.trait("host", "a host in wait mode is waiting for database migrations", function* (state) {
 	state.mode = "wait";
 	state.host = yield* startHost(state).pipe(Effect.forkScoped);
-	yield* Deferred.await(state.waiting);
+	yield* state.logs.untilLogged(isMigrationWait, { name: "the host waits for database migrations", timeout: "30 seconds" });
 });
 
 export function schemaReceiptsIn(schema: string) {

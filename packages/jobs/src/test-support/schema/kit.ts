@@ -4,6 +4,7 @@ import { assertPostgresMigrations } from "@shivaedev/sql/assertPostgresMigration
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { PostgresTestDatabase, type PostgresTestServices } from "@shivaedev/test-sql/server/database.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { pgBossSchema } from "#server/schema.ts";
@@ -30,6 +31,7 @@ export const engineFor = Effect.fnUntraced(function* (services: SchemaState["ser
 		Context.get(services, SqlClient.SqlClient),
 		yield* Clock.currentTimeMillis,
 		yield* spanRecorder,
+		yield* logRecorder,
 	);
 });
 
@@ -128,7 +130,7 @@ export const schemaKit = storyKit({
 		};
 		return state;
 	},
-	inspect: ({ engine }) => ({ logs: engine.logs, startups: [...engine.startups] }),
+	inspect: ({ engine }) => ({ logs: engine.logs.logs, startups: [...engine.startups] }),
 	name: "the jobs schema over a real PostgreSQL database",
 	runIf: testDatabase,
 	stages: ["database", "runtime", "jobs", "afterwards"],
