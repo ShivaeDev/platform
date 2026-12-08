@@ -6,7 +6,7 @@ import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { Forbidden, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
 import { clientAddress } from "@shivaedev/identity/server/clientAddress.ts";
-import { HostClientAddress } from "#HostClientAddress.ts";
+import { HostClientAddress } from "@shivaedev/identity/server/HostClientAddress.ts";
 
 // The store's cleanup sleeps forever, so on the application clock a long TestClock step would wake it once per simulated minute.
 const rateLimiterStore = RateLimiter.layerStoreMemory.pipe(Layer.provide(Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())));

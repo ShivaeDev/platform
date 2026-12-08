@@ -187,6 +187,22 @@ origins.it(
 	},
 );
 
+origins.it(
+	"a native sign-in forwarded by the proxy the host trusts receives the signed credential",
+	[proxyTrust("127.0.0.1"), forwardedNative()],
+	function* ({ signIn }) {
+		expect(yield* signIn(NATIVE_ORIGIN)).toStrictEqual({ answer: "signed in", credential: "issued" });
+	},
+);
+
+origins.it(
+	"a native sign-in forwarded by a peer the host does not trust is refused",
+	[proxyTrust("127.0.0.2"), forwardedNative()],
+	function* ({ signIn }) {
+		expect(yield* signIn(NATIVE_ORIGIN)).toStrictEqual({ answer: "forbidden: Local same-origin requests only (problem)", credential: "none" });
+	},
+);
+
 for (const [authority, protocol] of [
 	["app.example, evil.example", "https"],
 	["app.example", "https, http"],

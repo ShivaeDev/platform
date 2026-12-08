@@ -9,14 +9,9 @@ interface Origins {
 	readonly native: readonly string[];
 }
 
-function authPath(url: string) {
-	const path = url.split("?")[0] ?? "";
-	return path === "/api/auth" || path.startsWith("/api/auth/");
-}
-
 // A native origin authenticates with its bearer session only, so it gets no credentials and loses the browser's cookie before the route runs.
-const answered = Effect.fnUntraced(function* <A, R>(
-	effect: Effect.Effect<HttpServerResponse.HttpServerResponse, A, R>,
+const answered = Effect.fnUntraced(function* <E, R>(
+	effect: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
 	{ declared, native }: Origins,
 ) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
@@ -41,8 +36,7 @@ export function hostCors(trustedProxy: string | undefined) {
 			return (effect) =>
 				Effect.gen(function* () {
 					const request = yield* HttpServerRequest.HttpServerRequest;
-					const guarded = request.method === "OPTIONS" || (authPath(request.url) && policy?.nativeOrigins !== undefined);
-					return guarded && !allowed(request) ? refusedOrigin() : yield* answered(effect, origins);
+					return request.method === "OPTIONS" && !allowed(request) ? refusedOrigin() : yield* answered(effect, origins);
 				});
 		}),
 		{ global: true },

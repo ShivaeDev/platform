@@ -540,7 +540,8 @@ For a Capacitor or similar WebView whose page is served from the app bundle, nam
 - the mount installs Better Auth's own `bearer({ requireSignature: true })` plugin from the existing dependency and adds the origins to Better Auth's `trustedOrigins`, whether the options give a list, a function or nothing; do not add a second bearer plugin or list the origins there again;
 - only a sign-in answer to a request from one of these origins carries the signed credential in `set-auth-token`;
 - the mount's `sessions` carries the list into `SessionPolicy`, whose session origin check admits it beside the `origin` policy;
-- `appHost` reads the list from `SessionPolicy` to admit those origins through the RPC transport guard, the RPC socket upgrade and the auth routes.
+- `appHost` reads the list from `SessionPolicy` to admit those origins through the RPC transport guard and the RPC socket upgrade, and to answer their CORS;
+- the mounted auth route reads it from `SessionPolicy` and admits a request of any method only over loopback or the host's trusted proxy, which it reads from `HostClientAddress` in `@shivaedev/identity/server/HostClientAddress.ts`, and refuses any other with 403.
 
 Wildcards, patterns, `null` and URLs with paths fail the mount at startup with a config error. Without `nativeOrigins` the mount stays cookie-only and the host admits no bundled origin.
 
