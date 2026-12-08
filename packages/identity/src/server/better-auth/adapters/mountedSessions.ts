@@ -1,30 +1,81 @@
-import { Schema } from "effect";
+import { Clock, Effect, Option, Predicate, Schema } from "effect";
+import type { Headers as HttpHeaders } from "effect/http";
+import * as HttpStatus from "effect/http/HttpStatus";
+import { unauthorized } from "@shivaedev/access/refusal.ts";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
-import { SessionUserSchema } from "#identity.ts";
-import type { GetSession } from "#server/adapters/betterAuthSessions.ts";
-import type { SessionProvider, SessionShape, UserSessionShape } from "#server/session.ts";
+import type { AuthUnavailable, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { type ProviderAccountValue, SessionUserSchema } from "#identity.ts";
+import { authCall } from "#server/adapters/authCall.ts";
+import { sessionHeaders } from "#server/better-auth/adapters/bearerSessions.ts";
+import { fromStorage, type PolicyStorage, type SignInGate } from "#server/better-auth/adapters/signInGate.ts";
+import { providerFailure } from "#server/providerFailure.ts";
+import type { ProviderAccountsSessionShape, SessionProvider } from "#server/session.ts";
 
 const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ expiresAt: Schema.Date }), user: SessionUserSchema }));
-type SessionLookup = (options: {
-	readonly asResponse: false;
-	readonly headers: Headers;
-	readonly query: { readonly disableCookieCache: true };
-	readonly returnHeaders: false;
-}) => Promise<unknown>;
-const SessionLookup = Schema.declare((value): value is SessionLookup => typeof value === "function");
+const ProviderAccounts = Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String }));
+const AuthCall = Schema.declare((value): value is (options: object) => Promise<unknown> => typeof value === "function");
+type AccountLookup = Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>;
 
-export function mountedSessions(
-	lookup: unknown,
-	admit: <TSession extends SessionShape>(getSession: GetSession<TSession>) => SessionProvider<TSession>,
+interface SessionStorage extends PolicyStorage {
+	readonly authCookies: { readonly sessionToken: { readonly name: string } };
+}
+
+export interface MountedAuth {
+	readonly $context: Promise<SessionStorage>;
+	readonly api: object;
+}
+
+export function mountedSessions<E>(
+	auth: MountedAuth,
+	gate: SignInGate<E>,
+	bearerSessions: boolean,
 	roles?: RoleSet,
-): { readonly roles?: RoleSet; readonly provider: SessionProvider<UserSessionShape> } {
-	const getSession = Schema.decodeUnknownSync(SessionLookup)(lookup);
-	return {
-		...(roles === undefined ? {} : { roles }),
-		provider: admit(async (headers) =>
-			Schema.decodeUnknownSync(AuthSession)(
-				await getSession({ asResponse: false, headers, query: { disableCookieCache: true }, returnHeaders: false }),
+): { readonly roles?: RoleSet; readonly provider: SessionProvider<ProviderAccountsSessionShape> } {
+	// The mount's declared options decide the api type, so the provider reads the two lookups by name.
+	function api(name: "getSession" | "listUserAccounts") {
+		return Schema.decodeUnknownSync(AuthCall)(Reflect.get(auth.api, name));
+	}
+	function storage() {
+		return auth.$context;
+	}
+	function providerAccounts(headers: Headers): AccountLookup {
+		return authCall(async () => Schema.decodeUnknownSync(ProviderAccounts)(await api("listUserAccounts")({ headers }))).pipe(
+			Effect.catch(
+				({ cause }): Effect.Effect<never, AuthUnavailable | Unauthorized> =>
+					Predicate.hasProperty(cause, "statusCode") && cause.statusCode === HttpStatus.fromLiteral("Unauthorized")
+						? Effect.fail(unauthorized())
+						: providerFailure(cause),
 			),
-		),
-	};
+		);
+	}
+	const lookup = Effect.fnUntraced(function* (headers: Headers) {
+		const found = yield* authCall(async () =>
+			Schema.decodeUnknownSync(AuthSession)(
+				await api("getSession")({ asResponse: false, headers, query: { disableCookieCache: true }, returnHeaders: false }),
+			),
+		).pipe(Effect.catch((error) => providerFailure(error.cause)));
+		if (found === null || found.session.expiresAt.getTime() <= (yield* Clock.currentTimeMillis)) {
+			return Option.none();
+		}
+		return Option.some({ user: { ...found.user, providerAccounts: providerAccounts(headers) } });
+	});
+	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (headers: HttpHeaders.Headers) {
+		const context = gate.active || bearerSessions ? yield* fromStorage(storage) : undefined;
+		const transport = new Headers(headers);
+		const session = yield* lookup(
+			bearerSessions && context !== undefined ? sessionHeaders(transport, context.authCookies.sessionToken.name) : transport,
+		);
+		if (!gate.active || Option.isNone(session) || context === undefined) {
+			return session;
+		}
+		const userId = session.value.user.id;
+		const admitted = yield* gate.admitsUser(context, userId).pipe(Effect.catch(providerFailure));
+		if (admitted) {
+			return session;
+		}
+		yield* fromStorage(() => context.internalAdapter.deleteUserSessions(userId));
+		yield* Effect.logInfo("The sign-in policy revoked a user's sessions").pipe(Effect.annotateLogs({ userId }));
+		return Option.none<{ readonly user: ProviderAccountsSessionShape["user"] }>();
+	});
+	return { ...(roles === undefined ? {} : { roles }), provider: { get: betterAuthSession } };
 }

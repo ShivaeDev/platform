@@ -40,14 +40,6 @@ for (const kind of ["an error defect", "an object defect"] as const) {
 	});
 }
 
-redaction.it("a session provider failure is logged with its message and a redacted cookie", [], function* ({ providerFailureLogged, providerFails }) {
-	yield* providerFails();
-
-	expect(yield* providerFailureLogged()).toStrictEqual([
-		{ cookie: "<redacted>", logged: "Authentication provider failed", message: "database closed" },
-	]);
-});
-
 redaction.it("an external error marked as ignored stays unreported after redaction", [], function* ({ report }) {
 	const ignored = new Error("password=ignored-secret");
 	Object.defineProperty(ignored, ErrorReporter.ignore, { value: true });

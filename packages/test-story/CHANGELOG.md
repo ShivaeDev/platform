@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.0 - 2026-12-08
+
+### Added
+
+- `withControlledDate(effect, now?)` in `server/adapters/withControlledDate.ts` points JavaScript `Date` at the story's Clock while the wrapped effect runs, for libraries that read dates outside Effect. `spanRecorder` gains an `attributeValues()` readout.
+
 ## 0.59.1 - 2026-12-08
 
 ### Changed

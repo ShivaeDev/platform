@@ -101,6 +101,20 @@ sessions.it(
 );
 
 sessions.it(
+	"a session provider failure is logged with its message and a redacted cookie",
+	[browserOrigins, mintedSessions("alice")],
+	function* ({ providerFailureLogged, providerRejects, whoami }) {
+		yield* providerRejects();
+
+		yield* whoami("alice");
+
+		expect(yield* providerFailureLogged()).toStrictEqual([
+			{ cookie: "<redacted>", logged: "Authentication provider failed", message: "database closed" },
+		]);
+	},
+);
+
+sessions.it(
 	"after alice signs out through Better Auth, her retained cookie is unauthorized",
 	[browserOrigins, mintedSessions("alice")],
 	function* ({ aliceSignsOut, whoami }) {
