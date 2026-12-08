@@ -10,7 +10,7 @@ import { Api, Handlers as SaveHandlers, type SaveOutcome } from "#test/rpc/saveF
 
 const Group = Profiles.merge(Api);
 const createRejections = Effect.gen(function* () {
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const rejected: { error?: unknown } = {};
 	const reported: Array<{ message: string; severity: string; beforeReply: boolean }> = [];
 	const reporter = ErrorReporter.make(({ error, severity }) =>

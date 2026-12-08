@@ -1,5 +1,5 @@
 import { layerWebSocket } from "@effect/platform-node/NodeSocket";
-import { Context, Effect, Layer, Option, Ref, Tracer } from "effect";
+import { Context, Effect, Layer, Option, Ref } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -8,6 +8,7 @@ import { RpcClient, RpcSerialization } from "effect/rpc";
 import { invalidationKeys, readKeys } from "@shivaedev/changes/keys.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
 import { moduleHandlers } from "#moduleHandlers.ts";
@@ -67,13 +68,7 @@ export const moduleEngine = Effect.gen(function* () {
 				Effect.map((notes) => notes.filter((note) => note.owner === owner)),
 			),
 	});
-	const spans: string[] = [];
-	const tracer = Tracer.make({
-		span: (options) => {
-			spans.push(options.name);
-			return new Tracer.NativeSpan(options);
-		},
-	});
+	const spans = yield* spanRecorder;
 	const caller = Layer.succeed(Caller, (effect, request) =>
 		Effect.provideService(
 			effect,
@@ -89,7 +84,7 @@ export const moduleEngine = Effect.gen(function* () {
 				handlers: Layer.merge(moduleHandlers(module).pipe(Layer.provide([Layer.succeed(NotesStore, store), outageWording])), caller),
 				policy: "loopback",
 				services: liveServerLayer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity))),
-			}).pipe(Layer.provide(Layer.succeed(Tracer.Tracer, tracer))),
+			}).pipe(Layer.provide(spans.layer)),
 		);
 		const server = Context.get(services, HttpServer.HttpServer);
 		if (!NetAddress.isInetAddress(server.address)) {

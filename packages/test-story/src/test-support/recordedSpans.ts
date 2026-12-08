@@ -13,6 +13,7 @@ export const recordedSpans = storyKit({
 	name: "span recorder",
 	stages: [],
 	verbs: ({ gate, lifetime, recorder, waiting }, story) => ({
+		attributeValues: recorder.attributeValues,
 		names: recorder.names,
 		paths: recorder.paths,
 		recorderScopeCloses: () => {
@@ -33,6 +34,10 @@ export const recordedSpans = storyKit({
 				Effect.withSpan(name),
 				Effect.provide(recorder.layer),
 			);
+		},
+		tracesWithAttribute: (name: string, key: string, value: string) => {
+			story.tell(`the code traces ${name} with ${key} set to ${value}`);
+			return Effect.void.pipe(Effect.withSpan(name, { attributes: { [key]: value } }), Effect.provide(recorder.layer));
 		},
 		waitForSpanEnd: (name: string) =>
 			Effect.gen(function* () {

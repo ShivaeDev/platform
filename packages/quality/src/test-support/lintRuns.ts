@@ -1,7 +1,8 @@
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
-import { Effect, FileSystem, Path, Tracer } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import type { CommandResult } from "@shivaedev/command/runCommand.ts";
+import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
 import { runQualityWith } from "#testing/adapters/cli.ts";
@@ -11,11 +12,15 @@ interface LintRunEngine {
 	answer: CommandResult | undefined;
 	environment: Readonly<Record<string, string>>;
 	readonly root: string;
-	readonly spans: string[];
+	spans: SpanRecorder | undefined;
 }
 
 function answered(engine: LintRunEngine): Effect.Effect<CommandResult> {
 	return engine.answer === undefined ? Effect.die(new Error("Run quality lint before reading its answer")) : Effect.succeed(engine.answer);
+}
+
+function recorded(engine: LintRunEngine): Effect.Effect<SpanRecorder> {
+	return engine.spans === undefined ? Effect.die(new Error("Run quality lint before reading its spans")) : Effect.succeed(engine.spans);
 }
 
 function outcomeOf({ exitCode }: CommandResult): string {
@@ -52,7 +57,7 @@ export const lintRunStory = storyKit({
 				answer: undefined,
 				environment: {},
 				root: yield* fs.makeTempDirectoryScoped({ prefix: "quality-lint-run-" }),
-				spans: [],
+				spans: undefined,
 			};
 			return engine;
 		}),
@@ -64,14 +69,12 @@ export const lintRunStory = storyKit({
 		lastLine: () => Effect.map(answered(engine), (answer) => answer.stdout.trimEnd().split("\n").at(-1)),
 		lints: Effect.fn("LintRuns.lints")(function* (...args: readonly string[]) {
 			story.tell(["quality lint", ...args].join(" "));
-			engine.spans.length = 0;
-			const tracer = Tracer.make({
-				span: (options) => {
-					engine.spans.push(options.name);
-					return new Tracer.NativeSpan(options);
-				},
-			});
-			engine.answer = yield* runQualityWith(engine.root, engine.environment, "lint", ...args).pipe(Effect.provideService(Tracer.Tracer, tracer));
+			engine.answer = yield* Effect.scoped(
+				Effect.gen(function* () {
+					engine.spans = yield* spanRecorder;
+					return yield* runQualityWith(engine.root, engine.environment, "lint", ...args).pipe(Effect.withTracer(engine.spans.tracer));
+				}),
+			);
 		}),
 		outcome: () => Effect.map(answered(engine), outcomeOf),
 		reads: Effect.fn("LintRuns.reads")(function* (path: string) {
@@ -82,7 +85,11 @@ export const lintRunStory = storyKit({
 		report: () => Effect.map(answered(engine), (answer) => answer.stdout + answer.stderr),
 		reportsRule: (rule: string) =>
 			Effect.map(answered(engine), (answer) => answer.stdout.split("\n\n").some((section) => section.startsWith(`error ${rule} (`))),
-		spanCount: (name: string) => Effect.sync(() => engine.spans.filter((span) => span === name).length),
+		spanCount: (name: string) =>
+			Effect.map(
+				Effect.flatMap(recorded(engine), (spans) => spans.names()),
+				(names) => names.filter((span) => span === name).length,
+			),
 	}),
 });
 
