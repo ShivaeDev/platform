@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.19.0 - 2026-12-08
+
+### Added
+
+- `RunRequirement` (`{ configured, requirement }`) in `@shivaedev/test/types.ts`. A test declared through `it.effect.runIf`, `it.live.runIf` or a fixture's `effectApp.runIf` with an unmet requirement is skipped and writes `<test name> skipped: <requirement>` to stderr.
+
+### Breaking
+
+- `it.effect.runIf`, `it.live.runIf` and a fixture's `effectApp.runIf` take only a `RunRequirement` that names what is missing; the boolean and `unknown` condition forms are gone. Replace `runIf(condition)` with `runIf({ configured: condition, requirement: "<what to set or do to run it>" })`, or pass a `postgresTestUrl(name)` result from `@shivaedev/test-sql`, which is already a requirement.
+- `skipIf` is gone from `it.effect`, `it.live` and a fixture's `effectApp`, so an environment skip always names what is missing. Replace `skipIf(condition)` with `runIf({ configured: !condition, requirement: "<what is missing>" })`.
+
 ## 0.18.1 - 2026-12-06
 
 ### Changed

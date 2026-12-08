@@ -1,4 +1,5 @@
 import { github } from "#test/github.ts";
+import type { CheckOnGitHub } from "#test/pullRequestWrites.ts";
 import { HEAD } from "#test/writeTraits.ts";
 
 export const checksFromSeveralApps = github.trait("github", "the commit has old and new checks from several apps across pages", ({ writes }) => {
@@ -40,6 +41,22 @@ export function actionsCheckInState(status: "waiting" | "requested" | "pending")
 			name: "Coverage",
 			output: { summary: null, text: null, title: null },
 			status,
+		});
+	});
+}
+
+export function anotherAppsCheck(description: string, change: Partial<CheckOnGitHub>) {
+	return github.trait("github", `another app has a newer Coverage check with ${description}`, ({ writes }) => {
+		writes.checks.push({
+			app: { id: 9 },
+			conclusion: null,
+			detailsUrl: null,
+			headSha: HEAD,
+			id: 400,
+			name: "Coverage",
+			output: { summary: null, text: null, title: null },
+			status: "queued",
+			...change,
 		});
 	});
 }

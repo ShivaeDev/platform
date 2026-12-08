@@ -19,6 +19,7 @@
 	],
 	"agent-opencode": [{ "entries": ["./opencode.ts", "./tools.ts"], "fixtures": ["core.ts.txt"], "omitOptionalPeers": true, "run": ["core.ts"] }],
 	"agent-pi": [{ "entries": ["./pi.ts", "./PiOptions.ts"], "fixtures": ["core.ts.txt"], "omitOptionalPeers": true, "run": ["core.ts"] }],
+	"environment": [{ "entries": ["./deployment.ts"], "fixtures": ["deployment.ts.txt"], "omitOptionalPeers": false, "run": ["deployment.ts"] }],
 	"errors": [
 		{
 			"entries": ["./boundary.ts", "./taxonomy.ts"],

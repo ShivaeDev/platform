@@ -1,4 +1,5 @@
 import { Config, ConfigProvider, DateTime, Effect, Layer } from "effect";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -18,7 +19,8 @@ export const worker = storyKit({
 	*create() {
 		const database = yield* PostgresTestDatabase;
 		const env: Record<string, string> = {};
-		return { database, env, storage: yield* authTestDatabase, testing: makePgBossTesting() };
+		const process: Layer.Layer<never> = Layer.empty;
+		return { database, env, process, storage: yield* authTestDatabase, testing: makePgBossTesting() };
 	},
 	inspect: () => ({}),
 	layer: postgres,
@@ -43,7 +45,7 @@ export const worker = storyKit({
 					databaseUrl: engine.database.url,
 					poolSizes: testPoolSizes,
 					replacements: Layer.succeed(JobsClientFactory, engine.testing.clientFactory),
-				}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env })))),
+				}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))), Layer.provide(engine.process)),
 			).pipe(
 				Effect.as("ready"),
 				Effect.catchIf(
@@ -59,10 +61,10 @@ export function productionWithout(variable: "EMAIL_FROM" | "RESEND_API_KEY") {
 	return worker.trait("configuration", `production has no ${variable}`, (engine) => {
 		const production = {
 			"EMAIL_FROM": "Accounts <accounts@app.test>",
-			"NODE_ENV": "production",
 			"PUBLIC_URL": "https://app.test",
 			"RESEND_API_KEY": "re_story",
 		};
+		engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
 		engine.env = Object.fromEntries(Object.entries(production).filter(([name]) => name !== variable));
 	});
 }
