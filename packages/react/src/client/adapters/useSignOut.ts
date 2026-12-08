@@ -4,7 +4,8 @@ import { Cause, Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useCallback, useContext, useEffect, useMemo } from "react";
-import { type LandingNotice, landingNotice } from "#client/landingNotice.ts";
+import { landingNotice } from "#client/landingNotice.ts";
+import type { FailureNotice } from "#client/notices.ts";
 import { useAction } from "#client/resultState.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 
@@ -14,7 +15,7 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-export type Leaving = <A, E, R>(effect: Effect.Effect<A, E, R>, options?: { readonly notice?: LandingNotice | undefined }) => Effect.Effect<A, E, R>;
+export type Leaving = <A, E, R>(effect: Effect.Effect<A, E, R>, options?: { readonly notice?: FailureNotice | undefined }) => Effect.Effect<A, E, R>;
 
 // The session can end while the request that ends it is still answering, so the entry is marked first and the signed-out app that
 // mounts on it lands on / with nothing to return to. Only a failed request clears the mark: the interruption expected here is that
@@ -24,7 +25,7 @@ export function useLeaveSession(): Leaving {
 	const local = useContext(RegistryContext);
 	const registry = useContext(SignOutRegistryContext) ?? local;
 	return useCallback(
-		<A, E, R>(effect: Effect.Effect<A, E, R>, options?: { readonly notice?: LandingNotice | undefined }) => {
+		<A, E, R>(effect: Effect.Effect<A, E, R>, options?: { readonly notice?: FailureNotice | undefined }) => {
 			const history = router?.history;
 			function mark(leaving: boolean) {
 				return Effect.sync(() => {

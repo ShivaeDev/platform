@@ -131,3 +131,18 @@ sessionApps.it(
 		]);
 	},
 );
+
+sessionApps.it(
+	"a sign-out while a delete request is still answering lands on sign-in without the deletion's notice",
+	[openedAt("/notes", "alice", { site: SIGNED_IN_HOME })],
+	function* ({ askToDeleteAccount, notices, path, signOut, signOutSucceeds }) {
+		yield* askToDeleteAccount();
+		yield* signOut();
+		yield* signOutSucceeds();
+
+		yield* outcomes([
+			["path", () => path(), "/sign-in"],
+			["notices", () => notices(), []],
+		]);
+	},
+);
