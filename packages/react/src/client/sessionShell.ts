@@ -15,6 +15,7 @@ function PassThrough({ children }: { readonly children: ReactNode }): ReactNode 
 export interface Shell {
 	readonly connection: AppConnection;
 	readonly loadFailure: ComponentType<FailureLayout>;
+	readonly notices: ComponentType<{ readonly children: ReactNode }> | undefined;
 	readonly session: () => RegisteredSession | null | undefined;
 	readonly shell: ComponentType<{ readonly children: ReactNode }> | undefined;
 }
@@ -24,7 +25,7 @@ function outsideShell(staticData: StaticDataRouteOption | undefined, signedIn: b
 }
 
 // The router renders its InnerWrap again whenever the provider above it renders, so the boundary and the shell read the session as it is now. A signed-in viewer reaches a guest-only page only while the auth owner still reports a session the server has ended, so the signed-in shell, with its way to sign out, never wraps one.
-export function sessionShell({ connection, loadFailure, session, shell }: Shell) {
+export function sessionShell({ connection, loadFailure, notices, session, shell }: Shell) {
 	return function SessionShell(props: { readonly children: ReactNode }) {
 		const router = useRouter<AnyRouter>();
 		const current = session();
@@ -38,7 +39,7 @@ export function sessionShell({ connection, loadFailure, session, shell }: Shell)
 					: router.getMatchedRoutes(state.location.pathname)[0].some((route) => outsideShell(route.options.staticData, signedIn)),
 		});
 		const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children));
-		const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
+		const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, createElement(notices ?? PassThrough, null, page));
 		return createElement(ConnectionProvider, { client: connection }, createElement(PermissionBoundary, { children, session: current }));
 	};
 }

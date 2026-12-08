@@ -88,6 +88,22 @@ for (const history of [undefined, "the browser's own"] as const) {
 }
 
 sessionApps.it(
+	"an account deletion lands on the marketing home with the notice the deletion asked for, outside the shell",
+	[openedAt("/notes", "alice", { site: SITE })],
+	function* ({ askToDeleteAccount, deletionAnswers, heading, notices, path, shelled }) {
+		yield* askToDeleteAccount();
+		yield* deletionAnswers("deleted");
+
+		yield* outcomes([
+			["heading", () => heading(), "Welcome"],
+			["path", () => path(), "/"],
+			["shelled", () => shelled(), false],
+			["notices", () => notices(), ["Your account was deleted."]],
+		]);
+	},
+);
+
+sessionApps.it(
 	"an account deletion lands on sign-in with the notice the deletion asked for",
 	[openedAt("/notes", "alice", { site: SIGNED_IN_HOME })],
 	function* ({ askToDeleteAccount, deletionAnswers, notices, path }) {
