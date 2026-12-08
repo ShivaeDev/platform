@@ -9,6 +9,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { TestRoles } from "#test/auth/permissions.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export const NATIVE_ORIGIN = "capacitor://localhost";
 export const PASSWORD = "route-story-password-123";
@@ -41,7 +42,7 @@ export const routeHost = Effect.fnUntraced(function* (basePath: string | undefin
 		),
 	);
 	const context = yield* Layer.build(
-		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
+		HttpRouter.serve(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 		),
 	);

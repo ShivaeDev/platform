@@ -5,8 +5,8 @@ import * as ProblemDetails from "effect/http/ProblemDetails";
 import { RpcSerialization } from "effect/rpc";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
-import { proxyAddresses, proxyMatches } from "#server/adapters/trustedProxy.ts";
-import { HostClientAddress } from "#server/HostClientAddress.ts";
+import { proxyAddresses, proxyMatches } from "@shivaedev/http/server/adapters/trustedProxy.ts";
+import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 type TransportRequest = Pick<HttpServerRequest.HttpServerRequest, "headers" | "remoteAddress">;

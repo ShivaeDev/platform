@@ -1,8 +1,8 @@
 import { Context, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
+import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { appHost } from "#appDatabase.ts";
-import { fetchRoute } from "#fetchRoute.ts";
 import { applicationConfig, databaseOf } from "#test/app-host/state.ts";
 import { host, postgresHost } from "#test/app-host/story.ts";
 

@@ -6,7 +6,7 @@ import type { ListOptions } from "#pagedLists.ts";
 
 export function listBounded(state: GitHubState) {
 	return Effect.fn("GitHub.listBounded")(
-		<TSchema extends Schema.Constraint, E = ServiceUnavailable>(path: string, schema: TSchema, pageCap: number, options?: ListOptions<E> | number) =>
+		<TSchema extends Schema.Constraint, E = ServiceUnavailable>(path: string, schema: TSchema, pageCap: number, options?: ListOptions<E>) =>
 			Effect.flatMap(listPages(state)(path, schema, options), (pages) =>
 				pages.pipe(
 					Stream.take(pageCap),

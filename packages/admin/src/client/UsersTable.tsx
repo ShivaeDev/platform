@@ -1,38 +1,29 @@
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
-import type { DateDisplay } from "#client/timestampText.ts";
 import { UserActions } from "#client/UserActions.tsx";
 import { UserCell } from "#client/UserCell.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
 
 interface RoleControls<TRole extends string> {
-	readonly dates: DateDisplay;
 	readonly dispatch: (input: ChangeRoleInput<TRole>) => void;
 	readonly pending: boolean;
-	readonly roleLabels?: Partial<Record<TRole, string>> | undefined;
 	readonly roles: readonly TRole[];
 	readonly select: (user: typeof DirectoryUser.Type) => void;
-}
-
-function roleLabel<TRole extends string>(roles: readonly TRole[], labels: Partial<Record<TRole, string>> | undefined, role: string) {
-	const known = roles.find((candidate) => candidate === role);
-	return (known === undefined ? undefined : labels?.[known]) ?? role;
 }
 
 function UserRole<TRole extends string>({
 	user,
 	canChangeRoles,
 	roles,
-	roleLabels,
 	pending,
 	dispatch,
-}: Omit<RoleControls<TRole>, "dates" | "select"> & {
+}: Omit<RoleControls<TRole>, "select"> & {
 	readonly user: typeof DirectoryUser.Type;
 	readonly canChangeRoles: boolean;
 }) {
 	if (!canChangeRoles) {
-		return roleLabel(roles, roleLabels, user.role);
+		return user.role;
 	}
 	return (
 		<select
@@ -49,7 +40,7 @@ function UserRole<TRole extends string>({
 		>
 			{roles.map((role) => (
 				<option key={role} value={role}>
-					{roleLabel(roles, roleLabels, role)}
+					{role}
 				</option>
 			))}
 		</select>
@@ -71,7 +62,6 @@ function Username({ username }: { readonly username: string | undefined }) {
 function UserRow<TRole extends string>({
 	user,
 	data,
-	dates,
 	...controls
 }: RoleControls<TRole> & { readonly user: typeof DirectoryUser.Type; readonly data: UsersList }) {
 	return (
@@ -85,7 +75,7 @@ function UserRow<TRole extends string>({
 				<UserRole {...controls} canChangeRoles={data.canChangeRoles} user={user} />
 			</UserCell>
 			<UserCell label="Signed up">
-				<Timestamp className="sm:whitespace-nowrap" dates={dates} time={user.createdAt} />
+				<Timestamp className="sm:whitespace-nowrap" time={user.createdAt} />
 			</UserCell>
 			<UserActions canDeleteUsers={data.canDeleteUsers} pending={controls.pending} select={controls.select} user={user} viewerId={data.viewerId} />
 		</tr>

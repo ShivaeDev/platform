@@ -24,6 +24,7 @@ import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { betterAuthUserDirectory } from "#server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 const Access = roleSet(declareRole("user", []), declareRole("admin", [ReadUsers, AssignRoles]), declareRole("delegate", [ReadUsers, AssignRoles]));
 const ORIGIN = "http://localhost";
@@ -68,7 +69,7 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		Layer.provide([handlers, RpcSerialization.layerJson]),
 		Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 	);
-	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, rpcRoutes), { disableLogger: true });
+	const app = HttpRouter.toWebHandler(Layer.mergeAll(mounted.routes, rpcRoutes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	function client() {
 		const protocol = RpcClient.layerProtocolHttp({ url: `${ORIGIN}/rpc` }).pipe(

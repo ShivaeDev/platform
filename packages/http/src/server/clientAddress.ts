@@ -12,7 +12,7 @@ export interface ClientAddressOptions {
 	readonly trustedProxy?: string | undefined;
 }
 
-// The application host and Better Auth read the same setting, so both resolve the same client.
+// The name keeps its AUTH_ prefix because Better Auth and the application host read this one setting, so both resolve the same client.
 export const clientIpHeaderConfig = Config.String("AUTH_CLIENT_IP_HEADER").pipe(Config.withDefault("x-forwarded-for"));
 
 const FORWARDING_HEADERS = ["forwarded", "x-forwarded-for", "x-real-ip"];

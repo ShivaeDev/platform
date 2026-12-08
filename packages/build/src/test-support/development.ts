@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import type { Plugin } from "vite";
+import { vi } from "vitest";
 import { createViteServer } from "vitest/node";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -47,7 +48,14 @@ export const development = storyKit({
 			name: "outside-module",
 			resolveId: (id) => (id === OUTSIDE_MODULE ? outside : undefined),
 		};
-		const config = appViteConfig([outsideModule], [], ["/health"], { apiPort: Number(new URL(hostUrl).port), webPort: 0 });
+		vi.stubEnv("PORT", new URL(hostUrl).port);
+		const config = (() => {
+			try {
+				return appViteConfig([outsideModule], [], ["/health"], { webPort: 0 });
+			} finally {
+				vi.unstubAllEnvs();
+			}
+		})();
 		const vite = yield* Effect.acquireRelease(
 			Effect.promise(() => createViteServer({ ...config, configFile: false, root, server: { ...config.server, watch: null } })),
 			(server) => Effect.promise(() => server.close()),

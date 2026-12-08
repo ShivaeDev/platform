@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { browserTime } from "#test/browserTime.ts";
 import {
 	aliceChoseUsername,
 	bobCanAssignRoles,
@@ -11,8 +12,6 @@ import {
 	usernameUsersScreen,
 	usersScreen,
 	viewOpen,
-	viewOpenInBrowserZone,
-	viewOpenWithRoleLabels,
 } from "#test/usersScreen.tsx";
 
 expectNoReactWarnings();
@@ -21,7 +20,7 @@ const alice = {
 	email: "alice@app.test",
 	name: "alice",
 	role: "owner",
-	signedUp: "20 Oct 2026, 14:34:56 CEST",
+	signedUp: browserTime("2026-10-20T12:34:56.000Z", "Europe/Berlin"),
 	signedUpDateTime: "2026-10-20T12:34:56.000Z",
 };
 const bob = { ...alice, email: "bob@app.test", name: "bob", role: "user" };
@@ -54,7 +53,7 @@ for (const [screen, mapping] of [
 	[mappedUsersScreen, "custom"],
 ] as const) {
 	screen.it(
-		`carol opens the ${mapping} users page and reads names, emails, roles and sign-up times in the view's locale and time zone over their UTC instants, without role controls`,
+		`carol opens the ${mapping} users page and reads names, emails, roles and sign-up times in the browser's locale and time zone over their UTC instants, without role controls`,
 		[cannotAssignRoles, viewOpen],
 		function* ({ roleControl, shownUsers }) {
 			yield* outcomes([
@@ -91,16 +90,6 @@ for (const [screen, mapping] of [
 		},
 	);
 }
-
-usersScreen.it(
-	"a users view given no time zone shows alice's sign-up time in the browser's zone and keeps the UTC instant in the time element",
-	[viewOpenInBrowserZone("Asia/Tokyo")],
-	function* ({ shownUsers }) {
-		const [first] = yield* shownUsers();
-
-		expect(first).toStrictEqual({ ...alice, signedUp: "20 Oct 2026, 21:34:56 GMT+9" });
-	},
-);
 
 usersScreen.it(
 	"alice makes bob an auditor and sees his saved role with the role control enabled again",
@@ -174,36 +163,6 @@ usernameUsersScreen.it(
 			["shown names", () => shownNames(), ["alice", "bob", "carol"]],
 			["alice's username", () => shownUsername("alice"), "Username: AliceW"],
 			["bob's username", () => shownUsername("bob"), "no username"],
-		]);
-	},
-);
-
-usersScreen.it(
-	"alice's role select shows the app's role names, and a role without one shows its key",
-	[viewOpenWithRoleLabels],
-	function* ({ chooseRole, shownRole, shownRoleLabel }) {
-		yield* outcomes([
-			["alice's role", () => shownRoleLabel("alice"), "Account owner"],
-			["bob's role", () => shownRoleLabel("bob"), "user"],
-		]);
-
-		yield* chooseRole("bob", "auditor");
-
-		yield* outcomes([
-			["bob's saved role", () => shownRole("bob"), "auditor"],
-			["bob's role name", () => shownRoleLabel("bob"), "Read-only reviewer"],
-		]);
-	},
-);
-
-usersScreen.it(
-	"carol, who cannot assign roles, reads the app's role names as text",
-	[cannotAssignRoles, viewOpenWithRoleLabels],
-	function* ({ roleControl, shownRoleLabel }) {
-		yield* outcomes([
-			["alice's role control", () => roleControl("alice"), "no role control"],
-			["alice's role", () => shownRoleLabel("alice"), "Account owner"],
-			["bob's role", () => shownRoleLabel("bob"), "user"],
 		]);
 	},
 );

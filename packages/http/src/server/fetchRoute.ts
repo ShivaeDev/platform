@@ -1,12 +1,12 @@
 import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
-import { type ClientAddress, clientAddress } from "@shivaedev/identity/server/clientAddress.ts";
-import { HostClientAddress } from "@shivaedev/identity/server/HostClientAddress.ts";
+import { readBoundedBody } from "#server/boundedBody.ts";
+import { type ClientAddress, clientAddress } from "#server/clientAddress.ts";
+import { HostClientAddress } from "#server/HostClientAddress.ts";
 
 const BODYLESS = new Set(["GET", "HEAD"]);
 
-export const fetchRoute = Effect.fn("Server.fetchRoute")(function* <E, R>(
+export const fetchRoute = Effect.fn("Http.fetchRoute")(function* <E, R>(
 	handle: (request: Request, client: ClientAddress) => Effect.Effect<Response, E, R>,
 ) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
