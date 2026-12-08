@@ -51,6 +51,7 @@
 	"devDependencies": {
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"effect": "catalog:",

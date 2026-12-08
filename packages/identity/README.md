@@ -234,7 +234,7 @@ Another provider implements `SessionProvider` from `server/session.ts`: a `get(h
 
 `trustedOrigins({ allow, missing })` accepts an exact allowlist and supports `missing: "reject"` or `"allow"`; a custom `OriginPolicy` can decide from the RPC name or transport headers. A denied policy fails with `Forbidden` before provider lookup and logs a warning that names the refused origin and the RPC, so an origin missing from the allowlist shows in the server's logs. On `appHost`, that same `allow` list admits sibling browser origins through the HTTP RPC guard and credentialed CORS on RPC and mounted auth routes. Responses reflect the exact Origin with `Access-Control-Allow-Credentials: true`; undeclared origins get no credentialed CORS. Wildcards and patterns are not expanded. A custom policy without a `trustedOrigins` list does not enable credentialed CORS.
 
-To also accept the transport guard's same-origin requests, pass `sameOrigin: { trustedProxy }`, with the same proxy IP addresses or CIDR ranges as the host. This admits direct loopback HTTP and the forwarded HTTP or HTTPS authority only from a matching transport peer. Session resolution supplies that peer from the HTTP request, including the WebSocket upgrade; RPC message headers cannot supply it. Missing Origins still follow `missing`. Leave `sameOrigin` absent when an explicit public-origin allowlist should be the only authority.
+To also accept the transport guard's same-origin requests, pass `sameOrigin: true`. This admits direct loopback HTTP and the forwarded HTTP or HTTPS authority only from a peer that the host's `HostClientAddress` trusts, which `appHost` provides from `TRUSTED_PROXY`; outside `appHost` nothing is trusted, so only direct loopback HTTP is admitted. Session resolution supplies that peer from the HTTP request, including the WebSocket upgrade; RPC message headers cannot supply it. Missing Origins still follow `missing`. Leave `sameOrigin` absent when an explicit public-origin allowlist should be the only authority.
 
 For a separate frontend, declare its origin in identity's `trustedOrigins` policy, then pass the session Layer to `appHost`:
 
@@ -242,7 +242,7 @@ For a separate frontend, declare its origin in identity's `trustedOrigins` polic
 const browserOrigins = ["https://app.example.com", "https://www.example.com"];
 const sessions = Layer.succeed(SessionPolicy, {
 	...mounted.sessions,
-	origin: trustedOrigins({ allow: browserOrigins, missing: "allow", sameOrigin: {} }),
+	origin: trustedOrigins({ allow: browserOrigins, missing: "allow", sameOrigin: true }),
 });
 const host = appHost({ group, handlers, routes: mounted.routes, sessions });
 ```
