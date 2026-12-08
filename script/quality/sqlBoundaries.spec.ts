@@ -75,7 +75,10 @@ ruleKit.it(
 	[
 		repositoryHas(
 			authStorage.file,
-			{ content: 'do $auth_migration$\nbegin\ncreate table "session" (id text);\nend;\n$auth_migration$;', path: "platform/migrations/0001.sql" },
+			{
+				content: 'do $auth_migration$\nbegin\ncreate table "session" (id text);\nend;\n$auth_migration$;',
+				path: "src/server/migrations/0002_sessions.sql",
+			},
 			{ content: "yield* auth.findUser(userId); sql`select session, account from orders where title = 'user'`;", path: "src/users.ts" },
 		),
 	],

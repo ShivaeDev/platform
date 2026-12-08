@@ -11,6 +11,6 @@ export const authStorage = {
 			"end;",
 			"$auth_migration$;",
 		].join("\n"),
-		path: "auth/schema.sql",
+		path: "src/server/migrations/0001_auth.sql",
 	},
 };

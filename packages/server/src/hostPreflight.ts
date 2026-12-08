@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
-import { redactingDiagnostics } from "#adapters/redactingDiagnostics.ts";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
+import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export type HostPreflight<TServices = never, TError = never, TRequirements = never> =
 	| { readonly preflight: Layer.Layer<TServices, TError, TRequirements> }

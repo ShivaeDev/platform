@@ -106,3 +106,18 @@ ruleStory.it(
 		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/clients.ts:1"]));
 	},
 );
+
+ruleStory.it(
+	"auth-sql reports Identity's DO block outside a migration file",
+	[
+		repositoryHas(
+			{ content: identityMigration('"user" (id text, email text, emailVerified boolean)'), path: "src/server/migrations/0001_auth.ts" },
+			{ content: 'sql.unsafe(`do $auth_migration$\nbegin\ndelete from "user";\nend;\n$auth_migration$;`);', path: "src/leak.ts" },
+		),
+	],
+	function* ({ check, locations }) {
+		yield* check(authSql);
+
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/leak.ts:1"]));
+	},
+);

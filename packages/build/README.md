@@ -49,7 +49,7 @@ import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 export default appTestConfig();
 ```
 
-`appViteConfig` adds the generator's Vite plugin and the bundle check to the application's plugins, so `vite build` and the dev server generate first and a browser bundle that reaches server code fails the build. The dev server listens on `127.0.0.1` at port 5173 and forwards `/_platform`, `/api/auth`, `/rpc` and every path in the third argument to the application host on `127.0.0.1` at the port in `PORT`, then 3000, keeping the Host header the browser sent. It serves only modules inside Vite's allowed paths, including a module a plugin resolves to a file elsewhere, so a plugin that loads a file from outside the application needs its folder in `server.fs.allow`. The fourth argument sets the dev server's port, as in `{ webPort: 5273 }`, and names the packages the bundle check treats as server-only, as in `{ serverOnly: ["pg-boss"] }`. Path resolution follows the tsconfig.
+`appViteConfig` adds the generator's Vite plugin and the bundle check to the application's plugins, so `vite build` and the dev server generate first and a browser bundle that reaches server code fails the build. The dev server listens on `127.0.0.1` at port 5173 and forwards `/_platform`, `/api/auth`, `/rpc` and every path in the third argument to the application host on `127.0.0.1` at the port in `PORT`, then 3000, keeping the Host header the browser sent. It serves only modules inside Vite's allowed paths, including a module a plugin resolves to a file elsewhere, so a plugin that loads a file from outside the application needs its folder in `server.fs.allow`. The fourth argument sets the dev server's port, as in `{ webPort: 5273 }`. Path resolution follows the tsconfig.
 
 `appTestConfig` builds on Quality's [`testProjects`](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme), resolves imports for the browser and for the server, inlines the `@shivaedev` packages for the test server and generates as Vitest's global setup, before any test file loads. Its second argument goes to `testProjects`, so `appTestConfig([], { connectionBudget: 84, connectionsPerWorker: 14 })` or `appTestConfig([], { maxWorkers: 4 })` sizes the test workers. The second argument of `appViteConfig` and the first of `appTestConfig` add export conditions for development inside a workspace, such as `["@shivaedev/source"]`; a published application passes none.
 
@@ -99,7 +99,7 @@ The dev server, the build and the tests read the generated files through Vite, s
 import { buildPlugin } from "@shivaedev/build/adapters/vitePlugin.ts";
 
 export default {
-	plugins: [buildPlugin({ serverOnly: ["pg-boss"] })],
+	plugins: [buildPlugin()],
 	test: { globalSetup: ["@shivaedev/build/adapters/vitest/setup.ts"] },
 };
 ```
@@ -116,8 +116,9 @@ With a generated client the browser never needs a module or its operations, so t
 - an operation file, one that imports `query` or `command` from `@shivaedev/contract/operation.ts`;
 - a file under a `server/` folder;
 - a Node builtin;
-- `effect/sql`, imported from outside Effect (Effect's own index re-exports modules that import it, which do not count);
-- part of a package listed in `serverOnly`.
+- `effect/sql`, imported from outside Effect (Effect's own index re-exports modules that import it, which do not count).
+
+A package the browser must not reach, such as a job queue, is imported only from files under `server/`, so the chain ends at that folder.
 
 An operation file is judged by the names it takes from `operation.ts`, as the bundler holds its code. A namespace import, a dynamic import or a re-export of everything takes every name, and a file that re-exports `query` or `command` is an operation file itself, so neither gets round the check. Where the module's code names `operation.ts` in no import or export statement, such as a `require()`, the check cannot tell what it takes and counts it as an operation file, and a module whose code the check cannot read fails the build with its name. A contract that imports only `stream`, such as the host's own `HostVersion`, is not an operation file, because a stream keeps its own contract, so a browser bundle that uses `@shivaedev/react`'s `deployUpdate`, which watches `HostVersion`, passes the check. An `oldFormFolders` entry whose folder holds only such contracts excuses nothing, and the build fails naming it.
 

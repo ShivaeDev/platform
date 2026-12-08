@@ -1,5 +1,7 @@
-import { Cause, Context, Deferred, Effect, ErrorReporter, type Exit, Fiber, Schema } from "effect";
+import { inspect } from "node:util";
+import { Cause, Context, Deferred, Effect, ErrorReporter, type Exit, Fiber, Logger, References, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { redactingLogger } from "#adapters/redactingLogger.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
 import { rpcBoundary } from "#boundary.ts";
 import { redactingErrorReporter } from "#redactCause.ts";
@@ -27,9 +29,11 @@ export const errors = storyKit({
 			releaseFault: undefined,
 			wording: {},
 		};
+		const logged: string[] = [];
 		return {
 			...request,
 			...recording,
+			logged,
 		};
 	},
 	name: "errors boundary and reporting",
@@ -66,6 +70,17 @@ export const errors = storyKit({
 				story.tell("the request fails alongside an interruption");
 				return run(Effect.failCause(Cause.combine(Cause.fail(value), Cause.interrupt(123))));
 			},
+			logFault: (message: string, fault: unknown) => {
+				story.tell("the application logs a failure with a password annotation through the redacting logger");
+				const recording = Logger.make(({ cause, fiber, message: logged }) => {
+					state.logged.push(inspect({ annotations: fiber.getRef(References.CurrentLogAnnotations), cause, message: logged }, { depth: null }));
+				});
+				return Effect.logError(message, Cause.fail(fault)).pipe(
+					Effect.annotateLogs({ password: "annotation-plaintext", requestId: "request-7" }),
+					Effect.provide(Logger.layer([redactingLogger(recording)])),
+				);
+			},
+			loggedLines: () => Effect.sync(() => [...state.logged]),
 			recordedReports: () => Effect.sync(() => [...state.reports]),
 			release: (value: string) => {
 				story.tell("the request finishes and releases its resource");

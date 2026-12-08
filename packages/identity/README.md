@@ -929,7 +929,7 @@ const source = yield* generateBetterAuthMigration({
 yield* fs.writeFileString("src/server/migrations/0002_auth_roles.ts", source, { flag: "wx" });
 ```
 
-Review and commit `0002_auth_roles`, then apply it with the other numbered migrations. If the app uses Quality, `boundaries/auth-sql` recognizes the generated file by its `do $auth_migration$` block, so it owns auth DDL without configuration, while application queries continue to use identity. For identity-managed roles, pass the declaration with its `defaultRole` instead of configuring the field yourself; its generated SQL also freezes the default, null backfill and NOT NULL constraint.
+Review and commit `0002_auth_roles`, then apply it with the other numbered migrations. If the app uses Quality, `boundaries/auth-sql` recognizes the generated file by its `do $auth_migration$` block in the migrations folder, so it owns auth DDL without configuration, while application queries continue to use identity. For identity-managed roles, pass the declaration with its `defaultRole` instead of configuring the field yourself; its generated SQL also freezes the default, null backfill and NOT NULL constraint.
 
 A numbered migration calling `getMigrations(authOptions)` live is **not frozen**, even if it copies the options into that file: the installed Better Auth version still decides the DDL. `migrateBetterAuth` is also live; use it for disposable test setup, not shipped migrations. It executes the compiled DDL with sql's `sqlScript` on the native SQL connection. Generated modules carry their own PostgreSQL `DO` block instead of importing `sqlScript`, so a later Platform release cannot change a committed migration.
 

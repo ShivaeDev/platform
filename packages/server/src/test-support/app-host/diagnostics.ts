@@ -48,7 +48,9 @@ export const reportedDiagnostics = host.trait("configured", "a route logs and re
 		"GET",
 		"/reported",
 		Effect.gen(function* () {
-			yield* Effect.logError("server diagnostic token=hidden-log-token").pipe(Effect.annotateLogs({ password: "hidden-log-password" }));
+			yield* Effect.logError("server diagnostic token=hidden-log-token", Cause.die(new Error("logged failure password=hidden-cause-password"))).pipe(
+				Effect.annotateLogs({ password: "hidden-log-password" }),
+			);
 			yield* ErrorReporter.report(Cause.die(new Error("server failure password=hidden-report-password")));
 			return HttpServerResponse.empty();
 		}),

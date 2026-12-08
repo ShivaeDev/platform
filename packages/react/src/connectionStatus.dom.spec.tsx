@@ -72,3 +72,9 @@ connections.it(
 		expect(yield* shown()).toStrictEqual({ connection: "reconnecting", data: ["Summary"], refusal: "" });
 	},
 );
+
+connections.it("a screen outside any connection provider stops with a refusal that names the provider", [], function* ({ statusWithoutProvider }) {
+	expect(yield* statusWithoutProvider()).toBe(
+		"useConnectionStatus needs a connection; render it under SessionApp or under a ConnectionProvider with the client makeClient returned",
+	);
+});

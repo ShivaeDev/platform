@@ -1,5 +1,6 @@
 import type { Context } from "effect";
 import { Cause, Clock, Config, DateTime, Duration, Effect, Fiber, type Redacted, Schema, type Scope } from "effect";
+import type { HttpMethod } from "effect/http/HttpMethod";
 import * as TestClock from "effect/testing/TestClock";
 import type { RemoteNotFound, RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
@@ -9,7 +10,7 @@ import { passes, untilTimer, type WatchedClock } from "@shivaedev/test-story/ser
 import { DiscordErrorBody } from "#DiscordErrorBody.ts";
 import type { DiscordTransportError } from "#errors.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
-import { request } from "#request.ts";
+import type { RequestOptions } from "#rest/request.ts";
 import { DiscordRest } from "#rest/service.ts";
 
 const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String, id: Schema.String }).pipe(
@@ -54,6 +55,16 @@ function transportSeen(error: DiscordTransportError) {
 
 function failureSeen({ bodyExcerpt, message, url }: RemoteNotFound) {
 	return { bodyExcerpt, message, path: new URL(url).pathname };
+}
+
+function request<TSchema extends Schema.ConstraintDecoder<unknown>>(
+	method: HttpMethod,
+	path: string,
+	schema: TSchema,
+	body?: unknown,
+	options?: RequestOptions,
+) {
+	return DiscordRest.use((rest) => rest.request(method, path, body, options)).pipe(Effect.flatMap(Schema.decodeUnknownEffect(schema)));
 }
 
 type Interaction = Effect.Success<ReturnType<Engine["interact"]>>;
