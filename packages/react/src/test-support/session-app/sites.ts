@@ -16,14 +16,17 @@ import {
 	vaultModule,
 	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
-import { NotFound } from "#test/session-app/screens.tsx";
+import { NotFound, ShellWithNotices } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
+	"a notice host of its own in the shell": { shell: ShellWithNotices },
 	"its own not-found page": { notFound: NotFound },
 	"no routing options": {},
 } satisfies Record<string, SessionRouting>;
 
 export type Routing = keyof typeof ROUTINGS;
+
+export const STOPPING_ROUTINGS: ReadonlySet<Routing> = new Set(["a notice host of its own in the shell"]);
 
 export const SITES = {
 	"a clock page that reads no contract": { home: true, modules: [clockModule] },

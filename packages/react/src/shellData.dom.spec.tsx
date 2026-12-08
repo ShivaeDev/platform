@@ -75,3 +75,13 @@ sessionApps.it(
 		expect(yield* stopped()).toBe("the module of workspace and the module of counter each declare the shell's data; an app's shell reads one query.");
 	},
 );
+
+sessionApps.it(
+	"a notice host of the app's own in the shell, under SessionApp's notices host, stops the app with an error that says where the one host goes",
+	[openedAt("/", "alice", { routing: "a notice host of its own in the shell" })],
+	function* ({ stopped }) {
+		expect(yield* stopped()).toBe(
+			"A NoticeHost is mounted inside another NoticeHost; an app mounts one, as SessionApp's notices, which covers every page, so remove the one in the shell.",
+		);
+	},
+);

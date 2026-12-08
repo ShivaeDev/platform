@@ -14,7 +14,7 @@ import { type ErrorReport, recordErrorReports } from "#test/session-app/errorRep
 import { Host } from "#test/session-app/Host.tsx";
 import { accountModule, brokenModule, countModule, diaryModule, notesModule, ReadReports, reportsModule } from "#test/session-app/modules.tsx";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
-import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
+import { ROUTINGS, type Routing, SITES, STOPPING_ROUTINGS } from "#test/session-app/sites.ts";
 
 interface State {
 	readonly backend: SessionBackend;
@@ -259,7 +259,7 @@ export function openedAt(
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
-		if ("stops" in site) {
+		if ("stops" in site || STOPPING_ROUTINGS.has(routing)) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
 					Effect.sync(() => {
