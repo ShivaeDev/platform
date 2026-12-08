@@ -1,12 +1,14 @@
 import { Effect, Layer, Schema } from "effect";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { Answer } from "#test/Answer.ts";
+import { toolHandlers } from "#toolHandlers.ts";
 
 const ConfirmTools = Toolkit.make(
 	Tool.make("deleteNote", {
 		dependencies: [Identity, McpSchema.McpRequestContext],
-		failure: McpSchema.InputRequired,
+		failure: Schema.Union([McpSchema.InputRequired, ServiceUnavailable, InternalServerError]),
 		parameters: Schema.Struct({ note: Schema.String }),
 		success: Answer,
 	}),
@@ -30,4 +32,4 @@ const deleteNote = Effect.fnUntraced(function* ({ note }: { readonly note: strin
 	return { text: `${id} deleted ${requestState}` };
 });
 
-export const confirmTools = McpServer.toolkit(ConfirmTools).pipe(Layer.provide(ConfirmTools.toLayer({ deleteNote })));
+export const confirmTools = McpServer.toolkit(ConfirmTools).pipe(Layer.provide(toolHandlers(ConfirmTools, { deleteNote })));

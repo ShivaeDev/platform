@@ -23,7 +23,6 @@ export interface ServerMarkers {
 export interface ServerCodeOptions {
 	readonly oldFormFolders: readonly string[];
 	readonly root: string;
-	readonly serverOnly: readonly string[];
 }
 
 function definesOperations(module: BundleModule): boolean {
@@ -34,7 +33,6 @@ const reasonOf = Effect.fn("Build.reasonOf")(function* (
 	id: string,
 	module: BundleModule,
 	markers: ServerMarkers,
-	options: ServerCodeOptions,
 	owners: Map<string, Option.Option<Owner>>,
 ) {
 	const path = yield* Path.Path;
@@ -48,9 +46,6 @@ const reasonOf = Effect.fn("Build.reasonOf")(function* (
 		return Option.some("an operation file: it defines a query or a command");
 	}
 	const owner = yield* ownerOf(id, owners);
-	if (Option.isSome(owner) && options.serverOnly.includes(owner.value.name)) {
-		return Option.some(`part of ${owner.value.name}, which is listed as server-only`);
-	}
 	const folders = Option.match(owner, { onNone: () => "", onSome: ({ directory }) => path.dirname(path.relative(directory, id)) });
 	if (folders.split(path.sep).includes("server")) {
 		return Option.some("under a server/ folder");
@@ -91,7 +86,7 @@ interface Walk {
 }
 
 const visit = Effect.fn("Build.visit")(function* (id: string, module: BundleModule, walk: Walk, markers: ServerMarkers, options: ServerCodeOptions) {
-	const reason = yield* reasonOf(id, module, markers, options, walk.owners);
+	const reason = yield* reasonOf(id, module, markers, walk.owners);
 	if (Option.isSome(reason)) {
 		return Option.some(yield* serverCodeFailure(chainTo(id, walk.parents), reason.value, options.root, walk.owners));
 	}

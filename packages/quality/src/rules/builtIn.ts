@@ -11,6 +11,7 @@ import { docsReferences } from "#rules/docs/references.ts";
 import { repositoryPaths } from "#rules/docs/repositoryPaths.ts";
 import { docsUnversionedInstalls } from "#rules/docs/unversionedInstalls.ts";
 import { effectPolicy } from "#rules/effect/policy.ts";
+import { toolHandlers } from "#rules/effect/toolHandlers.ts";
 import { ascii } from "#rules/files/ascii.ts";
 import { distinctCase } from "#rules/files/distinctCase.ts";
 import { folderNames } from "#rules/files/folderNames.ts";
@@ -127,6 +128,7 @@ export const builtInRules = [
 	specHelpers,
 	httpStatus,
 	nodeEnv,
+	toolHandlers,
 	namedValues,
 	noLimitImports,
 	domainOutcomes,
