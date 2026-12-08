@@ -3,10 +3,10 @@ import * as TestClock from "effect/testing/TestClock";
 import { bodyExcerptDeadline } from "@shivaedev/http/bodyExcerpt.ts";
 import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { read } from "#read.ts";
 import { appGithub } from "#test/appGithub.ts";
 import { PullRequest } from "#test/fixtures.ts";
 import { github } from "#test/github.ts";
+import { read } from "#test/read.ts";
 
 export const holdsPooledInstallationToken = appGithub.trait(
 	"github",

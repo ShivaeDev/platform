@@ -3,8 +3,8 @@ import type { HttpClient } from "effect/http";
 import type { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import { githubAppFromEnv } from "#githubApp.ts";
-import { read } from "#read.ts";
 import { PullRequest } from "#test/fixtures.ts";
+import { read } from "#test/read.ts";
 
 const App = Schema.Struct({ slug: Schema.String });
 

@@ -7,7 +7,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { read } from "#read.ts";
 import { artifactVerbs } from "#test/artifactVerbs.ts";
 import { budgetHeaders } from "#test/budgetHeaders.ts";
 import { decodingVerbs } from "#test/decodingVerbs.ts";
@@ -16,14 +15,15 @@ import { FIXTURE_TOKEN, PRIVATE_QUERY, PullRequest } from "#test/fixtures.ts";
 import { answered, clockTime } from "#test/outcome.ts";
 import { pagedReadVerbs } from "#test/pagedReadVerbs.ts";
 import { paginationVerbs } from "#test/paginationVerbs.ts";
+import { read } from "#test/read.ts";
 import { readWithCliToken } from "#test/readWithCliToken.ts";
 import { environmentToken, readWithEnvironment, type TokenVariable } from "#test/readWithEnvironment.ts";
 import { repositoryReadVerbs } from "#test/repositoryReadVerbs.ts";
 import { stallVerbs } from "#test/stallVerbs.ts";
 import { telemetry } from "#test/telemetry.ts";
 import { rateLimitEvents, rateLimitLogs, seenIn } from "#test/telemetryReadouts.ts";
+import { write } from "#test/write.ts";
 import { writeVerbs } from "#test/writeVerbs.ts";
-import { write } from "#write.ts";
 
 const SearchResult = Schema.Struct({ totalCount: Schema.Number }).pipe(Schema.encodeKeys({ totalCount: "total_count" }));
 const credentialNames = new Map<string | undefined, string>([
@@ -143,7 +143,9 @@ export const github = storyKit({
 			listPullsBounded: (pageCap: number, byteLimit?: number) =>
 				attempt(
 					`the client lists pull requests within ${pageCap} pages${byteLimit === undefined ? "" : ` and ${byteLimit} bytes a page`}`,
-					Effect.flatMap(GitHub, (service) => service.listBounded("/repos/acme/widgets/pulls", PullRequest, pageCap, byteLimit)),
+					Effect.flatMap(GitHub, (service) =>
+						service.listBounded("/repos/acme/widgets/pulls", PullRequest, pageCap, { responseByteLimit: byteLimit }),
+					),
 				),
 			listPullsPaced: (refusedCall?: number) =>
 				attempt(

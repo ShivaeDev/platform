@@ -5,9 +5,9 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { read } from "#read.ts";
 import { answered } from "#test/outcome.ts";
-import { write } from "#write.ts";
+import { read } from "#test/read.ts";
+import { write } from "#test/write.ts";
 
 const MEBIBYTE = 1024 * 1024;
 
@@ -19,7 +19,7 @@ function responseVerbs(name: string, context: Context.Context<Context.Service.Id
 	const operations = {
 		list: (limit?: number) =>
 			Effect.flatMap(GitHub, (github) =>
-				Effect.flatMap(github.listPages("/pages", Result, limit), (pages) =>
+				Effect.flatMap(github.listPages("/pages", Result, { responseByteLimit: limit }), (pages) =>
 					pages.pipe(
 						Stream.flatMap((page) => Stream.fromIterable(page.items)),
 						Stream.runCollect,

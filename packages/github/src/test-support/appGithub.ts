@@ -6,7 +6,6 @@ import { collectUntil } from "@shivaedev/test-story/server/until.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import { githubApp, type InstallationScope } from "#githubApp.ts";
-import { read } from "#read.ts";
 import {
 	APP_ID,
 	APP_TOKEN,
@@ -27,6 +26,7 @@ import { mutationAppVerbs } from "#test/mutationAppVerbs.ts";
 import { offsetClock } from "#test/offsetClock.ts";
 import { answered } from "#test/outcome.ts";
 import { pooledApp } from "#test/pooledApp.ts";
+import { read } from "#test/read.ts";
 import { telemetry } from "#test/telemetry.ts";
 import { seenIn } from "#test/telemetryReadouts.ts";
 import { type Delivery, deliveries } from "#test/webhookDeliveries.ts";

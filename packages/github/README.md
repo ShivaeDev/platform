@@ -7,39 +7,40 @@ GitHub integrations should share one client instead of repeating token headers, 
 Describe the response you need and read it. Unchanged responses reuse their decoded value after ETag revalidation; paged lists fetch as you consume them.
 
 ```ts
-import { Schema } from "effect";
-import { read } from "@shivaedev/github/read.ts";
+import { Effect, Schema } from "effect";
+import { GitHub } from "@shivaedev/github/github/service.ts";
 
 const Repository = Schema.Struct({ name: Schema.String });
-const repository = read("/repos/acme/widgets", Repository);
+const repository = Effect.gen(function* () {
+	const github = yield* GitHub;
+	return yield* github.read("/repos/acme/widgets").pipe(Effect.flatMap((response) => response.decode(Repository)));
+});
 ```
 
 ## Using the client
 
-`parseRepositoryAddress` from `@shivaedev/github/repositoryAddress.ts` parses repository shorthand (`owner/name` or `github:owner/name`), GitHub HTTP(S), Git, SCP-style SSH and `ssh://git@github.com/` remotes, including `git+` prefixes and `.git` suffixes. It trims surrounding whitespace and returns an Effect `Result` containing `{ kind, owner, name, repository, number }`. `kind` distinguishes `remote`, `shorthand` and `pull-request`, so a Git remote reader can reject shorthand that Git treats as a local path. `repository` is `owner/name`; `number` is undefined for repositories and a positive safe integer for canonical `https://github.com/owner/name/pull/number` addresses. Unsupported hosts, malformed addresses and invalid PR numbers return the string-tagged `GitHubAddressInvalid` error from `@shivaedev/github/errors.ts`. PR subpages, queries and fragments are rejected.
-
-`GitHub` is a native Context service declared with `defineService`. Its Layer owns the conditional response cache and resource observations. Operations yield transport, token, refresh hook and configuration from their declared environment; initializer state contains only owned caches and quota state. Paginated streams keep that bound environment when consumed later. Provide an Effect `HttpClient` and a `GitHubToken` once, then use the Schema-aware `read`, `listPages` and `write` operations. Schema decoding services remain visible in their requirements.
+`GitHub` is a native Context service declared with `defineService`. Its Layer owns the conditional response cache and resource observations. Operations yield transport, token, refresh hook and configuration from their declared environment; initializer state contains only owned caches and quota state. Paginated streams keep that bound environment when consumed later. Provide an Effect `HttpClient` and a `GitHubToken` once, then decode the representations that `read`, `write` and `graphql` return, or use the Schema-aware `listPages` and `listBounded`. Schema decoding services remain visible in their requirements.
 
 ```ts
 import { Effect, Layer, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHub } from "@shivaedev/github/github/service.ts";
-import { read } from "@shivaedev/github/read.ts";
-import { write } from "@shivaedev/github/write.ts";
 import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
 
 const github = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.fromEnv));
 const Issue = Schema.Struct({ number: Schema.Number, title: Schema.String });
 const program = Effect.gen(function* () {
 	const github = yield* GitHub;
-	const issue = yield* read("/repos/acme/widgets/issues/1", Issue);
+	const issue = yield* github.read("/repos/acme/widgets/issues/1").pipe(Effect.flatMap((response) => response.decode(Issue)));
 	const pages = yield* github.listPages("/repos/acme/widgets/issues", Issue);
 	const first = yield* pages.pipe(
 		Stream.flatMap((page) => Stream.fromIterable(page.items)),
 		Stream.take(1),
 		Stream.runCollect,
 	);
-	const created = yield* write("POST", "/repos/acme/widgets/issues", { title: "A new issue" }, Issue);
+	const created = yield* github
+		.write("POST", "/repos/acme/widgets/issues", { title: "A new issue" })
+		.pipe(Effect.flatMap((response) => response.decode(Issue)));
 	return { issue, first, created };
 });
 
@@ -52,20 +53,21 @@ await Effect.runPromise(program.pipe(Effect.provide(github)));
 
 The default base URL is `https://api.github.com`. Provide `GitHubConfig` from `@shivaedev/github/GitHubConfig.ts` with `{ apiUrl }` for another GitHub API endpoint.
 
-`graphql(query, variables, schema, options?)` from `@shivaedev/github/graphql.ts` returns `{ data, errors }`: Schema-decoded `data` together with typed `{ message: string }` error entries. Clean responses have an empty `errors` array. Partial data succeeds when it matches the caller's Schema; describe inaccessible nodes with nullable fields. Errors with absent or null data fail with `GitHubGraphqlError` from `errors.ts`; its `errors` carry the messages and its `message` joins them with semicolons. Invalid data fails with `Schema.SchemaError`, and decoding services stay in the caller's requirements.
+The service's `graphql(query, variables, options?)` returns a representation whose `decode(dataSchema)` gives `{ data, errors }`: Schema-decoded `data` together with typed `{ message: string }` error entries. Clean responses have an empty `errors` array. Partial data succeeds when it matches the caller's Schema; describe inaccessible nodes with nullable fields. Errors with absent or null data fail with `GitHubGraphqlError` from `errors.ts`; its `errors` carry the messages and its `message` joins them with semicolons. Invalid data fails with `Schema.SchemaError`, and decoding services stay in the caller's requirements.
 
 GraphQL shares REST authentication, quota observations, bounded responses and the single installation-token refresh. The configured API base selects `/graphql`, or `/api/graphql` for an Enterprise `/api/v3` base, with either trailing-slash form supported.
 
 ```ts
-import { graphql } from "@shivaedev/github/graphql.ts";
-
 const Viewer = Schema.Struct({ viewer: Schema.Struct({ login: Schema.String }) });
-const viewer = graphql("query { viewer { login } }", {}, Viewer);
+const viewer = Effect.gen(function* () {
+	const github = yield* GitHub;
+	return yield* github.graphql("query { viewer { login } }", {}).pipe(Effect.flatMap((response) => response.decode(Viewer)));
+});
 ```
 
-The service's `graphql(query, variables, options?)` returns a representation with `decode(dataSchema)`. Both it and `decodeGraphqlData(body, dataSchema)` from `graphqlRequests.ts` return the same `{ data, errors }` result as the helper. The Schema describes `data` directly, without the envelope. `GraphqlOptions` from `graphqlRequests.ts` accepts `responseByteLimit` for a per-request cap and `apiUrl` to override the configured REST base for that call. GraphQL and REST core quotas stay separate. The representation also exposes the raw JSON `body` for transport adapters.
+`decodeGraphqlData(body, dataSchema)` from `graphqlRequests.ts` returns the same `{ data, errors }` result from a raw body. The Schema describes `data` directly, without the envelope. `GraphqlOptions` from `graphqlRequests.ts` accepts `responseByteLimit` for a per-request cap and `apiUrl` to override the configured REST base for that call. GraphQL and REST core quotas stay separate. The representation also exposes the raw JSON `body` for transport adapters.
 
-`read(path, schema)` decodes a JSON response. The service's `listPages(path, itemSchema, options?)` returns decoded pages across GitHub's Link pages, and stops fetching when consumption stops. Use `listBounded(path, itemSchema, pageCap, options?)` to collect a prefix within a page cap. `write(method, path, body, schema)` sends JSON with `POST`, `PATCH`, `PUT` or `DELETE` and decodes its response. Pass `undefined` for a bodyless request. For a 204 response, omit the schema to receive `void`, or pass `Schema.Void` explicitly; the service representation also supports `decode(Schema.Void)`. These mutations share authentication, quota observations and the single installation-token refresh. JSON response bodies default to a 1 MiB cap. Set `GitHubConfig.responseByteLimit` once for a client or pass a trailing byte-limit argument to the service operation for one request. The cap applies to each list page and is enforced while reading, before Schema decoding; exceeding it fails with typed `ResponseBodyTooLarge` without buffering the complete body. The conditional cache holds up to 1000 representations and keeps decoded values separate for each Schema.
+The service's `listPages(path, itemSchema, options?)` returns decoded pages across GitHub's Link pages, and stops fetching when consumption stops. Use `listBounded(path, itemSchema, pageCap, options?)` to collect a prefix within a page cap. `write(method, path, body)` sends JSON with `POST`, `PATCH`, `PUT` or `DELETE`. Pass `undefined` for a bodyless request, and decode a 204 response with `Schema.Void`. These mutations share authentication, quota observations and the single installation-token refresh. JSON response bodies default to a 1 MiB cap. Set `GitHubConfig.responseByteLimit` once for a client or pass a trailing byte-limit argument to the service operation for one request. The cap applies to each list page and is enforced while reading, before Schema decoding; exceeding it fails with typed `ResponseBodyTooLarge` without buffering the complete body. The conditional cache holds up to 1000 representations and keeps decoded values separate for each Schema.
 
 For large comparisons and listings, allow up to 16 MiB through the same bounded, Schema-decoded path instead of maintaining a separate fetch, body reader and decoder in the application.
 
@@ -83,10 +85,14 @@ const largeGithub = GitHub.layer.pipe(
 	),
 );
 const Comparison = Schema.Struct({ total_commits: Schema.Number });
-const comparison = read("/repos/acme/widgets/compare/main...feature", Comparison, 16 * 1024 * 1024);
+const comparison = Effect.gen(function* () {
+	const github = yield* GitHub;
+	const response = yield* github.read("/repos/acme/widgets/compare/main...feature", 16 * 1024 * 1024);
+	return yield* response.decode(Comparison);
+});
 ```
 
-`largeGithub` raises the client default; the final argument on `comparison` overrides the cap for that request, including when using a client with the default cap. A per-request cap can also lower the client default.
+`largeGithub` raises the client default; the byte limit passed to `read` in `comparison` overrides the cap for that request, including when using a client with the default cap. A per-request cap can also lower the client default.
 
 For diff text and other raw bodies, obtain the service and call `text(path, accept, byteLimit)` or `bytes(path, accept, byteLimit)`. Both bound the body before returning it and use your chosen media type.
 
@@ -107,7 +113,7 @@ const issues = Effect.flatMap(GitHub, (github) => github.listBounded("/repos/acm
 
 ### Enveloped lists and partial decoding
 
-`listPages` and `listBounded` accept either a numeric byte cap or a `ListOptions` object (from `@shivaedev/github/pagedLists.ts`) as their last argument. Set `arrayKey` to read an array inside an envelope, such as `check_runs` or `artifacts`. The options also accept `responseByteLimit` and the `beforeRequest` pacing callback. Item Schemas retain their decoding service requirements.
+`listPages` and `listBounded` accept a `ListOptions` object (from `@shivaedev/github/pagedLists.ts`) as their last argument. Set `arrayKey` to read an array inside an envelope, such as `check_runs` or `artifacts`. The options also accept `responseByteLimit` and the `beforeRequest` pacing callback. Item Schemas retain their decoding service requirements.
 
 ```ts
 const checks = Effect.flatMap(GitHub, (github) =>
@@ -165,10 +171,9 @@ The Layer signs with `Signature` from `effect/crypto`, so it requires that servi
 To read the credentials from configuration, provide `githubAppFromEnv` from `githubApp.ts` in place of `githubApp(credentials)`. It reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
 
 ```ts
-import { Layer, Redacted, Schema, Stream } from "effect";
+import { Effect, Layer, Redacted, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHub } from "@shivaedev/github/github/service.ts";
-import { read } from "@shivaedev/github/read.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
 
 const clients = (privateKey: Redacted.Redacted<string>) => {
@@ -186,7 +191,9 @@ const clients = (privateKey: Redacted.Redacted<string>) => {
 		),
 	};
 };
-const appInfo = read("/app", Schema.Struct({ id: Schema.Number, slug: Schema.String }));
+const decoded = <S extends Schema.Constraint>(path: string, schema: S) =>
+	Effect.flatMap(GitHub, (github) => github.read(path)).pipe(Effect.flatMap((response) => response.decode(schema)));
+const appInfo = decoded("/app", Schema.Struct({ id: Schema.Number, slug: Schema.String }));
 const installations = Effect.gen(function* () {
 	const github = yield* GitHub;
 	const pages = yield* github.listPages("/app/installations", Schema.Struct({ id: Schema.Number }));
@@ -195,31 +202,36 @@ const installations = Effect.gen(function* () {
 		Stream.runCollect,
 	);
 });
-const repository = read("/repos/acme/widgets", Schema.Struct({ id: Schema.Number, name: Schema.String }));
+const repository = decoded("/repos/acme/widgets", Schema.Struct({ id: Schema.Number, name: Schema.String }));
 ```
 
 Provide `clients(privateKey).app` to `appInfo` or `installations`, and `.accessCheck` to `repository`, using `Effect.provide`. The `.background` client receives a full installation token. These Layers replace application-written JWT signing, installation-token exchanges, expiry timers and the resource-401 refresh wrapper; provide the client Layer once around the application or job for each installation and scope to share its token cache.
 
-A single `githubApp(credentials)` Layer also provides `GitHubApp`, whose `installation(id)` method returns a cached `GitHub` client. Use `withInstallation` to run the usual GitHub operations for a selected installation without maintaining client Layers in the application:
+A single `githubApp(credentials)` Layer also provides `GitHubApp`, whose `installation(id)` method returns a cached `GitHub` client. Provide it as `GitHub` to run the usual GitHub operations for a selected installation without maintaining client Layers in the application:
 
 ```ts
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { read } from "@shivaedev/github/read.ts";
+import { GitHubApp } from "@shivaedev/github/app/service.ts";
+import { GitHub } from "@shivaedev/github/github/service.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
-import { withInstallation } from "@shivaedev/github/withInstallation.ts";
 
 const app = (privateKey: Redacted.Redacted<string>) => githubApp({ appId: "123456", privateKey }).pipe(Layer.provide(FetchHttpClient.layer));
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
-const repositories = read("/installation/repositories", Repositories);
-const bothInstallations = Effect.all([withInstallation(7, repositories), withInstallation(8, repositories)]);
+const repositories = (installationId: number) =>
+	Effect.gen(function* () {
+		const github = yield* (yield* GitHubApp).installation(installationId);
+		const response = yield* github.read("/installation/repositories");
+		return yield* response.decode(Repositories);
+	});
+const bothInstallations = Effect.all([repositories(7), repositories(8)]);
 ```
 
 Provide `app(privateKey)` once around `bothInstallations` or the application. `githubApp` supplies the `GitHubClients` provider required by `GitHubApp.layer`; consumers do not assemble installation-client Layers themselves. Each installation has its own full-access token, conditional representations and rate-limit state. A 401 refreshes only that installation's rejected token; a rate limit blocks only that installation's resource. Existing scoped single-installation Layers remain available for access checks.
 
-The shared cache holds at most 100 installation clients and evicts the least recently used client when full. Selecting a client renews its 30-minute idle lifetime; a client idle for that interval is replaced on its next selection. Expiry is lazy, with no background timer. Eviction discards the client's token and request state, and its next request exchanges a new token. Keep operations inside `withInstallation` so each selection uses the cache's current client.
+The shared cache holds at most 100 installation clients and evicts the least recently used client when full. Selecting a client renews its 30-minute idle lifetime; a client idle for that interval is replaced on its next selection. Expiry is lazy, with no background timer. Eviction discards the client's token and request state, and its next request exchanges a new token. Select the client for each operation instead of keeping it, so each selection uses the cache's current client.
 
-To narrow an installation's token, pass a scope: `withInstallation(7, repositories, { scope: { permissions: { contents: "read" }, repositories: ["widgets"] } })`, or `GitHubApp.installation(7, { scope })`. The scope takes the same `permissions`, `repositories` and `repositoryIds` as the single-installation Layer below and goes into the token exchange's request body. Clients are cached per installation and scope, so a full-access client and each scoped client of one installation keep separate tokens, conditional representations and rate-limit state; a scope written with its keys or repositories in another order selects the same client. A scoped client's token is exchanged again with the same scope when it expires. Scoped clients share the 100-client limit and 30-minute idle lifetime above.
+To narrow an installation's token, pass a scope: `GitHubApp.installation(7, { scope: { permissions: { contents: "read" }, repositories: ["widgets"] } })`. The scope takes the same `permissions`, `repositories` and `repositoryIds` as the single-installation Layer below and goes into the token exchange's request body. Clients are cached per installation and scope, so a full-access client and each scoped client of one installation keep separate tokens, conditional representations and rate-limit state; a scope written with its keys or repositories in another order selects the same client. A scoped client's token is exchanged again with the same scope when it expires. Scoped clients share the 100-client limit and 30-minute idle lifetime above.
 
 ### Repositories visible to an account
 
@@ -384,38 +396,14 @@ const check = (headSha: string) =>
 
 ### Rendering untrusted text
 
-Use the pure helpers from `markdown.ts` for test names and error messages. `plainText` encodes ASCII punctuation as HTML entities, including HTML delimiters and link syntax, and adds a zero-width separator after `@` and `#` to prevent mentions and issue references. `codeSpan` chooses a backtick fence longer than any run in the input and flattens line endings to spaces. `tableCell` flattens line endings and protects pipes; pass `"code"` for a code span inside a table cell. Emoji are preserved.
-
-`details(summary, text)` wraps raw text in `<details>` and `<summary>`, escaping both inputs with `plainText`. Closing tags, HTML and Markdown in either input remain literal text. Pass raw text rather than rendered Markdown; body line endings and Unicode are preserved.
+Use the pure helpers from `markdown.ts` for test names and error messages. `codeSpan` chooses a backtick fence longer than any run in the input and flattens line endings to spaces. `tableCell` flattens line endings and protects pipes; by default it encodes ASCII punctuation as HTML entities, including HTML delimiters and link syntax, and adds a zero-width separator after `@` and `#` to prevent mentions and issue references. Pass `"code"` for a code span inside a table cell. Emoji are preserved.
 
 ```ts
 import { tableCell } from "@shivaedev/github/markdown.ts";
-import { renderRows } from "@shivaedev/github/markdownRows.ts";
 
 const rows = failures.map(({ name, error }) => `| ${tableCell(name)} | ${tableCell(error, "code")} |`);
-const summary = renderRows(rows, {
-	header: "| Test | Error |\n| --- | --- |",
-	byteLimit: 8_000,
-});
+const summary = ["| Test | Error |", "| --- | --- |", ...rows].join("\n");
 ```
-
-`renderRows` accepts already-rendered rows and a trusted Markdown header. It counts UTF-8 bytes, keeps a prefix of complete rows and, when rows are dropped, appends one `and N more` paragraph. The header and notice count toward the budget; rows, emoji and escapes are never sliced. The default budget is 60,000 bytes. It returns `Result<string, MarkdownBudgetTooSmall>`; a budget too small for the header and notice is a typed failure. `MarkdownBudgetTooSmall` is exported from `errors.ts` and carries the requested `byteLimit`.
-
-For several lists in one comment, `renderSections` takes sections with `rows` and an optional trusted Markdown `header`, plus one `{ byteLimit }` option for the whole result. It joins sections with blank lines and counts those separators, headers and notices in the shared budget, defaulting to 60,000 bytes. Earlier sections receive spare space first while later sections retain room for their headers and either all their rows or an `and N more` paragraph. Each truncated section has its own omitted-row count. Empty sections without headers are omitted; header-only sections remain. If the total budget cannot fit the required headers and notices or complete shorter lists, it returns a `MarkdownBudgetTooSmall` failure carrying the total requested `byteLimit`.
-
-```ts
-import { renderSections } from "@shivaedev/github/markdownRows.ts";
-
-const report = renderSections(
-	[
-		{ header: "## Failures", rows: failureRows },
-		{ header: "## Warnings", rows: warningRows },
-	],
-	{ byteLimit: 8_000 },
-);
-```
-
-Both row helpers return native Effect `Result` values. Match them with `Result.match`, or convert them with `Effect.fromResult` to pass budget failures through the error channel. Use the successful string as a sticky comment body or check-run summary. The budget covers the rendered body; account for any surrounding text, including the sticky comment marker, when choosing a lower total limit.
 
 ### Rate limits and failures
 

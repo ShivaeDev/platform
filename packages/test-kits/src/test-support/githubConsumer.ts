@@ -4,10 +4,7 @@ import { TestClock } from "effect/testing";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
-import { graphql } from "@shivaedev/github/graphql.ts";
-import { read } from "@shivaedev/github/read.ts";
 import { verifyWebhook } from "@shivaedev/github/verifyWebhook.ts";
-import { write } from "@shivaedev/github/write.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { fakeGitHubApp } from "#github/fake.ts";
@@ -75,7 +72,9 @@ export const githubConsumer = storyKit({
 			},
 			postComment: (body: string) => {
 				story.tell("the application posts its response on issue 3");
-				return write("POST", "/repos/acme/widgets/issues/3/comments", { body }, Comment).pipe(Effect.provide(context));
+				return Effect.flatMap(GitHub, (github) => github.write("POST", "/repos/acme/widgets/issues/3/comments", { body }))
+					.pipe(Effect.flatMap((response) => response.decode(Comment)))
+					.pipe(Effect.provide(context));
 			},
 			rateLimited: () =>
 				provider.server.scriptFault("issue", {
@@ -84,10 +83,10 @@ export const githubConsumer = storyKit({
 				}),
 			readIssue: () => {
 				story.tell("the application reads issue 3 using its installation");
-				return read("/repos/acme/widgets/issues/3", Title).pipe(Effect.provide(context));
+				return issue().pipe(Effect.provide(context));
 			},
 			readLimitedIssue: () =>
-				read("/repos/acme/widgets/issues/3", Title).pipe(
+				issue().pipe(
 					Effect.provide(context),
 					Effect.catchTag("GitHubRateLimited", (failure) =>
 						Effect.succeed(`rate limited on ${failure.resource} until ${DateTime.formatIso(failure.retryAt)}`),
@@ -95,7 +94,9 @@ export const githubConsumer = storyKit({
 				),
 			readRepository: () => {
 				story.tell("the application queries the installed repository");
-				return graphql(QUERY, { owner: "acme" }, Repository).pipe(Effect.provide(context));
+				return Effect.flatMap(GitHub, (github) => github.graphql(QUERY, { owner: "acme" }))
+					.pipe(Effect.flatMap((response) => response.decode(Repository)))
+					.pipe(Effect.provide(context));
 			},
 			requests: () =>
 				Effect.sync(() =>
@@ -129,3 +130,7 @@ export const githubConsumer = storyKit({
 		};
 	},
 });
+
+function issue() {
+	return Effect.flatMap(GitHub, (github) => github.read("/repos/acme/widgets/issues/3")).pipe(Effect.flatMap((response) => response.decode(Title)));
+}

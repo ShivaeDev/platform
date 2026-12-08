@@ -2,15 +2,15 @@ import { Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { GitHubApp } from "#app/service.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import type { InstallationScope } from "#githubApp.ts";
 import { githubApp } from "#githubApp.ts";
-import { read } from "#read.ts";
 import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appServer } from "#test/appServer.ts";
 import { answered } from "#test/outcome.ts";
-import { withInstallation } from "#withInstallation.ts";
+import { read } from "#test/read.ts";
 
 const TokenScope = Schema.Struct({ scope: Schema.Unknown });
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
@@ -48,18 +48,18 @@ export const manyInstallations = storyKit({
 					Layer.provide(FetchHttpClient.layer),
 					Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
 				);
-				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(graph)));
+				return answered(asInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(graph)));
 			},
 			readRepositories: (installationId: number) => {
 				story.tell(`installation ${installationId} reads its repositories`);
-				return answered(withInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(context)));
+				return answered(asInstallation(installationId, read("/installation/repositories", Repositories)).pipe(Effect.provide(context)));
 			},
 			readScope: (installationId: number, scope?: InstallationScope) => {
 				story.tell(
 					`installation ${installationId} asks which scope its ${scope === undefined ? "full-access" : JSON.stringify(scope)} token carries`,
 				);
 				return answered(
-					withInstallation(installationId, read("/installation/scope", TokenScope), scope === undefined ? undefined : { scope }).pipe(
+					asInstallation(installationId, read("/installation/scope", TokenScope), scope === undefined ? undefined : { scope }).pipe(
 						Effect.map(({ scope: carried }) => carried),
 						Effect.provide(context),
 					),
@@ -69,7 +69,7 @@ export const manyInstallations = storyKit({
 				story.tell(`installations ${installationIds.join(", ")} read their repositories concurrently`);
 				return answered(
 					Effect.all(
-						installationIds.map((id) => withInstallation(id, read("/installation/repositories", Repositories))),
+						installationIds.map((id) => asInstallation(id, read("/installation/repositories", Repositories))),
 						{ concurrency: "unbounded" },
 					).pipe(Effect.provide(context)),
 				);
@@ -114,7 +114,7 @@ export const bothInstallationsUsed = manyInstallations.trait(
 	"installations 7 and 8 have already read their repositories",
 	function* ({ context }) {
 		for (const installation of [7, 8]) {
-			yield* withInstallation(installation, read("/installation/repositories", Repositories)).pipe(Effect.provide(context));
+			yield* asInstallation(installation, read("/installation/repositories", Repositories)).pipe(Effect.provide(context));
 		}
 	},
 );
@@ -125,3 +125,9 @@ export const limitsNextExchange = manyInstallations.trait("github", "GitHub limi
 		reply: { body: { message: "secondary rate limit" }, headers: { "retry-after": "120" }, status: 429 },
 	});
 });
+
+function asInstallation<A, E, R>(installationId: number, effect: Effect.Effect<A, E, R>, options?: { readonly scope?: InstallationScope }) {
+	return Effect.flatMap(GitHubApp, (app) =>
+		Effect.flatMap(app.installation(installationId, options), (client) => Effect.provideService(effect, GitHub, client)),
+	);
+}

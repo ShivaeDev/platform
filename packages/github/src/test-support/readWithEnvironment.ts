@@ -3,8 +3,8 @@ import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
-import { read } from "#read.ts";
 import { PullRequest } from "#test/fixtures.ts";
+import { read } from "#test/read.ts";
 
 export type TokenVariable = "GH_TOKEN" | "GITHUB_TOKEN";
 
