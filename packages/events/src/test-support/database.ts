@@ -1,4 +1,3 @@
-import { Redacted } from "effect";
 import { Migrator } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -14,5 +13,5 @@ export const database = makePostgresTestLayer({
 		loader: Migrator.fromRecord({ "1_events": postgresMigration, "2_notes": noteMigration }),
 		lockTimeout: "5 seconds",
 	},
-	url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+	url,
 });

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.53.4 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.62.0 to 0.62.1.
+
+## 0.53.3 - 2026-12-08
+
+### Changed
+
+- starts its child processes through `@shivaedev/command`. A child that is neither given input nor run interactively finds stdin closed instead of an open pipe nobody writes to.
+
 ## 0.53.2 - 2026-12-07
 
 ### Changed

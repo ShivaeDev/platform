@@ -136,8 +136,8 @@ export function folderBlocked(path: string) {
 }
 
 export function gitTracks(...paths: readonly string[]) {
-	return inventoryStory.trait("history", `git tracks ${paths.join(", ")}, ignored or not`, (engine) => {
-		git(engine.root, "init", "--quiet");
-		git(engine.root, "add", "--force", ...paths);
+	return inventoryStory.trait("history", `git tracks ${paths.join(", ")}, ignored or not`, function* (engine) {
+		yield* git(engine.root, "init", "--quiet");
+		yield* git(engine.root, "add", "--force", ...paths);
 	});
 }

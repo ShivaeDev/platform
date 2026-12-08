@@ -11,7 +11,6 @@ import { nativeTrustedOrigins, withBearerSessions } from "#server/better-auth/ad
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
-import { type BetterAuthHardeningOptions, withHardening } from "#server/better-auth/adapters/hardening.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
 import { passwordResetOptions } from "#server/better-auth/adapters/passwordResetOptions.ts";
@@ -21,6 +20,7 @@ import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
 import { fromStorage, type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/adapters/signInGate.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
+import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
 import { closeAccountDeletion } from "#server/better-auth/closeAccountDeletion.ts";
 import { closeRoleEndpoints } from "#server/better-auth/closeRoleEndpoints.ts";
@@ -38,11 +38,8 @@ import { providerFailure } from "#server/providerFailure.ts";
 
 export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
-	readonly clientIp?: "railway";
 	readonly databaseHooks?: BetterAuthDatabaseHooks<R> | undefined;
 	readonly emails?: BetterAuthEmails<R> | undefined;
-	readonly enabledPaths?: readonly string[];
-	readonly hardening?: BetterAuthHardeningOptions;
 	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
 	readonly preset?: "provider-only";
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
@@ -62,7 +59,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
 	const options =
 		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
-	const { authOptions, clientIpHeader, rateLimitEnabled, trustedProxy } = yield* mountSettings(options, mount.clientIp);
+	const { authOptions, rateLimitEnabled } = yield* mountSettings(options);
 	const policy = mount.signIn ?? {};
 	if (policy.accounts !== undefined) {
 		yield* policy.accounts;
@@ -80,13 +77,13 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
 	const seeded = roleSeedOptions(gate.active ? { ...configured, ...gated } : configured, seed);
 	const base = { ...configured, databaseHooks: seeded.databaseHooks };
-	const preset = mount.preset === "provider-only" ? providerOnlyOptions(base, mount.enabledPaths) : base;
+	const preset = mount.preset === "provider-only" ? providerOnlyOptions(base) : base;
 	const rateLimit = options.rateLimit;
 	const prefix = `/${(options.basePath || "/api/auth").replace(/^\/|\/+$/gu, "")}` as const;
 	const basePath = prefix === "/" ? "" : prefix;
 	const customStorage = yield* rateLimitStorage;
 	const { auth, profiles } = yield* acquireAuth({
-		...withHardening(withBearerSessions(preset, nativeOrigins !== undefined), mount.hardening),
+		...withHardening(withBearerSessions(preset, nativeOrigins !== undefined)),
 		...authOptions,
 		rateLimit: {
 			...rateLimit,
@@ -102,12 +99,10 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 				basePath,
 				handle: authRouteHandler(auth, {
 					basePath,
-					clientIpHeader,
 					ipv6Subnet: options.advanced?.ipAddress?.ipv6Subnet,
 					nativeOrigins,
 					roles: declaration.roles,
 					runRequest: runtime.runRequest,
-					trustedProxy,
 				}),
 			}),
 		),

@@ -1,4 +1,4 @@
-import { Effect, Redacted } from "effect";
+import { Effect } from "effect";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -19,7 +19,7 @@ export const processes = storyKit({
 		initialize: Effect.void,
 		maxConnections: 2,
 		prepare: false,
-		url: Redacted.make(databaseUrl ?? "postgresql://disabled"),
+		url: databaseUrl,
 	}),
 	name: "order processes",
 	runIf: testDatabase,

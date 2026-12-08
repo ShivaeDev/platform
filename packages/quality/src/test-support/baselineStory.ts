@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#adapters/runMain.ts";
 import { decodeBaseline } from "#baseline/format.ts";
 import { SHARD_NAME } from "#baseline/shards.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
@@ -32,6 +33,7 @@ function created(): BaselineEngine {
 export const baselineStory = storyKit({
 	create: () => Effect.acquireRelease(Effect.sync(created), (engine) => Effect.sync(() => rmSync(engine.folder, { force: true, recursive: true }))),
 	inspect: ({ answer, root }) => ({ answer, debt: recordedDebt(root, ROOT_SHARD) }),
+	layer: services,
 	name: "Quality baseline",
 	stages: ["repository", "baseline", "history", "work"],
 	verbs: (engine, story) => {
@@ -53,9 +55,9 @@ export const baselineStory = storyKit({
 					story.tell("quality lint checks the repository");
 					return answerOf(yield* runQuality(engine.root, "lint")).outcome;
 				}),
-			localConfig: () => Effect.sync(() => git(engine.root, "config", "--local", "--list").trimEnd().split("\n")),
+			localConfig: () => Effect.map(git(engine.root, "config", "--local", "--list"), (output) => output.trimEnd().split("\n")),
 			merges: (branch: string) =>
-				Effect.sync(() => {
+				Effect.suspend(() => {
 					story.tell(`git merges ${branch} into the current branch`);
 					return mergeBranch(engine.root, branch);
 				}),
@@ -69,12 +71,13 @@ export const baselineStory = storyKit({
 					}
 				}),
 			rootFiles: () => Effect.sync(() => readdirSync(engine.root).sort()),
-			shallow: () => Effect.sync(() => (git(engine.root, "rev-parse", "--is-shallow-repository").trim() === "true" ? "shallow" : "complete")),
+			shallow: () =>
+				Effect.map(git(engine.root, "rev-parse", "--is-shallow-repository"), (output) => (output.trim() === "true" ? "shallow" : "complete")),
 			shards: () => Effect.sync(() => shardPaths(engine.root).map((path) => [path, readOrUndefined(engine.root, path)] as const)),
 			stages: (...paths: readonly string[]) =>
-				Effect.sync(() => {
+				Effect.suspend(() => {
 					story.tell(`the author stages ${paths.join(", ")}`);
-					git(engine.root, "add", "--", ...paths);
+					return Effect.asVoid(git(engine.root, "add", "--", ...paths));
 				}),
 			writes: (path: string, content: string) =>
 				Effect.sync(() => {

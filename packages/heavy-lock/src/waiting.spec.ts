@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { heldBy, heldSincePastLastDate, lockStory, noPollInterval, pollingEvery, waiting } from "#test/kit.ts";
+import { heldBy, heldSincePastLastDate, lockStory, waiting } from "#test/kit.ts";
 
 lockStory.it(
 	"ready, starting 30s after e2e took the lock, prints that it waits for a pid running e2e's command in e2e's directory since a time of day, and the 30s e2e has held it",
@@ -52,47 +52,42 @@ lockStory.it(
 
 		yield* lock.releases("build");
 		yield* lock.tries("typecheck");
-		yield* timePasses(10_000);
+		yield* timePasses(1000);
 
 		expect(yield* printedBy("ready")).toStrictEqual([
 			"heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (0s)",
-			"heavy-process lock: waiting for pid <pid> running `pnpm typecheck` in /repo since <time> (10s)",
+			"heavy-process lock: waiting for pid <pid> running `pnpm typecheck` in /repo since <time> (1s)",
 		]);
 	},
 );
 
-for (const { interval, label, trait } of [
-	{ interval: 7000, label: "7s", trait: pollingEvery(7000) },
-	{ interval: 1000, label: "the default 1s", trait: noPollInterval() },
-]) {
-	lockStory.it(
-		`ready, polling every ${label}, takes build's freed lock only once ${label} has passed since its last attempt`,
-		[heldBy("build"), trait, waiting("ready")],
-		function* ({ lock, timePasses }) {
-			yield* lock.releases("build");
-			yield* timePasses(interval - 1);
-			expect(yield* lock.holder()).toBe("nobody");
+lockStory.it(
+	"ready, polling every second, takes build's freed lock only once a second has passed since its last attempt",
+	[heldBy("build"), waiting("ready")],
+	function* ({ lock, timePasses }) {
+		yield* lock.releases("build");
+		yield* timePasses(999);
+		expect(yield* lock.holder()).toBe("nobody");
 
-			yield* timePasses(1);
+		yield* timePasses(1);
 
-			expect(yield* lock.holder()).toBe("ready");
-		},
-	);
-}
+		expect(yield* lock.holder()).toBe("ready");
+	},
+);
 
 lockStory.it(
-	"ready, starting 30s after build took the lock, prints that it waited 10s when it takes the freed lock at its next poll",
+	"ready, starting 30s after build took the lock, prints that it waited 1s when it takes the freed lock at its next poll",
 	[heldBy("build")],
 	function* ({ lock, printedBy, starts, timePasses }) {
 		yield* timePasses(30_000);
 		yield* starts("ready");
 		yield* lock.releases("build");
 
-		yield* timePasses(10_000);
+		yield* timePasses(1000);
 
 		expect(yield* printedBy("ready")).toStrictEqual([
 			"heavy-process lock: waiting for pid <pid> running `pnpm build` in /repo since <time> (30s)",
-			"heavy-process lock: acquired after 10s",
+			"heavy-process lock: acquired after 1s",
 		]);
 	},
 );

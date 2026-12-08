@@ -6,15 +6,14 @@ import { readHistory } from "@shivaedev/releases/readHistory.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { declarationDriftInput } from "#release/declarationDriftInput.ts";
 import { starterPinsInput } from "#release/starterPinsInput.ts";
-import config from "#release-config";
 
 export const validateRelease = Effect.fn("Release.validateRelease")(function* (
 	root: string,
 	pins: Readonly<Record<string, string>>,
 	reference?: string,
 ) {
-	const after = yield* readWorkspace(root, config);
-	let before = yield* readHistory(root, config, reference);
+	const after = yield* readWorkspace(root);
+	let before = yield* readHistory(root, reference);
 	yield* computePlan(after.packages, after.changesets, before.packages);
 	const initial = yield* planDiff(before, after);
 	if (

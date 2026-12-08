@@ -6,27 +6,10 @@ import { Mailer } from "#server/log-mailer/service.ts";
 
 type Render<TSchema extends JobPayloadSchema, E, R> = (message: Schema.Schema.Type<TSchema>) => Effect.Effect<Email, E, R>;
 
-export function defineEmailQueue<const TSchema extends JobPayloadSchema, E, R>(
-	schema: TSchema,
-	render: Render<TSchema, E, R>,
-): ReturnType<typeof makeEmailQueue<TSchema, E, R, "transactional-email">>;
 export function defineEmailQueue<const TSchema extends JobPayloadSchema, E, R, const TName extends string>(
 	schema: TSchema,
 	render: Render<TSchema, E, R>,
-	options: { readonly name: TName },
-): ReturnType<typeof makeEmailQueue<TSchema, E, R, TName>>;
-export function defineEmailQueue<TSchema extends JobPayloadSchema, E, R>(
-	schema: TSchema,
-	render: Render<TSchema, E, R>,
-	options?: { readonly name: string },
-): unknown {
-	return makeEmailQueue(schema, render, options?.name ?? "transactional-email");
-}
-
-function makeEmailQueue<TSchema extends JobPayloadSchema, E, R, const TName extends string>(
-	schema: TSchema,
-	render: Render<TSchema, E, R>,
-	name: TName,
+	{ name }: { readonly name: TName },
 ) {
 	const queue = defineQueue({
 		name,

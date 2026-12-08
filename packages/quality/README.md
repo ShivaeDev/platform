@@ -67,7 +67,7 @@ ruleStory.it(
 );
 ```
 
-Seed a `quality.config.ts` that registers the custom rule to test the whole gate. `gate()` runs `quality lint --full`, deep rules included; `gateOutcome()` reads `passed`, `rejected` or `invalid`, `gateReport()` reads its output, and `gateReports(prefix)` reads the finding sections whose rule starts with that prefix. `writes(...)` changes fixture files and `removes(path)` deletes them. Use the kit’s `qualityInstalled()` trait when a fixture imports Quality or its tooling presets. It links the installed package into that fixture. The kit removes its temporary repository when the scope closes. Config imports are cached within the process, so use `quality` from `@shivaedev/quality/testing/adapters/cli.ts` to spawn a fresh command after changing a config.
+Seed a `quality.config.ts` that registers the custom rule to test the whole gate. `gate()` runs `quality lint --full`, deep rules included; `gateOutcome()` reads `passed`, `rejected` or `invalid`, `gateReport()` reads its output, and `gateReports(prefix)` reads the finding sections whose rule starts with that prefix. `writes(...)` changes fixture files and `removes(path)` deletes them. Use the kit’s `qualityInstalled()` trait when a fixture imports Quality or its tooling presets. It links the installed package into that fixture. The kit removes its temporary repository when the scope closes. Config imports are cached within the process, so after changing a config yield `quality(root, ...args)` from `@shivaedev/quality/testing/adapters/cli.ts`, which runs the executable in a fresh process through `@shivaedev/command` and needs `ChildProcessSpawner` from the kit's layer.
 
 For an existing kit, compose the lower-level helpers through its local test-support facade: `seedTree` and `removeSeededTrees` from `@shivaedev/quality/testing/adapters/tree.ts` manage fixture files; `scanned` and `findingsIn` from `@shivaedev/quality/testing/scanned.ts` collect inventory and run a configured rule as Effects for the kit to yield; `runQuality` from `@shivaedev/quality/testing/adapters/cli.ts` runs commands in process. Yield `runQuality(root, "lint")` as an Effect in the kit so it uses the story's controlled clock. These helpers use the same engine as the rule story kit.
 
@@ -419,6 +419,8 @@ Settle on the engine's own signal through a kit verb. A deadline bounds a failur
 
 `boundaries/http-status` rejects comparisons with HTTP error status numbers, switch cases and literal status-list membership outside `options.edge`. It recognizes numeric literals and `HttpStatus.fromLiteral("NotFound")`, for example. Domain code handles typed errors; the named HTTP edge translates them into transport responses. Process exit codes remain ordinary domain values.
 
+`boundaries/node-env` rejects reads of `NODE_ENV` outside `options.owners`: `Config.String("NODE_ENV")` and the other `Config` constructors, `process.env.NODE_ENV`, bracket access and destructuring. Writes, such as a child process's `env` record or a test that assigns `process.env.NODE_ENV`, stay allowed. Code that must know whether it runs in a deployment yields `isDeployment` or `runtimeMode` from `@shivaedev/environment/deployment.ts`, which count only `development` and `test` as development, so no second reading can treat an unset or unknown value as development.
+
 Glob options (`toolOwned`, `content`, `edge`, `owners` and `suites`) use `{ glob, reason }` declarations. Every declaration needs a nonblank reason and must match a current inventoried file; otherwise configuration fails. Remove declarations when their files disappear. Paths and patterns are relative to the config's directory. Naming and suite options use gitignore patterns; `edge` and `owners` use Node glob patterns.
 
 Declare these architectural facts in the repository's quality config:
@@ -429,6 +431,11 @@ export default defineConfig({
 		"boundaries/auth-sql": {
 			options: {
 				owners: [{ glob: "src/auth/**", reason: "This module implements the auth storage API." }],
+			},
+		},
+		"boundaries/node-env": {
+			options: {
+				owners: [{ glob: "src/runtimeMode.ts", reason: "This module adapts the deployment check for a legacy host." }],
 			},
 		},
 		"boundaries/http-status": {

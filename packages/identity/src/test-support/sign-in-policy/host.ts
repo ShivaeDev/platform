@@ -17,6 +17,7 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedLayer, authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { ProviderAccounts, providerAccountHandlers, readProviderAccounts } from "#test/better-auth/providerAccounts.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recorder } from "#test/rpc/harness.ts";
 import { mintSessions } from "#test/sign-in-policy/mintSessions.ts";
 import { storedPolicy } from "#test/sign-in-policy/stored.ts";
@@ -76,7 +77,7 @@ export const policyHost = Effect.fnUntraced(function* (
 	);
 	const recorded = recorder();
 	const context = yield* Layer.build(
-		HttpRouter.serve(Layer.mergeAll(mounted.routes, rpc, accountRpc), { disableLogger: true }).pipe(
+		HttpRouter.serve(Layer.mergeAll(mounted.routes, rpc, accountRpc, hostRequestLimit), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 			Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
 			Layer.provide(recorded.layer),

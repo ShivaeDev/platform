@@ -6,7 +6,6 @@ import { runNode } from "#adapters/runNode.ts";
 import { type GenerateRound, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
 
 export interface BuildPluginOptions {
-	readonly bundleCheck?: boolean;
 	readonly oldFormFolders?: readonly string[];
 	readonly serverOnly?: readonly string[];
 }
@@ -105,6 +104,6 @@ function generateFiles(): Plugin {
 	};
 }
 
-export function buildPlugin({ bundleCheck: checked = true, oldFormFolders = [], serverOnly = [] }: BuildPluginOptions = {}): Plugin[] {
-	return checked ? [generateFiles(), bundleCheck(serverOnly, oldFormFolders), prerenderPlugin()] : [generateFiles(), prerenderPlugin()];
+export function buildPlugin({ oldFormFolders = [], serverOnly = [] }: BuildPluginOptions = {}): Plugin[] {
+	return [generateFiles(), bundleCheck(serverOnly, oldFormFolders), prerenderPlugin()];
 }

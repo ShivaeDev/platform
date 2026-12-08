@@ -1,4 +1,3 @@
-import { Redacted } from "effect";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -11,7 +10,7 @@ const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url: databaseUrl } = testDatabase;
 const layer = makePostgresTestLayer({
 	migrations: { ...migrations, lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://disabled"),
+	url: databaseUrl,
 });
 
 export const automatic = storyKit({

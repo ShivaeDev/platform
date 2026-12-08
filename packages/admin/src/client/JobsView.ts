@@ -6,9 +6,8 @@ import { JobsHealthMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueuePicker, JobsQueueView } from "#client/JobsQueueView.tsx";
 import type { JobsViewClient, RetryJob, RunScheduleNow } from "#client/jobsTypes.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
-import type { DateDisplay } from "#client/timestampText.ts";
 
-export interface JobsViewProps extends DateDisplay {
+export interface JobsViewProps {
 	readonly api: JobsViewClient;
 	readonly queues: readonly (string | QueueDisplay)[];
 	readonly retry?: RetryJob | undefined;
@@ -16,7 +15,7 @@ export interface JobsViewProps extends DateDisplay {
 	readonly schedules?: readonly { readonly name: string }[];
 }
 
-export function JobsView({ api, queues, retry, schedules, runScheduleNow, locale, timeZone }: JobsViewProps) {
+export function JobsView({ api, queues, retry, schedules, runScheduleNow }: JobsViewProps) {
 	const definitions = queues.map((definition) => (typeof definition === "string" ? { name: definition } : definition));
 	const [name, selectQueue] = useState(definitions[0]?.name ?? "");
 	const queue = definitions.find((candidate) => candidate.name === name);
@@ -40,7 +39,6 @@ export function JobsView({ api, queues, retry, schedules, runScheduleNow, locale
 						: null,
 					createElement(JobsQueueView, {
 						api,
-						dates: { locale, timeZone },
 						key: name,
 						label: queue.label,
 						queue: name,

@@ -22,16 +22,6 @@ vite.it(
 	},
 );
 
-vite.it(
-	"an application still on the old operation form switches the bundle check off and builds",
-	[notesApplication(), generatedOnce(), pageImporting("a file under a server folder")],
-	function* ({ buildsWithTheAppConfig }) {
-		const built = yield* buildsWithTheAppConfig({ bundleCheck: false });
-
-		expect(built).toBe("built");
-	},
-);
-
 for (const entry of ["src/modules/billing", "src/modules/bill*"]) {
 	vite.it(
 		`an application that lists ${entry} in oldFormFolders builds while its page imports the old-form contract of the billing folder`,
@@ -117,7 +107,7 @@ vite.it(
 	"an application's vite build through appViteConfig generates the notes client its page imports",
 	[notesApplication()],
 	function* ({ buildsWithTheAppConfig, generatedFile }) {
-		const built = yield* buildsWithTheAppConfig({ bundleCheck: false });
+		const built = yield* buildsWithTheAppConfig();
 
 		expect(built).toBe("built");
 		expect(yield* generatedFile("src/generated/modules/notes/notes.ts")).toContain("export const Notes = clientContract(");

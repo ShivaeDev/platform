@@ -828,12 +828,12 @@ All three adapters retain observations from acquisition, so a wait can start bef
 
 ### Running git in a temporary repository
 
-A kit that runs git, in its own setup or through the program under test, must give the same result on every machine and from every caller. Without isolation, git reads the developer's global and system configuration, so a global hooks path, commit signing or a commit template changes the story, and when the tests run from a git hook, the `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_CONFIG_PARAMETERS` that hook exports point git at the outer repository. Run every git command of a kit through `isolatedGit(cwd, args)` from `@shivaedev/test-story/server/adapters/isolatedGit.ts`. It returns `{ status, stdout, stderr }`; the kit decides what a failure means.
+A kit that runs git, in its own setup or through the program under test, must give the same result on every machine and from every caller. Without isolation, git reads the developer's global and system configuration, so a global hooks path, commit signing or a commit template changes the story, and when the tests run from a git hook, the `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_CONFIG_PARAMETERS` that hook exports point git at the outer repository. Run every git command of a kit through `isolatedGit(cwd, args)` from `@shivaedev/test-story/server/isolatedGit.ts`. It is an Effect that runs git through `runCommand` from `@shivaedev/command/runCommand.ts` and succeeds with `{ exitCode, stdout, stderr }` whatever the exit code, so the kit decides what a failure means. It requires `ChildProcessSpawner` from `effect/process`; give the kit `NodeServices.layer` from `@effect/platform-node` as its `layer`.
 
 ```ts
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 
-const run = isolatedGit(repository, [
+const run = yield* isolatedGit(repository, [
 	"-c",
 	"user.name=Story",
 	"-c",
@@ -843,12 +843,12 @@ const run = isolatedGit(repository, [
 	"--message",
 	"Add the README",
 ]);
-if (run.status !== 0) {
-	throw new Error(`git commit failed: ${run.stderr}`);
+if (run.exitCode !== 0) {
+	return yield* Effect.die(new Error(`git commit failed: ${run.stderr}`));
 }
 ```
 
-The git process reads no global or system configuration and inherits none of the variables git clears when it enters another repository (`git rev-parse --local-env-vars`), nor the author and committer a hook exports; it keeps the rest of the test process's environment, such as `PATH` and `HOME`. Give the commits an identity with `-c user.name=… -c user.email=…` or the repository's own config.
+The git process reads no global or system configuration and inherits none of the variables git clears when it enters another repository (`git rev-parse --local-env-vars`), nor the author and committer a hook exports; it keeps the rest of the test process's environment as it is when git starts, such as `PATH`, `HOME` and a variable the story stubbed. Give the commits an identity with `-c user.name=… -c user.email=…` or the repository's own config.
 
 To hand a configuration on purpose, pass it as the third argument: `isolatedGit(app, ["commit", "-m", "Initial app"], { GIT_CONFIG_GLOBAL: guardConfig })` runs with that global configuration, because handed variables apply after the isolation. For the program under test, `isolatedGitCommand(["pnpm", "install"], handed)` returns the same isolation as an `env` command line to spawn, and `isolatedGitEnvironment(handed)` returns it as variables, with `undefined` for each variable to remove, for a spawn's `env` or for stubbing the test process's own environment.
 
@@ -1153,7 +1153,7 @@ Import each module with the prefix `@shivaedev/test-story/`; there is no root en
 | `server/forwardingProxy.ts`                | `forwardingProxy(upstream, options?)`, `ForwardingProxyOptions`                                                                                                                                                                                                                                                                                                                     |
 | `server/otlpReceiver.ts`                   | `otlpReceiver(options?)`, `OtlpSpan`, `OtlpExport`, `OtlpReceiverOptions`, `OtlpTracerOptions`                                                                                                                                                                                                                                                                                      |
 | `server/rpcSocketHost.ts`                  | `rpcSocketHost(group, handlers)`                                                                                                                                                                                                                                                                                                                                                    |
-| `server/adapters/isolatedGit.ts`           | `isolatedGit(cwd, args, handed?)`, `isolatedGitCommand(command, handed?)`, `isolatedGitEnvironment(handed?)`, `GitRun`                                                                                                                                                                                                                                                              |
+| `server/isolatedGit.ts`                    | `isolatedGit(cwd, args, handed?)`, `isolatedGitCommand(command, handed?)`, `isolatedGitEnvironment(handed?)`                                                                                                                                                                                                                                                                        |
 
 ### Install and limits
 

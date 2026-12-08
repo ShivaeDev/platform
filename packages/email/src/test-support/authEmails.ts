@@ -1,4 +1,5 @@
-import { Config, Effect, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Schema } from "effect";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -14,6 +15,7 @@ interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
 	options: Pick<AuthEmailQueueOptions, "copy" | "layout">;
+	process: Layer.Layer<never>;
 	startup: string;
 }
 
@@ -44,7 +46,7 @@ function send(engine: AuthEmailEngine, kind: AuthEmailKind): Promise<Response> {
 		case "AccountAlreadyExists":
 			return post("sign-up/email", { email, name: "alice", password: "unused-signup-password" });
 		case "ApproveEmailChange":
-			return post("change-email", { newEmail: "alice-new@example.test" }, engine.headers);
+			return post("change-email", { newEmail: "alice-new@example.test", password: ALICE_PASSWORD }, engine.headers);
 		case "ConfirmNewAddress":
 			if (engine.approvalToken === undefined) {
 				throw new Error("Alice has no email change to approve");
@@ -63,10 +65,13 @@ function answer(response: Response) {
 	});
 }
 
+const ALICE_PASSWORD = "alice-current-password";
+
 export const authEmails = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: AuthEmailEngine) {
 			yield* authEmailHost(engine.options, engine.env).pipe(
+				Effect.provide(engine.process),
 				Effect.tap((host) =>
 					Effect.sync(() => {
 						engine.host = host;
@@ -84,7 +89,13 @@ export const authEmails = storyKit({
 	},
 	around: withIsolatedDatabase,
 	clock: "test",
-	create: (): AuthEmailEngine => ({ env: { "PUBLIC_URL": APP_ORIGIN }, headers: new Headers(), options: {}, startup: "ready" }),
+	create: (): AuthEmailEngine => ({
+		env: { "PUBLIC_URL": APP_ORIGIN },
+		headers: new Headers(),
+		options: {},
+		process: Layer.empty,
+		startup: "ready",
+	}),
 	inspect: () => ({}),
 	layer: postgres,
 	name: "auth emails queued through the email worker",
@@ -112,8 +123,11 @@ export const authEmails = storyKit({
 export function aliceAccount(verified: boolean) {
 	return authEmails.trait("account", `alice has ${verified ? "a verified" : "an unverified"} account and is signed in`, (engine) =>
 		Effect.promise(async () => {
-			const { test } = await started(engine).auth.$context;
+			const { internalAdapter, password, test } = await started(engine).auth.$context;
 			const user = await test.saveUser(test.createUser({ email: "alice@example.test", emailVerified: verified, name: "alice" }));
+			// Identity checks the current password before an email change, so Alice signs in with one.
+			const hash = await password.hash(ALICE_PASSWORD);
+			await internalAdapter.createAccount({ accountId: user.id, password: hash, providerId: "credential", userId: user.id });
 			engine.headers = (await test.login({ userId: user.id })).headers;
 		}),
 	);
@@ -172,12 +186,27 @@ export const queueUnavailable = authEmails.trait("queue", "the auth email queue 
 	started(engine).jobs.failNextSend(authEmailJobs),
 );
 
+export function deployedWithoutPublicUrl(nodeEnvironment: string | undefined) {
+	return authEmails.trait(
+		"configured",
+		`a process ${nodeEnvironment === undefined ? "without NODE_ENV" : `with NODE_ENV=${nodeEnvironment}`} runs the host without PUBLIC_URL`,
+		(engine) => {
+			engine.process = Layer.succeed(
+				ProcessConfigProvider,
+				ConfigProvider.fromUnknown(nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment }),
+			);
+			engine.env = {};
+		},
+	);
+}
+
 export function production(publicUrl?: string) {
 	return authEmails.trait(
 		"configured",
 		`the host runs in production ${publicUrl === undefined ? "without PUBLIC_URL" : `with PUBLIC_URL ${publicUrl}`}`,
 		(engine) => {
-			engine.env = { "NODE_ENV": "production", ...(publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl }) };
+			engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
+			engine.env = publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl };
 		},
 	);
 }

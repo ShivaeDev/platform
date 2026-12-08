@@ -20,7 +20,7 @@ const PEER = "127.0.0.1";
 
 type Client = keyof typeof clients;
 
-type Answer = "accepted" | "forbidden" | "rate limited" | "unavailable" | `HTTP ${number}`;
+type Answer = "accepted" | "forbidden" | "payload too large" | "rate limited" | "unavailable" | `HTTP ${number}`;
 
 function answerOf(status: number): Answer {
 	switch (status) {
@@ -29,6 +29,8 @@ function answerOf(status: number): Answer {
 			return "accepted";
 		case HttpStatus.fromLiteral("Forbidden"):
 			return "forbidden";
+		case HttpStatus.fromLiteral("PayloadTooLarge"):
+			return "payload too large";
 		case HttpStatus.fromLiteral("TooManyRequests"):
 			return "rate limited";
 		case HttpStatus.fromLiteral("ServiceUnavailable"):
@@ -39,12 +41,12 @@ function answerOf(status: number): Answer {
 }
 
 function clientIpHeader(engine: MountEngine) {
-	return engine.env.AUTH_CLIENT_IP_HEADER ?? "x-forwarded-for";
+	return engine.hostClient.clientIpHeader ?? "x-forwarded-for";
 }
 
-function visit(engine: MountEngine, host: number, headers: Record<string, string>) {
+function visit(engine: MountEngine, host: number, headers: Record<string, string>, body?: Uint8Array<ArrayBuffer>) {
 	return Effect.promise(async () => {
-		const response = await fetch(`${engine.urls[host]}/api/auth/visitor`, { headers });
+		const response = await fetch(`${engine.urls[host]}/api/auth/visitor`, body === undefined ? { headers } : { body, headers, method: "POST" });
 		await response.text();
 		return answerOf(response.status);
 	});
@@ -110,6 +112,10 @@ export const mount = storyKit({
 				return { cause: detail?.cause?.message, cookie: detail?.cookie, message: detail?.message };
 			}),
 		logsMentionProviderSecrets: () => Effect.sync(() => PROVIDER_SECRETS.filter((secret) => inspect(engine.logs, { depth: 20 }).includes(secret))),
+		postsBytes: (bytes: number) => {
+			story.tell(`a visitor POSTs a ${bytes}-byte body to auth`);
+			return visit(engine, 0, {}, new Uint8Array(bytes));
+		},
 		productionVisit: () =>
 			Effect.gen(function* () {
 				story.tell("a visitor requests auth on a production host without a proxy");
@@ -135,6 +141,7 @@ export const mount = storyKit({
 				story.tell("the authentication provider throws an error carrying a token, a password and a cookie");
 				engine.authDown = true;
 			}),
+		providerReached: () => Effect.sync(() => (engine.providerView === undefined ? "not reached" : "reached")),
 		request: (client?: Client) => {
 			story.tell(
 				client === undefined
@@ -184,6 +191,26 @@ export const mount = storyKit({
 		},
 	}),
 });
+
+export function hostBodyLimit(bytes: number) {
+	return mount.trait("configured", `the auth routes' HttpServer limits request bodies to ${bytes} bytes`, (engine) => {
+		engine.hostBodyLimit = bytes;
+	});
+}
+
+export const noHostBodyLimit = mount.trait("configured", "the auth routes' HttpServer sets no request body limit", (engine) => {
+	engine.hostBodyLimit = undefined;
+});
+
+export function hostClientAddress(header: string, trustedProxy?: string) {
+	return mount.trait(
+		"configured",
+		`the auth routes' HttpServer provides HostClientAddress naming clients in ${header}${trustedProxy === undefined ? " with no trusted proxy" : ` and trusting ${trustedProxy}`}`,
+		(engine) => {
+			engine.hostClient = { clientIpHeader: header, trustedProxy };
+		},
+	);
+}
 
 export function authOptions(line: string, options: Pick<BetterAuthOptions, "baseURL" | "trustedOrigins">) {
 	return mount.trait("configured", line, (engine) => {

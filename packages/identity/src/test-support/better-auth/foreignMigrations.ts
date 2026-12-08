@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -15,6 +15,7 @@ import {
 	storedForeignSchema,
 } from "#server/better-auth/test-support/foreignSchema.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 const ORIGIN = "http://localhost:3000";
@@ -44,7 +45,7 @@ export const foreignMigrations = storyKit({
 					Effect.provide(memoryStore),
 					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
 				);
-				const app = HttpRouter.toWebHandler(mounted.routes, { disableLogger: true });
+				const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true });
 				yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 				return app;
 			}),

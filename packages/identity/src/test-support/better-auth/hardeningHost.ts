@@ -7,10 +7,10 @@ import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
-import type { BetterAuthHardeningOptions } from "#server/better-auth/adapters/hardening.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
-export const startHardeningHost = Effect.fnUntraced(function* (hardening: BetterAuthHardeningOptions, revokeSessions?: boolean) {
+export const startHardeningHost = Effect.fnUntraced(function* (revokeSessions?: boolean) {
 	const mailbox = new Map<string, string>();
 	const options = {
 		database: yield* betterAuthDatabase(),
@@ -34,7 +34,7 @@ export const startHardeningHost = Effect.fnUntraced(function* (hardening: Better
 		user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options }, { hardening })
+	const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(
@@ -46,7 +46,7 @@ export const startHardeningHost = Effect.fnUntraced(function* (hardening: Better
 			),
 		);
 	const context = yield* Layer.build(
-		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
+		HttpRouter.serve(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 		),
 	);

@@ -1,29 +1,33 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Effect, type Scope } from "effect";
+import { Effect } from "effect";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { type Run, runQuality } from "#testing/adapters/cli.ts";
+import { services } from "#adapters/runMain.ts";
+import { runQuality } from "#testing/adapters/cli.ts";
 import { qualityTree } from "#testing/adapters/qualityTree.ts";
 import { config, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface AsciiFixStory {
-	answer: Run | undefined;
+	answer: CommandResult | undefined;
 	readonly root: string;
 }
 
 export const asciiFix = storyKit({
-	create: (): Effect.Effect<AsciiFixStory, never, Scope.Scope> =>
+	create: () =>
 		Effect.gen(function* () {
 			yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
-			const root = qualityTree([
+			const root = yield* qualityTree([
 				config(
 					'{ sources: ["."], rules: { "files/ascii": { options: { files: ["text.txt"], forbidden: [{ codePoint: 0x20_1c, replacement: \'"\' }, { codePoint: 0x20_1d, replacement: \'"\' }, { codePoint: 0x20_26, replacement: "..." }, { range: [0x20_0b, 0x20_0b], replacement: "" }, { range: [0xfe_ff, 0xfe_ff], replacement: "" }, { codePoint: 0x20_14, message: "Reword this without an em dash." }] } } } }',
 				),
 				{ content: "\uFEFF\u201Chello\u201D \u2026 hidden\u200B keep \u2192 Caf\u00e9 \u2014\n", path: "text.txt" },
 			]);
-			return { answer: undefined, root };
+			const engine: AsciiFixStory = { answer: undefined, root };
+			return engine;
 		}),
 	inspect: ({ answer }) => ({ answer }),
+	layer: services,
 	name: "Quality ASCII fix",
 	stages: ["repository"],
 	verbs: (engine, story) => ({
@@ -36,10 +40,10 @@ export const asciiFix = storyKit({
 		message: () => Effect.succeed(engine.answer?.stdout ?? "quality has not run"),
 		outcome: () =>
 			Effect.sync(() => {
-				if (engine.answer?.status === 0) {
+				if (engine.answer?.exitCode === 0) {
 					return "passed";
 				}
-				if (engine.answer?.status === 1) {
+				if (engine.answer?.exitCode === 1) {
 					return "rejected";
 				}
 				return "not run";

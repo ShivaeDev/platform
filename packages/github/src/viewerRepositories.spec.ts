@@ -1,7 +1,15 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { noInstallations, noRepositories, permissionLookupFails, unknownAccount, viewerRepositories } from "#test/viewerRepositories.ts";
+import {
+	accountLoginOversized,
+	noInstallations,
+	noRepositories,
+	permissionLookupFails,
+	unknownAccount,
+	viewerRepositories,
+	widgetsAnswerChanged,
+} from "#test/viewerRepositories.ts";
 
 for (const account of [11, "ALICE"]) {
 	viewerRepositories.it(`account ${account} sees readable and administrable installed repositories across pages`, [], function* ({ readAccess }) {
@@ -147,3 +155,30 @@ viewerRepositories.it(
 		]);
 	},
 );
+
+viewerRepositories.it("a 33-character permission on acme/widgets fails the access lookup", [], function* ({ changePermission, readAccess }) {
+	yield* changePermission("acme/widgets", "w".repeat(33));
+
+	const access = yield* readAccess();
+
+	expect(access).toBe("Schema mismatch");
+});
+
+const oversizedRepositories: readonly (readonly [string, (repository: Record<string, unknown>) => Record<string, unknown>])[] = [
+	["a 256-character name", () => ({ name: "w".repeat(256) })],
+	["a 40-character owner login", () => ({ owner: { login: "a".repeat(40) } })],
+	["a 2049-character html_url", () => ({ "html_url": `https://github.com/${"w".repeat(2030)}` })],
+];
+for (const [change, changed] of oversizedRepositories) {
+	viewerRepositories.it(
+		`an installed repository listed with ${change} fails the access lookup`,
+		[widgetsAnswerChanged(change, changed)],
+		function* ({ readAccess }) {
+			expect(yield* readAccess()).toBe("Schema mismatch");
+		},
+	);
+}
+
+viewerRepositories.it("an account login over 39 characters fails the access lookup", [accountLoginOversized], function* ({ readAccess }) {
+	expect(yield* readAccess()).toBe("Schema mismatch");
+});

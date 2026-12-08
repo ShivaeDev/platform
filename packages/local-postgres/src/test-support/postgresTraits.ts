@@ -1,6 +1,5 @@
 import { answers, containerPlan, daemonAnswers, publishedBy, unanswered } from "#test/containerPlans.ts";
 import { postgres } from "#test/postgres.ts";
-import { configureReadiness } from "#test/postgresEngine.ts";
 
 export function dockerHost(endpoint: string) {
 	return postgres.trait("machine", `DOCKER_HOST is ${endpoint}`, (engine) => {
@@ -105,21 +104,9 @@ export function serviceStartsAnswering({ afterUnanswered }: { readonly afterUnan
 	);
 }
 
-export function serviceNeverAnswers(attempts = 30) {
+export function serviceNeverAnswers() {
 	return postgres.trait("machine", "PostgreSQL does not answer, not even after its stopped pinned container starts", (engine) => {
-		engine.plan.push(...unanswered(1), ...containerPlan("existing"), ...unanswered(attempts));
-	});
-}
-
-export function readinessAttempts(attempts: number) {
-	return postgres.trait("machine", `setup allows ${attempts} readiness attempts`, (engine) => {
-		configureReadiness(engine, { attempts, delayMillis: 0 });
-	});
-}
-
-export function readinessDelay(delayMillis?: number) {
-	return postgres.trait("machine", `setup uses ${delayMillis === undefined ? "the default" : `${delayMillis} ms`} readiness delay`, (engine) => {
-		configureReadiness(engine, delayMillis === undefined ? {} : { delayMillis });
+		engine.plan.push(...unanswered(1), ...containerPlan("existing"), ...unanswered(30));
 	});
 }
 

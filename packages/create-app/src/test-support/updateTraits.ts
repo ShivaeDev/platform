@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { cliAnswer } from "#test/answers.ts";
 import { updates } from "#test/updates.ts";
 
@@ -26,10 +26,9 @@ function applyTo(folder: string, change: Change) {
 }
 
 function checked(folder: string, args: readonly string[]) {
-	const result = isolatedGit(folder, args);
-	if (result.status !== 0) {
-		throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
-	}
+	return Effect.flatMap(isolatedGit(folder, args), (result) =>
+		result.exitCode === 0 ? Effect.void : Effect.die(new Error(`git ${args.join(" ")} failed: ${result.stderr}`)),
+	);
 }
 
 export function starterAt010(described: string, change: Change) {
@@ -58,13 +57,11 @@ export const trustDowngrade = updates.trait("current", "the registry rejects a t
 );
 
 export function appCommits(described: string, change: Change) {
-	return updates.trait("customized", `my-app ${described} and commits it`, (engine) =>
-		Effect.sync(() => {
-			applyTo(engine.target, change);
-			checked(engine.target, ["add", "--all"]);
-			checked(engine.target, ["-c", "user.name=App", "-c", "user.email=app@example.com", "commit", "-qm", described]);
-		}),
-	);
+	return updates.trait("customized", `my-app ${described} and commits it`, function* (engine) {
+		applyTo(engine.target, change);
+		yield* checked(engine.target, ["add", "--all"]);
+		yield* checked(engine.target, ["-c", "user.name=App", "-c", "user.email=app@example.com", "commit", "-qm", described]);
+	});
 }
 
 export function appEditsWithoutCommitting(described: string, change: Change) {
