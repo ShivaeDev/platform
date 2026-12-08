@@ -11,6 +11,7 @@ import { auth } from "#test/prerender/auth.ts";
 import { HydrateHost, type SessionAnswer } from "#test/prerender/HydrateHost.tsx";
 import { appModule, marketingModule } from "#test/prerender/modules.tsx";
 import { sessionBackendProtocol } from "#test/session-app/backend.ts";
+import { Notices } from "#test/session-app/screens.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
@@ -92,7 +93,7 @@ function inNodeLikeTheBuild<A, E>(effect: Effect.Effect<A, E>) {
 const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: string, served: "prerendered" | "app shell") {
 	const container = document.createElement("div");
 	if (served === "prerendered") {
-		const pages = yield* inNodeLikeTheBuild(prerenderPages([marketingModule, appModule], { auth }));
+		const pages = yield* inNodeLikeTheBuild(prerenderPages([marketingModule, appModule], { auth, notices: Notices }));
 		container.innerHTML = pages.find((page) => page.path === path)?.body ?? "";
 	}
 	document.body.append(container);

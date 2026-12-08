@@ -82,8 +82,8 @@ export function NoticeHost({
 	readonly render?: ((notice: Notice) => ReactNode) | undefined;
 	readonly runtime?: NoticeClock | undefined;
 }): ReactNode {
-	refuseNestedNoticeHost(useContext(NoticeContext));
 	const registry = useContext(RegistryContext);
+	refuseNestedNoticeHost(useContext(NoticeContext), registry);
 	const store = useMemo(() => noticeStore<ReactNode>(registry, runtime), [registry, runtime]);
 	const wordingRef = useRef(failure);
 	useInsertionEffect(() => {

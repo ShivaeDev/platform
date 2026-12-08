@@ -31,6 +31,7 @@ export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegis
 			registry.set(entries, [...registry.get(entries), entry]);
 			return entry.dismiss;
 		},
+		registry,
 	};
 	return store;
 }

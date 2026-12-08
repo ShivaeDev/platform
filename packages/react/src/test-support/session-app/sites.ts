@@ -19,14 +19,12 @@ import {
 import { NotFound, ShellWithNotices } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
-	"a notice host of its own in the shell": { shell: ShellWithNotices },
-	"its own not-found page": { notFound: NotFound },
-	"no routing options": {},
-} satisfies Record<string, SessionRouting>;
+	"a notice host of its own in the shell": { routing: { shell: ShellWithNotices }, stops: true },
+	"its own not-found page": { routing: { notFound: NotFound } },
+	"no routing options": { routing: {} },
+} satisfies Record<string, { routing: SessionRouting; stops?: true }>;
 
 export type Routing = keyof typeof ROUTINGS;
-
-export const STOPPING_ROUTINGS: ReadonlySet<Routing> = new Set(["a notice host of its own in the shell"]);
 
 export const SITES = {
 	"a clock page that reads no contract": { home: true, modules: [clockModule] },
