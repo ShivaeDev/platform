@@ -49,11 +49,11 @@ import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 export default appTestConfig();
 ```
 
-`appViteConfig` adds the generator's Vite plugin and the bundle check to the application's plugins, so `vite build` and the dev server generate first and a browser bundle that reaches server code fails the build. The dev server listens on `127.0.0.1` at the port in `VITE_PORT`, then 5173, and forwards `/_platform`, `/api/auth`, `/rpc` and every path in the third argument to the application host on `127.0.0.1` at the port in `PORT`, then 3000, keeping the Host header the browser sent. It serves only modules inside Vite's allowed paths, including a module a plugin resolves to a file elsewhere, so a plugin that loads a file from outside the application needs its folder in `server.fs.allow`. The fourth argument overrides either port, as in `{ webPort: 5273, apiPort: 3100 }`, and names the packages the bundle check treats as server-only, as in `{ serverOnly: ["pg-boss"] }`. Path resolution follows the tsconfig.
+`appViteConfig` adds the generator's Vite plugin and the bundle check to the application's plugins, so `vite build` and the dev server generate first and a browser bundle that reaches server code fails the build. The dev server listens on `127.0.0.1` at port 5173 and forwards `/_platform`, `/api/auth`, `/rpc` and every path in the third argument to the application host on `127.0.0.1` at the port in `PORT`, then 3000, keeping the Host header the browser sent. It serves only modules inside Vite's allowed paths, including a module a plugin resolves to a file elsewhere, so a plugin that loads a file from outside the application needs its folder in `server.fs.allow`. The fourth argument sets either port, as in `{ webPort: 5273, apiPort: 3100 }`, and names the packages the bundle check treats as server-only, as in `{ serverOnly: ["pg-boss"] }`. Path resolution follows the tsconfig.
 
 `appTestConfig` builds on Quality's [`testProjects`](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme), resolves imports for the browser and for the server, inlines the `@shivaedev` packages for the test server and generates as Vitest's global setup, before any test file loads. Its second argument goes to `testProjects`, so `appTestConfig([], { connectionBudget: 84, connectionsPerWorker: 14 })` or `appTestConfig([], { maxWorkers: 4 })` sizes the test workers. The second argument of `appViteConfig` and the first of `appTestConfig` add export conditions for development inside a workspace, such as `["@shivaedev/source"]`; a published application passes none.
 
-An application whose browser still imports contracts or operation files of the old operation form lists the folders that hold them, as in `{ oldFormFolders: ["src/modules/billing"] }` in the fourth argument of `appViteConfig`, and the bundle check [excuses only those files](#folders-still-on-the-old-operation-form). One that cannot list them yet passes `{ bundleCheck: false }`, and its build then generates without checking the bundle. Both options are temporary: they exist for applications still on the old operation form and go away with that form.
+An application whose browser still imports contracts or operation files of the old operation form lists the folders that hold them, as in `{ oldFormFolders: ["src/modules/billing"] }` in the fourth argument of `appViteConfig`, and the bundle check [excuses only those files](#folders-still-on-the-old-operation-form). The option is temporary: it exists for applications still on the old operation form and goes away with that form.
 
 The application's `package.json` runs the generator before anything that reads the files without Vite, and `prepare` makes `pnpm install` write them in a fresh checkout:
 
@@ -158,7 +158,7 @@ oldFormFolders lists folders from which the browser bundle imports no old-form c
 Remove each entry: the bundle check then covers its folder like the rest of the application.
 ```
 
-The option is temporary: it goes away together with the old operation form and `bundleCheck: false`.
+The option is temporary: it goes away together with the old operation form.
 
 ### Prerendered marketing pages
 

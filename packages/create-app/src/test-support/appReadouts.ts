@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Effect, Schema } from "effect";
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 
 const decodeManifest = Schema.decodeUnknownSync(
 	Schema.fromJsonString(
@@ -17,11 +17,14 @@ function lines(text: string) {
 	return text.split("\n").filter((line) => line !== "");
 }
 
+function gitLines(folder: string, args: readonly string[]) {
+	return Effect.map(isolatedGit(folder, args), (result) => lines(result.stdout));
+}
+
 export function commitsIn(folder: string) {
-	if (isolatedGit(folder, ["rev-parse", "--verify", "HEAD"]).status !== 0) {
-		return [];
-	}
-	return lines(isolatedGit(folder, ["log", "--format=%an <%ae>: %s"]).stdout);
+	return Effect.flatMap(isolatedGit(folder, ["rev-parse", "--verify", "HEAD"]), (head) =>
+		head.exitCode === 0 ? gitLines(folder, ["log", "--format=%an <%ae>: %s"]) : Effect.succeed<string[]>([]),
+	);
 }
 
 export function appReadouts(target: () => string) {
@@ -33,8 +36,11 @@ export function appReadouts(target: () => string) {
 		return existsSync(join(target(), ".git"));
 	}
 	return {
-		commits: () => Effect.sync(() => (ownRepository() ? commitsIn(target()) : "no repository of its own")),
-		conflictedFiles: () => Effect.sync(() => lines(isolatedGit(target(), ["diff", "--name-only", "--diff-filter=U"]).stdout)),
+		commits: () =>
+			Effect.gen(function* () {
+				return ownRepository() ? yield* commitsIn(target()) : "no repository of its own";
+			}),
+		conflictedFiles: () => Effect.suspend(() => gitLines(target(), ["diff", "--name-only", "--diff-filter=U"])),
 		dependsOn: (name: string) => Effect.sync(() => name in decodeManifest(read("package.json")).dependencies),
 		exists: (path: string) => Effect.sync(() => existsSync(join(target(), path))),
 		file: (path: string) => Effect.sync(() => read(path)),
@@ -50,18 +56,18 @@ export function appReadouts(target: () => string) {
 			),
 		generationRecord: () => Effect.sync(() => decodeRecord(read(".create-app.json"))),
 		gitState: (path: string) =>
-			Effect.sync(() => {
-				if (isolatedGit(target(), ["ls-files", "--error-unmatch", "--", path]).status === 0) {
+			Effect.gen(function* () {
+				if ((yield* isolatedGit(target(), ["ls-files", "--error-unmatch", "--", path])).exitCode === 0) {
 					return "tracked";
 				}
-				if (isolatedGit(target(), ["check-ignore", "--quiet", "--", path]).status === 0) {
+				if ((yield* isolatedGit(target(), ["check-ignore", "--quiet", "--", path])).exitCode === 0) {
 					return "ignored";
 				}
 				return existsSync(join(target(), path)) ? "untracked" : "missing";
 			}),
 		manifestFields: () => Effect.sync(() => Object.keys(decodeRecord(read("package.json")))),
 		packageName: () => Effect.sync(() => decodeManifest(read("package.json")).name),
-		uncommittedChanges: () => Effect.sync(() => lines(isolatedGit(target(), ["status", "--porcelain"]).stdout)),
+		uncommittedChanges: () => Effect.suspend(() => gitLines(target(), ["status", "--porcelain"])),
 		wordsIn: (path: string, words: readonly string[]) =>
 			Effect.sync(() => words.filter((word) => read(path).toLowerCase().includes(word.toLowerCase()))),
 	};

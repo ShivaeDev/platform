@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0 - 2026-12-08
+
+### Breaking
+
+- `storyAuth` and `mintUser` always mount with `AUTH_TEST_SECRET` instead of a secret taken from the declaration. Run the story's host with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`.
+
 ## 0.22.0 - 2026-12-07
 
 ### Added

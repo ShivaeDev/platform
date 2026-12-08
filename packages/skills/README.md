@@ -99,17 +99,6 @@ Run `shivaedev-skills sync` and commit the result.
 
 `@shivaedev/quality` reads the ownership manifest and skips managed copies and their Claude links during lint, formatting and fixes. Local skills beside them remain checked. Keep other formatters away from managed copies: formatting changes their bytes just as a hand edit does, so the next skills check reports drift.
 
-### Optional: sync from a pull request workflow
-
-The package includes an opt-in [GitHub Actions template](https://github.com/ShivaeDev/platform/blob/main/packages/skills/templates/sync-skills.yml). Copy it into a repository deliberately:
-
-```sh
-mkdir -p .github/workflows
-cp node_modules/@shivaedev/skills/templates/sync-skills.yml .github/workflows/sync-skills.yml
-```
-
-The template installs dependencies with pnpm and runs `check` on pull requests whose branch belongs to the same repository. After a failed check, its next step runs `sync`, stages both agent directories, commits and pushes to the pull request branch. Its `contents: write` permission requests repository write access for that push. A repository can instead run only `check` in CI and have the contributor commit the sync locally.
-
 ### Effect API
 
 The executable is the adoption path. For an Effect program that needs these operations, import a module by its `.ts` subpath, such as `@shivaedev/skills/syncSkills.ts`; there is no root entry point. `syncSkills` and `checkSkills` return Effects. Their `repo` argument is the consumer directory; `installed` describes the package directory, shipped names and version. Prefer the two complete operations when integrating a check or sync:
@@ -143,4 +132,3 @@ The Effect and Node platform packages are peers, and the package requires Node.j
 
 - Sync requires filesystem support for the Claude compatibility symlink. If that creation fails, sync fails; copying and manifest writing do not have an established rollback guarantee. The committed `.agents/skills/` content is directly readable, but successful sync on a host without symlink support is not a package promise.
 - The manifest is a record of a sync, not a security boundary. `check` compares copied files with recorded hashes; it does not re-hash the installed skill source or verify Claude links. A passing check is evidence about the recorded copies, not about an agent discovering or following them.
-- Review the workflow template's action pins and write permission before enabling it.

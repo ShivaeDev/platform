@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 - 2026-12-08
+
+### Breaking
+
+- the generator no longer writes a query's `transient` tags into its wire entry; mark the error class instead of listing its tag.
+
 ## 0.15.0 - 2026-12-07
 
 ### Added

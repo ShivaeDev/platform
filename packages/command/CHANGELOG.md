@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-08
+
+### Added
+
+- `startCommand(command, args, options)` starts a child in the caller's scope and returns a `RunningCommand` whose `result` answers `{ exitCode, stderr, stdout }` and whose `kill(signal)` signals the child, so a caller can work or forward signals while it runs. `inherit: true` lets the child write straight to the caller's stdout and stderr, and `interactive: true` lets it read the caller's stdin.
+
 ## 0.1.0 - 2026-12-07
 
 ### Added

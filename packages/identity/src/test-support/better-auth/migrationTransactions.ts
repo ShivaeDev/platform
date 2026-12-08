@@ -1,4 +1,4 @@
-import { Array, Effect, Redacted } from "effect";
+import { Array, Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -12,7 +12,7 @@ import { testDatabase } from "#test/postgres.ts";
 const postgres = makePostgresTestLayer({
 	maxConnections: 1,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 const applicationTables = Effect.gen(function* () {

@@ -10,7 +10,6 @@ import { checkStarterCatalog } from "#release/starterCatalog.ts";
 import { checkStarterPnpm } from "#release/starterPnpm.ts";
 import { checkStarterSkills } from "#release/starterSkills.ts";
 import { validateRelease } from "#release/validate.ts";
-import config from "#release-config";
 
 const Versions = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
 
@@ -44,7 +43,7 @@ const readStarterPins = Effect.fn("Release.readStarterPins")(function* (root: st
 });
 
 const checkStarterPins = Effect.fn("Release.checkStarterPins")(function* (root: string, pins: Readonly<Record<string, string>>) {
-	const workspace = yield* readWorkspace(root, config);
+	const workspace = yield* readWorkspace(root);
 	const published = new Map(workspace.packages.filter((pkg) => !pkg.manifest.private).map((pkg) => [pkg.manifest.name, pkg.manifest]));
 	for (const [name, pin] of Object.entries(pins)) {
 		const manifest = published.get(name);

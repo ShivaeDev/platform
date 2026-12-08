@@ -4,7 +4,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { runCli } from "#test/cli.ts";
 import { type Fixture, makeFixture } from "#test/fixture.ts";
 import { operations } from "#test/operations.ts";
-import { pushedCommit, runStep } from "#test/workflow.ts";
 
 export const MANIFEST = ".agents/skills/.shivaedev-skills.json";
 
@@ -61,12 +60,6 @@ function verbs(engine: Fixture, tell: (line: string) => void) {
 		}
 		return files;
 	});
-	function remote() {
-		if (engine.remote === undefined) {
-			throw new Error("Declare pullRequestBranch before reading what was pushed");
-		}
-		return engine.remote;
-	}
 	return {
 		...operations(engine, tell),
 		cli: {
@@ -94,13 +87,6 @@ function verbs(engine: Fixture, tell: (line: string) => void) {
 				".claude/skills": yield* namesIn(yield* resolve(".claude/skills")),
 			};
 		}),
-		workflow: {
-			pushedCommit: () => Effect.sync(() => pushedCommit(remote())),
-			runs: (step: string) => {
-				tell(`the sync workflow runs its step: ${step}`);
-				return runStep(engine.repo, step);
-			},
-		},
 	};
 }
 
@@ -110,6 +96,6 @@ export const skills = storyKit({
 	inspect: ({ installed, repo, selection }) => ({ installed, repo, selection }),
 	layer: NodeServices.layer,
 	name: "skills",
-	stages: ["selected", "owned", "synced", "changed", "pushed"],
+	stages: ["selected", "owned", "synced", "changed"],
 	verbs: (engine, story) => verbs(engine, story.tell),
 });

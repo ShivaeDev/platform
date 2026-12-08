@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Clock, Config, Effect, Exit, Fiber, Layer, Option } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
@@ -17,11 +19,17 @@ import { releasePrApi } from "#release/test-support/prApi.ts";
 import { releasePrRepository } from "#release/test-support/prRepository.ts";
 import { foreignMachine, publishConfig, releaseRegistry } from "#release/test-support/registry.ts";
 
+// The fake GitHub answers synchronously, so it reads the branch from the origin's loose ref: a push writes one, and the fixture turns automatic packing off.
+function branchHead(origin: string) {
+	const ref = join(origin, "refs/heads/release/next");
+	return existsSync(ref) ? readFileSync(ref, "utf8").trim() : "";
+}
+
 const create = Effect.fn("ReleasePullRequest.create")(function* () {
 	const repository = yield* releasePrRepository();
 	const hook = yield* commitHook(repository.root);
 	const registry = yield* releaseRegistry(repository.root);
-	const api = releasePrApi(() => repository.git("ls-remote", "origin", "refs/heads/release/next").split("\t")[0] ?? "");
+	const api = releasePrApi(() => branchHead(repository.origin));
 	const server = yield* api.serve;
 	const context = yield* Layer.build(
 		GitHub.layer.pipe(
@@ -79,8 +87,7 @@ export const releasePullRequest = storyKit({
 					Effect.map((failure) => failure._tag),
 				),
 			failMergeGroup: () =>
-				Effect.sync(() => {
-					const head = git("rev-parse", "origin/release/next");
+				Effect.map(git("rev-parse", "origin/release/next"), (head) => {
 					api.state.queueRun = { conclusion: "failure", createdAt: now(), headSha: `merge-group-of-${head}`, status: "completed" };
 					api.state.queued = false;
 				}),
@@ -91,7 +98,7 @@ export const releasePullRequest = storyKit({
 				),
 			fixtureRegistry: () => Effect.succeed(registry.url),
 			foreignMachine,
-			git: (...args: readonly string[]) => Effect.sync(() => git(...args)),
+			git,
 			otherMergeGroups: (count: number, bytes: number) =>
 				Effect.sync(() => {
 					for (let index = 0; index < count; index += 1) {
@@ -105,10 +112,10 @@ export const releasePullRequest = storyKit({
 						});
 					}
 				}),
-			preparePush: (before: string) => preparePublish(root, git("rev-parse", "HEAD"), before),
+			preparePush: (before: string) => Effect.flatMap(git("rev-parse", "HEAD"), (head) => preparePublish(root, head, before)),
 			publish: (before: string) =>
 				Effect.gen(function* () {
-					const head = git("rev-parse", "HEAD");
+					const head = yield* git("rev-parse", "HEAD");
 					const published = yield* publishPackages(root, before);
 					yield* publishNotes(root, "example/workspace", published, head);
 				}).pipe(Effect.provide(context), Effect.match({ onFailure: (error) => error.message, onSuccess: () => undefined })),
@@ -122,7 +129,7 @@ export const releasePullRequest = storyKit({
 						root,
 						"example/workspace",
 						plan.releases.map(({ name, to }) => ({ name, version: to })),
-						git("rev-parse", "HEAD"),
+						yield* git("rev-parse", "HEAD"),
 					);
 				}).pipe(Effect.provide(context)),
 			pushMain,
@@ -132,8 +139,7 @@ export const releasePullRequest = storyKit({
 				}),
 			readGitHub: () => Effect.sync(() => structuredClone(api.state)),
 			removeFromQueue: (conclusion: string | null) =>
-				Effect.sync(() => {
-					const head = git("rev-parse", "origin/release/next");
+				Effect.map(git("rev-parse", "origin/release/next"), (head) => {
 					if (conclusion !== null) {
 						api.state.queueRun = { conclusion, createdAt: now(), headSha: `merge-group-of-${head}`, status: "completed" };
 					}
@@ -143,8 +149,8 @@ export const releasePullRequest = storyKit({
 			replyToSnapshot: (body: unknown, status: number) => server.scriptFault("graphql", { kind: "status", reply: { body, status } }),
 			run,
 			setCiRun: (status: string, conclusion: string | null = null) =>
-				Effect.sync(() => {
-					api.state.run = { conclusion, createdAt: now(), headSha: git("rev-parse", "origin/release/next"), status };
+				Effect.map(git("rev-parse", "origin/release/next"), (headSha) => {
+					api.state.run = { conclusion, createdAt: now(), headSha, status };
 				}),
 			startRun: () =>
 				run().pipe(

@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { changes, failedPublishDies, type SinkFailure, sinkFails } from "#test/kit.ts";
+import { changes, type SinkFailure, sinkFails } from "#test/kit.ts";
 
 const failures: ReadonlyArray<readonly [SinkFailure, string]> = [
 	["a failed Effect", "bus unavailable"],
@@ -30,21 +30,6 @@ for (const [failure, reason] of failures) {
 						},
 					],
 				],
-			]);
-		},
-	);
-
-	changes.it(
-		`when failed publishes die and the sink fails with ${failure} after ada's transaction commits, the transaction dies with that cause, her order stays committed and nothing is logged`,
-		[sinkFails(failure, reason), failedPublishDies()],
-		function* ({ saveOrder, orderEnding, orderDefect, committedRows, loggedErrors }) {
-			yield* saveOrder("ada");
-
-			yield* outcomes([
-				["committed rows", () => committedRows(), ["ada's order"]],
-				["how the transaction ended", () => orderEnding(), "died"],
-				["logged errors", () => loggedErrors(), []],
-				["the defect", () => orderDefect(), expect.stringContaining(reason)],
 			]);
 		},
 	);

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Effect, Schema } from "effect";
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { databaseName } from "#appFiles.ts";
 import { commitsIn } from "#test/appReadouts.ts";
 import type { Engine } from "#test/generate.ts";
@@ -72,9 +72,9 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 					? { ".": readFileSync(target(), "utf8") }
 					: Object.fromEntries(readdirSync(target()).map((file) => [file, readFileSync(at(file), "utf8")])),
 			),
-		enclosingCommits: () => Effect.sync(() => commitsIn(engine.root)),
+		enclosingCommits: () => commitsIn(engine.root),
 		enclosingHook: () => Effect.sync(() => hookAt(join(engine.root, ".git/hooks/pre-commit"))),
-		enclosingStaged: () => Effect.sync(() => lines(isolatedGit(engine.root, ["diff", "--cached", "--name-only"]).stdout)),
+		enclosingStaged: () => Effect.map(isolatedGit(engine.root, ["diff", "--cached", "--name-only"]), (result) => lines(result.stdout)),
 		environmentSetting: (key: string) =>
 			Effect.sync(() => new RegExp(`^${key}=(?<value>.*)$`, "mu").exec(readFileSync(at(".env.local"), "utf8"))?.groups?.value ?? "unset"),
 		fileMode: (path: string) => Effect.sync(() => (statSync(at(path)).mode & 0o777).toString(8)),

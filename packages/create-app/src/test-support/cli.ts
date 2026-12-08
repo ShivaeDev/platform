@@ -4,7 +4,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Config, Effect, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { isolatedGitCommand } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGitCommand } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { setupInstaller } from "#test/setupInstaller.ts";
 import { hoistedPieces, starterModules } from "#test/starterModules.ts";
 import { workspacePnpm } from "#test/workspacePnpm.ts";

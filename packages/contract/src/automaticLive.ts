@@ -110,7 +110,7 @@ export function automaticLive(
 			{ initialValueTarget: atom },
 			Atom.isSerializable(atom) ? { [Atom.SerializableTypeId]: atom[Atom.SerializableTypeId] } : {},
 		);
-		shareQuerySignals(result, atom);
+		shareQuerySignals(result, atom, subscription.status);
 		return result;
 	}
 	return { query, subscription: { connection, identity: socketIdentity, paused, status } };
