@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 - 2026-12-07
+
+### Added
+
+- `makeRunRegistry` in `runRegistry.ts` holds an adapter's live runs and acceptance evidence. `failuresFor(backend)` in `failures.ts` builds the shared failures under one backend name, and `rawFor(source)` in `eventData.ts` builds raw event data.
+- `makeRunRegistry` accepts `capacity` (default 10,000) and `timeToLive` (default 24 hours) to bound how many attempts it remembers and for how long.
+
+### Changed
+
+- the run registry no longer grows for the life of the process. An attempt's claim and evidence expire together; afterwards `claim` accepts the operation again and `reconcile` reports it as uncertain. An open run is always refused.
+
 ## 0.4.4 - 2026-12-06
 
 ### Changed

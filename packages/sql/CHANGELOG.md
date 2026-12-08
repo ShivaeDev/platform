@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.61.0 - 2026-12-07
+
+### Added
+
+- Repository inserts and complete updates may leave out fields that the model variant generates. `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` are filled from the fiber's `Clock` by the variant's native constructor on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` is filled on `update`. Before this, an insert without them failed with `SchemaError: Missing key`. A value the caller passes is kept. Column-limited updates still write only the columns they name and leave `updatedAt` unchanged; use a complete `update` to set it from the clock.
+- `upsert` fills `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` from the fiber's `Clock` when it inserts, like `insert`. When it hits the conflict it writes only its `updateColumns`, so it sets `updatedAt` from the clock only when `updateColumns` lists `updatedAt`, and it keeps the stored `createdAt`.
+- `sqlScript(text)` from `@shivaedev/sql/sqlScript.ts` runs SQL text that holds several statements as one migration step. Effect's PostgreSQL driver refuses multiple statements in one query, so `sqlScript` sends the text as a single `DO` block that `EXECUTE`s it on the migration's transaction connection. The statements apply together or not at all.
+- `loadMigrationsIn` names the files that share an id when it fails with `MigrationError` (`kind: "Duplicates"`), where Effect's Migrator names only the id.
+
 ## 0.60.1 - 2026-12-07
 
 ### Fixed

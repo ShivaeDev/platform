@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 - 2026-12-07
+
+### Added
+
+- `checkStatus` and `filterStatus` take a `url` option, the label a status failure records in place of the request's origin and path.
+- `checkStatus(response, options)` and `filterStatus(client, options)` take `errorSchema`, as the read client does: a status failure whose excerpt decodes through it carries `errorBody`. `excerptBytes` sets the excerpt size, 2048 bytes by default.
+
 ## 0.13.0 - 2026-12-07
 
 ### Added

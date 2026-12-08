@@ -1,5 +1,5 @@
-import { Effect, Option, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Effect, Option } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { HeldLock } from "@shivaedev/heavy-lock/HeldLock.ts";
 import { projectScripts } from "#engine/projectScripts.ts";
 import { SetupFailure } from "#failure.ts";
@@ -18,15 +18,13 @@ export const generateFirst = Effect.fn("Engine.generateFirst")(
 		const { manager } = project;
 		const held = yield* Effect.serviceOption(HeldLock);
 		const env = Option.match(held, { onNone: () => ({}), onSome: (lock) => lock.env });
-		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-		const child = yield* spawner.spawn(ChildProcess.make(manager, ["run", SCRIPT], { cwd: root, env, extendEnv: true, stdin: "ignore" }));
-		const [output, code] = yield* Effect.all([Stream.mkString(Stream.decodeText(child.all)), child.exitCode], { concurrency: "unbounded" });
-		if (Number(code) !== 0) {
+		const { exitCode: code, stderr, stdout } = yield* runCommand(manager, ["run", SCRIPT], { cwd: root, env, extendEnv: true });
+		const output = `${stdout}${stderr}`;
+		if (code !== 0) {
 			return yield* new SetupFailure({
 				message: `\`${manager} run ${SCRIPT}\` failed (exit ${code}) before Quality read the sources:\n${output.trimEnd()}`,
 			});
 		}
 	},
-	Effect.scoped,
 	Effect.catchTag("PlatformError", (cause) => new SetupFailure({ cause, message: `cannot run the project's ${SCRIPT} script: ${cause.message}` })),
 );
