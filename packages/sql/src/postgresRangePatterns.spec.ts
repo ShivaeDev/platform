@@ -100,18 +100,14 @@ queries.it(
 	},
 );
 
-queries.it(
-	"select applies a range and a pattern through their field codecs when copying sources",
-	[queryTables("copies", "sources"), sourceRows()],
-	function* ({ copySelected }) {
-		const copied = yield* copySelected({
-			select: ["sourceKey", "displayName", "amount"],
-			where: { amount: { gte: 20, lt: 40 }, displayName: { like: "sec%" } },
-		});
+queries.it("select applies a range and a pattern through their field codecs", [queryTables("sources"), sourceRows()], function* ({ selectSources }) {
+	const selected = yield* selectSources({
+		select: ["sourceKey", "displayName", "amount"],
+		where: { amount: { gte: 20, lt: 40 }, displayName: { like: "sec%" } },
+	});
 
-		expect(copied).toStrictEqual([expect.objectContaining({ amount: 20, copiedKey: 2, name: "second" })]);
-	},
-);
+	expect(selected).toStrictEqual([{ amount: "20", displayName: "second", sourceKey: 2 }]);
+});
 
 const invalidOperands = [
 	{ name: "a text bound on a bigint field", where: { "sequence": { "gt": "9007199254740993" } } },

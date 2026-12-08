@@ -5,7 +5,7 @@ import { outsideReply, readApis } from "#test/http-client/readApis.ts";
 
 const REFRESH = "POST grant_type=refresh_token&refresh_token=private-refresh";
 
-readApis.it("withings, built without cache options, sends every repeated search to the outside API", [], function* ({ read, searches }) {
+readApis.it("withings, built without a cache, sends every repeated search to the outside API", [], function* ({ read, searches }) {
 	const answers = [yield* read("withings"), yield* read("withings")];
 
 	yield* outcomes([

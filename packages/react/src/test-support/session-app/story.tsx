@@ -99,6 +99,17 @@ export const sessionApps = storyKit(
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
 			failure: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent)),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
+			goesBack: () =>
+				settled(state, screen, () =>
+					screen.act("the visitor goes back", () => {
+						const history = state.history;
+						if (history === "browser" || history === undefined) {
+							window.history.back();
+						} else {
+							history.back();
+						}
+					}),
+				),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
 			location: () => Effect.sync(() => opened(state).location().href),

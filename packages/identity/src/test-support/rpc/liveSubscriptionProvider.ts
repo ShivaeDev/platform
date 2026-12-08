@@ -17,13 +17,14 @@ export const liveSubscriptionProvider = Effect.gen(function* () {
 		"baseURL": ORIGIN,
 		database: yield* betterAuthDatabase(),
 		plugins: [testUtils()],
-		secret: "live-policy-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "reader", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "reader", options, roles: DocumentRoles }).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "live-policy-story-secret-at-least-32-characters" } })),
+		),
 	);
 	return mounted;
 });

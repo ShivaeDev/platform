@@ -6,7 +6,6 @@ sessionApps.it(
 	[
 		openedAt("/start", "alice", {
 			checkAnswers: "only when the story answers",
-			routing: "a sign-in page at /join for signed-out visitors only",
 			site: "a start page linking to a journal that reads the diary",
 		}),
 	],
@@ -17,10 +16,36 @@ sessionApps.it(
 		yield* sessionCheckAnswers();
 
 		yield* outcomes([
-			["heading", () => heading(), "Join"],
-			["path", () => path(), "/join"],
+			["heading", () => heading(), "Sign in"],
+			["path", () => path(), "/sign-in"],
 			["return to", () => returnTo(), "/journal"],
-			["visits", () => visits(), ["/journal", "/join"]],
+			["visits", () => visits(), ["/journal", "/sign-in"]],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a viewer whose read the server refused while the session check still finds them signed in is held on sign-in only there, so going back opens their pages",
+	[
+		openedAt("/start", "alice", {
+			checkAnswers: "only when the story answers",
+			site: "a start page linking to a journal that reads the diary",
+		}),
+	],
+	function* ({ follow, goesBack, heading, path, sessionCheckAnswers }) {
+		yield* follow("Journal");
+		yield* sessionCheckAnswers();
+
+		yield* outcomes([
+			["heading on sign-in", () => heading(), "Sign in"],
+			["path on sign-in", () => path(), "/sign-in"],
+		]);
+
+		yield* goesBack();
+
+		yield* outcomes([
+			["heading", () => heading(), "Start"],
+			["path", () => path(), "/start"],
 		]);
 	},
 );

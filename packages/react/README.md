@@ -206,8 +206,6 @@ export const app = clientApp([notesModule, tasksModule]);
 
 `connect` passes the session's registry to every session-scoped contract. The connection it returns carries `routes(root)`, every module's routes in list order; `adminPages`; `modules`, each module's parts in list order, for the shell's menu, overlays and footer; and the client's activity for `clientActivity` from `@shivaedev/contract/clientActivity.ts`, with its `runtime` and `sync` for `screenSync`. Two routes that serve one path, one under a pathless layout or with another parameter name, stop the router at construction with an error naming the path, where TanStack would keep one and never match the other. `warm` collects every module's `warm` list. The client connects to `/rpc` beside the page; `options` takes `url`, `protocol`, `headers` and the other client options of `makeClient` for story kits and native shells. Signed out, `SessionApp` calls `app.connect(undefined, registry)` with the registry it renders in. An application built with `@shivaedev/build` writes no list: the generator lists every exported `clientModule(...)` call in `src/generated/client/modules.ts`, as its [build guide](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md) describes.
 
-A connection built by hand works too. The session boundary finds bound APIs through nested objects and arrays at any depth, and shared objects and cycles do not mount a binding twice; contract's `composeBindings` selects an explicit list instead of discovering the bindings in that object.
-
 #### Mount a session's routes
 
 `SessionApp` from `@shivaedev/react/client/SessionApp.ts` is the application's session and router in one element. The application hands it its client app, its auth actions, the current session and its own screens; react builds the root route, one router per session generation and the signed-out router:
@@ -229,9 +227,9 @@ import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 />;
 ```
 
-`auth`, `Home`, `Shell`, `parseSearch`, `stringifySearch` and `deviceStorage` belong to the application; `session` is the auth owner's current session, `null` when signed out and `undefined` while the auth owner has not answered its first check. Until it answers, a [marketing page](#marketing-pages) renders at once and any other location renders `checking`, the application's waiting screen (nothing by default); no guard runs and no stored result is wiped until the answer arrives. The routes all come from the modules, the application's own sign-in and password reset screens included, written as one more `clientModule`. `home` is the signed-in home at `/` while no other module route claims it. `shell` wraps every route except marketing pages (TanStack's `InnerWrap`) and reads the modules' parts from `useRouter().options.context.modules`; `forbidden` is the screen a refused route shows inside it, `<Forbidden to="/" />` by default; `loadFailure` is the component every route shows when its loader fails, described below; `parseSearch` and `stringifySearch` go to `createRouter` unchanged. `notFound` is the root route's `notFoundComponent`: an unknown path renders it inside the shell. `onCatch` is the router's `defaultOnCatch`: it receives each error a route's error boundary catches, once. `hidden: true` turns the root guard's refusal of a signed-in viewer into TanStack's not-found result, so a refused route renders `notFound` at its URL instead of `forbidden`, or TanStack's default not-found screen when the app names no `notFound`; signed-out visitors still go to sign-in. `history` replaces the browser history for a story or a native shell. `signIn` names the sign-in path, `/sign-in` by default.
+`auth`, `Home`, `Shell`, `parseSearch`, `stringifySearch` and `deviceStorage` belong to the application; `session` is the auth owner's current session, `null` when signed out and `undefined` while the auth owner has not answered its first check. Until it answers, a [marketing page](#marketing-pages) renders at once and any other location renders `checking`, the application's waiting screen (nothing by default); no guard runs and no stored result is wiped until the answer arrives. The routes all come from the modules, the application's own sign-in and password reset screens included, written as one more `clientModule`. `home` is the signed-in home at `/` while no other module route claims it. `shell` wraps every route except marketing pages (TanStack's `InnerWrap`) and reads the modules' parts from `useRouter().options.context.modules`; `forbidden` is the screen a refused route shows inside it, `<Forbidden to="/" />` by default; `loadFailure` is the component every route shows when its loader fails, described below; `parseSearch` and `stringifySearch` go to `createRouter` unchanged. `notFound` is the root route's `notFoundComponent`: an unknown path renders it inside the shell. `onCatch` is the router's `defaultOnCatch`: it receives each error a route's error boundary catches, once. `hidden: true` turns the root guard's refusal of a signed-in viewer into TanStack's not-found result, so a refused route renders `notFound` at its URL instead of `forbidden`, or TanStack's default not-found screen when the app names no `notFound`; signed-out visitors still go to sign-in. `history` replaces the browser history for a story or a native shell.
 
-`SessionApp` renders a [`SessionBoundary`](#own-the-registry-and-the-session) with the app's `connect` and `warm`, identifies each generation by `session.user.id`, signs out through `auth.signOut`, and passes `recheck` and `persist` through. A signed-out visitor gets the app connected with no session and the same routes, so public routes read their contracts; a route that declares `staticData: { signedIn: true }` or a `permission` sends them to sign-in with the requested location in `returnTo`. The sign-in route is the `signIn` path, `/sign-in` unless the app names another; one of the modules serves it. Its screen calls `useSessionRecheck()` from `@shivaedev/react/client/sessionBoundary.ts` once the auth owner has signed in; when the session arrives at the sign-in path, the boundary continues to `returnTo`, or `/`. A signed-in session that lacks a route's permission sees `forbidden` at the requested URL, and so does one that lacks the permission of a module's admin page at a location that matches the page's path or detail path, whatever route renders it there; the bare `/admin` needs the first admin page's permission. The root route's context, typed through `Register`, carries `adminPages`, `auth`, `modules`, `navigate(path)`, `redirects.signedOut`, the session's `registry` and `session()`, which reads the current session. The router keeps the current route on screen while the next one loads (`defaultPendingMs: Infinity`), shows a refused route's `forbidden` screen and a failed loader's failure screen from its default error component, and lets an error thrown while a route renders reach the application (`disableGlobalCatchBoundary`).
+`SessionApp` renders a [`SessionBoundary`](#own-the-registry-and-the-session) with the app's `connect` and `warm`, identifies each generation by `session.user.id`, signs out through `auth.signOut`, and passes `recheck` and `persist` through. A signed-out visitor gets the app connected with no session and the same routes, so public routes read their contracts; a route that declares `staticData: { signedIn: true }` or a `permission` sends them to sign-in with the requested location in `returnTo`. The sign-in route is `/sign-in`; one of the modules serves it. Its screen calls `useSessionRecheck()` from `@shivaedev/react/client/sessionBoundary.ts` once the auth owner has signed in; when the session arrives at the sign-in path, the boundary continues to `returnTo`, or `/`. A signed-in session that lacks a route's permission sees `forbidden` at the requested URL, and so does one that lacks the permission of a module's admin page at a location that matches the page's path or detail path, whatever route renders it there; the bare `/admin` needs the first admin page's permission. The root route's context, typed through `Register`, carries `adminPages`, `auth`, `modules`, `navigate(path)`, `redirects.signedOut`, the session's `registry` and `session()`, which reads the current session. The router keeps the current route on screen while the next one loads (`defaultPendingMs: Infinity`), shows a refused route's `forbidden` screen and a failed loader's failure screen from its default error component, and lets an error thrown while a route renders reach the application (`disableGlobalCatchBoundary`).
 
 A route that declares `staticData: { marketing: true }` is a marketing page, such as a public home, `/about` or `/pricing`: it is public whether or not a session exists, renders without `shell`, and brings its own layout. A marketing route at `/` is the signed-out home. A signed-in viewer at `/` gets the app's own home there, `home` or a module route that claims `/`, and the marketing home when the app has neither. Write marketing pages without session reads, loaders or path parameters, so they can be served as static HTML. A marketing route that also declares `signedIn` or a `permission` stops the router at construction with an error naming its path. Declare marketing pages in one more `clientModule`:
 
@@ -266,7 +264,7 @@ function LoadFailure({ heading, message, retry, retrying }: FailureLayout) {
 }
 ```
 
-Pass it as `loadFailure={LoadFailure}` beside the other routing options. A route's own `errorComponent` still wins for that route. It renders through react's [`RouterProvider`](#route-loaders-with-tanstack-router).
+Pass it as `loadFailure={LoadFailure}` beside the other routing options. A route's own `errorComponent` still wins for that route.
 
 Register the router's type once for typed links, beside the app:
 
@@ -874,26 +872,18 @@ With native `RpcClient.layerProtocolHttp` and `FetchHttpClient.layer` as the bro
 
 #### Route loaders with TanStack Router
 
-TanStack Router owns routes, navigation, search validation, loader data and screen components. [`SessionApp`](#mount-a-sessions-routes) builds the application's router and mounts it; the examples in this section build a router by hand to show each piece alone. Mount a router with `RouterProvider` from `@shivaedev/react/RouterProvider.ts` in place of TanStack's: it renders TanStack's provider unchanged and tells the session's `useFirstSettled` when the first route has rendered. Declare a route's query once with `queryRoute(buildQuery)` from `@shivaedev/react/client/adapters/queryRoute.ts`, with `{ failures }` when the query can fail with a rejection the app declared, spread the result into `createRoute`, and call its `useQuery()` in the route's component. The spread derives loader dependencies from validated search and loads the contract query atom in the router context’s registry; `useQuery()` reads the same atom, so the component names neither the operation nor its arguments. A `NotFound` instance from `@shivaedev/errors/taxonomy.ts` or a `QueryReadDenied` refusal enters TanStack's not-found handling with the original rejection in the not-found component's `data` prop, preserving its message. One root `notFoundComponent` can show that message for all query routes; a route's own `notFoundComponent` takes precedence. Other typed failures reach `errorComponent` unchanged; under `SessionApp`, a route that declares none shows the router's [failure screen](#mount-a-sessions-routes). The atom runs through its native RPC runtime and shares its execution with React. The factory receives `{ context, params, search }`: `context` is the loader’s router context, including parent `beforeLoad` contributions. Annotate it with `typeof root.types.allContext` (or the parent route’s `types.allContext`) to keep client and viewer access checked against the route’s declaration.
+TanStack Router owns routes, navigation, search validation, loader data and screen components. A client module's `routes` declare a feature's screens, and [`SessionApp`](#mount-a-sessions-routes) builds the router from them and mounts it. Declare a route's query once with `queryRoute(buildQuery)` from `@shivaedev/react/client/adapters/queryRoute.ts`, with `{ failures }` when the query can fail with a rejection the app declared, spread the result into `createRoute`, and call its `useQuery()` in the route's component. The spread derives loader dependencies from validated search and loads the contract query atom in the router context’s registry; `useQuery()` reads the same atom, so the component names neither the operation nor its arguments. A `NotFound` instance from `@shivaedev/errors/taxonomy.ts` or a `QueryReadDenied` refusal enters TanStack's not-found handling with the original rejection in the not-found component's `data` prop, preserving its message. `SessionApp`'s `notFound` screen can show that message for all query routes; a route's own `notFoundComponent` takes precedence. Other typed failures reach `errorComponent` unchanged; under `SessionApp`, a route that declares none shows the router's [failure screen](#mount-a-sessions-routes). The atom runs through its native RPC runtime and shares its execution with React. The factory receives `{ context, params, search }`: `context` is the loader’s router context, including parent `beforeLoad` contributions. Annotate it with `typeof root.types.allContext` (or the parent route’s `types.allContext`) to keep client and viewer access checked against the route’s declaration.
 
-This example assumes an application-owned `api.get.query({ id, page })` returning `{ id, title }`, with declared `NotFound` and `NoteMissing` rejections:
+This module assumes the generated `Notes` contract's `get` query takes `{ id, page }` and returns `{ id, title }`, with declared `NotFound` and `NoteMissing` rejections:
 
 ```tsx
-import { RegistryContext } from "@effect/atom-react";
-import { createRootRouteWithContext, createRoute, createRouter, useRouterState } from "@tanstack/react-router";
-import type { ErrorComponentProps, NotFoundRouteProps } from "@tanstack/react-router";
+import { createRoute } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Effect, Option, Predicate, Schema } from "effect";
-import type { ReactNode } from "react";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { NotFound } from "@shivaedev/errors/taxonomy.ts";
-import { RouterProvider } from "@shivaedev/react/RouterProvider.ts";
 import { queryRoute } from "@shivaedev/react/client/adapters/queryRoute.ts";
-import { api } from "./notes-client.ts";
+import { clientModule } from "@shivaedev/react/client/module.ts";
+import { Notes } from "#generated/modules/notes/Notes.ts";
 
-const registry = AtomRegistry.make();
-const root = createRootRouteWithContext<{ registry: AtomRegistry.AtomRegistry; api: typeof api }>()({
-	notFoundComponent: SharedNotFound,
-});
 const Search = Schema.Struct({
 	page: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)).pipe(
 		Schema.catchDecoding(() => Effect.succeed(Option.some(1))),
@@ -901,119 +891,88 @@ const Search = Schema.Struct({
 	),
 });
 const noteFailures = { NoteMissing: () => ({ message: "Note missing" }) };
-const noteQuery = queryRoute(
-	({ context, params, search }: { context: typeof root.types.allContext; params: { id: string }; search: typeof Search.Type }) =>
-		context.api.get.query({ id: params.id, page: search.page }),
-	{ failures: noteFailures },
-);
-const note = createRoute({
-	getParentRoute: () => root,
-	path: "/notes/$id",
-	validateSearch: Schema.toStandardSchemaV1(Search),
-	...noteQuery,
-	component: Note,
-	errorComponent: Failure,
-});
-const router = createRouter({
-	context: { registry, api },
-	routeTree: root.addChildren([note]),
-	defaultPendingMs: Infinity,
-	InnerWrap: Shell,
-});
 
-declare module "@tanstack/react-router" {
-	interface Register {
-		router: typeof router;
-	}
-}
-
-function Shell({ children }: { readonly children: ReactNode }) {
-	const pending = useRouterState({ select: (state) => state.isLoading });
-	return (
-		<main>
-			{pending && <p>Loading…</p>}
-			{children}
-		</main>
-	);
-}
-function Note() {
-	const query = noteQuery.useQuery();
-	return <h1>{query.data.title}</h1>;
-}
-function Failure({ error }: ErrorComponentProps) {
-	const retry = noteQuery.useRetry();
-	return (
-		<>
-			<p role="alert">{Predicate.isTagged(error, "NoteMissing") ? "Note missing" : "Could not load"}</p>
-			<button type="button" onClick={() => void retry()}>
-				Retry
-			</button>
-		</>
-	);
-}
-function SharedNotFound({ data }: NotFoundRouteProps) {
-	return <h1>{Schema.is(NotFound)(data) ? data.message : "Page not found"}</h1>;
-}
-export function App() {
-	return (
-		<RegistryContext.Provider value={registry}>
-			<RouterProvider router={router} />
-		</RegistryContext.Provider>
-	);
-}
+export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
+	routes: (root) => {
+		const noteQuery = queryRoute(
+			({ params, search }: { params: { id: string }; search: typeof Search.Type }) => notes.get.query({ id: params.id, page: search.page }),
+			{ failures: noteFailures },
+		);
+		function Note() {
+			const query = noteQuery.useQuery();
+			return <h1>{query.data.title}</h1>;
+		}
+		function Failure({ error }: ErrorComponentProps) {
+			const retry = noteQuery.useRetry();
+			return (
+				<>
+					<p role="alert">{Predicate.isTagged(error, "NoteMissing") ? "Note missing" : "Could not load"}</p>
+					<button type="button" onClick={() => void retry()}>
+						Retry
+					</button>
+				</>
+			);
+		}
+		return [
+			createRoute({
+				getParentRoute: () => root,
+				path: "/notes/$id",
+				validateSearch: Schema.toStandardSchemaV1(Search),
+				...noteQuery,
+				component: Note,
+				errorComponent: Failure,
+			}),
+		];
+	},
+}));
 ```
-
-`SharedNotFound` narrows `data` with the shared rejection schema before reading the server's message. The fallback handles not-found results without that rejection, such as unmatched URLs.
 
 `validateSearch` stays native: `Schema.toStandardSchemaV1(Search)` supplies TanStack’s search input and output types. The schema defaults a missing or invalid page to `1`. The query callback names its params and schema output type because TypeScript cannot infer them backward through an object spread. Changing search changes the loader dependencies and queries the new payload. Keep `params`, `validateSearch`, `component` and `errorComponent` on the route, with an optional `notFoundComponent` to override the shared screen; options after the spread can override its `loaderDeps` or `loader`.
 
 Keep the result of `queryRoute` to call its `useRetry()` hook inside that route's error component. The returned callback refreshes the query using the current match's params, decoded search dependencies and context, then invalidates that match. A successful retry renders the route again without replacing the surrounding shell or its draft inputs.
 
-State where a signed-out visitor goes once, as `redirects.signedOut` in the router's context; `SessionApp` sets it to its `signIn` path, `/sign-in` by default. A query route whose query fails with the shared `Unauthorized` rejection redirects there, and `permissionGuard` takes the same callback. `signInRedirect(path)` from `@shivaedev/react/signInRedirect.ts` builds it: a TanStack redirect to `path` that carries the requested path, search and fragment in sign-in's `returnTo` search field. `redirects.refused` handles `Forbidden` and `QueryReadDenied` the same way, with a callback that returns TanStack's `redirect`. A route overrides either target for its own query with `queryRoute(buildQuery, { redirects })`, as `memberNote` does here:
+State where a signed-out visitor goes once, as `redirects.signedOut` in the router's context; `SessionApp` sets it to `/sign-in`. A query route whose query fails with the shared `Unauthorized` rejection redirects there, and `permissionGuard` takes the same callback. `signInRedirect(path)` from `@shivaedev/react/signInRedirect.ts` builds it: a TanStack redirect to `path` that carries the requested path, search and fragment in sign-in's `returnTo` search field. `redirects.refused` handles `Forbidden` and `QueryReadDenied` the same way, with a callback that returns TanStack's `redirect`. A route overrides either target for its own query with `queryRoute(buildQuery, { redirects })`, as `memberNote` does here:
 
 ```ts
-import { createRootRouteWithContext, createRoute, createRouter } from "@tanstack/react-router";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { QueryRouteRedirects } from "@shivaedev/react/queryRouteFailure.ts";
+import { createRoute } from "@tanstack/react-router";
 import { signInRedirect } from "@shivaedev/react/signInRedirect.ts";
 import { queryRoute } from "@shivaedev/react/client/adapters/queryRoute.ts";
-import { api } from "./notes-client.ts";
+import { clientModule } from "@shivaedev/react/client/module.ts";
+import { Notes } from "#generated/modules/notes/Notes.ts";
 
-const registry = AtomRegistry.make();
-const root = createRootRouteWithContext<{ registry: AtomRegistry.AtomRegistry; api: typeof api; redirects: QueryRouteRedirects }>()();
 const noteFailures = { NoteMissing: () => ({ message: "Note missing" }) };
-const memberNote = createRoute({
-	getParentRoute: () => root,
-	path: "/members/$id",
-	...queryRoute(
-		({ context, params }: { context: typeof root.types.allContext; params: { id: string }; search: object }) =>
-			context.api.get.query({ id: params.id, page: 1 }),
-		{ failures: noteFailures, redirects: { signedOut: signInRedirect("/members/sign-in") } },
-	),
-});
-const router = createRouter({
-	context: { registry, api, redirects: { signedOut: signInRedirect("/sign-in") } },
-	routeTree: root.addChildren([memberNote]),
-});
+
+export const membersModule = clientModule({ notes: Notes }, ({ notes }) => ({
+	routes: (root) => [
+		createRoute({
+			getParentRoute: () => root,
+			path: "/members/$id",
+			...queryRoute(({ params }: { params: { id: string } }) => notes.get.query({ id: params.id, page: 1 }), {
+				failures: noteFailures,
+				redirects: { signedOut: signInRedirect("/members/sign-in") },
+			}),
+		}),
+	],
+}));
 ```
 
 Without a callback at either level, failures keep their normal error or not-found handling. `NotFound` continues to use the not-found screen even when refusal redirects are configured.
 
 For a loader that coordinates more work, use `loadQuery(registry, atom, loaderContext)` from `@shivaedev/react/adapters/loadQuery.ts` directly. It reads the atom in the supplied registry and throws typed failures unchanged, including `NotFound`; the loader decides how to handle them.
 
-`defaultPendingMs: Infinity` keeps the current route's data visible during navigation; the shell reads TanStack's `isLoading` to display pending state. The new route commits when its loader settles. This is TanStack's pending policy, separate from `useQuery`'s retained display. The loader hands its query over to the route's component: the first render has the loaded value, and the query handler runs once even when the route mounts after the registry’s idle window.
+`SessionApp`'s router sets `defaultPendingMs: Infinity`, which keeps the current route's data visible during navigation; the shell reads TanStack's `isLoading` to display pending state. The new route commits when its loader settles. This is TanStack's pending policy, separate from `useQuery`'s retained display. The loader hands its query over to the route's component: the first render has the loaded value, and the query handler runs once even when the route mounts after the registry’s idle window.
 
 `useQuery()` reads the current match's params, decoded search, context and loader value, and exposes `data` as the query's success type, with no `Option` or Initial result. It takes `keepPreviousData`; its failed refreshes use the `failures` handlers the route's `queryRoute` declares, as [Failures of loaded queries](#failures-of-loaded-queries) describes. Call it inside the route's component or a component it renders. Refetches keep the last value visible. `useQuery`, a route's `useQuery()` and a loader-backed editor’s `query` expose `denied: true` for `QueryReadDenied`, alongside the typed `cause`. Use this state to replace retained content with the application’s not-found screen after access is revoked. Refused live queries stay refused through change notifications until their input or viewer changes. For a loader-backed editor, spread the route's `useLoaded()`, which returns its atom as `query`, the loader value as `loaded` and the route's `failures` handlers as `queryFailures`: `useEditor(api.save, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that takes that row as a prop types it with `LoadedRow` from `@shivaedev/react/client/adapters/queryRoute.ts`, keyed on the query the route reads, such as `note: LoadedRow<ReturnType<ContractClient<typeof Notes>["get"]["query"]>>`; the row's type then requires a handler for each rejection the app declared for that query, as the route does. Its form is defined on the first render and `editor.query.data` is the row directly. A loader written with `loadQuery` reads its atom with `useLoaderQuery(atom, route.useLoaderData())` from `@shivaedev/react/client/useLoaderQuery.ts`, which `useQuery()` uses underneath.
 
 `loadQuery` mounts its query while the loader runs and, once it succeeds, for a five-second hand-over window measured on the bound query's atom runtime `Clock`. A component that mounts within the window continues the loader's subscription and its first result instead of opening another. A route that is left or never mounts releases the query when the window passes; from then on the bound query uses the same retention policy as component reads, including its expiry, capacity and session ownership. A route that mounts after the window shows that kept value while a new subscription revalidates it. A returning route whose bound query still has a kept result renders it immediately as stale. Readers without data suspend until their active loader completes. Failed loaders also release execution; the route keeps its error visible and Retry starts a new load. Already mounted readers keep their data during refreshes.
 
-`loadQuery` returns an idle query’s kept success immediately while it revalidates. A refresh of an already mounted query still waits for its fresh result. Typed failures are thrown directly, so the route can inspect `_tag` rather than an Effect fiber wrapper. Defects remain failed Promises. TanStack's loader `abortController` cancels the waiting subscription and rejects with `name: "AbortError"`; other readers of the same query can still complete. The application owns the registry's lifetime and disposes it when its client or session ends. Use the same registry for router context and `RegistryContext.Provider`.
+`loadQuery` returns an idle query’s kept success immediately while it revalidates. A refresh of an already mounted query still waits for its fresh result. Typed failures are thrown directly, so the route can inspect `_tag` rather than an Effect fiber wrapper. Defects remain failed Promises. TanStack's loader `abortController` cancels the waiting subscription and rejects with `name: "AbortError"`; other readers of the same query can still complete. The session boundary owns the registry and disposes it when the session ends.
 
 #### Session permissions and guarded routes
 
 Permissions come from the session payload's `user.permissions`, populated by `@shivaedev/access` through the server's role policy. `can(session, permission)` uses access's grant evaluator without making a request: names match exactly, and an `any` grant covers an `own` check for that name. An `own` grant does not cover an `any` check. `useCan()` supplies the same check from the nearest `PermissionBoundary` for component controls. A signed-out session has no grants. These checks control visibility; the server still authorizes every request.
 
-Declare a route's requirement in TanStack's native `staticData`: `signedIn: true` admits any signed-in viewer, and `permission` requires a specific grant. Routes that declare neither stay public. `signedOut: true` marks a page only for signed-out visitors, such as sign-up or a password reset request: a signed-in viewer who opens it, or signs in on it, goes on to its `returnTo` search value, or to `/` when there is none or it leaves the app's origin, with the page's history entry replaced. [`SessionApp`](#mount-a-sessions-routes)'s root route checks all matched routes with `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts` before their loaders run, including requirements on parents, and adds the permission of the module admin page whose path or detail path matches the location. The location is matched segment by segment, the way admin's document guard matches it (react keeps its own copy of the rules, `matchAdminPage` from `@shivaedev/react/client/matchAdminPage.ts`, and a test in admin runs both over one table to keep them in step): a parameter segment of the page's path (`$id`, `{$id}` or `{-$id}`) matches any one segment, so a literal route such as `/admin/reports/new` beside a detail path `/admin/reports/$id` needs the page's permission, and so does a route of its own that dispatches on a parameter. The bare `/admin` needs the first admin page's permission, whether its route redirects to a page or renders a component of its own. Signed-out visitors go to the router's `redirects.signedOut`, the target query routes share. A signed-in session without a required grant throws the shared `Forbidden` failure, and the route shows `SessionApp`'s `forbidden` screen at its URL. A signed-in-only parent does not bypass a child's permission requirement.
+Declare a route's requirement in TanStack's native `staticData`: `signedIn: true` admits any signed-in viewer, and `permission` requires a specific grant. Routes that declare neither stay public. `signedOut: true` marks a page only for signed-out visitors, such as sign-up or a password reset request: a signed-in viewer who opens it, or signs in on it, goes on to its `returnTo` search value, or to `/` when there is none or it leaves the app's origin, with the page's history entry replaced. The one exception is the history entry that `redirects.signedOut` opened: a read that answered `Unauthorized` redirects there while the auth owner may still report the session, so the page keeps the visitor on that entry instead of sending them back to the read that failed. Every other page, and that page reached any other way, still follows the session the auth owner reports. [`SessionApp`](#mount-a-sessions-routes)'s root route checks all matched routes with `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts` before their loaders run, including requirements on parents, and adds the permission of the module admin page whose path or detail path matches the location. The location is matched segment by segment, the way admin's document guard matches it (react keeps its own copy of the rules, `matchAdminPage` from `@shivaedev/react/client/matchAdminPage.ts`, and a test in admin runs both over one table to keep them in step): a parameter segment of the page's path (`$id`, `{$id}` or `{-$id}`) matches any one segment, so a literal route such as `/admin/reports/new` beside a detail path `/admin/reports/$id` needs the page's permission, and so does a route of its own that dispatches on a parameter. The bare `/admin` needs the first admin page's permission, whether its route redirects to a page or renders a component of its own. Signed-out visitors go to the router's `redirects.signedOut`, the target query routes share. A signed-in session without a required grant throws the shared `Forbidden` failure, and the route shows `SessionApp`'s `forbidden` screen at its URL. A signed-in-only parent does not bypass a child's permission requirement.
 
 ```tsx
 import { createRoute } from "@tanstack/react-router";
@@ -1050,7 +1009,7 @@ function Controls() {
 
 `SessionApp` wraps the shell in `PermissionBoundary`, so `useCan()` anywhere inside it reads the current session's grants and the `forbidden` screen can render `Link` and read route context. `PermissionBoundary` runs the guards again when the grants of the session change without a navigation, such as a remembered session whose check answers with fewer grants, so a screen that needs a removed grant is replaced by the refusal. The router's default error component, `RouteLoadFailure`, shows that boundary's `forbidden` screen for a refused route and the application's failure screen for a failed loader, while TanStack keeps its navigation controller mounted, so a refused viewer can follow the refusal's link without reloading the page; an error thrown while a route renders propagates to an enclosing application boundary. A route-specific `errorComponent` owns any failures it consumes.
 
-A root route built without `SessionApp` installs the guard as its `beforeLoad`, `({ context, ...route }) => permissionGuard({ session: context.session, signedOut: context.redirects.signedOut })(route)`, and renders `PermissionBoundary` with its `fallback` and `session` itself. There, as with `SessionApp`'s `hidden`, `permissionGuard({ session, signedOut, hidden: true })` hides refused routes from signed-in members: the guard throws TanStack's native not-found result, renders the app's `notFoundComponent` at the requested URL and prevents the route's loader from running. Signed-out visitors still go to sign-in with their return location; sessions with the required grant still enter the route.
+`SessionApp`'s `hidden` hides refused routes from signed-in members: the guard throws TanStack's native not-found result, renders the app's `notFoundComponent` at the requested URL and prevents the route's loader from running. Signed-out visitors still go to sign-in with their return location; sessions with the required grant still enter the route.
 
 `Forbidden` from `@shivaedev/react/Forbidden.ts` supplies the no-access heading, explanation and a router link. Set `to` to a route the viewer may open. Optional `title`, `children`, `backLabel` and `className` let the application choose wording and layout. The default heading is “Permission denied” and the link says “Go back”.
 
@@ -1117,7 +1076,7 @@ For other Better Auth reads, `authQuery` from `@shivaedev/react/client/authQuery
 
 Pass the auth owner’s sign-out atom to `SessionBoundary` as `signOut={signOut}` and dispatch it with `useSignOut` below. The boundary mounts it in the auth owner’s registry and keeps the signed-in tree mounted while the request is pending, so the trigger can show `pending` as a busy state. A failed request leaves the tree in place without reloading it. A successful request unmounts the tree and holds it until the session clears, so no screen asks the ended session for data. Supply an atom for the sign-out request itself, and give `recheck` the auth owner’s session refresh. After the request succeeds, the boundary starts that check, and the tree stays held while the session retries a failed check. A failed session check never releases a successful sign-out’s hold.
 
-For an explicit sign-out in a TanStack route, use `useSignOut(signOut)` from `@shivaedev/react/client/adapters/useSignOut.ts` in place of `useAction`. It exposes the same state and a `dispatch()` handler. The hook records sign-out intent before the request and navigates to `/` after success. A refused request clears that intent, including when the boundary remounts its route. Repeated clicks while pending share one request and follow-up. Unmounting the component or disposing its registry stops the hook's own follow-up navigation. Under `SessionApp` the boundary unmounts the session's screens once the request succeeds; once the session ends, the signed-out app sees the recorded intent and replaces the location with `/` before its router mounts, so the visitor lands on the home page once, from public routes as well as guarded ones, with nothing to return to. That is the marketing home when the app declares one at `/`; a home that needs a session sends the visitor on to `signIn`, still with nothing to return to. A session that ends another way, such as an account deletion, wraps its request in the function `useLeaveSession()` from the same module returns: `leaving(effect)` records the same intent before `effect` runs and clears it if `effect` fails, so a session check that finds the session gone before the request answers lands the same way, and a refused request, such as a wrong password, leaves a later expiry free to send the visitor to sign-in with a `returnTo`. An interrupted `effect` keeps the intent, because the interruption to expect is the session ending under a request that runs in the signed-in tree's registry. `useSignOut` runs its request through the same wrapper. `signInRedirect` and `signInSearch(location)` omit `returnTo` for that intent, including when the auth owner's session refresh reruns guards first. Use `signInSearch` for module sign-in links too; ordinary visits retain the full requested location. Applications do not need history markers or Better Auth completion timing hooks.
+For an explicit sign-out in a TanStack route, use `useSignOut(signOut)` from `@shivaedev/react/client/adapters/useSignOut.ts` in place of `useAction`. It exposes the same state and a `dispatch()` handler. The hook records sign-out intent before the request and navigates to `/` after success. A refused request clears that intent, including when the boundary remounts its route. Repeated clicks while pending share one request and follow-up. Unmounting the component or disposing its registry stops the hook's own follow-up navigation. Under `SessionApp` the boundary unmounts the session's screens once the request succeeds; once the session ends, the signed-out app sees the recorded intent and replaces the location with `/` before its router mounts, so the visitor lands on the home page once, from public routes as well as guarded ones, with nothing to return to. That is the marketing home when the app declares one at `/`; a home that needs a session sends the visitor on to `/sign-in`, still with nothing to return to. A session that ends another way, such as an account deletion, wraps its request in the function `useLeaveSession()` from the same module returns: `leaving(effect)` records the same intent before `effect` runs and clears it if `effect` fails, so a session check that finds the session gone before the request answers lands the same way, and a refused request, such as a wrong password, leaves a later expiry free to send the visitor to sign-in with a `returnTo`. An interrupted `effect` keeps the intent, because the interruption to expect is the session ending under a request that runs in the signed-in tree's registry. `useSignOut` runs its request through the same wrapper. `signInRedirect` and `signInSearch(location)` omit `returnTo` for that intent, including when the auth owner's session refresh reruns guards first. Use `signInSearch` for module sign-in links too; ordinary visits retain the full requested location. Applications do not need history markers or Better Auth completion timing hooks.
 
 ### 3. Every day
 

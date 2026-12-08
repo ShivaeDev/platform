@@ -17,8 +17,6 @@ import {
 import { NotFound } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
-	"a sign-in page at /join for signed-out visitors only": { signIn: "/join" },
-	"a sign-in page at /login": { signIn: "/login" },
 	"its own not-found page": { notFound: NotFound },
 	"no routing options": {},
 	"refused routes hidden behind its not-found page": { hidden: true, notFound: NotFound },

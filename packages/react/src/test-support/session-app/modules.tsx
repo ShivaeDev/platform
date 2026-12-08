@@ -21,11 +21,9 @@ import {
 
 export const ReadReports = permission("reports.read");
 
-// An app that names its sign-in page itself serves it at /login.
 export const accountModule = clientModule({}, () => ({
 	routes: (root) => [
-		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in" }),
-		createRoute({ component: SignIn, getParentRoute: () => root, path: "/login" }),
+		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in", staticData: { signedOut: true } }),
 		createRoute({ component: () => <SignIn title="Join" />, getParentRoute: () => root, path: "/join", staticData: { signedOut: true } }),
 	],
 }));

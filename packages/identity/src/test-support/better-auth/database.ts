@@ -43,9 +43,12 @@ export const authStorage = storyKit({
 			if (!engine.hosting) {
 				return;
 			}
-			const mounted = yield* betterAuthMount({ options: engine.options })
+			const { secret, ...options } = engine.options;
+			const mounted = yield* betterAuthMount({ options })
 				.pipe(Effect.provide(memoryStore))
-				.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+				.pipe(
+					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
+				);
 			const context = yield* Layer.build(
 				HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
 					Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
