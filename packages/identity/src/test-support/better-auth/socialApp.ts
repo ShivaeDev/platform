@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { socialEngine } from "#test/better-auth/socialEngine.ts";
 import { socialVerbs } from "#test/better-auth/socialVerbs.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const definition = {
 	around: withIdentityDatabase,
@@ -12,7 +12,7 @@ const definition = {
 	inspect: () => ({ location: window.location.href }),
 	layer: postgres,
 	name: "social auth",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["account"],
 	verbs: socialVerbs,
 } as const;

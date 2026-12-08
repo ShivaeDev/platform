@@ -1,7 +1,7 @@
 import { ByteSize, Effect, Layer } from "effect";
 import { HttpIncomingMessage, HttpRouter } from "effect/http";
 import type { ClientAddressOptions } from "@shivaedev/identity/server/clientAddress.ts";
-import { HostClientAddress } from "#HostClientAddress.ts";
+import { HostClientAddress } from "@shivaedev/identity/server/HostClientAddress.ts";
 import { routeRequestLogging } from "#routeRequestLogging.ts";
 
 export function hostApplicationRoutes<TError, TRequirements>(

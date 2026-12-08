@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appDatabase } from "#appDatabase.ts";
 import { migrationChangesLoader } from "#test/migration-changes/loader.ts";
 import { runMigrationChanges } from "#test/migration-changes/run.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const create = Effect.fnUntraced(function* () {
 	const { url } = yield* PostgresTestDatabase;
@@ -62,7 +62,7 @@ export const migrationChangesStory = storyKit({
 	create,
 	layer: postgres,
 	name: "hosted migration change delivery",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (state, story) => ({
 		anotherProcessMigrates: (mode: "migrate" | "rollback" = "migrate") => {

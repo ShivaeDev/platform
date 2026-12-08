@@ -9,8 +9,7 @@ for (const registration of [
 	'orders.it("adds", [] as const, () => { expect(add(1, 2)).toBe(3); });',
 	'const { it: scenario } = orders; scenario("adds", [], () => { expect(add(1, 2)).toBe(3); });',
 	'const scenario = orders.it; scenario("adds", [], () => { expect(add(1, 2)).toBe(3); });',
-	'orders.it.runIf(true)("adds", [], () => { expect(add(1, 2)).toBe(3); });',
-	'orders.it.skipIf(false)("adds", [], () => { expect(add(1, 2)).toBe(3); });',
+	'orders.it.runIf({ configured: true, requirement: "set ORDERS_URL to run it" })("adds", [], () => { expect(add(1, 2)).toBe(3); });',
 	'function body() { expect(add(1, 2)).toBe(3); } orders.it("adds", [], body);',
 	'orders.it("adds", []);',
 ]) {

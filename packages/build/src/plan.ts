@@ -103,7 +103,6 @@ const operationPlan = Effect.fn("Build.operationPlan")(function* (
 		payload: yield* copiedOf(placement, operation.payload),
 		rejections: rejections.map(({ declared, tag }) => [tag, refOf(declared)] as const),
 		success: operation.success,
-		transient: operation.transient,
 	};
 	return planned;
 });

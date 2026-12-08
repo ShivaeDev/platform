@@ -15,14 +15,14 @@ import { host } from "#test/command-changes/host.ts";
 import { viewerFixture } from "#test/command-changes/viewerFixture.ts";
 import { completePublication } from "#test/completePublication.ts";
 
-const { url } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const postgres = makePostgresTestLayer({
 	fixtures: Effect.flatMap(
 		SqlClient.SqlClient,
 		(sql) => sql`create table command_notes (id integer generated always as identity primary key, title text not null)`,
 	),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });
 
 // One hint may carry keys and tokens together or apart, so each is told as its own word in the order a stream handles them.
@@ -110,7 +110,7 @@ export const commandChanges = storyKit({
 	inspect: (engine) => ({ publicationAttempts: engine.state.attempts, publications: engine.publications, viewers: engine.viewers }),
 	layer: postgres,
 	name: "command changes",
-	runIf: url !== undefined,
+	runIf: testDatabase,
 	stages: ["publication"],
 	verbs: (engine, story) => ({
 		errorMessages: () => Effect.sync(() => engine.logs),

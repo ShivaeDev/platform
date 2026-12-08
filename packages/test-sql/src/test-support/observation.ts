@@ -5,7 +5,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type ObserveOptions, observeUntil } from "#server/observeUntil.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 import { withCatalogClock } from "#test/withCatalogClock.ts";
 
 type Name = "alice" | "bob";
@@ -59,7 +59,7 @@ export const observation = storyKit({
 	inspect: (engine) => ({ counts: engine.counts, sessions: [...engine.sessions.keys()] }),
 	layer: PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)),
 	name: "catalog observation",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["sessions"],
 	verbs: (engine, story) => ({
 		failureMessage: () => {

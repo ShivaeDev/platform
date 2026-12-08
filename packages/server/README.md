@@ -216,27 +216,9 @@ Omit `services` when the app has no service Layer of its own. The host uses `Lay
 
 Pass application HTTP endpoints through `routes`, including routes that read app services. Use `handlers` for RPC implementations and their middleware Layers. `routes` accepts native HTTP router Layers; the host supplies `services` during route construction and request handling, preserves route Layer build errors and leaves missing services in the host’s requirement type.
 
-Every request matched by `routes` logs one `HTTP request` entry at Info through Effect's installed logger by default, including error responses. Its structured annotations are `http.method`, `http.route` (the registered route template), `http.status`, `http.duration` (milliseconds until the response is ready) and `requestId` (a generated UUID). The entry omits request and response headers, cookies, authorization values, URL parameter and query values, and bodies. No logging middleware needs to be added to the application routes; the middleware pattern below adds the application's CORS policy.
+Every request matched by `routes` logs one `HTTP request` entry at Info through Effect's installed logger by default, including error responses. Its structured annotations are `http.method`, `http.route` (the registered route template), `http.status`, `http.duration` (milliseconds until the response is ready) and `requestId` (a generated UUID). The entry omits request and response headers, cookies, authorization values, URL parameter and query values, and bodies. No logging middleware needs to be added to the application routes.
 
-```ts
-import { Effect, Layer } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
-
-const Routes = HttpRouter.add("*", "/.well-known/app", AppMetadata.pipe(Effect.map(HttpServerResponse.text))).pipe(
-	Layer.provide(
-		HttpRouter.middleware(
-			HttpMiddleware.cors({
-				allowedOrigins: ["*"],
-				allowedMethods: ["GET"],
-			}),
-		).layer,
-	),
-);
-
-const Server = appHost({ group: Api, handlers: Handlers, services: Services, routes: Routes, sessions });
-```
-
-`AppMetadata` is an app service supplied by `Services`. Register `OPTIONS` or `"*"` for a route whose native `HttpMiddleware.cors` must answer preflight. The host restricts foreign-origin preflights only on `rpcPath` (default `/rpc`) and `/api/auth/*`, including `/api/auth` itself. Application endpoints own their CORS policy. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them through its RPC, RPC socket and auth CORS policy. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on those preflights.
+The host answers CORS for everything it serves, and an application route declares none of its own: routes passed through `routes`, including `fetchRoute` handlers and mounted package routes such as webhooks, and the host's own routes such as `/health`. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them on RPC, the RPC socket and auth, and answers them with bearer CORS everywhere. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on every preflight.
 
 To let a separate frontend call HTTP RPC with the user's session cookie, declare its exact origin through identity:
 
@@ -253,20 +235,9 @@ const sessions = Layer.succeed(SessionPolicy, {
 const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions });
 ```
 
-Identity owns this list; the host uses it for transport admission, RPC CORS and mounted auth CORS, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Other application HTTP endpoints still own their CORS policy. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
+Identity owns this list; the host uses it for transport admission and for CORS on everything it serves, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
 
-An application route that a sibling frontend calls with the session cookie opts into the same list with `trustedOriginsCors`, provided to the routes that should answer it:
-
-```ts
-import { trustedOriginsCors } from "@shivaedev/server/trustedOriginsCors.ts";
-
-const Exports = HttpRouter.add("*", "/api/export", ExportHandler).pipe(
-	Layer.provide(trustedOriginsCors({ headers: ["Content-Type"], methods: ["GET", "POST"] })),
-);
-const Server = appHost({ group: Api, handlers: Handlers, routes: Layer.mergeAll(Exports, Webhooks), sessions });
-```
-
-It reads `trustedOrigins` from the `SessionPolicy` that the host's `sessions` Layer provides, so a host without `sessions`, including a loopback host, does not typecheck with it. A listed origin receives its exact value and `Access-Control-Allow-Credentials: true`, and the middleware answers its preflight without running the handler. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers are unaffected. Register the route for `OPTIONS` or `"*"` so the preflight reaches the middleware. Routes that do not take the Layer, such as `Webhooks` above, answer no CORS. Bundled clients' `nativeOrigins` are not admitted here.
+A listed origin's preflight is answered without running the handler, allowing `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE` and the headers the preflight asks for, so a route registered only for `GET` needs no `OPTIONS` route. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers such as webhook senders are unaffected. An origin in `SessionPolicy.nativeOrigins` receives the same answers without `Access-Control-Allow-Credentials`, with `set-auth-token` exposed and the browser's cookie removed from the request.
 
 Cookie SameSite and Secure settings remain the application's choice. Same-site HTTPS sibling subdomains can keep their current attributes; a frontend on another registrable domain needs Better Auth's `advanced.defaultCookieAttributes: { sameSite: "none", secure: true }` and an HTTPS API for cross-site cookies. Browser third-party-cookie restrictions still apply.
 
@@ -379,7 +350,7 @@ For existing Railway services, enable manual tracing per service and environment
 
 `appHost` mounts `POST /_platform/errors`. Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component to forward uncaught browser errors and unhandled rejections, including before sign-in. The route accepts `{ kind: "error" | "unhandledrejection", message, stack?, url }`, returns 202, and reports through the server redaction and `ErrorReporter` pipeline at Error severity. Quoted literals in browser messages and stacks are masked before reporting; diagnostic text and stack frames remain readable. It accepts at most 20 reports per minute per client IP per process, returning 429 afterwards. Railway's `x-real-ip` is used only from a configured trusted proxy; otherwise the socket peer identifies the client. Foreign origins return 403. Invalid JSON or reports over 16 KiB return 400. Every refusal the host answers outside RPC, here and on the browser trace route, the RPC and auth preflights and `/health`, carries an RFC 9457 `application/problem+json` body built by `problemDetails` from `@shivaedev/errors/problemDetails.ts`: a request rejection states its reason in `detail`, and a server failure such as a session-provider outage carries no detail. Limits reset with the process and are independent across replicas.
 
-Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. All three options default to false, preserving reports before sign-in without session lookups or an extra log line. `browserErrorRoute(options?)` accepts the same options when composed directly; provide `HostClientAddress` from `@shivaedev/server/HostClientAddress.ts` with `{ trustedProxy, clientIpHeader }` to give it the host's proxy trust.
+Set `browserErrors: { log: true, includeUserId: true, requireSession: true }` on `appHost` for the recommended signed-in application setting. `log` writes one Error log with the masked message and stack per accepted report, including when OTLP export is off. `includeUserId` resolves the session and adds `user.id` to the HTTP span and error report when signed in. `requireSession` rejects signed-out reports with 401; a session-provider outage returns 503. Session lookups use the host's session and origin policy. With no session policy, requiring a session rejects reports. All three options default to false, preserving reports before sign-in without session lookups or an extra log line. `browserErrorRoute(options?)` accepts the same options when composed directly; provide `HostClientAddress` from `@shivaedev/identity/server/HostClientAddress.ts` with `{ trustedProxy, clientIpHeader }` to give it the host's proxy trust.
 
 Set `browserTraces: true` on `appHost` to export browser spans through the host's own origin, so the browser bundle needs neither the collector's credentials nor a cross-origin collector. The host then mounts `POST /_platform/otlp/v1/traces` and forwards each export with Effect's `OtlpProxy` to the trace endpoint and `OTEL_EXPORTER_OTLP_HEADERS` the server's own export uses. `OtlpProxy` forwards bodies unchanged, so the host first decodes the export as OTLP JSON, masks sensitive attributes and URL credentials in resource, span, event and link attributes and the span status message with `RedactionPolicy`, and forwards only the fields it decoded. A protobuf export is refused with 415 because the host would forward it unread, a body that is not an OTLP trace request with 400, and a body over 512 KiB with 413. Without an OTLP endpoint the route still applies the same origin and rate checks, then answers 204 and drops the export, so a browser tracer needs no switch for environments that do not export. In the browser, add `browserTracing` from `@shivaedev/react/client/adapters/browserTracing.ts`, which exports to the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names.
 

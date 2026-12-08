@@ -8,7 +8,7 @@ import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { emailHost } from "#test/better-auth/emailHost.ts";
 import { type EmailEngine, emailEngineHost, requestEmail } from "#test/better-auth/emailRequests.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const emails = storyKit({
 	after: {
@@ -25,7 +25,7 @@ export const emails = storyKit({
 	},
 	layer: postgres,
 	name: "typed auth emails",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "account", "mounts", "delivery", "approval"],
 	verbs: (engine, story) => {
 		let pending: Effect.Effect<unknown> | undefined;

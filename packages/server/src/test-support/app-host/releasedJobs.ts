@@ -13,7 +13,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }), worker: { pollingIntervalSeconds: 0.5 } });
 const HostJobs = makePgBoss("@shivaedev/server/test/HostJobs");
@@ -180,7 +180,7 @@ export const releasedJobs = storyKit({
 	},
 	layer: postgres,
 	name: "jobs in the application host",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["hosts"],
 	verbs: (state, story) => ({
 		heldJobFinishes: (id: string) => {

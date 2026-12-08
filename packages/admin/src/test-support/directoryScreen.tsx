@@ -12,7 +12,7 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import { UsersView } from "#client/UsersView.ts";
 import { Access } from "#test/Access.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
-import { postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { mappedTables } from "#test/mappedTables.ts";
 import { makeUsersEngine } from "#test/usersEngine.ts";
 import { UsersPage } from "#users/Page.ts";
@@ -50,7 +50,7 @@ function directoryKit(mapping: AuthTableOptions) {
 		create: () => openDirectory(mapping),
 		layer: postgresLayer,
 		name: "users directory screen",
-		runIf: postgresConfigured,
+		runIf: testDatabase,
 		stages: [],
 		verbs: ({ activity, driver, engine, view }, story) => ({
 			assignFromAnotherClient: (userId: string, role: typeof Access.Role.Type) =>

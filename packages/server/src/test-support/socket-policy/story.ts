@@ -3,7 +3,7 @@ import { commandSyncHeaders, streamSyncHeaders } from "@shivaedev/contract/syncH
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { type Feed, followHints } from "#test/rpc/followHints.ts";
 import { openHost } from "#test/socket-policy/openHost.ts";
 
@@ -16,7 +16,7 @@ export const socketPolicyStory = storyKit({
 	},
 	layer: postgres,
 	name: "hosted socket read policies",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		function reference(query: "timeline" | "all" | "role", owner = "alice") {

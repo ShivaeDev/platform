@@ -3,7 +3,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { engine } from "#test/command-results/engine.ts";
-import { configured, database } from "#test/command-results/fixture.ts";
+import { database, testDatabase } from "#test/command-results/fixture.ts";
 
 export const commandResults = storyKit({
 	around: withIsolatedDatabase,
@@ -11,7 +11,7 @@ export const commandResults = storyKit({
 	create: () => engine,
 	layer: database,
 	name: "server-only command result keys over PostgreSQL and HTTP",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (current, story) => ({
 		list: (viewer: keyof typeof current.viewers) => current.viewers[viewer].client("pots.list", undefined),

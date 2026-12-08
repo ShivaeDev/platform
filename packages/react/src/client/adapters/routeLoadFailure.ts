@@ -3,8 +3,7 @@ import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { readsAgain, transientRejections } from "@shivaedev/contract/transientRejections.ts";
-import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
@@ -34,16 +33,11 @@ function refreshRouteQuery(router: AnyRouter, match: AnyRouteMatch): void {
 
 const rerunLoads = new WeakSet<object>();
 
-function transientFailure(error: unknown, transient: readonly string[]): object | undefined {
-	return Predicate.isObject(error) && readsAgain(error, transient) ? error : undefined;
-}
-
-function useTransientRecovery(error: unknown, loadFailed: boolean): readonly string[] {
+function useTransientRecovery(error: unknown, loadFailed: boolean): void {
 	const router = useRouter<AnyRouter>();
 	const match = useMatch({ strict: false });
 	const held = loadFailed ? routeQuery(router, match) : undefined;
-	const transient = held === undefined ? [] : transientRejections(held.atom);
-	const failure = held === undefined ? undefined : transientFailure(error, transient);
+	const failure = held !== undefined && isTransientFailure(error) ? error : undefined;
 	const atom = held?.atom;
 	const registry = held?.registry;
 	useEffect(() => {
@@ -61,18 +55,11 @@ function useTransientRecovery(error: unknown, loadFailed: boolean): readonly str
 			{ immediate: true },
 		);
 	}, [atom, failure, match.id, registry, router]);
-	return transient;
 }
 
 function routeFailures(router: AnyRouter, routeId: string | undefined): FailureChoices["failures"] {
 	const options = routeId === undefined ? undefined : routeOptions(router, routeId);
 	return Predicate.hasProperty(options, "queryFailures") && Predicate.isObject(options.queryFailures) ? options.queryFailures : undefined;
-}
-
-function routeRetries(router: AnyRouter, routeId: string | undefined, error: unknown): boolean {
-	const options = routeId === undefined ? undefined : routeOptions(router, routeId);
-	const tag = Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag) ? error._tag : undefined;
-	return tag !== undefined && Predicate.hasProperty(options, "queryRetry") && Array.isArray(options.queryRetry) && options.queryRetry.includes(tag);
 }
 
 function noField(): undefined {
@@ -92,7 +79,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const heading = useMatch({ select: (match) => match.staticData.title, strict: false });
 	const retry = useQueryRetry((match) => refreshRouteQuery(router, match));
 	const word = useFailureWording();
-	const transient = useTransientRecovery(error, loadFailed);
+	useTransientRecovery(error, loadFailed);
 	if (isForbidden(error)) {
 		return permission?.fallback;
 	}
@@ -104,7 +91,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	function readAgain() {
 		void retry();
 	}
-	const offered = routeRetries(router, routeId, error) ? readAgain : defaultRetry(error, readAgain, transient);
+	const offered = defaultRetry(error, readAgain);
 	const layout = { error, heading, message, retrying };
 	return createElement(screen, offered === undefined ? layout : { ...layout, retry: offered });
 }

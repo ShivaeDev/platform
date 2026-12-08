@@ -1,6 +1,6 @@
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { hasPostgres, orderDatabase } from "#test/order-example/postgres.ts";
+import { orderDatabase, testDatabase } from "#test/order-example/postgres.ts";
 import { createLiveEngine } from "#test/postgres-example/liveEngine.ts";
 import { liveVerbs } from "#test/postgres-example/liveVerbs.ts";
 
@@ -15,7 +15,7 @@ export const integration = storyKit({
 	}),
 	layer: orderDatabase,
 	name: "composed orders",
-	runIf: hasPostgres,
+	runIf: testDatabase,
 	stages: ["commit", "editors"],
 	verbs: (engine, story) => liveVerbs(engine, story.tell),
 });

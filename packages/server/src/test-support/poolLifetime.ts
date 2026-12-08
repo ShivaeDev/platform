@@ -9,7 +9,7 @@ import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appDatabase, type DatabaseConfig } from "#appDatabase.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { type Feed, followHints } from "#test/rpc/followHints.ts";
 
 interface State {
@@ -50,7 +50,7 @@ export const poolLifetime = storyKit({
 	inspect: (state) => ({ config: state.config }),
 	layer: postgres,
 	name: "application connection recycling",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (state, story) => {
 		function backendRows() {

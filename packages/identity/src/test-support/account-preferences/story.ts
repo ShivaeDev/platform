@@ -9,7 +9,7 @@ import { AccountClock } from "#server/account-clock/service.ts";
 import { dayWindowVerbs } from "#test/account-preferences/dayWindowVerbs.ts";
 import { type PreferencesHost, preferencesHost } from "#test/account-preferences/host.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Person = "alice" | "bob";
 
@@ -44,7 +44,7 @@ export const preferences = storyKit({
 	inspect: (state) => ({ accounts: ["alice", "bob"], dayStart: state.dayStart }),
 	layer: postgres,
 	name: "account preferences",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "preferences"],
 	verbs: (state, story) => {
 		const { accounts, host } = started(state);

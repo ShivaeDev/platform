@@ -1,4 +1,3 @@
-import process from "node:process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, Layer, Option, Result } from "effect";
 import { hostPostgresBinaries } from "#server/hostPostgresBinaries.ts";
@@ -13,7 +12,6 @@ const installed = await Effect.runPromise(
 		return yield* PostgresBinaries;
 	}).pipe(Effect.provide(appServices), Effect.result),
 );
-export const appBinariesInstalled = Result.isSuccess(installed);
 if (Result.isFailure(installed)) {
 	if (!missingCommand(installed.failure)) {
 		throw installed.failure;
@@ -21,7 +19,7 @@ if (Result.isFailure(installed)) {
 	if (Effect.runSync(Config.String("CI").pipe(Config.withDefault("")))) {
 		throw new Error(`CI requires host PostgreSQL binaries (missing ${installed.failure.command}); skipped stories prove nothing.`);
 	}
-	process.stderr.write(
-		`Skipping stories that start their own PostgreSQL: host PostgreSQL binaries are not installed (${installed.failure.command}).\n`,
-	);
 }
+export const appBinariesInstalled = Result.isSuccess(installed)
+	? { configured: true, requirement: "install the host PostgreSQL binaries" }
+	: { configured: false, requirement: `install the host PostgreSQL binaries (missing ${installed.failure.command})` };

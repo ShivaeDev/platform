@@ -12,7 +12,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { mailerLayer } from "#server/mailerLayer.ts";
-import { configured, Emails, postgres } from "#test/fixture.ts";
+import { Emails, postgres, testDatabase } from "#test/fixture.ts";
 
 export const email = storyKit({
 	around: withIsolatedDatabase,
@@ -47,7 +47,7 @@ export const email = storyKit({
 	inspect: (engine) => ({ logs: engine.logs }),
 	layer: postgres,
 	name: "transactional email over PostgreSQL and Resend HTTP",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["provider"],
 	verbs: (engine, story) => {
 		// Traits set the mailer, the worker's configuration and its process environment on the engine, so the worker reads them only when it starts.

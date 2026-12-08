@@ -17,7 +17,8 @@ import { rateLimit } from "#rateLimit.ts";
 import { Store } from "#Store.ts";
 import { limit, makeLimiter } from "#test/makeLimiter.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
 const database = makePostgresTestLayer({
 	...clientOptions({ url: Redacted.make(url ?? "postgresql://integration-tests-disabled") }),
@@ -36,7 +37,7 @@ export const postgres = storyKit({
 	},
 	layer: database,
 	name: "PostgreSQL rate limits",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ limiter, local, remote, sql, storage }) => ({
 		attempt: limiter.attempt,

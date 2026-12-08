@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { TaskMeta } from "vitest";
 import { runVitest } from "@shivaedev/test/adapters/runVitest.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { configured } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 import type { CloneObservation } from "#test/timeoutApp.ts";
 
 export type ConsumerStory = "the first story" | "the next story" | "the isolated story";
@@ -55,7 +55,7 @@ export const vitestRunner = storyKit({
 	create: () => Effect.succeed<{ run: InnerRun }>({ run: { stories: [], uncaught: [] } }),
 	inspect: ({ run }) => run,
 	name: "vitest runner",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		function consumer(role: ConsumerStory) {

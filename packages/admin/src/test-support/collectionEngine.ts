@@ -28,9 +28,9 @@ const migrations = {
 	}),
 	lockTimeout: "5 seconds" as const,
 };
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
 export const collectionDatabase = makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") });
 
 export const collectionEngine = Effect.gen(function* () {

@@ -2,7 +2,7 @@ import { Effect, Redacted } from "effect";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { databaseUrl, hasPostgres } from "#test/order-example/postgres.ts";
+import { databaseUrl, testDatabase } from "#test/order-example/postgres.ts";
 import { holdPrivateSave, openPrivateCluster, privateVerbs } from "#test/postgres-example/privateCluster.ts";
 import { createProcesses, openCluster } from "#test/postgres-example/processEngine.ts";
 import { processVerbs } from "#test/postgres-example/processVerbs.ts";
@@ -22,7 +22,7 @@ export const processes = storyKit({
 		url: Redacted.make(databaseUrl ?? "postgresql://disabled"),
 	}),
 	name: "order processes",
-	runIf: hasPostgres,
+	runIf: testDatabase,
 	stages: ["cluster"],
 	verbs: (engine, story) => ({ ...processVerbs(engine, story.tell), ...privateVerbs(engine, story.tell) }),
 });

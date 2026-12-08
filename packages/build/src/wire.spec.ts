@@ -1,7 +1,7 @@
 import { DateTime, Effect, Option } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { browserContractOf, rejectionSourceOf, rejectionTagsOf, successOf, transientTagsOf } from "#test/generatedText.ts";
+import { browserContractOf, rejectionSourceOf, rejectionTagsOf, successOf } from "#test/generatedText.ts";
 import { generatedOnce, generator, notesProject } from "#test/generator.ts";
 
 const NOTES = "src/generated/modules/notes/notes.ts";
@@ -40,21 +40,6 @@ generator.it(
 			["get", () => Effect.succeed(rejectionTagsOf(text, "get")), ["NoteMissing"]],
 			["list", () => Effect.succeed(rejectionTagsOf(text, "list")), ["Unauthorized"]],
 			["stats", () => Effect.succeed(rejectionTagsOf(text, "stats")), []],
-		]);
-	},
-);
-
-generator.it(
-	"recent's wire carries the NotesSyncing its run raises and lists as transient, so the browser reads it again on its own, while queries that list none carry no transient",
-	[notesProject(), generatedOnce()],
-	function* ({ generatedFile }) {
-		const text = yield* generatedFile(NOTES);
-		yield* outcomes([
-			["recent's rejections", () => Effect.succeed(rejectionTagsOf(text, "recent")), ["NotesSyncing"]],
-			["recent's NotesSyncing", () => Effect.succeed(rejectionSourceOf(text, "recent", "NotesSyncing")), "#modules/notes/model.ts"],
-			["recent's transient", () => Effect.succeed(transientTagsOf(text, "recent")), ["NotesSyncing"]],
-			["recent's success", () => Effect.succeed(successOf(text, "recent")), "Schema.mutable(Schema.Array(Schema.String))"],
-			["get's transient", () => Effect.succeed(transientTagsOf(text, "get")), []],
 		]);
 	},
 );

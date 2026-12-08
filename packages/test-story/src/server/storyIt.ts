@@ -4,9 +4,9 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Random from "effect/Random";
+import { announce } from "@shivaedev/test/adapters/announce.ts";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
-import type { EffectTest } from "@shivaedev/test/types.ts";
-import { announce } from "#server/adapters/announce.ts";
+import type { EffectTest, RunRequirement } from "@shivaedev/test/types.ts";
 import { declareGenre } from "#server/adapters/declareGenre.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
@@ -37,9 +37,8 @@ type LooseTest = (name: string, given: readonly LooseTrait[], body?: LooseBody, 
 export interface LooseIt extends LooseTest {
 	readonly fails: LooseTest;
 	readonly only: LooseTest;
-	readonly runIf: (condition: unknown) => LooseTest;
+	readonly runIf: (requirement: RunRequirement) => LooseTest;
 	readonly skip: LooseTest;
-	readonly skipIf: (condition: unknown) => LooseTest;
 }
 
 function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body: LooseBody | undefined) {
@@ -87,8 +86,7 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 	return Object.assign(register(effectApp), {
 		fails: register(effectApp.fails),
 		only: register(effectApp.only),
-		runIf: (condition: unknown) => register(effectApp.runIf(condition)),
+		runIf: (requirement: RunRequirement) => register(effectApp.runIf(requirement)),
 		skip: register(effectApp.skip),
-		skipIf: (condition: unknown) => register(effectApp.skipIf(condition)),
 	});
 }

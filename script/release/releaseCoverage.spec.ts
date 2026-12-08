@@ -18,19 +18,20 @@ repository.it(
 );
 
 const PENDING = '---\n"@shivaedev/platform": patch\n---\n\n### Fixed\n\n- Keep a saved draft.\n';
-const LATER =
-	'---\n"@shivaedev/create-app": minor\n"@shivaedev/platform": minor\n---\n\n### Added\n\n- `@shivaedev/create-app`: Choose an app name.\n- `@shivaedev/platform`: Use the later feature.\n';
+const OPENCODE = '{"name":"@shivaedev/agent-opencode","version":"0.1.0"}\n';
+const LATER = '---\n"@shivaedev/agent-opencode": minor\n---\n\n### Added\n\n- Run the OpenCode provider.\n';
 
 releasePullRequest.it(
-	"a frozen release passes the merge queue and squash publishing gates, leaving later inputs for a new PR",
+	"a frozen release passes the merge queue and squash publishing gates, leaving a later input for a package it does not release to a new PR",
 	[],
 	function* ({ pushMain, run, git, setCiRun, check, close, readGitHub, publish, publishedPackages, publishedFile }) {
+		yield* pushMain("packages/agent-opencode/package.json", OPENCODE);
 		yield* pushMain("packages/platform/index.js", 'export const feature = "frozen";\n');
 		yield* pushMain(".changeset/draft.md", PENDING);
 		yield* run();
 		yield* setCiRun("completed", "success");
 		const head = yield* git("rev-parse", "origin/release/next");
-		yield* pushMain("packages/platform/index.js", 'export const feature = "later";\n');
+		yield* pushMain("packages/agent-opencode/index.js", 'export const provider = "later";\n');
 		yield* pushMain(".changeset/later.md", LATER);
 		yield* outcomes([
 			["maintainer", () => run(), "held: CI succeeded"],
@@ -57,7 +58,7 @@ releasePullRequest.it(
 		expect(failure).toBeUndefined();
 		yield* outcomes([
 			["published head", () => git("rev-parse", "HEAD"), commit],
-			["published code", () => publishedFile("@shivaedev/platform", "index.js"), 'export const feature = "later";\n'],
+			["published code", () => publishedFile("@shivaedev/platform", "index.js"), 'export const feature = "frozen";\n'],
 			[
 				"published versions",
 				() => publishedPackages().pipe(Effect.map((packages) => packages.toSorted((left, right) => left.name.localeCompare(right.name)))),
@@ -70,7 +71,7 @@ releasePullRequest.it(
 		const published = (yield* readGitHub()).requests.find(({ endpoint }) => endpoint.endsWith("/releases"));
 		expect(published?.body).toMatchObject({ "tag_name": `release-${commit}`, "target_commitish": commit });
 		expect(published?.body?.body).toContain("Keep a saved draft.");
-		expect(published?.body?.body).not.toContain("Choose an app name.");
+		expect(published?.body?.body).not.toContain("Run the OpenCode provider.");
 		yield* git("switch", "main");
 		yield* git("push", "origin", "main");
 		yield* close();
@@ -78,16 +79,29 @@ releasePullRequest.it(
 		expect(yield* run()).toBe("updated");
 		const next = yield* check();
 		expect(next.changesets).toStrictEqual([{ name: "later.md", text: LATER }]);
-		expect(next.releases.map(({ name, to }) => [name, to])).toStrictEqual([
-			["@shivaedev/create-app", "0.10.0"],
-			["@shivaedev/platform", "0.16.0"],
-		]);
+		expect(next.releases.map(({ name, to }) => [name, to])).toStrictEqual([["@shivaedev/agent-opencode", "0.2.0"]]);
 		const pull = yield* readGitHub();
-		expect(
-			pull.requests.filter(({ method, endpoint }) => method === "POST" && endpoint.endsWith("/pulls")).map(({ body }) => body?.title),
-		).toStrictEqual([expect.stringContaining("0.9.1"), expect.stringContaining("0.10.0")]);
 		expect(pull.open).toBe(true);
-		expect(yield* git("show", "origin/release/next:packages/create-app/CHANGELOG.md")).toContain("Choose an app name.");
+	},
+);
+
+releasePullRequest.it(
+	"a frozen release regenerates when main adds a changeset for a package it releases, instead of shipping that change without its note",
+	[],
+	function* ({ pushMain, run, git, setCiRun }) {
+		yield* pushMain("packages/platform/index.js", 'export const feature = "frozen";\n');
+		yield* pushMain(".changeset/draft.md", PENDING);
+		yield* run();
+		yield* setCiRun("completed", "success");
+		const head = yield* git("rev-parse", "origin/release/next");
+		yield* pushMain("packages/platform/index.js", 'export const feature = "later";\n');
+		yield* pushMain(".changeset/later.md", '---\n"@shivaedev/platform": minor\n---\n\n### Added\n\n- Use the later feature.\n');
+
+		expect(yield* run()).toBe("updated");
+		yield* outcomes([
+			["release head", () => git("rev-parse", "origin/release/next"), expect.not.stringContaining(head)],
+			["release notes", () => git("show", "origin/release/next:packages/platform/CHANGELOG.md"), expect.stringContaining("Use the later feature.")],
+		]);
 	},
 );
 

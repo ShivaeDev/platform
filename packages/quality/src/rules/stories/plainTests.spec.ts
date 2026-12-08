@@ -142,10 +142,13 @@ ruleStory.it(
 		repositoryHas(
 			...kitFiles,
 			{
-				content: 'import { orders } from "./orders.ts"; export const app = { ...orders, it: orders.it.runIf(true) };',
+				content:
+					'import { orders } from "./orders.ts"; export const app = { ...orders, it: orders.it.runIf({ configured: true, requirement: "set ORDERS_URL to run it" }) };',
 				path: "src/test-support/conditional.ts",
 			},
-			spec('import { app } from "#test/conditional.ts"; const scenario = app.it; scenario("story", []); app.it.skipIf(false)("another story", []);'),
+			spec(
+				'import { app } from "#test/conditional.ts"; const scenario = app.it; scenario("story", []); app.it.runIf({ configured: true, requirement: "set ORDERS_URL to run it" })("another story", []);',
+			),
 		),
 	],
 	function* ({ check }) {

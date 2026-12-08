@@ -8,7 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { userReference } from "#server/better-auth/userReference.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const userReferences = storyKit({
 	around: withIdentityDatabase,
@@ -21,7 +21,7 @@ export const userReferences = storyKit({
 	},
 	layer: postgres,
 	name: "user foreign keys",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["rows"],
 	verbs: (engine, story) => ({
 		deleteUser: (name: string) =>

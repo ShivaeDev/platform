@@ -75,7 +75,7 @@ for (const [status, conclusion, reason] of [
 		},
 	);
 	releasePullRequest.it(
-		`${status} approved CI freezes the release while a newer changeset lands on main`,
+		`${status} approved CI regenerates the release when a newer changeset for a package it releases lands on main`,
 		[],
 		function* ({ pushMain, run, git, setCiRun }) {
 			yield* pushMain(".changeset/draft.md", PENDING);
@@ -85,12 +85,12 @@ for (const [status, conclusion, reason] of [
 			expect(yield* git("show", NOTES)).not.toContain("Restore the latest draft.");
 			yield* pushMain(".changeset/later.md", LATER);
 
-			expect(yield* run()).toBe(`held: ${reason}`);
+			expect(yield* run()).toBe("updated");
 
 			yield* outcomes([
-				["release head", () => git("rev-parse", "origin/release/next"), head],
+				["release head", () => git("rev-parse", "origin/release/next"), expect.not.stringContaining(head)],
 				["original release notes", () => git("show", NOTES), expect.stringContaining("Keep a saved draft.")],
-				["later release notes", () => git("show", NOTES), expect.not.stringContaining("Restore the latest draft.")],
+				["later release notes", () => git("show", NOTES), expect.stringContaining("Restore the latest draft.")],
 			]);
 		},
 	);

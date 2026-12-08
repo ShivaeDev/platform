@@ -7,7 +7,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { setupDatabases } from "#setupDatabases.ts";
 
-export const hasTestDatabase = postgresTestUrl("TEST_DATABASE_URL").configured;
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
 
 type Setting = "DATABASE_URL" | "TEST_DATABASE_URL";
 

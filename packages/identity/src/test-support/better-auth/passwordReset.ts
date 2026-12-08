@@ -4,7 +4,7 @@ import { hookApplication } from "#test/better-auth/hookApplication.ts";
 import { hookHost } from "#test/better-auth/hookHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const ErrorBody = Schema.Struct({ code: Schema.String, message: Schema.String });
 const passwords = { current: CURRENT_PASSWORD, replacement: "replacement-password" };
@@ -26,7 +26,7 @@ export const passwordResets = storyKit({
 	},
 	layer: postgres,
 	name: "application password reset Effects",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["account", "email"],
 	verbs: ({ application, host, sessions }, story) => ({
 		cancelReset: (person: string) => {

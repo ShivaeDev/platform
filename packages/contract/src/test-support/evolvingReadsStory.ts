@@ -9,7 +9,7 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import { answered, shown } from "#test/answers.ts";
 import { records } from "#test/derivedReadsContract.ts";
-import { configured, derivedDatabase } from "#test/derivedReadsData.ts";
+import { derivedDatabase, testDatabase } from "#test/derivedReadsData.ts";
 import type { Delivery } from "#test/evolvingReadsContract.ts";
 import { evolvingReadsEngine } from "#test/evolvingReadsEngine.ts";
 import { type Mark, markQuery, reRead } from "#test/reRead.ts";
@@ -37,7 +37,7 @@ export const evolvingReadsStory = storyKit({
 	inspect: ({ registrations }) => ({ registrations: [...registrations] }),
 	layer: derivedDatabase,
 	name: "evolving timeline dependencies over PostgreSQL and WebSocket",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["view"],
 	verbs: (engine, story) => ({
 		addRecord: (listId: number, id: number, body: string) => {

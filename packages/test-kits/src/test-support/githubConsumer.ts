@@ -1,4 +1,4 @@
-import { DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
@@ -43,7 +43,9 @@ export const githubConsumer = storyKit({
 		const context = yield* Layer.build(
 			GitHub.layer.pipe(
 				Layer.provide(
-					githubApp({ appId: provider.credentials.appId, installationId: 7, privateKey: Redacted.make(provider.credentials.privateKey) }),
+					githubApp(
+						Config.succeed({ appId: provider.credentials.appId, installationId: 7, privateKey: Redacted.make(provider.credentials.privateKey) }),
+					),
 				),
 				Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: provider.server.url }))),
 			),

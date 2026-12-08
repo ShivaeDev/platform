@@ -6,7 +6,7 @@ import { makePostgresTestLayer } from "#server/postgres.ts";
 import { raceWithLock } from "#server/raceWithLock.ts";
 import { withTestTransaction } from "#server/withTestTransaction.ts";
 import { outcomeOf } from "#test/outcome.ts";
-import { configured, setup } from "#test/postgres.ts";
+import { setup, testDatabase } from "#test/postgres.ts";
 
 const create = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -58,7 +58,7 @@ export const acquisition = storyKit({
 	create: () => create,
 	layer: makePostgresTestLayer({ ...setup().options, maxConnections: 1 }),
 	name: "occupied PostgreSQL test pool",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		callerIsWaiting: () => {
