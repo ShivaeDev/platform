@@ -864,6 +864,8 @@ After the engine has been created, a failing story test adds the story to its fi
 - the engine's state from `inspect` as JSON, broken between its fields to fit 120 columns. State longer than 2,000 characters is written to `node_modules/.cache/test-story/` under the working directory, and the failure names the file. If writing fails, the report keeps the story and shows the filesystem error;
 - the command that reruns the test, with `-t` on a second line when one line would pass 120 columns.
 
+A story also fails when Effect's default logger prints `Unhandled error in atom finalizer` through `console.log` while it runs, including while its scope closes and its kit disposes an atom registry. Effect logs that line and carries on, so without the check a finalizer that reads an atom from a disposed registry would leave the story passing. The failure shows the first logged error and how many there were.
+
 The package wraps between words or JSON fields toward 120 columns and prints the story's own lines whole. An indivisible word, field or rerun command component can exceed that width. A passing test adds nothing. A typed failure with no message, such as an `after` hook's `NoBowls`, prints by its tag.
 
 ### Library package kits

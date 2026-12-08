@@ -14,6 +14,8 @@ export const BLOCKED_SNAPSHOT_STORIES = fixture("blockedSnapshotStories");
 
 export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 
+export const ATOM_FINALIZER_STORIES = fixture("atomFinalizerStories");
+
 export const OUTCOME_STORIES = fixture("outcomeStories");
 
 export const UNLOCATED_STORIES = fixture("unlocatedStories");
