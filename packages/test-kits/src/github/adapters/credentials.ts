@@ -48,7 +48,7 @@ export function appJwtOf(publicKey: KeyObject, authorization: string | undefined
 	};
 }
 
-export function signedByApp(appId: number, jwt: AppJwt | undefined) {
+function signedByApp(appId: number, jwt: AppJwt | undefined) {
 	return (
 		jwt !== undefined
 		&& jwt.signedBy === "the App's key"
