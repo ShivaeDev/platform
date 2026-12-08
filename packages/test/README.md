@@ -174,60 +174,17 @@ A `Clock.Clock` supplied by the fixture's Layer takes precedence over the runner
 
 Both test and live clock fixtures install a fresh native TestConsole for each test. `Console.log` from `effect` is captured by `TestConsole.logLines` from `effect/testing/TestConsole`; one test's output does not carry into the next.
 
-### Waiting for a typed readiness condition
-
-`eventually(effect, options)` retries the Effect's typed failures until it succeeds or uses its retry budget. It uses the active Clock: under TestClock it advances time with `TestClock.adjust`; under live time it waits with `Effect.sleep`.
-
-```ts
-import { eventually } from "@shivaedev/test/eventually.ts";
-
-effectApp("reaches the selected time", function* () {
-	const readyAt = yield* eventually(
-		Effect.gen(function* () {
-			const now = yield* Clock.currentTimeMillis;
-			return now >= 50 ? now : yield* Effect.fail("too-early");
-		}),
-		{ interval: "7 millis", times: 8 },
-	);
-
-	expect(readyAt).toBe(56);
-});
-```
-
-The attempts see 0, 7, 14 and subsequent multiples of 7 through 56 milliseconds. `times` counts retries after the initial attempt, so `times: 0` tries once. When the budget runs out, the final typed failure remains the failure. `timeout` sets an elapsed-time budget on the active clock, checked after a failed attempt.
-
-A thrown assertion is a defect, so it escapes on the first attempt. Interruption also escapes immediately. Capture an assertion with `Effect.try` only when its failure means the state is not ready yet:
-
-```ts
-effectApp("retries a readiness assertion", function* () {
-	let attempts = 0;
-
-	yield* eventually(
-		Effect.try(() => {
-			attempts += 1;
-			expect(attempts).toBe(3);
-		}),
-		{ interval: "1 millis", times: 3 },
-	);
-
-	expect(attempts).toBe(3);
-});
-```
-
-This distinction applies under both clocks. The helper preserves the Effect's success, error and service types.
-
 ### Waiting in live time without advancing TestClock
 
-Use `withLive(effect)` from `@shivaedev/test/withLive.ts` for a real-time sleep or readiness poll in a low-level test harness or hook. Stories instead use their [controlled clock and engine signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#pinning-time). Under TestClock it delegates to native `TestClock.withLive`; under a live clock it runs the Effect directly. The surrounding clock is restored afterward, so waiting for external work does not move virtual token expiry.
+Use `withLive(effect)` from `@shivaedev/test/withLive.ts` for a real-time sleep in a low-level test harness or hook. Stories instead use their [controlled clock and engine signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#pinning-time). Under TestClock it delegates to native `TestClock.withLive`; under a live clock it runs the Effect directly. The surrounding clock is restored afterward, so waiting for external work does not move virtual token expiry.
 
 ```ts
 import { withLive } from "@shivaedev/test/withLive.ts";
 
 yield* withLive(Effect.sleep("10 millis"));
-yield* withLive(eventually(queueIsEmpty, { interval: "10 millis", times: 100 }));
 ```
 
-The entire wrapped Effect, including readiness checks and retry delays, uses live time. The same call works when a `makeEffectIt` fixture defaults to a live clock and one test opts into TestClock. Success, typed failure and service requirements are preserved.
+The entire wrapped Effect uses live time. The same call works when a `makeEffectIt` fixture defaults to a live clock and one test opts into TestClock. Success, typed failure and service requirements are preserved.
 
 ### API
 
@@ -235,12 +192,9 @@ Import the module that defines the name; the package has no root entry. Every so
 
 - `@shivaedev/test/it.ts`: `it`, with generator-aware `effect` and `live` testers.
 - `@shivaedev/test/adapters/makeEffectIt.ts`: `makeEffectIt({ layer, makeHarness, around?, clock? })`, returning `{ effectApp }`.
-- `@shivaedev/test/eventually.ts`: `eventually(effect, options?)` and `EventuallyOptions`.
 - `@shivaedev/test/withLive.ts`: `withLive(effect)`, a live-time region under either clock.
 - `@shivaedev/test/adapters/runVitest.ts`: `runVitest({ root, include, env?, tests?, reporter?, hookTimeout?, allowOnly? })`, an Effect that runs nested Vitest fixtures for runner stories. It closes the runner after collecting test outcomes, metadata, module errors and unhandled errors.
 - `@shivaedev/test/types.ts`: `AnyTestLayer`, `EffectClock`, `EffectTestOptions`, `EffectTestBody`, `EffectTest`, `EffectTester`, `MakeEffectItOptions`, `MakeEffectItResult`, `EffectItTest`, `EffectItTester` and `EffectIt`.
-
-`eventually` waits `"10 millis"` between attempts by default; omitting `times` leaves retries unbounded.
 
 ### Install, setup and limits
 
@@ -251,4 +205,3 @@ pnpm add --save-dev @shivaedev/test @effect/vitest effect vitest
 The package declares `effect` as a peer and `@effect/vitest` as an optional peer. The Vitest runner modules require `@effect/vitest`; install it when using them. The package requires Node.js 24 or later. Use peer versions compatible with the package's `package.json`.
 
 - Define a fixture tester in test support and import it from Vitest tests. Calling `makeEffectIt` declares a Vitest fixture; it is not an application runtime factory.
-- An unbounded readiness poll can run until Vitest ends the test. Set a retry budget when the condition may never become true.

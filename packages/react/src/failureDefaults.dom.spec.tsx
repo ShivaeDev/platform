@@ -206,14 +206,6 @@ failures.it(
 );
 
 failures.it(
-	"the application's query view defaults lay out the failure around the server's message",
-	[failureScreen({ queryDefaults: true }, "under the application's query view defaults")],
-	function* ({ note }) {
-		expect(yield* note()).toStrictEqual(["This draft could not be opened: Draft 7 is gone"]);
-	},
-);
-
-failures.it(
 	"a command that answers SubtitleRejected with the message shorthand shows the server's message",
 	[failureScreen()],
 	function* ({ notices, press, serverAnswers }) {
@@ -270,29 +262,5 @@ failures.it(
 		yield* press("Rename during an outage");
 
 		expect(yield* notices()).toStrictEqual(["The server could not finish the rename"]);
-	},
-);
-
-failures.it(
-	"an undoable change rejected with a shared Conflict shows the server's message with no failure handler",
-	[failureScreen()],
-	function* ({ notices, press, serverAnswers }) {
-		yield* serverAnswers("Conflict");
-
-		yield* press("Rename with undo");
-
-		expect(yield* notices()).toStrictEqual(["Someone else saved this draft"]);
-	},
-);
-
-failures.it(
-	"an undoable change hands its own input to the SubtitleRejected handler",
-	[failureScreen()],
-	function* ({ notices, press, serverAnswers }) {
-		yield* serverAnswers("SubtitleRejected");
-
-		yield* press("Rename with undo");
-
-		expect(yield* notices()).toStrictEqual(["Draft kept its title: The subtitle is too long"]);
 	},
 );

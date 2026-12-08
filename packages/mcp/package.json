@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/mcp",
-	"version": "0.13.2",
+	"version": "0.14.0",
 	"description": "Identity-aware Effect MCP tools mounted on the application host",
 	"keywords": [
 		"effect"
@@ -57,6 +57,7 @@
 	"devDependencies": {
 		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/server": "workspace:*",

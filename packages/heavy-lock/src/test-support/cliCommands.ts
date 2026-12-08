@@ -33,7 +33,12 @@ export const commands = {
 		"-c",
 		`trap 'exit ${code}' ${signal.slice(3)}; echo running; read line; exit 1`,
 	],
+	// The shell leader ignores the signal and stays alive, so only the group signal, not exit-time cleanup, reaches its descendant.
+	// An asynchronous command reads /dev/null, so descriptor 4 hands it the leader's standard input.
 	withSignalAcknowledgingDescendant: (signal: NodeJS.Signals): CommandLine => [
+		"/bin/sh",
+		"-c",
+		`trap '' ${signal.slice(3)}; exec 4<&0; "$0" "$1" "$2" <&4 4<&- & wait $!`,
 		process.execPath,
 		fileURLToPath(new URL("./signalDescendant.ts", import.meta.url)),
 		signal,

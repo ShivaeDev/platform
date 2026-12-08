@@ -1,18 +1,23 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Config, Effect, Schema } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { databaseProbe } from "#test/databaseProbe.ts";
 import { linkStarterModules } from "#test/starterModules.ts";
 
-export function appScript(app: string, script: string, args: readonly string[] = [], environment: readonly string[] = []) {
+export const appScript = Effect.fn("CreateAppStory.appScript")(function* (
+	app: string,
+	script: string,
+	args: readonly string[] = [],
+	environment: readonly string[] = [],
+) {
 	if (!existsSync(join(app, "node_modules"))) {
 		linkStarterModules(app);
 	}
 	const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ scripts: Schema.Record(Schema.String, Schema.String) })))(
 		readFileSync(join(app, "package.json"), "utf8"),
 	);
-	return spawnSync(
+	return yield* runCommand(
 		"env",
 		[
 			"-u",
@@ -21,7 +26,7 @@ export function appScript(app: string, script: string, args: readonly string[] =
 			"DATABASE_URL",
 			"-u",
 			"PLATFORM_SQL_TEST_DATABASE_URL",
-			`PATH=${join(app, "node_modules/.bin")}:${Effect.runSync(Config.String("PATH"))}`,
+			`PATH=${join(app, "node_modules/.bin")}:${yield* Config.String("PATH")}`,
 			"NODE_OPTIONS=--conditions=@shivaedev/source",
 			...environment,
 			"sh",
@@ -30,12 +35,9 @@ export function appScript(app: string, script: string, args: readonly string[] =
 			script,
 			...args,
 		],
-		{
-			cwd: app,
-			encoding: "utf8",
-		},
+		{ cwd: app },
 	);
-}
+});
 
 export function installDatabaseProbe(app: string) {
 	const environment = join(app, ".env.local");

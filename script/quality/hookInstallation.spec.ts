@@ -12,5 +12,5 @@ hookStory.it("installs an executable pre-commit hook that runs the checked-out w
 		others: { execute: true, read: true, write: false },
 		owner: { execute: true, read: true, write: true },
 	});
-	expect(git.config("--local", "--get", "core.hooksPath").stdout.trim()).toBe(hooks.directory());
+	expect((yield* git.config("--local", "--get", "core.hooksPath")).stdout.trim()).toBe(hooks.directory());
 });

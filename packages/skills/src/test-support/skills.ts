@@ -64,12 +64,12 @@ function verbs(engine: Fixture, tell: (line: string) => void) {
 		...operations(engine, tell),
 		cli: {
 			check: () =>
-				Effect.sync(() => {
+				Effect.suspend(() => {
 					tell("the repository runs shivaedev-skills check");
 					return runCli(engine.repo, ["check"]);
 				}),
 			sync: () =>
-				Effect.sync(() => {
+				Effect.suspend(() => {
 					tell("the repository runs shivaedev-skills sync");
 					return runCli(engine.repo, ["sync"]);
 				}),

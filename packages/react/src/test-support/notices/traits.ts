@@ -49,13 +49,6 @@ export function removalHeldAcrossSessionChange() {
 	});
 }
 
-export function refreshFailed() {
-	return noticesStory.trait("screen", "alice's notes refreshed against a failing server and published Refresh failed", function* (engine) {
-		yield* open(engine, {});
-		yield* noticeVerbs(engine.state, engine.screen).breakRefresh();
-	});
-}
-
 export function formSubmitted(title: string) {
 	return noticesStory.trait("screen", `alice submitted the form with ${title} and the server holds it`, function* (engine) {
 		yield* open(engine, {});

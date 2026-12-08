@@ -1,10 +1,10 @@
-import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { vi } from "@effect/vitest";
-import { Config, Console, Deferred, Effect, type Fiber, FileSystem } from "effect";
+import { Config, Console, Deferred, Effect, type Fiber, FileSystem, Stream } from "effect";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { DEFAULT_OUTPUT_DIR } from "#defaults.ts";
 import { main } from "#main.ts";
 import { type SuiteConfig, vitestConfig } from "#test/specFiles.ts";
@@ -15,7 +15,7 @@ const SOURCE = "--conditions=@shivaedev/source";
 const PASSING_STEP = 'node --eval ""';
 
 export interface Run {
-	readonly exitCode: number | null;
+	readonly exitCode: number;
 	readonly output: string;
 }
 
@@ -76,38 +76,35 @@ export const runProgram = Effect.fn("VitestRerunSuite.runProgram")(function* (su
 	suite.runs.push({ exitCode: status, output });
 });
 
-function spawnNode(suite: Suite, args: readonly string[], env: Readonly<Record<string, string>> = {}): Promise<Run> {
+const spawnNode = Effect.fn("VitestRerunSuite.spawnNode")(function* (
+	suite: Suite,
+	args: readonly string[],
+	env: Readonly<Record<string, string>> = {},
+) {
 	writeFile(suite, "vitest.config.mts", vitestConfig(suite.directory, suite.config));
-	const child = spawn(process.execPath, [SOURCE, ...args], {
+	const child = yield* startCommand(process.execPath, [SOURCE, ...args], {
 		cwd: suite.directory,
 		env: { "GITHUB_STEP_SUMMARY": summaryPath(suite), ...env, ...suite.config.env },
-		stdio: ["ignore", "pipe", "pipe"],
 	});
 	let output = "";
-	child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
-		output += chunk;
-	});
-	child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-		output += chunk;
-	});
-	return new Promise((resolve, reject) => {
-		child.on("error", reject);
-		child.on("close", (exitCode) => {
-			const run: Run = { exitCode, output };
-			suite.runs.push(run);
-			resolve(run);
-		});
-	});
-}
+	yield* Stream.runForEach(Stream.merge(child.stdout, child.stderr), (line) =>
+		Effect.sync(() => {
+			output += `${line}\n`;
+		}),
+	);
+	const run: Run = { exitCode: yield* child.exitCode, output };
+	suite.runs.push(run);
+	return run;
+}, Effect.scoped);
 
-export function spawnCli(suite: Suite, args: readonly string[]): Promise<Run> {
-	return spawnNode(suite, [CLI, "--output-dir", DEFAULT_OUTPUT_DIR, ...args]);
-}
+export const spawnCli = Effect.fn("VitestRerunSuite.spawnCli")(function* (suite: Suite, args: readonly string[]) {
+	return yield* spawnNode(suite, [CLI, "--output-dir", DEFAULT_OUTPUT_DIR, ...args]);
+});
 
 // The gate's other steps pass at once, so it reaches the test script, which runs vitest-rerun with its default output directory as the starter's does.
 export const spawnQualityCi = Effect.fn("VitestRerunSuite.spawnQualityCi")(function* (suite: Suite) {
 	const path = yield* Config.String("PATH");
 	const scripts = { build: PASSING_STEP, lint: PASSING_STEP, test: `node ${SOURCE} ${JSON.stringify(CLI)}`, typecheck: PASSING_STEP };
 	writeFile(suite, "package.json", JSON.stringify({ private: true, scripts, type: "module" }));
-	return yield* Effect.promise(() => spawnNode(suite, [QUALITY, "ci", "--coverage"], { "PATH": path }));
+	return yield* spawnNode(suite, [QUALITY, "ci", "--coverage"], { "PATH": path });
 });

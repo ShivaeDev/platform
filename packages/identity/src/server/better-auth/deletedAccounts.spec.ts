@@ -3,7 +3,6 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
-	accountDeletion,
 	bookmarkOfAliceNote,
 	handOverFails,
 	handOverGivesProjects,
@@ -11,7 +10,8 @@ import {
 	passwordless,
 	pendingVerifications,
 	requiredReviewAuthor,
-} from "#test/account-deletion/story.ts";
+} from "#test/account-deletion/dataTraits.ts";
+import { accountDeletion } from "#test/account-deletion/story.ts";
 
 accountDeletion.it(
 	"alice deletes her account with her password: her note and her password sign-in go, bob's note stays, and her user, her role and the sessions list are announced",

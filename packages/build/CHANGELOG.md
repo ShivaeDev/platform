@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 - 2026-12-08
+
+### Breaking
+
+- `buildPlugin` and `appViteConfig` no longer take `serverOnly`; the bundle check ends a chain only at module files, operation files, `server/` folders, Node builtins and `effect/sql`. Migrate by deleting the `serverOnly` option and importing each package listed there only from files under a `server/` folder, so a browser import of it still fails the build at that folder.
+- `bundleCheck` from `@shivaedev/build/adapters/bundleCheck.ts` takes one `{ oldFormFolders }` object instead of `(serverOnly, oldFormFolders)`. Migrate `bundleCheck(serverOnly, oldFormFolders)` to `bundleCheck({ oldFormFolders })`, and import the packages that were in `serverOnly` only from files under a `server/` folder.
+- `ServerCodeOptions` from `@shivaedev/build/serverCode.ts` no longer has `serverOnly`, so `serverCodeIn` no longer ends a chain at a listed package. Migrate by dropping `serverOnly` from the options and importing those packages only from files under a `server/` folder.
+- `appViteConfig` no longer takes an `apiPort` option. The dev server's proxy reaches the application host at the port in `PORT`, then 3000, the same setting the host listens on. An app that passed `apiPort` sets `PORT` in the environment that starts `pnpm dev` instead, such as `.env.local`, and drops the option.
+
 ## 0.17.0 - 2026-12-08
 
 ### Breaking

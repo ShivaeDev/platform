@@ -1,35 +1,30 @@
-import { fork } from "node:child_process";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Effect, Redacted, Schema } from "effect";
+import { type Cause, Console, Deferred, Effect, Queue, Redacted, Schema, Stream } from "effect";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 
 export const lockProcess = Effect.fn("LockStory.lockProcess")(function* (url: Redacted.Redacted<string>, key: string, applicationName: string) {
 	const target = new URL(Redacted.value(url));
 	target.searchParams.set("application_name", applicationName);
-	const child = yield* Effect.acquireRelease(
-		Effect.sync(() =>
-			fork(fileURLToPath(new URL("./lockProcessChild.ts", import.meta.url)), [], {
-				env: { "DATABASE_URL": target.toString(), "LOCK_KEY": key },
-				execArgv: ["--conditions=@shivaedev/source"],
-				stdio: ["ignore", "ignore", "inherit", "ipc"],
+	const outgoing = yield* Queue.unbounded<string, Cause.Done>();
+	const child = yield* startCommand(
+		process.execPath,
+		["--conditions=@shivaedev/source", fileURLToPath(new URL("./lockProcessChild.ts", import.meta.url))],
+		{ channel: Stream.fromQueue(outgoing), env: { "DATABASE_URL": target.toString(), "LOCK_KEY": key } },
+	);
+	yield* Effect.forkScoped(Stream.runDrain(child.stdout));
+	yield* Effect.forkScoped(Stream.runForEach(child.stderr, (line) => Console.error(line)));
+	const announced = yield* Deferred.make<string, unknown>();
+	yield* Effect.forkScoped(
+		child.channel.pipe(
+			Stream.runForEach((line) => Deferred.succeed(announced, line)),
+			Effect.andThen(child.exitCode),
+			Effect.matchEffect({
+				onFailure: (cause) => Deferred.fail(announced, cause),
+				onSuccess: (code) => Deferred.fail(announced, new Error(`Lock process exited with code ${code}`)),
 			}),
 		),
-		(running) =>
-			Effect.promise(
-				() =>
-					new Promise<void>((resolve) => {
-						if (running.exitCode !== null || running.signalCode !== null) {
-							resolve();
-						} else {
-							running.once("exit", () => resolve());
-							running.kill();
-						}
-					}),
-			),
 	);
-	const pid = yield* Effect.callback<unknown, Error>((resume) => {
-		child.once("message", (message) => resume(Effect.succeed(message)));
-		child.once("error", (error) => resume(Effect.fail(error)));
-		child.once("exit", (code) => resume(Effect.fail(new Error(`Lock process exited with code ${code}`))));
-	}).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Number)), Effect.timeout("5 seconds"));
-	return { pid, take: Effect.sync(() => child.send("take")) };
+	const pid = yield* Deferred.await(announced).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.NumberFromString)), Effect.timeout("5 seconds"));
+	return { pid, take: Effect.asVoid(Queue.offer(outgoing, "take\n")) };
 });

@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { vi } from "vitest";
-import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 
 const Publication = Schema.fromJsonString(
@@ -93,10 +92,13 @@ export const releaseRegistry = Effect.fn("ReleaseRegistry.releaseRegistry")(func
 				if (attachment === undefined) {
 					throw new Error(`No tarball published for ${name}.`);
 				}
-				return execFileSync("tar", ["-xzOf", "-", `package/${path}`], { encoding: "utf8", input: Buffer.from(attachment.data, "base64") });
+				// The tarball is binary and a command's input is text, so tar reads it from a file.
+				const tarball = yield* fs.makeTempFileScoped({ suffix: ".tgz" });
+				yield* fs.writeFile(tarball, Buffer.from(attachment.data, "base64"));
+				return yield* commandOutput("tar", ["-xzOf", tarball, `package/${path}`]);
 			}
 			throw new Error(`No publication for ${name}.`);
-		}),
+		}, Effect.scoped),
 		frameworkPublished: (name: string, version: string, manifest: Readonly<Record<string, unknown>>) => {
 			published.set(name, [...(published.get(name) ?? []), version]);
 			manifests.set(`${name}@${version}`, manifest);

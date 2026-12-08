@@ -89,36 +89,38 @@ localTraces.it("the timer persists a batch before scope close", [], function* ({
 	expect((yield* read()).spans.map((row) => row.name)).toStrictEqual(["effect.log", "checkout"]);
 });
 
-localTraces.it("closing a third run drops spans, correlated logs and indexes beyond the two-run retention limit", [], function* ({ open, read }) {
-	for (const name of ["oldest", "middle", "latest"]) {
+localTraces.it("closing a sixth run drops spans, correlated logs and indexes beyond the five-run retention limit", [], function* ({ open, read }) {
+	for (const name of ["first", "second", "third", "fourth", "fifth", "sixth"]) {
 		const recorder = yield* open();
 		yield* recorder.record(name);
 		yield* recorder.close();
 	}
 	const { attributes, logs, runs, spans } = yield* read();
-	expect(spans.map((row) => row.name)).toStrictEqual(["effect.log", "middle", "effect.log", "latest"]);
+	expect(spans.map((row) => row.name)).toStrictEqual(["second", "third", "fourth", "fifth", "sixth"].flatMap((name) => ["effect.log", name]));
 	expect(runs.map((row) => row.id)).toStrictEqual([...new Set(spans.map((row) => row.run_id))]);
 	expect(logs.map((row) => row.span_id)).toStrictEqual(spans.filter((row) => row.name !== "effect.log").map((row) => row.span_id));
 	expect(attributes).toStrictEqual([
-		{ key: "orderId", value: "order-42" },
-		{ key: "orderId", value: "order-42" },
-		{ key: "password", value: "<redacted>" },
-		{ key: "password", value: "<redacted>" },
+		...Array.from({ length: 5 }, () => ({ key: "orderId", value: "order-42" })),
+		...Array.from({ length: 5 }, () => ({ key: "password", value: "<redacted>" })),
 	]);
 });
 
 localTraces.it("retention leaves an active recorder able to flush until its scope closes", [], function* ({ open, read, secondPasses }) {
 	const active = yield* open();
-	for (const name of ["oldest", "middle", "latest"]) {
+	for (const name of ["first", "second", "third", "fourth", "fifth", "sixth"]) {
 		const recorder = yield* open();
 		yield* recorder.record(name);
 		yield* recorder.close();
 	}
 	yield* active.record("active");
 	yield* secondPasses();
-	expect((yield* read()).spans.map((row) => row.name)).toStrictEqual(["effect.log", "middle", "effect.log", "latest", "effect.log", "active"]);
+	expect((yield* read()).spans.map((row) => row.name)).toStrictEqual(
+		["second", "third", "fourth", "fifth", "sixth", "active"].flatMap((name) => ["effect.log", name]),
+	);
 	yield* active.close();
-	expect((yield* read()).spans.map((row) => row.name)).toStrictEqual(["effect.log", "latest", "effect.log", "active"]);
+	expect((yield* read()).spans.map((row) => row.name)).toStrictEqual(
+		["third", "fourth", "fifth", "sixth", "active"].flatMap((name) => ["effect.log", name]),
+	);
 });
 
 localTraces.it("local recording preserves the application's installed native tracer", [], function* ({ nativeSpanNames, open }) {

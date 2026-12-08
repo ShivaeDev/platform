@@ -1,5 +1,4 @@
 import { Context, Effect, Layer } from "effect"
-import { eventually } from "@shivaedev/test/eventually.ts"
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts"
 
 class Token extends Context.Service<Token, string>()("@consumer/Token") {}
@@ -17,11 +16,6 @@ effectApp("retains packed harness types", function* (harness, context) {
   void context.task.name
   const value: string = yield* Token
   void value
-  const later: string = yield* eventually(Effect.succeed("ready"), {
-    interval: "1 millis",
-    times: 2,
-  })
-  void later
 
   // @ts-expect-error Packed harnesses do not widen unknown properties.
   harness.missing

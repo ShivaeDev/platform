@@ -33,17 +33,25 @@ for (const [ledger, traits] of [
 }
 
 migrationHost.it(
-	"when the poll budget expires, the waiting host fails with check mode's migration error, logs the pending migration and never starts the application",
+	"when the five-minute poll budget expires, the waiting host fails with check mode's migration error, logs the pending migration every 30 seconds until then and never starts the application",
 	[initiallyMigrated],
 	function* ({ applicationLifecycle, checkStartup, hostStarts, migrationLog, migrationLogMessages, pollBudgetExpires, startupFailure }) {
 		const checked = yield* checkStartup();
-		yield* hostStarts({ waitTimeout: "25 millis" });
+		yield* hostStarts();
 
 		yield* pollBudgetExpires();
 
 		yield* outcomes([
 			["application lifecycle", () => applicationLifecycle(), []],
-			["migration logs", () => migrationLogMessages(), ["Waiting for database migrations", "Timed out waiting for database migrations"]],
+			[
+				"migration logs",
+				() => migrationLogMessages(),
+				[
+					"Waiting for database migrations",
+					...Array.from({ length: 10 }, () => "Still waiting for database migrations"),
+					"Timed out waiting for database migrations",
+				],
+			],
 			["startup failure", () => startupFailure(), checked],
 			["timeout log", () => migrationLog("Timed out waiting for database migrations"), { annotations: pendingReady, level: "Info" }],
 		]);
@@ -96,10 +104,10 @@ migrationHost.it(
 );
 
 migrationHost.it(
-	"a waiting host repeats its pending ledger IDs and pg-boss component on the progress interval, independent of polling",
+	"a waiting host repeats its pending ledger IDs and pg-boss component every 30 seconds, independent of polling",
 	[pendingJobsSchema],
 	function* ({ hostStarts, migrationLog, migrationLogMessages, timePasses }) {
-		yield* hostStarts({ pollInterval: "1 second", progressInterval: "25 millis" });
+		yield* hostStarts({ pollInterval: "1 second" });
 		const waiting = {
 			annotations: {
 				pendingComponents: [
@@ -117,7 +125,7 @@ migrationHost.it(
 		};
 		expect(yield* migrationLog("Waiting for database migrations")).toStrictEqual(waiting);
 
-		yield* timePasses("25 millis");
+		yield* timePasses("30 seconds");
 
 		yield* outcomes([
 			["migration logs", () => migrationLogMessages(), ["Waiting for database migrations", "Still waiting for database migrations"]],

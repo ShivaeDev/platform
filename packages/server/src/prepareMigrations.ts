@@ -1,4 +1,4 @@
-import { Duration, Effect, Fiber, Schedule } from "effect";
+import { Effect, Fiber, Schedule } from "effect";
 import { Migrator } from "effect/sql";
 import { assertPostgresMigrations, postgresMigrationError } from "@shivaedev/sql/assertPostgresMigrations.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
@@ -20,7 +20,6 @@ export function prepareMigrations<R, E>(migrations: MigrationOptions<R, E>) {
 
 function waitForMigrations<R, E>(migrations: MigrationOptions<R, E>) {
 	return Effect.gen(function* () {
-		const progressInterval = migrations.progressInterval ?? Duration.seconds(30);
 		let pending: PendingPostgresMigrations = { components: [], migrations: [] };
 		let progress: Fiber.Fiber<never> | undefined;
 		function log(message: string) {
@@ -35,14 +34,14 @@ function waitForMigrations<R, E>(migrations: MigrationOptions<R, E>) {
 			}
 			if (progress === undefined) {
 				yield* log("Waiting for database migrations");
-				progress = yield* Effect.forever(Effect.sleep(progressInterval).pipe(Effect.andThen(log("Still waiting for database migrations")))).pipe(
+				progress = yield* Effect.forever(Effect.sleep("30 seconds").pipe(Effect.andThen(log("Still waiting for database migrations")))).pipe(
 					Effect.forkScoped,
 				);
 			}
 			return yield* Effect.fail(postgresMigrationError(pending));
 		}).pipe(
 			Effect.retry({
-				schedule: Schedule.max([Schedule.spaced(migrations.pollInterval ?? "1 second"), Schedule.during(migrations.waitTimeout ?? "5 minutes")]),
+				schedule: Schedule.max([Schedule.spaced(migrations.pollInterval ?? "1 second"), Schedule.during("5 minutes")]),
 				while: (error) => error instanceof Migrator.MigrationError && error.kind === "BadState",
 			}),
 			Effect.tapError((error) =>

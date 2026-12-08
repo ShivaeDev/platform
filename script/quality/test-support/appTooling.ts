@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { Deferred, Effect, FileSystem, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as TestClock from "effect/testing/TestClock";
+import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { starterModules, toolingFiles } from "#quality/test-support/starterModules.ts";
@@ -26,22 +26,20 @@ export const appTooling = storyKit({
 	verbs: (engine, story) => ({
 		build: () => {
 			story.tell("build the application with its shared Vite config");
-			return Effect.sync(() =>
-				spawnSync(process.execPath, ["--conditions=@shivaedev/source", join(starterModules, "vite/bin/vite.js"), "build"], {
-					cwd: engine.root,
-					encoding: "utf8",
-				}),
-			);
+			return runCommand(process.execPath, ["--conditions=@shivaedev/source", join(starterModules, "vite/bin/vite.js"), "build"], {
+				cwd: engine.root,
+			});
 		},
 		readBuild: () => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(join(engine.root, "dist/index.html"))),
 		request: (path: string) => Effect.tryPromise(() => fetch(new URL(path, engine.url)).then((response) => response.text())),
 		runTests: () => {
 			story.tell("run the application's DOM stories with the shared test config");
-			return Effect.sync(() =>
-				spawnSync(process.execPath, ["--conditions=@shivaedev/source", join(starterModules, "vitest/vitest.mjs"), "run", "--reporter", "verbose"], {
+			return runCommand(
+				process.execPath,
+				["--conditions=@shivaedev/source", join(starterModules, "vitest/vitest.mjs"), "run", "--reporter", "verbose"],
+				{
 					cwd: engine.root,
-					encoding: "utf8",
-				}),
+				},
 			);
 		},
 		*serve() {
@@ -52,20 +50,18 @@ export const appTooling = storyKit({
 				}),
 				{ port: 3000 },
 			);
-			const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-			const child = yield* spawner.spawn(ChildProcess.make(process.execPath, ["--conditions=@shivaedev/source", "serve.mjs"], { cwd: engine.root }));
+			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "serve.mjs"], { cwd: engine.root });
 			const address = yield* Deferred.make<string>();
+			yield* Effect.forkScoped(Stream.runDrain(child.stderr));
 			yield* child.stdout.pipe(
-				Stream.decodeText(),
-				Stream.splitLines,
 				Stream.runForEach((line) => (line.startsWith("VITE_URL=") ? Deferred.succeed(address, line.slice("VITE_URL=".length)) : Effect.void)),
 				Effect.forkScoped,
 			);
-			engine.url = yield* Deferred.await(address).pipe(Effect.timeout("20 seconds"));
+			engine.url = yield* Deferred.await(address).pipe(Effect.timeout("20 seconds"), TestClock.withLive);
 		},
 		typecheck: () => {
 			story.tell("typecheck a React application with the shared app preset");
-			return Effect.sync(() => spawnSync(join(starterModules, ".bin/tsc"), ["--noEmit"], { cwd: engine.root, encoding: "utf8" }));
+			return runCommand(join(starterModules, ".bin/tsc"), ["--noEmit"], { cwd: engine.root });
 		},
 	}),
 });

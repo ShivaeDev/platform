@@ -1,10 +1,5 @@
 import { realpathSync } from "node:fs";
-
-export interface Ran {
-	readonly status: number | null;
-	readonly stderr: string;
-	readonly stdout: string;
-}
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 
 const PREFIX = "create-app: ";
 
@@ -12,12 +7,12 @@ function withoutWorkspace(text: string, workspace: string) {
 	return text.replaceAll(realpathSync(workspace), "<workspace>").replaceAll(workspace, "<workspace>");
 }
 
-export function cliAnswer(result: Ran, workspace: string, success: (stdout: string) => string) {
-	if (result.status === 0) {
+export function cliAnswer(result: CommandResult, workspace: string, success: (stdout: string) => string) {
+	if (result.exitCode === 0) {
 		return success(result.stdout);
 	}
 	const at = result.stderr.lastIndexOf(PREFIX);
-	if (result.status === 1 && at !== -1) {
+	if (result.exitCode === 1 && at !== -1) {
 		const message = result.stderr
 			.slice(at)
 			.split("\n")
@@ -26,9 +21,9 @@ export function cliAnswer(result: Ran, workspace: string, success: (stdout: stri
 			.trim();
 		return withoutWorkspace(message, workspace);
 	}
-	return `crashed with exit ${result.status}: ${result.stdout}${result.stderr}`;
+	return `crashed with exit ${result.exitCode}: ${result.stdout}${result.stderr}`;
 }
 
-export function scriptOutcome(result: Ran) {
-	return result.status === 0 ? "passed" : `failed with exit ${result.status}:\n${result.stdout}${result.stderr}`;
+export function scriptOutcome(result: CommandResult) {
+	return result.exitCode === 0 ? "passed" : `failed with exit ${result.exitCode}:\n${result.stdout}${result.stderr}`;
 }

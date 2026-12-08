@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Effect, Schema } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { databaseName } from "#appFiles.ts";
 import { commitsIn } from "#test/appReadouts.ts";
@@ -108,13 +108,13 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 			),
 		preCommitHook: () => Effect.sync(() => hookAt(at(".git/hooks/pre-commit"))),
 		printedCdLeadsTo: () =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				const cd = engine.printed.split("\n").find((line) => line.trimStart().startsWith("cd "));
 				if (cd === undefined) {
 					return "no cd line";
 				}
-				const moved = spawnSync("sh", ["-c", `${cd}\npwd`], { cwd: engine.root, encoding: "utf8" });
-				return moved.status === 0 ? relative(realpathSync(engine.root), moved.stdout.trim()) : `cd failed: ${moved.stderr.trim()}`;
+				const moved = yield* runCommand("sh", ["-c", `${cd}\npwd`], { cwd: engine.root });
+				return moved.exitCode === 0 ? relative(realpathSync(engine.root), moved.stdout.trim()) : `cd failed: ${moved.stderr.trim()}`;
 			}),
 		qualityCalls: () =>
 			Effect.sync(() =>

@@ -4,11 +4,11 @@ import { Rpc, type RpcClient, RpcMessage, RpcTest } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { RequestTracing } from "#middleware.ts";
 import { type RequestTracingOptions, requestTracingLayer } from "#server/tracing.ts";
-import { annotationsOf, recorder } from "#test/rpc/harness.ts";
+import { annotationsOf, type Recorder, recorder } from "#test/rpc/harness.ts";
 import { rejectionAnswer } from "#test/rpc/rejectionAnswer.ts";
 import { Accounts, Handlers, REGISTRATION_SECRETS, registration } from "#test/rpc/tracingFixture.ts";
 
-const openTracing = Effect.fnUntraced(function* (options: RequestTracingOptions, recorded: ReturnType<typeof recorder>) {
+const openTracing = Effect.fnUntraced(function* (options: RequestTracingOptions, recorded: Recorder) {
 	const services = yield* Layer.build(Layer.mergeAll(Handlers, requestTracingLayer(options), recorded.layer));
 	const client = yield* RpcTest.makeClient(Accounts).pipe(Effect.provide(services));
 	return { client, services };
@@ -37,12 +37,12 @@ export const tracing = storyKit({
 		},
 	},
 	clock: "test",
-	create: () => {
+	*create() {
 		const connection: { current?: Effect.Success<ReturnType<typeof openTracing>> } = {};
 		const options: RequestTracingOptions = {};
 		const generated: string[] = [];
 		const rejected: { error?: unknown } = {};
-		return { ...recorder(), connection, generated, options, rejected };
+		return { ...(yield* recorder), connection, generated, options, rejected };
 	},
 	inspect: ({ logs }) => ({ annotations: logs.map((log) => log.annotations) }),
 	name: "RPC tracing",
