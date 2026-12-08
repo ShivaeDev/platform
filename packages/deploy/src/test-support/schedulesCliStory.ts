@@ -16,10 +16,10 @@ function without(environment: Record<string, string>, names: string[]): Record<s
 export const schedulesCli = storyKit({
 	create: (): { environment: Record<string, string> } => ({
 		environment: {
+			"RAILWAY_API_TOKEN": "railway-token",
 			"RAILWAY_ENVIRONMENT_ID": "environment-1",
 			"RAILWAY_POSTGRES_VOLUME_INSTANCE_ID": "volume-instance-1",
 			"RAILWAY_SERVICE_ID": "service-1",
-			"RAILWAY_TOKEN": "railway-token",
 		},
 	}),
 	name: "Postgres schedules CLI",
@@ -46,8 +46,8 @@ export const schedulesCli = storyKit({
 	}),
 });
 
-export const legacyToken = schedulesCli.trait("environment", "the app sets only RAILWAY_API_TOKEN", (engine) => {
-	engine.environment = { ...without(engine.environment, ["RAILWAY_TOKEN"]), "RAILWAY_API_TOKEN": "railway-token" };
+export const projectToken = schedulesCli.trait("environment", "the app sets only a project token in RAILWAY_TOKEN", (engine) => {
+	engine.environment = { ...without(engine.environment, ["RAILWAY_API_TOKEN"]), "RAILWAY_TOKEN": "railway-token" };
 });
 
 export const noTarget = schedulesCli.trait("environment", "the app sets no service or volume instance variables", (engine) => {

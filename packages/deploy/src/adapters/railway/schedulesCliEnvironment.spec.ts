@@ -1,8 +1,8 @@
 import { expect } from "vitest";
-import { legacyToken, noTarget, schedulesCli } from "#test-support/schedulesCliStory.ts";
+import { noTarget, projectToken, schedulesCli } from "#test-support/schedulesCliStory.ts";
 
-schedulesCli.it("the CLI reads the token from RAILWAY_TOKEN only", [legacyToken], ({ run }) => {
-	expect(run([])).toContain("RAILWAY_TOKEN");
+schedulesCli.it("the CLI reads its Bearer token from RAILWAY_API_TOKEN only", [projectToken], ({ run }) => {
+	expect(run([])).toContain("RAILWAY_API_TOKEN");
 });
 
 schedulesCli.it("the CLI reads the service and volume instance from the environment, not flags", [noTarget], ({ run }) => {

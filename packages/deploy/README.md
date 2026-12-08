@@ -55,7 +55,7 @@ export const postgresSchedules = {
 
 The command sends each GraphQL call through the `RailwayGraphql` service in `railway/Graphql.ts`. A GraphQL error, an HTTP failure or a call Railway has not answered after thirty seconds fails with `RailwayGraphqlError`. When Railway refuses with an HTTP status and GraphQL errors in the body, the message names the status and Railway's own messages, such as `Railway GraphQL failed: HTTP 400: Volume instance not found`. `checkPostgresSchedules` and `applyPostgresSchedules` in `railway/postgresSchedules.ts` are Effects that need `RailwayGraphql.layer({ token })` and an `HttpClient`.
 
-Set `RAILWAY_TOKEN`, `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_POSTGRES_VOLUME_INSTANCE_ID`, then run the command from the app root. `--config` selects the TypeScript module exporting `postgresSchedules`; it defaults to `.railway/postgres-schedules.ts`.
+Set `RAILWAY_API_TOKEN` to a Railway account or workspace token, `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_POSTGRES_VOLUME_INSTANCE_ID`, then run the command from the app root. `--config` selects the TypeScript module exporting `postgresSchedules`; it defaults to `.railway/postgres-schedules.ts`.
 
 ```sh
 node node_modules/@shivaedev/deploy/dist/cli.js
