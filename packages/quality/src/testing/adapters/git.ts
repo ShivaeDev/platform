@@ -1,7 +1,8 @@
-import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { Config, Effect, Option } from "effect";
-import { isolatedGitEnvironment } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { CommandFailed } from "@shivaedev/command/CommandFailed.ts";
+import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
+import { isolatedGitEnvironment } from "@shivaedev/test-story/server/isolatedGit.ts";
 
 const INHERITED = Object.fromEntries(
 	["HOME", "HEAVY_PROCESS_LOCK", "HEAVY_PROCESS_LOCK_ID", "PATH"].flatMap((name) =>
@@ -28,35 +29,30 @@ const SETTINGS = [
 	"core.hooksPath=/dev/null",
 ];
 
-export function git(root: string, ...args: readonly string[]): string {
-	return execFileSync("git", [...SETTINGS.flatMap((setting) => ["-c", setting]), ...args], {
-		cwd: root,
-		encoding: "utf8",
-		env: isolatedEnvironment(root),
-		stdio: ["ignore", "pipe", "pipe"],
-	});
-}
+const CONFIGURED = SETTINGS.flatMap((setting) => ["-c", setting]);
 
-export function commitAll(root: string, message: string): void {
-	git(root, "add", "--all");
-	git(root, "commit", "--quiet", "--message", message);
-}
+export const git = Effect.fn("QualityTesting.git")(function* (root: string, ...args: readonly string[]) {
+	return yield* commandOutput("git", [...CONFIGURED, ...args], { cwd: root, env: isolatedEnvironment(root) });
+});
 
-export function mergeBranch(root: string, branch: string): "merged" | "conflicted" {
-	const result = spawnSync("git", [...SETTINGS.flatMap((setting) => ["-c", setting]), "merge", "--quiet", "--no-edit", branch], {
-		cwd: root,
-		encoding: "utf8",
-		env: isolatedEnvironment(root),
-	});
-	if (result.status !== 0 && result.status !== 1) {
-		throw new Error(`git merge failed: ${result.error ?? result.stderr}`);
+export const commitAll = Effect.fn("QualityTesting.commitAll")(function* (root: string, message: string) {
+	yield* git(root, "add", "--all");
+	yield* git(root, "commit", "--quiet", "--message", message);
+});
+
+// git merge exits with 1 when the merge stops on conflicts, which a story sets up on purpose.
+export const mergeBranch = Effect.fn("QualityTesting.mergeBranch")(function* (root: string, branch: string) {
+	const result = yield* runCommand("git", [...CONFIGURED, "merge", "--quiet", "--no-edit", branch], { cwd: root, env: isolatedEnvironment(root) });
+	if (result.exitCode !== 0 && result.exitCode !== 1) {
+		const message = `git merge exited with code ${result.exitCode}: ${result.stderr.trim()}`;
+		return yield* new CommandFailed({ command: "git", exitCode: result.exitCode, message, stderr: result.stderr.trim() });
 	}
-	return result.status === 0 ? "merged" : "conflicted";
-}
+	return result.exitCode === 0 ? "merged" : "conflicted";
+});
 
-export function branchOff(root: string): string {
-	git(root, "init", "--quiet");
-	commitAll(root, "Base");
-	git(root, "switch", "--quiet", "--create", "work");
+export const branchOff = Effect.fn("QualityTesting.branchOff")(function* (root: string) {
+	yield* git(root, "init", "--quiet");
+	yield* commitAll(root, "Base");
+	yield* git(root, "switch", "--quiet", "--create", "work");
 	return root;
-}
+});

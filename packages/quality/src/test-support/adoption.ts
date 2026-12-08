@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#adapters/runMain.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { qualityArgs, runQuality } from "#testing/adapters/cli.ts";
 import { branchOff } from "#testing/adapters/git.ts";
@@ -19,7 +20,7 @@ interface Adoption {
 export const adoption = storyKit({
 	*create() {
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
-		const root = qualityTree([
+		const root = yield* qualityTree([
 			config('{ sources: ["src"] }'),
 			{ content: "export function value() { return 1; }", path: "src/value.ts" },
 			{ content: JSON.stringify({ scripts: { baseline: `node ${qualityArgs(["baseline"]).join(" ")}` }, type: "module" }), path: "package.json" },
@@ -28,6 +29,7 @@ export const adoption = storyKit({
 		return engine;
 	},
 	inspect: ({ answer }) => ({ answer }),
+	layer: services,
 	name: "Quality adoption",
 	stages: ["repository"],
 	verbs: (engine, story) => {
@@ -66,7 +68,7 @@ function recordDebt(root: string) {
 
 export const newRuleDebt = adoption.trait("repository", "the upgrade finds a TODO above the existing baseline", function* (engine) {
 	yield* recordDebt(engine.root);
-	branchOff(engine.root);
+	yield* branchOff(engine.root);
 	writeFileSync(join(engine.root, "src/value.ts"), `// TODO: finish the feature\n${readFileSync(join(engine.root, "src/value.ts"), "utf8")}`);
 });
 

@@ -1,8 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { format } from "node:util";
 import { Config, ConfigProvider, Console, Effect, Option } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { exitCode, explained, services } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
 import { isolatedEnvironment, qualityGitEnvironment } from "#testing/adapters/git.ts";
@@ -112,9 +112,9 @@ export function runQuality(root: string, ...args: readonly string[]): Effect.Eff
 	return runQualityWith(root, {}, ...args);
 }
 
-export function quality(root: string, ...args: readonly string[]): Run {
-	const result = spawnSync("node", qualityArgs(args), { cwd: root, encoding: "utf8", env: isolatedEnvironment(root) });
-	return { status: result.status, stderr: result.stderr, stdout: result.stdout };
-}
+export const quality = Effect.fn("QualityTesting.quality")(function* (root: string, ...args: readonly string[]) {
+	const run = yield* runCommand("node", qualityArgs(args), { cwd: root, env: isolatedEnvironment(root) });
+	return { status: run.exitCode, stderr: run.stderr, stdout: run.stdout } satisfies Run;
+});
 
 export const CLI_EXIT = { invalid: 2, passed: 0, rejected: 1 } as const;

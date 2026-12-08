@@ -1,7 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { Effect } from "effect";
 import sortPackageJson from "sort-package-json";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { shellWords } from "#hooks/command.ts";
 import { qualityArgs, type Run } from "#testing/adapters/cli.ts";
 import { commitAll, git, isolatedEnvironment } from "#testing/adapters/git.ts";
@@ -68,13 +69,13 @@ function withBin(root: string): void {
 }
 
 // Use the installed bin boundary so hooks run the executable a package manager would link.
-export function hookRepository({
+export const hookRepository = Effect.fn("QualityTesting.hookRepository")(function* ({
 	configless = false,
 	files = configless ? DEFAULT_FILES : [CLEAN],
 	folder = "",
 	preCommit,
 	scripts = {},
-}: HookSetup = {}): HookRepository {
+}: HookSetup = {}) {
 	const root = seedTree(
 		[
 			...(configless
@@ -95,44 +96,49 @@ export function hookRepository({
 	);
 	withBin(join(root, folder));
 	linkPackage(join(root, folder));
-	formatTree(join(root, folder));
-	git(root, "init", "--quiet");
-	commitAll(root, "Base");
-	return { folder, hook: join(root, ".git", "hooks", "pre-commit"), root };
-}
+	yield* formatTree(join(root, folder));
+	yield* git(root, "init", "--quiet");
+	yield* commitAll(root, "Base");
+	return { folder, hook: join(root, ".git", "hooks", "pre-commit"), root } satisfies HookRepository;
+});
 
 export function withScripts(root: string, scripts: Readonly<Record<string, string>>, packageManager?: string): string {
 	writes(root, "package.json", manifest({ packageManager, scripts }));
 	return root;
 }
 
-export function withQualityAt(repository: HookRepository, path: string): string {
+export const withQualityAt = Effect.fn("QualityTesting.withQualityAt")(function* (repository: HookRepository, path: string) {
 	writes(repository.root, path, 'import "@shivaedev/quality/cli.ts";\n');
 	writes(repository.root, "package.json", manifest({ bin: { quality: `./${path}` }, devDependencies: { "@shivaedev/quality": "0.0.0" } }));
-	formatTree(repository.root);
+	yield* formatTree(repository.root);
 	return join(repository.root, path);
-}
+});
 
-export function withBareWorktree(repository: HookRepository, name: string, root = seedTree([])): string {
-	git(repository.root, "worktree", "add", "--quiet", "-b", name, root);
+export const withBareWorktree = Effect.fn("QualityTesting.withBareWorktree")(function* (repository: HookRepository, name: string, at?: string) {
+	const root = at ?? seedTree([]);
+	yield* git(repository.root, "worktree", "add", "--quiet", "-b", name, root);
 	return root;
-}
+});
 
-export function withWorktree(repository: HookRepository, name: string, at?: string): string {
-	const root = withBareWorktree(repository, name, at);
+export const withWorktree = Effect.fn("QualityTesting.withWorktree")(function* (repository: HookRepository, name: string, at?: string) {
+	const root = yield* withBareWorktree(repository, name, at);
 	withBin(join(root, repository.folder));
 	linkPackage(join(root, repository.folder));
 	return root;
-}
+});
 
-export function commits(cwd: string, message: string, environment: Readonly<Record<string, string>> = {}, staging = "--allow-empty"): Run {
-	const result = spawnSync("git", ["commit", "--quiet", staging, "--message", message], {
+export const commits = Effect.fn("QualityTesting.commits")(function* (
+	cwd: string,
+	message: string,
+	environment: Readonly<Record<string, string>> = {},
+	staging = "--allow-empty",
+) {
+	const { exitCode, stderr, stdout } = yield* runCommand("git", ["commit", "--quiet", staging, "--message", message], {
 		cwd,
-		encoding: "utf8",
 		env: { ...isolatedEnvironment(cwd), ...environment },
 	});
-	return { status: result.status, stderr: result.stderr, stdout: result.stdout };
-}
+	return { status: exitCode, stderr, stdout } satisfies Run;
+});
 
 export function hookText(repository: HookRepository): string | undefined {
 	return existsSync(repository.hook) ? readFileSync(repository.hook, "utf8") : undefined;

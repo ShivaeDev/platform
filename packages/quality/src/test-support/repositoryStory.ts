@@ -43,12 +43,12 @@ export const repositoryStory = storyKit({
 		...cliVerbs(engine, story.tell),
 		...skillReadouts(engine),
 		commits: (message: string) =>
-			Effect.sync(() => {
+			Effect.suspend(() => {
 				story.tell(`the author commits "${message}"`);
-				commitAll(engine.root, message);
+				return commitAll(engine.root, message);
 			}),
 		git: (...args: readonly string[]) =>
-			Effect.sync(() => {
+			Effect.suspend(() => {
 				story.tell(`the author runs git ${args.join(" ")}`);
 				return git(engine.root, ...args);
 			}),
@@ -84,16 +84,16 @@ export function repositoryHas(...files: readonly SeedFile[]) {
 }
 
 export function biomeFormatted() {
-	return repositoryStory.trait("formatting", "Biome has formatted every file, so formatting raises no finding", (engine) => {
-		formatTree(engine.root);
+	return repositoryStory.trait("formatting", "Biome has formatted every file, so formatting raises no finding", function* (engine) {
+		yield* formatTree(engine.root);
 	});
 }
 
 export function committed(message = "Base") {
-	return repositoryStory.trait("history", `git records every file in the commit "${message}"`, (engine) => {
+	return repositoryStory.trait("history", `git records every file in the commit "${message}"`, function* (engine) {
 		if (!existsSync(join(engine.root, ".git"))) {
-			git(engine.root, "init", "--quiet");
+			yield* git(engine.root, "init", "--quiet");
 		}
-		commitAll(engine.root, message);
+		yield* commitAll(engine.root, message);
 	});
 }

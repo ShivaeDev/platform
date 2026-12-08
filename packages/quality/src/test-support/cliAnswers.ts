@@ -45,9 +45,9 @@ export function cliVerbs(engine: CliEngine, tell: (line: string) => void) {
 				return recorded(engine, yield* runQuality(engine.root, ...args));
 			}),
 		spawns: (...args: readonly string[]) =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				tell(`the author starts the quality executable with ${args.length === 0 ? "no arguments" : args.join(" ")}`);
-				return recorded(engine, quality(engine.root, ...args));
+				return recorded(engine, yield* quality(engine.root, ...args));
 			}),
 		stderr: () => Effect.sync(() => answered(engine).stderr),
 		stdout: () => Effect.sync(() => answered(engine).stdout),

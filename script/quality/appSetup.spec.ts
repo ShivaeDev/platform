@@ -5,7 +5,7 @@ import { appSetup, enclosedApp, unversionedApp, worktreeApp } from "#quality/tes
 appSetup.it("installs the active commit gate for an application", [], function* ({ setup, commit, hook }) {
 	expect((yield* setup()).status).toBe(CLI_EXIT.passed);
 	expect(hook()).toContain("Installed by @shivaedev/quality");
-	const result = commit();
+	const result = yield* commit();
 	expect(result.status).not.toBe(CLI_EXIT.passed);
 	expect(result.stderr).toContain("run typecheck");
 });

@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { heldCheck } from "#test/heldCheck.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
@@ -80,11 +80,12 @@ function recoveryCommands(stdout: string): readonly string[] {
 }
 
 export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => void) {
-	function commitFrom(folder: string, message: string, staging?: string): CommitAnswer {
-		const run = commits(folder, message, engine.environment, staging);
-		engine.commit = { outcome: run.status === 0 ? "committed" : "rejected", stderr: run.stderr };
-		return engine.commit;
-	}
+	const commitFrom = Effect.fnUntraced(function* (folder: string, message: string, staging?: string) {
+		const run = yield* commits(folder, message, engine.environment, staging);
+		const answer: CommitAnswer = { outcome: run.status === 0 ? "committed" : "rejected", stderr: run.stderr };
+		engine.commit = answer;
+		return answer;
+	});
 	return {
 		...cliVerbs(engine, tell),
 		commitCheckKilledWhileBiomeRuns: () =>
@@ -111,22 +112,22 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 			}),
 		commitOutcome: () => Effect.sync(() => committed(engine).outcome),
 		commits: (message: string) =>
-			Effect.sync(() => {
+			Effect.suspend(() => {
 				tell(`the author commits "${message}"`);
 				return commitFrom(engine.root, message);
 			}),
 		commitsEditsIn: (worktree: string, message: string) =>
-			Effect.sync(() => {
+			Effect.suspend(() => {
 				tell(`the author commits every edit to a tracked file with git commit --all, "${message}", in the worktree ${worktree}`);
 				return commitFrom(folderOf(engine, worktree), message, "--all");
 			}),
 		commitsIn: (worktree: string, message: string) =>
-			Effect.sync(() => {
+			Effect.suspend(() => {
 				tell(`the author commits "${message}" in the worktree ${worktree}`);
 				return commitFrom(folderOf(engine, worktree), message);
 			}),
 		folder: (worktree?: string) => Effect.sync(() => realpathSync(worktree === undefined ? engine.root : folderOf(engine, worktree))),
-		history: () => Effect.sync(() => linesOf(git(builtRepository(engine).root, "log", "--format=%s"))),
+		history: () => Effect.suspend(() => Effect.map(git(builtRepository(engine).root, "log", "--format=%s"), linesOf)),
 		hook: () =>
 			Effect.sync(() => {
 				const text = hookText(builtRepository(engine));
@@ -150,26 +151,26 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 				return engine.answer;
 			}),
 		runsOwnQuality: (...args: readonly string[]) =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				if (engine.ownQuality === undefined) {
-					throw new Error("Declare qualityFileAt(path) before running the repository's own quality");
+					return yield* Effect.die(new Error("Declare qualityFileAt(path) before running the repository's own quality"));
 				}
 				tell(`the author runs the repository's own quality file with ${args.join(" ")}`);
-				const run = spawnSync("node", ["--conditions=@shivaedev/source", engine.ownQuality, ...args], {
+				const run = yield* runCommand("node", ["--conditions=@shivaedev/source", engine.ownQuality, ...args], {
 					cwd: engine.root,
-					encoding: "utf8",
 					env: isolatedEnvironment(engine.root),
 				});
-				engine.answer = answerOf({ status: run.status, stderr: run.stderr, stdout: run.stdout });
-				return engine.answer;
+				const answer = answerOf({ status: run.exitCode, stderr: run.stderr, stdout: run.stdout });
+				engine.answer = answer;
+				return answer;
 			}),
 		runsPrintedRecovery: () =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				tell("the author runs the commands the check printed to get the working copies back");
 				for (const command of recoveryCommands(engine.answer?.stdout ?? "")) {
-					const run = spawnSync("sh", ["-c", command], { cwd: engine.root, encoding: "utf8", env: isolatedEnvironment(engine.root) });
-					if (run.status !== 0) {
-						throw new Error(`${command} exited ${String(run.status)}: ${run.stderr}`);
+					const run = yield* runCommand("sh", ["-c", command], { cwd: engine.root, env: isolatedEnvironment(engine.root) });
+					if (run.exitCode !== 0) {
+						return yield* Effect.die(new Error(`${command} exited ${run.exitCode}: ${run.stderr}`));
 					}
 				}
 			}),

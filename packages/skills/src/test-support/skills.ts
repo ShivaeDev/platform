@@ -95,7 +95,7 @@ function verbs(engine: Fixture, tell: (line: string) => void) {
 			};
 		}),
 		workflow: {
-			pushedCommit: () => Effect.sync(() => pushedCommit(remote())),
+			pushedCommit: () => Effect.suspend(() => pushedCommit(remote())),
 			runs: (step: string) => {
 				tell(`the sync workflow runs its step: ${step}`);
 				return runStep(engine.repo, step);

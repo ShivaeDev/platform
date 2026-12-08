@@ -13,9 +13,8 @@ const RULE_URL = new URL("./customServiceRule.ts", import.meta.url).href;
 export const customServiceStory = storyKit({
 	create: () =>
 		Effect.acquireRelease(
-			Effect.sync(() => ({
-				output: { stderr: "", stdout: "" } satisfies Output,
-				root: qualityTree([
+			Effect.map(
+				qualityTree([
 					{
 						content: [
 							'import { defineConfig } from "@shivaedev/quality/config.ts";',
@@ -26,7 +25,8 @@ export const customServiceStory = storyKit({
 					},
 					{ content: "export function value(): number {\n\treturn 1;\n}\n", path: "src/value.ts" },
 				]),
-			})),
+				(root) => ({ output: { stderr: "", stdout: "" } satisfies Output, root }),
+			),
 			({ root }) => Effect.sync(() => rmSync(root, { force: true, recursive: true })),
 		),
 	inspect: ({ output }) => output,

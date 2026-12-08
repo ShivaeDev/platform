@@ -13,13 +13,11 @@ const create = Effect.fn("ReleaseStory.create")(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const root = yield* fs.makeTempDirectoryScoped({ prefix: "platform-release-" });
 	yield* copyRepository(repository, root);
-	yield* Effect.sync(() => {
-		initRepository(root);
-		git(root, "config", "user.email", "release@example.test");
-		git(root, "config", "user.name", "Release Stories");
-		git(root, "add", ".");
-		git(root, "commit", "-m", "Workspace before release");
-	});
+	yield* initRepository(root);
+	yield* git(root, "config", "user.email", "release@example.test");
+	yield* git(root, "config", "user.name", "Release Stories");
+	yield* git(root, "add", ".");
+	yield* git(root, "commit", "-m", "Workspace before release");
 	const installed = yield* command(root, ["install", "--frozen-lockfile"]);
 	if (installed.status !== 0) {
 		return yield* Effect.fail(new Error(`Cannot install the release workspace: ${installed.stdout}\n${installed.stderr}`));
@@ -51,8 +49,6 @@ export const pending = platform.trait("pending", "framework and binary changes a
 		join(root, ".changeset/release-story.md"),
 		'---\n"@shivaedev/platform": patch\n"@shivaedev/create-app": patch\n---\n\n### Fixed\n\n- `@shivaedev/platform`: Release story behavior.\n- `@shivaedev/create-app`: Release story behavior.\n',
 	);
-	yield* Effect.sync(() => {
-		git(root, "add", ".changeset/release-story.md");
-		git(root, "commit", "-m", "Pending release story");
-	});
+	yield* git(root, "add", ".changeset/release-story.md");
+	yield* git(root, "commit", "-m", "Pending release story");
 });

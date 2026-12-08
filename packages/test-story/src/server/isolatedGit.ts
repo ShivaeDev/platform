@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 
 // A git hook that runs the tests exports these for its own repository and commit, and git itself clears the first group
 // (`git rev-parse --local-env-vars`) before it enters another repository.
@@ -25,12 +26,6 @@ const INHERITED = [
 	"GIT_COMMITTER_DATE",
 ];
 
-export interface GitRun {
-	readonly status: number | null;
-	readonly stderr: string;
-	readonly stdout: string;
-}
-
 // Detached auto maintenance outlives the git call and races the story's removal of its temporary repository.
 export function isolatedGitEnvironment(handed: Readonly<Record<string, string>> = {}): Readonly<Record<string, string | undefined>> {
 	return {
@@ -56,8 +51,10 @@ export function isolatedGitCommand(
 	return ["env", ...variables, ...command];
 }
 
-export function isolatedGit(cwd: string, args: readonly string[], handed: Readonly<Record<string, string>> = {}): GitRun {
-	const [command, ...rest] = isolatedGitCommand(["git", ...args], handed);
-	const { status, stderr, stdout } = spawnSync(command, rest, { cwd, encoding: "utf8" });
-	return { status, stderr, stdout };
-}
+export const isolatedGit = Effect.fn("Story.isolatedGit")(function* (
+	cwd: string,
+	args: readonly string[],
+	handed: Readonly<Record<string, string>> = {},
+) {
+	return yield* runCommand("git", args, { cwd, env: isolatedGitEnvironment(handed), extendEnv: true });
+});

@@ -2,7 +2,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import { Yaml } from "effect/encoding";
-import { isolatedGit, isolatedGitCommand } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit, isolatedGitCommand } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { CLI, exec } from "#test/cli.ts";
 import { writeFile } from "#test/fixture.ts";
 
@@ -36,12 +36,10 @@ function step(name: string) {
 	});
 }
 
-function git(cwd: string, ...args: readonly string[]): string {
-	const result = isolatedGit(cwd, ["-c", "user.name=Contributor", "-c", "user.email=contributor@example.com", ...args]);
-	if (result.status !== 0) {
-		throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
-	}
-	return result.stdout;
+function git(cwd: string, ...args: readonly string[]) {
+	return Effect.flatMap(isolatedGit(cwd, ["-c", "user.name=Contributor", "-c", "user.email=contributor@example.com", ...args]), (result) =>
+		result.exitCode === 0 ? Effect.succeed(result.stdout) : Effect.die(new Error(`git ${args.join(" ")} failed: ${result.stderr}`)),
+	);
 }
 
 export function runStep(repo: string, name: string) {
@@ -64,18 +62,18 @@ export const checkOutPullRequest = Effect.fn("SkillsWorkflow.checkOutPullRequest
 	)(repo);
 	yield* fs.chmod(path.join(repo, "node_modules/.bin/shivaedev-skills"), 0o755);
 	yield* writeFile(".gitignore", "node_modules\n")(repo);
-	git(remote, "init", "--bare", "--quiet");
-	git(repo, "init", "--quiet", `--initial-branch=${BRANCH}`);
-	git(repo, "remote", "add", "origin", remote);
-	git(repo, "add", "--all");
-	git(repo, "commit", "--quiet", "--message", "Select the shared skills");
-	git(repo, "push", "--quiet", "--set-upstream", "origin", BRANCH);
+	yield* git(remote, "init", "--bare", "--quiet");
+	yield* git(repo, "init", "--quiet", `--initial-branch=${BRANCH}`);
+	yield* git(repo, "remote", "add", "origin", remote);
+	yield* git(repo, "add", "--all");
+	yield* git(repo, "commit", "--quiet", "--message", "Select the shared skills");
+	yield* git(repo, "push", "--quiet", "--set-upstream", "origin", BRANCH);
 	return remote;
 });
 
-export function pushedCommit(remote: string) {
+export const pushedCommit = Effect.fn("SkillsWorkflow.pushedCommit")(function* (remote: string) {
 	return {
-		files: git(remote, "ls-tree", "-r", "--name-only", BRANCH).trim().split("\n"),
-		subject: git(remote, "log", "-1", "--format=%s", BRANCH).trim(),
+		files: (yield* git(remote, "ls-tree", "-r", "--name-only", BRANCH)).trim().split("\n"),
+		subject: (yield* git(remote, "log", "-1", "--format=%s", BRANCH)).trim(),
 	};
-}
+});
