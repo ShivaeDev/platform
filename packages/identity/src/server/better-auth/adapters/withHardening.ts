@@ -1,10 +1,6 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, verifyPassword } from "better-auth/api";
 
-export interface BetterAuthHardeningOptions {
-	readonly requirePasswordForEmailChange?: boolean;
-}
-
 const emailChangePassword = {
 	hooks: {
 		before: [
@@ -24,13 +20,13 @@ const emailChangePassword = {
 	id: "identity-email-change-password",
 } satisfies BetterAuthPlugin;
 
-export function withHardening<TOptions extends BetterAuthOptions>(options: TOptions, hardening: BetterAuthHardeningOptions = {}): TOptions {
+export function withHardening<TOptions extends BetterAuthOptions>(options: TOptions): TOptions {
 	return {
 		...options,
 		emailAndPassword: options.emailAndPassword && {
 			...options.emailAndPassword,
 			revokeSessionsOnPasswordReset: options.emailAndPassword.revokeSessionsOnPasswordReset ?? true,
 		},
-		plugins: [...(options.plugins ?? []), ...(hardening.requirePasswordForEmailChange === false ? [] : [emailChangePassword])],
+		plugins: [...(options.plugins ?? []), emailChangePassword],
 	};
 }

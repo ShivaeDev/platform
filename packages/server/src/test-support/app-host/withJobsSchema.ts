@@ -2,7 +2,7 @@ import { Effect, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
 import { getRollbackPlans, PgBoss } from "pg-boss";
 import pgBossPackage from "pg-boss/package.json" with { type: "json" };
-import { installPgBossSchema, pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { migrationHost } from "#test/app-host/migrationStory.ts";
 
@@ -11,11 +11,12 @@ export function withJobsSchema(version: "missing" | "older" | "current" | "witho
 		const schema = `${state.table}_jobs`;
 		const sql = yield* SqlClient.SqlClient;
 		yield* migratePostgres({ ...state.migrations, lockTimeout: "5 seconds" });
-		state.migrations.components.push(pgBossSchema({ schema }));
+		const component = pgBossSchema({ schema });
+		state.migrations.components.push(component);
 		if (version === "missing") {
 			return;
 		}
-		yield* installPgBossSchema({ schema });
+		yield* component.apply;
 		if (version === "without deferrals") {
 			yield* sql`DROP TABLE ${sql(schema)}.effect_job_deferral`;
 		}

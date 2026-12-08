@@ -11,7 +11,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
-export const providerOnlyHost = Effect.fnUntraced(function* (enabledPaths: readonly string[], disabledPaths: string[], preset: boolean) {
+export const providerOnlyHost = Effect.fnUntraced(function* (disabledPaths: string[], preset: boolean) {
 	const accountHooks: string[] = [];
 	const options = {
 		account: { storeAccountCookie: true },
@@ -40,7 +40,7 @@ export const providerOnlyHost = Effect.fnUntraced(function* (enabledPaths: reado
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount({ options }, { enabledPaths, ...(preset ? { preset: "provider-only" } : {}) })
+	const mounted = yield* betterAuthMount({ options }, { ...(preset ? { preset: "provider-only" } : {}) })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(

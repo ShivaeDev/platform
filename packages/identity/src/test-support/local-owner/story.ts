@@ -16,7 +16,7 @@ import { socketUpgrade } from "#test/socketUpgrade.ts";
 
 const postgres = makePostgresTestLayer({
 	migrations: { loader: Migrator.fromRecord({ "1_machine_tokens": machineTokenMigration }), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 type Machine = Effect.Success<ReturnType<OwnerHost["local"]["machines"]["issue"]>>;

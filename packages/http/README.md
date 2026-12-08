@@ -183,18 +183,21 @@ Oversized `content-length` headers are rejected before reading. If `MaxBodySize`
 A library that answers a Fetch `Request` with a `Response`, such as an auth provider, mounts as a native route through `fetchRoute` from `server/fetchRoute.ts`. It is the one way to serve such a handler: it reads the body through `readBoundedBody`, resolves the client's address, and returns the handler's `Response` as the route's answer.
 
 ```ts
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Effect } from "effect";
 import { HttpRouter } from "effect/http";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 
-const webhooks = HttpRouter.add(
+const transport = new WebStandardStreamableHTTPServerTransport();
+
+const mcp = HttpRouter.add(
 	"POST",
-	"/hooks/*",
-	fetchRoute((request) => Effect.promise(() => hooks.handler(request))),
+	"/mcp",
+	fetchRoute((request) => Effect.promise(() => transport.handleRequest(request))),
 );
 ```
 
-`hooks.handler` is the library's Fetch handler. A handler written in Effect is a native `HttpRouter` route that reads its body with `readBoundedBody` instead. The callback receives the Fetch `Request` and a `ClientAddress` with an `address` and a `source` of `"peer"` or `"forwarded"`. A GET or HEAD request reads no body; any other method reads it through `readBoundedBody`, so it needs `HttpIncomingMessage.MaxBodySize` like any bounded route and answers 413 beyond it before the handler runs. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
+`transport.handleRequest` is the MCP SDK's Fetch handler, answering for the `Server` connected to `transport`. A handler written in Effect is a native `HttpRouter` route that reads its body with `readBoundedBody` instead. The callback receives the Fetch `Request` and a `ClientAddress` with an `address` and a `source` of `"peer"` or `"forwarded"`. A GET or HEAD request reads no body; any other method reads it through `readBoundedBody`, so it needs `HttpIncomingMessage.MaxBodySize` like any bounded route and answers 413 beyond it before the handler runs. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
 
 The client address follows `HostClientAddress` from `server/HostClientAddress.ts`, a `Context.Reference` of `{ trustedProxy?, clientIpHeader? }` that trusts nothing by default. `@shivaedev/server`'s `appHost` provides it from its `trustedProxy` and `AUTH_CLIENT_IP_HEADER`; a route served elsewhere provides it with `Effect.provideService`. An untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and the address is the peer's. A trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost hop that is not a trusted proxy as a `forwarded` address, or the peer when there is none.
 

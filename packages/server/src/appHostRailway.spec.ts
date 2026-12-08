@@ -5,7 +5,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { clientIp, railway, untrustedPeer } from "#test/better-auth/clientIp.ts";
 
 clientIp.it(
-	"behind Railway, the session records the X-Real-IP the host names clients in despite forged X-Forwarded-For, and sign-in sends a secure cookie",
+	"with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth returns X-Real-IP in the session despite forged X-Forwarded-For and sends a secure cookie",
 	[railway],
 	function* ({ signUp, signInResponse, sessionIpAddress }) {
 		yield* signUp();
@@ -34,17 +34,21 @@ for (const [scenario, traits, headers, address] of [
 	["without X-Real-IP", [railway], { "x-forwarded-for": "198.51.100.99" }, "100.64.0.2"],
 	["from an untrusted peer", [railway, untrustedPeer], { "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" }, "203.0.113.5"],
 ] as const) {
-	clientIp.it(`behind Railway, the session records the peer address ${scenario}`, traits, function* ({ signUp, signInResponse, sessionIpAddress }) {
-		yield* signUp();
+	clientIp.it(
+		`with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth returns the peer address in the session ${scenario}`,
+		traits,
+		function* ({ signUp, signInResponse, sessionIpAddress }) {
+			yield* signUp();
 
-		const response = yield* signInResponse({ origin: "https://app.example", ...headers });
+			const response = yield* signInResponse({ origin: "https://app.example", ...headers });
 
-		expect(yield* sessionIpAddress(response.cookies)).toBe(address);
-	});
+			expect(yield* sessionIpAddress(response.cookies)).toBe(address);
+		},
+	);
 }
 
 clientIp.it(
-	"behind Railway, sign-in limits one X-Real-IP despite changing forged X-Forwarded-For",
+	"with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth limits one X-Real-IP despite changing forged X-Forwarded-For",
 	[railway],
 	function* ({ signUp, signInResponse }) {
 		yield* signUp();

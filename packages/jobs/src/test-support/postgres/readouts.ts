@@ -103,6 +103,14 @@ export function readouts(engine: DatabaseEngine) {
 			Effect.sync(() =>
 				engine.logs.filter((entry) => runtime === undefined || entry.runtime === runtime).map(({ level, message }) => ({ level, message })),
 			),
+		loggedClientErrors: () =>
+			Effect.sync(() =>
+				engine.logs.flatMap(({ message }) =>
+					typeof message === "object" && message !== null && Reflect.get(message, "event") === "pg_boss_error"
+						? [Reflect.get(message, "message")]
+						: [],
+				),
+			),
 		mostRunningAtOnce: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => engine.work.peaks.get(queue.name) ?? 0),
 		overlappingAttempts: () => Effect.sync(() => engine.work.overlaps.map((id) => labelOf(engine, id))),
 		recordedJobLog: (as: string) =>
@@ -119,7 +127,6 @@ export function readouts(engine: DatabaseEngine) {
 			}),
 		remainingBudgets: (queue: Pick<QueueDefinition, "name">) =>
 			Effect.sync(() => engine.work.started.filter((attempt) => attempt.queue === queue.name).map(({ budget }) => budget)),
-		reported: () => Effect.sync(() => [...engine.reported]),
 		secondsUntilFirstAttempt: (as: string) =>
 			Effect.sync(() => {
 				const { id } = idOf(engine, as);

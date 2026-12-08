@@ -279,10 +279,7 @@ export function heavyLockHeldElsewhere() {
 	return generator.trait("lock", "another heavy run holds the heavy lock", function* (engine) {
 		const scope = yield* Scope.make();
 		yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void));
-		yield* acquireHeavyLock({ command: "another heavy run", lockPath: engine.lock }).pipe(
-			Effect.provideService(Scope.Scope, scope),
-			onlyTheStoryLock(engine.lock),
-		);
+		yield* acquireHeavyLock({ command: "another heavy run" }).pipe(Effect.provideService(Scope.Scope, scope), onlyTheStoryLock(engine.lock));
 		engine.otherHold = Option.some(scope);
 	});
 }

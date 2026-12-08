@@ -19,7 +19,7 @@ export const postgresGate = storyKit({
 						"--conditions=@shivaedev/source",
 						"--input-type=module",
 						"--eval",
-						`import { postgresTestUrl } from ${JSON.stringify(moduleUrl)}; console.log(JSON.stringify(postgresTestUrl(${JSON.stringify(name)})));`,
+						`import { Redacted } from "effect"; import { postgresTestUrl } from ${JSON.stringify(moduleUrl)}; const gate = postgresTestUrl(${JSON.stringify(name)}); console.log(JSON.stringify({ ...gate, url: gate.configured ? Redacted.value(gate.url) : undefined }));`,
 					],
 					{ encoding: "utf8", env: engine.env },
 				);

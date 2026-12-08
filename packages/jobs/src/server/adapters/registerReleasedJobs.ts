@@ -24,7 +24,6 @@ function announceReady(client: PgBossClient, workers: number) {
 export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 	client: PgBossClient,
 	jobs: readonly JobRegistration<R>[],
-	replaceWorkers: boolean,
 	schema: string | undefined,
 	stop: StopOptions | undefined,
 	retired: readonly string[] = [],
@@ -34,15 +33,15 @@ export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
 	const workers = jobs.filter((job) => job._tag !== "QueueDefinition");
 	const scope = yield* Effect.scope;
 	const register = retireJobs(client, jobs, retired).pipe(
-		Effect.andThen(registerJobs(client, jobs, replaceWorkers, schema, true, stop)),
+		Effect.andThen(registerJobs(client, jobs, schema, true, stop)),
 		Effect.provideService(Scope.Scope, scope),
 	);
 	if (Option.isNone(signal) || (workers.length === 0 && retired.length === 0)) {
 		yield* register;
 		return yield* announceReady(client, workers.length);
 	}
-	yield* registerJobs(client, jobs, replaceWorkers, schema, false, stop);
-	let working = replaceWorkers;
+	yield* registerJobs(client, jobs, schema, false, stop);
+	let working = false;
 	let paused = false;
 	yield* signal.value.register((active) =>
 		Effect.gen(function* () {

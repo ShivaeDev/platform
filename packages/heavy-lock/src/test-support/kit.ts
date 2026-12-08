@@ -7,7 +7,7 @@ import { SecureRandom } from "effect/crypto";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { HOLDER_ID_ENV } from "#holder.ts";
 import { cli } from "#test/cli.ts";
-import { acquireInScope, buildLayer, commandVerbs, startCommand } from "#test/commands.ts";
+import { acquireInScope, commandVerbs, startCommand } from "#test/commands.ts";
 import { draft } from "#test/draft.ts";
 import { cleanupFails, draftWriteFails } from "#test/fileFaults.ts";
 import { createLock, type HolderProcess, lockDirectory, lockVerbs, readLock, seedHolder, writeLock } from "#test/lock.ts";
@@ -83,18 +83,6 @@ export function locale(value: string) {
 	});
 }
 
-export function pollingEvery(milliseconds: number) {
-	return lockStory.trait("configuration", `the lock is polled every ${milliseconds}ms`, (engine) => {
-		engine.options = { ...engine.options, pollInterval: `${milliseconds} millis` };
-	});
-}
-
-export function noPollInterval() {
-	return lockStory.trait("configuration", "no polling interval is given", (engine) => {
-		engine.options = { ...engine.options, pollInterval: undefined };
-	});
-}
-
 export function noCommandOption() {
 	return lockStory.trait("configuration", "no command is given", (engine) => {
 		engine.omitsCommand = true;
@@ -107,12 +95,11 @@ export function idBytes(byte: number) {
 	});
 }
 
-export function lockPathsFrom(sources: readonly ("explicit" | "HEAVY_PROCESS_LOCK" | "HOME")[]) {
-	const described = sources.length === 0 ? "no lock path option, HEAVY_PROCESS_LOCK or HOME is set" : `lock paths come from ${sources.join(", ")}`;
+export function lockPathsFrom(sources: readonly ("HEAVY_PROCESS_LOCK" | "HOME")[]) {
+	const described = sources.length === 0 ? "neither HEAVY_PROCESS_LOCK nor HOME is set" : `lock paths come from ${sources.join(", ")}`;
 	return lockStory.trait("configuration", described, (engine) => {
-		engine.options = { ...engine.options, lockPath: sources.includes("explicit") ? engine.paths.explicit : undefined };
-		if (sources.includes("HEAVY_PROCESS_LOCK")) {
-			engine.env.HEAVY_PROCESS_LOCK = engine.paths.HEAVY_PROCESS_LOCK;
+		if (!sources.includes("HEAVY_PROCESS_LOCK")) {
+			Reflect.deleteProperty(engine.env, "HEAVY_PROCESS_LOCK");
 		}
 		if (sources.includes("HOME")) {
 			engine.env.HOME = engine.home;
@@ -215,8 +202,4 @@ export function waiting(name: string) {
 
 export function acquiredInScope(name: string) {
 	return lockStory.trait("command", `${name} acquires the lock in a scope it keeps open`, (engine) => acquireInScope(engine, name));
-}
-
-export function layerBuilt(name: string) {
-	return lockStory.trait("command", `${name} builds the lock's Layer in a scope it keeps open`, (engine) => buildLayer(engine, name));
 }

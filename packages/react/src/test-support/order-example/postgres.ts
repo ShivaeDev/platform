@@ -1,4 +1,4 @@
-import { Effect, Redacted } from "effect";
+import { Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -16,5 +16,5 @@ export const migrations = {
 };
 export const orderDatabase = makePostgresTestLayer({
 	migrations,
-	url: Redacted.make(databaseUrl ?? "postgresql://disabled"),
+	url: databaseUrl,
 });
