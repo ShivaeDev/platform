@@ -61,12 +61,10 @@ for (const { description, body } of [
 	{ body: ATTRIBUTED.replace("`@test/api`:", "`@test/core`:"), description: "moving an attributed bullet to another package" },
 ]) {
 	workspace.it(
-		`check refuses ${description} in main's shared.md`,
+		`check accepts ${description} in main's pending shared.md outside a release`,
 		[shared, onMain, changesetEdited("shared", packages, body)],
 		function* ({ check }) {
-			expect(yield* check()).toBe(
-				"refused: shared.md: keep pending changesets unchanged; add a new file for later changes or run releases apply to consume them.",
-			);
+			expect(yield* check()).toBe("valid");
 		},
 	);
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 - 2026-12-07
+
+### Changed
+
+- Runs and acceptance evidence live in the shared run registry, and failures and raw event data come from the shared constructors.
+
 ## 0.8.0 - 2026-12-07
 
 ### Breaking

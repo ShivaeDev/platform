@@ -5,23 +5,23 @@ import type { ChangesetConfig } from "#config.ts";
 import { ReleaseError } from "#error.ts";
 import type { Source, Workspace } from "#model.ts";
 import { packageAttribution } from "#packageAttribution.ts";
-import { parseChangeset } from "#parser.ts";
+import { type Changeset, parseChangeset } from "#parser.ts";
 import { computePlan } from "#planner.ts";
 import { previousPackage } from "#previousPackage.ts";
 import { readHistory } from "#readHistory.ts";
 import { validateRelease } from "#validateRelease.ts";
 import { readWorkspace } from "#workspace.ts";
 
-const validateInputs = Effect.fn("Releases.validateInputs")(function* (before: readonly Source[], pending: readonly Source[], releasing: boolean) {
+const validateInputs = Effect.fn("Releases.validateInputs")(function* (before: readonly Source[], pending: readonly Source[]) {
 	for (const source of before) {
 		const preserved = pending.find((item) => item.name === source.name);
 		const unchanged =
 			preserved !== undefined
 			&& (preserved.text === source.text
 				|| (!packageAttribution.test(source.text) && preserved.text.replaceAll(new RegExp(packageAttribution, "gmu"), "- ") === source.text));
-		if (preserved === undefined ? !releasing : !unchanged) {
+		if (preserved !== undefined && !unchanged) {
 			return yield* new ReleaseError({
-				message: `${source.name}: keep pending changesets unchanged; add a new file for later changes or run releases apply to consume them.`,
+				message: `${source.name}: a release keeps the changesets it leaves pending unchanged; edit them in a separate pull request.`,
 			});
 		}
 	}
@@ -34,18 +34,25 @@ const parseDeclarations = Effect.fn("Releases.parseDeclarations")(function* (bef
 	);
 });
 
+function bumpedPackages(before: Workspace, after: Workspace, declarations: readonly Changeset[]) {
+	return after.packages.filter((pkg) => {
+		const old = previousPackage(before, declarations, pkg);
+		return old === undefined ? !pkg.manifest.private && pkg.manifest.version !== "0.0.0" : old.manifest.version !== pkg.manifest.version;
+	});
+}
+
 export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
 	const declarations = yield* parseDeclarations(before, after);
 	const packages = after.packages.map((pkg) => ({
 		...pkg,
 		manifest: { ...pkg.manifest, version: previousPackage(before, declarations, pkg)?.manifest.version ?? "0.0.0" },
 	}));
-	return yield* computePlan(
-		packages,
-		before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name)),
-		before.packages,
-		config,
-	);
+	// Only a release consumes the changesets it deletes; outside one, a deleted pending changeset is withdrawn.
+	const consumed =
+		bumpedPackages(before, after, declarations).length > 0
+			? before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name))
+			: [];
+	return yield* computePlan(packages, consumed, before.packages, config);
 });
 
 export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before: Workspace, after: Workspace, config: ChangesetConfig = {}) {
@@ -71,11 +78,7 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 			});
 		}
 	}
-	const bumped = after.packages.filter((pkg) => {
-		const old = previousPackage(before, declarations, pkg);
-		return old === undefined ? !pkg.manifest.private && pkg.manifest.version !== "0.0.0" : old.manifest.version !== pkg.manifest.version;
-	});
-	yield* validateInputs(before.changesets, after.changesets, bumped.length > 0);
+	const bumped = bumpedPackages(before, after, declarations);
 	if (bumped.length === 0) {
 		for (const pkg of after.packages) {
 			const old = previousPackage(before, declarations, pkg);
@@ -92,6 +95,8 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 			message: "A release needs deleted pending changesets from the base; restore versions and run releases apply.",
 		});
 	}
+	// A release must reproduce its notes from main's changesets, so it may consume them but not rewrite the ones it leaves pending.
+	yield* validateInputs(before.changesets, after.changesets);
 	yield* validateRelease(before, after, declarations, plan);
 });
 

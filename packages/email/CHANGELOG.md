@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.14 - 2026-12-07
+
+### Changed
+
+- Update `@shivaedev/http` from 0.13.0 to 0.14.0.
+- Update `@shivaedev/identity` from 0.47.0 to 0.48.0.
+- Update `@shivaedev/jobs` from 0.49.1 to 0.49.2.
+
 ## 0.10.13 - 2026-12-07
 
 ### Changed

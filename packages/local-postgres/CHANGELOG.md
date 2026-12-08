@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.2 - 2026-12-07
+
+### Changed
+
+- runs docker, psql and the PostgreSQL binaries through `@shivaedev/command`. `PostgresCommandError.message` holds at most the last 2000 characters of the command's stderr.
+
 ## 0.17.1 - 2026-12-06
 
 ### Changed

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Config, Console, Effect, FileSystem, Option, Path, Record } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { nodeInvocation } from "#adapters/nodeInvocation.ts";
 import type { RerunOptions } from "#options.ts";
 import { ATTEMPT_REPORT, attemptPaths, reportPaths } from "#reportPaths.ts";
@@ -17,22 +17,19 @@ const removeReports = Effect.fn("VitestRerun.removeReports")(function* (outputDi
 });
 
 const spawnAttempt = Effect.fn("VitestRerun.spawnAttempt")(function* (options: RerunOptions, attempt: number) {
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const path = yield* Path.Path;
 	const attemptModule = yield* path.fromFileUrl(new URL(import.meta.resolve("#attempt.ts"))).pipe(Effect.orDie);
 	const { execArgv, execPath } = yield* nodeInvocation;
 	// The Vitest CLI sets these before it loads the config; createVitest does not, and Vite would choose development for NODE_ENV.
 	const env = yield* Effect.orDie(Config.all(Record.map(CLI_ENVIRONMENT, (value, name) => Config.String(name).pipe(Config.withDefault(value)))));
-	const command = ChildProcess.make(execPath, [...execArgv, attemptModule, String(attempt), options.outputDir, ...options.vitestArgs], {
+	return yield* runCommand(execPath, [...execArgv, attemptModule, String(attempt), options.outputDir, ...options.vitestArgs], {
 		cwd: options.cwd,
 		env,
 		extendEnv: true,
-		stderr: "inherit",
-		stdin: "inherit",
-		stdout: "inherit",
-	});
-	return yield* spawner.exitCode(command).pipe(
-		Effect.map((code) => Option.some(Number(code))),
+		inherit: true,
+		interactive: true,
+	}).pipe(
+		Effect.map((result) => Option.some(result.exitCode)),
 		Effect.catch((error) => Effect.as(Console.error(`vitest-rerun: attempt ${attempt} ended without an exit code: ${error.message}`), Option.none())),
 	);
 });

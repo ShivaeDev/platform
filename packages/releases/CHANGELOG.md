@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.0 - 2026-12-07
+
+### Changed
+
+- `releases check` accepts a diff that releases nothing and edits or deletes a pending changeset. A deleted changeset is withdrawn, so `releases plan` and the release coverage check leave it out. A release still cannot rewrite the changesets it leaves pending, beyond adding attribution, and released history stays unchanged.
+- git spans are named `Command.runCommand` instead of `Releases.runCommand`.
+
+### Breaking
+
+- `@shivaedev/releases/runCommand.ts` is gone. Import `runCommand` from `@shivaedev/command/runCommand.ts` and pass the directory as `{ cwd }` after the arguments: `runCommand("git", args, { cwd: root })`.
+
 ## 0.17.0 - 2026-12-07
 
 ### Changed
