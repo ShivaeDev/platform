@@ -3,7 +3,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Deferred, Effect, FileSystem, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { developmentFiles } from "#test/developmentFiles.ts";
 
@@ -27,12 +27,9 @@ export const developmentApp = storyKit({
 			yield* fs.writeFileString(join(root, path), text);
 		}
 		yield* fs.symlink(fileURLToPath(new URL("../../../../node_modules", import.meta.url)), join(root, "node_modules"));
-		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-		const child = yield* spawner.spawn(ChildProcess.make(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs"], { cwd: root }));
+		const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs"], { cwd: root });
 		const stderr: string[] = [];
 		yield* child.stderr.pipe(
-			Stream.decodeText(),
-			Stream.splitLines,
 			Stream.runForEach((line) => Effect.sync(() => stderr.push(line))),
 			Effect.forkScoped,
 		);
@@ -62,8 +59,6 @@ export const developmentApp = storyKit({
 			story.tell("the development runner starts the server, worker and Vite");
 			const started = yield* Deferred.make<void>();
 			yield* state.child.stdout.pipe(
-				Stream.decodeText(),
-				Stream.splitLines,
 				Stream.runForEach((line) => (recordStartup(state.ready, line) ? Deferred.succeed(started, undefined) : Effect.void)),
 				Effect.forkScoped,
 			);
@@ -73,7 +68,7 @@ export const developmentApp = storyKit({
 			Effect.gen(function* () {
 				story.tell("Vite exits with status 7");
 				yield* Effect.tryPromise(() => fetch(`${state.ready.get("vite")?.value}/finish`).then((response) => response.text()));
-				return Number(yield* state.child.exitCode);
+				return yield* state.child.exitCode;
 			}),
 	}),
 });

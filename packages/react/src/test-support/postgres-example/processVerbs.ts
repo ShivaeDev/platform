@@ -33,12 +33,11 @@ export function processVerbs(engine: ProcessEngine, tell: (line: string) => void
 				return result.name;
 			}),
 		rejectWrite: () =>
-			Effect.promise(async () => {
+			Effect.suspend(() => {
 				tell("the first server rejects a's transaction before commit");
 				mark();
-				await process(engine, "first").send({ _tag: "Reject" }, "Rejected");
-				await save("a", "rolled back");
-			}),
+				return process(engine, "first").send({ _tag: "Reject" }, "Rejected");
+			}).pipe(Effect.andThen(Effect.promise(() => save("a", "rolled back")))),
 		saveFromServer: (writer: "a" | "b", name: string) =>
 			Effect.promise(async () => {
 				tell(`${writer} commits ${name} through its server`);
@@ -46,14 +45,14 @@ export function processVerbs(engine: ProcessEngine, tell: (line: string) => void
 				await changedSinceMark("a", "b");
 			}),
 		saveFromWorker: () =>
-			Effect.promise(async () => {
+			Effect.gen(function* () {
 				tell("the pg-boss worker commits the order as worker");
 				mark();
 				const worker = process(engine, "worker");
-				const handled = worker.next("Handled");
-				await worker.send({ _tag: "Enqueue", order: new Order({ id: 1, name: "worker", quantity: 500 }) }, "Enqueued");
-				await handled;
-				await changedSinceMark("a", "b");
+				const handled = yield* worker.next("Handled");
+				yield* worker.send({ _tag: "Enqueue", order: new Order({ id: 1, name: "worker", quantity: 500 }) }, "Enqueued");
+				yield* handled;
+				yield* Effect.promise(() => changedSinceMark("a", "b"));
 			}),
 	};
 }

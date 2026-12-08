@@ -25,6 +25,27 @@ export default defineConfig({
 			"rules": ["effect/process-starts"],
 		},
 		{
+			"files": ["packages/mcp/src/test-support/stdio/story.ts"],
+			"reason":
+				"The kit proves Effect's McpClient.stdio transport, which takes a ChildProcess.Command and spawns it through ChildProcessSpawner itself, so the kit builds that command but starts no process.",
+			"rules": ["effect/process-starts"],
+		},
+		{
+			"files": [
+				"packages/github/src/test-support/readWithCliToken.ts",
+				"packages/heavy-lock/src/test-support/lock.ts",
+				"packages/local-postgres/src/test-support/cancellation.ts",
+				"packages/local-postgres/src/test-support/connectionBoundary.ts",
+				"packages/local-postgres/src/test-support/nativePostgres.ts",
+				"packages/local-postgres/src/test-support/olderPostgres.ts",
+				"packages/releases/src/test-support/effectApi.ts",
+				"script/release/test-support/isolatedTools.ts",
+			],
+			"reason":
+				"Each kit stands in for the ChildProcessSpawner its engine takes and rewrites or replaces the engine's ChildProcess.Command before the real spawner starts it, which the command runner cannot do because it hands back a RunningCommand, not a spawner handle.",
+			"rules": ["effect/process-starts"],
+		},
+		{
 			"files": ["**", "!**/test-support/generated", "!**/test-support/*/generated", "!examples/starter"],
 			"reason": "Generated clients are not source. The starter has a nested Biome config and runs its own Quality gate.",
 			"rules": ["biome/files/includes"],

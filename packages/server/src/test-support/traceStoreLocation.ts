@@ -3,7 +3,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Option, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const ANNOUNCED = /recorded to (?<path>\S+traces\.db),/u;
@@ -78,19 +78,13 @@ export const traceStoreLocation = storyKit({
 			Effect.sync(() => output.flatMap((line) => REFUSED.exec(line)?.groups?.folder ?? []).map((folder) => relative(root, folder))),
 		*runsInDevelopment() {
 			story.tell("the application runs in development from its folder, records a span and exits");
-			const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-			const child = yield* spawner.spawn(
-				ChildProcess.make(process.execPath, ["--conditions=@shivaedev/source", fileURLToPath(new URL("./tracedProgram.ts", import.meta.url))], {
-					cwd: join(root, "application"),
-					env: { "NODE_ENV": "development", "TMPDIR": join(root, "temporary") },
-				}),
+			const child = yield* startCommand(
+				process.execPath,
+				["--conditions=@shivaedev/source", fileURLToPath(new URL("./tracedProgram.ts", import.meta.url))],
+				{ cwd: join(root, "application"), env: { "NODE_ENV": "development", "TMPDIR": join(root, "temporary") } },
 			);
-			yield* Stream.merge(child.stdout, child.stderr).pipe(
-				Stream.decodeText(),
-				Stream.splitLines,
-				Stream.runForEach((line) => Effect.sync(() => output.push(line))),
-			);
-			const exitCode = Number(yield* child.exitCode);
+			yield* Stream.merge(child.stdout, child.stderr).pipe(Stream.runForEach((line) => Effect.sync(() => output.push(line))));
+			const exitCode = yield* child.exitCode;
 			if (exitCode !== 0) {
 				return yield* Effect.die(new Error(`The application exited with code ${exitCode}:\n${output.join("\n")}`));
 			}

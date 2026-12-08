@@ -1,11 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
-import { answerOf, type CliAnswer, cliVerbs, closedWith } from "#test/cliAnswers.ts";
+import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { qualityArgs, runQuality } from "#testing/adapters/cli.ts";
 import { branchOff } from "#testing/adapters/git.ts";
 import { qualityTree } from "#testing/adapters/qualityTree.ts";
@@ -40,13 +40,11 @@ export const adoption = storyKit({
 			originalSource: () => Effect.succeed(engine.original),
 			outcome: cli.outcome,
 			recordedDebt: () => Effect.sync(() => readFileSync(join(engine.root, "quality-baseline.jsonl"), "utf8")),
-			recordsThroughBaselineScript: (rule: string) =>
-				Effect.sync(() => {
-					story.tell(`the app runs pnpm baseline write --rule ${rule}`);
-					const result = spawnSync("pnpm", ["baseline", "write", "--rule", rule], { cwd: engine.root, encoding: "utf8" });
-					engine.answer = answerOf({ exitCode: closedWith(result.status, result.signal), stderr: result.stderr, stdout: result.stdout });
-					return engine.answer;
-				}),
+			recordsThroughBaselineScript: Effect.fn("Adoption.recordsThroughBaselineScript")(function* (rule: string) {
+				story.tell(`the app runs pnpm baseline write --rule ${rule}`);
+				engine.answer = answerOf(yield* runCommand("pnpm", ["baseline", "write", "--rule", rule], { cwd: engine.root }));
+				return engine.answer;
+			}),
 			rendered: (original = false) =>
 				Effect.sync(() => {
 					const text = original ? engine.original : readFileSync(join(engine.root, "src/View.tsx"), "utf8");

@@ -1,8 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { Effect, Schema } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
 import { decodeExceptions } from "#exceptions/declaration.ts";
@@ -47,16 +47,15 @@ function textsIn(root: string, folder = root): Readonly<Record<string, string>> 
 }
 
 // Node imports the config in a fresh process, as the quality executable does, and prints the object it exports.
-function exportedConfig(root: string, file: string): unknown {
-	const run = spawnSync("node", ["--conditions=@shivaedev/source", "--input-type=module", "-e", PRINT_CONFIG, join(root, file)], {
+const exportedConfig = Effect.fn("Exceptions.exportedConfig")(function* (root: string, file: string) {
+	const run = yield* runCommand("node", ["--conditions=@shivaedev/source", "--input-type=module", "-e", PRINT_CONFIG, join(root, file)], {
 		cwd: root,
-		encoding: "utf8",
 	});
-	if (run.status !== 0) {
-		throw new Error(`Cannot import ${file}: ${run.stderr}`);
+	if (run.exitCode !== 0) {
+		return yield* Effect.die(new Error(`Cannot import ${file}: ${run.stderr}`));
 	}
-	return Schema.decodeUnknownSync(Printed)(run.stdout);
-}
+	return yield* Schema.decodeUnknownEffect(Printed)(run.stdout);
+});
 
 export const exceptionStory = storyKit({
 	create: () =>
@@ -75,7 +74,7 @@ export const exceptionStory = storyKit({
 	stages: ["repository", "formatting"],
 	verbs: (engine, story) => ({
 		...cliVerbs(engine, story.tell),
-		config: (file = "quality.config.ts") => Effect.sync(() => exportedConfig(engine.root, file)),
+		config: (file = "quality.config.ts") => exportedConfig(engine.root, file),
 		decodeDeclarations: (value: unknown) => {
 			story.tell("quality decodes exception declarations");
 			return Effect.sync(() => decodeExceptions(value));

@@ -1,14 +1,11 @@
-import { execFile } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { Effect, Scope } from "effect";
+import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { databaseId } from "#server/databaseOwner.ts";
 import { cleanup } from "#test/cleanup.ts";
 import { dropOnStoryEnd } from "#test/cleanupVerbs.ts";
 import { storyRole } from "#test/storyRole.ts";
-
-const run = promisify(execFile);
 
 export const namedCleanupPools = cleanup.trait("configuration", "the run's pools use the application name cleanup-fixture", (state) => {
 	state.engine.options = { ...state.engine.options, applicationName: "cleanup-fixture" };
@@ -34,7 +31,7 @@ export const otherHostDatabase = cleanup.trait(
 	"a worker on another host, whose process id is not running here, owns a database",
 	function* (state) {
 		const admin = state.engine.admin;
-		const { stdout: pid } = yield* Effect.promise(() => run(process.execPath, ["--eval", "process.stdout.write(String(process.pid))"]));
+		const pid = yield* commandOutput(process.execPath, ["--eval", "process.stdout.write(String(process.pid))"]);
 		state.otherHost = `effect_test_00000000_${pid}_${yield* databaseId}`;
 		yield* admin`create database ${admin(state.otherHost)}`;
 		yield* dropOnStoryEnd(state, state.otherHost);
@@ -45,9 +42,10 @@ export const crashedRun = cleanup.trait(
 	"configuration",
 	"a worker on this host exited without closing its run, leaving its databases",
 	function* (state) {
-		const { stdout } = yield* Effect.promise(() =>
-			run(process.execPath, ["--conditions=@shivaedev/source", fileURLToPath(new URL("./crashedDatabase.ts", import.meta.url))]),
-		);
+		const stdout = yield* commandOutput(process.execPath, [
+			"--conditions=@shivaedev/source",
+			fileURLToPath(new URL("./crashedDatabase.ts", import.meta.url)),
+		]);
 		const admin = state.engine.admin;
 		const owner = stdout.slice(0, stdout.lastIndexOf("_") + 1);
 		const rows = yield* admin<{ datname: string }>`select datname from pg_database where starts_with(datname, ${owner}) order by datname`;

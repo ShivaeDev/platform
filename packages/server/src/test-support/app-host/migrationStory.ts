@@ -2,9 +2,9 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Cause, Duration, Effect, Exit, Fiber, Option, Predicate, Redacted } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
@@ -51,20 +51,16 @@ function bootedOf(state: MigrationState) {
 }
 
 const migrate = Effect.fnUntraced(function* (state: MigrationState, initialOnly: boolean) {
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const env = {
 		"DATABASE_URL": Redacted.value(state.url),
 		"HOST_JOBS_SCHEMA": state.migrations.components.length > 0 ? `${state.table}_jobs` : "",
 		"HOST_MIGRATION_TABLE": state.table,
 	};
-	const child = yield* spawner.spawn(
-		ChildProcess.make(
-			process.execPath,
-			["--conditions=@shivaedev/source", fileURLToPath(new URL("./migrationProcess.ts", import.meta.url)), initialOnly ? "initial" : "all"],
-			{ env, extendEnv: true, stderr: "inherit" },
-		),
+	const { exitCode } = yield* runCommand(
+		process.execPath,
+		["--conditions=@shivaedev/source", fileURLToPath(new URL("./migrationProcess.ts", import.meta.url)), initialOnly ? "initial" : "all"],
+		{ env, extendEnv: true, inherit: true },
 	);
-	const exitCode = yield* child.exitCode;
 	if (exitCode !== 0) {
 		return yield* Effect.die(new Error(`The migration process exited with ${exitCode}`));
 	}

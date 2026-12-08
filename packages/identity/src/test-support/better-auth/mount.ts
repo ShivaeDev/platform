@@ -1,10 +1,11 @@
-import { execFile } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { inspect, promisify } from "node:util";
+import { inspect } from "node:util";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { BetterAuthOptions } from "better-auth";
 import { Clock, Effect, Layer } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -97,6 +98,7 @@ export const mount = storyKit({
 		return { ...emptyMount(), store: yield* Layer.build(memoryStore) };
 	},
 	inspect: (engine) => ({ authDown: engine.authDown, urls: engine.urls }),
+	layer: NodeServices.layer,
 	name: "Better Auth mount",
 	stages: ["configured"],
 	verbs: (engine, story) => ({
@@ -119,12 +121,10 @@ export const mount = storyKit({
 			Effect.gen(function* () {
 				story.tell("a visitor requests auth on a production host without a proxy");
 				const now = yield* Clock.currentTimeMillis;
-				const { stdout } = yield* Effect.promise(() =>
-					promisify(execFile)(
-						process.execPath,
-						["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#test/better-auth/mountProduction.ts")), String(now)],
-						{ env: { "NODE_ENV": "production" } },
-					),
+				const stdout = yield* commandOutput(
+					process.execPath,
+					["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#test/better-auth/mountProduction.ts")), String(now)],
+					{ env: { "NODE_ENV": "production" } },
 				);
 				const { address, logs, status } = JSON.parse(stdout);
 				return {
