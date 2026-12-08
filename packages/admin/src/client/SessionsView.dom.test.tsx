@@ -1,7 +1,8 @@
 import { expect } from "vitest";
 import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { anotherPageOfSessions, sessionsScreen, sessionsViewOpen, sessionsViewOpenInBrowserZone, unprivilegedViewer } from "#test/sessionsScreen.tsx";
+import { browserTimeElement } from "#test/browserTime.ts";
+import { anotherPageOfSessions, sessionsScreen, sessionsViewOpen, unprivilegedViewer } from "#test/sessionsScreen.tsx";
 
 expectNoReactWarnings();
 
@@ -10,9 +11,9 @@ const alice = {
 	email: "alice@app.test",
 	name: "alice",
 	times: [
-		{ text: "1 Jan 2026, 13:00:00 CET", value: "2026-01-01T12:00:00.000Z" },
-		{ text: "3 Jan 2026, 13:00:00 CET", value: "2026-01-03T12:00:00.000Z" },
-		{ text: "1 Jan 2100, 13:00:00 CET", value: "2100-01-01T12:00:00.000Z" },
+		browserTimeElement("2026-01-01T12:00:00.000Z", "Europe/Berlin"),
+		browserTimeElement("2026-01-03T12:00:00.000Z", "Europe/Berlin"),
+		browserTimeElement("2100-01-01T12:00:00.000Z", "Europe/Berlin"),
 	],
 };
 const bob = {
@@ -20,34 +21,17 @@ const bob = {
 	email: "bob@app.test",
 	name: "bob",
 	times: [
-		{ text: "1 Jan 2026, 13:00:00 CET", value: "2026-01-01T12:00:00.000Z" },
-		{ text: "2 Jan 2026, 13:00:00 CET", value: "2026-01-02T12:00:00.000Z" },
-		{ text: "1 Jan 2100, 13:00:00 CET", value: "2100-01-01T12:00:00.000Z" },
+		browserTimeElement("2026-01-01T12:00:00.000Z", "Europe/Berlin"),
+		browserTimeElement("2026-01-02T12:00:00.000Z", "Europe/Berlin"),
+		browserTimeElement("2100-01-01T12:00:00.000Z", "Europe/Berlin"),
 	],
 };
 
 sessionsScreen.it(
-	"lists signed-in users with started, last activity and expiry in the given locale and time zone over their UTC instants, marking only the current session",
+	"lists signed-in users with started, last activity and expiry in the browser's locale and time zone over their UTC instants, marking only the current session",
 	[sessionsViewOpen],
 	function* ({ shownSessions }) {
 		expect(yield* shownSessions()).toStrictEqual([alice, bob]);
-	},
-);
-
-sessionsScreen.it(
-	"a sessions view given no time zone shows alice's started, last activity and expiry times in the browser's zone and keeps the UTC instants in the time elements",
-	[sessionsViewOpenInBrowserZone("Asia/Tokyo")],
-	function* ({ shownSessions }) {
-		const [first] = yield* shownSessions();
-
-		expect(first).toStrictEqual({
-			...alice,
-			times: [
-				{ text: "1 Jan 2026, 21:00:00 GMT+9", value: "2026-01-01T12:00:00.000Z" },
-				{ text: "3 Jan 2026, 21:00:00 GMT+9", value: "2026-01-03T12:00:00.000Z" },
-				{ text: "1 Jan 2100, 21:00:00 GMT+9", value: "2100-01-01T12:00:00.000Z" },
-			],
-		});
 	},
 );
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.14.4 to 0.15.0.
+
 ## 0.4.0 - 2026-12-07
 
 ### Added

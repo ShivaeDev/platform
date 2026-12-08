@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import * as VitestNode from "vitest/node";
+import type { RunOptions, Selection } from "#AttemptRunner.ts";
 import { deferCoverageThresholds } from "#adapters/deferCoverageThresholds.ts";
 import { RerunJunitReporter } from "#adapters/RerunJunitReporter.ts";
 import { TimedJsonReporter } from "#adapters/TimedJsonReporter.ts";
@@ -9,7 +10,6 @@ import { mergeSnapshotSummary } from "#mergeSnapshotSummary.ts";
 import { parseVitestArguments } from "#parseVitestArguments.ts";
 import type { Snapshot } from "#snapshot.ts";
 import type { Files } from "#tasks.ts";
-import type { RunOptions, Selection } from "#VitestRuntime.ts";
 
 function promise<A>(message: string, run: () => Promise<A>) {
 	return Effect.tryPromise({ catch: failWith(message), try: run });

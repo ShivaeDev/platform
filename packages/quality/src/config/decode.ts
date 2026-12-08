@@ -32,7 +32,6 @@ const ConfigInput = Schema.Struct({
 	local: Schema.optionalKey(Schema.Array(LocalRule)),
 	nonEffectFolders: Schema.optionalKey(NonEffectFolders),
 	preCommit: Schema.optionalKey(Schema.Literals(["full", "staged"])),
-	registry: Schema.optionalKey(Schema.String),
 	rules: Schema.optionalKey(Schema.Record(Schema.String, Setting)),
 	sources: Schema.optionalKey(Schema.Array(Schema.String)),
 });

@@ -6,17 +6,15 @@ import type { DirectoryUser, UserListInput } from "@shivaedev/identity/users.ts"
 import type { BoundOperation } from "@shivaedev/react/client/boundOperation.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
-import type { DateDisplay } from "#client/timestampText.ts";
 import { UserDeletion } from "#client/UserDeletion.tsx";
 import { UsersTable } from "#client/UsersTable.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
 
-export interface UsersViewProps<TRole extends string, R, E> extends DateDisplay {
+export interface UsersViewProps<TRole extends string, R, E> {
 	readonly changeRole: Atom.AtomResultFn<ChangeRoleInput<TRole>, void, unknown>;
 	readonly deleteUser: BoundOperation<{ readonly userId: string }, void, unknown, R, E>;
 	readonly list: (input: typeof UserListInput.Type) => Atom.Atom<AsyncResult.AsyncResult<UsersList, unknown>>;
-	readonly roleLabels?: Partial<Record<TRole, string>>;
 	readonly roles: readonly TRole[];
 }
 
@@ -50,15 +48,7 @@ function failure(role: Option.Option<Cause.Cause<unknown>>, deletion: Option.Opt
 	return Option.match(message, { onNone: () => null, onSome: (text) => createElement("p", { role: "alert" }, text) });
 }
 
-export function UsersView<TRole extends string, R, E>({
-	list,
-	changeRole,
-	deleteUser,
-	roles,
-	roleLabels,
-	locale,
-	timeZone,
-}: UsersViewProps<TRole, R, E>) {
+export function UsersView<TRole extends string, R, E>({ list, changeRole, deleteUser, roles }: UsersViewProps<TRole, R, E>) {
 	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selected, select] = useState<typeof DirectoryUser.Type>();
 	const cursor = cursors.at(-1);
@@ -84,10 +74,8 @@ export function UsersView<TRole extends string, R, E>({
 			content: (users) =>
 				createElement(UsersTable<TRole>, {
 					data: users,
-					dates: { locale, timeZone },
 					dispatch: action.dispatch,
 					pending,
-					roleLabels,
 					roles,
 					select,
 				}),

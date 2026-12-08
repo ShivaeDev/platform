@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.59.0 - 2026-12-08
+
+### Breaking
+
+- `isolatedGit(cwd, args, handed?)` moved from `server/adapters/isolatedGit.ts` to `server/isolatedGit.ts` and is now an Effect that runs git through `@shivaedev/command`. It succeeds with `{ exitCode, stderr, stdout }` whatever the exit code and requires `ChildProcessSpawner`. Import it from `@shivaedev/test-story/server/isolatedGit.ts`, `yield*` it in the kit, read `exitCode` where you read `status`, and give the kit `NodeServices.layer` from `@effect/platform-node` as its `layer`. `GitRun` is gone; use `CommandResult` from `@shivaedev/command/runCommand.ts`. `isolatedGitCommand` and `isolatedGitEnvironment` move to the same module unchanged.
+
 ## 0.58.0 - 2026-12-08
 
 ### Added

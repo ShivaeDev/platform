@@ -6,7 +6,7 @@ import { plural } from "#report/plural.ts";
 
 interface StaleFiles {
 	readonly baseline: string;
-	readonly registry: string;
+	readonly exceptions: string;
 }
 
 function section(label: string, file: string, guidance: string, lines: readonly string[]): readonly string[] {
@@ -52,7 +52,7 @@ export function staleSections(outcome: Outcome, files: StaleFiles): readonly str
 		...unsplitSection(files.baseline, outcome.unsplitBaseline),
 		...section(
 			"error",
-			files.registry,
+			files.exceptions,
 			"Every registered exception must still apply. Remove the entries whose exception is gone.",
 			outcome.staleRegistry.map(registryLine),
 		),

@@ -41,3 +41,20 @@ groupedForm.it("reverting a nested field restores the latest received group", []
 
 	expect(yield* shownValues()).toStrictEqual({ energy: { expected: "25", high: "35", low: "15" } });
 });
+
+for (const blank of ["", "   "]) {
+	groupedForm.it(
+		`a blank required nested number ${JSON.stringify(blank)} shows Required and is never submitted as 0`,
+		[],
+		function* ({ enterLow, feedbackAt, serverReceived, submit, validate }) {
+			yield* enterLow(blank);
+			yield* validate();
+
+			expect(yield* feedbackAt(["energy", "low"])).toBe("Required");
+
+			yield* submit();
+
+			expect(yield* serverReceived()).toStrictEqual([]);
+		},
+	);
+}

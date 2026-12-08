@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { Effect, type FileSystem, type Path } from "effect";
 import { type BaselineEntry, decodeBaseline } from "#baseline/format.ts";
-import { LEGACY_BASELINE } from "#baseline/legacy.ts";
 import { type Shard, shardOf, shardPaths } from "#baseline/shards.ts";
 import type { ResolvedConfig } from "#config/load.ts";
 import { validOrFail } from "#decoded.ts";
@@ -34,13 +33,6 @@ export const readBaseline = Effect.fn("Engine.readBaseline")(function* (
 			}
 		}
 		files.set(path, { entries, raw });
-	}
-	for (const source of ["quality/baseline.jsonl", LEGACY_BASELINE]) {
-		if (source !== config.baseline && (yield* readInput(config.root, source)) !== undefined) {
-			return yield* new SetupFailure({
-				message: `${source} holds an earlier baseline. Run \`quality baseline migrate --from ${source}\` to move it to ${config.baseline} and package shards.`,
-			});
-		}
 	}
 	return { entries: [...files.values()].flatMap((file) => file.entries), files };
 });

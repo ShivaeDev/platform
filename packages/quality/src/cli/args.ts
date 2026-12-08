@@ -8,7 +8,6 @@ export type Command =
 	| { readonly _tag: "Ci"; readonly coverage: boolean }
 	| { readonly _tag: "Setup"; readonly config: string | undefined }
 	| { readonly _tag: "Lint"; readonly config: string | undefined; readonly set: RunSet | undefined }
-	| { readonly _tag: "ExceptionsMigrate"; readonly config: string | undefined; readonly from: string | undefined }
 	| { readonly _tag: "Fix"; readonly config: string | undefined; readonly rules: readonly string[] }
 	| { readonly _tag: "BaselineMerge"; readonly base: string; readonly ours: string; readonly theirs: string }
 	| { readonly _tag: "BaselineInstallDriver" }
@@ -19,7 +18,6 @@ export type Command =
 	  }
 	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined; readonly against: string | undefined }
 	| { readonly _tag: "BaselineTighten"; readonly config: string | undefined; readonly staged: boolean }
-	| { readonly _tag: "BaselineMigrate"; readonly config: string | undefined; readonly from: string | undefined }
 	| { readonly _tag: "HooksInstall"; readonly config: string | undefined; readonly force: boolean }
 	| { readonly _tag: "HooksUninstall" }
 	| { readonly _tag: "HooksStatus" }
@@ -59,8 +57,6 @@ function commandFor(name: string, values: Values): Parsed {
 				return usage("--fast and --full exclude each other.");
 			}
 			return parsed({ _tag: "Lint", config, set: runSetOf(values) });
-		case "exceptions migrate":
-			return parsed({ _tag: "ExceptionsMigrate", config, from: values.from });
 		case "fix":
 			return parsed({ _tag: "Fix", config, rules: values.rule ?? [] });
 		case "baseline install-driver":
@@ -81,10 +77,8 @@ function commandFor(name: string, values: Values): Parsed {
 			return parsed({ _tag: "HooksUninstall" });
 		case "hooks status":
 			return parsed({ _tag: "HooksStatus" });
-		case "hooks pre-commit":
-			return parsed({ _tag: "HooksPreCommit", config });
 		default:
-			return parsed({ _tag: "BaselineMigrate", config, from: values.from });
+			return parsed({ _tag: "HooksPreCommit", config });
 	}
 }
 

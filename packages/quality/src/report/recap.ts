@@ -24,6 +24,6 @@ export function recap(outcome: Outcome, context: ReportContext): string {
 			([rule, inRule]) => `  error ${rule} (${inRule.length}): ${firstFiles(inRule.map((violation) => violation.file))}`,
 		),
 		...staleLine(context.baseline, outcome.staleBaseline),
-		...staleLine(context.registry, outcome.staleRegistry),
+		...staleLine(context.exceptions, outcome.staleRegistry),
 	].join("\n");
 }

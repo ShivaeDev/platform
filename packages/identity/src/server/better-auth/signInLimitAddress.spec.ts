@@ -1,6 +1,6 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
-import { clientIp, noProxy, proxyEnvironment } from "#test/better-auth/clientIp.ts";
+import { clientIp, hostProxy, noProxy } from "#test/better-auth/clientIp.ts";
 
 for (const { address, headers, name, peer, source, traits } of [
 	{
@@ -15,7 +15,7 @@ for (const { address, headers, name, peer, source, traits } of [
 		headers: { "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" },
 		name: "a trusted proxy's configured X-Real-IP header",
 		source: "forwarded",
-		traits: [proxyEnvironment({ "AUTH_CLIENT_IP_HEADER": "x-real-ip" })],
+		traits: [hostProxy({ clientIpHeader: "x-real-ip" })],
 	},
 	{
 		address: "127.0.0.1",
@@ -30,7 +30,7 @@ for (const { address, headers, name, peer, source, traits } of [
 		name: "a trusted peer without a forwarded header",
 		peer: "127.0.0.2",
 		source: "peer",
-		traits: [proxyEnvironment({ "TRUSTED_PROXY": "127.0.0.0/8" })],
+		traits: [hostProxy({ trustedProxy: "127.0.0.0/8" })],
 	},
 	{
 		address: "2001:0db8:abcd:0012:0000:0000:0000:0000",

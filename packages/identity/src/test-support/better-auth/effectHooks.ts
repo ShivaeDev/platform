@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, type Tracer } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hookApplication } from "#test/better-auth/hookApplication.ts";
 import { credentials, type HookHost, hookHost } from "#test/better-auth/hookHost.ts";
@@ -12,6 +12,14 @@ interface Engine {
 	readonly application: Effect.Success<typeof hookApplication>;
 	cookie: string;
 	host?: HookHost;
+}
+
+function ancestorsToServer(span: Tracer.Span): string[] {
+	const parent = span.parent;
+	if (parent._tag === "None" || parent.value._tag !== "Span") {
+		return [];
+	}
+	return parent.value.kind === "server" ? [parent.value.name] : [parent.value.name, ...ancestorsToServer(parent.value)];
 }
 
 function host(engine: Engine) {
@@ -69,10 +77,7 @@ export const effectHooks = storyKit({
 			Effect.sync(() =>
 				host(engine)
 					.spans.filter(({ name }) => name === "application.session-hook")
-					.map(({ parent, traceId }) => ({
-						parent: parent._tag === "Some" && parent.value._tag === "Span" ? parent.value.name : undefined,
-						traceId,
-					})),
+					.map((span) => ({ ancestors: ancestorsToServer(span), traceId: span.traceId })),
 			),
 		requestDefects: () => Effect.sync(() => [...host(engine).defects]),
 		session: () =>

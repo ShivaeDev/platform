@@ -156,27 +156,6 @@ for (const [what, preset, config, weakening] of [
 }
 
 ruleStory.it(
-	"suppressions/biome-overrides reports a consumer declaration that repeats one the preset ships",
-	[
-		repositoryHas(
-			...acmePreset({ overrides: [{ includes: ["src/config.ts"], linter: { rules: { style: { noDefaultExport: "off" } } } }] }, [
-				{ includes: ["src/config.ts"], reason: REASON, rule: "lint/style/noDefaultExport" },
-			]),
-			EXTENDS_ACME,
-		),
-	],
-	function* ({ check, messages }) {
-		yield* check(biomeOverrides, { declared: [{ includes: ["src/config.ts"], reason: REASON, rule: "lint/style/noDefaultExport" }] });
-
-		yield* assertThat(yield* messages(), (actual) =>
-			actual.toEqual([
-				'Declares "lint/style/noDefaultExport" for "src/config.ts", which "@acme/lint/biome" already declares. Remove the declaration.',
-			]),
-		);
-	},
-);
-
-ruleStory.it(
 	"suppressions/biome-overrides accepts a shipped declaration whose weakening the consumer turned back on",
 	[
 		repositoryHas(

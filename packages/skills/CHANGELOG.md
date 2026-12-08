@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2026-12-08
+
+### Breaking
+
+- the package no longer ships `templates/sync-skills.yml`. A repository runs `shivaedev-skills check` in CI and commits `shivaedev-skills sync` locally; one that copied the template deletes `.github/workflows/sync-skills.yml`.
+
 ## 0.9.11 - 2026-12-07
 
 ### Fixed

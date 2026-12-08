@@ -4,17 +4,16 @@ import { act, createElement } from "react";
 import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import * as Field from "#field.ts";
 import { form } from "#form.ts";
-import { numberInput } from "#numberInput.ts";
 import { useSubmit } from "#react.ts";
+import { RequiredNumber } from "#test/RequiredNumber.ts";
 import { useFieldAt } from "#useFieldAt.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 expectNoReactWarnings();
 
 function makeFood() {
-	return form(Schema.Struct({ energy: Schema.Struct({ expected: Field.number(), high: Field.number(), low: Field.number() }) }), {
+	return form(Schema.Struct({ energy: Schema.Struct({ expected: RequiredNumber, high: RequiredNumber, low: RequiredNumber }) }), {
 		initialValues: { energy: { expected: "20", high: "30", low: "10" } },
 		onSubmit: Effect.succeed,
 	});
@@ -32,7 +31,13 @@ function FoodScreen({ model }: { readonly model: ReturnType<typeof makeFood> }) 
 				"label",
 				{ key: field.name },
 				field.name,
-				createElement("input", numberInput(field)),
+				createElement("input", {
+					inputMode: "decimal",
+					name: field.name,
+					onBlur: field.onBlur,
+					onInput: (event) => field.onChange(event.currentTarget.value),
+					value: field.value,
+				}),
 				createElement("span", { "data-error": field.name }, field.error),
 			),
 		),
