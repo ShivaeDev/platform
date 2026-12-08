@@ -3,12 +3,12 @@ import { Signature } from "effect/crypto";
 import { type HttpClient, HttpClientRequest } from "effect/http";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
-import { appJwt } from "#appJwt.ts";
+import { type AppSigner, appJwt } from "#appJwt.ts";
 import { authenticatedRequest } from "#authenticatedRequest.ts";
 import { GitHubAppError } from "#errors.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
-import type { GitHubAppOptions } from "#githubApp.ts";
+import type { AppInstallation } from "#githubApp.ts";
 import { rateLimits } from "#rateLimits.ts";
 import { repository } from "#repositoryPaths.ts";
 import { resolveApiUrl } from "#resolveApiUrl.ts";
@@ -20,10 +20,10 @@ const AccessToken = Schema.Struct({ expiresAt: Schema.DateFromString, token: Sch
 	Schema.encodeKeys({ expiresAt: "expires_at" }),
 );
 
-export function appTokens(options: GitHubAppOptions) {
+export function appTokens(signer: AppSigner, options: AppInstallation) {
 	return Layer.effectContext(
 		Effect.gen(function* () {
-			const signed = appJwt(options).pipe(Effect.provideService(Signature.Signature, yield* Signature.Signature));
+			const signed = appJwt(signer).pipe(Effect.provideService(Signature.Signature, yield* Signature.Signature));
 			if (!("installationId" in options || "owner" in options)) {
 				return Context.make(GitHubToken, Effect.map(signed, Option.some)).pipe(Context.add(TokenRefresh, undefined));
 			}

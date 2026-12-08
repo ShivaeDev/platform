@@ -71,7 +71,7 @@ appGithub.it(
 );
 
 appGithub.it(
-	"signing an App JWT with an invalid private key records its span but keeps every credential out of failures, logs and spans",
+	"a client refused for an invalid private key records its span but keeps every credential out of failures, logs and spans",
 	[],
 	function* ({ credentialsSeenIn, readWithInvalidKey, spanNames }) {
 		yield* readWithInvalidKey();

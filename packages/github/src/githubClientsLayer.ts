@@ -11,12 +11,11 @@ import { type InstallationKey, installationKey } from "#installationKey.ts";
 // An application graph that also builds GitHub.layer memoizes it, so a shared node would reuse that client and its token for every installation.
 export const githubClientsLayer = Layer.effect(GitHubClients)(
 	Effect.gen(function* () {
-		const { credentials: supplied } = yield* GitHubAppCredentials;
-		const credentials = { appId: supplied.appId, privateKey: supplied.privateKey };
+		const { signer } = yield* GitHubAppCredentials;
 		const http = yield* HttpClient.HttpClient;
 		const config = yield* GitHubConfig;
 		const environment = Layer.mergeAll(Layer.succeed(HttpClient.HttpClient)(http), Layer.succeed(GitHubConfig)(config));
-		const app = yield* Layer.build(Layer.fresh(GitHub.layer).pipe(Layer.provide(appTokens(credentials)), Layer.provide(environment))).pipe(
+		const app = yield* Layer.build(Layer.fresh(GitHub.layer).pipe(Layer.provide(appTokens(signer, {})), Layer.provide(environment))).pipe(
 			Effect.scoped,
 			Effect.map((context) => Context.get(context, GitHub)),
 		);
@@ -25,7 +24,7 @@ export const githubClientsLayer = Layer.effect(GitHubClients)(
 			lookup: ({ id, scope }: InstallationKey) =>
 				Layer.build(
 					Layer.fresh(GitHub.layer).pipe(
-						Layer.provide(appTokens({ ...credentials, installationId: id, ...(scope === undefined ? {} : { scope }) })),
+						Layer.provide(appTokens(signer, { installationId: id, ...(scope === undefined ? {} : { scope }) })),
 						Layer.provide(environment),
 					),
 				).pipe(
