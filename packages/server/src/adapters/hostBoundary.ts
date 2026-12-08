@@ -10,11 +10,10 @@ type Served = Rpc.Rpc<string, Schema.Top, Schema.Top, Schema.Top>;
 
 // An RPC that cannot carry InternalServerError would fail to encode the boundary's answer, so it keeps its own failures.
 function answersInternalError(rpc: Rpc.Any): rpc is Served {
-	if (!Rpc.isRpc(rpc)) {
-		return false;
-	}
-	const { errorSchema, successSchema } = rpc;
-	return Schema.is(RpcSchema.isStreamSchema(successSchema) ? Schema.Union([errorSchema, successSchema.error]) : errorSchema)(fallback);
+	return (
+		Rpc.isRpc(rpc)
+		&& Schema.is(RpcSchema.isStreamSchema(rpc.successSchema) ? Schema.Union([rpc.errorSchema, rpc.successSchema.error]) : rpc.errorSchema)(fallback)
+	);
 }
 
 export function hostBoundary<TRpcs extends Rpc.Any, A, E, R>(group: RpcGroup.RpcGroup<TRpcs>, handlers: Layer.Layer<A, E, R>): Layer.Layer<A, E, R> {
