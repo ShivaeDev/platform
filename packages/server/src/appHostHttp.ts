@@ -92,16 +92,13 @@ export function servedHost<
 			const routes =
 				options.group === undefined
 					? Layer.empty
-					: hostRpcRoutes(options, transport, sensitive).pipe(
-							Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client)).layer),
-							HttpRouter.provideRequest(rpcSessions),
-							Layer.provide(rpcSessions),
-						);
+					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
-			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, client);
+			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;
 			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.browserErrors), browserTraces, assets, applicationRoutes).pipe(
 				Layer.provide(hostCors(trustedProxy)),
+				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),
 			);
 			return Layer.unwrap(

@@ -121,6 +121,14 @@ origins.it(
 	},
 );
 
+origins.it(
+	"a same-origin browser forwarded by the proxy the host trusts opens the RPC socket with its cookie",
+	[proxyTrust("127.0.0.1"), forwardedNative()],
+	function* ({ socketProfile }) {
+		expect(yield* socketProfile({ cookie: true, origin: "https://app.example" })).toBe("answered with the profile");
+	},
+);
+
 origins.it("a native client's browser cookie does not authorize RPC", [], function* ({ profile }) {
 	const answer = yield* profile({ cookie: true, origin: NATIVE_ORIGIN });
 

@@ -5,13 +5,13 @@ import type { OriginPolicy, OriginRequest } from "#server/origin.ts";
 export interface TrustedOriginsOptions {
 	readonly allow: readonly string[];
 	readonly missing: "allow" | "reject";
-	readonly sameOrigin?: boolean;
+	readonly sameOrigin?: true;
 }
 
 export function trustedOrigins(options: TrustedOriginsOptions): OriginPolicy {
 	function sameOrigin(request: OriginRequest) {
 		return (
-			options.sameOrigin === true
+			options.sameOrigin !== undefined
 			&& localTransport(request.trustedProxy)({ headers: request.headers, remoteAddress: request.remoteAddress ?? Option.none() })
 		);
 	}
