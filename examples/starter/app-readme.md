@@ -64,7 +64,7 @@ pnpm migrate
 pnpm start
 ```
 
-`pnpm build` writes `src/generated` before it bundles the client. A production install (`pnpm install --prod --frozen-lockfile`) leaves out `@shivaedev/build`, and pnpm skips `prepare` there, so the install succeeds without the generator and leaves `src/generated` as the build wrote it. The built server serves the UI, authentication and RPC on port 3000 by default. Run `pnpm worker` as a separate process for background jobs and queued auth email delivery. Set `DATABASE_URL` on both processes; `pnpm migrate` needs only this variable. On web, also set a random `BETTER_AUTH_SECRET` of at least 32 characters. Set `PUBLIC_URL` to your public app URL on both web and worker; in a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, web refuses to start without it, because it builds the links in auth emails. For web in a container, use `HOST=0.0.0.0` and the host's `PORT`.
+`pnpm build` writes `src/generated` before it bundles the client. A production install (`pnpm install --prod --frozen-lockfile`) leaves out `@shivaedev/build`, and pnpm skips `prepare` there, so the install succeeds without the generator and leaves `src/generated` as the build wrote it. The built server serves the UI, authentication and RPC on port 3000 by default. Run `pnpm worker` as a separate process for background jobs and queued auth email delivery. Set `DATABASE_URL` on both processes; `pnpm migrate` needs only this variable. On web, also set a random `BETTER_AUTH_SECRET` of at least 32 characters. Set `PUBLIC_URL` to your public app URL on both web and worker; in a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, web and `pnpm admin:create` refuse to start without it, because auth trusts that origin and the links in auth emails point to it. For web in a container, use `HOST=0.0.0.0` and the host's `PORT`.
 
 In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, the worker sends auth emails through Resend. Configure these worker variables before deploying:
 
@@ -98,7 +98,7 @@ After `pnpm migrate`, create an owner:
 ADMIN_EMAIL=operator@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
 ```
 
-The command uses the server's `DATABASE_URL` and `BETTER_AUTH_SECRET`; `ADMIN_NAME` defaults to `Administrator`. Running it again for an existing email keeps that account and its password. Sign in with those credentials, then visit `/admin/jobs`.
+The command uses the server's `DATABASE_URL`, `BETTER_AUTH_SECRET` and `PUBLIC_URL`; `ADMIN_NAME` defaults to `Administrator`. Running it again for an existing email keeps that account and its password. Sign in with those credentials, then visit `/admin/jobs`.
 
 An `admin/` path segment marks admin-only code. Put a wholly admin-only feature under `src/modules/admin/<name>`. Admin tools for a member feature stay in that module: browser-safe declarations in `admin/`, reads and handlers in `server/admin/`, and bindings and views in `client/admin/`. Each module reads only its own tables; compose its exposed operations when another module needs its data. Permissions enforce access.
 

@@ -1,5 +1,5 @@
 import { Config, Effect, Record, Redacted } from "effect";
-import { isDeployment } from "@shivaedev/environment/deployment.ts";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { AuthEmail, BetterAuthEmails } from "@shivaedev/identity/server/better-auth/emails.ts";
 import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
 import type { Email } from "#Email.ts";
@@ -21,11 +21,6 @@ export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" |
 	readonly paths: Readonly<Record<AuthEmailKind, string>>;
 }
 
-// A deployed host without PUBLIC_URL would mail links to the development origin, so a deployment refuses to start without it.
-const publicUrl = Effect.gen(function* () {
-	const url = Config.URL("PUBLIC_URL");
-	return yield* (yield* isDeployment) ? url : url.pipe(Config.withDefault(new URL("http://127.0.0.1:5173")));
-});
 const sender = Config.String("EMAIL_FROM").pipe(Config.withDefault("Accounts <onboarding@resend.dev>"));
 
 export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows }: AuthEmailQueueOptions) {
@@ -36,7 +31,7 @@ export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows
 		authEmailJobs,
 	);
 	const emails = Effect.gen(function* () {
-		const origin = yield* publicUrl;
+		const { origin } = yield* publicOrigin;
 		const jobs = yield* queue.Jobs;
 		return {
 			...windows,

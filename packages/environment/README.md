@@ -1,6 +1,6 @@
 # @shivaedev/environment
 
-One fail-closed answer to "is this process a deployment?" for Effect applications. Only `NODE_ENV=development` or `NODE_ENV=test` counts as development; a deployment that forgets `NODE_ENV` or names it `staging` still gets production behavior.
+One fail-closed answer to "is this process a deployment?" for Effect applications, and from it the application's public origin. Only `NODE_ENV=development` or `NODE_ENV=test` counts as development; a deployment that forgets `NODE_ENV` or names it `staging` still gets production behavior.
 
 ## Why you want this
 
@@ -28,7 +28,19 @@ Yield them like any `Config` inside `Effect.gen`, or read them in a Layer. Use `
 
 Development entry points set `NODE_ENV` explicitly: `@shivaedev/server`'s development host starts the app with `NODE_ENV=development`, and Vitest sets `NODE_ENV=test`. Anything that starts a process for local use without them gets deployment behavior and must set `NODE_ENV=development` itself, and a test that spawns a child process with its own environment passes `NODE_ENV=test` to it.
 
-Quality's `boundaries/node-env` rule reports any other module that reads `NODE_ENV` through `Config` or `process.env`, so this module stays the only reading.
+`publicOrigin.ts` exports `publicOrigin`, the application's public origin, which auth trusts and auth emails link to. It reads `PUBLIC_URL` from the current `ConfigProvider` as a URL and yields `{ origin, configured }`, where `origin` drops any path. A deployment requires it and fails with a configuration error naming `PUBLIC_URL` when it is unset; a development or test process without it gets `http://127.0.0.1:5173`, Vite's development origin, with `configured: false`, so a reader that accepts any loopback port in development, such as identity's auth mount, can tell the default from a configured origin. A `PUBLIC_URL` that is not a URL fails even in development instead of falling back to the default.
+
+```ts
+import { Effect } from "effect";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
+
+const confirmLink = Effect.gen(function* () {
+	const { origin } = yield* publicOrigin;
+	return new URL("/auth/confirm", origin).href;
+});
+```
+
+Quality's `boundaries/node-env` rule reports any other module that reads `NODE_ENV` through `Config` or `process.env`, so this module stays the only reading, and `boundaries/public-url` does the same for `PUBLIC_URL`.
 
 Install it with `effect`:
 

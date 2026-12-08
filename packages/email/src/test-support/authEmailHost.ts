@@ -30,9 +30,7 @@ export const appPaths = {
 	ResetPassword: "/reset-password",
 } as const;
 
-const config = ConfigProvider.layer(
-	ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" } }),
-);
+const settings = { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" };
 
 // appHost's default body limit, which the auth routes need from a server built outside it.
 const hostRequestLimit = HttpRouter.middleware(
@@ -70,7 +68,8 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 			Layer.provide(Layer.succeed(JobsClientFactory, jobs.clientFactory)),
 		),
 	);
-	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ...settings, ...env } }));
+	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(config));
 	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provideContext(sql),

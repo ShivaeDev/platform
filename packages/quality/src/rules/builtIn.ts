@@ -52,6 +52,7 @@ import { nodeEnv } from "#rules/stories/nodeEnv.ts";
 import { noExpect } from "#rules/stories/noExpect.ts";
 import { noLimitImports } from "#rules/stories/noLimitImports.ts";
 import { positiveRefusals } from "#rules/stories/positiveRefusals.ts";
+import { publicUrl } from "#rules/stories/publicUrl.ts";
 import { queueReadouts } from "#rules/stories/queueReadouts.ts";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { rawServers } from "#rules/stories/rawServers.ts";
@@ -128,6 +129,7 @@ export const builtInRules = [
 	specHelpers,
 	httpStatus,
 	nodeEnv,
+	publicUrl,
 	toolHandlers,
 	namedValues,
 	noLimitImports,

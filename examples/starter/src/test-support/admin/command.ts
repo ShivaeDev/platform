@@ -4,7 +4,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Redacted } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { secret } from "#test-support/host.ts";
+import { PUBLIC_URL, secret } from "#test-support/host.ts";
 
 export const adminCommand = Effect.fn("AdminSetup.adminCommand")(function* (email: string, password: string) {
 	const database = yield* PostgresTestDatabase;
@@ -17,6 +17,7 @@ export const adminCommand = Effect.fn("AdminSetup.adminCommand")(function* (emai
 				"ADMIN_PASSWORD": password,
 				"BETTER_AUTH_SECRET": Redacted.value(secret),
 				"DATABASE_URL": Redacted.value(database.url),
+				PUBLIC_URL,
 			},
 			extendEnv: false,
 		},
