@@ -1,6 +1,7 @@
-import { Effect, ErrorReporter, Layer, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
 const Field = Schema.Literals(["message", "name"]);
@@ -36,8 +37,6 @@ export function nestedErrors(field: typeof Field.Type) {
 	return host.trait("configured", `nested Error ${field} fields are sensitive`, (state) => {
 		state.config.sensitiveKeys = [field];
 		state.build = () =>
-			appHost({ config: state.config, group: Api, handlers, policy: "loopback" }).pipe(
-				Layer.provide(ErrorReporter.layer([{ [ErrorReporter.TypeId]: ErrorReporter.TypeId, report: ({ cause }) => state.reported.push(cause) }])),
-			);
+			appHost({ config: state.config, group: Api, handlers, policy: "loopback" }).pipe(Layer.provide(recordedReports(state.reported)));
 	});
 }

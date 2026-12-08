@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Cause, Context, Effect, Exit, Layer, Logger } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Logger, Option, Predicate } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -150,7 +150,15 @@ export const commandChanges = storyKit({
 					if (Exit.isSuccess(exit)) {
 						return "saved";
 					}
-					return Cause.hasDies(exit.cause) ? "unexpected failure" : "declared failure";
+					if (Cause.hasDies(exit.cause)) {
+						return "defect";
+					}
+					return Cause.findErrorOption(exit.cause).pipe(
+						Option.match({
+							onNone: () => "interrupted",
+							onSome: (error) => (Predicate.isTagged(error, "InternalServerError") ? "internal server error" : "declared failure"),
+						}),
+					);
 				}),
 			);
 		},

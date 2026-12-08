@@ -1,6 +1,7 @@
 import type { Effect, Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import type { Bivariant } from "@shivaedev/types/Bivariant.ts";
+import type { DeclaredCommand, DeclaredQuery, DeclaredStream } from "#operationDeclaration.ts";
 import { type CommandDeclaration, type Loose, operation, type QueryDeclaration, type StreamDeclaration } from "#operationDeclaration.ts";
 import type { QueryServerReads } from "#QueryServerReads.ts";
 import { type QueryReadPolicy, signedIn, type Viewer } from "#readPolicy.ts";
@@ -86,7 +87,7 @@ export function query<
 	TSuccess extends Schema.Top = Schema.Void,
 	const TSpecs extends RejectionSpecs = NoRejections,
 	R = never,
->(name: TName, declaration: QueryDeclaration<TPayload, TSuccess, TSpecs, R>): NoInfer<Query<TName, PayloadSchema<TPayload>, TSuccess, TSpecs, R>>;
+>(name: TName, declaration: QueryDeclaration<TPayload, TSuccess, TSpecs, R>): NoInfer<DeclaredQuery<TName, TPayload, TSuccess, TSpecs, R>>;
 export function query<
 	const TName extends string,
 	TYielded extends Effect.Effect<unknown, unknown, unknown> = never,
@@ -120,7 +121,7 @@ export function command<
 	TPayload extends Schema.Top | Schema.Struct.Fields = Schema.Void,
 	TSuccess extends Schema.Top = Schema.Void,
 	const TSpecs extends RejectionSpecs = NoRejections,
->(name: TName, declaration: CommandDeclaration<TPayload, TSuccess, TSpecs>): NoInfer<Command<TName, PayloadSchema<TPayload>, TSuccess, TSpecs>>;
+>(name: TName, declaration: CommandDeclaration<TPayload, TSuccess, TSpecs>): NoInfer<DeclaredCommand<TName, TPayload, TSuccess, TSpecs>>;
 export function command<
 	const TName extends string,
 	TYielded extends Effect.Effect<unknown, unknown, unknown> = never,
@@ -136,7 +137,7 @@ export function stream<
 	TPayload extends Schema.Top | Schema.Struct.Fields = Schema.Void,
 	TSuccess extends Schema.Top = Schema.Void,
 	const TSpecs extends RejectionSpecs = NoRejections,
->(name: TName, declaration: StreamDeclaration<TPayload, TSuccess, TSpecs>): NoInfer<Streaming<TName, PayloadSchema<TPayload>, TSuccess, TSpecs>>;
+>(name: TName, declaration: StreamDeclaration<TPayload, TSuccess, TSpecs>): NoInfer<DeclaredStream<TName, TPayload, TSuccess, TSpecs>>;
 export function stream(name: string, declaration: Loose & { readonly reads: (payload: unknown) => readonly Key[] }): StreamShape {
 	return { ...operation("stream", name, declaration), reads: declaration.reads };
 }

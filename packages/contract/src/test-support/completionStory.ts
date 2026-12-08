@@ -6,7 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { isClientIdle } from "#clientActivity.ts";
 import { querySignals } from "#querySignals.ts";
-import { shown } from "#test/answers.ts";
+import { answered, shown } from "#test/answers.ts";
 import { completionEngine, records } from "#test/completionEngine.ts";
 import { type Mark, markQuery, reRead } from "#test/reRead.ts";
 import { settled } from "#test/settled.ts";
@@ -43,6 +43,10 @@ export const completionStory = storyKit({
 			story.tell("the client opens the record's query");
 			engine.view = engine.api.pushed.query();
 			engine.registry.mount(engine.view);
+		},
+		read: () => {
+			story.tell("the client reads the record once");
+			return answered(engine.run(engine.api.pushed.run()), (value) => value);
 		},
 		recovers: () => {
 			story.tell("the service recovers without announcing a change");
@@ -94,6 +98,10 @@ export function watching() {
 
 export const unavailable = completionStory.trait("access", "the query handler fails with ServiceUnavailable", ({ state }) => {
 	state.unavailable = true;
+});
+
+export const broken = completionStory.trait("access", "the query handler dies on a full disk", ({ state }) => {
+	state.broken = true;
 });
 
 export const held = completionStory.trait("access", "the server holds its answer", ({ state }) => {

@@ -23,10 +23,10 @@ const invalidFixtures = {
 	readsPayload: "Property 'slug' does not exist on type '{ readonly id: number; }'",
 	rejectionTag: "must have that _tag",
 	runCollectionsPolicy: "Property 'readPolicy' is missing",
-	undeclaredRejection: "Type 'Other' is not assignable to type 'Denied | MissingReadPolicy | NoteMissing | QueryReadDenied | WebSocketRequired'",
+	undeclaredRejection:
+		"Type 'Effect<never, Other, never>' is not assignable to type 'WrapperOr<Effect<Deferred<Note, InternalServerError | NoteMissing | QueryReadDenied | ServiceUnavailable> | Note, Denied | InternalServerError | MissingReadPolicy | NoteMissing | QueryReadDenied | ServiceUnavailable | WebSocketRequired, any>>'",
 	unknownReject: "Property 'Other' does not exist",
 	wrongPayload: "Type 'string' is not assignable to type 'number'",
-	zeroRejections: "Property 'members' does not exist on type 'Never'",
 } as const;
 
 const runFixtures = {

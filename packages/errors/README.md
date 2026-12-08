@@ -53,7 +53,7 @@ export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSy
 
 ### Mapping unexpected failures at the handler edge
 
-A module built with `defineModule` gets this boundary around every handler from `@shivaedev/contract`, so its operations never call it. Use `rpcBoundary` in hand-written RPC handlers, only at the handler edge and never inside services. Services keep their typed failures and defects so callers can handle them. At that edge, `rpcBoundary(schema, options)` keeps declared rejections and maps other failures and defects into one declared fallback. It leaves successful values and interruption intact:
+A module built with `defineModule` gets this boundary around every handler from `@shivaedev/contract`, and the server's `appHost` puts it around every other handler it serves, so neither calls it. Use `rpcBoundary` in handlers served by another host, only at the handler edge and never inside services. Services keep their typed failures and defects so callers can handle them. At that edge, `rpcBoundary(schema, options)` keeps declared rejections and maps other failures and defects into one declared fallback. It leaves successful values and interruption intact:
 
 ```ts
 import { Schema } from "effect";
@@ -127,7 +127,7 @@ export const Handlers = Api.toLayer(
 );
 ```
 
-The group supplies payload, result and rejection types for each operation. Each handler keeps only its own declared rejections; a rejection declared by another operation is unexpected here. Every operation must declare the fallback returned by `unexpected`. Effect and Stream handlers share the mapping, including failures after a stream has delivered values; native `Rpc.Wrapper` options remain available. Handler service requirements pass through to the native handler Layer. Use this map inside an Effect passed to `toLayer` when handler construction needs services. Queue-backed streams and Deferred results use native handlers with an explicit boundary at their producer instead.
+The server's `appHost` applies `rpcBoundaryHandlers` to every handler it serves whose RPC can answer `InternalServerError`, with `unexpected` building that class. A handler served there needs the helper only for its types: wrapped, it may fail with a failure its RPC does not declare, such as a `SqlError`, and the boundary answers it. Applying it twice changes nothing, since the inner boundary only answers what its RPC declares. The group supplies payload, result and rejection types for each operation. Each handler keeps only its own declared rejections; a rejection declared by another operation is unexpected here. Every operation must declare the fallback returned by `unexpected`. Effect and Stream handlers share the mapping, including failures after a stream has delivered values; native `Rpc.Wrapper` options remain available. Handler service requirements pass through to the native handler Layer. Use this map inside an Effect passed to `toLayer` when handler construction needs services. Queue-backed streams and Deferred results use native handlers with an explicit boundary at their producer instead.
 
 ### Masking secrets in failures
 

@@ -14,6 +14,12 @@ import { workspaceSection } from "#quality/workspaceSection.ts";
 export default defineConfig({
 	exceptions: [
 		{
+			"files": ["packages/server/src/adapters/hostBoundary.ts"],
+			"reason":
+				"Effect RPC erases a served handler's result to any RPC's, and rpcBoundaryHandlers types each handler by its own RPC, so the host names the result once when it bounds every served handler.",
+			"rules": ["biome/lint/nursery/noUnsafeTypeAssertion"],
+		},
+		{
 			"files": ["packages/command/src/runCommand.ts"],
 			"reason": "This is the one runner that effect/process-starts sends every other process start to.",
 			"rules": ["effect/process-starts"],

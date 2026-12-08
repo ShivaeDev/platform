@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { completionStory, failed, held, refused, unavailable, watching } from "#test/completionStory.ts";
+import { broken, completionStory, failed, held, refused, unavailable, watching } from "#test/completionStory.ts";
 
 completionStory.it(
 	"a query signals completion after its first value arrives over the socket",
@@ -176,6 +176,14 @@ completionStory.it(
 );
 
 completionStory.it(
+	"a hand-written query handler that dies answers its read with an internal error in the words the host chose, not the defect",
+	[broken],
+	function* ({ read }) {
+		expect(yield* read()).toBe("failed with internal server error: Records broke.");
+	},
+);
+
+completionStory.it(
 	"a resume the service holds during an outage keeps the client busy and keeps showing the failure, not waiting",
 	[unavailable, watching()],
 	function* ({ busy, holdsReads, idle, releaseAnswer, resume, shown, waiting }) {
@@ -195,5 +203,13 @@ completionStory.it(
 			["shown failure", () => shown(), "failed with service unavailable: Records are resting."],
 			["waiting", () => waiting(), false],
 		]);
+	},
+);
+
+completionStory.it(
+	"a hand-written live query whose handler dies shows an internal error in the words the host chose, not the defect",
+	[broken, watching()],
+	function* ({ shown }) {
+		expect(yield* shown()).toBe("failed with internal server error: Records broke.");
 	},
 );

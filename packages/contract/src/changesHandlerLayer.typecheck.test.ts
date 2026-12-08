@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { type Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
 import { expectTypeOf } from "vitest";
+import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { changesHandlerLayer } from "#changesHandlerLayer.ts";
 import { contract } from "#contract.ts";
 import type { makeLiveServer } from "#makeLiveServer.ts";
@@ -30,7 +31,9 @@ declare const live: Effect.Success<typeof makeLiveServer>;
 const handlers = changesHandlerLayer(Api, (rpc) => {
 	const pending = querySubscription(rpc, [], Option.none());
 	expectTypeOf<Effect.Services<typeof pending>>().toEqualTypeOf<Database>();
-	expectTypeOf<Effect.Error<typeof pending>>().toEqualTypeOf<Unavailable | MissingReadPolicy | QueryReadDenied | WebSocketRequired>();
+	expectTypeOf<Effect.Error<typeof pending>>().toEqualTypeOf<
+		Unavailable | InternalServerError | ServiceUnavailable | MissingReadPolicy | QueryReadDenied | WebSocketRequired
+	>();
 	return ({ queries }) => {
 		expectTypeOf(queries).toEqualTypeOf<readonly { readonly query: "read"; readonly payload: { readonly id: number } }[]>();
 		return Stream.unwrap(

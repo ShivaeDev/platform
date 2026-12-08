@@ -12,7 +12,7 @@ Applications tend to carry their own copies of the same error classes, request i
 
 `rejectedField` is the canonical definition of a field rejection: a value with a string `_tag`, a string `field` and a string `message`, as an instance or as encoded JSON. An untagged `{ field, message }` is not one, so a defect or an arbitrary thrown object with those keys is never shown as a field message. Code that maps rejections to form fields starts from this check and keeps only fields the form has.
 
-An unexpected failure never reaches the client with its own text. A defined module's boundary, and `rpcBoundary` from `@shivaedev/errors/boundary.ts` in a hand-written handler, answers a retryable infrastructure failure with `ServiceUnavailable` and anything else undeclared with `InternalServerError`, and reports the original cause. The application words both answers once with `appModules(modules, { wording: { message, unavailable } })`, which the boundaries read from `BoundaryWording`. An RPC served without a boundary sends a defect, which request tracing redacts and logs.
+An unexpected failure never reaches the client with its own text. The host's boundary around every served handler, whether a defined module's or a hand-written contract's, answers a retryable infrastructure failure with `ServiceUnavailable` and anything else undeclared with `InternalServerError`, and reports the original cause. The application words both answers once with `appModules(modules, { wording: { message, unavailable } })`, which the boundaries read from `BoundaryWording`. An RPC whose error schema cannot carry `InternalServerError` is served without a boundary and sends a defect, which request tracing redacts and logs.
 
 ## Request id, identity and logging
 

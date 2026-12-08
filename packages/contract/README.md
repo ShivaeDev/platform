@@ -355,6 +355,8 @@ A handler fails with `new Conflict({ field: "name", message: "Name is taken" })`
 
 For a bound command declaring `BadRequest`, payload construction or encoding failures become that declared rejection in the Effect error channel. Its `message` contains the schema's validation details, including struct-level checks. The invalid payload does not reach the handler. Commands without a declared `BadRequest` keep native RPC's failure behavior.
 
+Every operation declared this way also carries `InternalServerError` and `ServiceUnavailable` in its type, its `error` schema and its `reject` builders, because the host answers each handler's unexpected and retryable failures with them. Leave them out of `rejections`; a client's exhaustive switch over an operation's failures handles both.
+
 `rejections: { NoteMissing }` reuses the class. The object's key must equal the class's `_tag`. Sharing a class lets a service and several operations use the same expected failure.
 
 `rejections: { Invalid: fieldRejection(Draft) }` generates a tagged error class for that operation. `fieldRejection` derives the allowed field names from the struct; an explicit field list narrows them. `Rename` permits only `"title"`, while `Create` permits `"body"` or `"title"`. Their generated `Invalid` classes are distinct.
@@ -408,7 +410,7 @@ export const NotesHandlers = Notes.toLayer(
 
 Save this module as `handlers.ts`. An application can put repository and service calls in these handlers. The contract checks handler result and rejection types; it does not implement persistence, authorization or transactions. This in-memory server keeps the reserved change stream open without publishing hints. When a Platform host supplies that handler, build application handlers from `Notes.application` and keep `Notes` as the host and client group.
 
-To map unexpected failures once for a handler registration, use `rpcBoundaryHandlers(Notes.application, options, handlers)` from [`@shivaedev/errors`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#mapping-unexpected-failures-at-the-handler-edge), then pass the map to `Notes.application.toLayer`. The helper derives each operation's rejection schema independently, and every operation declares the fallback returned by `options.unexpected`. Payloads, successful results and required services retain their native types.
+The server's `appHost` puts the RPC boundary from [`@shivaedev/errors`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#mapping-unexpected-failures-at-the-handler-edge) around every one of these handlers, for a read and for a live subscription's rerun alike: a defect or an undeclared failure answers `InternalServerError` and a retryable one answers `ServiceUnavailable`, in the words the application gives `appModules`' `wording`, and the cause never reaches the client. Handlers write no boundary of their own. A handler that returns an undeclared typed failure, such as a `SqlError` the boundary should answer as `ServiceUnavailable`, wraps its map in `rpcBoundaryHandlers(Notes.application, options, handlers)` before `Notes.application.toLayer`, which lets each handler fail with anything and maps it the same way.
 
 Native `.middleware(M)` returns a contract that retains its declarations. For example, a native middleware service can supply request identity:
 

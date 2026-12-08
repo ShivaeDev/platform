@@ -1,7 +1,7 @@
 import { Context, Effect, type Layer, Option, Schema, type Stream } from "effect";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
-import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { type InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import type { LiveServer } from "#live-server/service.ts";
 import { subscribe as subscribeQueries } from "#live-server/subscribe.ts";
@@ -32,7 +32,9 @@ query("undeclared", { readPolicy: policy, reads: () => [] });
 
 type ReadRpc = Extract<RpcGroup.Rpcs<typeof Reads>, { readonly _tag: "reads.read" }>;
 type ChangesRpc = Extract<RpcGroup.Rpcs<typeof Reads>, { readonly _tag: "reads.$changes" }>;
-expectTypeOf<Rpc.ErrorExit<ReadRpc>>().toEqualTypeOf<ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired>();
+expectTypeOf<Rpc.ErrorExit<ReadRpc>>().toEqualTypeOf<
+	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
+>();
 expectTypeOf<Rpc.ExtractRequires<ChangesRpc, "reads.$changes">>().toEqualTypeOf<Database>();
 declare const rpc: ReadRpc;
 const authorized = authorizeReads(Effect.void, { payload: undefined, rpc }, Option.none());
@@ -48,7 +50,9 @@ const pending = querySubscription(pushedRpc, [{ payload: undefined, query: "read
 declare const subscription: Effect.Success<typeof pending>;
 const pushed = live.subscribe(subscription, () => Effect.asVoid(Database));
 expectTypeOf<Stream.Services<typeof pushed>>().toEqualTypeOf<Database>();
-expectTypeOf<Stream.Error<typeof pushed>>().toEqualTypeOf<ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired>();
+expectTypeOf<Stream.Error<typeof pushed>>().toEqualTypeOf<
+	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
+>();
 
 const sharedPushed = subscribeQueries(subscription, () => Effect.asVoid(Database));
 const explicitPushed = subscribeQueries<Effect.Error<typeof pending>, Database>(subscription, () => Effect.asVoid(Database));
@@ -57,7 +61,7 @@ expectTypeOf<Stream.Success<Effect.Success<typeof sharedPushed>>>().toEqualTypeO
 expectTypeOf<Effect.Services<typeof sharedPushed>>().toEqualTypeOf<typeof LiveServer.Identifier>();
 expectTypeOf<Stream.Services<Effect.Success<typeof sharedPushed>>>().toEqualTypeOf<Database>();
 expectTypeOf<Stream.Error<Effect.Success<typeof sharedPushed>>>().toEqualTypeOf<
-	ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
+	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
 >();
 expectTypeOf<Rpc.ExtractRequires<PushedChanges, "pushed.$changes">>().toEqualTypeOf<Database>();
 

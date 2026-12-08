@@ -1,6 +1,5 @@
 import type { Effect, Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
-import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { Operation, PayloadSchema } from "#operation.ts";
 import type { Loose } from "#operationDeclaration.ts";
 import type { PermissionReadPolicy } from "#permissionReadPolicy.ts";
@@ -129,7 +128,7 @@ export type LooseCommand =
 
 export function withAutomatic(declaration: LooseQuery | LooseCommand): Loose {
 	const { payload, run } = declaration;
-	return run === undefined ? declaration : { ...(payload === undefined ? {} : { payload }), rejections: { InternalServerError, ServiceUnavailable } };
+	return run === undefined ? declaration : { ...(payload === undefined ? {} : { payload }) };
 }
 
 export function invalidatesOf(declaration: LooseCommand): Invalidates {
