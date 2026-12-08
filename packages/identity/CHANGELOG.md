@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.0 - 2026-12-08
+
+### Breaking
+
+- with `nativeOrigins` declared, the mounted auth route admits a request of any method only over loopback or the host's trusted proxy, the transport `/rpc` admits, and refuses any other with 403. It reads the proxy trust from `HostClientAddress`, which `appHost` provides to every application route. A native client that reached `/api/auth` some other way now receives 403; serve the host behind loopback or set its trusted proxy.
+- `HostClientAddress` moved from `@shivaedev/server/HostClientAddress.ts` to `@shivaedev/identity/server/HostClientAddress.ts`, so the auth mount reads the host's proxy trust. Change the import path.
+- `betterAuthMount` reads the Better Auth secret only from `BETTER_AUTH_SECRET`. The declaration's options no longer accept `secret`, and passing it fails to compile. Remove `secret` from `defineAuth({ options })` and set `BETTER_AUTH_SECRET`; a story supplies it through the `ConfigProvider` it gives the mount. Applications that set `BETTER_AUTH_SECRET` change nothing. A function typed over the declaration's options, such as `appAuth<const TOptions extends BetterAuthOptions>(options: TOptions)`, or a value typed as `BetterAuthOptions`, no longer compiles with `defineAuth` or `betterAuthMount`. Constrain it to `Omit<BetterAuthOptions, "secret">` instead.
+
 ## 0.48.0 - 2026-12-07
 
 ### Added

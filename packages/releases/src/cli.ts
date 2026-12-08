@@ -7,8 +7,8 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 import manifest from "@shivaedev/releases/package.json" with { type: "json" };
 import { applyRelease } from "#applyRelease.ts";
 import { checkRepository } from "#check.ts";
+import { collectMigrationNotes } from "#collectMigrationNotes.ts";
 import { planRelease, summarizePlan } from "#planner.ts";
-import { collectMigrationNotes } from "#releaseNotes.ts";
 import { loadConfig } from "#workspace.ts";
 
 const plan = Command.make(
@@ -16,7 +16,7 @@ const plan = Command.make(
 	{ json: Flag.Boolean("json").pipe(Flag.withDefault(false)) },
 	Effect.fn("Releases.planCommand")(function* ({ json }) {
 		const root = process.cwd();
-		const result = yield* planRelease(root, yield* loadConfig(root));
+		const result = yield* planRelease(root);
 		yield* Console.log(json ? JSON.stringify(result, null, 2) : summarizePlan(result));
 	}),
 );
@@ -37,7 +37,7 @@ const check = Command.make(
 	{ base: Argument.String("base-ref").pipe(Argument.optional) },
 	Effect.fn("Releases.checkCommand")(function* ({ base }) {
 		const root = process.cwd();
-		yield* checkRepository(root, yield* loadConfig(root), Option.getOrUndefined(base));
+		yield* checkRepository(root, Option.getOrUndefined(base));
 		yield* Console.log("Changesets and release notes are valid.");
 	}),
 );

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.65.0 - 2026-12-08
+
+### Added
+
+- a route whose first load fails with a rejection whose class is marked transient offers Retry and loads on its own once the query answers; a loaded query's refresh notice offers Retry for it, and a `QueryView`'s failure goes once the live query reads again.
+
+### Fixed
+
+- A visitor whose session ends while the app is open lands on sign-in once instead of looping. A read that answered `Unauthorized` sent them to sign-in, and the guest-only guard sent them straight back while the auth owner's session check was still in flight, until TanStack stopped with "Too many redirects". The sign-in page that redirect opens now keeps the visitor on that history entry, and every other page still follows the session the auth owner reports.
+
+### Breaking
+
+- `SessionApp` and `sessionRouter` no longer take `signIn`. Delete the `signIn` prop or option and serve the sign-in route at `/sign-in`, where the signed-out redirect sends visitors and where a new session continues to `returnTo`. `useSignOut` already takes no options: delete any `{ signIn }` argument still passed to it.
+- `sessionRoot` from `@shivaedev/react/client/sessionRoot.ts` no longer takes `modules` and `signedIn`, so it no longer builds a root for a route tree assembled outside `sessionRouter`. `sessionRouter` builds the root route and hands it the signed-in shell's query. To migrate, drop the two options and add the app's routes through its client modules' `routes(root)`, so `sessionRouter` builds the tree.
+- a `queryRoute` failure handler can no longer be `{ retry: true, show }`; mark the error class instead, and the route offers Retry for it.
+
 ## 0.64.0 - 2026-12-07
 
 ### Added

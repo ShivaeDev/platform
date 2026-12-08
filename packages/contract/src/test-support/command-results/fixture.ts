@@ -1,4 +1,4 @@
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
@@ -49,7 +49,7 @@ export const migrations = {
 export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
 
-export const database = makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") });
+export const database = makePostgresTestLayer({ migrations, url });
 
 export const handlers = Pots.application.toLayer(
 	Effect.gen(function* () {

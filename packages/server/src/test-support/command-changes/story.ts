@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Cause, Context, Effect, Exit, Layer, Logger, Redacted } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Logger } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -22,7 +22,7 @@ const postgres = makePostgresTestLayer({
 		(sql) => sql`create table command_notes (id integer generated always as identity primary key, title text not null)`,
 	),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 // One hint may carry keys and tokens together or apart, so each is told as its own word in the order a stream handles them.

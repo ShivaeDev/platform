@@ -6,7 +6,7 @@ import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { exitCode, explained, services } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
-import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { answerOf, type CliAnswer, cliVerbs, closedWith } from "#test/cliAnswers.ts";
 import { capturing, type Output, qualityArgs } from "#testing/adapters/cli.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";
 import { config, defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
@@ -33,8 +33,8 @@ function closedReaderRun(engine: Lifecycle, args: readonly string[]): Promise<Cl
 		child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
 			stderr += chunk;
 		});
-		child.on("close", (status) => {
-			engine.answer = answerOf({ status, stderr, stdout: "" });
+		child.on("close", (code, signal) => {
+			engine.answer = answerOf({ exitCode: closedWith(code, signal), stderr, stdout: "" });
 			resolve(engine.answer);
 		});
 	});
@@ -79,8 +79,7 @@ export const qualityLifecycle = storyKit({
 					return yield* Effect.die(new Error("Start quality with a running trait before interrupting it"));
 				}
 				yield* Fiber.interrupt(engine.fiber);
-				const status = exitCode(yield* Fiber.await(engine.fiber));
-				engine.answer = answerOf({ status, ...engine.output });
+				engine.answer = answerOf({ exitCode: exitCode(yield* Fiber.await(engine.fiber)), ...engine.output });
 			}),
 			outcome: () => Effect.map(cli.outcome(), (outcome) => (outcome === "exited 130" ? "interrupted" : outcome)),
 			pipesToClosedReader: (...args: readonly string[]) =>

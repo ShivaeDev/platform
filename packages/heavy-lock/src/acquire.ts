@@ -1,4 +1,4 @@
-import { Console, Duration, Effect, type FileSystem, Option, type Path, type Scope } from "effect";
+import { Console, Effect, type FileSystem, Option, type Path, type Scope } from "effect";
 import { SecureRandom } from "effect/crypto";
 import type { ChildProcessSpawner } from "effect/process";
 import { currentProcess } from "#adapters/currentProcess.ts";
@@ -14,12 +14,7 @@ import { waitForLock } from "#wait.ts";
 
 export interface HeavyLockOptions {
 	readonly command?: string | undefined;
-	readonly hungAfter?: Duration.Input | undefined;
-	readonly lockPath?: string | undefined;
-	readonly pollInterval?: Duration.Input | undefined;
 }
-
-const REMIND_EVERY = Duration.minutes(1);
 
 function heldBy(id: string, lockPath: string): HeldLockShape {
 	return { env: { [HOLDER_ID_ENV]: id, "HEAVY_PROCESS_LOCK": lockPath } };
@@ -49,7 +44,7 @@ const ownStartTime = Effect.fn("HeavyLock.ownStartTime")(function* (pid: number)
 });
 
 const acquire = Effect.fn("HeavyLock.acquire")(function* (options: HeavyLockOptions) {
-	const settings = yield* readSettings(options.lockPath);
+	const settings = yield* readSettings;
 	if (settings.ci) {
 		return NO_HOLD;
 	}
@@ -67,18 +62,14 @@ const acquire = Effect.fn("HeavyLock.acquire")(function* (options: HeavyLockOpti
 	const branch = yield* currentBranch.pipe(Effect.mapError(failWith("Could not read this process's Git branch.")));
 	const random = yield* SecureRandom.SecureRandom;
 	const holderId = yield* random.uuidV4();
-	const holder = yield* waitForLock(
-		settings.lock,
-		{
-			...(branch === undefined ? {} : { branch }),
-			command: options.command ?? self.command,
-			cwd: self.cwd,
-			id: holderId,
-			pid: self.pid,
-			processStartedAt,
-		},
-		{ hungAfter: options.hungAfter ?? Duration.minutes(15), pollInterval: options.pollInterval ?? Duration.seconds(1), remindEvery: REMIND_EVERY },
-	).pipe(Effect.mapError(failWith(`Could not take the heavy-process lock at ${settings.lock}.`)));
+	const holder = yield* waitForLock(settings.lock, {
+		...(branch === undefined ? {} : { branch }),
+		command: options.command ?? self.command,
+		cwd: self.cwd,
+		id: holderId,
+		pid: self.pid,
+		processStartedAt,
+	}).pipe(Effect.mapError(failWith(`Could not take the heavy-process lock at ${settings.lock}.`)));
 	return heldBy(holder.id, settings.lock);
 });
 

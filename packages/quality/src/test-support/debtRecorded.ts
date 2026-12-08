@@ -49,8 +49,8 @@ export function repositoryHas(...files: readonly SeedFile[]) {
 }
 
 export function branchedFromMain() {
-	return baselineStory.trait("history", "git commits every file on main, and the author works on the branch work", (engine) => {
-		branchOff(engine.root);
+	return baselineStory.trait("history", "git commits every file on main, and the author works on the branch work", function* (engine) {
+		yield* branchOff(engine.root);
 	});
 }
 
@@ -81,26 +81,26 @@ export function renamed(from: string, to: string) {
 }
 
 export function staged(path: string) {
-	return baselineStory.trait("work", `the author stages ${path}`, (engine) => {
-		git(engine.root, "add", path);
+	return baselineStory.trait("work", `the author stages ${path}`, function* (engine) {
+		yield* git(engine.root, "add", path);
 	});
 }
 
 export function deletedWithGit(path: string) {
-	return baselineStory.trait("work", `the author deletes ${path} with git rm`, (engine) => {
-		git(engine.root, "rm", "--quiet", "--force", path);
+	return baselineStory.trait("work", `the author deletes ${path} with git rm`, function* (engine) {
+		yield* git(engine.root, "rm", "--quiet", "--force", path);
 	});
 }
 
 export function movedWithGit(from: string, to: string) {
-	return baselineStory.trait("work", `the author moves ${from} to ${to} with git mv`, (engine) => {
-		git(engine.root, "mv", from, to);
+	return baselineStory.trait("work", `the author moves ${from} to ${to} with git mv`, function* (engine) {
+		yield* git(engine.root, "mv", from, to);
 	});
 }
 
 export function moveCommitted(from: string, to: string) {
-	return baselineStory.trait("work", `the author moves ${from} to ${to} with git mv and commits the move`, (engine) => {
-		git(engine.root, "mv", from, to);
-		commitAll(engine.root, "Move");
+	return baselineStory.trait("work", `the author moves ${from} to ${to} with git mv and commits the move`, function* (engine) {
+		yield* git(engine.root, "mv", from, to);
+		yield* commitAll(engine.root, "Move");
 	});
 }

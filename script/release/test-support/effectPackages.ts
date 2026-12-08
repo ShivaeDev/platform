@@ -29,9 +29,9 @@ export const effectPackages = releasePullRequest.trait("main", "npm packages req
 		join(root, "pnpm-workspace.yaml"),
 		'packages:\n  - packages/*\ncatalog:\n  effect: 4.1.0\n  "@effect/platform-node": 4.1.0\n  "@effect/vitest": 4.1.0\n  "@effect/atom-react": 4.1.0\n',
 	);
-	git("add", ".");
-	git("commit", "-m", "Released Effect packages");
-	git("push", "origin", "main");
+	yield* git("add", ".");
+	yield* git("commit", "-m", "Released Effect packages");
+	yield* git("push", "origin", "main");
 });
 
 export const awaitingPublication = releasePullRequest.trait("main", "main contains a release not yet on npm", function* ({ root, git }) {
@@ -44,7 +44,7 @@ export const awaitingPublication = releasePullRequest.trait("main", "main contai
 		join(root, "packages/runtime/CHANGELOG.md"),
 		"# Changelog\n\n## 0.1.1 - 2026-11-07\n\n### Changed\n\n- Align the runtime requirements.\n",
 	);
-	git("add", ".");
-	git("commit", "-m", "Merge a release before npm publication");
-	git("push", "origin", "main");
+	yield* git("add", ".");
+	yield* git("commit", "-m", "Merge a release before npm publication");
+	yield* git("push", "origin", "main");
 });

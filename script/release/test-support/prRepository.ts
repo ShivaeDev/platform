@@ -9,7 +9,7 @@ export const releasePrRepository = Effect.fn("ReleasePrRepository.releasePrRepos
 	const origin = join(temporary, "origin.git");
 	yield* fs.makeDirectory(root);
 	function git(...args: readonly string[]) {
-		return repositoryGit(root, ...args).trim();
+		return Effect.map(repositoryGit(root, ...args), (output) => output.trim());
 	}
 	const write = Effect.fn("ReleasePrRepository.write")(function* (path: string, text: string) {
 		yield* fs.makeDirectory(dirname(join(root, path)), { recursive: true });
@@ -37,22 +37,23 @@ export const releasePrRepository = Effect.fn("ReleasePrRepository.releasePrRepos
 	yield* write("examples/starter/package.json", '{"name":"@shivaedev/starter","private":true,"version":"0.0.0","packageManager":"pnpm@12.13.0"}\n');
 	yield* write("examples/starter/published-versions.json", '{"@shivaedev/platform":"0.15.0"}\n');
 	yield* write(".changeset/README.md", "Pending changesets.\n");
-	initRepository(root);
-	initRepository(origin, "--bare");
-	git("config", "user.name", "Release stories");
-	git("config", "user.email", "release@example.test");
-	git("remote", "add", "origin", origin);
-	git("add", ".");
-	git("commit", "-m", "Initial packages");
-	git("push", "-u", "origin", "main");
+	yield* initRepository(root);
+	yield* initRepository(origin, "--bare");
+	yield* git("config", "user.name", "Release stories");
+	yield* git("config", "user.email", "release@example.test");
+	yield* git("remote", "add", "origin", origin);
+	yield* git("add", ".");
+	yield* git("commit", "-m", "Initial packages");
+	yield* git("push", "-u", "origin", "main");
 	return {
 		git,
+		origin,
 		pushMain: Effect.fn("ReleasePrRepository.pushMain")(function* (path: string, text: string) {
-			git("switch", "main");
+			yield* git("switch", "main");
 			yield* write(path, text);
-			git("add", ".");
-			git("commit", "-m", "Pending change");
-			git("push", "origin", "main");
+			yield* git("add", ".");
+			yield* git("commit", "-m", "Pending change");
+			yield* git("push", "origin", "main");
 		}),
 		root,
 		write,

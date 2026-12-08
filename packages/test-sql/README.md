@@ -28,7 +28,7 @@ Define the tester in test support:
 
 ```ts
 import { expect } from "vitest";
-import { Effect, Redacted } from "effect";
+import { Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -38,7 +38,7 @@ import { withTestTransaction } from "@shivaedev/test-sql/server/withTestTransact
 export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
 
 const layer = makePostgresTestLayer({
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 	migrations: {
 		lockTimeout: "5 seconds",
 		loader: Migrator.fromRecord({
@@ -329,7 +329,7 @@ The assertion uses the SQL `Model`'s selected database fields, including generat
 
 For teardown stories, pass `{ holdDisconnects: true }`: yielding `disconnecting` waits for the first upstream disconnect, yielding `allHeld` waits until every upstream has disconnected, and `release()` forwards the held acknowledgements. For LISTEN health stories, `{ dropNotifications: true }` filters PostgreSQL notifications while other SQL traffic continues; yielding `dropped` waits for a filtered notification. Each signal is an `Effect<void>` that completes at once after its event has happened, so a story may yield it before or after the event.
 
-`emptyPostgres(url)` from `@shivaedev/test-sql/server/emptyPostgres.ts` takes the consumer's redacted PostgreSQL URL and provides an empty migration template. Use it with `withIsolatedDatabase` for kits that initialize their own schema. Select the URL and gate the kit with `postgresTestUrl(name)` from `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts`, which returns `{ url, configured, requirement }` through Effect Config. An absent or empty URL returns `url: undefined` and `configured: false` locally, except for Platform's own `PLATFORM_<NAME>_TEST_DATABASE_URL` names, which fall back to the database `platform_test_<name>` on the local PostgreSQL server of `@shivaedev/local-postgres`, so a focused run needs no setup. Pass the whole result as the kit's `runIf`, as in `runIf: postgresTestUrl("TEST_DATABASE_URL")`: a kit that skips then prints one line naming itself and the variable, such as `notes skipped: set TEST_DATABASE_URL to run it against PostgreSQL`. When `CI` is nonempty, an absent URL fails instead of skipping: the call throws `PostgreSQL kit not run in CI: set TEST_DATABASE_URL to run it against PostgreSQL. CI never skips it, because a skipped test proves nothing.` while Vitest collects the spec file, so the failure names the spec file rather than the kit.
+`emptyPostgres(url)` from `@shivaedev/test-sql/server/emptyPostgres.ts` takes the consumer's redacted PostgreSQL URL and provides an empty migration template. Use it with `withIsolatedDatabase` for kits that initialize their own schema. Select the URL and gate the kit with `postgresTestUrl(name)` from `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts`, which returns `{ url, configured, requirement }` through Effect Config. `url` is always a redacted URL, so a kit builds its database Layer the same way whether the URL is set or not. An absent or empty URL returns `configured: false` and a placeholder `url` that the kit's skipped stories never connect to, except for Platform's own `PLATFORM_<NAME>_TEST_DATABASE_URL` names, which fall back to the database `platform_test_<name>` on the local PostgreSQL server of `@shivaedev/local-postgres`, so a focused run needs no setup. Pass the whole result as the kit's `runIf`, as in `runIf: postgresTestUrl("TEST_DATABASE_URL")`: a kit that skips then prints one line naming itself and the variable, such as `notes skipped: set TEST_DATABASE_URL to run it against PostgreSQL`. When `CI` is nonempty, an absent URL fails instead of skipping: the call throws `PostgreSQL kit not run in CI: set TEST_DATABASE_URL to run it against PostgreSQL. CI never skips it, because a skipped test proves nothing.` while Vitest collects the spec file, so the failure names the spec file rather than the kit.
 
 ### API
 

@@ -1,19 +1,23 @@
-import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import process from "node:process";
+import { Effect } from "effect";
+import { CommandFailed } from "@shivaedev/command/CommandFailed.ts";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 const BIN = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
 
-export function formatTree(root: string): string {
-	const result = spawnSync(process.execPath, [BIN, "format", "--write", ".", "--colors=off"], { cwd: root, encoding: "utf8" });
-	if (result.status !== 0) {
-		throw new Error(`Cannot format the fixture: ${result.stdout}${result.stderr}`);
+// Biome reports what it could not format on stdout, so the failure carries both streams.
+export const formatTree = Effect.fn("QualityTesting.formatTree")(function* (root: string) {
+	const result = yield* runCommand(process.execPath, [BIN, "format", "--write", ".", "--colors=off"], { cwd: root });
+	if (result.exitCode !== 0) {
+		const output = `${result.stdout}${result.stderr}`;
+		return yield* new CommandFailed({ command: "biome", exitCode: result.exitCode, message: `Cannot format the fixture: ${output}`, stderr: output });
 	}
 	return root;
-}
+});
 
-export function qualityTree(...groups: ReadonlyArray<readonly SeedFile[]>): string {
+export const qualityTree = Effect.fn("QualityTesting.qualityTree")(function* (...groups: ReadonlyArray<readonly SeedFile[]>) {
 	const root = seedTree(
 		[
 			{ content: "node_modules/\n", path: ".gitignore" },
@@ -22,5 +26,5 @@ export function qualityTree(...groups: ReadonlyArray<readonly SeedFile[]>): stri
 		...groups,
 	);
 	linkPackage(root);
-	return formatTree(root);
-}
+	return yield* formatTree(root);
+});

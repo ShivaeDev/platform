@@ -1,6 +1,6 @@
 import { getAdapter } from "better-auth/db/adapter";
 import { getMigrations } from "better-auth/db/migration";
-import { Data, Effect, Redacted } from "effect";
+import { Data, Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -14,7 +14,7 @@ const options = { secret: "shared-transaction-story-secret-at-least-32-character
 const postgres = makePostgresTestLayer({
 	maxConnections: 1,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 const createAuthUser = Effect.fn("AuthTransactionStory.createAuthUser")(function* (outcome: "commit" | "rollback" | "auth rollback") {

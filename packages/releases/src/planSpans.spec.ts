@@ -34,7 +34,7 @@ workspace.it(
 	[changeset("ghost", { "@test/ghost": "minor" })],
 	function* ({ planThroughEffect }) {
 		expect(yield* planThroughEffect()).toStrictEqual({
-			message: "ghost.md: unknown package @test/ghost; fix the name or include its directory in config.packages.",
+			message: "ghost.md: unknown package @test/ghost; fix the name or move the package under packages/ or examples/.",
 			tag: "ReleaseError",
 		});
 	},

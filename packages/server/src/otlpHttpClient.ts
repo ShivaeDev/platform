@@ -2,6 +2,7 @@ import { Effect, Layer, References } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientError, type HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { redactText } from "@shivaedev/errors/sensitive.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
+import { withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
 import { boundedOtlpResponse } from "#boundedOtlpResponse.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
 
@@ -50,14 +51,7 @@ export function otlpHttpClient(timeout = 10_000) {
 			}
 			return client.pipe(
 				HttpClient.transformResponse(Effect.flatMap(boundedOtlpResponse)),
-				HttpClient.transform((requestEffect, request) =>
-					requestEffect.pipe(
-						Effect.timeoutOrElse({
-							duration: timeout,
-							orElse: () => Effect.fail(timeoutError(request)),
-						}),
-					),
-				),
+				HttpClient.transform((requestEffect, request) => requestEffect.pipe(withinExchangeBudget(timeout, () => timeoutError(request)))),
 				HttpClient.tap(recordStatus),
 				HttpClient.tapError((error) => warnOnce(Effect.succeed({ "otlp.failure": error.reason._tag }))),
 			);
