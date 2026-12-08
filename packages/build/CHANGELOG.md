@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.2 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/heavy-lock` from 0.13.0 to 0.13.1.
+- Update `@shivaedev/quality` from 0.94.0 to 0.95.0.
+
 ## 0.18.1 - 2026-12-08
 
 ### Changed

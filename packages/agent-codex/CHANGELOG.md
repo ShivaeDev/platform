@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/command` from 0.3.0 to 0.4.0.
+
 ## 0.9.0 - 2026-12-08
 
 ### Breaking

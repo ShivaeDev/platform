@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/command",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Run child processes from Effect with typed exit failures, scoped lifetimes and explicit cwd and env",
 	"keywords": [
 		"effect"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0 - 2026-12-08
+
+### Added
+
+- `@shivaedev/test-kits/process/commands.ts` changes the commands a stand-in `ChildProcessSpawner` receives. `rewriteCommand(command, change)` adds environment variables to any command, replacing those with the same name, or changes a single command's executable and arguments while keeping its other options, so a kit no longer imports `ChildProcess` and needs no `effect/process-starts` exception.
+
 ## 0.26.0 - 2026-12-08
 
 ### Breaking

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 - 2026-12-08
+
+### Changed
+
+- `toolHandlers` answers an unexpected failure with `InternalServerError` worded `Something went wrong. Try again.` unless the application gives `appModules` its own `wording.message`, as RPC handlers do.
+
 ## 0.14.1 - 2026-12-08
 
 ### Changed

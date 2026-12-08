@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0 - 2026-12-08
+
+### Breaking
+
+- the Jobs and Sessions views no longer answer a refused read with their own "Permission required" alert. Inside `PermissionBoundary` the refusal renders the router's not-found page; outside it, the views show the shared refusal wording. Migration: drop any test or copy that looked for those alerts.
+
 ## 0.32.1 - 2026-12-08
 
 ### Changed

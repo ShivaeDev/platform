@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.66.0 - 2026-12-08
+
+### Breaking
+
+- every hand-written `query`, `command` and `stream`, with or without its own `rejections`, now carries `InternalServerError` and `ServiceUnavailable` in its type, its `error` schema and its `reject` builders, as operations written with `run` already did. Migrate by adding both cases to any exhaustive switch over an operation's failures, removing them from `rejections` where an operation listed them itself, and declaring both in any hand-written client copy of a contract's RPCs.
+- `moduleHandlers` no longer wraps its handlers or a query's read policy in the errors package's boundary, because the server's application host now applies its one boundary to every handler it serves. Served by `appHost` or `appModules`, a module answers as before. Served without the host, such as by a native `RpcServer` in a story kit, an undeclared failure now reaches the RPC server unchanged instead of answering `ServiceUnavailable` or `InternalServerError`; serve the module through the host's `servedHandlers` when a kit needs the host's answers.
+- `makeClient` no longer takes `resume` or `resumeWindow`. The client reads its resume source from `ResumeSource` in `resume.ts`, an Effect reference in its atom runtime whose default watches the current window's visible `online`, `visibilitychange` and `pageshow` events. A native shell provides its source once, before it creates its clients and session check: `Atom.runtime.addGlobalLayer(Layer.succeed(ResumeSource, appResume({ native, window })))`, where `native` is the source it passed as `resume`.
+- `resumeSignal` takes an atom runtime and reads that runtime's `ResumeSource`: replace `resumeSignal({ window, native })` with `resumeSignal(runtime)`, and provide a native source as above.
+- the `resumeSources.ts` module and its `resumeSources({ window, native })` are removed; use `appResume({ window, native })` from `resume.ts`, which returns one combined source.
+
 ## 0.65.0 - 2026-12-08
 
 ### Breaking
