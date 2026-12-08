@@ -111,7 +111,11 @@ async function graphOf(
 	return { entries, modules };
 }
 
-export function bundleCheck(oldFormFolders: readonly string[]): Plugin {
+export interface BundleCheckOptions {
+	readonly oldFormFolders: readonly string[];
+}
+
+export function bundleCheck({ oldFormFolders }: BundleCheckOptions): Plugin {
 	let root = ".";
 	return {
 		apply: "build",

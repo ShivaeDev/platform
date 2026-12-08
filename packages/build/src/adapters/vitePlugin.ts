@@ -104,5 +104,5 @@ function generateFiles(): Plugin {
 }
 
 export function buildPlugin({ oldFormFolders = [] }: BuildPluginOptions = {}): Plugin[] {
-	return [generateFiles(), bundleCheck(oldFormFolders), prerenderPlugin()];
+	return [generateFiles(), bundleCheck({ oldFormFolders }), prerenderPlugin()];
 }
