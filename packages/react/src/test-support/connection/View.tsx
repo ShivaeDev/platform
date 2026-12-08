@@ -1,3 +1,4 @@
+import { CatchBoundary, type ErrorComponentProps } from "@tanstack/react-router";
 import type { Effect } from "effect";
 import { useState } from "react";
 import { QueryView } from "#client/QueryView.ts";
@@ -22,9 +23,9 @@ function Note({ notes }: Pick<Client, "notes">) {
 		</>
 	);
 }
-export function View({ client, notes, summary }: Client) {
+export function View({ notes, summary }: Pick<Client, "notes" | "summary">) {
 	const count = useQuery(summary.get.query());
-	const connection = useConnectionStatus(client);
+	const connection = useConnectionStatus();
 	const [showNote, setShowNote] = useState(true);
 	const note = showNote ? <Note notes={notes} /> : null;
 	return (
@@ -41,5 +42,20 @@ export function View({ client, notes, summary }: Client) {
 				query={count}
 			/>
 		</article>
+	);
+}
+
+function Refusal({ error }: ErrorComponentProps) {
+	const message = error instanceof Error ? error.message : "an unknown failure";
+	return <p role="alert">{message}</p>;
+}
+function Status() {
+	return <p role="status">{useConnectionStatus()}</p>;
+}
+export function UnprovidedStatus() {
+	return (
+		<CatchBoundary errorComponent={Refusal} getResetKey={() => "status"}>
+			<Status />
+		</CatchBoundary>
 	);
 }
