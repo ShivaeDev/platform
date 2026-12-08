@@ -47,6 +47,21 @@ ruleStory.it(
 	},
 );
 
+ruleStory.it(
+	"effect/process-starts reports a test-support kit that starts its own child",
+	[
+		repositoryHas({
+			content: 'import { spawnSync } from "node:child_process";\nexport const run = () => spawnSync("tool");\n',
+			path: "src/test-support/tool.ts",
+		}),
+	],
+	function* ({ check, locations }) {
+		yield* check(processStarts);
+
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/test-support/tool.ts:1"]));
+	},
+);
+
 const accepted = [
 	{ code: 'import { ChildProcessSpawner } from "effect/process";\n', name: "ChildProcessSpawner alone" },
 	{ code: 'import type { ChildProcess } from "effect/process";\n', name: "a type-only import of ChildProcess" },
@@ -64,7 +79,7 @@ for (const { code, name } of accepted) {
 	});
 }
 
-for (const path of ["src/test-support/process.ts", "src/run.spec.ts", "src/run.test.ts", "vitest.config.ts"]) {
+for (const path of ["src/run.spec.ts", "src/run.test.ts", "vitest.config.ts"]) {
 	ruleStory.it(
 		`effect/process-starts leaves ${path} unchecked`,
 		[repositoryHas({ content: 'import { spawnSync } from "node:child_process";\n', path })],

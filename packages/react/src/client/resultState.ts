@@ -8,10 +8,8 @@ import { type ActionOptions, type OperationActionOptions, useActionSource } from
 import { usePermissionFailure } from "#client/adapters/usePermissionFailure.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
-import type { NoticeDescriptor } from "#client/notices.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useActionResult } from "#client/useActionResult.ts";
-import { useQueryNotice } from "#client/useQueryNotice.ts";
 import { firstUnauthorized } from "#sessionRecheck.ts";
 
 export interface ResultState<A, E> {
@@ -44,9 +42,8 @@ export interface QueryState<A, E> extends ResultState<A, E> {
 	readonly refusal: Option.Option<Exclude<E, { readonly _tag: "RpcClientError" }>>;
 	readonly stale: boolean;
 }
-export interface QueryOptions<E = unknown> {
+export interface QueryOptions {
 	readonly keepPreviousData?: boolean;
-	readonly notice?: (failure: { readonly cause: Cause.Cause<E>; readonly refreshing: boolean }) => NoticeDescriptor | undefined;
 }
 interface HeldQuery<A, E> {
 	readonly atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>;
@@ -56,7 +53,7 @@ interface HeldQuery<A, E> {
 	readonly registry: AtomRegistry.AtomRegistry;
 	readonly result: AsyncResult.AsyncResult<A, E>;
 }
-export function useQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, options: QueryOptions<E> = {}): QueryState<A, E> {
+export function useQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, options: QueryOptions = {}): QueryState<A, E> {
 	const result = useAtomValue(atom);
 	const registry = useContext(RegistryContext);
 	const keepPreviousData = options.keepPreviousData === true;
@@ -70,7 +67,6 @@ export function useQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, o
 		hold({ atom, data, dataAtom, keepPreviousData, registry, result });
 	}
 	useRecheckOnUnauthorized(result);
-	useQueryNotice(result, Option.isSome(data), options.notice);
 	const refresh = useAtomRefresh(atom);
 	usePermissionFailure(AsyncResult.cause(result));
 	return {

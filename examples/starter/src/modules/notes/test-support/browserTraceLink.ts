@@ -44,7 +44,7 @@ export const browserTraceLink = storyKit({
 				window.location.href = previousUrl;
 			}),
 		);
-		const tracing = yield* Layer.build(browserTracing({ exportInterval: "1 hour", serviceName: "notes-browser" }));
+		const tracing = yield* Layer.build(browserTracing({ serviceName: "notes-browser" }));
 		return { client, receiver, tracing };
 	},
 	inspect: ({ receiver }) => ({ spans: receiver.spans.map((span) => `${serviceOf(span)}: ${span.name}`) }),

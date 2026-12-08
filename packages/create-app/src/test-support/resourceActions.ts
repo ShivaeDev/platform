@@ -20,17 +20,17 @@ export function resourceActions(engine: Engine, story: { readonly tell: (line: s
 		addResource: (name: string) => addResourceAt(app(), name),
 		addResourceOutsideApp: (name: string) => addResourceAt(engine.root, name),
 		lint: () =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				story.tell("the app runs its lint script");
 				workspaceConditions(app(), engine.source.starter);
-				return scriptOutcome(appScript(app(), "lint"));
+				return scriptOutcome(yield* appScript(app(), "lint"));
 			}),
 		runResourceStories: (...names: readonly string[]) =>
-			Effect.sync(() => {
+			Effect.gen(function* () {
 				story.tell(`the app runs the generated ${names.join(" and ")} PostgreSQL stories`);
 				workspaceConditions(app(), engine.source.starter);
 				return scriptOutcome(
-					appScript(app(), "test", [
+					yield* appScript(app(), "test", [
 						...names.flatMap((name) => [`src/modules/${name}/server/lifecycle.spec.ts`, `src/modules/${name}/client/list.dom.spec.ts`]),
 						"--configLoader",
 						"native",

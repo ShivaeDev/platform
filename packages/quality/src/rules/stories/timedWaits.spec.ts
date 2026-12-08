@@ -18,7 +18,6 @@ for (const [imports, wait] of [
 	[NO_IMPORT, 'globalThis.Date["now"]();'],
 	['import { setTimeout as sleep } from "node:timers/promises";', "yield* Effect.promise(() => sleep(10));"],
 	[NO_IMPORT, "globalThis.setInterval(poll, 10);"],
-	['import { eventually } from "@shivaedev/test/eventually.ts";', 'yield* eventually(() => expect(status()).toBe("shipped"));'],
 	[VI, "vi.useFakeTimers();"],
 	[VI, "vi.advanceTimersByTime(1000);"],
 	[VI, 'yield* Effect.promise(() => vi.waitFor(() => expect(status()).toBe("shipped")));'],
@@ -41,7 +40,7 @@ for (const [imports, wait] of [
 	);
 }
 
-const POLLING = `import { eventually } from "@shivaedev/test/eventually.ts";\n${inStory("yield* eventually(() => expect(attempts()).toBe(3));")}`;
+const POLLING = `${VI}\n${inStory("yield* Effect.promise(() => vi.waitFor(() => expect(attempts()).toBe(3)));")}`;
 
 ruleStory.it(
 	"tests/wait-on-events leaves the polling story of a package test-story depends on alone and reports the same story elsewhere",
@@ -50,7 +49,7 @@ ruleStory.it(
 			{ content: '{"workspaces":["packages/*"]}', path: "package.json" },
 			{ content: '{"name":"@shivaedev/test-story","dependencies":{"@shivaedev/test":"workspace:*"}}', path: "packages/test-story/package.json" },
 			{ content: '{"name":"@shivaedev/test"}', path: "packages/test/package.json" },
-			{ content: POLLING, path: "packages/test/src/eventually.spec.ts" },
+			{ content: POLLING, path: "packages/test/src/polling.spec.ts" },
 			{ content: '{"name":"@example/orders"}', path: "packages/orders/package.json" },
 			{ content: POLLING, path: "packages/orders/src/orders.spec.ts" },
 		),

@@ -60,9 +60,7 @@ export const browserTracesStory = storyKit({
 				}
 			}),
 		]);
-		const context = yield* Layer.build(
-			browserTracing({ exportInterval: "1 hour", fetch: routed, serviceName: "notes-web" }).pipe(Layer.provide(logger)),
-		);
+		const context = yield* Layer.build(browserTracing({ fetch: routed, serviceName: "notes-web" }).pipe(Layer.provide(logger)));
 		return { context, keepalive, received, route, server, warnings };
 	},
 	inspect: ({ keepalive, server }) => ({ keepalive, requests: server.requests.map(({ path, status }) => ({ path, status })) }),

@@ -1,9 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { Config, Effect } from "effect";
+import * as TestClock from "effect/testing/TestClock";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#adapters/runMain.ts";
 import { type TestProjectsOptions, testProjects } from "#adapters/testProjects.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
@@ -37,6 +39,7 @@ function ran(engine: TestProjectsEngine): TestRun {
 
 export const vitestProjectsStory = storyKit({
 	create: (): TestProjectsEngine => ({ ci: "", files: [PASSING_TEST], run: undefined }),
+	layer: services,
 	name: "Test projects",
 	stages: ["files", "environment"],
 	verbs: (engine, story) => ({
@@ -59,16 +62,13 @@ export const vitestProjectsStory = storyKit({
 				const root = seedTree([CONFIG, ...engine.files]);
 				symlinkSync(join(packageRoot, "node_modules"), join(root, "node_modules"), "dir");
 				yield* Effect.addFinalizer(() => Effect.sync(() => rmSync(root, { force: true, recursive: true })));
-				const result = spawnSync(
+				const result = yield* runCommand(
 					process.execPath,
 					["--conditions=@shivaedev/source", join(packageRoot, "node_modules/vitest/vitest.mjs"), "run", "--configLoader=native"],
 					// Only PATH and HOME pass through: an inherited agent variable switches Vitest to its agent reporter, which hides passing logs whatever testProjects chooses.
-					{ cwd: root, encoding: "utf8", env: { "CI": engine.ci, "HOME": home, "PATH": path }, timeout: 30_000 },
-				);
-				if (result.error !== undefined) {
-					return yield* Effect.die(result.error);
-				}
-				engine.run = { output: `${result.stdout}${result.stderr}`, passed: result.status === 0 };
+					{ cwd: root, env: { "CI": engine.ci, "HOME": home, "PATH": path } },
+				).pipe(Effect.timeout("30 seconds"), TestClock.withLive);
+				engine.run = { output: `${result.stdout}${result.stderr}`, passed: result.exitCode === 0 };
 			}),
 	}),
 });

@@ -22,7 +22,7 @@ export function hostAssets(input: string | AssetOptions) {
 			const staticFile = Effect.gen(function* () {
 				const request = yield* HttpServerRequest.HttpServerRequest;
 				let file: string | undefined;
-				const response = yield* HttpStaticServer.make({ ...options, cacheControl: undefined }).pipe(
+				const response = yield* HttpStaticServer.make(options).pipe(
 					Effect.mapError((cause) => new HttpServerError.HttpServerError({ reason: new HttpServerError.InternalError({ cause, request }) })),
 					Effect.flatten,
 					Effect.provideService(HttpPlatform.HttpPlatform, {
@@ -37,8 +37,7 @@ export function hostAssets(input: string | AssetOptions) {
 					return response;
 				}
 				// Observe the selected file so SPA fallbacks and conditional responses share its policy.
-				const pathname = new URL(request.originalUrl, "http://localhost").pathname;
-				return HttpServerResponse.setHeaders(response, yield* assetHeaders(options, file, pathname));
+				return HttpServerResponse.setHeaders(response, yield* assetHeaders(options, file));
 			});
 			const handler = Effect.gen(function* () {
 				const request = yield* HttpServerRequest.HttpServerRequest;
@@ -54,7 +53,7 @@ export function hostAssets(input: string | AssetOptions) {
 				const response = yield* HttpServerResponse.file(page, { contentType: "text/html; charset=utf-8" }).pipe(
 					Effect.mapError((cause) => new HttpServerError.HttpServerError({ reason: new HttpServerError.InternalError({ cause, request }) })),
 				);
-				return HttpServerResponse.setHeaders(response, pageHeaders(options, pathname));
+				return HttpServerResponse.setHeaders(response, pageHeaders(pathname));
 			}).pipe(Effect.catch(HttpServerRespondable.toResponse));
 			yield* (options.prefix === undefined ? router : router.prefixed(options.prefix)).add("GET", "/*", handler);
 		}),

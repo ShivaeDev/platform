@@ -13,7 +13,6 @@ const CODE = /\.[cm]?[jt]sx?$/u;
 
 const FolderNamesOptions = Schema.Struct({
 	content: GlobDeclarations,
-	toolOwned: GlobDeclarations,
 });
 
 function foldersIn(files: readonly string[]): readonly string[] {
@@ -62,7 +61,6 @@ interface Context {
 	readonly names: ReadonlyMap<string, string>;
 	readonly owned: ReadonlySet<string>;
 	readonly stems: ReadonlySet<string>;
-	readonly toolOwned: PathFilter.PathFilter;
 }
 
 function messageFor(folder: string, context: Context): string | undefined {
@@ -70,7 +68,7 @@ function messageFor(folder: string, context: Context): string | undefined {
 	if (name === "internal") {
 		return 'A folder named "internal" implies privacy that export maps do not enforce. Move its files into the parent folder or a folder named after their job.';
 	}
-	if (context.owned.has(folder) || PathFilter.excludes(context.toolOwned, folder, { directory: true })) {
+	if (context.owned.has(folder)) {
 		return undefined;
 	}
 	const packageName = context.names.get(folder);
@@ -96,7 +94,6 @@ export const folderNames = defineRule({
 				names: layout.names,
 				owned: new Set([...nativeNames(files).folders, ...routes.folders]),
 				stems: stemsIn(files),
-				toolOwned: gitignoreGlobs(globPatterns(options.toolOwned)),
 			};
 			return foldersIn(files).flatMap((folder): readonly Finding[] => {
 				const message = messageFor(folder, context);

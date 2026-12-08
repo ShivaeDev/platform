@@ -20,7 +20,6 @@ export function optionWords(options: Partial<NoticeScreen>) {
 	const parts = [
 		options.editor && "an editor screen",
 		options.host === false && "no notice host",
-		options.queryFailure && "a query whose first load fails",
 		options.uninterruptible && "uninterruptible Undo",
 		options.expiresIn !== undefined && `notices that expire after ${options.expiresIn} ms`,
 	].filter(Boolean);

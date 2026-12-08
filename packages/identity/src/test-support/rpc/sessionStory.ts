@@ -13,9 +13,9 @@ const browser = trustedOrigins({ allow: [ORIGIN, origins["the Capacitor shell"]]
 
 export const sessions = storyKit({
 	after: {
-		policy(engine) {
+		*policy(engine) {
 			if (engine.origin !== undefined) {
-				engine.app = makeApp(engine.provider, engine.origin);
+				engine.app = yield* makeApp(engine.provider, engine.origin);
 			}
 		},
 	},

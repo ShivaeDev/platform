@@ -3,7 +3,7 @@ import { Option, Schema } from "effect";
 
 export function githubAppCredentials() {
 	const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
-	const appId = "123456";
+	const appId = 123_456;
 	const webhookSecret = "webhook-secret";
 	return {
 		appId,
@@ -48,12 +48,12 @@ export function appJwtOf(publicKey: KeyObject, authorization: string | undefined
 	};
 }
 
-export function signedByApp(appId: string, jwt: AppJwt | undefined) {
+function signedByApp(appId: number, jwt: AppJwt | undefined) {
 	return (
 		jwt !== undefined
 		&& jwt.signedBy === "the App's key"
 		&& jwt.algorithm === "RS256"
-		&& jwt.issuer === appId
+		&& jwt.issuer === String(appId)
 		&& jwt.issuedAgo >= 0
 		&& jwt.issuedAgo <= 600
 		&& jwt.expiresIn > 0

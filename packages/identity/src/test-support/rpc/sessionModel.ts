@@ -25,7 +25,7 @@ type Account = Effect.Success<ReturnType<typeof mintSession>>;
 
 export interface Engine {
 	readonly accounts: Map<Person, Account>;
-	app?: ReturnType<typeof makeApp>;
+	app?: Effect.Success<ReturnType<typeof makeApp>>;
 	readonly close: () => Promise<void>;
 	origin?: OriginPolicy;
 	readonly provider: Effect.Success<ReturnType<typeof createProvider>>;

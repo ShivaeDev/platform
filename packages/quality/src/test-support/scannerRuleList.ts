@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import process from "node:process";
 import { Effect, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 
 const Defs = Schema.Struct({
 	$defs: Schema.Record(Schema.String, Schema.Struct({ properties: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)) })),
@@ -46,11 +46,11 @@ function domainsOf(explanation: string): readonly string[] {
 
 export const scannerRuleList = Effect.fn("Biome.scannerRuleList")(function* () {
 	const { binary, schema } = biomeFiles();
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const explained = yield* Effect.forEach(
 		lintRules(schema),
 		(category) =>
-			Effect.map(spawner.string(ChildProcess.make(binary, ["explain", category.split("/")[2] ?? ""])), (text) => ({
+			// A group's settings, such as its preset, sit beside its rules in the schema, and Biome cannot explain them, so their failed explanation names no domain.
+			Effect.map(runCommand(binary, ["explain", category.split("/")[2] ?? ""]), ({ stdout: text }) => ({
 				category,
 				scans: domainsOf(text).some((domain) => SCANNER_DOMAINS.has(domain)),
 			})),

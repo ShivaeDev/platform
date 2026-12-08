@@ -10,7 +10,7 @@ import { storyWaitSources } from "#rules/stories/sources.ts";
 import { memberName, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
-	"Waits on time in a story or reachable test-support: a sleep, a real timer, a wall-clock read such as Date.now(), polling with eventually or waitFor, fake timers or a clock adjustment in the spec. Settle on the engine's own signal through a kit verb, such as a Deferred the engine completes, story.runUntil, screenDriver's settle() or navigatedAway() for a page departure. A deadline bounds a failure but does not prove completion; reaching it must fail the story. When time passing is the behaviour, name it in a kit verb that advances TestClock.";
+	"Waits on time in a story or reachable test-support: a sleep, a real timer, a wall-clock read such as Date.now(), polling with repeated reads or waitFor, fake timers or a clock adjustment in the spec. Settle on the engine's own signal through a kit verb, such as a Deferred the engine completes, story.runUntil, screenDriver's settle() or navigatedAway() for a page departure. A deadline bounds a failure but does not prove completion; reaching it must fail the story. When time passing is the behaviour, name it in a kit verb that advances TestClock.";
 
 const VI_TIMING = /^(?:useFakeTimers|advanceTimers\w*|runAllTimers\w*|runOnlyPendingTimers\w*|runAllTicks|setSystemTime|waitFor|waitUntil)$/u;
 const REPEATED_READS = new Set(["repeat", "repeatUntil", "repeatWhile"]);
@@ -30,11 +30,7 @@ function timedWait(call: ts.CallExpression, bindings: ReadonlyMap<string, Import
 	const callee = unwrapped(call.expression);
 	if (ts.isIdentifier(callee)) {
 		const binding = bindings.get(callee.text);
-		return (
-			(binding?.imported === "eventually" && binding.module === "@shivaedev/test/eventually.ts")
-			|| (binding?.module === "effect/Effect" && binding.imported === "sleep" && !failingSleep(call, bindings))
-			|| realTime(call, bindings)
-		);
+		return (binding?.module === "effect/Effect" && binding.imported === "sleep" && !failingSleep(call, bindings)) || realTime(call, bindings);
 	}
 	const member = memberName(callee) ?? "";
 	const receiver = receiverOf(callee);

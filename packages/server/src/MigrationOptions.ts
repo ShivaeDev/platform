@@ -8,8 +8,6 @@ export interface MigrationOptions<R = never, E = never> {
 	readonly lockTimeout?: Duration.Input;
 	readonly mode?: "migrate" | "check" | "wait";
 	readonly pollInterval?: Duration.Input;
-	readonly progressInterval?: Duration.Input;
 	readonly release?: string;
 	readonly table?: string;
-	readonly waitTimeout?: Duration.Input;
 }

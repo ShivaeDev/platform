@@ -41,6 +41,7 @@ export const spanRecorder = Effect.gen(function* () {
 		}),
 	);
 	return {
+		attributeValues: () => Effect.sync(() => spans.flatMap((span) => [...span.attributes.values()].map(String))),
 		layer: Layer.succeed(Tracer.Tracer, tracer),
 		names: () => Effect.sync(() => spans.map(({ name }) => name)),
 		paths: () => Effect.sync(() => spans.map(path)),
