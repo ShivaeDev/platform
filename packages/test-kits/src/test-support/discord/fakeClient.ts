@@ -6,7 +6,6 @@ import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
 import { GatewayTransport } from "@shivaedev/discord/GatewayTransport.ts";
 import { DiscordGateway } from "@shivaedev/discord/gateway/service.ts";
 import type { GatewayDispatch } from "@shivaedev/discord/gatewayProtocol.ts";
-import { request } from "@shivaedev/discord/request.ts";
 import { layer as restLayer } from "@shivaedev/discord/rest/layer.ts";
 import { DiscordRest } from "@shivaedev/discord/rest/service.ts";
 import { fakeDiscord } from "#discord/fake.ts";
@@ -40,10 +39,9 @@ export function clientCalls(engine: Engine, tell: (line: string) => void) {
 	}
 	return {
 		call: (method: HttpMethod, path: string, body?: unknown) =>
-			request(method, path, Schema.Unknown, body).pipe(
-				Effect.provideService(DiscordRest, Context.get(engine.context, DiscordRest)),
-				Effect.catchTags({ RemoteForbidden: refusal, RemoteHttpError: refusal, RemoteNotFound: refusal }),
-			),
+			Context.get(engine.context, DiscordRest)
+				.request(method, path, body)
+				.pipe(Effect.catchTags({ RemoteForbidden: refusal, RemoteHttpError: refusal, RemoteNotFound: refusal })),
 		connect: () =>
 			Effect.gen(function* () {
 				tell("the bot connects to the Discord gateway");

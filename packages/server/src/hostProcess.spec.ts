@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { postgresProcessHost, processHost } from "#test/app-host/processStory.ts";
 
-processHost.it("after IPC readiness the child host serves uncacheable health headers", [], function* ({ headers, launch }) {
+processHost.it("after channel readiness the child host serves uncacheable health headers", [], function* ({ headers, launch }) {
 	yield* launch();
 
 	expect(yield* headers("/health")).toMatchObject({ "cache-control": "no-store" });

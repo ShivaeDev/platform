@@ -5,12 +5,12 @@ import process from "node:process";
 import { ConfigProvider, Effect, FileSystem, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import type { HeavyLockOptions } from "#acquire.ts";
 import { decodeHolder, type Holder } from "#holder.ts";
 import { reclaim, release, tryAcquire } from "#lockFile.ts";
 import type { CliRun } from "#test/cliProcess.ts";
 import type { Command, Hold } from "#test/commands.ts";
 import { startTime } from "#test/startTime.ts";
+import type { HeavyLockOptions } from "#withHeavyLock.ts";
 
 const LOCK_PATHS = ["HEAVY_PROCESS_LOCK", "HOME"] as const;
 

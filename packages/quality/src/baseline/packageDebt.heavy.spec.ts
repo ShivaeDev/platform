@@ -35,29 +35,6 @@ baselineStory.it(
 );
 
 baselineStory.it(
-	"baseline migrate splits a single JSON Lines baseline into the root and package shards with the same counts and removes it",
-	[
-		packageWorkspace(),
-		repositoryHas({
-			content:
-				'{"path":"src/root.ts","rule":"structure/max-lines","count":3}\n{"path":"packages/alpha/src/a.ts","rule":"structure/max-lines","count":2}\n',
-			path: "quality/baseline.jsonl",
-		}),
-	],
-	function* ({ recorded, runs }) {
-		yield* runs("baseline", "migrate", "--from", "quality/baseline.jsonl");
-
-		yield* outcomes([
-			["alpha shard", () => recorded(ALPHA_SHARD), ["packages/alpha/src/a.ts structure/max-lines 2"]],
-			["beta shard", () => recorded(BETA_SHARD), "no baseline file"],
-			["root shard", () => recorded(ROOT_SHARD), ["src/root.ts structure/max-lines 3"]],
-			["single baseline", () => recorded("quality/baseline.jsonl"), "no baseline file"],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-baselineStory.it(
 	"lint refuses debt recorded in the root shard for a package file and names the shard it belongs in",
 	[packageWorkspace(), repositoryHas({ content: '{"path":"packages/alpha/src/a.ts","rule":"structure/max-lines","count":3}\n', path: ROOT_SHARD })],
 	function* ({ outcome, runs, stderr }) {

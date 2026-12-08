@@ -43,7 +43,7 @@ for (const { body, contentType, detail, name, status, title } of [
 	{
 		body: JSON.stringify({ padding: "x".repeat(600 * 1024) }),
 		contentType: "application/json",
-		detail: "Browser trace exports are limited to 512 KiB",
+		detail: "Request bodies are limited to 524288 bytes",
 		name: "a trace export over 512 KiB",
 		status: "PayloadTooLarge",
 		title: "Content Too Large",

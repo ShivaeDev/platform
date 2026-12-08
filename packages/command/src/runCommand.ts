@@ -1,14 +1,18 @@
-import { Effect, Fiber, type PlatformError, Stream } from "effect";
+import { type Duration, Effect, type PlatformError, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { sendSignal } from "#adapters/sendSignal.ts";
 import { CommandFailed } from "#CommandFailed.ts";
 
 export interface CommandOptions {
+	readonly channel?: Stream.Stream<string> | undefined;
 	readonly cwd?: string | undefined;
 	readonly env?: Readonly<Record<string, string | undefined>> | undefined;
 	readonly extendEnv?: boolean | undefined;
+	readonly forceKillAfter?: Duration.Input | undefined;
 	readonly inherit?: boolean | undefined;
-	readonly input?: string | undefined;
+	readonly input?: string | Stream.Stream<string> | undefined;
 	readonly interactive?: boolean | undefined;
+	readonly killSignal?: ChildProcess.Signal | undefined;
 }
 
 export interface CommandResult {
@@ -18,24 +22,32 @@ export interface CommandResult {
 }
 
 export interface RunningCommand {
+	readonly channel: Stream.Stream<string, PlatformError.PlatformError>;
+	readonly exitCode: Effect.Effect<number, PlatformError.PlatformError>;
 	readonly kill: (signal?: ChildProcess.Signal) => Effect.Effect<void, PlatformError.PlatformError>;
+	readonly pid: number;
 	readonly result: Effect.Effect<CommandResult, PlatformError.PlatformError>;
+	readonly signal: (signal: ChildProcess.Signal) => Effect.Effect<void, PlatformError.PlatformError>;
+	readonly stderr: Stream.Stream<string, PlatformError.PlatformError>;
+	readonly stdout: Stream.Stream<string, PlatformError.PlatformError>;
 }
 
 const EXCERPT = 2000;
+
+// A child opens its end of the channel as a socket on descriptor 3, the first one after stdin, stdout and stderr.
+const CHANNEL = "fd3";
 
 function excerpt(stderr: string) {
 	const trimmed = stderr.trim();
 	return trimmed.length <= EXCERPT ? trimmed : `…${trimmed.slice(-EXCERPT)}`;
 }
 
-function text(stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>) {
-	return Stream.mkString(Stream.decodeText(stream));
-}
-
 function stdinOf(options: CommandOptions) {
-	if (options.input !== undefined) {
+	if (typeof options.input === "string") {
 		return Stream.make(new TextEncoder().encode(options.input));
+	}
+	if (options.input !== undefined) {
+		return Stream.encodeText(options.input);
 	}
 	return options.interactive === true ? "inherit" : "ignore";
 }
@@ -45,9 +57,14 @@ const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly 
 	const output = options.inherit === true ? "inherit" : "pipe";
 	return yield* spawner.spawn(
 		ChildProcess.make(command, args, {
+			...(options.channel === undefined
+				? {}
+				: { additionalFds: { [CHANNEL]: { stream: Stream.encodeText(options.channel), type: "duplex" as const } } }),
 			...(options.cwd === undefined ? {} : { cwd: options.cwd }),
 			...(options.env === undefined ? {} : { env: { ...options.env } }),
 			...(options.extendEnv === undefined ? {} : { extendEnv: options.extendEnv }),
+			...(options.forceKillAfter === undefined ? {} : { forceKillAfter: options.forceKillAfter }),
+			...(options.killSignal === undefined ? {} : { killSignal: options.killSignal }),
 			stderr: output,
 			stdin: stdinOf(options),
 			stdout: output,
@@ -55,32 +72,32 @@ const spawnChild = Effect.fnUntraced(function* (command: string, args: readonly 
 	);
 });
 
-function collect(child: ChildProcessSpawner.ChildProcessHandle, options: CommandOptions): Effect.Effect<CommandResult, PlatformError.PlatformError> {
-	if (options.inherit === true) {
-		return Effect.map(child.exitCode, (exitCode) => ({ exitCode: Number(exitCode), stderr: "", stdout: "" }));
-	}
-	return Effect.map(
-		Effect.all([text(child.stdout), text(child.stderr), child.exitCode], { concurrency: "unbounded" }),
-		([stdout, stderr, exitCode]) => ({
-			exitCode: Number(exitCode),
-			stderr,
-			stdout,
-		}),
-	);
+function running(child: ChildProcessSpawner.ChildProcessHandle, options: CommandOptions): RunningCommand {
+	const stdout = options.inherit === true ? Stream.empty : Stream.decodeText(child.stdout);
+	const stderr = options.inherit === true ? Stream.empty : Stream.decodeText(child.stderr);
+	const exitCode = Effect.map(child.exitCode, Number);
+	// The lines and the collected result read the same pipes, so a caller reads each pipe through one of them.
+	return {
+		channel: options.channel === undefined ? Stream.empty : Stream.splitLines(Stream.decodeText(child.getOutputFd(3))),
+		exitCode,
+		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
+		pid: Number(child.pid),
+		result: Effect.map(
+			Effect.all([Stream.mkString(stdout), Stream.mkString(stderr), exitCode], { concurrency: "unbounded" }),
+			([out, err, code]) => ({ exitCode: code, stderr: err, stdout: out }),
+		),
+		signal: (signal) => sendSignal(Number(child.pid), signal),
+		stderr: Stream.splitLines(stderr),
+		stdout: Stream.splitLines(stdout),
+	};
 }
 
 export const startCommand = Effect.fn("Command.startCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
-	const child = yield* spawnChild(command, args, options);
-	// Reading starts with the child, so a caller working while it runs cannot stall it on a full pipe.
-	const collected = yield* Effect.forkScoped(collect(child, options));
-	return {
-		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
-		result: Fiber.join(collected),
-	} satisfies RunningCommand;
+	return running(yield* spawnChild(command, args, options), options);
 });
 
 export const runCommand = Effect.fn("Command.runCommand")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {
-	return yield* Effect.scoped(Effect.flatMap(spawnChild(command, args, options), (child) => collect(child, options)));
+	return yield* Effect.scoped(Effect.flatMap(spawnChild(command, args, options), (child) => running(child, options).result));
 });
 
 export const commandOutput = Effect.fn("Command.commandOutput")(function* (command: string, args: readonly string[], options: CommandOptions = {}) {

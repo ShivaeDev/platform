@@ -8,7 +8,6 @@ import { services } from "#adapters/runMain.ts";
 import { decodeExceptions } from "#exceptions/declaration.ts";
 import { decodeRegistry } from "#exceptions/registry.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
-import { quality } from "#testing/adapters/cli.ts";
 import { git } from "#testing/adapters/git.ts";
 import { writes } from "#testing/adapters/hookRepository.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
@@ -73,7 +72,7 @@ export const exceptionStory = storyKit({
 	inspect: ({ answer }) => ({ answer }),
 	layer: services,
 	name: "Quality exceptions",
-	stages: ["repository", "formatting", "migration"],
+	stages: ["repository", "formatting"],
 	verbs: (engine, story) => ({
 		...cliVerbs(engine, story.tell),
 		config: (file = "quality.config.ts") => Effect.sync(() => exportedConfig(engine.root, file)),
@@ -109,15 +108,5 @@ export function repositoryTracks(...paths: readonly string[]) {
 	return exceptionStory.trait("repository", `git tracks ${paths.join(", ")}, ignored or not`, function* (engine) {
 		yield* git(engine.root, "init", "--quiet");
 		yield* git(engine.root, "add", "--force", ...paths);
-	});
-}
-
-// The executable migrates in its own process, so the story's process imports only the migrated config.
-export function exceptionsMigrated() {
-	return exceptionStory.trait("migration", "quality exceptions migrate has moved the legacy exceptions into quality.config.ts", function* (engine) {
-		const run = yield* quality(engine.root, "exceptions", "migrate");
-		if (run.exitCode !== 0) {
-			return yield* Effect.die(new Error(`quality exceptions migrate failed: ${run.stderr}`));
-		}
 	});
 }

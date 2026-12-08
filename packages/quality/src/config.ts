@@ -24,7 +24,6 @@ export interface QualityConfig<TLocal extends readonly RegisteredRule<unknown>[]
 	readonly local?: TLocal;
 	readonly nonEffectFolders?: readonly string[];
 	readonly preCommit?: PreCommit;
-	readonly registry?: string;
 	readonly rules?: RuleSettings<readonly [...BuiltInRules, ...TLocal]>;
 	readonly sources?: readonly string[];
 }

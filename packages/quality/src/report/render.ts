@@ -8,7 +8,7 @@ export interface ReportContext {
 	readonly baseline: string;
 	readonly checked: number;
 	readonly descriptions: ReadonlyMap<string, string>;
-	readonly registry: string;
+	readonly exceptions: string;
 }
 
 function locate(violation: Violation): string {

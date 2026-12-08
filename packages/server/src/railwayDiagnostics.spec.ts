@@ -20,8 +20,8 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 				["diagnostic spans", () => exportedSpanNames(), expect.arrayContaining(["effect.log", "effect.error"])],
 				[
 					"diagnostics",
-					() => exportMentions("server diagnostic", "server failure", "<redacted>"),
-					["server diagnostic", "server failure", "<redacted>"],
+					() => exportMentions("server diagnostic", "logged failure", "server failure", "<redacted>"),
+					["server diagnostic", "logged failure", "server failure", "<redacted>"],
 				],
 				["secrets", () => exportMentions("hidden-"), []],
 			]);
