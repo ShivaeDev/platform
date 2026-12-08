@@ -7,6 +7,7 @@ import { liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { clientActivity } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
+import { appResume, ResumeSource } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { Counter } from "#test/commands/Counter.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
@@ -43,6 +44,7 @@ export const commandEngine = Effect.gen(function* () {
 	);
 	const browser = syntheticWindow();
 	const native = syntheticNative();
+	runtime.addGlobalLayer(Layer.succeed(ResumeSource, appResume({ native: native.source, window: browser.window })));
 	const registry = yield* Effect.acquireRelease(
 		Effect.sync(() => AtomRegistry.make()),
 		(current) => Effect.sync(() => current.dispose()),
@@ -58,8 +60,6 @@ export const commandEngine = Effect.gen(function* () {
 			{ counter: Counter },
 			{
 				...(custom ? { protocol } : {}),
-				resume: native.source,
-				resumeWindow: browser.window,
 				runtime,
 				url: host.url,
 			},

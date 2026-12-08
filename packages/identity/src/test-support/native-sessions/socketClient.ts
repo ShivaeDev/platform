@@ -1,10 +1,12 @@
 import * as NodeWs from "@effect/platform-node/NodeWS";
 import { Deferred, Effect, Layer, Stream } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { ResumeSource } from "@shivaedev/contract/resume.ts";
 import { Api } from "#test/native-sessions/api.ts";
 import { type Host, NATIVE_ORIGIN } from "#test/native-sessions/host.ts";
 import type { Account } from "#test/native-sessions/requests.ts";
@@ -27,17 +29,21 @@ export const openProfile = Effect.fnUntraced(function* (host: Host, account: Acc
 	);
 	// The client's socket and its live queries each register with the native resume source.
 	const resumed = new Set<() => void>();
+	const runtime = Atom.context();
+	runtime.addGlobalLayer(
+		Layer.succeed(ResumeSource, (notify) => {
+			resumed.add(notify);
+			return () => {
+				resumed.delete(notify);
+			};
+		}),
+	);
 	const api = makeClient(
 		{ profiles: Api },
 		{
 			bearerToken: Effect.succeed(account.credential ?? ""),
 			registry,
-			resume: (notify) => {
-				resumed.add(notify);
-				return () => {
-					resumed.delete(notify);
-				};
-			},
+			runtime,
 			url: `${host.baseUrl}/rpc`,
 			webSocketConstructor,
 		},

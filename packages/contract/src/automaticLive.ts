@@ -14,11 +14,9 @@ import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
 import { querySignals, shareQuerySignals } from "#querySignals.ts";
 import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
-import { type ResumeSource, type ResumeWindow, resumeSignal } from "#resume.ts";
+import { resumeSignal } from "#resume.ts";
 import { socketIdentity } from "#rpcClient.ts";
 import type { QueryReference } from "#serverMetadata.ts";
-
-declare const window: ResumeWindow | undefined;
 
 export const LiveConnection = Symbol.for("@shivaedev/contract/LiveConnection");
 export interface LiveBound {
@@ -37,8 +35,6 @@ export function automaticLive(
 	activity: ActivityTracker,
 	name: string,
 	owner?: BindingOwner,
-	resume?: ResumeSource,
-	resumeWindow?: ResumeWindow,
 ) {
 	const service = changesClient(operations);
 	function ownerFailure(get: Atom.AtomContext) {
@@ -47,8 +43,7 @@ export function automaticLive(
 	const paused = pausedByRuntime(service.runtime);
 	const statuses = Atom.make<ReadonlyMap<object, LiveStatus<unknown>>>(new Map());
 	const status = Atom.map(statuses, (current) => aggregateLiveStatus([...current.values()]));
-	const target = resumeWindow ?? (typeof window === "undefined" ? undefined : window);
-	const signal = resumeSignal({ ...(target === undefined ? {} : { window: target }), ...(resume === undefined ? {} : { native: resume }) });
+	const signal = resumeSignal(service.runtime);
 	const connection = Atom.make((get) => {
 		const error = ownerFailure(get);
 		if (error !== undefined) {
