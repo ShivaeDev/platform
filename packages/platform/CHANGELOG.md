@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.53.0 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.31.1 to 0.31.2.
+- Update `@shivaedev/agent-codex` from 0.8.2 to 0.8.3.
+- Update `@shivaedev/changes` from 0.14.4 to 0.15.0.
+- Update `@shivaedev/contract` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/discord` from 0.8.0 to 0.8.1.
+- Update `@shivaedev/email` from 0.11.0 to 0.11.1.
+- Update `@shivaedev/events` from 0.5.2 to 0.5.3.
+- Update `@shivaedev/github` from 0.23.0 to 0.23.1.
+- Update `@shivaedev/identity` from 0.49.0 to 0.50.0.
+- Update `@shivaedev/jobs` from 0.50.0 to 0.51.0.
+- Update `@shivaedev/mcp` from 0.13.1 to 0.13.2.
+- Update `@shivaedev/rate-limit` from 0.9.3 to 0.9.4.
+- Update `@shivaedev/react` from 0.65.0 to 0.66.0.
+- Update `@shivaedev/reconciler` from 0.4.0 to 0.4.1.
+- Update `@shivaedev/server` from 0.53.0 to 0.53.1.
+- Update `@shivaedev/service` from 0.9.3 to 0.10.0.
+- Update `@shivaedev/sql` from 0.62.0 to 0.62.1.
+- Update `@shivaedev/webhooks` from 0.15.0 to 0.15.1.
+
+### Breaking
+
+- `@shivaedev/changes`: `Channel.open` and the `Frame`, `CommitFrame` and `Outcome` types from `@shivaedev/changes/frame.ts` are removed, along with Promise-driver settlement. Bind a transaction with `within(native)`, or record through `@shivaedev/sql`'s `transact` and `invalidateOnCommit`.
+- `@shivaedev/changes`: `Channel.batch` is removed. Group writes in `transact` instead; changes recorded outside a transaction publish at once.
+- `@shivaedev/changes`: `ChannelOptions.onPublishFailure` and the `PublishFailure` type from `@shivaedev/changes/publish.ts` are removed. Delete the option: a failed publish is always logged and the committed result stands. Put any retry or escalation in the `publish` function.
+- `@shivaedev/changes`: The channel's `BeforeCommit` and `Sink` references are removed. Pass the hook as the `beforeCommit` option and the delivery as `publish`, and replace committed delivery in a scope with `CommittedSink`. The `BeforeCommit` hook type stays.
+- `@shivaedev/changes`: `makeFrame` from `@shivaedev/changes/frame.ts` is removed, with no replacement: frames are internal to `within`.
+- `@shivaedev/changes`: `contextualFrame` from `@shivaedev/changes/adapters/contextualFrame.ts` is removed, with no replacement: `within` runs the hook and sink on the caller's context itself.
+- `@shivaedev/changes`: `makeBuffer(parent)` from `@shivaedev/changes/frame.ts` no longer takes a `kind`, and `Buffer` no longer has one, since every frame is a transaction. Drop the first argument.
+- `@shivaedev/changes`: `publisher(name)` from `@shivaedev/changes/publish.ts` no longer takes a failure policy and always logs a failed publish. Drop the second argument.
+- `@shivaedev/identity`: `betterAuthMount` no longer takes `clientIp: "railway"`. On Railway, set `AUTH_CLIENT_IP_HEADER=x-real-ip` with `TRUSTED_PROXY=100.64.0.0/10`, as `@shivaedev/deploy`'s `webService` already does; auth then reads `X-Real-IP` and ignores client-sent `X-Forwarded-For`.
+- `@shivaedev/identity`: `betterAuthMount` no longer takes `hardening`, so an email change always requires the account's current password. Send `password` with every `change-email` request, as `changeEmail(client)` already does.
+- `@shivaedev/identity`: `betterAuthMount` no longer takes `enabledPaths`, so the `provider-only` preset closes all of its endpoints. To keep an endpoint, leave out the preset and close the others in the Better Auth options' `disabledPaths`.
+- `@shivaedev/identity`: `requestTracingLayer` no longer takes `header`; request ids are read from `x-request-id`. Send the caller's id in that header.
+- `@shivaedev/identity`: `accountData` no longer takes a user reference as its second argument; the coverage check reads the user table from the auth declaration's `user.modelName`. Name the user table there.
+- `@shivaedev/identity`: `withHardening` moves from `server/better-auth/adapters/hardening.ts` to `server/better-auth/adapters/withHardening.ts`; import it from the new path. It no longer takes a second argument, and `BetterAuthHardeningOptions` is removed. Call `withHardening(options)`.
+- `@shivaedev/identity`: `providerOnlyOptions` from `server/better-auth/adapters/providerOnlyOptions.ts` no longer takes `enabledPaths`. Call `providerOnlyOptions(options)`.
+- `@shivaedev/identity`: `mountSettings` from `server/better-auth/mountSettings.ts` no longer takes `clientIp`; it reads `AUTH_CLIENT_IP_HEADER`. Call `mountSettings(options)`.
+- `@shivaedev/jobs`: `EnqueueOptions` from `server/enqueueOptions.ts` no longer has `db`, so neither does `ScheduleOptions`. `enqueue` already joins the active SQL transaction: delete the option and enqueue inside `transact` to commit the job with the application's writes.
+- `@shivaedev/jobs`: `PgBossOptions` from `server/service.ts` no longer has `clientCacheKey`, and `pgBossLayer` no longer fails with `PgBossClientOptionsError`. Provide one `pgBossLayer` to every jobs Layer of the application's Layer graph; native Layer memoization gives them one client. Delete the key.
+- `@shivaedev/jobs`: `PgBossClientOptionsError` is removed from `server/error.ts`. Delete code that catches it.
+- `@shivaedev/jobs`: `installPgBossSchema` is removed from `server/schema.ts`. Put `pgBossSchema({ schema })` in the `components` of the application's migrations, or of `makePostgresTestLayer`'s migrations for test templates.
+- `@shivaedev/jobs`: `Jobs.layer` no longer accepts `onError`: pg-boss client errors are logged as `{ event: "pg_boss_error", message }` with secrets redacted. Delete the option and read the log instead. `PgBossLayerOptions` and `PgBossDefinition["layer"]` from `server/service.ts` drop their error-handler requirements type parameter; write `PgBossLayerOptions<Registrations>`.
+- `@shivaedev/jobs`: `jobModule` from `server/jobModule.ts` drops its third type parameter, the error-handler requirements. Calls that infer it need no edit.
+- `@shivaedev/jobs`: `AcquireClientOptions` from `server/lifecycle.ts` no longer has `clientCacheKey`, `AcquiredClient` no longer has `cacheKey` or `reused`, and `ClientEngine.acquire` no longer fails with `PgBossClientOptionsError`. The `PgBoss` service from `server/PgBoss.ts` carries `client`, `schema` and `stop`; drop `reused` where you provide it.
+- `@shivaedev/jobs`: `server/adapters/lifecycle.ts` is renamed `server/adapters/clientEngine.ts`, and it no longer exports `StartingClient`. Import `clientEngine` from the new path.
+- `@shivaedev/jobs`: `server/adapters/clientErrors.ts` moves to `server/clientErrors.ts`, and `subscribeClientErrors` is removed: `observeClientErrors` sends every client error to its one listener.
+- `@shivaedev/jobs`: `server/adapters/clientCache.ts`, `server/adapters/clientErrorReporter.ts` and `server/clientErrorSubscription.ts` are removed with the client cache and `onError`.
+- `@shivaedev/jobs`: `registerJobs` from `server/adapters/register.ts` and `registerReleasedJobs` from `server/adapters/registerReleasedJobs.ts` drop their `replaceWorkers` argument, and `pgBossDefinitionLayer` from `server/adapters/pgBossDefinitionLayer.ts` drops its error-handler requirements type parameter.
+- `@shivaedev/jobs`: `PgBossClient["send"]` from `server/adapters/client.ts` takes the new `ClientSendOptions`, `EnqueueOptions` plus the per-call `db`, which `ClientUpdateOptions` now extends; `transactionDb` from `server/adapters/transactionDb.ts` is typed `ClientDatabase | undefined`.
+- `@shivaedev/service`: Removed the `ServiceRequirements` type and its module `@shivaedev/service/ServiceRequirements.ts`. Annotate an `Effect.fn` generator with `Effect.fn.Return<Success, Failure, Declared | CallerScope>`, naming the declared services directly.
+- `@shivaedev/service`: `RequirementRecord` moved from `@shivaedev/service/ServiceRequirements.ts` to `@shivaedev/service/RequirementProof.ts`. Change the import path.
+- `@shivaedev/service`: `RequirementsOf` moved from `@shivaedev/service/ServiceRequirements.ts` to `@shivaedev/service/RequirementProof.ts`. Change the import path.
+
 ## 0.52.0 - 2026-12-08
 
 ### Changed
