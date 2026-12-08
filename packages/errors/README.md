@@ -51,6 +51,20 @@ export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSy
 }
 ```
 
+### Retrying a transient failure
+
+`backoff(first, maximum)` from `backoff.ts` is the schedule for asking again after a failure that may pass, built on Effect's `Schedule`. It waits `first`, then twice as long after each further failure, until the waits reach `maximum`, and stays there. Every wait, the maximum's included, is jittered with Effect's `Schedule.jittered`: it lasts between four fifths and six fifths of its delay, drawn from Effect's `Random`, so clients that failed together do not come back together. Pass it to `Effect.retry` or `Effect.repeat`, and bound it there with `times` or `while` when the caller should give up:
+
+```ts
+import { Effect } from "effect";
+import { backoff } from "@shivaedev/errors/backoff.ts";
+import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
+
+const report = readReport.pipe(Effect.retry({ schedule: backoff("1 second", "30 seconds"), while: isTransientFailure }));
+```
+
+A story that asserts exact waits provides a `Random` that always draws `0.5`, which makes each wait exactly its delay.
+
 ### Unexpected failures at the handler edge
 
 The server's `appHost` puts one boundary around every handler it serves, so no handler or service builds one. Services keep their typed failures and defects so callers can handle them, and a handler declares the rejections its caller should see. Every other failure, and every defect, answers `InternalServerError`, whose public message is `Something went wrong. Try again.` unless the application words it in `BoundaryWording`, described under infrastructure failures. The diagnostic-redacted cause goes to Effect's registered `ErrorReporter`s at `Error` severity, and the original cause stays on the rejection's non-enumerable `cause` so a server span can trace it. Keep `cause` out of the wire schema, as the taxonomy classes do. `ServiceUnavailable` describes a declared availability failure without implying a session-provider outage.

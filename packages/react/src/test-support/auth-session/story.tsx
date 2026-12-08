@@ -7,6 +7,7 @@ import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { sessionClient } from "#test/auth-session/client.ts";
 import { type Frame, SessionView } from "#test/auth-session/view.tsx";
+import { middleDraw } from "#test/middleDraw.ts";
 import { screenKit } from "#test/screenKit.ts";
 
 interface State {
@@ -36,7 +37,7 @@ export const sessions = storyKit(
 				window,
 			});
 			return {
-				client: sessionClient(Atom.runtime(Layer.mergeAll(Layer.succeed(Clock.Clock, clock), Layer.succeed(ResumeSource, resume)))),
+				client: sessionClient(Atom.runtime(Layer.mergeAll(Layer.succeed(Clock.Clock, clock), Layer.succeed(ResumeSource, resume), middleDraw))),
 				clock,
 				frames: [],
 				nativeResumes,

@@ -1,6 +1,7 @@
-import { DateTime, Effect, RcMap, Redacted, Schedule, Schema } from "effect";
+import { DateTime, Effect, RcMap, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 import type { HttpMethod } from "effect/http/HttpMethod";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
 import { RemoteRateLimited } from "@shivaedev/http/errors.ts";
@@ -19,7 +20,7 @@ import { tokenlessPath } from "#tokenlessPath.ts";
 const EXCHANGE_TIMEOUT = "10 seconds";
 const NESTED_ERRORS_EXCERPT_BYTES = 16 * 1024;
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
-const SERVER_FAILURE_BACKOFF = Schedule.exponential("500 millis").pipe(Schedule.jittered);
+const SERVER_FAILURE_BACKOFF = backoff("500 millis", "2 seconds");
 // Discord's PATCH sets the given fields, so repeating it is as safe as a PUT; a repeated POST could create a second message.
 const REPEATABLE_METHODS = new Set<HttpMethod>(["DELETE", "GET", "HEAD", "PATCH", "PUT"]);
 const Limited = Schema.Struct({ global: Schema.optional(Schema.Boolean), retryAfter: Schema.Number }).pipe(

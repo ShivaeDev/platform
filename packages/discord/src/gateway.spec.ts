@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { FRESH_CLOSE, RESUMABLE_CLOSE } from "#gatewayProtocol.ts";
-import { discord, lowestJitter, sessionStartsUnreadable, sessionStartsUsedUp } from "#test/story.ts";
+import { discord, highestJitter, lowestJitter, sessionStartsUnreadable, sessionStartsUsedUp } from "#test/story.ts";
 
 const IDENTIFY = 2;
 
@@ -197,7 +197,7 @@ discord.it(
 );
 
 discord.it(
-	"a Discord that keeps refusing is retried at most a minute apart",
+	"a Discord that keeps refusing is retried a minute apart once the waits reach the cap",
 	[],
 	function* ({ connect, dropSocket, nextEvent, reconnectWaitsPass, unreachable }) {
 		yield* connect();
@@ -205,6 +205,20 @@ discord.it(
 
 		yield* dropSocket();
 		yield* reconnectWaitsPass("1 second", "2 seconds", "4 seconds", "8 seconds", "16 seconds", "32 seconds", "1 minute", "1 minute");
+
+		expect((yield* nextEvent()).type).toBe("RESUMED");
+	},
+);
+
+discord.it(
+	"reconnect waits at the cap stay jittered",
+	[highestJitter],
+	function* ({ connect, dropSocket, nextEvent, reconnectWaitsPass, unreachable }) {
+		yield* connect();
+		yield* unreachable(6);
+
+		yield* dropSocket();
+		yield* reconnectWaitsPass("1200 millis", "2400 millis", "4800 millis", "9600 millis", "19200 millis", "38400 millis", "72 seconds");
 
 		expect((yield* nextEvent()).type).toBe("RESUMED");
 	},

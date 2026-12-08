@@ -136,6 +136,12 @@ export const lowestJitter = discord.trait("provider", "Effect's random source dr
 	}),
 );
 
+export const highestJitter = discord.trait("provider", "Effect's random source draws its highest value", ({ jitter }) =>
+	Effect.sync(() => {
+		jitter.draw = 1;
+	}),
+);
+
 export const sessionStartsUsedUp = discord.trait("provider", "Discord reports no session starts left until 45 seconds from now", ({ server }) =>
 	server.scriptFault("gatewayBot", {
 		kind: "status",
