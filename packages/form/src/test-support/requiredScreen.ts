@@ -39,8 +39,8 @@ export const requiredScreen = storyKit({
 	verbs: (view, story) => {
 		const driver = screenDriver({ act, root: view.container, tell: story.tell });
 		return {
-			focusName: () => driver.focus({ name: "Name", role: "textbox" }),
-			leaveName: () => driver.blur({ name: "Name", role: "textbox" }),
+			focusName: () => driver.focus({ label: "Name" }),
+			leaveName: () => driver.blur({ label: "Name" }),
 			message: () => Effect.sync(() => view.container.querySelector('[role="alert"]')?.textContent),
 		};
 	},

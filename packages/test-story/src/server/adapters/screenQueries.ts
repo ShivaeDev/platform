@@ -62,7 +62,9 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			);
 			const found = matches[0];
 			if (matches.length !== 1 || found === undefined) {
-				throw new Error(`The screen has ${matches.length} elements labelled ${String(name)}.\nhelp: Use a label for exactly one visible readout.`);
+				throw new Error(
+					`The screen has ${matches.length} elements labelled ${String(name)}.\nhelp: Use a label that names exactly one visible field or readout.`,
+				);
 			}
 			return found;
 		},

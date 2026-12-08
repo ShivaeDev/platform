@@ -68,6 +68,10 @@ Verbs and readouts return outcomes in the domain's words, such as `"unauthorized
 
 Good: a verb submits a title, a readout returns the displayed title, and the spec compares it with the requested title. Bad: a “save succeeds” helper runs setup, saves and asserts internally.
 
+## Reach the screen the way its user does
+
+A screen verb names its target as a user perceives it, so the story fails when that name breaks. Name a form field by its label, such as `enter({ label: "Password" }, password)`, including password, date and time inputs, which have no role. Name everything else by role and accessible name, such as `click({ role: "button", name: "Save" })`. Do not look up a label's `for` id or select a field by its type in the kit; the screen driver already resolves labels.
+
 ## Lay out the story so the action stands out
 
 A reader looks for what happens first, so a blank line separates the action from the setup before it and the checks after it. When the claim is a change, assert the state before it too; without the before, “loses every session” could mean it never had any.

@@ -1,14 +1,14 @@
 import type * as Effect from "effect/Effect";
 import type { screenElements } from "#server/adapters/screenElements.ts";
-import type { ScreenTarget } from "#server/screenDriver.ts";
+import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { targetName } from "#server/targetName.ts";
 
 export function screenInteractions(elements: ReturnType<typeof screenElements>, perform: (line: string, action: () => void) => Effect.Effect<void>) {
 	return {
-		blur: (target: ScreenTarget) => perform(`blur ${targetName(target)}`, () => elements.element(target).blur()),
-		focus: (target: ScreenTarget) =>
+		blur: (target: ScreenFieldTarget) => perform(`blur ${targetName(target)}`, () => elements.field(target).blur()),
+		focus: (target: ScreenFieldTarget) =>
 			perform(`focus ${targetName(target)}`, () => {
-				const element = elements.element(target);
+				const element = elements.field(target);
 				elements.enabled(element, target);
 				element.focus();
 			}),

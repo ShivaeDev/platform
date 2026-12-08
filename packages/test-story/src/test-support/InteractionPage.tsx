@@ -10,12 +10,25 @@ export function InteractionPage() {
 			<label>
 				Name
 				<input
+					name="name"
 					onBlur={() => setFocus("Outside")}
 					onFocus={() => setFocus("Name")}
 					onKeyDown={(event) => setKeys((previous) => [...previous, `down ${event.key}${event.ctrlKey ? " with Control" : ""}`])}
 					onKeyUp={(event) => setKeys((previous) => [...previous, `up ${event.key}${event.ctrlKey ? " with Control" : ""}`])}
 				/>
 			</label>
+			{(
+				[
+					["Password", "password"],
+					["Due date", "date"],
+					["Start time", "time"],
+				] as const
+			).map(([label, type]) => (
+				<label key={label}>
+					{label}
+					<input onBlur={() => setFocus("Outside")} onFocus={() => setFocus(label)} type={type} />
+				</label>
+			))}
 			<button onMouseEnter={() => setHover("Mouse")} onPointerEnter={(event) => setPointer(event.pointerType)} type="button">
 				Help
 			</button>

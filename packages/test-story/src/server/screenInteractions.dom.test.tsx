@@ -5,19 +5,19 @@ import { interactionScreen } from "#test/interactionScreen.tsx";
 interactionScreen.it("focuses a named field and narrates the action", [], function* ({ focus, text, narration }) {
 	expect(text({ name: "Focus", role: "status" })).toBe("Outside");
 
-	yield* focus({ name: "Name", role: "textbox" });
+	yield* focus({ label: "Name" });
 
-	expect(narration()).toContain('focus textbox named "Name"');
+	expect(narration()).toContain('focus field labelled "Name"');
 	expect(text({ name: "Focus", role: "status" })).toBe("Name");
 });
 
 interactionScreen.it("blurs a named field and narrates the action", [], function* ({ focus, blur, text, narration }) {
-	yield* focus({ name: "Name", role: "textbox" });
+	yield* focus({ label: "Name" });
 	expect(text({ name: "Focus", role: "status" })).toBe("Name");
 
-	yield* blur({ name: "Name", role: "textbox" });
+	yield* blur({ label: "Name" });
 
-	expect(narration()).toContain('blur textbox named "Name"');
+	expect(narration()).toContain('blur field labelled "Name"');
 	expect(text({ name: "Focus", role: "status" })).toBe("Outside");
 });
 
@@ -44,7 +44,7 @@ interactionScreen.it("hovers a named target through React and narrates the actio
 	expect(text({ name: "Pointer", role: "status" })).toBe("mouse");
 });
 
-for (const action of ["focus", "blur", "pressKey", "hover"] as const) {
+for (const action of ["pressKey", "hover"] as const) {
 	interactionScreen.it(`${action} refuses a missing named target`, [], function* (screen) {
 		const target = { name: "Missing", role: "button" };
 		const result = yield* refusal(action === "pressKey" ? screen.pressKey(target, "Escape") : screen[action](target));
@@ -54,7 +54,7 @@ for (const action of ["focus", "blur", "pressKey", "hover"] as const) {
 }
 
 interactionScreen.it("reads a select's chosen value and option values and labels after selection", [], function* ({ selection, select, narration }) {
-	const target = { name: "Destination", role: "combobox" };
+	const target = { label: "Destination" };
 	expect(selection(target).value).toBe("lon");
 
 	yield* select(target, "par");
@@ -67,17 +67,17 @@ interactionScreen.it("reads a select's chosen value and option values and labels
 		value: "par",
 	});
 	expect(narration()).toContain(
-		'read the selection in combobox named "Destination": {"options":[{"label":"London","value":"lon"},{"label":"Paris","value":"par"}],"value":"par"}',
+		'read the selection in field labelled "Destination": {"options":[{"label":"London","value":"lon"},{"label":"Paris","value":"par"}],"value":"par"}',
 	);
 });
 
 interactionScreen.it("refuses a selection readout on a text field", [], function* ({ selection }) {
-	expect(yield* refusalOf(() => selection({ name: "Name", role: "textbox" }))).toBe('threw: The screen\'s textbox named "Name" is not a select.');
+	expect(yield* refusalOf(() => selection({ label: "Name" }))).toBe('threw: The screen\'s field labelled "Name" is not a select.');
 });
 
 for (const [lookup, target, refused] of [
-	["CSS", "input", "died: The screen's input is detached from the document."],
-	["role and name", { name: "Name", role: "textbox" }, 'died: The screen\'s textbox named "Name" is detached from the document.'],
+	["CSS", '[name="name"]', 'died: The screen\'s [name="name"] is detached from the document.'],
+	["label", { label: "Name" }, 'died: The screen\'s field labelled "Name" is detached from the document.'],
 ] as const) {
 	interactionScreen.it(`refuses a detached target selected by ${lookup}`, [], function* ({ detachesScreen, previousScreen }) {
 		expect(previousScreen.value(target)).toBe("");

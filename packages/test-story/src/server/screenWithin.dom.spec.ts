@@ -24,7 +24,7 @@ scopedScreen.it("saves the Billing city through a selector scope without touchin
 		["the Delivery city", () => savedCity("Delivery"), "Unsaved"],
 	]);
 
-	yield* billing.enter({ name: "City", role: "textbox" }, "London");
+	yield* billing.enter({ label: "City" }, "London");
 	yield* billing.click({ name: "Save", role: "button" });
 
 	yield* outcomes([

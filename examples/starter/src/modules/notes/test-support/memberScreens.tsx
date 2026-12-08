@@ -68,7 +68,7 @@ export function notesMemberScreens(baseUrl: string) {
 			return {
 				addsNote: (title: string) =>
 					Effect.gen(function* () {
-						yield* driver.enter({ name: "New note", role: "textbox" }, title);
+						yield* driver.enter({ label: "New note" }, title);
 						yield* driver.click({ name: "Add note", role: "button" });
 						yield* driver.find({ name: title, role: "link" });
 					}),

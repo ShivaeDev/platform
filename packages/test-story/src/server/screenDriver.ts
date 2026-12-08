@@ -13,6 +13,8 @@ import type { ScreenClock } from "#server/watchedClock.ts";
 
 export type ScreenTarget = string | { readonly role: string; readonly name: string | RegExp };
 
+export type ScreenFieldTarget = string | { readonly label: string | RegExp };
+
 export interface ScreenDriverOptions {
 	readonly act?: ScreenAct;
 	readonly activity?: ScreenSignal;
@@ -109,8 +111,8 @@ function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
 				element.focus();
 				element.click();
 			}),
-		enter: (selector: ScreenTarget, value: string) => perform(`enter a value in ${targetName(selector)}`, () => elements.enter(selector, value)),
-		select: (selector: ScreenTarget, value: string) =>
+		enter: (selector: ScreenFieldTarget, value: string) => perform(`enter a value in ${targetName(selector)}`, () => elements.enter(selector, value)),
+		select: (selector: ScreenFieldTarget, value: string) =>
 			perform(`select ${JSON.stringify(value)} in ${targetName(selector)}`, () => elements.select(selector, value)),
 		settle,
 		submit: (selector: ScreenTarget = "form") => perform(`submit ${targetName(selector)}`, () => elements.form(selector).requestSubmit()),
