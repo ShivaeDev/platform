@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.54.0 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.5 to 0.7.6.
+- Update `@shivaedev/admin` from 0.31.2 to 0.32.0.
+- Update `@shivaedev/agent-codex` from 0.8.3 to 0.9.0.
+- Update `@shivaedev/agent-opencode` from 0.7.1 to 0.7.2.
+- Update `@shivaedev/command` from 0.2.0 to 0.3.0.
+- Update `@shivaedev/contract` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/discord` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/email` from 0.11.1 to 0.11.2.
+- Update `@shivaedev/errors` from 0.18.0 to 0.19.0.
+- Update `@shivaedev/form` from 0.22.2 to 0.23.0.
+- Update `@shivaedev/github` from 0.23.1 to 0.24.0.
+- Update `@shivaedev/http` from 0.15.0 to 0.16.0.
+- Update `@shivaedev/identity` from 0.50.0 to 0.51.0.
+- Update `@shivaedev/jobs` from 0.51.0 to 0.52.0.
+- Update `@shivaedev/local-postgres` from 0.18.0 to 0.18.1.
+- Update `@shivaedev/mcp` from 0.13.2 to 0.14.0.
+- Update `@shivaedev/rate-limit` from 0.9.4 to 0.9.5.
+- Update `@shivaedev/react` from 0.66.0 to 0.67.0.
+- Update `@shivaedev/server` from 0.53.1 to 0.54.0.
+- Update `@shivaedev/supervisor` from 0.5.1 to 0.5.2.
+- Update `@shivaedev/webhooks` from 0.15.1 to 0.15.2.
+
+### Breaking
+
+- `@shivaedev/admin`: `client/timestampText.ts`: `DateDisplay` is removed and `timestampText(time)` takes no second argument; it writes the time in the runtime's locale and time zone. Drop the argument.
+- `@shivaedev/admin`: `client/UsersView.ts`: `UsersViewProps` no longer has `locale`, `timeZone` or `roleLabels`; times show in the browser's locale and time zone, and the role cell and role select show each role's key. Delete the three props.
+- `@shivaedev/admin`: `client/SessionsView.ts`: `SessionsViewProps` no longer has `locale` or `timeZone`; times show in the browser's locale and time zone. Delete both props.
+- `@shivaedev/admin`: `client/JobsView.ts`: `JobsViewProps` no longer has `locale` or `timeZone`; times show in the browser's locale and time zone. Delete both props.
+- `@shivaedev/command`: `startCommand` no longer reads the child's output in the background. Output is read when a caller reads `stdout`, `stderr` or `result`. Migrate a caller that works while the child runs by reading `result` (or the streams) in a fiber it forks, as in `yield* Effect.forkScoped(running.result)`.
+- `@shivaedev/agent-codex`: `codexLayer` starts `codex app-server` through `@shivaedev/command` and now requires `ChildProcessSpawner` from `effect/process`; provide `NodeServices.layer` from `@effect/platform-node/NodeServices`. Import `ProcessSpawner`, `LineProcess` and `spawnLineProcess` from `@shivaedev/agent-codex/ProcessSpawner.ts` instead of `@shivaedev/agent-codex/adapters/process.ts`. A custom `ProcessSpawner` returns an Effect of its `LineProcess` (`Effect.succeed(peer)` for a fixed one) instead of the process itself, and `LineProcess` is stream-based: replace `onLine`, `onStderr` and `onExit` listeners with `stdout` and `stderr` streams of lines and an `exitCode` Effect, return `write(line)` as an Effect, and rename `kill()` to the `endInput` Effect, which closes the process's input. `connect` moves from `@shivaedev/agent-codex/adapters/connect.ts` to `@shivaedev/agent-codex/connect.ts` and returns an Effect: it takes the `LineProcess`, the timeout and one handlers object whose `notified`, `serverRequest` and `exited` return Effects, instead of three callbacks.
+- `@shivaedev/contract`: `live()` from `@shivaedev/contract/live.ts` no longer takes `retryDelay`. A live subscription always retries after one second and backs off to a nominal 30 seconds. Drop the option.
+- `@shivaedev/contract`: `liveRetry()` from `@shivaedev/contract/liveRetry.ts` no longer takes `delay` in its options. It always starts its backoff at one second. Pass only `resume`, or no options.
+- `@shivaedev/discord`: the `request` helper and its module `@shivaedev/discord/request.ts` are gone; `DiscordRest.request` is the one way to call Discord's REST API. Replace `request(method, path, Schema, body, options)` with `(yield* DiscordRest).request(method, path, body, options).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema)))`, importing `DiscordRest` from `@shivaedev/discord/rest/service.ts`. A call that decoded with `Schema.Unknown` drops the decode. Spans lose the outer `Discord.request` span; each call is traced as `DiscordRest.request`.
+- `@shivaedev/server`: `redactingDiagnostics` moves from `@shivaedev/server/adapters/redactingDiagnostics.ts` to `@shivaedev/server/redactingDiagnostics.ts`. Update the import path.
+- `@shivaedev/jobs`: `workerDiagnostics` is removed. Job registration now masks every worker log line, including attempt logs and retry wakes, so remove calls to it; to mask your own logger, use `redactingLogger` from `@shivaedev/errors/adapters/redactingLogger.ts`.
+- `@shivaedev/server`: import `fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` instead of `@shivaedev/server/fetchRoute.ts`. Its span is now `Http.fetchRoute`.
+- `@shivaedev/identity`: import `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` instead of `@shivaedev/identity/server/HostClientAddress.ts`. Its id is now `@shivaedev/http/HostClientAddress`; `appHost` still provides it from its configuration.
+- `@shivaedev/identity`: import `clientAddress`, `clientIpHeaderConfig`, `ClientAddress` and `ClientAddressOptions` from `@shivaedev/http/server/clientAddress.ts` instead of `@shivaedev/identity/server/clientAddress.ts`.
+- `@shivaedev/identity`: import `TrustedProxy`, `proxyAddresses`, `proxyMatches` and `ipAddress` from `@shivaedev/http/server/adapters/trustedProxy.ts` instead of `@shivaedev/identity/server/adapters/trustedProxy.ts`, and `proxyRanges` and `addProxyAddress` from `@shivaedev/http/server/adapters/proxyRanges.ts` instead of `@shivaedev/identity/server/adapters/proxyRanges.ts`.
+- `@shivaedev/identity`: `betterAuthMount` no longer reads `TRUSTED_PROXY` or `AUTH_CLIENT_IP_HEADER` itself. Its routes serve Better Auth through `fetchRoute` and resolve the client address, for session addresses and auth rate limiting, from the host's one `HostClientAddress`, which `appHost` provides from its `trustedProxy` and `AUTH_CLIENT_IP_HEADER`. An auth mount served outside `appHost` provides `HostClientAddress` itself; without it every request uses its connection peer address.
+- `@shivaedev/identity`: `mountSettings` from `server/better-auth/mountSettings.ts` reads neither `TRUSTED_PROXY` nor `AUTH_CLIENT_IP_HEADER`, and its result no longer has `clientIpHeader` or `trustedProxy`. Resolve a request's client address through `HostClientAddress` instead.
+- `@shivaedev/identity`: auth routes read request bodies within `HttpIncomingMessage.MaxBodySize`, which `appHost` provides from `maxBodySize` or `MAX_BODY_SIZE`, and answer a larger body 413 before Better Auth runs. An auth mount served outside `appHost` provides `MaxBodySize` itself; without it every auth request with a body, such as sign-up and sign-in, is answered 413.
+- `@shivaedev/form`: Remove `number` from `@shivaedev/form/field.ts`. Declare a required numeric input field as `Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))))`, which is what `number()` composed; `Schema.FiniteFromString` alone decodes a blank input to `0`. For `number({ optional: true })`, where a blank input means `null`, declare `Schema.Trim.pipe(Schema.decodeTo(emptyAsNull(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString)))))` with `emptyAsNull` from `@shivaedev/form/emptyAsNull.ts`. Add `Schema.isGreaterThanOrEqualTo`, `Schema.isLessThanOrEqualTo` or `Schema.isInt` checks to the inner `Schema.FiniteFromString` with `.check(...)` for the old `min`, `max` and `integer` options.
+- `@shivaedev/form`: Remove `NumberOptions` from `@shivaedev/form/field.ts`. Express its `min`, `max` and `integer` options as the Schema checks above, and `optional` as `emptyAsNull`.
+- `@shivaedev/form`: Remove `list` from `@shivaedev/form/field.ts`. Declare a bounded array with `Schema.Array(item).check(Schema.isMaxLength(max))`, adding `Schema.isMinLength(min)` for a minimum.
+- `@shivaedev/form`: Remove `ListOptions` from `@shivaedev/form/field.ts`. Express its `max` and `min` as the `Schema.isMaxLength` and `Schema.isMinLength` checks above.
+- `@shivaedev/form`: Remove `numberInput` from `@shivaedev/form/numberInput.ts`. Bind the field to `<input type="text" inputMode="decimal">` with its `name`, `value` and `onBlur`, and an `onInput` or `onChange` handler that passes `event.currentTarget.value` to the field's `onChange`. Keep a text input: a native number input can erase invalid text before the form receives it, so its Schema feedback cannot show.
+- `@shivaedev/form`: Remove `useList` from `@shivaedev/form/useList.ts`. Read the array with `useField(form, name)`, pass the whole next array to its `onChange` to add, edit or remove items, and read item feedback with `useAtomValue(form.errorAt([name, index]))`.
+- `@shivaedev/github`: `read`, `write` and `graphql` from `@shivaedev/github/read.ts`, `write.ts` and `graphql.ts` are removed; the `GitHub` service's methods are the one way to call GitHub. Replace `read(path, Schema, limit)` with `github.read(path, limit).pipe(Effect.flatMap((response) => response.decode(Schema)))`, and do the same for `github.write(method, path, body, limit)` and `github.graphql(query, variables, options)`. Decode a 204 write with `Schema.Void`.
+- `@shivaedev/github`: `withInstallation` from `@shivaedev/github/withInstallation.ts` is removed. Select the client with `(yield* GitHubApp).installation(id, { scope })` and provide it as `GitHub` with `Effect.provideService(effect, GitHub, client)`.
+- `@shivaedev/github`: `listPages`, `listBounded`, `decodedPages` and `decodePages` (`decodePages.ts`) no longer take a number as their last argument. Pass `{ responseByteLimit }` instead.
+- `@shivaedev/github`: `renderRows`, `renderSections` (`markdownRows.ts`) and their `MarkdownBudgetTooSmall` error are removed. Join rendered rows yourself and bound the body where it is posted.
+- `@shivaedev/github`: `parseRepositoryAddress` (`repositoryAddress.ts`) and its `GitHubAddressInvalid` error are removed, with no replacement.
+- `@shivaedev/github`: `plainText` and `details` are removed from `markdown.ts`. `tableCell(text)` escapes text the same way, after flattening line endings and protecting pipes.
+- `@shivaedev/mcp`: the `@shivaedev/mcp/adapters/bearer.ts` module is gone, with its `bearer` verifier and `JwksSource` type. Call `authenticate(token)` from the result of `betterAuthMcp` instead: it verifies the token like `bearer` did and also resolves the token's current OAuth grant, so a revoked consent, a banned user or a user the sign-in policy refuses returns `Option.none()`. It returns `Option.some({ user })` instead of the token claims, and fails with the same `InvalidTokenClaim` and `AuthUnavailable`. Pass a custom JWKS source as the `jwks` option of `betterAuthMcp`.
+- `@shivaedev/react`: `useConnectionStatus` takes no client and reads the connection of the screen it renders in: under `SessionApp`, the session's connection, so a client module's route components and the application's `shell` can show Reconnecting; elsewhere, the client of the nearest `ConnectionProvider`. A call outside both throws while it renders. To migrate, render `<ConnectionProvider client={client}>` with the client returned by `makeClient` where the application provided its own client context, and call `useConnectionStatus()` instead of passing a client. A surface that renders with no connection, such as a preview or a test, also renders inside a `ConnectionProvider`, for example with a fake idle `ActiveClient`.
+
 ## 0.53.0 - 2026-12-08
 
 ### Changed
