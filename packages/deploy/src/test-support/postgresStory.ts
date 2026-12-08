@@ -121,6 +121,9 @@ export const changedCmd = postgres.trait("registry", "the image has a different 
 export const registryUnavailable = postgres.trait("registry", "the image registry returns HTTP 503", ({ registry }) => {
 	registry.status = 503;
 });
+export const imageMissing = postgres.trait("registry", "the image registry answers HTTP 404", ({ registry }) => {
+	registry.status = 404;
+});
 export const singleManifest = postgres.trait("registry", "the image has a single manifest", ({ registry }) => {
 	registry.singleManifest = true;
 });
