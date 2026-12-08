@@ -132,8 +132,10 @@ export const migrationHost = storyKit({
 			),
 		pingHost: () => answered(Effect.suspend(() => bootedOf(state).ping)),
 		pollBudgetExpires: () => {
-			story.tell("poll intervals pass until the wait budget expires");
+			story.tell("five minutes of poll intervals pass until the wait budget expires");
 			return Effect.gen(function* () {
+				yield* TestClock.adjust("5 minutes");
+				state.step = yield* bootedOf(state).next;
 				while (state.step.startsWith("sleeps ")) {
 					yield* TestClock.adjust(Number(state.step.split(" ")[1]));
 					state.step = yield* bootedOf(state).next;

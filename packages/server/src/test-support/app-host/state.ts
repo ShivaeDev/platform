@@ -27,7 +27,7 @@ export interface HostState {
 	calls: (string | Buffer)[];
 	cleanup: (() => void | Promise<void>)[];
 	clientAbort?: ClientAbortState;
-	config: { port?: number; host?: string; trustedProxy?: string; maxBodySize?: number; sensitiveKeys?: readonly string[] };
+	config: { port?: number; host?: string; maxBodySize?: number; sensitiveKeys?: readonly string[] };
 	database?: PostgresTestDatabaseService;
 	env: Record<string, string>;
 	expectBootFailure: boolean;

@@ -20,9 +20,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 	state: MigrationHost,
 	options: {
 		mode?: "check" | "wait";
-		waitTimeout?: Duration.Input;
 		pollInterval?: Duration.Input;
-		progressInterval?: Duration.Input;
 		release?: string;
 	} = {},
 ) {

@@ -44,7 +44,7 @@ export const localTraces = storyKit({
 		function recorderLayer(automatic: boolean, mode: string, clock: Clock.Clock) {
 			const recorder: Layer.Layer<never, unknown, SecureRandom.SecureRandom> = automatic
 				? otlpTracing
-				: localTracing({ clock, flushInterval: 1000, indexedAttributes: ["orderId", "password"], path, retainedRuns: 2 });
+				: localTracing({ clock, indexedAttributes: ["orderId", "password"], path });
 			const provider = ConfigProvider.fromEnv({
 				env: { "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,password", "PLATFORM_TRACE_STORE": path },
 			});
