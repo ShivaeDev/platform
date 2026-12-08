@@ -8,5 +8,4 @@ export interface BodyTester extends BodyTest {
 	readonly only: BodyTest;
 	readonly runIf: (requirement: RunRequirement) => BodyTest;
 	readonly skip: BodyTest;
-	readonly skipIf: (condition: boolean) => BodyTest;
 }

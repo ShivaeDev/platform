@@ -4,7 +4,7 @@ import { outcomes } from "#server/outcomes.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
 const BAKERY_TAGS = { tags: genreTags("bakery") };
-const VARIANTS = ["plain", "fails", "only", "skip", "runIf met", "runIf unmet", "skipIf false", "skipIf true"];
+const VARIANTS = ["plain", "fails", "only", "skip", "runIf met", "runIf unmet"];
 
 storyRunner.it("skips every story of a disabled kit, the focused one included", [], function* ({ results, run }) {
 	yield* run("disabledStories", BAKERY_TAGS);
@@ -38,7 +38,6 @@ for (const [variant, outcome] of [
 	["plain", "passed"],
 	["fails", "passed"],
 	["runIf met", "passed"],
-	["skipIf false", "passed"],
 ] as const) {
 	storyRunner.it(
 		`runs the setup and body of an enabled kit's ${variant} story and reports it ${outcome}`,
@@ -54,7 +53,7 @@ for (const [variant, outcome] of [
 	);
 }
 
-for (const variant of ["skip", "skipIf true"]) {
+for (const variant of ["skip"]) {
 	storyRunner.it(`skips an enabled kit's ${variant} story without running its setup`, [], function* ({ lifetime, outcome, runStory }) {
 		yield* runStory("enabledStories", `Bakery Story: ${variant}`, BAKERY_TAGS);
 

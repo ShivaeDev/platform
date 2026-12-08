@@ -39,7 +39,6 @@ export interface LooseIt extends LooseTest {
 	readonly only: LooseTest;
 	readonly runIf: (requirement: RunRequirement) => LooseTest;
 	readonly skip: LooseTest;
-	readonly skipIf: (condition: unknown) => LooseTest;
 }
 
 function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body: LooseBody | undefined) {
@@ -89,6 +88,5 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 		only: register(effectApp.only),
 		runIf: (requirement: RunRequirement) => register(effectApp.runIf(requirement)),
 		skip: register(effectApp.skip),
-		skipIf: (condition: unknown) => register(effectApp.skipIf(condition)),
 	});
 }

@@ -142,7 +142,7 @@ effectApp.each(["alpha", "beta"])("checks %s", function* (item, harness, context
 
 This uses the token fixture from the first example. Case and harness types are inferred. A synchronous DOM fixture test can return `Effect.sync(() => expect(harness.token).toBe("from-layer"))`; the harness, services and per-test Scope are the same for both body forms.
 
-`it.effect`, `it.live` and a fixture's `effectApp` also take `fails`, `only`, `skip` and `skipIf(condition)` as Vitest does. `runIf` takes a requirement `{ configured, requirement }` that names what the test needs, never a bare boolean, so a skip is never silent:
+`it.effect`, `it.live` and a fixture's `effectApp` also take `fails`, `only` and `skip` as Vitest does. A test that depends on its environment is gated with `runIf`, which takes a requirement `{ configured, requirement }` that names what the test needs, never a bare boolean, so a skip is never silent:
 
 ```ts
 it.effect.runIf({ configured: process.getuid?.() === 0, requirement: "run it as root" })("hands a folder to another user", function* () {

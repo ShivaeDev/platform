@@ -29,7 +29,6 @@ function bodyTester(register: TestAPI, clock: EffectClock): EffectItTester<Scope
 		only: bodyTest(register.only, clock),
 		runIf: (requirement: RunRequirement) => (requirement.configured ? bodyTest(register, clock) : bodyTest(register.skip, clock, requirement)),
 		skip: bodyTest(register.skip, clock),
-		skipIf: (condition: unknown) => bodyTest(register.skipIf(condition), clock),
 	});
 }
 

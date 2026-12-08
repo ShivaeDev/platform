@@ -114,7 +114,6 @@ export function makeEffectIt<THarness, TTestLayer extends AnyTestLayer>(
 		only: register(fixtureIt.only),
 		runIf: (requirement: RunRequirement) => (requirement.configured ? register(fixtureIt) : register(fixtureIt.skip, requirement)),
 		skip: register(fixtureIt.skip),
-		skipIf: (condition: unknown) => register(fixtureIt.skipIf(condition)),
 	});
 
 	return { effectApp };

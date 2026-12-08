@@ -39,7 +39,6 @@ export interface EffectTester<THarness, TProvided> extends EffectTest<THarness, 
 	readonly only: EffectTest<THarness, TProvided>;
 	readonly runIf: (requirement: RunRequirement) => EffectTest<THarness, TProvided>;
 	readonly skip: EffectTest<THarness, TProvided>;
-	readonly skipIf: (condition: unknown) => EffectTest<THarness, TProvided>;
 }
 
 export interface MakeEffectItOptions<THarness, TTestLayer extends AnyTestLayer> {
@@ -72,7 +71,6 @@ export interface EffectItTester<R> extends EffectItTest<R> {
 	readonly only: EffectItTest<R>;
 	readonly runIf: (requirement: RunRequirement) => EffectItTest<R>;
 	readonly skip: EffectItTest<R>;
-	readonly skipIf: (condition: unknown) => EffectItTest<R>;
 }
 
 export type EffectIt = TestAPI & {

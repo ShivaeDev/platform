@@ -14,5 +14,3 @@ focused("only", given, body);
 kit.it.skip("skip", given, body);
 kit.it.runIf(MET)("runIf met", given, body);
 kit.it.runIf(UNMET)("runIf unmet", given, body);
-kit.it.skipIf(false)("skipIf false", given, body);
-kit.it.skipIf(true)("skipIf true", given, body);

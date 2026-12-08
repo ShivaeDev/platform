@@ -3,7 +3,7 @@ import { vitestRun } from "#test/vitestRun.ts";
 
 const names = ["fixture generator", "fixture Effect", "it.effect generator", "it.effect Effect", "it.live generator", "it.live Effect"];
 
-for (const variant of ["default", "fails", "only", "runIf met", "skipIf"] as const) {
+for (const variant of ["default", "fails", "only", "runIf met"] as const) {
 	vitestRun.it(
 		`the ${variant} variant executes both body forms on fixture, effect and live testers`,
 		[],
@@ -29,20 +29,14 @@ for (const variant of ["default", "fails", "only", "runIf met", "skipIf"] as con
 	);
 }
 
-for (const variant of ["skip", "skipIf(true)"] as const) {
-	vitestRun.it(
-		`the ${variant} variant skips both body forms on fixture, effect and live testers`,
-		[],
-		function* ({ bodyOutcomes, lifecycle, runsVariant }) {
-			yield* runsVariant(variant);
+vitestRun.it("the skip variant skips both body forms on fixture, effect and live testers", [], function* ({ bodyOutcomes, lifecycle, runsVariant }) {
+	yield* runsVariant("skip");
 
-			yield* outcomes([
-				["body outcomes", () => bodyOutcomes(), names.map((name) => ({ name, state: "skipped" as const }))],
-				["executed bodies", () => lifecycle(), []],
-			]);
-		},
-	);
-}
+	yield* outcomes([
+		["body outcomes", () => bodyOutcomes(), names.map((name) => ({ name, state: "skipped" as const }))],
+		["executed bodies", () => lifecycle(), []],
+	]);
+});
 
 vitestRun.it(
 	"an unmet runIf requirement skips both body forms on fixture, effect and live testers and names what each test needs",

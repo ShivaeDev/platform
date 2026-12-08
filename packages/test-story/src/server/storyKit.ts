@@ -90,7 +90,6 @@ export interface StoryIt<TEngine, TStage extends string, TVerbs, TRun extends An
 	readonly only: StoryTest<TEngine, TStage, TVerbs, TRun, TProvided>;
 	readonly runIf: (requirement: NonNullable<LooseDefinition["runIf"]>) => StoryTest<TEngine, TStage, TVerbs, TRun, TProvided>;
 	readonly skip: StoryTest<TEngine, TStage, TVerbs, TRun, TProvided>;
-	readonly skipIf: (condition: unknown) => StoryTest<TEngine, TStage, TVerbs, TRun, TProvided>;
 }
 
 export interface StoryKit<TEngine, TStage extends string, TVerbs, TRun extends AnyEffect, TProvided> {

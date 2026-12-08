@@ -33,12 +33,13 @@ it.effect.each([{ id: 1 as const }])("keeps the table case type", function* (ite
 	return yield* Effect.void;
 });
 
-it.effect.skipIf(false)("keeps the context type behind a condition", function* ({ task }) {
+it.effect.runIf({ configured: true, requirement: "set TEST_URL to run it" })("keeps the context type behind a requirement", function* ({ task }) {
 	expectTypeOf(task.name).toEqualTypeOf<string>();
 	return yield* Effect.void;
 });
 
-it.effect.runIf({ configured: true, requirement: "set TEST_URL to run it" })("runs behind a requirement that names what it needs", () => Effect.void);
-
 // @ts-expect-error A skipped test names what it needs, so runIf takes a requirement, never a bare boolean.
 it.effect.runIf(true)("rejects a bare boolean condition", () => Effect.void);
+
+// @ts-expect-error A skip on the environment goes through runIf, which names what is missing.
+it.effect.skipIf(true)("rejects skipIf", () => Effect.void);
