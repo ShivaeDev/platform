@@ -1,4 +1,4 @@
-import { Cause, Option, Predicate } from "effect";
+import { Option } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { createElement, useState } from "react";
@@ -17,10 +17,6 @@ export interface SessionsViewProps<R, E> {
 	readonly revoke: BoundOperation<{ readonly id: string }, void, unknown, R, E>;
 }
 
-function forbidden(cause: Option.Option<Cause.Cause<unknown>>) {
-	return Option.exists(Option.flatMap(cause, Cause.findErrorOption), (error) => Predicate.isTagged(error, "Forbidden"));
-}
-
 export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRevoked, revoke }: SessionsViewProps<R, E>) {
 	const [cursors, setCursors] = useState<readonly NonNullable<typeof SessionListInput.Type.cursor>[]>([]);
 	const [selected, select] = useState<typeof SignedInSession.Type>();
@@ -34,9 +30,6 @@ export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRev
 			}
 		},
 	});
-	if (forbidden(state.cause)) {
-		return createElement("p", { role: "alert" }, "Permission required to manage sessions.");
-	}
 	const data = Option.getOrUndefined(state.data);
 	return createElement(
 		"section",

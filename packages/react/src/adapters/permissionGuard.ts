@@ -45,20 +45,30 @@ function notFoundWithoutGrants(current: PermissionSession, required: readonly Pe
 	}
 }
 
-export function permissionGuard({ session, signedOut }: PermissionGuardOptions): (context: PermissionGuardContext) => void {
+function requiredGrants(matches: PermissionGuardContext["matches"]): readonly Permission[] {
+	return matches.flatMap((match) => (match.staticData.permission === undefined ? [] : [match.staticData.permission]));
+}
+
+export function signInGuard({ session, signedOut }: PermissionGuardOptions): (context: PermissionGuardContext) => void {
 	return (context) => {
 		const { matches, location } = context;
-		const current = session() ?? undefined;
-		if (current !== undefined) {
+		if ((session() ?? undefined) !== undefined) {
 			leaveGuestPage(context);
-		}
-		const required = matches.flatMap((match) => (match.staticData.permission === undefined ? [] : [match.staticData.permission]));
-		if (required.length === 0 && !matches.some((match) => match.staticData.signedIn === true)) {
 			return;
 		}
-		if (current === undefined) {
+		if (requiredGrants(matches).length > 0 || matches.some((match) => match.staticData.signedIn === true)) {
 			throw signedOut(location);
 		}
-		notFoundWithoutGrants(current, required);
+	};
+}
+
+export function permissionGuard(options: PermissionGuardOptions): (context: PermissionGuardContext) => void {
+	const signIn = signInGuard(options);
+	return (context) => {
+		signIn(context);
+		const current = options.session() ?? undefined;
+		if (current !== undefined) {
+			notFoundWithoutGrants(current, requiredGrants(context.matches));
+		}
 	};
 }

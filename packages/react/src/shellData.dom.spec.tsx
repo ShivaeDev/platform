@@ -42,6 +42,21 @@ sessionApps.it(
 	},
 );
 
+for (const path of ["/admin", "/admin/reports"]) {
+	sessionApps.it(
+		`a refused admin page renders the not-found page inside the shell with its data at ${path}`,
+		[openedAt(path, "alice", { routing: "its own not-found page", site: "a shell that reads the workspace" })],
+		function* ({ location, shellFirstWorkspace, shellHeading, workspace }) {
+			yield* outcomes([
+				["page in the shell", () => shellHeading(), "Page not found"],
+				["shell", () => workspace(), "Acme workspace"],
+				["workspace the shell first rendered", () => shellFirstWorkspace(), "Acme workspace"],
+				["location", () => location(), path],
+			]);
+		},
+	);
+}
+
 sessionApps.it(
 	"a signed-out visitor's page reads no shell data",
 	[openedAt("/workspace", undefined, { site: "a shell that reads the workspace" })],

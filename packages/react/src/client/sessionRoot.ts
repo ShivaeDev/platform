@@ -1,8 +1,8 @@
 import { createRootRouteWithContext, type NotFoundRouteComponent } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type PermissionGuardOptions, permissionGuard } from "#adapters/permissionGuard.ts";
-import { matchAdminPage } from "#client/matchAdminPage.ts";
+import type { PermissionGuardOptions } from "#adapters/permissionGuard.ts";
 import type { AdminNavigation, ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
+import { guardTopLevelRoute, rootGuard, topLevelRoutes } from "#client/sessionGuards.ts";
 
 export interface SessionRouteContext {
 	readonly adminPages: readonly AdminNavigation[];
@@ -13,12 +13,6 @@ export interface SessionRouteContext {
 	readonly redirects: { readonly signedOut: PermissionGuardOptions["signedOut"] };
 	readonly registry: AtomRegistry.AtomRegistry;
 	readonly session: () => RegisteredSession | null | undefined;
-}
-
-// Pages are matched against the location, not the matched route, so a literal or dispatcher route under a page's path still needs the page's permission.
-function adminPagePermission(pages: readonly AdminNavigation[], pathname: string) {
-	const page = matchAdminPage(pages, pathname);
-	return page === undefined ? [] : [{ staticData: { permission: page.route.permission } }];
 }
 
 export interface SessionRootOptions {
@@ -34,13 +28,18 @@ function shellOptions(shell: ShellQuery | undefined): object {
 }
 
 export function sessionRoot({ notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
-	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
+	const root = createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		...shellOptions(shell),
-		beforeLoad: ({ context, location, matches }) =>
-			permissionGuard({ session: context.session, signedOut: context.redirects.signedOut })({
-				location,
-				matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
-			}),
+		beforeLoad: ({ context, location, matches }) => rootGuard({ context, location, matches }),
 		...(notFound === undefined ? {} : { notFoundComponent: notFound }),
 	});
+	// `addChildren` and a generated route tree both add the top-level routes through `_addFileChildren`.
+	const addFileChildren = root._addFileChildren;
+	root._addFileChildren = (children) => {
+		for (const route of topLevelRoutes(children)) {
+			guardTopLevelRoute(route);
+		}
+		return addFileChildren(children);
+	};
+	return root;
 }

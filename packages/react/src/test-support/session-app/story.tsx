@@ -148,6 +148,8 @@ export const sessionApps = storyKit(
 				),
 			sessionChecks: () => Effect.sync(() => state.checks),
 			shelled: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]") !== null),
+			shellFirstWorkspace: () =>
+				Effect.sync(() => opened(state).container.querySelector("[data-shell] [data-workspace]")?.getAttribute("data-first-workspace") ?? "no shell"),
 			shellHeading: () => Effect.sync(() => opened(state).container.querySelector("[data-shell] h1")?.textContent ?? "no heading in the shell"),
 			shellText: () => Effect.sync(() => opened(state).container.querySelector("[data-shell]")?.textContent ?? "no shell"),
 			signIn: () => settled(state, screen, () => driver(state, screen).click({ name: "Sign in", role: "button" })),

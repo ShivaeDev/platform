@@ -107,11 +107,11 @@ jobsScreen.it(
 );
 
 jobsScreen.it(
-	"a users reader without jobs.read is refused by the Jobs page and sees no failed jobs",
+	"a users reader without jobs.read sees each refused read worded as a refusal and no failed jobs",
 	[signedInAs("auditor"), mailFails(42), jobsViewOpen],
 	function* ({ alerts, shownJobs }) {
 		yield* outcomes([
-			["alerts", () => alerts(), ["Permission required to view jobs."]],
+			["alerts", () => alerts(), Array.from({ length: 3 }, () => "You do not have permission to do this. Retry")],
 			["jobs", () => shownJobs(), []],
 		]);
 	},
