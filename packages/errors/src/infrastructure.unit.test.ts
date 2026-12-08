@@ -28,12 +28,6 @@ it("a retryable failure becomes ServiceUnavailable that keeps the failure as its
 	});
 });
 
-it("a retryable failure becomes ServiceUnavailable in the wording its caller supplies", () => {
-	const rejection = infrastructureRejection(new LostConnection({ message: "connection reset" }), "Notes couldn't save just now.");
-
-	expect(JSON.parse(JSON.stringify(rejection))).toStrictEqual({ _tag: "ServiceUnavailable", message: "Notes couldn't save just now." });
-});
-
 it("a failure that states it is not retryable has no infrastructure rejection", () => {
 	expect(infrastructureRejection(new DuplicateTitle({ message: "duplicate key" }))).toBeUndefined();
 });

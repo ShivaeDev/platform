@@ -1,7 +1,6 @@
 import { Effect, Layer, type Option, type Schema } from "effect";
 import { Rpc, RpcGroup, RpcSchema } from "effect/rpc";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
-import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { rpcBoundary } from "@shivaedev/errors/boundary.ts";
 import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import type { Declared } from "#contract.ts";
@@ -20,17 +19,12 @@ function spanOwner(name: string) {
 	return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
-type Wording = typeof BoundaryWording.Service;
-
-function guarded(rpc: Rpc.AnyWithProps, wording: Wording) {
-	return rpcBoundary(rpc.errorSchema, {
-		...(wording.message === undefined ? {} : { message: wording.message }),
-		unexpected: (message) => new InternalServerError({ message }),
-	});
+function guarded(rpc: Rpc.AnyWithProps) {
+	return rpcBoundary(rpc.errorSchema, { unexpected: (message) => new InternalServerError({ message }) });
 }
 
-function served(rpc: Rpc.AnyWithProps, operation: QueryShape | CommandShape, run: Runnable, span: string, wording: Wording) {
-	const boundary = guarded(rpc, wording);
+function served(rpc: Rpc.AnyWithProps, operation: QueryShape | CommandShape, run: Runnable, span: string) {
+	const boundary = guarded(rpc);
 	return (payload: unknown) =>
 		Effect.gen(function* () {
 			if (operation.kind === "query") {
@@ -44,12 +38,8 @@ function served(rpc: Rpc.AnyWithProps, operation: QueryShape | CommandShape, run
 
 // Live subscriptions check the policy outside the handler, so the policy carries the handler's failure mapping. It keeps the
 // policy's own properties, such as the mark of a permission policy that collection reads require.
-function servedPolicy(
-	rpc: Rpc.AnyWithProps,
-	policy: QueryReadPolicy<unknown, unknown, unknown>,
-	wording: Wording,
-): QueryReadPolicy<unknown, unknown, unknown> {
-	const boundary = guarded(rpc, wording);
+function servedPolicy(rpc: Rpc.AnyWithProps, policy: QueryReadPolicy<unknown, unknown, unknown>): QueryReadPolicy<unknown, unknown, unknown> {
+	const boundary = guarded(rpc);
 	return Object.assign((payload: unknown, viewer: Option.Option<Viewer>) => boundary(Effect.suspend(() => policy(payload, viewer))), policy);
 }
 
@@ -64,14 +54,6 @@ export function servedHandlers(
 	application: { readonly requests: ReadonlyMap<string, Rpc.Any> },
 	declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[], "session" | undefined>,
 ): Layer.Layer<Rpc.Handler<string>, never, unknown> {
-	return Layer.unwrap(Effect.map(BoundaryWording, (wording) => wordedHandlers(application, declaration, wording)));
-}
-
-function wordedHandlers(
-	application: { readonly requests: ReadonlyMap<string, Rpc.Any> },
-	declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[], "session" | undefined>,
-	wording: Wording,
-): Layer.Layer<Rpc.Handler<string>, never, unknown> {
 	const layers = [...declaration.queries, ...declaration.commands].map((operation): Layer.Layer<Rpc.Handler<string>, never, unknown> => {
 		const tag = `${declaration.name}.${operation.name}`;
 		const rpc = application.requests.get(tag);
@@ -79,9 +61,9 @@ function wordedHandlers(
 		if (!isEffectRpc(rpc) || run === undefined) {
 			return Layer.effectContext(Effect.die(new Error(`Module ${declaration.name} cannot serve ${tag}: it has no RPC or no run`)));
 		}
-		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(rpc, operation, run, `${spanOwner(declaration.name)}.${operation.name}`, wording));
+		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(rpc, operation, run, `${spanOwner(declaration.name)}.${operation.name}`));
 		return operation.kind === "query" && operation.readPolicy !== undefined
-			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, { check: servedPolicy(rpc, operation.readPolicy, wording) })))
+			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, { check: servedPolicy(rpc, operation.readPolicy) })))
 			: handler;
 	});
 	return Layer.mergeAll(Layer.empty, ...layers);
