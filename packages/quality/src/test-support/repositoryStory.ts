@@ -6,7 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
-import { commitAll, git } from "#testing/adapters/git.ts";
+import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
 import { DEFAULT_FILES, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
@@ -47,10 +47,25 @@ export const repositoryStory = storyKit({
 				story.tell(`the author commits "${message}"`);
 				return commitAll(engine.root, message);
 			}),
+		formats: () =>
+			Effect.suspend(() => {
+				story.tell("Biome formats the fixture");
+				return formatTree(engine.root).pipe(
+					Effect.as("formatted" as const),
+					Effect.catchTag("CommandFailed", (failure) => Effect.succeed({ refusedBy: failure.command, report: failure.stderr })),
+				);
+			}),
 		git: (...args: readonly string[]) =>
 			Effect.suspend(() => {
 				story.tell(`the author runs git ${args.join(" ")}`);
 				return git(engine.root, ...args);
+			}),
+		merges: (branch: string) =>
+			Effect.suspend(() => {
+				story.tell(`git merges ${branch} into the current branch`);
+				return mergeBranch(engine.root, branch).pipe(
+					Effect.catchTag("CommandFailed", (failure) => Effect.succeed({ refusedBy: failure.command, report: failure.stderr })),
+				);
 			}),
 		reads: (path: string) => Effect.sync(() => (existsSync(join(engine.root, path)) ? readFileSync(join(engine.root, path), "utf8") : undefined)),
 		removes: (path: string) =>

@@ -40,14 +40,24 @@ export const commitAll = Effect.fn("QualityTesting.commitAll")(function* (root: 
 	yield* git(root, "commit", "--quiet", "--message", message);
 });
 
-// git merge exits with 1 when the merge stops on conflicts, which a story sets up on purpose.
+// git merge exits with 1 both when it stops on conflicts, which a story sets up on purpose, and when it refuses to start, such as for an unknown branch; only a stopped merge leaves MERGE_HEAD.
 export const mergeBranch = Effect.fn("QualityTesting.mergeBranch")(function* (root: string, branch: string) {
-	const result = yield* runCommand("git", [...CONFIGURED, "merge", "--quiet", "--no-edit", branch], { cwd: root, env: isolatedEnvironment(root) });
-	if (result.exitCode !== 0 && result.exitCode !== 1) {
-		const message = `git merge exited with code ${result.exitCode}: ${result.stderr.trim()}`;
-		return yield* new CommandFailed({ command: "git", exitCode: result.exitCode, message, stderr: result.stderr.trim() });
+	const environment = { cwd: root, env: isolatedEnvironment(root) };
+	const result = yield* runCommand("git", [...CONFIGURED, "merge", "--quiet", "--no-edit", branch], environment);
+	if (result.exitCode === 0) {
+		return "merged";
 	}
-	return result.exitCode === 0 ? "merged" : "conflicted";
+	const stopped = result.exitCode === 1 && (yield* runCommand("git", ["rev-parse", "--quiet", "--verify", "MERGE_HEAD"], environment)).exitCode === 0;
+	if (stopped) {
+		return "conflicted";
+	}
+	const stderr = result.stderr.trim();
+	return yield* new CommandFailed({
+		command: "git",
+		exitCode: result.exitCode,
+		message: `git merge exited with code ${result.exitCode}: ${stderr}`,
+		stderr,
+	});
 });
 
 export const branchOff = Effect.fn("QualityTesting.branchOff")(function* (root: string) {
