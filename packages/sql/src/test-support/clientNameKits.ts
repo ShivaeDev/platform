@@ -9,7 +9,7 @@ import { clientOptions } from "#clientOptions.ts";
 import { jsonb } from "#jsonb.ts";
 import { postgresLayer } from "#postgresLayer.ts";
 import { makeRepository } from "#repository.ts";
-import { configured, postgresOptions } from "#test/postgres.ts";
+import { postgresOptions, testDatabase } from "#test/postgres.ts";
 import { ownTable, records, uniqueTable } from "#test/writeTables.ts";
 
 class DatedRow extends Model.Class<DatedRow>("DatedRow")({
@@ -105,7 +105,7 @@ function namesKit(name: string, column: string, options: object) {
 		create: datedEngine(column),
 		layer: postgresLayer(postgresOptions.url, { ...postgresOptions, ...options }),
 		name,
-		runIf: configured,
+		runIf: testDatabase,
 		stages: ["rows"],
 		verbs: (engine, story) => datedVerbs(engine, story.tell),
 	});
@@ -164,7 +164,7 @@ function countedKit(name: string, layer: Layer.Layer<PgClient.PgClient | SqlClie
 		create: countedEngine,
 		layer,
 		name,
-		runIf: configured,
+		runIf: testDatabase,
 		stages: ["rows"],
 		verbs: (engine, story) => countedVerbs(engine, story.tell),
 	});

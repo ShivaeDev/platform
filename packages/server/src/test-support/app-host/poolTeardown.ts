@@ -5,7 +5,7 @@ import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appDatabase } from "#appDatabase.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const poolTeardown = storyKit({
 	around: withIsolatedDatabase,
@@ -30,7 +30,7 @@ export const poolTeardown = storyKit({
 	},
 	layer: postgres,
 	name: "database pool teardown",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: ({ gate, name, scope }, story) => {
 		let closed = false;

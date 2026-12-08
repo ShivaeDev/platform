@@ -1,5 +1,4 @@
 import ts from "typescript";
-import { byText } from "#byText.ts";
 import { copiedCode } from "#copiedCode.ts";
 import type { OperationFacts } from "#facts.ts";
 import { failuresOf } from "#failuresOf.ts";
@@ -33,19 +32,6 @@ function textOf(checker: ts.TypeChecker, owner: ts.Type, property: string): stri
 	const symbol = owner.getProperty(property);
 	const value = symbol === undefined ? undefined : checker.getTypeOfSymbol(symbol);
 	return value?.isStringLiteral() === true ? value.value : undefined;
-}
-
-function transientOf(checker: ts.TypeChecker, literal: ts.ObjectLiteralExpression): readonly string[] {
-	const listed = initializerOf(propertyOf(literal, "transient"));
-	if (listed === undefined) {
-		return [];
-	}
-	const type = checker.getTypeAtLocation(listed);
-	const elements = checker.isTupleType(type) || checker.isArrayType(type) ? typeArguments(checker, type) : [];
-	const tags = elements
-		.flatMap((element) => (element.isUnion() ? element.types : [element]))
-		.flatMap((tag) => (tag.isStringLiteral() ? [tag.value] : []));
-	return [...new Set(tags)].sort(byText);
 }
 
 // Without run's types the operation did not compile; a run returning any is the common cause, and gets its own message.
@@ -87,6 +73,5 @@ export function operationFacts(context: OperationReading, element: ts.Expression
 		name,
 		payload: payload === undefined ? undefined : copiedCode({ checker: reading.checker, label: `${label} payload`, refuse: context.refuse }, payload),
 		success: success === undefined ? undefined : wireForm(context.reading(label), success, "success"),
-		transient: kind === "query" ? transientOf(reading.checker, found.literal) : [],
 	};
 }

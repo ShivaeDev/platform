@@ -15,7 +15,7 @@ import {
 	storedForeignSchema,
 } from "#server/better-auth/test-support/foreignSchema.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const ORIGIN = "http://localhost:3000";
 const Session = Schema.Struct({ user: Schema.Struct({ email: Schema.String, name: Schema.String }) });
@@ -52,7 +52,7 @@ export const foreignMigrations = storyKit({
 	},
 	layer: postgres,
 	name: "auth on externally migrated tables",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["schema", "accounts", "fault"],
 	verbs: (engine, story) => ({
 		session: (name: string) =>

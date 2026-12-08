@@ -5,7 +5,7 @@ import type { SqlError } from "effect/sql/SqlError";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { disconnectProxy } from "#server/disconnectProxy.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 
 export function proxyWithUrlParameters(parameters: readonly ("host" | "port")[]) {
 	return storyKit({
@@ -31,7 +31,7 @@ export function proxyWithUrlParameters(parameters: readonly ("host" | "port")[])
 			return { connection, peer, scope, sql };
 		},
 		name: "PostgreSQL fault proxy",
-		runIf: configured,
+		runIf: testDatabase,
 		stages: ["connection"],
 		verbs: ({ connection, peer, scope, sql }, story) => {
 			const query = Effect.suspend(() => connection.current?.executeValues("select 42", []) ?? sql`select 42`.values).pipe(

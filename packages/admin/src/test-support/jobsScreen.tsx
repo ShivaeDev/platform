@@ -10,7 +10,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsView } from "#client/JobsView.ts";
 import type { DateDisplay } from "#client/timestampText.ts";
 import { browserZone } from "#test/browserZone.ts";
-import { jobsEngine, postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { jobsEngine, postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { idOf, named } from "#test/jobsNames.ts";
 import { queues as declarations, Mail } from "#test/jobsPages.ts";
 import { type JobsScreenEngine, jobsReadouts, screenOf } from "#test/jobsScreenReadouts.ts";
@@ -37,7 +37,7 @@ export const jobsScreen = storyKit({
 	inspect: (engine) => ({ responses: engine.responses, text: engine.screen?.container.textContent }),
 	layer: postgresLayer,
 	name: "admin jobs screen",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["session", "jobs", "statistics", "views", "screen"],
 	verbs: (engine, story) => {
 		const driver = driverFor(engine, story.tell);

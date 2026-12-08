@@ -3,7 +3,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Access } from "#test/Access.ts";
 import { answered } from "#test/answers.ts";
-import { postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { mappedTables } from "#test/mappedTables.ts";
 import { makeUsersEngine, usersEngine } from "#test/usersEngine.ts";
 
@@ -59,7 +59,7 @@ function usersKit(engineEffect: typeof usersEngine) {
 		create: () => engineEffect,
 		layer: postgresLayer,
 		name: "admin user permissions",
-		runIf: postgresConfigured,
+		runIf: testDatabase,
 		stages: ["users", "roles"],
 		verbs: (engine, story) => ({
 			answerTo: (actor: string) => Effect.sync(() => engine.answers.get(actor) ?? `${actor} has not asked`),

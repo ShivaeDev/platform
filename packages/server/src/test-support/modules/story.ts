@@ -12,7 +12,7 @@ import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { Api, notesModule, TitleSource, tasksModule } from "#test/modules/features.ts";
 import { TestRoles } from "#test/permissions.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface State {
 	readonly calls: string[];
@@ -78,7 +78,7 @@ export const modulesHost = storyKit({
 	create: (): State => ({ calls: [], replacements: Layer.empty, sharedQueue: [], url: "" }),
 	layer: postgres,
 	name: "application modules",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (state, story) => ({
 		queueRefusal: () => Effect.sync(() => state.refusal ?? "composition was not refused"),

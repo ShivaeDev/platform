@@ -1,8 +1,12 @@
 import { Effect, Option } from "effect";
 import { HttpServerRequest, HttpServerResponse, HttpTraceContext } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import { RpcSerialization } from "effect/rpc";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { proxyAddresses, proxyMatches } from "#server/adapters/trustedProxy.ts";
+import { HostClientAddress } from "#server/HostClientAddress.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 type TransportRequest = Pick<HttpServerRequest.HttpServerRequest, "headers" | "remoteAddress">;
@@ -85,6 +89,18 @@ export const localRpcGuard = Effect.fnUntraced(function* <E, R>(
 	return allowed(request) && (contentType === serialization.contentType || legacyNdjson)
 		? yield* continueHttpTrace(effect)
 		: HttpServerResponse.text("Local same-origin requests only", { status: HttpStatus.fromLiteral("Forbidden") });
+});
+
+// The host's proxy trust is read per request, so the auth mount admits exactly the transports the host admits at /rpc.
+export const localAuthGuard = Effect.fnUntraced(function* <E, R>(
+	effect: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
+	origins: readonly string[],
+) {
+	const request = yield* HttpServerRequest.HttpServerRequest;
+	const { trustedProxy } = yield* HostClientAddress;
+	return localTransport(trustedProxy, origins)(request)
+		? yield* effect
+		: ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
 });
 
 const continueHttpTrace = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {

@@ -13,7 +13,7 @@ import { appHost } from "#appDatabase.ts";
 import { appModules } from "#appModules.ts";
 import { close, start } from "#test/app-host/lifecycle.ts";
 import { databaseOf, emptyHost, type HostState } from "#test/app-host/state.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { browserVerbs, coachingVerbs } from "#test/subject/browser.ts";
 import { coachingModule, coachingWithoutRule } from "#test/subject/coaching.ts";
 import { Api, CannotActForAccount, type State, sessions, subjectHost } from "#test/subject/feature.ts";
@@ -149,7 +149,7 @@ export const coachingStory = storyKit({
 	},
 	layer: postgres,
 	name: "a module's delegated subject over WebSocket on PostgreSQL",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "running"],
 	verbs: (state, story) => ({
 		...coachingVerbs(state, story),

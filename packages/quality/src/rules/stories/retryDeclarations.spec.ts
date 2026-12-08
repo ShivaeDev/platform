@@ -41,7 +41,7 @@ for (const registration of [
 for (const registration of [
 	'orders.it("works", [], function* () {}, { retry: 1 });',
 	'orders.it.only("works", [], function* () {}, { retry: 2 });',
-	'orders.it.runIf(true)("works", [], function* () {}, { retry: 1 });',
+	'orders.it.runIf({ configured: true, requirement: "set ORDERS_URL to run it" })("works", [], function* () {}, { retry: 1 });',
 	'orders["it"]("works", [], function* () {}, { retry: 1 });',
 	'const register = orders.it; register("works", [], function* () {}, { retry: 1 });',
 ]) {

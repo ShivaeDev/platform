@@ -10,7 +10,7 @@ import { LiveConnection } from "#automaticLive.ts";
 import { signedIn } from "#readPolicy.ts";
 import { answered, shown } from "#test/answers.ts";
 import { Workspace } from "#test/collectionContract.ts";
-import { collectionDatabase, collectionEngine, configured } from "#test/collectionEngine.ts";
+import { collectionDatabase, collectionEngine, testDatabase } from "#test/collectionEngine.ts";
 import { settled } from "#test/settled.ts";
 
 const engine = Effect.map(collectionEngine, (value) => ({ ...value, before: value.registry.get(value.query) }));
@@ -40,7 +40,7 @@ export const collectionStory = storyKit({
 	create: () => engine,
 	layer: collectionDatabase,
 	name: "permission-gated PostgreSQL collection reads",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["policy", "page"],
 	verbs: (current, story) => ({
 		delete: (id: number) => {

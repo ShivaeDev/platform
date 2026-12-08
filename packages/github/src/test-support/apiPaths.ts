@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Redacted, Schema, Stream } from "effect";
+import { Config, Context, Effect, Layer, Redacted, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
@@ -23,7 +23,7 @@ export const apiPaths = storyKit({
 			function client(repository: boolean) {
 				return Layer.build(
 					GitHub.layer.pipe(
-						Layer.provide(githubApp(repository ? { ...credentials, owner: "acme", repository: "widgets" } : credentials)),
+						Layer.provide(githubApp(Config.succeed(repository ? { ...credentials, owner: "acme", repository: "widgets" } : credentials))),
 						Layer.provide(environment),
 					),
 				).pipe(Effect.map((context) => Context.get(context, GitHub)));

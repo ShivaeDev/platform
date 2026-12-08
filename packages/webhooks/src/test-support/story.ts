@@ -6,7 +6,7 @@ import { Receipt } from "#server/Receipt.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { auditQueue } from "#test/fixture.ts";
 import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
-import { configured, postgresLayer } from "#test/postgresLayer.ts";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
 import { type Delivery, deliver } from "#test/requests.ts";
@@ -44,7 +44,7 @@ export const inbox = storyKit({
 	inspect: ({ answers, handled }) => ({ answers, handled }),
 	layer: postgresLayer,
 	name: "webhook inbox",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["host", "inbox"],
 	verbs: (state, story) => ({
 		...privacyVerbs(state),

@@ -3,7 +3,7 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect } from "effect";
 import { runVitest, type VitestRunResult } from "@shivaedev/test/adapters/runVitest.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 import type { AppObservation } from "#test/selectedApp.ts";
 
 interface Run {
@@ -16,7 +16,7 @@ export const selectedDatabaseRunner = storyKit({
 	inspect: (run) => run.result,
 	layer: PgClient.layer({ url: adminUrl }),
 	name: "trait-selected databases",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (run, story) => ({
 		databasesAfterStories: () => {

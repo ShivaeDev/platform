@@ -9,7 +9,7 @@ import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { authMigrationFiles } from "#test/better-auth/migrationFiles.ts";
 import { authMigrationSchema } from "#test/better-auth/migrationSchema.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const columns = Effect.flatMap(
 	SqlClient.SqlClient,
@@ -33,7 +33,7 @@ export const frozenAuthMigrations = storyKit({
 	},
 	layer: postgres,
 	name: "frozen auth migrations",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["history"],
 	verbs: (engine, story) => ({
 		addRoleOption: () =>

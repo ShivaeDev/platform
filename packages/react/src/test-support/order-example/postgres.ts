@@ -3,7 +3,8 @@ import { Migrator, SqlClient } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 
-export const { url: databaseUrl, configured: hasPostgres } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const { url: databaseUrl } = testDatabase;
 export const migrations = {
 	loader: Migrator.fromRecord({
 		"1_orders": Effect.gen(function* () {

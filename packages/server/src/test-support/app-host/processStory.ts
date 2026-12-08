@@ -4,7 +4,7 @@ import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const options = { execArgv: ["--conditions=@shivaedev/source"], module: new URL("./process.ts", import.meta.url) };
 
@@ -86,5 +86,5 @@ export const postgresProcessHost = storyKit({
 		return state;
 	},
 	layer: postgres,
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 });

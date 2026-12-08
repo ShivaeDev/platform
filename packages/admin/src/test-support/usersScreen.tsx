@@ -18,7 +18,7 @@ import { UsersView } from "#client/UsersView.ts";
 import { Access } from "#test/Access.ts";
 import { browserZone } from "#test/browserZone.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
-import { postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { mappedTables } from "#test/mappedTables.ts";
 import { makeUsersEngine, usersEngine } from "#test/usersEngine.ts";
 import { availability, rowOf, screenOf, usersReadouts } from "#test/usersScreenReadouts.ts";
@@ -63,7 +63,7 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 			})),
 		layer: postgresLayer,
 		name: "admin users screen",
-		runIf: postgresConfigured,
+		runIf: testDatabase,
 		stages: ["users", "caller", "screen", "page"],
 		verbs: (engine, story) => {
 			const driver = driverFor(engine, story.tell);

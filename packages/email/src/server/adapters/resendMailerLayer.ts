@@ -6,11 +6,11 @@ import type { Email } from "#Email.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { MailerError } from "#server/MailerError.ts";
 
-export function resendMailerLayer(options: { readonly apiKey?: Redacted.Redacted<string> } = {}) {
+export function resendMailerLayer(config: Config.Config<Redacted.Redacted<string>> = Config.Redacted("RESEND_API_KEY")) {
 	return Layer.effect(
 		Mailer,
 		Effect.gen(function* () {
-			const apiKey = options.apiKey ?? (yield* Config.Redacted("RESEND_API_KEY"));
+			const apiKey = yield* config;
 			const resend = new Resend(Redacted.value(apiKey));
 			return { send: sendEmail(resend) };
 		}),

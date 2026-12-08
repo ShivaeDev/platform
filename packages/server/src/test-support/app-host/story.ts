@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { start, teardown } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
 import { hostVerbs } from "#test/app-host/verbs.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export function hostOptions() {
 	return {
@@ -54,7 +54,7 @@ export const postgresHost = storyKit({
 		return state;
 	},
 	layer: postgres,
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 });
 
 export function environment(env: Record<string, string>) {

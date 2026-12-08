@@ -3,7 +3,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authCall } from "#client/adapters/authCall.ts";
 import { ApplicationCode, type Refusals, refusalHost } from "#test/auth-refusals/host.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface RefusalEngine {
 	host?: Effect.Success<ReturnType<typeof refusalHost>>;
@@ -29,7 +29,7 @@ export const authRefusalsStory = storyKit({
 	create: (): RefusalEngine => ({ refusals: { delivery: false, hook: false, policy: undefined, seed: false }, signInPolicy: true }),
 	layer: postgres,
 	name: "typed authentication refusals",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "refusals"],
 	verbs: (engine, story) => ({
 		refuse: (source: "policy" | "policy outage" | "role seed" | "database hook" | "email delivery") =>

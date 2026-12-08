@@ -5,7 +5,7 @@ import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { admissionVerbs } from "#test/native-sessions/admissionVerbs.ts";
 import { ANDROID_ORIGIN, type Host, NATIVE_ORIGIN, startHost } from "#test/native-sessions/host.ts";
 import { originVerbs } from "#test/native-sessions/originVerbs.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface State {
 	host?: Host;
@@ -25,7 +25,7 @@ export const origins = storyKit({
 	inspect: (state) => ({ lookups: state.host?.activity.lookups, nativeOrigins: state.nativeOrigins }),
 	layer: postgres,
 	name: "native origins through appHost over HTTP",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "listening"],
 	verbs: (state, story) => {
 		if (state.host === undefined) {

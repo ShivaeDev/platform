@@ -17,7 +17,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { sweepExpiredSessions } from "#server/better-auth/sweepExpiredSessions.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
 type Person = "alice" | "bob";
@@ -86,7 +86,7 @@ export const authStorage = storyKit({
 	inspect: (engine) => ({ accounts: [...engine.accounts.keys()], baseUrl: engine.baseUrl, swept: Option.getOrUndefined(engine.swept) }),
 	layer: postgres,
 	name: "auth storage fixtures",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["accounts", "expiry", "hosting"],
 	verbs: (engine, story) => ({
 		expireAllSessions: () => {

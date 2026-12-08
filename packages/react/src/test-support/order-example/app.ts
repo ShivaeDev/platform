@@ -1,7 +1,7 @@
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { createApplication } from "#test/order-example/applicationEngine.ts";
-import { hasPostgres, orderDatabase } from "#test/order-example/postgres.ts";
+import { orderDatabase, testDatabase } from "#test/order-example/postgres.ts";
 import { orderVerbs } from "#test/order-example/verbs.ts";
 
 export const app = storyKit({
@@ -19,7 +19,7 @@ export const app = storyKit({
 	}),
 	layer: orderDatabase,
 	name: "orders",
-	runIf: hasPostgres,
+	runIf: testDatabase,
 	stages: ["orders", "screen"],
 	verbs: (engine, story) => orderVerbs(engine, story.tell),
 });

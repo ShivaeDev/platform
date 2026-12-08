@@ -15,7 +15,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Mail = "verification" | "reset";
 
@@ -67,7 +67,7 @@ export const emailLinks = storyKit({
 	},
 	layer: postgres,
 	name: "emailed links behind bearer sessions",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["account"],
 	verbs: (engine, story) => ({
 		emailVerifiedInOperation: () => {

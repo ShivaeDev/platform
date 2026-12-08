@@ -4,9 +4,9 @@ import { Migrator, SqlClient } from "effect/sql";
 import { postgresTestUrl } from "#server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_TEST_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_TEST_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
 export const adminUrl = Redacted.make(url ?? "postgresql://integration-tests-disabled");
 
 export function setup() {

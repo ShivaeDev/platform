@@ -2,7 +2,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import { Context, Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { configured, postgresLayer } from "#test/postgres.ts";
+import { postgresLayer, testDatabase } from "#test/postgres.ts";
 import { RecordedLogs } from "#test/RecordedLogs.ts";
 import { withDatabaseClock } from "#test/withDatabaseClock.ts";
 
@@ -12,7 +12,7 @@ export const onPostgres = {
 	around: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.provide(withDatabaseClock(effect), Layer.fresh(perStory)),
 	clock: "test",
 	layer: Layer.merge(postgresLayer, perStory),
-	runIf: configured,
+	runIf: testDatabase,
 } as const;
 
 // Kits shared between databases expose only the generic SQL client, so a story written once reaches neither database's driver.
