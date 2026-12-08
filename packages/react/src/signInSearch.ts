@@ -11,3 +11,7 @@ export function signingOut(state: object | null | undefined): boolean {
 export function signInSearch(location: SignInLocation): { readonly returnTo?: string } {
 	return signingOut(location.state) ? {} : { returnTo: location.href };
 }
+
+export function sessionEnded(state: object | null | undefined): boolean {
+	return state !== undefined && state !== null && "__platformSessionEnded" in state && state.__platformSessionEnded === true;
+}
