@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0 - 2026-12-08
+
+### Breaking
+
+- `githubAppCredentials().appId` is a number, matching `AppCredentials`. `github/adapters/credentials.ts` no longer exports `signedByApp(appId, jwt)`; call `signedByApp(jwt)` on the object `githubAppCredentials()` returns instead.
+
 ## 0.25.0 - 2026-12-08
 
 ### Breaking

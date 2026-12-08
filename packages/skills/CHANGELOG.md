@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 - 2026-12-08
+
+### Changed
+
+- the story-testing skill no longer names `eventually` among the forbidden waits; real sleeps, wall-clock polling, `Date.now()`, real timers and fake timers stay forbidden.
+
 ## 0.10.0 - 2026-12-08
 
 ### Breaking
