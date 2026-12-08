@@ -59,11 +59,27 @@ function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime
 		.pipe(Atom.setIdleTTL(0));
 }
 
+function rechecking<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
+	const resumed = resumeSignal(runtime);
+	return Atom.readable((get) => {
+		const seen = get.once(resumed);
+		get.subscribe(resumed, (resumes) => {
+			const result = get.once(check);
+			if (resumes !== seen && !result.waiting && AsyncResult.isSuccess(result)) {
+				get.refresh(check);
+			}
+		});
+	});
+}
+
 // While the check has not answered, it keeps retrying, and a failure reads as waiting so a screen can say it is trying again.
+// Once it answered, the session can still end elsewhere, such as through a sign-out on another device, so a resume asks again.
 function retrying<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
 	const answer = answered(check, runtime);
+	const recheck = rechecking(check, runtime);
 	return Atom.readable(
 		(get): AsyncResult.AsyncResult<A, E> => {
+			get(recheck);
 			const result = get(check);
 			if (!result.waiting && AsyncResult.isSuccess(result)) {
 				return result;

@@ -110,6 +110,31 @@ sessions.it(
 	},
 );
 
+sessions.it(
+	"the native app coming back after the server ended alice's answered session checks again and shows her signed out",
+	[sessionReady()],
+	function* ({ answer, nativeAppResumes, sessionRequests, shown, signOut }) {
+		yield* signOut();
+
+		yield* nativeAppResumes();
+
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+		yield* answer();
+		expect(shown()).toMatchObject({ busy: "false", text: expect.stringContaining("Signed out") });
+	},
+);
+
+for (const event of ["online", "pageshow", "visibilitychange"] as const) {
+	sessions.it(`every ${event} after alice's session answered checks it again`, [sessionReady()], function* ({ answer, resumes, sessionRequests }) {
+		yield* resumes(event);
+		yield* answer();
+
+		yield* resumes(event);
+
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session", "get-session"]);
+	});
+}
+
 sessions.it("a resume while the launch check is still on the wire asks again at once", [sessionLoading()], function* ({ resumes, sessionRequests }) {
 	yield* resumes("pageshow");
 
