@@ -1,6 +1,5 @@
 import { DateTime, Effect } from "effect";
 import { act } from "react";
-import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -78,7 +77,7 @@ export const adminSessionsOpen = adminSessions.trait(
 		Object.assign(engine, screen);
 		engine.driver = screenDriver({
 			act,
-			activity: activityScreenSignal(clientActivity(screen.connection)),
+			activity: screen.activity(),
 			pending: screen.pending,
 			root: screen.view.container,
 			tell: () => undefined,

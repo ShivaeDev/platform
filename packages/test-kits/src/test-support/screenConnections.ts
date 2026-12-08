@@ -58,16 +58,19 @@ export const screenConnections = storyKit({
 				shownSession.close();
 				const registry = AtomRegistry.make();
 				const connection = connected.app.connect(user, registry);
+				const section = document.createElement("section");
+				root.append(section);
 				const unsubscribe = registry.subscribe(
 					connection.api.board.shown.query(),
 					(result) => {
-						root.textContent = shownText(result);
+						section.textContent = shownText(result);
 					},
 					{ immediate: true },
 				);
 				shownSession.close = () => {
 					unsubscribe();
 					registry.dispose();
+					section.remove();
 				};
 				return driver.settle();
 			},
