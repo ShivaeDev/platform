@@ -38,12 +38,6 @@ export function usersReadouts(engine: ScreenState, driver: ScreenDriver) {
 				const row = rowOf(engine, name);
 				return row.querySelector("select") === null ? row.querySelectorAll("td > div")[2]?.textContent : driver.within(row).selection("select").value;
 			}),
-		shownRoleLabel: (name: string) =>
-			Effect.sync(() => {
-				const cell = rowOf(engine, name).querySelectorAll("td > div")[2];
-				const select = cell?.querySelector("select");
-				return select === null || select === undefined ? cell?.textContent : select.selectedOptions[0]?.textContent;
-			}),
 		shownUsername: (name: string) =>
 			Effect.sync(() => rowOf(engine, name).querySelector("td > div > span:nth-child(2)")?.textContent ?? "no username"),
 		shownUsers: () =>

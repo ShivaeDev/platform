@@ -13,7 +13,6 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { DateDisplay } from "#client/timestampText.ts";
 import { UsersView } from "#client/UsersView.ts";
 import { Access } from "#test/Access.ts";
 import { browserZone } from "#test/browserZone.ts";
@@ -165,18 +164,16 @@ export const twentyOneUsers = usersScreen.trait(
 	},
 );
 
-const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay, roleLabels?: Partial<Record<typeof Access.Role.Type, string>>) {
+const openView = Effect.fnUntraced(function* (engine: Engine) {
 	const protocol = yield* engine.protocolAs(engine.actor);
 	const runtime = yield* clientRuntime;
 	const client = makeClient({ users: UsersPage.contract }, { protocol, runtime, url: "http://localhost/rpc" });
 	engine.activity = Option.some(clientActivity(client));
 	const view = yield* render(
 		<UsersView
-			{...dates}
 			changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}
 			deleteUser={client.api.users.delete}
 			list={client.api.users.list.query}
-			{...(roleLabels === undefined ? {} : { roleLabels })}
 			roles={Access.Role.literals}
 		/>,
 	);
@@ -184,30 +181,18 @@ const openView = Effect.fnUntraced(function* (engine: Engine, dates: DateDisplay
 	yield* driverFor(engine, () => undefined).settle();
 });
 
-export const viewOpen = usersScreen.trait("screen", "the users view is open on its first page, set to British English and Berlin time", (engine) =>
-	openView(engine, { locale: "en-GB", timeZone: "Europe/Berlin" }),
-);
-
-export const viewOpenWithRoleLabels = usersScreen.trait(
+export const viewOpen = usersScreen.trait(
 	"screen",
-	"the users view is open with display names for the owner and auditor roles only",
-	(engine) => openView(engine, { locale: "en-GB", timeZone: "Europe/Berlin" }, { auditor: "Read-only reviewer", owner: "Account owner" }),
+	"the users view is open on its first page, in a browser whose time zone is Europe/Berlin",
+	function* (engine) {
+		yield* browserZone("Europe/Berlin");
+		yield* openView(engine);
+	},
 );
 
 export const aliceChoseUsername = usernameUsersScreen.trait("users", "alice signed up with the username AliceW; bob has none", (engine) =>
 	engine.setUsername("alice", "AliceW"),
 );
-
-export function viewOpenInBrowserZone(timeZone: string) {
-	return usersScreen.trait(
-		"screen",
-		`the users view is open in British English with no time zone of its own, in a browser whose time zone is ${timeZone}`,
-		function* (engine) {
-			yield* browserZone(timeZone);
-			yield* openView(engine, { locale: "en-GB" });
-		},
-	);
-}
 
 export const onLastPage = usersScreen.trait("page", "the view has moved to the last page", (engine) => {
 	const driver = driverFor(engine, () => undefined);
