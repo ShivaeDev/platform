@@ -1,6 +1,7 @@
 import { Effect, Redacted } from "effect";
 import { Migrator } from "effect/sql";
 import { appHost } from "#appDatabase.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { databaseIdentity } from "#test/app-host/databaseVerbs.ts";
 import { Ping } from "#test/app-host/ping.ts";
 import { databaseOf } from "#test/app-host/state.ts";
@@ -21,7 +22,7 @@ export function databaseAddress(source: "authority" | "parameters") {
 			return appHost({
 				config: state.config,
 				group: Ping,
-				handlers: Ping.toLayer({ ping: () => databaseIdentity.pipe(Effect.map(JSON.stringify), Effect.orDie) }),
+				handlers: rpcHandlers(Ping, { ping: () => databaseIdentity.pipe(Effect.map(JSON.stringify), Effect.orDie) }),
 				migrations: { loader: Migrator.fromRecord({}) },
 				policy: "loopback",
 				postgresSettings: {},

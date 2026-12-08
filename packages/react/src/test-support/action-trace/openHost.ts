@@ -4,6 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { SqlClient } from "effect/sql";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { Api } from "#test/action-trace/Api.ts";
 import { Jobs, Work } from "#test/action-trace/feature.ts";
@@ -12,7 +13,7 @@ export const openHost = Effect.fnUntraced(function* (tracer: Tracer.Tracer) {
 	const database = yield* PostgresTestDatabase;
 	const sql = yield* SqlClient.SqlClient;
 	const headers: string[] = [];
-	const handlers = Api.toLayer({
+	const handlers = rpcHandlers(Api, {
 		write: ({ id }, options) =>
 			Effect.gen(function* () {
 				headers.push(options.headers.traceparent ?? "missing");

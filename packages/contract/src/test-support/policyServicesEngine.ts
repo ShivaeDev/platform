@@ -8,6 +8,7 @@ import { SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "@shivaedev/identity/server/session.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { Documents, ReadAccess, readAccess } from "#test/policyServicesContract.ts";
 
@@ -34,24 +35,22 @@ export const policyServicesEngine = Effect.gen(function* () {
 			get: (headers: Readonly<Record<string, string>>) => Effect.succeed(Option.map(Option.fromUndefinedOr(headers.authorization), providerSession)),
 		},
 	};
-	const handlers = Documents.application
-		.toLayer({
-			"documents.compare": ({ account }) => Effect.succeed(`${account}'s document`),
-			"documents.get": ({ account }) => Effect.succeed(`${account}'s document`),
-		})
-		.pipe(
-			Layer.provide([
-				Layer.succeed(ReadAccess, readAccess(admitted)),
-				Layer.succeed(SessionUserWithProviderAccounts, {
-					email: "stale@example.test",
-					emailVerified: true,
-					id: "stale",
-					name: "stale",
-					providerAccounts: Effect.succeed([]),
-				}),
-			]),
-			Layer.provideMerge(authenticatedUserWithProviderAccountsLayer()),
-		);
+	const handlers = rpcHandlers(Documents.application, {
+		"documents.compare": ({ account }) => Effect.succeed(`${account}'s document`),
+		"documents.get": ({ account }) => Effect.succeed(`${account}'s document`),
+	}).pipe(
+		Layer.provide([
+			Layer.succeed(ReadAccess, readAccess(admitted)),
+			Layer.succeed(SessionUserWithProviderAccounts, {
+				email: "stale@example.test",
+				emailVerified: true,
+				id: "stale",
+				name: "stale",
+				providerAccounts: Effect.succeed([]),
+			}),
+		]),
+		Layer.provideMerge(authenticatedUserWithProviderAccountsLayer()),
+	);
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },

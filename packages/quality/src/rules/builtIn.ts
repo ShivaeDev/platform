@@ -11,6 +11,7 @@ import { docsReferences } from "#rules/docs/references.ts";
 import { repositoryPaths } from "#rules/docs/repositoryPaths.ts";
 import { docsUnversionedInstalls } from "#rules/docs/unversionedInstalls.ts";
 import { effectPolicy } from "#rules/effect/policy.ts";
+import { rpcHandlers } from "#rules/effect/rpcHandlers.ts";
 import { toolHandlers } from "#rules/effect/toolHandlers.ts";
 import { ascii } from "#rules/files/ascii.ts";
 import { distinctCase } from "#rules/files/distinctCase.ts";
@@ -129,6 +130,7 @@ export const builtInRules = [
 	httpStatus,
 	nodeEnv,
 	toolHandlers,
+	rpcHandlers,
 	namedValues,
 	noLimitImports,
 	domainOutcomes,

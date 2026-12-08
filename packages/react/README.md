@@ -1149,7 +1149,7 @@ const Add = command("add", {
 export const Notes = defineModule({ middleware: Authenticated, name: "notes", operations: [List, Add], wire: notesWire });
 ```
 
-`model.ts` declares `notes` as `collection("notes", Schema.Number)` and `NoteTitle` as `Schema.Struct({ title: Schema.String })`, and `services.ts` declares `NoteTitles` with an `all` Effect of titles and an `add(title)` method. Keep the engine, rendering and verbs in a story kit under `src/test-support/notesScreen.tsx`. This kit serves the module's own handlers from `moduleHandlers` over native RPC, with an in-memory `NoteTitles` and a fake `Authenticated` that signs alice in, serves them live in-process as the application host does, binds the generated contract and gives the screen driver the registry's pending signal and the client's activity, so `settle()` also waits for a command until the server has pushed its change:
+`model.ts` declares `notes` as `collection("notes", Schema.Number)` and `NoteTitle` as `Schema.Struct({ title: Schema.String })`, and `services.ts` declares `NoteTitles` with an `all` Effect of titles and an `add(title)` method. Keep the engine, rendering and verbs in a story kit under `src/test-support/notesScreen.tsx`. This kit serves the module's own handlers from `moduleHandlers` over native RPC, with an in-memory `NoteTitles` and a fake `Authenticated` that signs alice in, serves them live in-process with no error boundary, since only the application host applies one, binds the generated contract and gives the screen driver the registry's pending signal and the client's activity, so `settle()` also waits for a command until the server has pushed its change:
 
 ```tsx
 import { Effect, Layer, Option, Ref } from "effect";

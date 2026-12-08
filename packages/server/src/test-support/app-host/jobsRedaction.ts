@@ -20,6 +20,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 import { TypedFailures, typedFailure, typedFailureHandlers } from "#test/app-host/typedFailures.ts";
 
@@ -65,7 +66,7 @@ export const registeredJobs = jobsRedaction.trait(
 		const handlers = Layer.mergeAll(
 			registration.handlers,
 			typedFailureHandlers,
-			JobDetails.toLayer({
+			rpcHandlers(JobDetails, {
 				jobFailure: () =>
 					Detail.run({ id, queue: Mail.name }).pipe(
 						Effect.orDie,

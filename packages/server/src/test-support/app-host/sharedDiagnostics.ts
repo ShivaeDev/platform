@@ -1,5 +1,6 @@
 import { Cause, Effect, ErrorReporter, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
+import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
 export const sharedDiagnostics = host.trait("configured", "a route reports database and URL diagnostics to every sink", (state) => {
@@ -22,8 +23,5 @@ export const sharedDiagnostics = host.trait("configured", "a route reports datab
 		}).pipe(Effect.withSpan("database diagnostics")),
 	);
 	const build = state.build;
-	state.build = () =>
-		build(state).pipe(
-			Layer.provide(ErrorReporter.layer([{ [ErrorReporter.TypeId]: ErrorReporter.TypeId, report: ({ cause }) => state.reported.push(cause) }])),
-		);
+	state.build = () => build(state).pipe(Layer.provide(recordedReports(state.reported)));
 });

@@ -1,6 +1,7 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { maskedFailures } from "#test/app-host/maskedFailures.ts";
+import { maskedFailures, wordedHandlers } from "#test/app-host/maskedFailures.ts";
 import { host } from "#test/app-host/story.ts";
 
 for (const shape of ["request", "stream"] as const) {
@@ -53,3 +54,48 @@ host.it("a masked null root decodes as the declared failure", [maskedFailures], 
 
 	expect(answer).toStrictEqual({ cancelled: false, rejection: "masked null" });
 });
+
+host.it(
+	"a native RPC that cannot carry InternalServerError answers its handler's defect with an encode failure that carries none of the defect's message, and the host reports the defect and the encode failure",
+	[maskedFailures],
+	function* ({ answerMentions, callRpc, reportedErrors }) {
+		yield* callRpc("nativeDefect", null);
+
+		yield* outcomes([
+			["leaked into the answer", () => answerMentions("ledger"), []],
+			["answered", () => answerMentions("Failed to encode response"), ["Failed to encode response"]],
+			[
+				"reported",
+				() =>
+					Effect.map(reportedErrors(), (errors) => errors.map((error) => (error instanceof Error ? error.message : String(error)).split("\n")[0])),
+				["The ledger is out of balance", 'Failed to encode response for RPC "nativeDefect": Expected never'],
+			],
+		]);
+	},
+);
+
+host.it(
+	"an application served without appModules words a lost database connection with the BoundaryWording it provides into its handlers",
+	[wordedHandlers("The ledger is offline", "into")],
+	function* ({ answerMentions, callRpc }) {
+		yield* callRpc("lostConnection", null);
+
+		expect(yield* answerMentions("ServiceUnavailable", "The ledger is offline", "Connection lost", "socket reset")).toStrictEqual([
+			"ServiceUnavailable",
+			"The ledger is offline",
+		]);
+	},
+);
+
+host.it(
+	"an application that merges its BoundaryWording beside its handlers keeps the default wording, because the handlers never read it",
+	[wordedHandlers("The ledger is offline", "beside")],
+	function* ({ answerMentions, callRpc }) {
+		yield* callRpc("lostConnection", null);
+
+		expect(yield* answerMentions("ServiceUnavailable", "The ledger is offline", "The service is unavailable. Try again later.")).toStrictEqual([
+			"ServiceUnavailable",
+			"The service is unavailable. Try again later.",
+		]);
+	},
+);

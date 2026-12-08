@@ -5,7 +5,7 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcMiddleware } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import type { SqlError } from "effect/sql/SqlError";
-import { NotFound } from "@shivaedev/errors/taxonomy.ts";
+import { type InternalServerError, NotFound, type ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import { defineModule } from "#defineModule.ts";
 import { type ContractsClient, makeClient } from "#makeClient.ts";
@@ -18,23 +18,31 @@ import { Create, type Denied, Get, Note, NoteMissing, Notes, notes, type Rename 
 import * as RunNotes from "#test/runNotes.ts";
 import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
+type Automatic = "InternalServerError" | "ServiceUnavailable";
 export const api = makeClient({ notes: Notes }, { url: "http://127.0.0.1/rpc" }).api.notes;
 
 export const noteQuery: Atom.Atom<
-	AsyncResult.AsyncResult<Note, NoteMissing | Denied | QueryReadDenied | RpcClientError | MissingReadPolicy | WebSocketRequired>
+	AsyncResult.AsyncResult<
+		Note,
+		NoteMissing | Denied | QueryReadDenied | RpcClientError | MissingReadPolicy | WebSocketRequired | InternalServerError | ServiceUnavailable
+	>
 > = api.get.query({
 	id: 1,
 });
 export const listQuery = api.list.query();
 export const readOnce: Effect.Effect<
 	Note,
-	NoteMissing | Denied | QueryReadDenied | RpcClientError | MissingReadPolicy | WebSocketRequired,
+	NoteMissing | Denied | QueryReadDenied | RpcClientError | MissingReadPolicy | WebSocketRequired | InternalServerError | ServiceUnavailable,
 	ContractsClient
 > = api.get.run({ id: 1 });
 
 type Invalid = Effect.Error<ReturnType<typeof Rename.reject.Invalid>>;
 export const invalidField: Invalid["field"] = "title";
-export const rename: Effect.Effect<Note, NoteMissing | Invalid | Denied | RpcClientError, ContractsClient | Reactivity.Reactivity> = api.rename.run({
+export const rename: Effect.Effect<
+	Note,
+	NoteMissing | Invalid | Denied | RpcClientError | InternalServerError | ServiceUnavailable,
+	ContractsClient | Reactivity.Reactivity
+> = api.rename.run({
 	id: 1,
 	title: "t",
 });
@@ -56,8 +64,8 @@ const [Find] = Inline.declaration.queries;
 const [Touch] = Inline.declaration.commands;
 export const touchSuccess: Schema.Void = Touch.success;
 export const touchPayload: Schema.Void = Touch.payload;
-export const touchError: Schema.Never = Touch.error;
-export const touchRejects: [keyof typeof Touch.reject] extends [never] ? true : false = true;
+export const touchError: Schema.Schema<InternalServerError | ServiceUnavailable> = Touch.error;
+export const touchRejects: [keyof typeof Touch.reject] extends [Automatic] ? true : false = true;
 export const findMissing: Effect.Effect<never, NoteMissing> = Find.reject.NoteMissing({ id: 1 });
 export const inlineHandlers = Inline.of({
 	"inline.$changes": () => Stream.never,
@@ -92,7 +100,6 @@ export const importRun: Effect.Effect<RunNotes.Note, RunNotes.TitleTaken | SqlEr
 export const getRun: Effect.Effect<RunNotes.Note, NotFound | SqlError, Services> = RunNotes.Get.run({ id: 1 });
 export const getPolicy: Effect.Effect<boolean, NotFound | SqlError, RunNotes.NotesRepository> = RunNotes.Get.readPolicy({ id: 1 }, Option.none());
 export const listRun: Effect.Effect<readonly RunNotes.Note[], SqlError, Services> = RunNotes.List.run();
-type Automatic = "InternalServerError" | "ServiceUnavailable";
 type CreateTags = keyof typeof RunNotes.Create.rejections;
 export const automaticTags: [CreateTags, Automatic] extends [Automatic, CreateTags] ? true : false = true;
 export const RunContract = contract("runNotes", { commands: [RunNotes.Create, RunNotes.Import], queries: [RunNotes.Get, RunNotes.List] });

@@ -6,6 +6,7 @@ import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
 import { boundedRpcRequest } from "#boundedRpcRequest.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/app-host/fixture.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -26,7 +27,7 @@ export const echoRpc = host.trait("configured", "RPC records accepted NDJSON bod
 		appHost({
 			config: state.config,
 			group: Echo,
-			handlers: Echo.toLayer({
+			handlers: rpcHandlers(Echo, {
 				echo: ({ text }) =>
 					Effect.sync(() => {
 						state.calls.push(text);

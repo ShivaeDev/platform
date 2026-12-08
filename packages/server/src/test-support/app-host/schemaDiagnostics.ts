@@ -1,6 +1,8 @@
-import { Effect, ErrorReporter, Layer, Redacted, Schema } from "effect";
+import { Effect, Layer, Redacted, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
+import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
 const fields = {
@@ -22,7 +24,7 @@ const Api = RpcGroup.make(
 		success: Schema.String,
 	}),
 );
-const handlers = Api.toLayer({
+const handlers = rpcHandlers(Api, {
 	diagnose: (payload) =>
 		Effect.gen(function* () {
 			const diagnostic = { ...payload, sealed: Redacted.value(payload.sealed) };
@@ -45,6 +47,6 @@ export const schemaDiagnostics = host.trait("configured", "RPC schemas and host 
 	state.config.sensitiveKeys = ["customerRef"];
 	state.build = () =>
 		appHost({ config: state.config, group: Api, handlers, policy: "loopback", services: Layer.empty }).pipe(
-			Layer.provide(ErrorReporter.layer([{ [ErrorReporter.TypeId]: ErrorReporter.TypeId, report: ({ cause }) => state.reported.push(cause) }])),
+			Layer.provide(recordedReports(state.reported)),
 		);
 });

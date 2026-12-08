@@ -9,6 +9,7 @@ import { Authenticated, AuthenticatedUser, MaybeAuthenticated } from "@shivaedev
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import type { HostState } from "#test/app-host/state.ts";
 
 class ReadChecks extends Context.Service<ReadChecks, Check[]>()("@shivaedev/server/test/ReadChecks") {}
@@ -81,11 +82,11 @@ export function policyHost(state: HostState, checks: Check[], revoked: Set<strin
 		config: { port: 0 },
 		group: Api,
 		handlers: Layer.mergeAll(
-			Account.application.toLayer({ "account.get": read }),
-			Profile.application.toLayer({ "profile.get": read }),
-			Optional.application.toLayer({ "optional.get": read }),
-			Public.application.toLayer({ "public.read": () => Effect.succeed("Public documents") }),
-			Plain.application.toLayer({
+			rpcHandlers(Account.application, { "account.get": read }),
+			rpcHandlers(Profile.application, { "profile.get": read }),
+			rpcHandlers(Optional.application, { "optional.get": read }),
+			rpcHandlers(Public.application, { "public.read": () => Effect.succeed("Public documents") }),
+			rpcHandlers(Plain.application, {
 				"plain.get": () =>
 					Effect.sync(() => {
 						state.calls.push("plain.get");

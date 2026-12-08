@@ -17,7 +17,7 @@ import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailab
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 export type Person = "alice" | "bob" | "anonymous";
-// The notes app words its own outages once, as an application host does for every module it serves.
+// The notes app words its own outages once and hands them to the host with its handlers, as appModules does.
 const outageWording = Layer.succeed(BoundaryWording, {
 	message: "The notes store broke. We have been told.",
 	unavailable: "The notes store is resting. Try again in a minute.",
@@ -81,7 +81,10 @@ export const moduleEngine = Effect.gen(function* () {
 			appHost({
 				config: { port: 0 },
 				group: module,
-				handlers: Layer.merge(moduleHandlers(module).pipe(Layer.provide([Layer.succeed(NotesStore, store), outageWording])), caller),
+				handlers: Layer.merge(
+					moduleHandlers(module).pipe(Layer.provide(Layer.succeed(NotesStore, store)), Layer.provideMerge(outageWording)),
+					caller,
+				),
 				policy: "loopback",
 				services: liveServerLayer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity))),
 			}).pipe(Layer.provide(spans.layer)),

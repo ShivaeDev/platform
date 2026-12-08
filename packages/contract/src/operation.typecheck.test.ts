@@ -3,6 +3,7 @@ import type { Rpc, RpcGroup, RpcSchema } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { expectTypeOf } from "vitest";
 import { collection } from "@shivaedev/changes/keys.ts";
+import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import { type ContractsClient, makeClient } from "#makeClient.ts";
 import { command, query, stream } from "#operation.ts";
@@ -20,7 +21,9 @@ const Subscribe = stream("subscribe", {
 const Notes = contract("notes", { streams: [Subscribe] }).middleware(Guard);
 const api = makeClient({ notes: Notes }, { url: "http://127.0.0.1/rpc" }).api.notes;
 expectTypeOf(api.subscribe.run).parameter(0).toEqualTypeOf<{ readonly id: number }>();
-expectTypeOf(api.subscribe.run).returns.toEqualTypeOf<Stream.Stream<string, NoteMissing | Denied | RpcClientError, ContractsClient>>();
+expectTypeOf(api.subscribe.run).returns.toEqualTypeOf<
+	Stream.Stream<string, NoteMissing | InternalServerError | ServiceUnavailable | Denied | RpcClientError, ContractsClient>
+>();
 expectTypeOf(Subscribe.reject.NoteMissing({ id: 1 })).toEqualTypeOf<Effect.Effect<never, NoteMissing>>();
 expectTypeOf(Subscribe.reads).parameter(0).toEqualTypeOf<{ readonly id: number }>();
 expectTypeOf<Rpc.SuccessSchema<Rpc.ExtractTag<RpcGroup.Rpcs<typeof Notes>, "notes.subscribe">>>().toEqualTypeOf<

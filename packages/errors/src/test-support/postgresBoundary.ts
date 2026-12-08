@@ -8,7 +8,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
-import { rpcBoundaryHandlers } from "#rpcBoundaryHandlers.ts";
+import { rpcBoundary } from "#rpcBoundary.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
 
@@ -43,37 +43,21 @@ const renameShopping = Effect.fn("NotesTest.renameShopping")(function* (title: s
 	yield* sql.withTransaction(sql`set local lock_timeout = '50ms'`.pipe(Effect.andThen(sql`update notes set title = ${title} where id = 1`)));
 });
 
-const handlers = Notes.toLayer(
-	rpcBoundaryHandlers(
-		Notes,
-		{ unexpected: (message) => new InternalServerError({ message }) },
-		{
-			RenameShopping: ({ title }) => renameShopping(title),
-			RenameShoppingDuringMaintenance: () => Effect.fail(new ServiceUnavailable({ message: "Notes are read-only during maintenance" })),
-			RenameShoppingOrConflict: ({ title }) =>
-				renameShopping(title).pipe(
-					Effect.catchReason("SqlError", "UniqueViolation", () => Effect.fail(new Conflict({ field: "title", message: "Title is taken" }))),
-				),
-		},
-	),
-);
+const bounded = rpcBoundary(rename.error);
+const handlers = Notes.toLayer({
+	RenameShopping: ({ title }) => bounded(renameShopping(title)),
+	RenameShoppingDuringMaintenance: () => bounded(Effect.fail(new ServiceUnavailable({ message: "Notes are read-only during maintenance" }))),
+	RenameShoppingOrConflict: ({ title }) =>
+		renameShopping(title).pipe(
+			Effect.catchReason("SqlError", "UniqueViolation", () => Effect.fail(new Conflict({ field: "title", message: "Title is taken" }))),
+			bounded,
+		),
+});
 
 const Worded = RpcGroup.make(Rpc.make("RenameShoppingWorded", rename));
-const wordedHandlers = Worded.toLayer(
-	rpcBoundaryHandlers(
-		Worded,
-		{ unexpected: (message) => new InternalServerError({ message }) },
-		{ RenameShoppingWorded: ({ title }) => renameShopping(title) },
-	),
-);
+const wordedHandlers = Worded.toLayer({ RenameShoppingWorded: ({ title }) => bounded(renameShopping(title)) });
 const SecretWorded = RpcGroup.make(Rpc.make("RenameShoppingWordedWithSecret", rename));
-const secretWordedHandlers = SecretWorded.toLayer(
-	rpcBoundaryHandlers(
-		SecretWorded,
-		{ unexpected: (message) => new InternalServerError({ message }) },
-		{ RenameShoppingWordedWithSecret: ({ title }) => renameShopping(title) },
-	),
-);
+const secretWordedHandlers = SecretWorded.toLayer({ RenameShoppingWordedWithSecret: ({ title }) => bounded(renameShopping(title)) });
 
 function wording(unavailable: string) {
 	return Layer.succeed(BoundaryWording, { unavailable });

@@ -3,6 +3,7 @@ import { FetchHttpClient } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import { QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
 import { Conflict, Forbidden } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 export const TypedFailures = RpcGroup.make(
 	Rpc.make("typedFailure", {
@@ -11,7 +12,7 @@ export const TypedFailures = RpcGroup.make(
 		success: Schema.Void,
 	}),
 );
-export const typedFailureHandlers = TypedFailures.toLayer({
+export const typedFailureHandlers = rpcHandlers(TypedFailures, {
 	typedFailure: ({ failure }) => {
 		switch (failure) {
 			case "Forbidden":

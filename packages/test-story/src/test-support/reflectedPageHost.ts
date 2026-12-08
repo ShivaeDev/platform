@@ -6,6 +6,7 @@ import { contract } from "@shivaedev/contract/contract.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
 const PAGE = { _tag: "Item", collection: "reflected-pages", id: 1 } as const;
 
@@ -26,7 +27,7 @@ export const reflectedPageHost = Effect.gen(function* () {
 		appHost({
 			config: { port: 0 },
 			group: ReflectedPage,
-			handlers: ReflectedPage.application.toLayer({
+			handlers: rpcHandlers(ReflectedPage.application, {
 				"reflected.title": () =>
 					Effect.gen(function* () {
 						const title = page.title;

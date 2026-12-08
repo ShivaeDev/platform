@@ -6,6 +6,7 @@ import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { AppModule } from "#AppModule.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 export class Publisher extends Context.Service<Publisher, (title: string) => Effect.Effect<string>>()("@shivaedev/server/test/modules/Publisher") {}
 export class Titles extends Context.Service<Titles, { readonly publish: (title: string) => Effect.Effect<string> }>()(
@@ -38,7 +39,7 @@ export const publishingModule = {
 	name: "publishing",
 	...jobModule(NoteJobs.layer, { jobs: [Published.handle(({ title }) => store(title))] }),
 	group: PublishingApi,
-	handlers: PublishingApi.toLayer({
+	handlers: rpcHandlers(PublishingApi, {
 		index: ({ title }) => TaskJobs.use((jobs) => jobs.enqueue(Indexed, { title })).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),
 		preview: ({ title }) => Titles.use((titles) => titles.publish(title)),
 		publish: ({ title }) => NoteJobs.use((jobs) => jobs.enqueue(Published, { title })).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),

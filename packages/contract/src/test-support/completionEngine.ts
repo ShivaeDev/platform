@@ -7,6 +7,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { appModules } from "@shivaedev/server/appModules.ts";
 import { clientActivity } from "#clientActivity.ts";
 import { contract } from "#contract.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
@@ -20,7 +21,7 @@ export const records = collection("completion-records", Schema.Number);
 
 export const completionEngine = Effect.gen(function* () {
 	const runtime = yield* storyRuntime;
-	const state = { allowed: true, failed: false, held: false, unavailable: false, value: "First" };
+	const state = { allowed: true, broken: false, failed: false, held: false, unavailable: false, value: "First" };
 	const resumes = new Set<() => void>();
 	const received = yield* Deferred.make<void>();
 	const answer = yield* Deferred.make<void>();
@@ -39,16 +40,23 @@ export const completionEngine = Effect.gen(function* () {
 		if (state.held) {
 			yield* Deferred.await(answer);
 		}
+		if (state.broken) {
+			return yield* Effect.die(new Error("The records disk at /srv/records is full"));
+		}
 		if (state.unavailable) {
 			return yield* Effect.fail(new ServiceUnavailable({ message: "Records are resting." }));
 		}
 		return yield* state.failed ? Effect.fail(new ReadFailed()) : Effect.succeed(state.value);
 	});
+	const { group, handlers } = yield* appModules(
+		[{ group: Records, handlers: Records.application.toLayer({ "completion-records.pushed": () => read }), name: "records" }],
+		{ wording: { message: "Records broke." } },
+	).pipe(Effect.orDie);
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },
-			group: Records,
-			handlers: Records.application.toLayer({ "completion-records.pushed": () => read }),
+			group,
+			handlers,
 			policy: "loopback",
 			services: liveServerLayer.pipe(Layer.provide(Layer.succeed(Reactivity.Reactivity, reactivity))),
 		}),
@@ -75,6 +83,9 @@ export const completionEngine = Effect.gen(function* () {
 			webSocketConstructor: layerWebSocketConstructor,
 		},
 	);
+	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof connection.Client> | Reactivity.Reactivity>) {
+		return AtomRegistry.getResult(registry, connection.runtime.atom(effect));
+	}
 	return {
 		activity: clientActivity(connection),
 		answer,
@@ -83,6 +94,7 @@ export const completionEngine = Effect.gen(function* () {
 		received,
 		registry,
 		resumes,
+		run,
 		state,
 		view: connection.api.records.pushed.query(),
 	};

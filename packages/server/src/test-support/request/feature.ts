@@ -7,6 +7,7 @@ import { selfSubject } from "@shivaedev/identity/subject.ts";
 import type { AppModule } from "#AppModule.ts";
 import { appHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { Shared } from "#test/request/Shared.ts";
 import { requestViewService } from "#test/request/view/service.ts";
 
@@ -39,7 +40,7 @@ export const openHost = Effect.fnUntraced(function* (build: () => number) {
 	);
 	const module = {
 		group: Feature,
-		handlers: Feature.application.toLayer({
+		handlers: rpcHandlers(Feature.application, {
 			"request.read": ({ concurrent }) =>
 				Effect.gen(function* () {
 					const view = yield* requestViewService;

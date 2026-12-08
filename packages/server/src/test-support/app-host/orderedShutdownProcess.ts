@@ -8,6 +8,7 @@ import { hostProcessReadouts } from "@shivaedev/test-kits/host/processReadouts.t
 import { untilTimer, watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { appDatabase, appHost } from "#appDatabase.ts";
 import { otlpTracing } from "#otlpTracing.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { observeFinalizers } from "#test/app-host/observeFinalizers.ts";
 import { HTTP_GRACE_MILLIS, ShutdownApi } from "#test/app-host/ShutdownApi.ts";
 
@@ -42,7 +43,7 @@ NodeRuntime.runMain(
 				.pipe(Effect.andThen(acknowledgeHostSignal("SIGTERM")), Effect.orDie),
 		);
 		const database = appDatabase({ migrations: { loader: Migrator.fromRecord({}) }, postgresSettings: {} });
-		const handlers = ShutdownApi.toLayer({
+		const handlers = rpcHandlers(ShutdownApi, {
 			watch: () =>
 				Stream.unwrap(
 					Effect.map(SqlClient.SqlClient, (sql) =>

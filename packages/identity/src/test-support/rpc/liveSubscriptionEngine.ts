@@ -12,6 +12,7 @@ import { query } from "@shivaedev/contract/operation.ts";
 import type { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { SessionUser } from "#identity.ts";
@@ -50,9 +51,9 @@ export const liveSubscriptionEngine = Effect.fnUntraced(function* () {
 		appHost({
 			config: { port: 0 },
 			group: Api,
-			handlers: Api.application
-				.toLayer({ "documents.get": () => Effect.map(SessionUser, (user) => `alice's document for ${user.role}`) })
-				.pipe(Layer.provideMerge(authenticatedUserLayer())),
+			handlers: rpcHandlers(Api.application, { "documents.get": () => Effect.map(SessionUser, (user) => `alice's document for ${user.role}`) }).pipe(
+				Layer.provideMerge(authenticatedUserLayer()),
+			),
 			services: Layer.merge(Layer.succeed(LiveServer, live), Layer.succeed(Reactivity.Reactivity, reactivity)),
 			sessions: Layer.succeed(SessionPolicy, {
 				...provider.sessions,

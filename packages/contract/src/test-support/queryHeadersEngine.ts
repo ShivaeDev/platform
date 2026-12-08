@@ -7,6 +7,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcMiddleware } from "effect/rpc";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { contract } from "#contract.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
@@ -42,7 +43,7 @@ export const queryHeadersEngine = Effect.fnUntraced(function* (resume?: ResumeSo
 			config: { port: 0 },
 			group: Records,
 			handlers: Layer.merge(
-				Records.application.toLayer({ "header-records.pushed": read }),
+				rpcHandlers(Records.application, { "header-records.pushed": read }),
 				Layer.succeed(Incoming, (effect, { headers, rpc }) => {
 					if (rpc._tag === "header-records.$changes") {
 						subscriptions.push(headers["x-reader"] ?? "default");

@@ -2,6 +2,7 @@ import { Config, Context, Effect, Layer, Schema } from "effect";
 import { Migrator } from "effect/sql";
 import { appDatabase, appHost } from "#appDatabase.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { Ping } from "#test/app-host/ping.ts";
 import { applicationConfig, databaseOf } from "#test/app-host/state.ts";
 import { host } from "#test/app-host/story.ts";
@@ -40,7 +41,7 @@ export function preflight(mode: "http" | "migrate" | "check" | "wait", deferred 
 			const options = {
 				config: state.config,
 				group: Ping,
-				handlers: Ping.toLayer({ ping: () => AppId }),
+				handlers: rpcHandlers(Ping, { ping: () => AppId }),
 				policy: "loopback" as const,
 				services: Layer.effectDiscard(AppId.pipe(Effect.tap(() => Effect.sync(() => state.lifecycle.push("started"))))),
 			};

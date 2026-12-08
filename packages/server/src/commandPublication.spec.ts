@@ -118,11 +118,11 @@ commandChanges.it(
 );
 
 commandChanges.it(
-	"a defect in the before-commit change hook fails the command as an unexpected failure, rolls its write back and publishes nothing",
+	"a defect in the before-commit change hook answers an internal server error, rolls its write back and publishes nothing",
 	[beforeCommitDies],
 	function* ({ publishedChanges, read, saveAnnouncedAnswer }) {
 		yield* outcomes([
-			["answer", () => saveAnnouncedAnswer(), "unexpected failure"],
+			["answer", () => saveAnnouncedAnswer(), "internal server error"],
 			["saved notes", () => read(), []],
 			["published changes", () => publishedChanges(), []],
 		]);

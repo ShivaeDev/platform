@@ -6,6 +6,7 @@ import { RpcClient, RpcSerialization } from "effect/rpc";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command } from "@shivaedev/contract/operation.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import type { HostState } from "#test/app-host/state.ts";
 
 class Issuer extends Context.Service<Issuer, string>()("@shivaedev/server/test/InviteIssuer") {}
@@ -24,7 +25,7 @@ export function inviteHost(config: HostState["config"]) {
 	return appHost({
 		config,
 		group: Invites,
-		handlers: Invites.application.toLayer({
+		handlers: rpcHandlers(Invites.application, {
 			"invites.create": () =>
 				Effect.gen(function* () {
 					const random = yield* SecureRandom.SecureRandom;

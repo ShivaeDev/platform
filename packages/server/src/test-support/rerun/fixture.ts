@@ -9,6 +9,7 @@ import { CurrentViewer, type Viewer } from "@shivaedev/contract/readPolicy.ts";
 import { Authenticated } from "@shivaedev/identity/middleware.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 export class Note extends Schema.Class<Note>("RerunNote")({ id: Schema.BigIntFromString, owner: Schema.String, title: Schema.String }) {}
 export class PolicyUnavailable extends Schema.TaggedError<PolicyUnavailable>()("PolicyUnavailable", {}) {}
@@ -61,7 +62,7 @@ export function rerunHost(state: RerunState) {
 		config: { port: 0 },
 		group: Api,
 		handlers: Layer.merge(
-			Api.application.toLayer({
+			rpcHandlers(Api.application, {
 				"rerun.barrier": () =>
 					Effect.map(Store, (stored) => {
 						stored.barrier += 1;

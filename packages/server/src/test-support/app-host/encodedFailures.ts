@@ -1,6 +1,7 @@
 import { Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { host } from "#test/app-host/story.ts";
 
 const Rejected = Schema.Struct({
@@ -21,7 +22,7 @@ const Api = RpcGroup.make(
 	Rpc.make("renamedPassword", { error: RenamedPassword, payload: { value: Schema.String }, success: Schema.Void }),
 	Rpc.make("errorStack", { error: Schema.Defect({ includeStack: true }), payload: { value: Schema.String }, success: Schema.Void }),
 );
-const handlers = Api.toLayer({
+const handlers = rpcHandlers(Api, {
 	computedFailure: ({ value }) => Effect.fail({ sealed: value }),
 	errorStack: ({ value }) => Effect.fail(new Error(value)),
 	renamedFailure: ({ value }) =>

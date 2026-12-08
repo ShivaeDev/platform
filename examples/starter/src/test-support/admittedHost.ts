@@ -11,6 +11,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "@shivaedev/identity/server/session.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 const Api = RpcGroup.make(
@@ -19,7 +20,7 @@ const Api = RpcGroup.make(
 		success: Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String })),
 	}),
 ).middleware(AuthenticatedUserWithProviderAccounts);
-const handlers = Api.toLayer({ Accounts: () => Effect.flatMap(SessionUserWithProviderAccounts, (user) => user.providerAccounts) });
+const handlers = rpcHandlers(Api, { Accounts: () => Effect.flatMap(SessionUserWithProviderAccounts, (user) => user.providerAccounts) });
 
 export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (env: Record<string, string>) {
 	const mounted = yield* betterAuthMount(

@@ -51,34 +51,9 @@ export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSy
 }
 ```
 
-### Mapping unexpected failures at the handler edge
+### Unexpected failures at the handler edge
 
-A module built with `defineModule` gets this boundary around every handler from `@shivaedev/contract`, so its operations never call it. Use `rpcBoundary` in hand-written RPC handlers, only at the handler edge and never inside services. Services keep their typed failures and defects so callers can handle them. At that edge, `rpcBoundary(schema, options)` keeps declared rejections and maps other failures and defects into one declared fallback. It leaves successful values and interruption intact:
-
-```ts
-import { Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
-import { Conflict, InternalServerError } from "@shivaedev/errors/taxonomy.ts";
-import { rpcBoundary } from "@shivaedev/errors/boundary.ts";
-
-const Rejection = Schema.Union([Conflict, InternalServerError]);
-const expose = rpcBoundary(Rejection, {
-	unexpected: (message) => new InternalServerError({ message }),
-});
-
-const Api = RpcGroup.make(
-	Rpc.make("Save", {
-		error: Rejection,
-		success: Schema.String,
-	}),
-);
-
-export const Handlers = Api.toLayer({
-	Save: () => storageSave.pipe(expose),
-});
-```
-
-`storageSave` is the application's Effect. `unexpected` constructs a member of the declared schema from the public message. The public message is `Internal server error` unless the application words it in `BoundaryWording`, described under infrastructure failures. Before masking an unexpected failure, the boundary reports its diagnostic-redacted cause through Effect's registered `ErrorReporter`s at `Error` severity. Request tracing logs that masked failure at ERROR with its redacted stack, while declared rejections stay at INFO. The original Effect cause is kept on the server rejection's non-enumerable `cause`, so a server span can trace it. Keep `cause` out of the wire schema, as the taxonomy classes do. `ServiceUnavailable` describes a declared availability failure without implying a session-provider outage.
+The server's `appHost` puts one boundary around every handler it serves, so no handler or service builds one. Services keep their typed failures and defects so callers can handle them, and a handler declares the rejections its caller should see. Every other failure, and every defect, answers `InternalServerError`, whose public message is `Something went wrong. Try again.` unless the application words it in `BoundaryWording`, described under infrastructure failures. The diagnostic-redacted cause goes to Effect's registered `ErrorReporter`s at `Error` severity, and the original cause stays on the rejection's non-enumerable `cause` so a server span can trace it. Keep `cause` out of the wire schema, as the taxonomy classes do. `ServiceUnavailable` describes a declared availability failure without implying a session-provider outage.
 
 ### Answering plain HTTP with problem details
 
@@ -98,36 +73,9 @@ const refused = ProblemDetails.toResponse(problemDetails(new UnsupportedMediaTyp
 
 A failure that states `isRetryable`, as Effect's `SqlError` does, comes from infrastructure: no operation declares it, and the boundary answers it. `infrastructure.ts` exports `InfrastructureFailure`, which is such a failure or Schema's `SchemaError`, and `isRetryable(failure)`, which tells whether a failure states `isRetryable` as `true`. `SqlError` is retryable for connection loss, deadlocks, serialization failures, lock timeouts and statement timeouts; unique and constraint violations are not, and nothing turns them into `Conflict`: name the violation in the operation and fail with its declared rejection.
 
-`rpcBoundary` applies this to failures the RPC does not declare. When the RPC's error schema holds `ServiceUnavailable`, a retryable failure answers it without an unexpected report, and the boundary logs an `RPC infrastructure failure` warning with the diagnostic-redacted cause so an operator still sees it; any other undeclared failure, retryable ones included when `ServiceUnavailable` is not declared, answers the unexpected rejection and is reported. A declared failure passes through unchanged, whether it states `isRetryable` or not.
+The host's boundary applies this to failures the RPC does not declare. When the RPC's error schema holds `ServiceUnavailable`, a retryable failure answers it without an unexpected report, and the boundary logs an `RPC infrastructure failure` warning with the diagnostic-redacted cause so an operator still sees it; any other undeclared failure, retryable ones included when `ServiceUnavailable` is not declared, answers `InternalServerError` and is reported. A declared failure passes through unchanged, whether it states `isRetryable` or not.
 
-That `ServiceUnavailable` carries the generic `The service is unavailable. Try again later.` unless the application words its outages in `BoundaryWording` from `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable` that defaults to neither. Every boundary reads it from its environment when it answers, so the application words its failures once and no boundary or call takes its own text: `unavailable` words the retryable failure's `ServiceUnavailable`, and `message` words the unexpected rejection. The wording is the application's own text, never the failure's, so the cause stays off the wire, and credential-shaped strings in it are redacted. A served application gets it from the server's `appModules(modules, { wording })`; a hand-written handler Layer provides it itself:
-
-```ts
-const Rejection = Schema.Union([Conflict, ServiceUnavailable, InternalServerError]);
-const expose = rpcBoundary(Rejection, { unexpected: (message) => new InternalServerError({ message }) });
-const wording = Layer.succeed(BoundaryWording, {
-	message: "Notes hit an unexpected problem.",
-	unavailable: "Notes couldn't save just now. Try again in a minute.",
-});
-```
-
-Apply boundary options to an entire handler registration with `rpcBoundaryHandlers(group, options, handlers)`:
-
-```ts
-import { rpcBoundaryHandlers } from "@shivaedev/errors/rpcBoundaryHandlers.ts";
-
-export const Handlers = Api.toLayer(
-	rpcBoundaryHandlers(
-		Api,
-		{ unexpected: (message) => new InternalServerError({ message }) },
-		{
-			Save: () => storageSave,
-		},
-	),
-);
-```
-
-The group supplies payload, result and rejection types for each operation. Each handler keeps only its own declared rejections; a rejection declared by another operation is unexpected here. Every operation must declare the fallback returned by `unexpected`. Effect and Stream handlers share the mapping, including failures after a stream has delivered values; native `Rpc.Wrapper` options remain available. Handler service requirements pass through to the native handler Layer. Use this map inside an Effect passed to `toLayer` when handler construction needs services. Queue-backed streams and Deferred results use native handlers with an explicit boundary at their producer instead.
+That `ServiceUnavailable` carries the generic wording unless the application words its outages in `BoundaryWording` from `BoundaryWording.ts`, a `Context.Reference` holding optional `message` and `unavailable`. Its defaults are `UNEXPECTED_WORDING`, `Something went wrong. Try again.`, which the React client also shows for a failure it cannot name, and `UNAVAILABLE_WORDING`, `The service is unavailable. Try again later.`. An application that words only one of them keeps the other's default. The boundary reads the wording from its environment when it answers, so the application words its failures once: `unavailable` words the retryable failure's `ServiceUnavailable`, and `message` words `InternalServerError`. The wording is the application's own text, never the failure's, so the cause stays off the wire, and credential-shaped strings in it are redacted. A served application gives it to the server's `appModules(modules, { wording })`; one served through `appHost` or `hostRpcRoutes` without `appModules` provides it into its handlers, as `handlers.pipe(Layer.provide(Layer.succeed(BoundaryWording, { message, unavailable })))`: the boundary reads the wording from the handlers' own context, so a wording merged beside them is never read.
 
 ### Masking secrets in failures
 

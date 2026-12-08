@@ -16,6 +16,7 @@ import { appHost } from "#appDatabase.ts";
 import { applicationServices } from "#applicationServices.ts";
 import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { draftsModule, Notes, notesModule } from "#test/defined-modules/features.ts";
 import { ToolsPermission } from "#test/permissions.ts";
 import { coachingModule } from "#test/subject/coaching.ts";
@@ -28,7 +29,7 @@ class BuildFailure extends Schema.TaggedError<BuildFailure>()("ModuleBuildFailur
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
 const module = {
 	group,
-	handlers: group.toLayer({ read: () => Service }),
+	handlers: rpcHandlers(group, { read: () => Service }),
 	name: "example",
 	services: Layer.effect(Service, Port),
 } satisfies AppModule;

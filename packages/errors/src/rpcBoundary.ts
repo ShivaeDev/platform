@@ -1,9 +1,9 @@
 import { Cause, Effect, ErrorReporter, Predicate, Schema } from "effect";
-import { BoundaryWording } from "#BoundaryWording.ts";
+import { BoundaryWording, UNAVAILABLE_WORDING, UNEXPECTED_WORDING } from "#BoundaryWording.ts";
 import { isRetryable } from "#infrastructure.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { isSensitiveKey, redactText } from "#sensitive.ts";
-import { ServiceUnavailable } from "#taxonomy.ts";
+import { InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 
 class ReportableError extends Error {
 	override readonly [ErrorReporter.severity] = "Error";
@@ -42,15 +42,15 @@ function reportUnexpected(cause: Cause.Cause<unknown>): Effect.Effect<void> {
 		),
 	);
 }
-function infrastructureAnswer(failure: unknown, unavailable: string | undefined) {
+function infrastructureAnswer(failure: unknown, unavailable: string) {
 	if (!isRetryable(failure)) {
 		return undefined;
 	}
-	const answer = new ServiceUnavailable({ message: unavailable ?? "The service is unavailable. Try again later." });
+	const answer = new ServiceUnavailable({ message: unavailable });
 	Object.defineProperty(answer, "cause", { configurable: true, enumerable: false, value: failure });
 	return answer;
 }
-function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown) => value is E, unavailable: string | undefined) {
+function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown) => value is E, unavailable: string) {
 	const reasons: Cause.Reason<E>[] = [];
 	const infrastructure: Cause.Reason<unknown>[] = [];
 	for (const reason of cause.reasons) {
@@ -73,17 +73,14 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 	}
 	return { cause: Cause.fromReasons(reasons), infrastructure };
 }
-export interface RpcBoundaryOptions<E> {
-	readonly unexpected: (message: string) => E;
-}
-export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema, options: RpcBoundaryOptions<TSchema["Type"]>) {
+export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema) {
 	const declared = Schema.is(schema);
-	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"], R> =>
+	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"] | InternalServerError, R> =>
 		Effect.catchCause(self, (cause) => {
 			if (Cause.hasInterruptsOnly(cause)) {
 				return Effect.failCause(Cause.fromReasons(cause.reasons.filter(Cause.isInterruptReason)));
 			}
-			return Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording, options));
+			return Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording));
 		});
 }
 
@@ -91,9 +88,8 @@ function boundaryAnswer<E>(
 	cause: Cause.Cause<unknown>,
 	declared: (value: unknown) => value is E,
 	wording: typeof BoundaryWording.Service,
-	options: RpcBoundaryOptions<E>,
-) {
-	const expected = declaredCause(cause, declared, wording.unavailable === undefined ? undefined : redactText(wording.unavailable, isSensitiveKey));
+): Effect.Effect<never, E | InternalServerError> {
+	const expected = declaredCause(cause, declared, redactText(wording.unavailable ?? UNAVAILABLE_WORDING, isSensitiveKey));
 	if (expected !== undefined) {
 		// Retryable failures are not bugs, so they skip the error reporter, but an operator still needs to see them.
 		// A native RPC server can run this boundary without the host's redacting logger, so the warning masks its own cause.
@@ -103,7 +99,7 @@ function boundaryAnswer<E>(
 				: Effect.logWarning("RPC infrastructure failure", redactDiagnosticCause(Cause.fromReasons(expected.infrastructure)));
 		return warned.pipe(Effect.andThen(Effect.failCause(expected.cause)));
 	}
-	const rejection = options.unexpected(redactText(wording.message ?? "Internal server error", isSensitiveKey));
+	const rejection = new InternalServerError({ message: redactText(wording.message ?? UNEXPECTED_WORDING, isSensitiveKey) });
 	Object.defineProperties(rejection, {
 		cause: { configurable: true, enumerable: false, value: cause },
 		[ErrorReporter.ignore]: { configurable: true, enumerable: false, value: true },

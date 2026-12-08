@@ -1,7 +1,7 @@
 import { Effect, type Layer, Schema } from "effect";
 import { McpSchema, type Tool, type Toolkit } from "effect/ai";
-import { rpcBoundary } from "@shivaedev/errors/boundary.ts";
-import { InternalServerError, type ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts";
+import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 
 type Handlers<TTools extends Record<string, Tool.Any>> = Toolkit.HandlersFrom<TTools>;
 
@@ -26,11 +26,9 @@ export type BoundedHandlers<TTools extends Record<string, Tool.Any>> = {
 
 type AnyHandler = (params: unknown, context: unknown) => Effect.Effect<unknown, unknown, unknown>;
 
-// Effect's McpServer words an undeclared failure with its own fixed text before the application sees it, so the boundary wraps each handler, as contract wraps each RPC handler.
+// Effect's McpServer words an undeclared failure with its own fixed text before the application sees it, so the host's boundary wraps each handler, as appHost wraps each RPC handler.
 function bounded(tool: Tool.Any, handler: AnyHandler): AnyHandler {
-	const boundary = rpcBoundary(Schema.Union([tool.failureSchema, McpSchema.InvalidParams]), {
-		unexpected: (message) => new InternalServerError({ message }),
-	});
+	const boundary = rpcBoundary(Schema.Union([tool.failureSchema, McpSchema.InvalidParams]));
 	return (params, context) => boundary(Effect.suspend(() => handler(params, context)));
 }
 

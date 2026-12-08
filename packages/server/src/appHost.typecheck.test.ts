@@ -6,11 +6,12 @@ import { expectTypeOf, it } from "vitest";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppHostOptions } from "#AppHostInput.ts";
 import { appHost } from "#appDatabase.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 class Required extends Context.Service<Required, string>()("@shivaedev/server/host-test/Required") {}
 class BuildFailure extends Schema.TaggedError<BuildFailure>()("BuildFailure", {}) {}
 const Api = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
-const handlers = Api.toLayer({ read: () => Required });
+const handlers = rpcHandlers(Api, { read: () => Required });
 const options = {
 	group: Api,
 	handlers,
@@ -20,10 +21,10 @@ const options = {
 };
 const incomplete = appHost(options);
 const complete = appHost({ ...options, services: Layer.effect(Required, Effect.fail(new BuildFailure())) });
-const sqlHandlers = Api.toLayer({ read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) });
+const sqlHandlers = rpcHandlers(Api, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) });
 const withoutDatabase = appHost({ group: Api, handlers: sqlHandlers, policy: "loopback" });
 const withDatabase = appHost({ ...options, handlers: sqlHandlers });
-const withoutServices = appHost({ group: Api, handlers: Api.toLayer({ read: () => Effect.succeed("ready") }), sessions: options.sessions });
+const withoutServices = appHost({ group: Api, handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }), sessions: options.sessions });
 const localWithDatabase = appHost({ group: Api, handlers: sqlHandlers, migrations: options.migrations, policy: "loopback", postgresSettings: {} });
 type TypedOptions<
 	TServices = never,
@@ -48,7 +49,7 @@ type TypedOptions<
 const typedOptions: TypedOptions = options;
 const failingRouteHost = appHost({
 	group: Api,
-	handlers: Api.toLayer({ read: () => Effect.succeed("ready") }),
+	handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }),
 	policy: "loopback",
 	routes: HttpRouter.add("GET", "/failed", Effect.fail(new BuildFailure())),
 	services: Layer.empty,
@@ -132,7 +133,7 @@ it("annotated options require a preflight Layer for declared services, errors or
 
 const routeOptions = {
 	group: Api,
-	handlers: Api.toLayer({ read: () => Effect.succeed("ready") }),
+	handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }),
 	policy: "loopback" as const,
 	routes: HttpRouter.add("GET", "/metadata", Required.pipe(Effect.map(HttpServerResponse.text))),
 };

@@ -2,6 +2,7 @@ import { Effect, Schema, Stream } from "effect";
 import type { Rpc, RpcClient, RpcGroup } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { expectTypeOf } from "vitest";
+import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import { command, query, stream } from "#operation.ts";
 import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
@@ -21,7 +22,7 @@ expectTypeOf(changes).toEqualTypeOf<
 		| { readonly _tag: "Unchanged"; readonly queryIndex: number }
 		| { readonly _tag: "Result"; readonly query: "get"; readonly queryIndex: number; readonly value: Note }
 		| { readonly _tag: "Result"; readonly query: "list"; readonly queryIndex: number; readonly value: readonly Note[] },
-		Denied | NoteMissing | MissingReadPolicy | QueryReadDenied | WebSocketRequired | RpcClientError
+		Denied | NoteMissing | InternalServerError | ServiceUnavailable | MissingReadPolicy | QueryReadDenied | WebSocketRequired | RpcClientError
 	>
 >();
 expectTypeOf<Rpc.Payload<Changes>>().toEqualTypeOf<{
@@ -49,7 +50,9 @@ const Mixed = contract("mixed", {
 	streams: [stream("follow", { reads: () => [], success: Schema.String })],
 });
 type MixedRead = Rpc.ExtractTag<RpcGroup.Rpcs<typeof Mixed>, "mixed.read">;
-expectTypeOf<Rpc.ErrorExit<MixedRead>>().toEqualTypeOf<QueryReadDenied | MissingReadPolicy | WebSocketRequired>();
+expectTypeOf<Rpc.ErrorExit<MixedRead>>().toEqualTypeOf<
+	InternalServerError | ServiceUnavailable | QueryReadDenied | MissingReadPolicy | WebSocketRequired
+>();
 const handlers = Mixed.application.of({
 	"mixed.follow": () => Stream.empty,
 	"mixed.read": () => Effect.succeed(1),
@@ -92,4 +95,6 @@ expectTypeOf<Rpc.SuccessChunk<PushedChanges>>().toEqualTypeOf<
 			readonly value: bigint;
 	  }
 >();
-expectTypeOf<Rpc.ErrorExit<PushedChanges>>().toEqualTypeOf<MissingReadPolicy | QueryReadDenied | WebSocketRequired | Denied>();
+expectTypeOf<Rpc.ErrorExit<PushedChanges>>().toEqualTypeOf<
+	MissingReadPolicy | QueryReadDenied | WebSocketRequired | Denied | InternalServerError | ServiceUnavailable
+>();

@@ -32,18 +32,15 @@ for (const source of ["schema", "host"] as const) {
 	}
 }
 
-for (const [interrupt, answer] of [
-	[false, { connection: { "connection defect": "<redacted>" } }],
-	[true, { "1": [{ died: "<redacted>" }, "interrupted"] }],
-] as const) {
+for (const interrupt of [false, true]) {
 	host.it(
-		`a sensitive defect root is masked in ${interrupt ? "the request's exit cause beside its interruption" : "the connection defect"}`,
+		`a sensitive defect root${interrupt ? " beside an interruption" : ""} never reaches the client, which receives the RPC's masked encode failure`,
 		[rootDefect],
 		function* ({ answerMentions, callRpc, wireAnswers }) {
 			yield* callRpc("hiddenDefect", { interrupt, value: "private root defect" });
 
 			yield* outcomes([
-				["client answer", () => wireAnswers(), answer],
+				["client answer", () => wireAnswers(), { "1": { died: "<redacted>" } }],
 				["leaked into the answer", () => answerMentions("private root defect"), []],
 			]);
 		},

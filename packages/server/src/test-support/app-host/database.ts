@@ -3,6 +3,7 @@ import { Migrator, SqlClient } from "effect/sql";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { appDatabase, appHost } from "#appDatabase.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { Api, feature, handlers, sessions } from "#test/app-host/fixture.ts";
 import { Ping } from "#test/app-host/ping.ts";
 import { databaseOf } from "#test/app-host/state.ts";
@@ -36,7 +37,7 @@ export const migratedSql = postgresHost.trait("configured", "omitted services re
 		return appHost({
 			config: { ...state.config, databaseUrl },
 			group: Ping,
-			handlers: Ping.toLayer({ ping: () => SqlClient.SqlClient.use((sql) => sql`select 1`).pipe(Effect.orDie, Effect.as("pong")) }),
+			handlers: rpcHandlers(Ping, { ping: () => SqlClient.SqlClient.use((sql) => sql`select 1`).pipe(Effect.orDie, Effect.as("pong")) }),
 			migrations: { loader: Migrator.fromRecord({}) },
 			policy: "loopback",
 			postgresSettings: {},
@@ -72,7 +73,7 @@ export function databaseHealth(source: "migrations" | "services") {
 			const options = {
 				config,
 				group: Ping,
-				handlers: Ping.toLayer({ ping: () => Effect.succeed("pong") }),
+				handlers: rpcHandlers(Ping, { ping: () => Effect.succeed("pong") }),
 				...(state.assets === undefined ? {} : { assets: state.assets }),
 				sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)),
 			};

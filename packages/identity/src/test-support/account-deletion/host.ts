@@ -14,7 +14,8 @@ import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { Store } from "@shivaedev/rate-limit/Store.ts";
-import { hostChanges } from "@shivaedev/server/hostChanges.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
+import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { Account } from "#Account.ts";
@@ -92,22 +93,24 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 		recorded.layer,
 		store,
 	);
-	const application = Layer.merge(
-		moduleHandlers(Account).pipe(
-			Layer.provide(accountDeletion({ options, roles: Access }, { handOver: ProjectHandOver })),
-			Layer.provide(ProjectHandOver.layer.pipe(Layer.provide(Layer.succeed(HandOverPlan, plan)))),
-		),
-		Profile.application.toLayer({
-			"profile.note": ({ title }) =>
-				Effect.gen(function* () {
-					const { id } = yield* SessionUser;
-					yield* sql`insert into notes (title, share_token, user_id) values (${title}, ${`${title}-token`}, ${id})`;
-				}).pipe(Effect.orDie),
-			"profile.read": () => SessionUser,
-		}),
-	);
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));
-	const handlers = hostChanges(ServedApi).pipe(Layer.provideMerge(application), Layer.provide(Layer.succeed(LiveServer, live)));
+	const handlers = servedHandlers(
+		ServedApi,
+		Layer.merge(
+			moduleHandlers(Account).pipe(
+				Layer.provide(accountDeletion({ options, roles: Access }, { handOver: ProjectHandOver })),
+				Layer.provide(ProjectHandOver.layer.pipe(Layer.provide(Layer.succeed(HandOverPlan, plan)))),
+			),
+			rpcHandlers(Profile.application, {
+				"profile.note": ({ title }) =>
+					Effect.gen(function* () {
+						const { id } = yield* SessionUser;
+						yield* sql`insert into notes (title, share_token, user_id) values (${title}, ${`${title}-token`}, ${id})`;
+					}),
+				"profile.read": () => SessionUser,
+			}),
+		),
+	).pipe(Layer.provide(Layer.succeed(LiveServer, live)));
 	const rpc = RpcServer.layerHttp({ group: ServedApi, path: "/rpc", protocol: "http" }).pipe(
 		Layer.provide([handlers, authenticatedUserLayer(), RpcSerialization.layerNdjson]),
 		Layer.provide(story),

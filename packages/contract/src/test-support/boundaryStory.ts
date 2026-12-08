@@ -4,9 +4,9 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Rpc, RpcClient, RpcSerialization } from "effect/rpc";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
-import { rpcBoundaryHandlers } from "@shivaedev/errors/rpcBoundaryHandlers.ts";
-import { Conflict, InternalServerError, NotFound } from "@shivaedev/errors/taxonomy.ts";
+import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { CommandSignal, type CommandState } from "#commandSignal.ts";
 import { contract } from "#contract.ts";
@@ -14,48 +14,35 @@ import { makeClient } from "#makeClient.ts";
 import { command, query, stream } from "#operation.ts";
 import { answered } from "#test/answers.ts";
 
-const Outcome = Schema.Literals(["success", "unexpected", "defect", "declared", "undeclared"]);
+const Outcome = Schema.Literals(["success", "defect", "declared"]);
 type Outcome = typeof Outcome.Type;
 const declaration = {
 	payload: { outcome: Outcome },
 	success: Schema.String,
 };
 const Api = contract("boundary", {
-	commands: [command("save", { ...declaration, invalidates: () => [], rejections: { Conflict, InternalServerError } })],
-	queries: [
-		query("read", { ...declaration, readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { InternalServerError, NotFound } }),
-	],
-	streams: [stream("follow", { ...declaration, reads: () => [], rejections: { InternalServerError, NotFound } })],
+	commands: [command("save", { ...declaration, invalidates: () => [], rejections: { Conflict } })],
+	queries: [query("read", { ...declaration, readPolicy: () => Effect.succeed(true), reads: () => [], rejections: { NotFound } })],
+	streams: [stream("follow", { ...declaration, reads: () => [], rejections: { NotFound } })],
 });
 
-function perform(result: Outcome, operation: "read" | "save") {
+function perform<E>(result: Outcome, rejection: E) {
 	switch (result) {
 		case "success":
 			return Effect.succeed("a note");
-		case "unexpected":
-			return Effect.fail(new Error("database unavailable"));
 		case "defect":
 			return Effect.die(new Error("database unavailable"));
 		case "declared":
-		case "undeclared":
-			return Effect.fail(
-				(result === "declared") === (operation === "save")
-					? new Conflict({ field: "title", message: "Title is taken" })
-					: new NotFound({ message: "Note is missing" }),
-			);
+			return Effect.fail(rejection);
 	}
 }
+const missing = new NotFound({ message: "Note is missing" });
 
-const boundaryOptions = { unexpected: (message: string) => new InternalServerError({ message }) };
-const handlers = Api.application
-	.toLayer(
-		rpcBoundaryHandlers(Api.application, boundaryOptions, {
-			"boundary.follow": ({ outcome }) => Rpc.fork(Stream.concat(Stream.succeed("first note"), Stream.fromEffect(perform(outcome, "read")))),
-			"boundary.read": ({ outcome }) => perform(outcome, "read"),
-			"boundary.save": ({ outcome }) => perform(outcome, "save"),
-		}),
-	)
-	.pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
+const handlers = rpcHandlers(Api.application, {
+	"boundary.follow": ({ outcome }) => Rpc.fork(Stream.concat(Stream.succeed("first note"), Stream.fromEffect(perform(outcome, missing)))),
+	"boundary.read": ({ outcome }) => perform(outcome, missing),
+	"boundary.save": ({ outcome }) => perform(outcome, new Conflict({ field: "title", message: "Title is taken" })),
+}).pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
 
 export const boundaryStory = storyKit({
 	clock: "test",

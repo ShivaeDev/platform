@@ -14,6 +14,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 const Api = contract("idleSession", {
 	queries: [
@@ -56,7 +57,7 @@ export const socketIdleStory = storyKit({
 			appHost({
 				config: { port: 0 },
 				group: Api,
-				handlers: Api.application.toLayer({ "idleSession.get": () => Effect.succeed("Ready") }),
+				handlers: rpcHandlers(Api.application, { "idleSession.get": () => Effect.succeed("Ready") }),
 				services: liveServerLayer.pipe(Layer.provide(Reactivity.layer)),
 				sessions,
 			}),

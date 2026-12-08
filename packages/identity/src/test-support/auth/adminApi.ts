@@ -4,6 +4,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { AuthUnavailable, Forbidden, isAuthUnavailable, isForbidden, isUnauthorized, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
 import { permissionRoute } from "#server/adapters/permissionRoute.ts";
@@ -21,7 +22,7 @@ export const AdminApi = RpcGroup.make(
 	Rpc.make("ownerTools", { success: Schema.String }).middleware(ManagementPermission),
 );
 export function adminHandlers(state: { handlerRequests: string[] }) {
-	return AdminApi.toLayer({
+	return rpcHandlers(AdminApi, {
 		adminFeed: () => Stream.concat(Stream.fromEffect(Effect.map(SessionUser, (user) => `Admin feed for ${user.email}`)), Stream.never),
 		adminTools: () =>
 			Effect.map(SessionUser, (user) => {

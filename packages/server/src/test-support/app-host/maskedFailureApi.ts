@@ -1,8 +1,9 @@
-import { Cause, Effect, Exit, Layer, Schema, Stream } from "effect";
+import { Cause, Effect, Exit, Layer, Predicate, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
-import { rpcBoundary } from "@shivaedev/errors/boundary.ts";
-import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
+import { ConnectionError, SqlError } from "effect/sql/SqlError";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 export class MaskedRejection extends Schema.TaggedError<MaskedRejection>()("MaskedRejection", {
 	active: Schema.Boolean.annotate({ sensitive: true }),
@@ -19,13 +20,14 @@ const Failures = Schema.Union([MaskedRejection, InternalServerError]);
 export const maskedFailureApi = RpcGroup.make(
 	Rpc.make("maskedFailureStream", { error: Failures, payload: { interrupt: Schema.Boolean }, stream: true, success: Schema.Void }),
 	Rpc.make("maskedNull", { error: Schema.Null.annotate({ sensitive: true }), success: Schema.Void }),
+	Rpc.make("nativeDefect", { success: Schema.Void }),
+	Rpc.make("lostConnection", { error: Schema.Union([InternalServerError, ServiceUnavailable]), success: Schema.Void }),
 	Rpc.make("maskedFailure", {
 		error: Failures,
 		payload: { interrupt: Schema.Boolean },
 		success: Schema.Void,
 	}),
 );
-const boundary = rpcBoundary(Failures, { unexpected: (message) => new InternalServerError({ message }) });
 function rejection(interrupt: boolean) {
 	const failure = new MaskedRejection({
 		active: true,
@@ -37,12 +39,14 @@ function rejection(interrupt: boolean) {
 		positive: 456_789,
 		profile: { age: 42, city: "private city" },
 	});
-	return boundary(Effect.failCause(interrupt ? Cause.combine(Cause.fail(failure), Cause.interrupt(123)) : Cause.fail(failure)));
+	return Effect.failCause(interrupt ? Cause.combine(Cause.fail(failure), Cause.interrupt(123)) : Cause.fail(failure));
 }
-export const maskedFailureHandlers = maskedFailureApi.toLayer({
+export const maskedFailureHandlers = rpcHandlers(maskedFailureApi, {
+	lostConnection: () => Effect.fail(new SqlError({ reason: new ConnectionError({ cause: new Error("socket reset"), message: "Connection lost" }) })),
 	maskedFailure: ({ interrupt }) => rejection(interrupt),
 	maskedFailureStream: ({ interrupt }) => Stream.fromEffect(rejection(interrupt)),
 	maskedNull: () => Effect.fail(null),
+	nativeDefect: () => Effect.die(new Error("The ledger is out of balance")),
 });
 
 export function receiveMaskedFailure(url: string, interrupt: boolean, shape: "request" | "stream" | "null" = "request") {
@@ -62,6 +66,10 @@ export function receiveMaskedFailure(url: string, interrupt: boolean, shape: "re
 		const exit = yield* Effect.exit(invocation());
 		if (Exit.isSuccess(exit)) {
 			return { rejection: "succeeded" };
+		}
+		const defect = exit.cause.reasons.find(Cause.isDieReason)?.defect;
+		if (defect !== undefined) {
+			return { rejection: `defect: ${Predicate.hasProperty(defect, "message") ? String(defect.message) : String(defect)}` };
 		}
 		const failure = exit.cause.reasons.find(Cause.isFailReason)?.error;
 		if (failure === null) {

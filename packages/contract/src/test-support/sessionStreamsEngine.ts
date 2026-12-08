@@ -5,6 +5,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { contract } from "#contract.ts";
 import { type ContractsClient, makeClient } from "#makeClient.ts";
 import { stream } from "#operation.ts";
@@ -41,7 +42,7 @@ export const sessionStreamsEngine = Effect.gen(function* () {
 	}
 	function host(person: StreamPerson) {
 		return Effect.gen(function* () {
-			const handlers = Owned.application.toLayer({
+			const handlers = rpcHandlers(Owned.application, {
 				"session-streams.subscribe": (payload, { headers }) => subscribe(person, payload, headers),
 			});
 			const services = yield* Layer.build(appHost({ config: { port: 0 }, group: Owned, handlers, policy: "loopback" }));

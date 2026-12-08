@@ -1,6 +1,7 @@
 import { Context, Effect, Schema } from "effect";
 import { expectTypeOf } from "vitest";
 import { collection } from "@shivaedev/changes/keys.ts";
+import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import { query } from "#operation.ts";
 import { permissionReadPolicy } from "#permissionReadPolicy.ts";
@@ -16,7 +17,7 @@ const All = query("all", { readPolicy: policy, reads: () => [], readsCollections
 const Workspaces = contract("workspaces", { queries: [All] });
 const handlers = Workspaces.application.toLayer({ "workspaces.all": () => Effect.void });
 expectTypeOf<Effect.Services<ReturnType<typeof All.readPolicy>>>().toEqualTypeOf<Permissions>();
-expectTypeOf<Effect.Error<ReturnType<typeof All.readPolicy>>>().toEqualTypeOf<Unavailable>();
+expectTypeOf<Effect.Error<ReturnType<typeof All.readPolicy>>>().toEqualTypeOf<Unavailable | InternalServerError | ServiceUnavailable>();
 void handlers;
 
 // @ts-expect-error A signed-in member policy cannot declare collection-wide reads.

@@ -1,6 +1,7 @@
 import { Effect, Layer, Schema, SchemaGetter } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { host } from "#test/app-host/story.ts";
 
 const BranchFailure = Schema.Struct({ contact: Schema.String.annotate({ sensitive: true }), other: Schema.String, swap: Schema.Boolean }).pipe(
@@ -12,7 +13,7 @@ const BranchFailure = Schema.Struct({ contact: Schema.String.annotate({ sensitiv
 const branchApi = RpcGroup.make(
 	Rpc.make("branched", { error: BranchFailure, payload: { chooseSwap: Schema.Boolean, value: Schema.String }, success: Schema.Void }),
 );
-const branchHandlers = branchApi.toLayer({
+const branchHandlers = rpcHandlers(branchApi, {
 	branched: ({ chooseSwap: swap, value }) =>
 		Effect.gen(function* () {
 			const diagnostic = { left: swap ? "public detail" : value, right: swap ? value : "public detail", visible: "public control" };
@@ -41,7 +42,7 @@ export function scalarEncoding(source: "schema" | "host") {
 				success: Schema.Void,
 			}),
 		);
-		const handlers = group.toLayer({
+		const handlers = rpcHandlers(group, {
 			scalar: ({ value }) =>
 				Effect.gen(function* () {
 					const diagnostic = { profile: value, visible: "public control" };

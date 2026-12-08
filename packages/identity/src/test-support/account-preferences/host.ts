@@ -11,6 +11,7 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { AccountPreferences } from "#AccountPreferences.ts";
 import { AccountPreferences as AccountPreferencesClient } from "#generated/AccountPreferences.ts";
@@ -76,7 +77,7 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 		} satisfies AppModule,
 		{
 			group: ClockApi,
-			handlers: ClockApi.application.toLayer({
+			handlers: rpcHandlers(ClockApi.application, {
 				"clock.day": ({ instant }) =>
 					Effect.gen(function* () {
 						return yield* (yield* AccountClock).logicalDay((yield* Subject).id, instant);
@@ -93,7 +94,7 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 		} satisfies AppModule,
 		{
 			group: ReportApi,
-			handlers: ReportApi.application.toLayer({
+			handlers: rpcHandlers(ReportApi.application, {
 				"report.day": ({ account, instant }) => Effect.flatMap(AccountClock, (clock) => clock.logicalDay(account, instant)),
 			}),
 			name: "report",

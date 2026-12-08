@@ -7,6 +7,7 @@ import { expectTypeOf, it } from "vitest";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost as databaseHost } from "#appDatabase.ts";
 import { type AppHttpHostOptions, appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 class Queue extends Context.Service<Queue, { readonly size: number }>()("@shivaedev/server/host-inference/Queue") {}
 class QueueError extends Data.TaggedError("QueueError") {}
@@ -17,7 +18,7 @@ declare function queueLayer<TErrorRequirements = never>(options: {
 }): Layer.Layer<Queue, QueueError, TErrorRequirements>;
 
 const group = RpcGroup.make(Rpc.make("ping", { success: Schema.String }));
-const handlers = group.toLayer({ ping: () => Effect.succeed("pong") });
+const handlers = rpcHandlers(group, { ping: () => Effect.succeed("pong") });
 const services = queueLayer({});
 const migrations = { loader: Migrator.fromRecord({}) };
 const sessions = Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } });

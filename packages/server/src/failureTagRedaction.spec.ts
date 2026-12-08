@@ -66,9 +66,12 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 host.it(
 	"a sibling's sensitive tag and message leave a public defect readable in its RPC diagnostic",
 	[sensitiveFailureTag("schema")],
-	function* ({ callRpc, diagnosticLog }) {
+	function* ({ callRpc, diagnosticLogMentions }) {
 		yield* callRpc("publicDefect", null);
 
-		expect(yield* diagnosticLog("RPC defect")).toMatchObject({ "rpc.defect": [{ _tag: "PublicDefect", message: "Public defect detail" }] });
+		expect(yield* diagnosticLogMentions("RPC defect", "PublicDefect", "Public defect detail")).toStrictEqual([
+			"PublicDefect",
+			"Public defect detail",
+		]);
 	},
 );

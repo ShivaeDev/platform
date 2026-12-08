@@ -2,7 +2,7 @@ import type { Effect } from "effect";
 import type { InfrastructureFailure } from "@shivaedev/errors/infrastructure.ts";
 import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { QueryReadDenied } from "#readPolicyErrors.ts";
-import type { TaggedRejection } from "#rejection.ts";
+import type { RejectionSpecs, TaggedRejection } from "#rejection.ts";
 import type { Answered } from "#staleWrite.ts";
 
 export type RunBody<TPayload, TYielded, A> = (payload: TPayload) => Generator<TYielded, A, never>;
@@ -31,6 +31,7 @@ type IsAny<T> = 0 extends 1 & T ? true : false;
 // A mapped type, unlike the Automatic interface, satisfies the index signature of RejectionSpecs.
 type Flat<T> = { readonly [TKey in keyof T]: T[TKey] };
 export type SpecsOf<TSpecs> = TSpecs extends ClassRejections ? Flat<TSpecs & Automatic> : Flat<Automatic>;
+export type WithAutomatic<TSpecs extends RejectionSpecs> = Flat<TSpecs & Automatic>;
 
 export type RunCheck<TName extends string, TReturn> =
 	IsAny<TReturn> extends true

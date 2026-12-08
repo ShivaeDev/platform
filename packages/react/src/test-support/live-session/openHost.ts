@@ -10,6 +10,7 @@ import { resolveChanges } from "@shivaedev/identity/server/resolveChanges.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { rerunQuery } from "@shivaedev/server/rerunQuery.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Notes, notes, ReadAccess } from "#test/live-session/notes.ts";
 
 export async function openHost(clock: Clock.Clock) {
@@ -50,7 +51,7 @@ export async function openHost(clock: Clock.Clock) {
 		throw new Error("Missing liveSession.$changes");
 	}
 
-	const application = Notes.application.toLayer({
+	const application = rpcHandlers(Notes.application, {
 		"liveSession.get": () =>
 			Effect.map(Identity, ({ id }) => {
 				state.reads += 1;

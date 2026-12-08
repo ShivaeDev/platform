@@ -11,6 +11,7 @@ import { permissionRoute } from "@shivaedev/identity/server/adapters/permissionR
 import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { staticAssets } from "#test/app-host/fixture.ts";
 import type { HostState } from "#test/app-host/state.ts";
 import { host } from "#test/app-host/story.ts";
@@ -74,7 +75,7 @@ export const adminApplication = host.trait("configured", "admin routes and RPC s
 			state.calls.push("adminRead");
 			return (yield* SessionUser).email;
 		});
-		const handlers = Api.toLayer({
+		const handlers = rpcHandlers(Api, {
 			adminRead: () => read,
 			adminReject: () =>
 				Effect.andThen(

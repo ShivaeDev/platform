@@ -10,6 +10,7 @@ import * as Socket from "effect/socket/Socket";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { clientActivity } from "#clientActivity.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { LiveServer } from "#live-server/service.ts";
@@ -58,7 +59,7 @@ export const reflectionEngine = Effect.gen(function* () {
 		appHost({
 			config: { port: 0 },
 			group: Board,
-			handlers: Board.application.toLayer({
+			handlers: rpcHandlers(Board.application, {
 				"board.shown": () =>
 					Effect.gen(function* () {
 						// The value is read before the gate, as a read that began before a later write would see it.

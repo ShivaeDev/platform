@@ -1,11 +1,9 @@
-import { Effect, Layer, type Option, type Schema } from "effect";
+import { Effect, Layer, type Schema } from "effect";
 import { Rpc, RpcGroup, RpcSchema } from "effect/rpc";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
-import { rpcBoundary } from "@shivaedev/errors/boundary.ts";
-import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import type { Declared } from "#contract.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
-import { CurrentViewer, checkPolicy, type QueryReadPolicy, type Viewer } from "#readPolicy.ts";
+import { CurrentViewer, checkPolicy } from "#readPolicy.ts";
 import { ServedReadPolicy } from "#servedReadPolicy.ts";
 
 type Runnable = (payload: unknown) => Effect.Effect<unknown, unknown, unknown>;
@@ -19,12 +17,7 @@ function spanOwner(name: string) {
 	return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
-function guarded(rpc: Rpc.AnyWithProps) {
-	return rpcBoundary(rpc.errorSchema, { unexpected: (message) => new InternalServerError({ message }) });
-}
-
-function served(rpc: Rpc.AnyWithProps, operation: QueryShape | CommandShape, run: Runnable, span: string) {
-	const boundary = guarded(rpc);
+function served(operation: QueryShape | CommandShape, run: Runnable, span: string) {
 	return (payload: unknown) =>
 		Effect.gen(function* () {
 			if (operation.kind === "query") {
@@ -33,14 +26,7 @@ function served(rpc: Rpc.AnyWithProps, operation: QueryShape | CommandShape, run
 				);
 			}
 			return yield* run(payload);
-		}).pipe(Effect.withSpan(span), boundary);
-}
-
-// Live subscriptions check the policy outside the handler, so the policy carries the handler's failure mapping. It keeps the
-// policy's own properties, such as the mark of a permission policy that collection reads require.
-function servedPolicy(rpc: Rpc.AnyWithProps, policy: QueryReadPolicy<unknown, unknown, unknown>): QueryReadPolicy<unknown, unknown, unknown> {
-	const boundary = guarded(rpc);
-	return Object.assign((payload: unknown, viewer: Option.Option<Viewer>) => boundary(Effect.suspend(() => policy(payload, viewer))), policy);
+		}).pipe(Effect.withSpan(span));
 }
 
 type EffectRpc = Rpc.Rpc<string, Schema.Top, Schema.Top, Schema.Top>;
@@ -61,9 +47,9 @@ export function servedHandlers(
 		if (!isEffectRpc(rpc) || run === undefined) {
 			return Layer.effectContext(Effect.die(new Error(`Module ${declaration.name} cannot serve ${tag}: it has no RPC or no run`)));
 		}
-		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(rpc, operation, run, `${spanOwner(declaration.name)}.${operation.name}`));
+		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(operation, run, `${spanOwner(declaration.name)}.${operation.name}`));
 		return operation.kind === "query" && operation.readPolicy !== undefined
-			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, { check: servedPolicy(rpc, operation.readPolicy) })))
+			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, { check: operation.readPolicy })))
 			: handler;
 	});
 	return Layer.mergeAll(Layer.empty, ...layers);

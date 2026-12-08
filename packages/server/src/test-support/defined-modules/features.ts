@@ -8,6 +8,7 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import type { AppModule } from "#AppModule.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { notesMigrations } from "#test/defined-modules/src/server/notesMigrations.ts";
 import { replacedModuleHandlers } from "#test/replacedModuleHandlers.ts";
 
@@ -66,7 +67,7 @@ export const Drafts = contract("drafts", {
 
 export const draftsModule = {
 	group: Drafts,
-	handlers: Drafts.application.toLayer({
+	handlers: rpcHandlers(Drafts.application, {
 		"drafts.read": ({ title }) =>
 			SqlClient.SqlClient.use((sql) => sql<{ title: string }>`select title from module_drafts where title = ${title}`).pipe(
 				Effect.orDie,
@@ -90,7 +91,7 @@ export const draftsModule = {
 
 export const notesModule = { migrations: notesMigrations, module: Notes } satisfies AppModule;
 
-const fakeNote = Notes.application.toLayer({
+const fakeNote = rpcHandlers(Notes.application, {
 	"notes.create": ({ title }) => Effect.succeed(title),
 	"notes.get": () => Effect.succeed("Fake note"),
 });

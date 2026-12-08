@@ -1,10 +1,33 @@
 import { type Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
-import type { OperationShape, PayloadSchema } from "#operation.ts";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import type { Command, OperationShape, PayloadSchema, Query, Streaming } from "#operation.ts";
 import type { CollectionReads } from "#permissionReadPolicy.ts";
 import type { QueryServerReads } from "#QueryServerReads.ts";
 import type { Viewer } from "#readPolicy.ts";
 import { type MatchingTags, type RejectedBy, type RejectionSpecs, rejectionSet } from "#rejection.ts";
+import type { WithAutomatic } from "#runProof.ts";
+
+type Fields = Schema.Top | Schema.Struct.Fields;
+export type DeclaredQuery<TName extends string, TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs, R> = Query<
+	TName,
+	PayloadSchema<TPayload>,
+	TSuccess,
+	WithAutomatic<TSpecs>,
+	R
+>;
+export type DeclaredCommand<TName extends string, TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> = Command<
+	TName,
+	PayloadSchema<TPayload>,
+	TSuccess,
+	WithAutomatic<TSpecs>
+>;
+export type DeclaredStream<TName extends string, TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> = Streaming<
+	TName,
+	PayloadSchema<TPayload>,
+	TSuccess,
+	WithAutomatic<TSpecs>
+>;
 
 export interface Declaration<TPayload extends Schema.Top | Schema.Struct.Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> {
 	readonly payload?: TPayload;
@@ -55,7 +78,9 @@ function payloadSchema(payload: Loose["payload"]): Schema.Top {
 }
 
 export function operation<TKind extends OperationShape["kind"]>(kind: TKind, name: string, declaration: Loose) {
-	const { payload, success, rejections = {} } = declaration;
+	const { payload, success } = declaration;
+	// The host answers every operation's unexpected and infrastructure failures through its boundary, so each declares both answers.
+	const rejections = { ...declaration.rejections, InternalServerError, ServiceUnavailable };
 	return {
 		kind,
 		name,
