@@ -15,6 +15,7 @@ import {
 	MarketingPage,
 	SignIn,
 	SignOutButton,
+	StartPage,
 	WorkspacePage,
 } from "#test/session-app/screens.tsx";
 
@@ -84,6 +85,37 @@ export const reportsModule = clientModule({}, () => ({
 
 export const diaryModule = clientModule({ diary: Diary }, ({ diary }) => ({
 	routes: (root) => [createRoute({ component: () => <DiaryView diary={diary} />, getParentRoute: () => root, path: "/diary" })],
+}));
+
+export const journalModule = clientModule({ diary: Diary, tally: Counter }, ({ diary, tally }) => ({
+	routes: (root) => [
+		createRoute({
+			component: () => <h1>Ledger</h1>,
+			getParentRoute: () => root,
+			...queryRoute(() => tally.count.query()),
+			path: "/ledger",
+			staticData: { permission: ReadReports },
+		}),
+		createRoute({ component: StartPage, getParentRoute: () => root, path: "/start", staticData: { signedIn: true } }),
+		createRoute({
+			component: () => <h1>Journal</h1>,
+			getParentRoute: () => root,
+			...queryRoute(() => diary.entries.query()),
+			path: "/journal",
+			staticData: { signedIn: true },
+		}),
+	],
+}));
+
+export const vaultModule = clientModule({ tally: Counter }, ({ tally }) => ({
+	routes: (root) => {
+		const layout = createRoute({ getParentRoute: () => root, id: "_vault", ...queryRoute(() => tally.count.query()) });
+		return [
+			layout.addChildren([
+				createRoute({ component: () => <h1>Vault</h1>, getParentRoute: () => layout, path: "/vault", staticData: { permission: ReadReports } }),
+			]),
+		];
+	},
 }));
 
 export const brokenModule = clientModule({}, () => ({

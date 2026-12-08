@@ -19,6 +19,7 @@ import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
+import { endedSession } from "#client/endedSession.ts";
 import { claimsHome, homeRoutes, marketingLocation } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
@@ -107,6 +108,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	signIn = SIGN_IN,
 	stringifySearch,
 }: SessionRouterOptions<TRoute, TShell>) {
+	const ending = endedSession(session, signInRedirect(signIn));
 	const signedIn = session() !== null && session() !== undefined;
 	const root = sessionRoot({ hidden, notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
 	const routes = connection.routes(root);
@@ -118,9 +120,9 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			auth,
 			modules: connection.modules,
 			navigate: (href: string) => navigateTo(router, href),
-			redirects: { signedOut: signInRedirect(signIn) },
+			redirects: { signedOut: ending.signedOut },
 			registry,
-			session,
+			session: ending.current,
 		},
 		defaultErrorComponent: RouteLoadFailure,
 		defaultPendingMs: Number.POSITIVE_INFINITY,
@@ -138,7 +140,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			),
 		]),
 	});
-	shells.set(router, { forbidden, loadFailure, session, shell });
+	shells.set(router, { forbidden, loadFailure, session: ending.current, shell });
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;
 }
