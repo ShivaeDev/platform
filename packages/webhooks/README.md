@@ -97,7 +97,7 @@ const jobs = Jobs.layer({ jobs: [IndexIssue, webhookReceiptRetention({ olderThan
 
 `Jobs` and `IndexIssue` are the ones in the example above.
 
-`olderThan` is an Effect `Duration` input. The schedule is named `webhook-receipts-retention` and runs daily at 04:23 UTC; pass that name to `makePgBoss`'s queue names when you declare them. Each run deletes in batches of 1000 receipts until a batch finds fewer; age is measured with PostgreSQL's clock, which also stamps `received_at`. The worker deletes from the unqualified `webhook_receipts` table, so the receipts' schema is the one PostgreSQL's search path selects. The worker requires the `SqlClient` of the receipts' database.
+`olderThan` is an Effect `Duration` input. The schedule is named `webhook-receipts-retention` and runs daily at 04:23 UTC; pass that name to `makePgBoss`'s queue names when you declare them. Each run deletes in batches of 1000 receipts until a batch finds fewer; age is measured with PostgreSQL's clock, which also stamps `received_at`. Pass the component's `schema` when receipts live in one. The worker requires the `SqlClient` of the receipts' database.
 
 Once a receipt is deleted, a redelivery of the same source and delivery ID is received again as a new delivery and queues its jobs again. Choose an age longer than the sender's retry and manual redelivery window.
 

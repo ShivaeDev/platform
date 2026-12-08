@@ -54,7 +54,10 @@ export interface InboxState {
 	readonly waiting: Deferred.Deferred<readonly string[]>;
 }
 
-export const retention = webhookReceiptRetention({ olderThan: RETENTION_AGE });
+// The kit's isolated database holds one receipts table, so the retention schedule follows the schema a story chooses.
+export function retentionOf(state: InboxState) {
+	return webhookReceiptRetention({ olderThan: RETENTION_AGE, schema: state.receiptsSchema });
+}
 
 export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"]) {
 	const state: InboxState = {
@@ -149,7 +152,7 @@ export function hostLayer(state: InboxState) {
 							issueQueue.handle(recordHandled(state, issueQueue.name)),
 							auditQueue.handle(recordHandled(state, auditQueue.name)),
 							deliveryQueue.handle(recordDelivery(state)),
-							retention,
+							retentionOf(state),
 						],
 					}).pipe(Layer.provide(clientLayer));
 					return {

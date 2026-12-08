@@ -4,7 +4,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
 import { auditQueue } from "#test/fixture.ts";
-import { type HandledJob, type InboxState, inboxState, retention, startHost } from "#test/host.ts";
+import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
 import { configured, postgresLayer } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
@@ -67,7 +67,7 @@ export const inbox = storyKit({
 			Effect.gen(function* () {
 				story.tell("the receipt retention schedule comes due");
 				const testing = yield* testingOf(state);
-				yield* testing.trigger(retention.schedule);
+				yield* testing.trigger(retentionOf(state).schedule);
 				yield* testing.waitForIdle;
 			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.sync(() => secretsSeenIn(state)),

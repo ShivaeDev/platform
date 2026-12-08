@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { delivered, inbox, manyReceiptsReceived, receiptsAged, receiptsReceived } from "#test/story.ts";
+import { delivered, inbox, manyReceiptsReceived, receiptsAged, receiptsInSchema, receiptsReceived } from "#test/story.ts";
 
 const ping = { event: "ping", jobs: [], outcome: "ignored", source: "github" } as const;
 const agedReceipts = receiptsReceived([
@@ -22,8 +22,24 @@ inbox.it(
 );
 
 inbox.it(
-	"the retention schedule keeps deleting in batches of 1000 until it has deleted all 2,500 receipts older than 30 days",
+	"the retention schedule keeps deleting past one batch until all 2,500 receipts older than 30 days are gone, and keeps the younger one",
 	[manyReceiptsReceived(2500, 31), receiptsReceived([["recent-1", 29]])],
+	function* ({ retentionRuns, storedReceipts }) {
+		yield* retentionRuns();
+
+		expect(yield* storedReceipts()).toStrictEqual([{ ...ping, delivery: "recent-1" }]);
+	},
+);
+
+inbox.it(
+	"with receipts in schema webhooks, the retention schedule deletes the old receipt there and keeps the younger one",
+	[
+		receiptsInSchema("webhooks"),
+		receiptsReceived([
+			["old-1", 31],
+			["recent-1", 29],
+		]),
+	],
 	function* ({ retentionRuns, storedReceipts }) {
 		yield* retentionRuns();
 

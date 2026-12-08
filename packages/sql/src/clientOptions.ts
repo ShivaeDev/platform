@@ -8,9 +8,10 @@ export interface SqlNameTransforms {
 export function clientOptions<TOptions extends object>(
 	options: TOptions,
 	{ snakeCase = true }: { readonly snakeCase?: boolean } = {},
-): TOptions & SqlNameTransforms {
+): TOptions & SqlNameTransforms & { readonly transformJson?: false } {
 	return {
-		...(snakeCase ? { transformQueryNames: camelToSnake, transformResultNames: snakeToCamel } : {}),
+		// Native PgClient applies the name transforms to the keys inside json values unless transformJson is false.
+		...(snakeCase ? { transformJson: false, transformQueryNames: camelToSnake, transformResultNames: snakeToCamel } : {}),
 		...options,
 	};
 }
