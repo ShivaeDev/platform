@@ -1,9 +1,10 @@
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { countWords } from "@shivaedev/test-story/server/answers.ts";
+import { answered, countWords } from "@shivaedev/test-story/server/answers.ts";
 import type { Host } from "#test/native-sessions/host.ts";
 import { mintSession } from "#test/native-sessions/mint.ts";
 import { openServerStreams, originStream } from "#test/native-sessions/originStream.ts";
+import { client } from "#test/native-sessions/requests.ts";
 import { preflightGrants } from "#test/native-sessions/webViewPreflight.ts";
 import { refusalWords } from "#test/refusalWords.ts";
 
@@ -147,5 +148,15 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 				return profileWords(answer, user.email);
 			}),
 		sessionLookups: () => Effect.sync(() => host.activity.lookups),
+		socketProfile: (request: OriginRequest) =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					tell(`a client with ${requestWords(request)} opens the RPC socket and reads the profile`);
+					const { cookie, credential, user } = yield* minted;
+					const rpc = yield* client(host, headersOf(request, credential, cookie), true);
+					const answer = yield* answered(rpc("native.profile", { owner: user.id }));
+					return Predicate.hasProperty(answer, "email") && answer.email === user.email ? "answered with the profile" : answer;
+				}),
+			),
 	};
 }

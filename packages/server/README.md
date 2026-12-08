@@ -231,7 +231,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 const browserOrigins = ["https://app.example.com", "https://www.example.com"];
 const sessions = Layer.succeed(SessionPolicy, {
 	...mounted.sessions,
-	origin: trustedOrigins({ allow: browserOrigins, missing: "allow", sameOrigin: {} }),
+	origin: trustedOrigins({ allow: browserOrigins, missing: "allow", sameOrigin: true }),
 });
 const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions });
 ```
