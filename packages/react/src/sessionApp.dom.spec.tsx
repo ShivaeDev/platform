@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
@@ -83,6 +84,18 @@ for (const [path, shown] of [
 		expect(yield* heading()).toBe(shown);
 	});
 }
+
+sessionApps.it(
+	"a route whose own loader fails with Forbidden renders the app's not-found page without the refusal's message",
+	[openedAt("/sealed", "alice", { caught: "the loader's refusal as not found", routing: "its own not-found page" })],
+	function* ({ location, shellHeading, shellText }) {
+		yield* outcomes([
+			["heading in the shell", () => shellHeading(), "Page not found"],
+			["location", () => location(), "/sealed"],
+			["refusal shown", () => shellText().pipe(Effect.map((shown) => shown.includes("Sealed"))), false],
+		]);
+	},
+);
 
 sessionApps.it(
 	"an unknown path renders the app's not-found page inside its shell",

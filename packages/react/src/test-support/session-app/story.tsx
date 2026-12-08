@@ -187,6 +187,7 @@ function heldAnswers(state: State) {
 
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
+	"the loader's refusal as not found": (error: unknown) => Predicate.hasProperty(error, "isNotFound") && error.isNotFound === true,
 	"the shell's failed read": (error: unknown) => Predicate.isTagged(error, "InternalServerError"),
 };
 
