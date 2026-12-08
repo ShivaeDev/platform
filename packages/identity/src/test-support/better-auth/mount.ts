@@ -10,6 +10,7 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { emptyMount, type MountEngine, PROVIDER_SECRETS, type ProviderView, startMountHost } from "#test/better-auth/mountHost.ts";
 import { storyClock } from "#test/clock.ts";
 
@@ -231,7 +232,7 @@ export function hostClientAddress(header: string, trustedProxy?: string) {
 	);
 }
 
-export function authOptions(line: string, options: Pick<BetterAuthOptions, "baseURL" | "trustedOrigins">) {
+export function authOptions(line: string, options: Pick<BetterAuthOptions, "baseURL">) {
 	return mount.trait("configured", line, (engine) => {
 		Object.assign(engine.authOptions, options);
 	});
@@ -240,6 +241,12 @@ export function authOptions(line: string, options: Pick<BetterAuthOptions, "base
 export function nativeOrigins(origins: readonly string[]) {
 	return mount.trait("configured", `the auth declaration names the native origins ${origins.join(", ")}`, (engine) => {
 		engine.nativeOrigins = origins;
+	});
+}
+
+export function browserOrigins(allow: readonly string[]) {
+	return mount.trait("configured", `identity's browser origin policy, given to the mount, allows ${allow.join(", ")}`, (engine) => {
+		engine.origin = trustedOrigins({ allow, missing: "allow" });
 	});
 }
 

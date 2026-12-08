@@ -32,7 +32,7 @@ export const roleHost = Effect.fnUntraced(function* () {
 		plugins: [testUtils()],
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: TestRoles })
+	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: TestRoles }, { origin: () => true })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(
@@ -46,7 +46,7 @@ export const roleHost = Effect.fnUntraced(function* () {
 	const app = HttpRouter.toWebHandler(
 		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(recorded.layer),
-			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
+			Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 		),
 		{ disableLogger: true },
 	);

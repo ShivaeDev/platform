@@ -52,7 +52,7 @@ export const startAdminHost = Effect.gen(function* () {
 		profiles,
 		sessions: authSessions,
 		routes,
-	} = yield* betterAuthMount(declaration).pipe(
+	} = yield* betterAuthMount(declaration, { origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }) }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
 	);
@@ -60,7 +60,6 @@ export const startAdminHost = Effect.gen(function* () {
 	const provider = authSessions.provider;
 	const sessions = {
 		...authSessions,
-		origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }),
 		provider: {
 			get: (headers: Parameters<typeof provider.get>[0]) =>
 				Effect.suspend(() =>

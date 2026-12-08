@@ -24,19 +24,6 @@ mount.it(
 );
 
 mount.it(
-	"when the app trusts only 127.0.0.1 origins, a sign-up from localhost is forbidden",
-	[
-		authOptions("the app's base URL is http://127.0.0.1:3000 and it trusts only 127.0.0.1 origins", {
-			"baseURL": "http://127.0.0.1:3000",
-			trustedOrigins: ["http://127.0.0.1:*"],
-		}),
-	],
-	function* ({ signUp }) {
-		expect(yield* signUp("http://localhost:5173", "127.0.0.1:3000")).toBe("forbidden");
-	},
-);
-
-mount.it(
 	"a production host without a proxy gives auth the visitor's own address and Better Auth logs no warning",
 	[],
 	function* ({ productionVisit }) {

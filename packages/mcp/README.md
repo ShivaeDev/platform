@@ -124,6 +124,7 @@ import { appHost } from "@shivaedev/server/appDatabase.ts";
 
 const application = Effect.gen(function* () {
 	const resource = "https://app.example.com/mcp";
+	const origin = trustedOrigins({ allow: ["https://app.example.com"], missing: "allow" });
 	const mounted = yield* betterAuthMount(
 		defineAuth({
 			defaultRole: "user",
@@ -142,14 +143,14 @@ const application = Effect.gen(function* () {
 			},
 			roles: Roles,
 		}),
+		{ origin },
 	);
-	const origin = trustedOrigins({ allow: ["https://app.example.com"], missing: "allow" });
 	const grants = betterAuthOauthGrants({ auth: mounted.auth, admitsUser: mounted.admitsUser });
 	const oauth = yield* betterAuthMcp({ auth: mounted.auth, resource, origin, roles: Roles }).pipe(Effect.provide(grants));
 	return appHost({
 		group: Api,
 		handlers: Handlers,
-		sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin }),
+		sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		routes: Layer.mergeAll(
 			mounted.routes,
 			oauth.routes,

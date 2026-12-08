@@ -44,14 +44,14 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ defaultRole: "viewer", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access })
+	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access }, { origin: () => true })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(
 				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "session-admin-story-secret-with-at-least-32-characters" } })),
 			),
 		);
-	const sessions = { ...mounted.sessions, origin: () => true, streamRevalidationInterval: "50 millis" as const };
+	const sessions = { ...mounted.sessions, streamRevalidationInterval: "50 millis" as const };
 	const sql = yield* SqlClient.SqlClient;
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));
 	const application = Layer.merge(moduleHandlers(Sessions), Profile.application.toLayer({ "profile.read": () => SessionUser }));

@@ -31,19 +31,15 @@ export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (e
 				socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 			},
 		},
-		{ signIn: { accounts: allowedAccounts } },
+		{ origin: () => true, signIn: { accounts: allowedAccounts } },
 	).pipe(Effect.provide(memoryStore));
-	const sessions = {
-		...mounted.sessions,
-		origin: () => true,
-	};
 	const context = yield* Layer.build(
 		appHost({
 			config: { port: 0 },
 			group: Api,
 			handlers: Layer.merge(handlers, authenticatedUserWithProviderAccountsLayer()),
 			routes: mounted.routes,
-			sessions: Layer.succeed(SessionPolicy, sessions),
+			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));

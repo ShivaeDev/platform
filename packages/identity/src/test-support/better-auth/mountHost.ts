@@ -10,6 +10,7 @@ import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { type LogRecorder, logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import type { OriginPolicy } from "#server/origin.ts";
 
 export const FORWARDED_HEADERS = ["x-forwarded-for", "x-real-ip"] as const;
 
@@ -22,12 +23,13 @@ export interface ProviderView {
 
 export interface MountEngine {
 	authDown: boolean;
-	readonly authOptions: Pick<BetterAuthOptions, "baseURL" | "trustedOrigins">;
+	readonly authOptions: Pick<BetterAuthOptions, "baseURL">;
 	readonly env: Record<string, string>;
 	hostBodyLimit: number | undefined;
 	hostClient: ClientAddressOptions;
 	readonly logs: readonly RecordedLog[];
 	nativeOrigins?: readonly string[];
+	origin?: OriginPolicy;
 	readonly providerLogs: Array<{ level: string; message: string }>;
 	providerView?: ProviderView;
 	readonly rateLimit: BetterAuthRateLimitOptions;
@@ -85,20 +87,23 @@ function hostServices<E, R>(
 }
 
 export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(function* (engine: MountEngine) {
-	const auth = yield* betterAuthMount({
-		nativeOrigins: engine.nativeOrigins,
-		options: {
-			...engine.authOptions,
-			advanced: { disableOriginCheck: false },
-			// Mount routing, logging and rate limits need no PostgreSQL, so these stories stay fast.
-			database: memoryAdapter({ account: [], session: [], user: [], verification: [] }),
-			emailAndPassword: { autoSignIn: false, enabled: true },
-			logger: { log: (level, message) => engine.providerLogs.push({ level, message }) },
-			"onAPIError": { throw: true },
-			plugins: [applicationProvider(engine)],
-			rateLimit: engine.rateLimit,
+	const auth = yield* betterAuthMount(
+		{
+			nativeOrigins: engine.nativeOrigins,
+			options: {
+				...engine.authOptions,
+				advanced: { disableOriginCheck: false },
+				// Mount routing, logging and rate limits need no PostgreSQL, so these stories stay fast.
+				database: memoryAdapter({ account: [], session: [], user: [], verification: [] }),
+				emailAndPassword: { autoSignIn: false, enabled: true },
+				logger: { log: (level, message) => engine.providerLogs.push({ level, message }) },
+				"onAPIError": { throw: true },
+				plugins: [applicationProvider(engine)],
+				rateLimit: engine.rateLimit,
+			},
 		},
-	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
+		{ origin: engine.origin },
+	).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
 	const context = yield* Layer.build(
 		HttpRouter.serve(auth.routes, { disableLogger: true, middleware: (app) => HttpMiddleware.tracer(hostServices(app, engine)) }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

@@ -47,7 +47,7 @@ export const emailLinks = storyKit({
 			plugins: [testUtils()],
 		};
 		yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-		const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options })
+		const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options }, { origin: () => true })
 			.pipe(Effect.provide(memoryStore))
 			.pipe(
 				Effect.provide(
@@ -60,7 +60,7 @@ export const emailLinks = storyKit({
 			);
 		const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(
 			Layer.provide([handlers, authenticatedUserLayer(), RpcSerialization.layerJson]),
-			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
+			Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 		);
 		const context = yield* Layer.build(
 			HttpRouter.serve(Layer.mergeAll(mounted.routes, rpc, hostRequestLimit), { disableLogger: true }).pipe(

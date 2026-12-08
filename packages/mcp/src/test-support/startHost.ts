@@ -58,10 +58,12 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 				storeTokens: { hash: hashGrantToken },
 			}),
 		],
-		trustedOrigins: [baseUrl],
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Roles }, withAdmission ? { signIn: admission.policy } : {}).pipe(
+	const mounted = yield* betterAuthMount(
+		{ defaultRole: "user", options, roles: Roles },
+		{ origin: () => true, ...(withAdmission ? { signIn: admission.policy } : {}) },
+	).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters" } })),
@@ -97,7 +99,7 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 				}).pipe(HttpRouter.provideRequest(oauth.sessions)),
 			),
 			services: modules.services,
-			sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true }),
+			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(jwks.logger)),
 	);
 	return {

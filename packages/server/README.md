@@ -221,22 +221,21 @@ Every request matched by `routes` logs one `HTTP request` entry at Info through 
 
 The host answers CORS for everything it serves, and an application route declares none of its own: routes passed through `routes`, including `fetchRoute` handlers and mounted package routes such as webhooks, and the host's own routes such as `/health`. Bundled native-client origins come from `SessionPolicy.nativeOrigins`, which identity's auth mount fills from the auth declaration; the host admits them on RPC, the RPC socket and auth, and answers them with bearer CORS everywhere. Browser sibling origins come from identity’s `trustedOrigins` policy on `SessionPolicy.origin`; other foreign origins receive 403 on every preflight.
 
-To let a separate frontend call HTTP RPC with the user's session cookie, declare its exact origin through identity:
+To let a separate frontend call HTTP RPC with the user's session cookie, declare its exact origin through identity's Better Auth mount:
 
 ```ts
 import { Layer } from "effect";
+import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
-const browserOrigins = ["https://app.example.com", "https://www.example.com"];
-const sessions = Layer.succeed(SessionPolicy, {
-	...mounted.sessions,
-	origin: trustedOrigins({ allow: browserOrigins, missing: "allow", sameOrigin: true }),
+const mounted = yield* betterAuthMount(AppAuth, {
+	origin: trustedOrigins({ allow: ["https://app.example.com", "https://www.example.com"], missing: "allow", sameOrigin: true }),
 });
-const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions });
+const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) });
 ```
 
-Identity owns this list; the host uses it for transport admission and for CORS on everything it serves, including preflights. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Reuse `browserOrigins` in Better Auth's `trustedOrigins` option to align provider CSRF checks. Browser fetch calls must use `credentials: "include"`. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
+Identity owns this list; the host uses it for transport admission and for CORS on everything it serves, including preflights, and the mount gives the same list to Better Auth's CSRF checks. Each listed origin receives its exact value in `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`. Wildcards and patterns are not expanded. Browser fetch calls must use `credentials: "include"`. Origins in `SessionPolicy.nativeOrigins` take precedence for bundled clients and keep their credential-free bearer behavior.
 
 A listed origin's preflight is answered without running the handler, allowing `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE` and the headers the preflight asks for, so a route registered only for `GET` needs no `OPTIONS` route. A preflight from any other origin receives 403 without reaching the handler. An actual request from another origin, or without an `Origin`, reaches the handler with no CORS headers, so same-origin and server-to-server callers such as webhook senders are unaffected. An origin in `SessionPolicy.nativeOrigins` receives the same answers without `Access-Control-Allow-Credentials`, with `set-auth-token` exposed and the browser's cookie removed from the request.
 

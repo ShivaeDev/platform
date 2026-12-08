@@ -166,9 +166,16 @@ origins.it(
 	},
 );
 
-origins.it("without native origins a bundled origin's sign-in receives no credential header", [withoutNativeOrigins], function* ({ signIn }) {
-	expect(yield* signIn(NATIVE_ORIGIN)).toStrictEqual({ answer: "signed in", credential: "none" });
-});
+origins.it(
+	"without native origins auth refuses a bundled origin's sign-in as an invalid origin and sends no credential header",
+	[withoutNativeOrigins],
+	function* ({ signIn }) {
+		expect(yield* signIn(NATIVE_ORIGIN)).toStrictEqual({
+			answer: 'forbidden: {"message":"Invalid origin","code":"INVALID_ORIGIN"}',
+			credential: "none",
+		});
+	},
+);
 
 origins.it("without native origins the host refuses a bundled origin's RPC socket", [withoutNativeOrigins], function* ({ socketUpgrade }) {
 	expect(yield* socketUpgrade(NATIVE_ORIGIN)).toBe("refused with HTTP 403");

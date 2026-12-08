@@ -10,6 +10,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export const emailContinuationHost = Effect.fnUntraced(function* () {
@@ -28,7 +29,6 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 		emailAndPassword: { enabled: true, requireEmailVerification: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		trustedOrigins: [baseUrl, authOrigin, "https://other.example.test"],
 		user: { changeEmail: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
@@ -46,6 +46,8 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 					ResetPassword: `${baseUrl}/reset-password?from=email`,
 				},
 			},
+			// The development defaults trust both loopback origins, and the browser policy adds the foreign site a continuation may name.
+			origin: trustedOrigins({ allow: ["https://other.example.test"], missing: "allow" }),
 		},
 	)
 		.pipe(Effect.provide(memoryStore))

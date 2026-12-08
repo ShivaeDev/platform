@@ -1,14 +1,12 @@
 import { Config, Effect, Layer, type Redacted } from "effect";
 import { HttpRouter } from "effect/http";
 import { adminDocuments } from "@shivaedev/admin/server/adminDocuments.ts";
-import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { accountRoleSeed } from "@shivaedev/identity/server/better-auth/adapters/accountRoleSeed.ts";
 import { ProviderAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { hostAssets } from "@shivaedev/server/hostAssets.ts";
 import { Owner } from "#roles/Owner.ts";
@@ -37,7 +35,6 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const databaseUrl = config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
-			const origin = yield* publicOrigin;
 			const replacements = config?.replacements ?? Layer.empty;
 			const modules = yield* serverModules(replacements);
 			const database = databaseOptions(databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
@@ -51,19 +48,10 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 				...database,
 				application: Effect.gen(function* () {
 					const serviceContext = yield* Layer.build(services);
-					const { routes, sessions: authSessions } = yield* betterAuthMount(AppAuth, {
+					const { routes, sessions } = yield* betterAuthMount(AppAuth, {
 						emails: yield* AuthEmails.emails.pipe(Effect.provideContext(serviceContext)),
 						roleSeed: ownerSeed,
 					}).pipe(Effect.provideContext(serviceContext));
-					const sessions = {
-						...authSessions,
-						origin: trustedOrigins({
-							allow: origin.configured ? [origin.origin] : [],
-							missing: "allow",
-							...(origin.configured ? {} : { sameOrigin: true }),
-						}),
-					};
-
 					return {
 						browserErrors: { includeUserId: true, log: true, requireSession: true },
 						browserTraces: true,

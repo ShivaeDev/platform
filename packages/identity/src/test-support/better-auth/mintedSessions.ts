@@ -39,6 +39,7 @@ export const mintedSessions = storyKit({
 		const auth = defineAuth({ defaultRole: "user", options, roles: TestRoles });
 		yield* migrateBetterAuth(auth);
 		const mounted = yield* betterAuthMount(auth, {
+			origin: trustedOrigins({ allow: [], missing: "allow" }),
 			roleSeed: accountRoleSeed(auth, "operator", Config.succeed([{ accountId: "alice-github", providerId: "github" }])),
 		}).pipe(
 			Effect.provide(memoryStore),
@@ -56,7 +57,7 @@ export const mintedSessions = storyKit({
 					Layer.provideMerge(Layer.mergeAll(permissionLayer(ToolsPermission), permissionLayer(ManagementPermission), authenticatedUserLayer())),
 				),
 				routes: Layer.mergeAll(mounted.routes, adminRoutes(activity), accountRpc),
-				sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: trustedOrigins({ allow: [], missing: "allow" }) }),
+				sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 			}),
 		);
 		const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));

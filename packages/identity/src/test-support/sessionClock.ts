@@ -39,7 +39,7 @@ export const sessionClock = storyKit({
 			session: { cookieCache: { enabled: false }, disableSessionRefresh: true, expiresIn: 3600 },
 		};
 		yield* migrateBetterAuth({ defaultRole: "admin", options });
-		const mounted = yield* betterAuthMount({ defaultRole: "admin", options, roles: Roles })
+		const mounted = yield* betterAuthMount({ defaultRole: "admin", options, roles: Roles }, { origin: () => true })
 			.pipe(Effect.provide(memoryStore))
 			.pipe(
 				Effect.provide(
@@ -71,7 +71,7 @@ export const sessionClock = storyKit({
 			return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 				effect.pipe(
 					withSessionUser(HttpHeaders.fromInput(accounts[person].headers), "story.profile"),
-					Effect.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
+					Effect.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 				);
 		}
 		return {
