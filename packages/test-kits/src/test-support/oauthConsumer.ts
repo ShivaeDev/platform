@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Effect, Schema } from "effect";
+import { Duration, Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { fakeOauthProvider } from "#identity/oauth.ts";
@@ -44,7 +44,11 @@ export const oauthConsumer = storyKit({
 					engine.code = callback.searchParams.get("code") ?? "";
 					return { error: callback.searchParams.get("error"), state: callback.searchParams.get("state"), status: response.status };
 				}),
-			codeLifetimePasses: () => TestClock.adjust("1 minute"),
+			codeAgesBy: (age: Duration.Input) =>
+				Effect.suspend(() => {
+					story.tell(`the code waits ${Duration.format(Duration.fromInputUnsafe(age))} before the exchange`);
+					return TestClock.adjust(age);
+				}),
 			exchange: (fields: Record<string, string> = {}, basic = false) =>
 				Effect.promise(async () => {
 					story.tell("the client exchanges the authorization code over HTTP");

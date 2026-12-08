@@ -1,4 +1,4 @@
-import { Duration, Effect } from "effect";
+import { Effect } from "effect";
 import { type FakeHttpRequest, type FakeHttpRoute, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { oauthProtocol } from "#identity/adapters/oauthProtocol.ts";
 
@@ -18,7 +18,6 @@ export const fakeOauthProvider = Effect.fnUntraced(function* (options: FakeOauth
 	const credentials = { clientId: "story-client", clientSecret: "story-secret" };
 	const protocol = yield* oauthProtocol({
 		...credentials,
-		codeLifetime: Duration.toMillis("1 minute"),
 		profile: options.profile ?? { email: "alice@social.test", name: "Alice", sub: "123" },
 	});
 	const server = yield* fakeHttpService({ routes: { ...protocol.routes, ...options.routes } });
