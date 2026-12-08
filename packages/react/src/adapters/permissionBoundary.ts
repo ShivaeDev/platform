@@ -1,4 +1,4 @@
-import { type AnyRouter, CatchBoundary, useRouter } from "@tanstack/react-router";
+import { type AnyRouter, notFound, useRouter } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useEffect, useRef } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
@@ -8,7 +8,6 @@ import { PermissionContext } from "#PermissionContext.ts";
 
 export interface PermissionBoundaryProps {
 	readonly children: ReactNode;
-	readonly fallback: ReactNode;
 	readonly session: PermissionSession | null | undefined;
 }
 
@@ -17,12 +16,10 @@ export function useCan(): (permission: Permission) => boolean {
 	return (permission) => can(context?.session, permission);
 }
 
-export function PermissionBoundaryError({ error }: { readonly error: unknown }): ReactNode {
-	const context = useContext(PermissionContext);
-	if (!isForbidden(error)) {
-		throw error;
-	}
-	return context?.fallback;
+// A route's error boundary sits inside its parent's not-found boundary, so a refusal a component meets while rendering becomes the parent's not-found
+// page, the answer every refusal gives; any other error stays the application's.
+export function PermissionBoundaryError({ error }: { readonly error: unknown }): never {
+	throw isForbidden(error) ? notFound() : error;
 }
 
 function grantKey(session: PermissionSession | null | undefined) {
@@ -45,11 +42,7 @@ function useGuardRerun(session: PermissionSession | null | undefined) {
 	}, [router, grants]);
 }
 
-export function PermissionBoundary({ children, fallback, session }: PermissionBoundaryProps): ReactNode {
+export function PermissionBoundary({ children, session }: PermissionBoundaryProps): ReactNode {
 	useGuardRerun(session);
-	return createElement(
-		PermissionContext.Provider,
-		{ value: { fallback, session } },
-		createElement(CatchBoundary, { children, errorComponent: PermissionBoundaryError, getResetKey: () => "permission" }),
-	);
+	return createElement(PermissionContext.Provider, { value: { session } }, children);
 }

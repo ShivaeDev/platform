@@ -31,46 +31,27 @@ routes.it(
 
 const forbidden = new Forbidden({ message: "Not your note" });
 routes.it(
-	"a forbidden query redirects to the router's refusal route and renders it",
+	"a forbidden query answers the shared not-found screen at its URL, without the refusal's message",
 	[routeRequested("/redirected/first")],
 	function* ({ heading, location, reject }) {
 		yield* reject("first", forbidden);
 
 		yield* outcomes([
-			["heading", () => heading(), "Choose a note you can read"],
-			["location", () => location(), "/no-access"],
+			["heading", () => heading(), "Page not found"],
+			["location", () => location(), "/redirected/first?page=1"],
 		]);
 	},
 );
 
-routes.it(
-	"a query read-policy refusal redirects to the router's refusal route and renders it",
-	[routeReadRefused("/redirected/refused")],
-	function* ({ heading, location }) {
-		yield* outcomes([
-			["heading", () => heading(), "Choose a note you can read"],
-			["location", () => location(), "/no-access"],
-		]);
-	},
-);
+routes.it("a query read-policy refusal answers the shared not-found screen", [routeReadRefused("/redirected/refused")], function* ({ heading }) {
+	expect(yield* heading()).toBe("Page not found");
+});
 
-routes.it(
-	"an unconfigured query read-policy refusal keeps the shared not-found screen",
-	[routeReadRefused("/notes/refused", false)],
-	function* ({ heading }) {
-		expect(yield* heading()).toBe("Page not found");
-	},
-);
+routes.it("a missing query keeps its not-found message", [routeRequested("/redirected/missing")], function* ({ heading, location, reject }) {
+	yield* reject("missing", new NotFound({ message: "This note was removed" }));
 
-routes.it(
-	"a missing query keeps its not-found message when refusal redirects are configured",
-	[routeRequested("/redirected/missing")],
-	function* ({ heading, location, reject }) {
-		yield* reject("missing", new NotFound({ message: "This note was removed" }));
-
-		yield* outcomes([
-			["heading", () => heading(), "This note was removed"],
-			["location", () => location(), "/redirected/missing?page=1"],
-		]);
-	},
-);
+	yield* outcomes([
+		["heading", () => heading(), "This note was removed"],
+		["location", () => location(), "/redirected/missing?page=1"],
+	]);
+});

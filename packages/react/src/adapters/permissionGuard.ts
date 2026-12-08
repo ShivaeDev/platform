@@ -1,7 +1,6 @@
 import { notFound, redirect } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import { forbidden } from "@shivaedev/access/refusal.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import { can } from "#can.ts";
 import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
@@ -17,7 +16,6 @@ declare module "@tanstack/react-router" {
 }
 
 export interface PermissionGuardOptions {
-	readonly hidden?: boolean;
 	readonly origin?: () => string;
 	readonly session: () => PermissionSession | null | undefined;
 	readonly signedOut: (location: SignInLocation) => QueryRouteRedirect;
@@ -39,11 +37,10 @@ function leaveGuestPage(context: PermissionGuardContext, origin: () => string): 
 	}
 }
 
-function requireGrants(current: PermissionSession, required: readonly Permission[], hidden: boolean): void {
-	for (const permission of required) {
-		if (!can(current, permission)) {
-			throw hidden ? notFound() : forbidden(permission);
-		}
+// A page the viewer may not open answers as one that does not exist, so its URL tells them nothing about what is behind it.
+function requireGrants(current: PermissionSession, required: readonly Permission[]): void {
+	if (required.some((permission) => !can(current, permission))) {
+		throw notFound();
 	}
 }
 
@@ -51,12 +48,7 @@ function noOrigin(): string {
 	return "http://origin.invalid";
 }
 
-export function permissionGuard({
-	session,
-	signedOut,
-	hidden = false,
-	origin = noOrigin,
-}: PermissionGuardOptions): (context: PermissionGuardContext) => void {
+export function permissionGuard({ session, signedOut, origin = noOrigin }: PermissionGuardOptions): (context: PermissionGuardContext) => void {
 	return (context) => {
 		const { matches, location } = context;
 		const current = session() ?? undefined;
@@ -70,6 +62,6 @@ export function permissionGuard({
 		if (current === undefined) {
 			throw signedOut(location);
 		}
-		requireGrants(current, required, hidden);
+		requireGrants(current, required);
 	};
 }

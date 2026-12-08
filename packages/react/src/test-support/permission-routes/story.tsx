@@ -1,3 +1,4 @@
+import { isNotFound } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { isForbidden, isServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
@@ -13,7 +14,6 @@ import { settleScreen } from "#test/settleScreen.ts";
 
 interface State {
 	app?: ReturnType<typeof permissionApp>;
-	hidden?: boolean;
 	host?: Host;
 	refreshedRole?: Role | undefined;
 	role?: Role | undefined;
@@ -58,14 +58,16 @@ function navigated(state: State) {
 	});
 }
 
+// A refusal a component's query meets while rendering reaches the route's error boundary, which answers not found, so React reports both.
+function refusedWhileRendering(error: unknown): boolean {
+	return isForbidden(error) || isNotFound(error);
+}
+
 function expectedFailure(state: State, path: string) {
-	const notes = path.startsWith("/notes/") || path === "/account/private";
 	if (path === "/notes/offline") {
 		return isServiceUnavailable;
 	}
-	return (notes && (state.role === "guest" || state.refreshedRole === "guest")) || ((path === "/query" || notes) && state.serverRole === "guest")
-		? isForbidden
-		: undefined;
+	return path === "/query" && state.serverRole === "guest" ? refusedWhileRendering : undefined;
 }
 
 function routeVerbs(state: State, screen: Screen) {
@@ -79,19 +81,6 @@ function routeVerbs(state: State, screen: Screen) {
 		});
 	}
 	return {
-		goBack: () =>
-			Effect.gen(function* () {
-				const navigation = navigated(state);
-				yield* screen.act("follow the no-access screen's way back", () => {
-					const link = [...current(state).view.container.querySelectorAll("a")].find((candidate) => candidate.textContent === "Go back");
-					if (!link) {
-						throw new Error("Missing way back");
-					}
-					link.click();
-				});
-				yield* screen.act("the navigation resolves", () => navigation);
-				yield* settle(state, screen);
-			}),
 		sessionRefreshes: () =>
 			Effect.gen(function* () {
 				const { auth, host, view } = current(state);
@@ -115,7 +104,7 @@ function routeVerbs(state: State, screen: Screen) {
 				const failure = expectedFailure(state, path);
 				const view = yield* screen.open(null, failure ? { onCaughtError: screenWarnings.expectCaughtError(failure) } : undefined);
 				const session = state.role === undefined ? undefined : yield* AtomRegistry.getResult(view.registry, host.readSession(state.role).atom);
-				const app = permissionApp(host, view.registry, session, path, state.hidden);
+				const app = permissionApp(host, view.registry, session, path);
 				state.view = view;
 				state.app = app;
 				yield* screen.act(`visit ${path}`, () => view.render(<PermissionApp app={app} />));
@@ -131,12 +120,7 @@ export const permissionScreens = storyKit(
 		(state, screen) => ({
 			...routeVerbs(state, screen),
 			buttons: () => Effect.sync(() => [...current(state).view.container.querySelectorAll("button")].map((button) => button.textContent)),
-			fallbackRole: () => Effect.sync(() => current(state).view.container.querySelector("[data-role]")?.getAttribute("data-role")),
 			heading: () => Effect.sync(() => heading(state)),
-			links: () =>
-				Effect.sync(() =>
-					[...current(state).view.container.querySelectorAll("a")].map((link) => ({ label: link.textContent, to: link.getAttribute("href") })),
-				),
 			location: () => Effect.sync(() => current(state).router.state.location.href),
 			path: () => Effect.sync(() => current(state).router.state.location.pathname),
 			requests: () => Effect.sync(() => [...current(state).host.requests]),
@@ -144,10 +128,6 @@ export const permissionScreens = storyKit(
 		}),
 	),
 );
-
-export const hiddenRoutes = permissionScreens.trait("screen", "the app hides refused routes as not-found", ({ state }) => {
-	state.hidden = true;
-});
 
 function* openApp(state: State, role: Role | undefined, serverRole: Role | undefined) {
 	state.role = role;

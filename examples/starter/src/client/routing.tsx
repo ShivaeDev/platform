@@ -1,12 +1,25 @@
+import { Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import type { SessionRouting } from "@shivaedev/react/client/sessionRouter.ts";
-import { Forbidden } from "@shivaedev/react/Forbidden.ts";
 import { Home } from "#client/Home.tsx";
 import { Shell } from "#client/Shell.tsx";
 import { parseSearch, stringifySearch } from "#client/search.ts";
 
+function NotFound(): ReactElement {
+	return (
+		<main className="space-y-4 p-8">
+			<h1 className="text-3xl font-semibold">Page not found</h1>
+			<p>There is no page at this address.</p>
+			<Link className="underline" to="/">
+				Back to home
+			</Link>
+		</main>
+	);
+}
+
 export const routing = {
-	forbidden: <Forbidden backLabel="Back to home" className="space-y-4 p-8 [&_a]:underline [&_h1]:text-3xl [&_h1]:font-semibold" to="/" />,
 	home: Home,
+	notFound: NotFound,
 	parseSearch,
 	shell: Shell,
 	stringifySearch,

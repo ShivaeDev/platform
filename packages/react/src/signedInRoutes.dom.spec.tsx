@@ -44,7 +44,7 @@ permissionScreens.it(
 		yield* visit("/account/private");
 
 		yield* outcomes([
-			["heading", () => heading(), "Permission denied"],
+			["heading", () => heading(), "Page not found"],
 			["location", () => location(), "/account/private"],
 		]);
 	},

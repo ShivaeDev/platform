@@ -1,11 +1,10 @@
-import { CatchBoundary, getRouteApi, Link, RouterProvider, useRouter } from "@tanstack/react-router";
+import { CatchBoundary, getRouteApi, RouterProvider, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { useSignOut } from "#client/adapters/useSignOut.ts";
-import { Forbidden } from "#Forbidden.ts";
 import type { permissionApp } from "#test/permission-routes/app.tsx";
 
 type App = ReturnType<typeof permissionApp>;
@@ -56,19 +55,5 @@ export function SignOutButton({ action }: { readonly action: Atom.AtomResultFn<v
 
 export function PermissionRoutes({ children }: { readonly children: ReactNode }) {
 	const router = useRouter<Router>();
-	return (
-		<PermissionBoundary fallback={<DeniedRoute />} session={router.options.context?.auth.current}>
-			{children}
-		</PermissionBoundary>
-	);
-}
-
-function DeniedRoute() {
-	const { host } = getRouteApi<"__root__", Router>("__root__").useRouteContext<Router>();
-	return (
-		<div data-boundary="permission" data-role={host.state.role}>
-			<Forbidden to="/controls" />
-			<Link to="/login">Use another account</Link>
-		</div>
-	);
+	return <PermissionBoundary session={router.options.context?.auth.current}>{children}</PermissionBoundary>;
 }

@@ -1,4 +1,4 @@
-import { DateTime, Effect, Predicate } from "effect";
+import { DateTime, Effect } from "effect";
 import { act } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -13,7 +13,7 @@ import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 
-const warnings = expectNoReactWarnings();
+expectNoReactWarnings();
 
 interface Engine extends ScreenSurface {
 	driver?: ScreenDriver;
@@ -73,7 +73,6 @@ export const adminSessionsOpen = adminSessions.trait(
 		const screen = yield* appScreen({
 			account: { name: "alice", role: engine.role },
 			host: engine.host,
-			renderOptions: engine.role === "admin" ? {} : { onCaughtError: warnings.expectCaughtError((error) => Predicate.isTagged(error, "Forbidden")) },
 			route: "/admin/sessions",
 		});
 		Object.assign(engine, screen);

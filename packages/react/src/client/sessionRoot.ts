@@ -22,7 +22,6 @@ function adminPagePermission(pages: readonly AdminNavigation[], pathname: string
 }
 
 export interface SessionRootOptions {
-	readonly hidden?: boolean | undefined;
 	readonly notFound?: NotFoundRouteComponent | undefined;
 }
 
@@ -38,11 +37,11 @@ function pageOrigin(): string {
 	return window.location.origin;
 }
 
-export function sessionRoot({ hidden = false, notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
+export function sessionRoot({ notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		...shellOptions(shell),
 		beforeLoad: ({ context, location, matches }) =>
-			permissionGuard({ hidden, origin: pageOrigin, session: context.session, signedOut: context.redirects.signedOut })({
+			permissionGuard({ origin: pageOrigin, session: context.session, signedOut: context.redirects.signedOut })({
 				location,
 				matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
 			}),

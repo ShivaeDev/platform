@@ -95,7 +95,7 @@ function routeVerbs(state: State, screen: Screen) {
 		heading: () => Effect.sync(() => text(state, "h1")),
 		leave: () =>
 			screen
-				.act("leave the failed note route", () => current(state).router.navigate({ to: "/no-access" }))
+				.act("leave the failed note route", () => current(state).router.navigate({ to: "/member-sign-in" }))
 				.pipe(Effect.andThen(settle(state, screen))),
 		location: () => Effect.sync(() => current(state).router.state.location.href),
 		navigating: () => Effect.sync(() => text(state, "[data-pending]")),
@@ -148,7 +148,6 @@ function* openRoute(
 	expectedFailure?: NoteFailure,
 	viewerPage = 1,
 	wait: "request" | "settled" = "request",
-	refusals = true,
 ) {
 	const registry = yield* Effect.acquireRelease(
 		Effect.sync(() => AtomRegistry.make({ "defaultIdleTTL": 400 })),
@@ -159,7 +158,7 @@ function* openRoute(
 		expectedFailure ? { onCaughtError: screenWarnings.expectCaughtError((error) => Equal.equals(error, expectedFailure)) } : undefined,
 	);
 	state.root = root;
-	const router = routerApp(registry, state.client, initial, viewerPage, refusals);
+	const router = routerApp(registry, state.client, initial, viewerPage);
 	state.router = router;
 	yield* root.render(
 		<RegistryContext.Provider value={registry}>
@@ -173,10 +172,9 @@ function* openRoute(
 	}
 }
 
-export function routeReadRefused(initial: string, refusals = true) {
-	const redirects = refusals ? "a router that redirects refusals" : "a router without a refusal redirect";
-	return routes.trait("screen", `on ${redirects}, the read policy refuses the query at ${initial} before its handler runs`, (engine) =>
-		openRoute(engine, initial, undefined, 1, "settled", refusals),
+export function routeReadRefused(initial: string) {
+	return routes.trait("screen", `the read policy refuses the query at ${initial} before its handler runs`, (engine) =>
+		openRoute(engine, initial, undefined, 1, "settled"),
 	);
 }
 

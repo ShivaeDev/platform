@@ -19,13 +19,13 @@ for (const role of ["reader", "supervisor"] as const) {
 }
 
 permissionScreens.it(
-	"a refused route renders the fallback at its URL without requesting its loader query",
+	"a page the viewer may not open answers not found at its URL without requesting its loader query",
 	[visitor("guest")],
 	function* ({ heading, location, requests, visit }) {
 		yield* visit("/notes/first");
 
 		yield* outcomes([
-			["heading", () => heading(), "Permission denied"],
+			["heading", () => heading(), "Page not found"],
 			["location", () => location(), "/notes/first"],
 			["requests", () => requests(), []],
 		]);
@@ -82,13 +82,13 @@ for (const [role, shown] of [
 }
 
 permissionScreens.it(
-	"the permission fallback renders a Forbidden from a loader's RPC",
+	"a page whose loader the server refuses answers not found at its URL",
 	[visitor("reader", "guest")],
 	function* ({ heading, location, requests, visit }) {
 		yield* visit("/notes/first");
 
 		yield* outcomes([
-			["heading", () => heading(), "Permission denied"],
+			["heading", () => heading(), "Page not found"],
 			["location", () => location(), "/notes/first"],
 			["requests", () => requests(), ["GET /rpc"]],
 		]);
@@ -96,13 +96,13 @@ permissionScreens.it(
 );
 
 permissionScreens.it(
-	"the permission fallback renders a Forbidden from a component query",
+	"a page whose component query the server refuses answers not found",
 	[visitor("guest")],
 	function* ({ heading, requests, visit }) {
 		yield* visit("/query");
 
 		yield* outcomes([
-			["heading", () => heading(), "Permission denied"],
+			["heading", () => heading(), "Page not found"],
 			["requests", () => requests(), ["GET /rpc"]],
 		]);
 	},
@@ -128,42 +128,7 @@ permissionScreens.it(
 );
 
 permissionScreens.it(
-	"the no-access fallback reads route context and renders router links inside the router",
-	[visitor("guest")],
-	function* ({ fallbackRole, links, visit }) {
-		yield* visit("/notes/first");
-
-		yield* outcomes([
-			["viewer role from route context", () => fallbackRole(), "guest"],
-			[
-				"links",
-				() => links(),
-				[
-					{ label: "Go back", to: "/controls" },
-					{ label: "Use another account", to: "/login" },
-				],
-			],
-		]);
-	},
-);
-
-permissionScreens.it(
-	"the Forbidden screen takes a refused viewer back to a route they may open",
-	[visited("guest", "/notes/first")],
-	function* ({ goBack, heading, location }) {
-		expect(yield* heading()).toBe("Permission denied");
-
-		yield* goBack();
-
-		yield* outcomes([
-			["screen", () => heading(), "Controls"],
-			["location", () => location(), "/controls"],
-		]);
-	},
-);
-
-permissionScreens.it(
-	"a refreshed session without the route's grant replaces the open screen with the refusal without a navigation",
+	"a refreshed session without the route's grant replaces the open page with not found without a navigation",
 	[refreshedAs("guest"), visitor("reader")],
 	function* ({ heading, location, sessionRefreshes, visit }) {
 		yield* visit("/notes/first");
@@ -172,7 +137,7 @@ permissionScreens.it(
 		yield* sessionRefreshes();
 
 		yield* outcomes([
-			["heading", () => heading(), "Permission denied"],
+			["heading", () => heading(), "Page not found"],
 			["location", () => location(), "/notes/first"],
 		]);
 	},

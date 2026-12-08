@@ -20,8 +20,6 @@ import { NotFound } from "#test/session-app/screens.tsx";
 export const ROUTINGS = {
 	"its own not-found page": { notFound: NotFound },
 	"no routing options": {},
-	"refused routes hidden behind its not-found page": { hidden: true, notFound: NotFound },
-	"refused routes hidden with no not-found page of its own": { hidden: true },
 	"route errors reported to the app": {},
 } satisfies Record<string, SessionRouting>;
 

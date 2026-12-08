@@ -1,16 +1,13 @@
-import { Effect, Predicate } from "effect";
-import { hasPermission } from "@shivaedev/access/permission.ts";
-import { PermissionBoundary } from "@shivaedev/react/adapters/permissionBoundary.ts";
+import { Effect } from "effect";
 import { expectNoReactWarnings, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { matchAdminRoute } from "#matchAdminRoute.ts";
 import { workspaceServer } from "#test/pageHost.ts";
 import { WorkspaceScreen } from "#test/WorkspaceScreen.tsx";
-import { WorkspaceAccess, WorkspacePages, type WorkspaceRole } from "#test/workspaces.ts";
+import { WorkspaceAccess, type WorkspaceRole } from "#test/workspaces.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
-const warnings = expectNoReactWarnings();
+expectNoReactWarnings();
 
 export const pageScreens = storyKit({
 	clock: "test",
@@ -29,19 +26,9 @@ export const pageScreens = storyKit({
 			Effect.gen(function* () {
 				story.tell(`${role} opens ${path} on the client`);
 				const { permissions } = yield* WorkspaceAccess.resolve(role);
-				const required = matchAdminRoute(
-					WorkspacePages.pages.map((page) => page.route),
-					path,
-				)?.permission;
-				const refused = required !== undefined && !hasPermission(permissions, required);
-				const options = refused ? { onCaughtError: warnings.expectCaughtError((error) => Predicate.isTagged(error, "Forbidden")) } : undefined;
-				const screen = yield* render(null, options);
+				const screen = yield* render(null);
 				engine.screen = screen;
-				yield* screen.render(
-					<PermissionBoundary fallback={<p>Permission denied</p>} session={{ user: { permissions } }}>
-						<WorkspaceScreen path={path} permissions={permissions} />
-					</PermissionBoundary>,
-				);
+				yield* screen.render(<WorkspaceScreen path={path} permissions={permissions} />);
 			}),
 		shown: () => Effect.sync(() => engine.screen?.container.textContent),
 	}),

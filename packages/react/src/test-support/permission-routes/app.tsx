@@ -27,13 +27,7 @@ function Controls() {
 	);
 }
 
-export function permissionApp(
-	host: Host,
-	registry: AtomRegistry.AtomRegistry,
-	session: PermissionSession | undefined,
-	initial: string,
-	hidden = false,
-) {
+export function permissionApp(host: Host, registry: AtomRegistry.AtomRegistry, session: PermissionSession | undefined, initial: string) {
 	const auth = { current: session };
 	const root = createRootRouteWithContext<{
 		registry: AtomRegistry.AtomRegistry;
@@ -41,7 +35,7 @@ export function permissionApp(
 		auth: typeof auth;
 		redirects: Required<Pick<QueryRouteRedirects, "signedOut">>;
 	}>()({
-		beforeLoad: ({ context, ...route }) => permissionGuard({ hidden, session: () => auth.current, signedOut: context.redirects.signedOut })(route),
+		beforeLoad: ({ context, ...route }) => permissionGuard({ session: () => auth.current, signedOut: context.redirects.signedOut })(route),
 		notFoundComponent: () => <h1>Page not found</h1>,
 	});
 	const signOut = authAction(

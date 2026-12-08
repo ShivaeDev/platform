@@ -15,14 +15,13 @@ function PassThrough({ children }: { readonly children: ReactNode }): ReactNode 
 
 export interface Shell {
 	readonly connection: AppConnection;
-	readonly forbidden: ReactNode;
 	readonly loadFailure: ComponentType<FailureLayout>;
 	readonly session: () => RegisteredSession | null | undefined;
 	readonly shell: ComponentType<{ readonly children: ReactNode }> | undefined;
 }
 
 // The router renders its InnerWrap again whenever the provider above it renders, so the boundary reads the session as it is now.
-export function sessionShell({ connection, forbidden, loadFailure, session, shell }: Shell) {
+export function sessionShell({ connection, loadFailure, session, shell }: Shell) {
 	return function SessionShell(props: { readonly children: ReactNode }) {
 		const router = useRouter<AnyRouter>();
 		// The first render has no matches until its load finishes, so it reads the routes the location will match, and a prerendered page hydrates without the shell.
@@ -35,10 +34,6 @@ export function sessionShell({ connection, forbidden, loadFailure, session, shel
 		});
 		const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children));
 		const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
-		return createElement(
-			ConnectionProvider,
-			{ client: connection },
-			createElement(PermissionBoundary, { children, fallback: forbidden, session: session() }),
-		);
+		return createElement(ConnectionProvider, { client: connection }, createElement(PermissionBoundary, { children, session: session() }));
 	};
 }

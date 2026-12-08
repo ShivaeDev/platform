@@ -63,11 +63,11 @@ sessionApps.it(
 
 for (const path of ["/admin", "/admin/reports", "/admin/reports/new", "/admin/reports/7"]) {
 	sessionApps.it(
-		`a viewer without the admin page's permission is refused at ${path}`,
-		[openedAt(path, "alice", { caught: "forbidden" })],
-		function* ({ heading, location }) {
+		`a viewer without the admin page's permission sees the app's not-found page in its shell at ${path}`,
+		[openedAt(path, "alice", { routing: "its own not-found page" })],
+		function* ({ location, shellHeading }) {
 			yield* outcomes([
-				["heading", () => heading(), "Refused"],
+				["heading in the shell", () => shellHeading(), "Page not found"],
 				["location", () => location(), path],
 			]);
 		},
@@ -96,19 +96,8 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"with refused routes hidden, a viewer without the permission sees the not-found page at the refused route",
-	[openedAt("/admin/reports", "alice", { routing: "refused routes hidden behind its not-found page" })],
-	function* ({ location, shellHeading }) {
-		yield* outcomes([
-			["heading in the shell", () => shellHeading(), "Page not found"],
-			["location", () => location(), "/admin/reports"],
-		]);
-	},
-);
-
-sessionApps.it(
-	"with refused routes hidden, a signed-out visitor to a guarded admin page still goes to sign-in with the page to return to",
-	[openedAt("/admin/reports", undefined, { routing: "refused routes hidden behind its not-found page" })],
+	"a signed-out visitor to a guarded admin page goes to sign-in with the page to return to",
+	[openedAt("/admin/reports", undefined, { routing: "its own not-found page" })],
 	function* ({ heading, path, returnTo }) {
 		yield* outcomes([
 			["heading", () => heading(), "Sign in"],
@@ -119,8 +108,8 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"with refused routes hidden and no not-found page of the app's own, a refusal renders the router's default not-found screen",
-	[openedAt("/admin/reports", "alice", { routing: "refused routes hidden with no not-found page of its own" })],
+	"with no not-found page of the app's own, a refusal renders the router's default not-found screen",
+	[openedAt("/admin/reports", "alice")],
 	function* ({ location, shellText }) {
 		yield* outcomes([
 			["shell", () => shellText(), "Not Found"],

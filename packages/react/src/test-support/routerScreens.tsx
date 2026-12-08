@@ -85,7 +85,3 @@ export function RouterSignIn() {
 export function RouterMemberSignIn() {
 	return <h1>Members sign in here</h1>;
 }
-
-export function RouterRefused() {
-	return <h1>Choose a note you can read</h1>;
-}

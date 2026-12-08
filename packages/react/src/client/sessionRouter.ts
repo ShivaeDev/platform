@@ -8,7 +8,7 @@ import {
 	type SearchSerializer,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ComponentType, createElement, type ErrorInfo, type ReactNode } from "react";
+import type { ComponentType, ErrorInfo, ReactNode } from "react";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
@@ -20,7 +20,6 @@ import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import { sessionShell } from "#client/sessionShell.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
-import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
 declare module "@tanstack/react-router" {
@@ -31,7 +30,6 @@ declare module "@tanstack/react-router" {
 }
 
 export interface SessionRouting extends SessionRootOptions {
-	readonly forbidden?: ReactNode;
 	readonly home?: RouteComponent;
 	readonly loadFailure?: ComponentType<FailureLayout>;
 	readonly onCatch?: ((error: unknown, errorInfo: ErrorInfo) => void) | undefined;
@@ -53,8 +51,6 @@ export const SIGN_IN = "/sign-in";
 export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
 	auth,
 	connection,
-	forbidden = createElement(Forbidden, { to: "/" }),
-	hidden,
 	history,
 	home,
 	loadFailure = FailureMessage,
@@ -67,7 +63,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	stringifySearch,
 }: SessionRouterOptions<TRoute, TShell>) {
 	const signedIn = session() !== null && session() !== undefined;
-	const root = sessionRoot({ hidden, notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
+	const root = sessionRoot({ notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
 	const routes = connection.routes(root);
 	refuseGuardedMarketing(routes);
 	refuseSharedPaths(routes);
@@ -84,7 +80,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultErrorComponent: RouteLoadFailure,
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: sessionShell({ connection, forbidden, loadFailure, session, shell }),
+		InnerWrap: sessionShell({ connection, loadFailure, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(onCatch === undefined ? {} : { defaultOnCatch: onCatch }),
 		...(parseSearch === undefined ? {} : { parseSearch }),

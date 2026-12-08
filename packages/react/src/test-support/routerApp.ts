@@ -12,7 +12,6 @@ import {
 	RouterNote,
 	RouterNotFound,
 	RouterPending,
-	RouterRefused,
 	RouterShell,
 	RouterSignIn,
 	SharedNotFound,
@@ -62,7 +61,6 @@ const signIn = createRoute({
 	validateSearch: Schema.toStandardSchemaV1(Schema.Struct({ returnTo: Schema.optionalKey(Schema.String) })),
 });
 const memberSignIn = createRoute({ component: RouterMemberSignIn, getParentRoute: () => root, path: "/member-sign-in" });
-const refused = createRoute({ component: RouterRefused, getParentRoute: () => root, path: "/no-access" });
 const redirected = createRoute({
 	getParentRoute: () => root,
 	path: "/redirected/$id",
@@ -86,27 +84,18 @@ const members = createRoute({
 	),
 });
 
-export function routerApp(
-	registry: AtomRegistry.AtomRegistry,
-	client: ReturnType<typeof routerClient>,
-	initial = "/notes/first",
-	page = 1,
-	refusals = true,
-) {
+export function routerApp(registry: AtomRegistry.AtomRegistry, client: ReturnType<typeof routerClient>, initial = "/notes/first", page = 1) {
 	return createRouter({
 		context: {
 			client,
 			frames: client.frames,
-			redirects: {
-				signedOut: signInRedirect("/sign-in"),
-				...(refusals ? { refused: (): QueryRouteRedirect => redirect<ReturnType<typeof routerApp>, "/no-access">({ to: refused.fullPath }) } : {}),
-			},
+			redirects: { signedOut: signInRedirect("/sign-in") },
 			registry,
 			viewerPage: page,
 		},
 		defaultPendingComponent: RouterPending,
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		history: createMemoryHistory({ initialEntries: [initial] }),
-		routeTree: root.addChildren([noteRoute(), customNotFoundRoute, signIn, memberSignIn, refused, redirected, members]),
+		routeTree: root.addChildren([noteRoute(), customNotFoundRoute, signIn, memberSignIn, redirected, members]),
 	});
 }
