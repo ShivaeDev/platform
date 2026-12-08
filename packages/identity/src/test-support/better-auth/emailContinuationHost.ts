@@ -45,7 +45,6 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 					ResetPassword: `${baseUrl}/reset-password?from=email`,
 				},
 			},
-			hardening: { requirePasswordForEmailChange: false },
 		},
 	)
 		.pipe(Effect.provide(memoryStore))

@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { heldBy, lockStory, waiting } from "#test/kit.ts";
-import { gitUnavailable, heldByAnotherProcess, hungAfter } from "#test/waiting.ts";
+import { gitUnavailable, heldByAnotherProcess } from "#test/waiting.ts";
 
 lockStory.it(
 	"a waiter names the branch recorded by a holder in another process",
@@ -43,18 +43,19 @@ lockStory.it(
 );
 
 lockStory.it(
-	"a configured hung threshold warns at the next poll even before the minute reminder",
-	[hungAfter(20_000), heldByAnotherProcess("feature/slow")],
+	"the hung warning lands at fifteen minutes even between minute reminders",
+	[heldByAnotherProcess("feature/slow")],
 	function* ({ printedBy, starts, timePasses }) {
+		yield* timePasses(14 * 60_000 + 30_000);
 		yield* starts("ready");
-		yield* timePasses(19_999);
-		expect(yield* printedBy("ready")).toStrictEqual([expect.stringContaining("on branch feature/slow since <time> (0s)")]);
+		yield* timePasses(29_000);
+		expect(yield* printedBy("ready")).toStrictEqual([expect.stringContaining("on branch feature/slow since <time> (14m 30s)")]);
 
-		yield* timePasses(1);
+		yield* timePasses(1000);
 
 		expect(yield* printedBy("ready")).toStrictEqual([
-			expect.stringContaining("on branch feature/slow since <time> (0s)"),
-			expect.stringContaining("on branch feature/slow since <time> (20s); holder may be hung"),
+			expect.stringContaining("on branch feature/slow since <time> (14m 30s)"),
+			expect.stringContaining("on branch feature/slow since <time> (15m 0s); holder may be hung"),
 		]);
 	},
 );
@@ -66,26 +67,27 @@ for (const { description, traits } of [
 ]) {
 	lockStory.it(
 		`a holder ${description} still holds the lock and a waiter still warns about its age`,
-		[hungAfter(0), ...traits],
-		function* ({ printedBy, starts }) {
+		traits,
+		function* ({ printedBy, starts, timePasses }) {
+			yield* timePasses(15 * 60_000);
 			yield* starts("ready");
 
-			expect(yield* printedBy("ready")).toStrictEqual([expect.stringMatching(/ in .*\/repository since <time> \(0s\); holder may be hung$/u)]);
+			expect(yield* printedBy("ready")).toStrictEqual([expect.stringMatching(/ in .*\/repository since <time> \(15m 0s\); holder may be hung$/u)]);
 		},
 	);
 }
 
 lockStory.it(
 	"a new holder clears the previous holder's hung warning and an old holder file without a branch remains readable",
-	[hungAfter(20_000), heldBy("build"), waiting("ready")],
+	[heldBy("build"), waiting("ready")],
 	function* ({ lock, printedBy, starts, timePasses }) {
-		yield* timePasses(20_000);
-		expect(yield* printedBy("ready")).toContainEqual(expect.stringContaining("(20s); holder may be hung"));
+		yield* timePasses(15 * 60_000);
+		expect(yield* printedBy("ready")).toContainEqual(expect.stringContaining("(15m 0s); holder may be hung"));
 		yield* lock.releases("build");
 		yield* starts("typecheck");
 
-		yield* timePasses(10_000);
+		yield* timePasses(1000);
 
-		expect((yield* printedBy("ready")).at(-1)).toMatch(/running `pnpm typecheck` .* since <time> \(10s\)$/u);
+		expect((yield* printedBy("ready")).at(-1)).toMatch(/running `pnpm typecheck` .* since <time> \(1s\)$/u);
 	},
 );

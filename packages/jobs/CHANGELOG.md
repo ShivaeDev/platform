@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.0 - 2026-12-08
+
+### Breaking
+
+- `ScheduleOptions` no longer takes `precision`. Delete `schedule: { precision: "second" }`; pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field.
+
 ## 0.49.2 - 2026-12-07
 
 ### Changed

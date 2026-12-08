@@ -1,20 +1,15 @@
-import { Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { defineSchedule } from "#server/defineSchedule.ts";
-import { defineQueue } from "#server/definition.ts";
 import {
 	clientStartFails,
 	clientStopFails,
 	connectionTerminated,
 	connectionTerminatedDuring,
-	errorsReported,
 	failedToStart,
 	running,
 	runtime,
 	stopped,
 } from "#test/runtime/kit.ts";
-import { scheduled, worker } from "#test/workers.ts";
 
 const terminationLogged = {
 	level: "Debug",
@@ -95,38 +90,10 @@ runtime.it("after the runtime stops, any other client error is logged at error l
 	]);
 });
 
-runtime.it(
-	"while the runtime runs, a client error reaches the application's onError with the services the runtime started with",
-	[errorsReported, running("app")],
-	function* ({ applicationLog, emitClientError }) {
-		yield* emitClientError(new Error("pg-boss background worker stopped unexpectedly"));
+runtime.it("while the runtime runs, a client error is logged at error level", [running("app")], function* ({ emitClientError, logged }) {
+	yield* emitClientError(new Error("pg-boss background worker stopped unexpectedly"));
 
-		expect(yield* applicationLog()).toStrictEqual(["onError: pg-boss background worker stopped unexpectedly"]);
-	},
-);
-
-runtime.it(
-	"after the runtime stops, a client error is logged instead of reaching the application's onError",
-	[errorsReported, stopped("app")],
-	function* ({ applicationLog, emitClientError, logged }) {
-		yield* emitClientError(connectionTerminated());
-
-		yield* outcomes([
-			["application log", () => applicationLog(), []],
-			["logs", () => logged(), [terminationLogged]],
-		]);
-	},
-);
-
-const Duplicate = defineQueue({ name: "duplicate", schema: Schema.Struct({}) });
-const DuplicateSchedule = defineSchedule({ cron: "17 3 * * *", name: "duplicate" });
-
-runtime.it(
-	"after the runtime fails to register its jobs, a client error no longer reaches the application's onError",
-	[errorsReported, failedToStart("app", [worker(Duplicate, "succeeds"), scheduled(DuplicateSchedule, "succeeds")])],
-	function* ({ applicationLog, emitClientError }) {
-		yield* emitClientError(connectionTerminated());
-
-		expect(yield* applicationLog()).toStrictEqual([]);
-	},
-);
+	expect(yield* logged()).toStrictEqual([
+		{ level: "Error", message: { event: "pg_boss_error", message: "pg-boss background worker stopped unexpectedly" } },
+	]);
+});

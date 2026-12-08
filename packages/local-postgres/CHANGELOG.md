@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-12-08
+
+### Breaking
+
+- `localPostgres` no longer takes `ReadinessOptions`, and the `ReadinessOptions` type is gone. Setup checks readiness up to 30 times, one second apart. Migrate by calling `localPostgres(environment)` without a second argument.
+
 ## 0.17.2 - 2026-12-07
 
 ### Changed

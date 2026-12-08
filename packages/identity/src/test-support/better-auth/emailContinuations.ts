@@ -2,8 +2,10 @@ import { Effect, Redacted } from "effect";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
+import { credentialPassword } from "#test/better-auth/credentialPassword.ts";
 import { emailContinuationHost } from "#test/better-auth/emailContinuationHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
+import { CURRENT_PASSWORD } from "#test/passwords.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const emailContinuations = storyKit({
@@ -46,6 +48,7 @@ export const emailContinuations = storyKit({
 					body: JSON.stringify({
 						email: "alice@example.test",
 						...(path === "request-password-reset" ? { redirectTo: callback } : { "callbackURL": callback }),
+						...(path === "change-email" ? { password: CURRENT_PASSWORD } : {}),
 						...body,
 					}),
 					headers,
@@ -65,6 +68,7 @@ export function aliceAccount(verified = false) {
 		`alice has ${verified ? "a verified" : "an unverified"} account and a signed session`,
 		function* (engine) {
 			const account = yield* signedInUser(engine.auth, { email: "alice@example.test", emailVerified: verified, name: "alice" });
+			yield* credentialPassword(engine.auth, account.user.id);
 			engine.headers = account.headers;
 		},
 	);

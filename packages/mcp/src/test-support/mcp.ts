@@ -1,4 +1,4 @@
-import { DateTime, type Effect, Redacted } from "effect";
+import { DateTime, type Effect } from "effect";
 import { Migrator } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -20,7 +20,7 @@ const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
 const postgres = makePostgresTestLayer({
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+	url,
 });
 
 const definition = {
