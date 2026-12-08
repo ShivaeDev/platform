@@ -1,8 +1,7 @@
 import { NodeCrypto, NodeServices } from "@effect/platform-node"
-import { acquireHeavyLock } from "@shivaedev/heavy-lock/acquire.ts"
 import { HeavyLockError } from "@shivaedev/heavy-lock/error.ts"
 import { HeldLock } from "@shivaedev/heavy-lock/HeldLock.ts"
-import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts"
+import { type HeavyLockOptions, withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts"
 import { Effect } from "effect"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
 
@@ -16,7 +15,7 @@ export const program: Effect.Effect<number, HeavyLockError | import("effect").Pl
   command: "pnpm build",
 }).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]))
 
-export const scoped = Effect.scoped(acquireHeavyLock()).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]))
+export const options: HeavyLockOptions = { command: "pnpm build" }
 export const failure = (error: HeavyLockError): string => error.message
 
 // @ts-expect-error The lock path comes from HEAVY_PROCESS_LOCK, not an option.

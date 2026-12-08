@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Effect, Exit, Layer, Schema, Scope } from "effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { opencode } from "#opencode.ts";
@@ -23,6 +24,16 @@ function assignedTool(session: string, calls: ToolCall[], tool: DirectTool): Dir
 				return { ok: true, text: session };
 			}),
 	};
+}
+function answerOf(status: number) {
+	switch (status) {
+		case HttpStatus.fromLiteral("OK"):
+			return "answered";
+		case HttpStatus.fromLiteral("PayloadTooLarge"):
+			return "payload too large";
+		default:
+			return `HTTP ${status}`;
+	}
 }
 const Configuration = Schema.fromJsonString(
 	Schema.Struct({ mcp: Schema.Struct({ platform: Schema.Struct({ url: Schema.String }) }), plugin: Schema.Array(Schema.String) }),
@@ -73,7 +84,7 @@ export const bridge = storyKit({
 				Effect.promise(() => client.connect(transport)),
 				() => Effect.promise(() => client.close()),
 			);
-			return { backend, backendScope, calls, client, hooks, peer, scopes };
+			return { backend, backendScope, calls, client, hooks, peer, scopes, toolsUrl: config.mcp.platform.url };
 		}),
 	layer: NodeServices.layer,
 	name: "OpenCode session tools",
@@ -88,6 +99,17 @@ export const bridge = storyKit({
 		return {
 			call: (session: string, callId: string) =>
 				Effect.promise(async () => engine.client.callTool({ arguments: await routedArgs(session, callId), name: "answer" })),
+			callCarrying: (session: string, callId: string, bytes: number) =>
+				Effect.promise(async () => {
+					const args = { ...(await routedArgs(session, callId)), question: "x".repeat(bytes) };
+					const response = await fetch(engine.toolsUrl, {
+						body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/call", params: { arguments: args, name: "answer" } }),
+						headers: { accept: "application/json, text/event-stream", "content-type": "application/json" },
+						method: "POST",
+					});
+					await response.text();
+					return answerOf(response.status);
+				}),
 			callReportingProgress: (session: string, callId: string) =>
 				Effect.promise(async () => {
 					const progress: number[] = [];

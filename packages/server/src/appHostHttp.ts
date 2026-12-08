@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import type { Rpc } from "effect/rpc";
-import { HostClientAddress } from "@shivaedev/identity/server/HostClientAddress.ts";
+import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { nodeHttpServer } from "#adapters/nodeHttpServer.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";

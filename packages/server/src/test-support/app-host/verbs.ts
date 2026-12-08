@@ -51,10 +51,6 @@ export function hostVerbs(state: HostState, story: { tell: (line: string) => voi
 			story.tell("the native RPC client consumes a stream with a declared sensitive failure");
 			return receiveMaskedFailure(state.url, interrupt, "stream");
 		},
-		receiveNativeDefect: () => {
-			story.tell("the native RPC client calls an RPC that declares no failures, and its handler dies");
-			return receiveMaskedFailure(state.url, false, "defect");
-		},
 		...clientAbortVerbs(state, story.tell),
 		...fetchRouteVerbs(state, story.tell),
 		...databaseVerbs(state, story.tell),

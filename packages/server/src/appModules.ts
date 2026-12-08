@@ -114,12 +114,11 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 	const admin = mergeAdminRegistrations(...registrations);
 	const defaults = Layer.mergeAll(Layer.empty, ...modules.map((module) => module.ports ?? Layer.empty));
 	const ports = Layer.merge(defaults, options?.replacements ?? Layer.empty);
+	const wording = Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue());
 	return {
 		admin,
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
-		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(
-			Layer.provideMerge(Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue())),
-		),
+		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(Layer.provideMerge(wording)),
 		migrations: {
 			components: modules.flatMap((module) => module.migrations?.components ?? []),
 			loader: Effect.all(modules.flatMap((module) => (module.migrations === undefined ? [] : [module.migrations.loader]))).pipe(
@@ -128,7 +127,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 		},
 		queues,
 		requestServices: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.requestServices ?? Layer.empty)),
-		services: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports)),
+		services: Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports)),
 		workers: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.workers ?? Layer.empty)),
 	};
 });

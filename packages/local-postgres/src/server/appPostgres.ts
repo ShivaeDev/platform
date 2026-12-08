@@ -1,5 +1,5 @@
 import { Deferred, Effect, FileSystem, Path, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { LocalPostgresError } from "#server/LocalPostgresError.ts";
 import { PostgresBinaries } from "#server/PostgresBinaries.ts";
 import { PostgresCommandError } from "#server/PostgresCommandError.ts";
@@ -24,38 +24,34 @@ export const appPostgres = Effect.fn("LocalPostgres.appPostgres")(function* ({ d
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const binaries = yield* PostgresBinaries;
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const directory = path.resolve(dataDirectory);
 	yield* prepareAppPostgresData(directory);
 	const socketDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "app-postgres-" });
 	yield* fs.chmod(socketDirectory, 0o700);
-	const child = yield* spawner.spawn(
-		ChildProcess.make(
-			binaries.postgres,
-			[
-				"-D",
-				directory,
-				"-h",
-				"",
-				"-k",
-				socketDirectory,
-				"-c",
-				"unix_socket_permissions=0700",
-				"-c",
-				"logging_collector=off",
-				"-c",
-				"log_destination=stderr",
-				"-c",
-				"lc_messages=C",
-			],
-			{ env: { "LC_ALL": "C" }, extendEnv: true, killSignal: "SIGINT", stdin: "ignore", stdout: "ignore" },
-		),
+	const running = yield* startCommand(
+		binaries.postgres,
+		[
+			"-D",
+			directory,
+			"-h",
+			"",
+			"-k",
+			socketDirectory,
+			"-c",
+			"unix_socket_permissions=0700",
+			"-c",
+			"logging_collector=off",
+			"-c",
+			"log_destination=stderr",
+			"-c",
+			"lc_messages=C",
+		],
+		{ env: { "LC_ALL": "C" }, extendEnv: true, killSignal: "SIGINT" },
 	);
 	const ready = yield* Deferred.make<void>();
 	let diagnostics = "";
-	yield* child.stderr.pipe(
-		Stream.decodeText,
-		Stream.splitLines,
+	yield* Effect.forkScoped(Stream.runDrain(running.stdout));
+	yield* running.stderr.pipe(
 		Stream.runForEach((line) => {
 			diagnostics = line;
 			return line.includes("database system is ready to accept connections") ? Deferred.succeed(ready, undefined) : Effect.void;
@@ -64,11 +60,11 @@ export const appPostgres = Effect.fn("LocalPostgres.appPostgres")(function* ({ d
 	);
 	yield* Effect.raceFirst(
 		Deferred.await(ready),
-		Effect.flatMap(child.exitCode, (code) =>
+		Effect.flatMap(running.exitCode, (code) =>
 			Effect.fail(
 				new PostgresCommandError({
 					command: binaries.postgres,
-					exitCode: Number(code),
+					exitCode: code,
 					message: diagnostics || "PostgreSQL exited before becoming ready.",
 				}),
 			),

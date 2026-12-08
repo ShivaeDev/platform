@@ -2,10 +2,10 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { clientIp, noProxy, proxyEnvironment } from "#test/better-auth/clientIp.ts";
+import { clientIp, hostProxy, noProxy } from "#test/better-auth/clientIp.ts";
 
-const realIp = proxyEnvironment({ "AUTH_CLIENT_IP_HEADER": "x-real-ip" });
-const untrustedPeer = proxyEnvironment({ "TRUSTED_PROXY": "127.0.0.2" });
+const realIp = hostProxy({ clientIpHeader: "x-real-ip" });
+const untrustedPeer = hostProxy({ trustedProxy: "127.0.0.2" });
 const tooMany = HttpStatus.fromLiteral("TooManyRequests");
 
 clientIp.it("Alice's session stores the X-Real-IP a trusted proxy sends", [realIp], function* ({ signIn, signUp, storedSessions }) {

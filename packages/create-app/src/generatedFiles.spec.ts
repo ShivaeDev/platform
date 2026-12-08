@@ -95,8 +95,8 @@ application.it("the generated CI workflow is the starter's ci.yml", [], function
 application.it("the generated CI workflow runs the tests with coverage and uploads them as coverage-tests", [], function* ({ createApp, wordsIn }) {
 	yield* createApp("demo", "--no-git");
 
-	expect(yield* wordsIn(".github/workflows/ci.yml", ["run: pnpm run ci --coverage", "name: coverage-tests"])).toStrictEqual([
-		"run: pnpm run ci --coverage",
+	expect(yield* wordsIn(".github/workflows/ci.yml", ["run: pnpm ready --coverage", "name: coverage-tests"])).toStrictEqual([
+		"run: pnpm ready --coverage",
 		"name: coverage-tests",
 	]);
 });

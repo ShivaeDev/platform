@@ -1,5 +1,4 @@
 import { type Cause, Effect } from "effect";
-import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import type { WorkerJob } from "#server/job.ts";
 
 function attemptLogged(name: string, job: WorkerJob<unknown>, outcome: "deadline" | "failed", line: Effect.Effect<void>) {
@@ -11,5 +10,5 @@ export function deadlineLogged(name: string, job: WorkerJob<unknown>) {
 }
 
 export function failureLogged(name: string, job: WorkerJob<unknown>, cause: Cause.Cause<unknown>) {
-	return attemptLogged(name, job, "failed", Effect.logError("Job attempt failed", redactDiagnosticCause(cause)));
+	return attemptLogged(name, job, "failed", Effect.logError("Job attempt failed", cause));
 }

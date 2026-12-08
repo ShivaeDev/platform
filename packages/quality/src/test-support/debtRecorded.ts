@@ -11,8 +11,6 @@ const INSTALLED: readonly SeedFile[] = [
 	{ content: '{ "extends": ["@shivaedev/quality/biome/preset.json"] }\n', path: "biome.json" },
 ];
 
-const LEGACY = { "src/long.ts": { count: 1, measure: 4 }, "src/longer.ts": { count: 1, measure: 7 }, "src/short.ts": { count: 1, measure: 5 } };
-
 function installed(root: string, files: readonly SeedFile[]): void {
 	writeAll(root, [...INSTALLED, ...files]);
 	linkPackage(root);
@@ -32,15 +30,6 @@ export function debtRecorded() {
 				{ count: 3, file: "src/longer.ts", rule: "structure/max-lines" },
 			]);
 		},
-	);
-}
-
-export function earlierBaseline() {
-	return baselineStory.trait(
-		"repository",
-		`${OVER_LIMIT}, and quality/baseline.json in the earlier format measures src/long.ts at 4 lines, src/longer.ts at 7 and src/short.ts, since fixed, at 5`,
-		(engine) =>
-			installed(engine.root, [...trees.dirty, { content: JSON.stringify({ "structure/max-lines": LEGACY }), path: "quality/baseline.json" }]),
 	);
 }
 

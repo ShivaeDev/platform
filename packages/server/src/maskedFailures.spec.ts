@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { maskedFailures } from "#test/app-host/maskedFailures.ts";
@@ -55,9 +56,20 @@ host.it("a masked null root decodes as the declared failure", [maskedFailures], 
 });
 
 host.it(
-	"a native RPC that cannot carry InternalServerError keeps its handler's defect, because the host's boundary has no answer it could encode",
+	"a native RPC that cannot carry InternalServerError answers its handler's defect with an encode failure that carries none of the defect's message, and the host reports the defect and the encode failure",
 	[maskedFailures],
-	function* ({ receiveNativeDefect }) {
-		expect(yield* receiveNativeDefect()).toStrictEqual({ rejection: "defect: The ledger is out of balance" });
+	function* ({ answerMentions, callRpc, reportedErrors }) {
+		yield* callRpc("nativeDefect", null);
+
+		yield* outcomes([
+			["leaked into the answer", () => answerMentions("ledger"), []],
+			["answered", () => answerMentions("Failed to encode response"), ["Failed to encode response"]],
+			[
+				"reported",
+				() =>
+					Effect.map(reportedErrors(), (errors) => errors.map((error) => (error instanceof Error ? error.message : String(error)).split("\n")[0])),
+				["The ledger is out of balance", 'Failed to encode response for RPC "nativeDefect": Expected never'],
+			],
+		]);
 	},
 );

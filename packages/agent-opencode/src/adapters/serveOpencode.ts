@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
-import { Effect, Fiber, Option, Predicate, Sink, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Deferred, Effect, Fiber, Stream } from "effect";
+import { type RunningCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { unavailable } from "#failure.ts";
 import { listeningUrl } from "#listeningUrl.ts";
 import { CONSTRAINED_AGENT, TOOL_SERVER_NAME } from "#wireName.ts";
@@ -46,35 +46,34 @@ function serveEnv(options: ServeOptions) {
 		...(options.constrained ? CONSTRAINED_ENV : {}),
 	};
 }
-const complaintsOf = Effect.fnUntraced(function* (child: ChildProcessSpawner.ChildProcessHandle) {
-	const said = yield* Effect.forkScoped(Stream.mkString(Stream.decodeText(child.stderr)));
-	return Effect.orElseSucceed(Fiber.join(said), () => "");
-});
-const addressPrintedBy = Effect.fnUntraced(function* (child: ChildProcessSpawner.ChildProcessHandle) {
-	const addresses = Stream.decodeText(child.stdout).pipe(Stream.splitLines, Stream.map(listeningUrl), Stream.filter(Predicate.isNotUndefined));
-	const [address, unread] = yield* Stream.peel(addresses, Sink.head());
-	yield* Effect.forkScoped(Stream.runDrain(unread));
-	return yield* Option.match(address, { onNone: () => Effect.never, onSome: Effect.succeed });
-});
-function exitedFirst(child: ChildProcessSpawner.ChildProcessHandle, complaints: Effect.Effect<string>) {
-	return Effect.flatMap(Effect.match(child.exitCode, { onFailure: String, onSuccess: String }), (reason) =>
+function exitedFirst(running: RunningCommand, complaints: Effect.Effect<string>) {
+	return Effect.flatMap(Effect.match(running.exitCode, { onFailure: String, onSuccess: String }), (reason) =>
 		Effect.flatMap(complaints, (said) => Effect.fail(`opencode serve exited with ${reason}: ${said.slice(0, 500)}`)),
 	);
 }
 export const serveOpencode = Effect.fnUntraced(function* (options: ServeOptions) {
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 	const port = "0";
-	const child = yield* spawner.spawn(
-		ChildProcess.make(options.command, serveArgs(port), {
-			cwd: options.cwd,
-			env: serveEnv(options),
-			extendEnv: true,
-			forceKillAfter: 5000,
-			stdin: "ignore",
+	const running = yield* startCommand(options.command, serveArgs(port), {
+		cwd: options.cwd,
+		env: serveEnv(options),
+		extendEnv: true,
+		forceKillAfter: 5000,
+	});
+	const printed = yield* Deferred.make<string>();
+	const said = yield* Effect.forkScoped(Stream.mkString(Stream.intersperse(running.stderr, "\n")));
+	yield* Effect.forkScoped(
+		Stream.runForEach(running.stdout, (line) => {
+			const address = listeningUrl(line);
+			return address === undefined ? Effect.void : Deferred.succeed(printed, address);
 		}),
 	);
-	const complaints = yield* complaintsOf(child);
-	const address = yield* Effect.raceFirst(addressPrintedBy(child), exitedFirst(child, complaints)).pipe(
+	const address = yield* Effect.raceFirst(
+		Deferred.await(printed),
+		exitedFirst(
+			running,
+			Effect.orElseSucceed(Fiber.join(said), () => ""),
+		),
+	).pipe(
 		Effect.timeoutOrElse({
 			duration: START_PATIENCE_MILLIS,
 			orElse: () => Effect.fail(`opencode serve did not print its address on port ${port} in time`),

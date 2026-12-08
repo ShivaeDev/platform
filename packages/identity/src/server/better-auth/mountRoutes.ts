@@ -1,5 +1,6 @@
 import { Context, Effect, Option } from "effect";
 import { HttpRouter, type HttpServerError, type HttpServerRequest, type HttpServerResponse } from "effect/http";
+import type { RequestBodyTooLarge } from "@shivaedev/http/server/boundedBody.ts";
 import { localAuthGuard } from "#server/adapters/local.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
@@ -7,7 +8,11 @@ export class AuthRouteHandler extends Context.Service<
 	AuthRouteHandler,
 	{
 		readonly basePath?: `/${string}` | "" | undefined;
-		readonly handle: Effect.Effect<HttpServerResponse.HttpServerResponse, HttpServerError.RequestError, HttpServerRequest.HttpServerRequest>;
+		readonly handle: Effect.Effect<
+			HttpServerResponse.HttpServerResponse,
+			HttpServerError.HttpServerError | HttpServerError.RequestError | RequestBodyTooLarge,
+			HttpServerRequest.HttpServerRequest
+		>;
 	}
 >()("@shivaedev/identity/AuthRouteHandler") {}
 

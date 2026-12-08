@@ -71,7 +71,8 @@ export function runtimeEngine(clock: Clock.Clock, trace: SpanRecorder): RuntimeE
 
 function logMessage(message: unknown): unknown {
 	const single = Array.isArray(message) && message.length === 1 ? message[0] : message;
-	return single instanceof PgBossError ? failureOf(single) : single;
+	// The redacting logger hands loggers a masked plain copy of a tagged error, so the tag marks a failure as well as the class.
+	return single instanceof PgBossError || (typeof single === "object" && single !== null && "_tag" in single) ? failureOf(single) : single;
 }
 
 export function described(value: unknown): unknown {

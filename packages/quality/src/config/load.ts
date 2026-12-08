@@ -1,4 +1,4 @@
-import { Effect, type FileSystem, Path, Schema } from "effect";
+import { Effect, type FileSystem, Path } from "effect";
 import { readConfig } from "#adapters/readConfig.ts";
 import { type ConfigInput, decodeConfig } from "#config/decode.ts";
 import { DEFAULT_EXTENSIONS } from "#config/defaultExtensions.ts";
@@ -8,33 +8,21 @@ import { validOrFail } from "#decoded.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import type { SetupFailure } from "#failure.ts";
 import type { InventoryScope } from "#inventory/collect.ts";
-import { ConsumerDeclaration } from "#rules/suppressions/biome/ConsumerDeclaration.ts";
-import type { Declaration } from "#rules/suppressions/biome/declarations.ts";
 
 export interface ResolvedConfig extends ResolvedRules, InventoryScope {
 	readonly baseline: string;
-	readonly biomeDeclarations: readonly Declaration[];
 	readonly entries: readonly string[];
 	readonly exceptions: readonly ExceptionDeclaration[];
 	readonly file: string;
 	readonly nonEffectFolders: readonly string[];
 	readonly preCommit: PreCommit;
-	readonly registry: string;
 	readonly root: string;
-}
-
-const LegacyOptions = Schema.Struct({ declared: Schema.Array(ConsumerDeclaration) });
-function biomeDeclarations(config: ConfigInput): readonly Declaration[] {
-	const setting = config.rules?.["suppressions/biome-overrides"];
-	const options = typeof setting === "object" ? setting.options : undefined;
-	return Schema.is(LegacyOptions)(options) ? options.declared : [];
 }
 
 function resolved(root: string, file: string, config: ConfigInput, rules: ResolvedRules): ResolvedConfig {
 	return {
 		...rules,
 		baseline: config.baseline ?? "quality-baseline.jsonl",
-		biomeDeclarations: biomeDeclarations(config),
 		entries: config.entries ?? [],
 		exceptions: config.exceptions ?? [],
 		exclude: [],
@@ -42,7 +30,6 @@ function resolved(root: string, file: string, config: ConfigInput, rules: Resolv
 		file,
 		nonEffectFolders: config.nonEffectFolders ?? [],
 		preCommit: config.preCommit ?? "full",
-		registry: config.registry ?? "quality/registry.json",
 		root,
 		sources: config.sources ?? ["."],
 	};

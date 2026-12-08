@@ -1,11 +1,12 @@
 import { ByteSize, Effect, Layer, Option, Schema } from "effect";
-import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as ProblemDetails from "effect/http/ProblemDetails";
 import { OtlpProxy } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
-import { BadRequest, PayloadTooLarge, UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
+import { BadRequest, UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
+import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
 import { otlpHeaders, otlpRequestTimeout, otlpTracesEndpoint } from "#otlpExportConfig.ts";
 import { otlpHttpClient } from "#otlpHttpClient.ts";
@@ -25,18 +26,14 @@ const redactedExport = Effect.gen(function* () {
 	if (!isJson(request.headers["content-type"])) {
 		return ProblemDetails.toResponse(problemDetails(new UnsupportedMediaType({ message: "Browser traces are accepted only as OTLP JSON" })));
 	}
-	const body = yield* request.text.pipe(
+	const body = yield* readBoundedBody().pipe(
 		Effect.provideService(HttpIncomingMessage.MaxBodySize, MAX_BODY),
-		Effect.catchIf(
-			(error) => error.reason._tag === "RequestParseError" && error.reason.reason === "BodyTooLarge",
-			() =>
-				Effect.succeed(ProblemDetails.toResponse(problemDetails(new PayloadTooLarge({ message: "Browser trace exports are limited to 512 KiB" })))),
-		),
+		Effect.catchTag("RequestBodyTooLarge", (tooLarge) => HttpServerRespondable.toResponse(tooLarge)),
 	);
 	if (HttpServerResponse.isHttpServerResponse(body)) {
 		return body;
 	}
-	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(body).pipe(Effect.option);
+	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(new TextDecoder().decode(body)).pipe(Effect.option);
 	if (Option.isNone(decoded)) {
 		return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The body is not an OTLP JSON trace export" })));
 	}

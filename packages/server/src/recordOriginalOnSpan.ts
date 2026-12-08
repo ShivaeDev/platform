@@ -1,0 +1,34 @@
+import { Cause, Clock, Effect, Predicate } from "effect";
+import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
+import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
+import { RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
+
+function originals(answer: Cause.Cause<unknown>) {
+	return answer.reasons.flatMap((reason) =>
+		Cause.isFailReason(reason)
+		&& reason.error instanceof InternalServerError
+		&& Predicate.hasProperty(reason.error, "cause")
+		&& Cause.isCause(reason.error.cause)
+			? [reason.error.cause]
+			: [],
+	);
+}
+
+// The RPC span ends with the boundary's public answer, so the original failure the answer carries is recorded on it first, masked by the host's policy for this RPC.
+export function recordOriginalOnSpan(answer: Cause.Cause<unknown>) {
+	return Effect.all([Effect.currentSpan, RedactionPolicy, Clock.currentTimeNanos]).pipe(
+		Effect.flatMap(([span, policy, time]) =>
+			Effect.forEach(
+				originals(answer).flatMap((cause) =>
+					Cause.prettyErrors(redactDiagnosticCause(cause, redactionForRpc(policy, span.attributes.get("rpc.method"))), { includeCauseInStack: true }),
+				),
+				(error) =>
+					Effect.sync(() =>
+						span.event("exception", time, { "exception.message": error.message, "exception.stacktrace": error.stack, "exception.type": error.name }),
+					),
+				{ discard: true },
+			),
+		),
+		Effect.ignore,
+	);
+}

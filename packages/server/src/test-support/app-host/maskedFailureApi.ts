@@ -45,7 +45,7 @@ export const maskedFailureHandlers = maskedFailureApi.toLayer({
 	nativeDefect: () => Effect.die(new Error("The ledger is out of balance")),
 });
 
-export function receiveMaskedFailure(url: string, interrupt: boolean, shape: "request" | "stream" | "null" | "defect" = "request") {
+export function receiveMaskedFailure(url: string, interrupt: boolean, shape: "request" | "stream" | "null" = "request") {
 	const protocol = RpcClient.layerProtocolHttp({ url: `${url}/rpc` }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]));
 	return Effect.gen(function* () {
 		const client = yield* RpcClient.make(maskedFailureApi);
@@ -53,8 +53,6 @@ export function receiveMaskedFailure(url: string, interrupt: boolean, shape: "re
 			switch (shape) {
 				case "null":
 					return client.maskedNull();
-				case "defect":
-					return client.nativeDefect();
 				case "stream":
 					return Stream.runDrain(client.maskedFailureStream({ interrupt }));
 				case "request":

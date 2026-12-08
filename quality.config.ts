@@ -19,20 +19,6 @@ export default defineConfig({
 			"rules": ["effect/process-starts"],
 		},
 		{
-			"files": [
-				"packages/agent-codex/src/adapters/process.ts",
-				"packages/agent-opencode/src/adapters/serveOpencode.ts",
-				"packages/local-postgres/src/server/appPostgres.ts",
-				"packages/supervisor/src/spawn.ts",
-				"packages/test-kits/src/host/adapters/process.ts",
-				"script/package-check/adapters/server.ts",
-				"script/starter-published/run.ts",
-			],
-			"reason":
-				"Each owns a long-lived or streaming child: a server, an app server or a supervised worker read for readiness, an IPC host, or a run whose output is shown live while it is scanned. A run-to-completion command does not model that.",
-			"rules": ["effect/process-starts"],
-		},
-		{
 			"files": ["packages/quality/src/adapters/runWithHeapLimit.ts"],
 			"reason":
 				"Node fixes its heap limit at startup, so quality's launcher starts itself again under the limit before the program or an Effect runtime loads, and stays only to forward signals and re-raise the child's.",

@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { rpcBoundary } from "@shivaedev/server/rpcBoundary.ts";
 import { RequestTracing } from "#middleware.ts";
 
 export const SaveOutcome = Schema.Literals(["name taken", "storage unavailable", "storage fails", "storage crashes", "storage returns text"]);

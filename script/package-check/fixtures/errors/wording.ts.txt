@@ -1,9 +1,12 @@
-import { BoundaryWording, UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts"
+import { BoundaryWording, UNAVAILABLE_WORDING, UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts"
 import { isSensitiveKey, redactText } from "@shivaedev/errors/sensitive.ts"
 import { InternalServerError } from "@shivaedev/errors/taxonomy.ts"
 
 if (BoundaryWording.defaultValue().message !== UNEXPECTED_WORDING || UNEXPECTED_WORDING !== "Something went wrong. Try again.") {
   throw new Error("The packed BoundaryWording lost its default message")
+}
+if (BoundaryWording.defaultValue().unavailable !== UNAVAILABLE_WORDING || UNAVAILABLE_WORDING !== "The service is unavailable. Try again later.") {
+  throw new Error("The packed BoundaryWording lost its default unavailable wording")
 }
 const failure = new InternalServerError({ message: redactText("Storage rejected password=hunter2", isSensitiveKey) })
 if (failure.message.includes("hunter2")) {

@@ -24,6 +24,7 @@ import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
 import { ManageSessions, SessionsPermission } from "#sessionPermissions.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { ORIGIN } from "#test/rpc/harness.ts";
 
 const Access = roleSet(role("admin", [ManageSessions]), role("viewer", []));
@@ -64,7 +65,10 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 		]),
 	);
 	const app = HttpRouter.toWebHandler(
-		Layer.merge(mounted.routes, rpc).pipe(Layer.provide(Reactivity.layer), Layer.provide(Layer.succeed(SessionPolicy, sessions))),
+		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
+			Layer.provide(Reactivity.layer),
+			Layer.provide(Layer.succeed(SessionPolicy, sessions)),
+		),
 		{ disableLogger: true },
 	);
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));

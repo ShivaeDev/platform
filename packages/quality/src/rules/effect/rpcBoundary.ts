@@ -1,13 +1,18 @@
+import { Effect } from "effect";
 import ts from "typescript";
+import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import { isTestSupport } from "#naming/testName.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { parse } from "#rules/parse.ts";
 import { findingAt, nodesWhere } from "#rules/stories/syntax.ts";
 
+// The host bounds every RPC handler it serves and MCP bounds every tool, so these two packages own the boundary.
+const OWNERS: ReadonlySet<string> = new Set(["@shivaedev/mcp", "@shivaedev/server"]);
+
 const HOST_BOUNDARIES: ReadonlySet<string> = new Set([
-	"@shivaedev/server/rpcBoundary.ts",
 	"@shivaedev/server/hostBoundary.ts",
 	"@shivaedev/errors/boundary.ts",
+	"@shivaedev/errors/rpcBoundary.ts",
 	"@shivaedev/errors/rpcBoundaryHandlers.ts",
 ]);
 
@@ -31,9 +36,12 @@ function findings(file: SourceFile): readonly Finding[] {
 }
 
 export const rpcBoundary = defineRule({
-	check: ({ sources }) => sources.flatMap(findings),
+	check: (inputs) =>
+		Effect.map(workspacePackages(inputs), (packages) =>
+			inputs.sources.flatMap((file) => (OWNERS.has(packageOf(packages, file.path)?.name ?? "") ? [] : findings(file))),
+		),
 	description:
-		"The application host bounds every handler it serves, so only @shivaedev/server applies the RPC boundary; other modules declare their expected failures instead of importing it. Test-support kits are accepted. No config exceptions or inline suppressions; baseline existing debt.",
+		"The application host bounds every handler it serves, so only @shivaedev/server and @shivaedev/mcp apply the RPC boundary; other modules declare their expected failures instead of importing it. Test-support kits are accepted. No config exceptions or inline suppressions; baseline existing debt.",
 	id: "effect/rpc-boundary",
 	registrable: false,
 });

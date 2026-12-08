@@ -26,9 +26,6 @@ export const typed: QualityConfig<readonly [typeof todo, typeof limited]> = defi
 		"local/max-files": { options: { max: 3 } },
 		"local/no-todo": "error",
 		"structure/max-lines": { level: "error", options: { source: 100 } },
-		"suppressions/biome-overrides": {
-			options: { declared: [{ includes: ["src/legacy/**"], reason: "Migrating off the old API.", rule: "lint/style/noNonNullAssertion" }] },
-		},
 		"suppressions/no-double-cast": "error",
 	},
 	sources: ["src"],
