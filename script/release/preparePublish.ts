@@ -2,10 +2,9 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Console, Effect, FileSystem, Path, Schema, SemVer } from "effect";
 import { PackageManifest } from "@shivaedev/releases/model.ts";
-import { packagePatterns } from "@shivaedev/releases/workspace.ts";
+import { packageFolders } from "@shivaedev/releases/workspace.ts";
 import { git } from "#release/git.ts";
 import type { PublishedPackage } from "#release/publishedPackages.ts";
-import config from "#release-config";
 
 const Manifest = Schema.fromJsonString(PackageManifest);
 
@@ -15,11 +14,7 @@ export const preparePublish = Effect.fn("Release.preparePublish")(function* (roo
 	const previousPaths = new Set((yield* git(root, "ls-tree", "-r", "--name-only", before)).split("\n"));
 	const packages: PublishedPackage[] = [];
 	const manifests = changed.filter(
-		(file) =>
-			path.basename(file) === "package.json"
-			&& packagePatterns(config).some((pattern) =>
-				pattern.endsWith("/*") ? path.dirname(path.dirname(file)) === pattern.slice(0, -2) : path.dirname(file) === pattern,
-			),
+		(file) => path.basename(file) === "package.json" && packageFolders.some((parent) => path.dirname(path.dirname(file)) === parent),
 	);
 	for (const file of manifests) {
 		const current = yield* Schema.decodeUnknownEffect(Manifest)(yield* git(root, "show", `${head}:${file}`));

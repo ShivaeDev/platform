@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, constants, existsSync, readFileSync, realpathSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { runQualityWith } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { isolatedEnvironment } from "@shivaedev/quality/testing/adapters/git.ts";
@@ -12,11 +13,12 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 export const hookStory = storyKit({
 	*create() {
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
-		const repository = hookRepository({ folder: "app", scripts: { typecheck: logs("quality") } });
+		const repository = yield* hookRepository({ folder: "app", scripts: { typecheck: logs("quality") } });
 		const global = join(seedTree([]), "global config");
 		writes(global, "gitconfig", "");
 		return { ...repository, global };
 	},
+	layer: NodeServices.layer,
 	name: "quality hooks",
 	stages: ["git"],
 	verbs: (repository, story) => {

@@ -27,9 +27,9 @@ export const exactPeerPackages = releasePullRequest.trait(
 			registry.frameworkPublished(manifest.name, manifest.version, published);
 		}
 		yield* fs.writeFileString(join(root, "pnpm-workspace.yaml"), exactPeerCatalog("5.0.5", "1.7.14"));
-		git("add", ".");
-		git("commit", "-m", "Released exact peer packages");
-		git("push", "origin", "main");
+		yield* git("add", ".");
+		yield* git("commit", "-m", "Released exact peer packages");
+		yield* git("push", "origin", "main");
 	},
 );
 

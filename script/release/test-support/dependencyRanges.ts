@@ -11,10 +11,8 @@ export function dependencyRange(field: string, range: string) {
 			join(root, "packages/work-fleet/package.json"),
 			JSON.stringify({ [field]: { "@shivaedev/platform": range }, name: "@shivaedev/work-fleet", version: "0.3.0" }),
 		);
-		yield* Effect.sync(() => {
-			git(root, "add", "packages/work-fleet/package.json");
-			git(root, "commit", "--allow-empty", "-m", "Declare dependency range");
-		});
+		yield* git(root, "add", "packages/work-fleet/package.json");
+		yield* git(root, "commit", "--allow-empty", "-m", "Declare dependency range");
 	});
 }
 

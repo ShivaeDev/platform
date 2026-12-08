@@ -8,7 +8,7 @@ export const collectChangelog = Effect.fn("Releases.collectChangelog")(function*
 	release: Release,
 	plan: ReleasePlan,
 	date: string,
-	dependencies: readonly string[] = [],
+	dependencies: readonly string[],
 ) {
 	const timestamp = Date.parse(`${date}T00:00:00Z`);
 	if (!(/^\d{4}-\d{2}-\d{2}$/u.test(date) && Number.isFinite(timestamp)) || new Date(timestamp).toISOString().slice(0, 10) !== date) {

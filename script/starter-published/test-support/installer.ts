@@ -2,7 +2,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem } from "effect";
-import { isolatedGitCommand } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGitCommand } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { command, writeJson } from "#package-check/io.ts";
 import { packedInstaller } from "#starter-published/packedInstaller.ts";

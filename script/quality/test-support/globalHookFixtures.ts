@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { Effect } from "effect";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { hookStory } from "#quality/test-support/hookStory.ts";
 
 export const RECORDING_COMMIT_MESSAGE = '#!/bin/sh\nprintf "%s\\n" "$@" >> commit-msg.log\ncat "$1" >> commit-msg.log\n';
@@ -16,10 +17,10 @@ export const chainingPreCommit = [
 ].join("\n");
 
 export function pushDestination() {
-	return hookStory.trait("git", "a local push destination exists", (repository) => {
-		const result = isolatedGit(repository.global, ["init", "--bare", join(repository.global, "remote.git")]);
-		if (result.status !== 0) {
-			throw new Error(result.stderr);
+	return hookStory.trait("git", "a local push destination exists", function* (repository) {
+		const result = yield* isolatedGit(repository.global, ["init", "--bare", join(repository.global, "remote.git")]);
+		if (result.exitCode !== 0) {
+			return yield* Effect.die(new Error(result.stderr));
 		}
 	});
 }

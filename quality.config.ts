@@ -19,16 +19,9 @@ export default defineConfig({
 			"rules": ["effect/process-starts"],
 		},
 		{
-			"files": [
-				"packages/quality/src/adapters/runWithHeapLimit.ts",
-				"packages/quality/src/testing/adapters/cli.ts",
-				"packages/quality/src/testing/adapters/git.ts",
-				"packages/quality/src/testing/adapters/hookRepository.ts",
-				"packages/quality/src/testing/adapters/qualityTree.ts",
-				"packages/test-story/src/server/adapters/isolatedGit.ts",
-			],
+			"files": ["packages/quality/src/adapters/runWithHeapLimit.ts"],
 			"reason":
-				"These run before an Effect runtime exists or behind published synchronous test helpers: Node fixes its heap limit at startup, and fixture setup calls the helpers synchronously.",
+				"Node fixes its heap limit at startup, so quality's launcher starts itself again under the limit before the program or an Effect runtime loads, and stays only to forward signals and re-raise the child's.",
 			"rules": ["effect/process-starts"],
 		},
 		{

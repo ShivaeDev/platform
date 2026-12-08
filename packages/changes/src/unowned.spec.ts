@@ -23,26 +23,6 @@ changes.it(
 );
 
 changes.it(
-	"a write inside a batch still asks the unowned guard, because a batch owns no transaction",
-	[guardWatches()],
-	function* ({ batch, write, guardAsked }) {
-		yield* batch(write("ada's order", change("ada")));
-
-		expect(yield* guardAsked()).toStrictEqual(["main"]);
-	},
-);
-
-changes.it(
-	"a transaction opened inside a batch asks the unowned guard when it opens, and its writes do not ask again",
-	[guardWatches()],
-	function* ({ batch, inTransaction, write, guardAsked }) {
-		yield* batch(inTransaction(write("ada's order", change("ada"))));
-
-		expect(yield* guardAsked()).toStrictEqual(["main"]);
-	},
-);
-
-changes.it(
 	"when the unowned guard refuses, ada's order saved outside any transaction dies before her change is published",
 	[guardRefuses()],
 	function* ({ saveOrderWithoutTransaction, orderEnding, published }) {

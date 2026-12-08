@@ -8,7 +8,6 @@ import { type Entry, parseBody, renderEntries } from "@shivaedev/releases/sectio
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 import { type PublishedPackage, PublishedPackages } from "#release/publishedPackages.ts";
-import config from "#release-config";
 
 // GitHub's releases API refuses a longer body with "body is too long (maximum is 125000 characters)". Its REST
 // documentation states no limit; the number is taken from that refusal, which other release tools also truncate for.
@@ -23,7 +22,7 @@ interface PackageNotes {
 }
 
 const publishedNotes = Effect.fn("Release.publishedNotes")(function* (root: string, published: readonly PublishedPackage[]) {
-	const workspace = yield* readWorkspace(root, config);
+	const workspace = yield* readWorkspace(root);
 	const packages: PackageNotes[] = [];
 	const rules: Entry[] = [];
 	for (const pkg of workspace.packages.filter(({ manifest }) =>

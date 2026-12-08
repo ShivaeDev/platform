@@ -27,11 +27,16 @@ export const completionStory = storyKit({
 			engine.state.value = value;
 			return engine.reactivity.invalidate(invalidationKeys([records.item(1)]));
 		},
+		busy: () => until(engine.activity, (state) => !isClientIdle(state), { name: "busy client" }),
 		failRefresh: () => {
 			story.tell("the server fails the announced read");
 			engine.mark = markQuery(engine.registry, engine.view);
 			engine.state.failed = true;
 			return engine.reactivity.invalidate(invalidationKeys([records.item(1)]));
+		},
+		holdsReads: () => {
+			story.tell("the service starts holding each read, as a store that answers only when its timeout runs out does");
+			engine.state.held = true;
 		},
 		idle: () => until(engine.activity, isClientIdle, { name: "idle client" }),
 		open: () => {

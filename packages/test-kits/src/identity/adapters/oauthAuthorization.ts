@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Duration } from "effect";
 import type { FakeHttpReply, FakeHttpRequest } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { OauthProfile } from "#identity/oauth.ts";
 
@@ -11,10 +12,11 @@ export interface OauthCode {
 export interface OauthProtocolOptions {
 	readonly clientId: string;
 	readonly clientSecret: string;
-	readonly codeLifetime: number;
 	readonly now: () => number;
 	readonly profile: OauthProfile | ((request: FakeHttpRequest) => OauthProfile);
 }
+
+const CODE_LIFETIME = Duration.toMillis("1 minute");
 
 export function oauthAuthorization(options: OauthProtocolOptions) {
 	const codes = new Map<string, OauthCode>();
@@ -36,7 +38,7 @@ export function oauthAuthorization(options: OauthProtocolOptions) {
 			if (consent) {
 				const value = randomUUID();
 				codes.set(value, {
-					expires: options.now() + options.codeLifetime,
+					expires: options.now() + CODE_LIFETIME,
 					profile: typeof options.profile === "function" ? options.profile(request) : options.profile,
 					query,
 				});

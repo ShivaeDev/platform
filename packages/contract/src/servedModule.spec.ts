@@ -119,3 +119,31 @@ moduleStory.it(
 		expect(yield* subscribe("alice", 1)).toBe("failed with service unavailable: The notes store is resting. Try again in a minute.");
 	},
 );
+
+moduleStory.it(
+	"a retryable store failure in a live query's run answers ServiceUnavailable in the words the app chose for its outages",
+	[storeFails("unavailable")],
+	function* ({ subscribeList }) {
+		expect(yield* subscribeList("alice")).toBe("failed with service unavailable: The notes store is resting. Try again in a minute.");
+	},
+);
+
+moduleStory.it(
+	"a defect in a live query's run answers InternalServerError in the words the app chose for unexpected failures",
+	[storeFails("defect")],
+	function* ({ subscribeList }) {
+		expect(yield* subscribeList("alice")).toBe("failed with internal server error: The notes store broke. We have been told.");
+	},
+);
+
+moduleStory.it(
+	"a bound live query whose run meets a retryable store failure settles with ServiceUnavailable in the words the app chose",
+	[storeFails("unavailable")],
+	function* ({ watchList }) {
+		expect(yield* watchList("alice")).toBe("failed with service unavailable: The notes store is resting. Try again in a minute.");
+	},
+);
+
+moduleStory.it("a bound live query answers alice's notes over the host's socket", [noteStored("alice", "Groceries")], function* ({ watchList }) {
+	expect(yield* watchList("alice")).toBe("note 1: Groceries");
+});
