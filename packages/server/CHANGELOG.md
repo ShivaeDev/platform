@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.54.0 - 2026-12-08
+
+### Added
+
+- the `services` Layer that `appModules` returns now provides the application's `BoundaryWording`, so routes on the same host, such as MCP tools, read the wording given to `appModules` without providing it again.
+
+### Changed
+
+- the browser trace route reads its body through `@shivaedev/http`'s `readBoundedBody`, so a browser export over 512 KiB is refused like every other oversized request body, with 413 and the problem detail "Request bodies are limited to 524288 bytes".
+
+### Breaking
+
+- `redactingDiagnostics` moves from `@shivaedev/server/adapters/redactingDiagnostics.ts` to `@shivaedev/server/redactingDiagnostics.ts`. Update the import path.
+- import `fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` instead of `@shivaedev/server/fetchRoute.ts`. Its span is now `Http.fetchRoute`.
+
 ## 0.53.1 - 2026-12-08
 
 ### Changed

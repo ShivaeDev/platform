@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.2 - 2026-12-08
+
+### Changed
+
+- starts `opencode serve` through `@shivaedev/command`.
+
+### Fixed
+
+- the loopback server that answers OpenCode's tool requests serves them through `fetchRoute` and reads each request body within 1 MiB, answering a larger one 413 before the MCP server is built or any tool runs. Before, a body up to the MCP SDK's own 4 MiB cap reached the tool.
+
 ## 0.7.1 - 2026-12-08
 
 ### Changed

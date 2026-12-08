@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.51.0 - 2026-12-08
+
+### Changed
+
+- application `databaseHooks` and other work inside an auth request now run under an `Http.fetchRoute` span, a child of the HTTP server span.
+
+### Breaking
+
+- import `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` instead of `@shivaedev/identity/server/HostClientAddress.ts`. Its id is now `@shivaedev/http/HostClientAddress`; `appHost` still provides it from its configuration.
+- import `clientAddress`, `clientIpHeaderConfig`, `ClientAddress` and `ClientAddressOptions` from `@shivaedev/http/server/clientAddress.ts` instead of `@shivaedev/identity/server/clientAddress.ts`.
+- import `TrustedProxy`, `proxyAddresses`, `proxyMatches` and `ipAddress` from `@shivaedev/http/server/adapters/trustedProxy.ts` instead of `@shivaedev/identity/server/adapters/trustedProxy.ts`, and `proxyRanges` and `addProxyAddress` from `@shivaedev/http/server/adapters/proxyRanges.ts` instead of `@shivaedev/identity/server/adapters/proxyRanges.ts`.
+- `betterAuthMount` no longer reads `TRUSTED_PROXY` or `AUTH_CLIENT_IP_HEADER` itself. Its routes serve Better Auth through `fetchRoute` and resolve the client address, for session addresses and auth rate limiting, from the host's one `HostClientAddress`, which `appHost` provides from its `trustedProxy` and `AUTH_CLIENT_IP_HEADER`. An auth mount served outside `appHost` provides `HostClientAddress` itself; without it every request uses its connection peer address.
+- `mountSettings` from `server/better-auth/mountSettings.ts` reads neither `TRUSTED_PROXY` nor `AUTH_CLIENT_IP_HEADER`, and its result no longer has `clientIpHeader` or `trustedProxy`. Resolve a request's client address through `HostClientAddress` instead.
+- auth routes read request bodies within `HttpIncomingMessage.MaxBodySize`, which `appHost` provides from `maxBodySize` or `MAX_BODY_SIZE`, and answer a larger body 413 before Better Auth runs. An auth mount served outside `appHost` provides `MaxBodySize` itself; without it every auth request with a body, such as sign-up and sign-in, is answered 413.
+
 ## 0.50.0 - 2026-12-08
 
 ### Breaking

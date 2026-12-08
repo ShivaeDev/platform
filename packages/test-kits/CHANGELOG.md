@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 - 2026-12-08
+
+### Breaking
+
+- `hostProcess` starts the host through `@shivaedev/command` and now requires `ChildProcessSpawner` from `effect/process`; provide `NodeServices.layer` from `@effect/platform-node/NodeServices`. Parent and child talk over a channel on file descriptor 3 instead of Node's IPC channel, so a child started any other way must open that descriptor for `reportHostReady`, `acknowledgeHostSignal`, `awaitHostStart` and `hostProcessReadouts`. The child's stderr is written to the parent's stderr instead of being inherited. `@shivaedev/test-kits/host/adapters/processReadouts.ts` is gone: replace `listenHostReadouts` in the child with `hostProcessReadouts` from `@shivaedev/test-kits/host/processReadouts.ts`, and `collectHostReadouts` in the parent with the `activeWork`, `finalizers` and `shutdownDuration` readouts that `hostProcess` returns. `forkHost`, `receiveHostMessage` and `stopHost` are gone from `@shivaedev/test-kits/host/adapters/process.ts`: start the host with `hostProcess`, receive its messages through the handle it returns, and stop it with that handle's `stop()`.
+
 ## 0.24.0 - 2026-12-08
 
 ### Breaking

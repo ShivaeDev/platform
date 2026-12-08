@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0 - 2026-12-08
+
+### Added
+
+- `toolHandlers(toolkit, handlers)` from `@shivaedev/mcp/toolHandlers.ts` returns a toolkit's native handler Layer with each handler behind the same error boundary as RPC handlers. A retryable infrastructure failure answers as `ServiceUnavailable` and anything else undeclared, defects included, as `InternalServerError`, worded by the application's `BoundaryWording` instead of the failure's own message. Use it in place of `toolkit.toLayer(handlers)`, passing the handler record itself: `toolkit.toLayer(Effect.succeed(Tools.of({ ... })))` becomes `toolHandlers(toolkit, { ... })`. Every tool's failure schema must include both `ServiceUnavailable` and `InternalServerError`, as in `failure: Schema.Union([YourError, ServiceUnavailable, InternalServerError])`; `toolHandlers` does not compile for a tool that leaves either out. A hand-written wrapper that turned infrastructure failures into `ServiceUnavailable` can go.
+
+### Changed
+
+- `betterAuthMcp`'s OAuth authorization server metadata route is served through `fetchRoute`, so it runs under an `Http.fetchRoute` span instead of `Mcp.authorizationMetadata`.
+
+### Breaking
+
+- the `@shivaedev/mcp/adapters/bearer.ts` module is gone, with its `bearer` verifier and `JwksSource` type. Call `authenticate(token)` from the result of `betterAuthMcp` instead: it verifies the token like `bearer` did and also resolves the token's current OAuth grant, so a revoked consent, a banned user or a user the sign-in policy refuses returns `Option.none()`. It returns `Option.some({ user })` instead of the token claims, and fails with the same `InvalidTokenClaim` and `AuthUnavailable`. Pass a custom JWKS source as the `jwks` option of `betterAuthMcp`.
+
 ## 0.13.2 - 2026-12-08
 
 ### Changed
