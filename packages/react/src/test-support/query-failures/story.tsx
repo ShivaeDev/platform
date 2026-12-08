@@ -9,7 +9,7 @@ import { type AppConnection, clientApp } from "#client/app.ts";
 import { timesWords } from "#test/outcomeWords.ts";
 import { type Answer, type LocalAnswer, type ReportBackend, reportProtocol } from "#test/query-failures/backend.ts";
 import { Host, type Wording } from "#test/query-failures/Host.tsx";
-import { generatedReportsModule, reportsModule } from "#test/query-failures/reportsModule.tsx";
+import { reportsModule } from "#test/query-failures/reportsModule.tsx";
 import { OwnFailureScreen } from "#test/query-failures/screens.tsx";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
@@ -156,7 +156,7 @@ export function openedAt(
 		} else if (firstAnswer !== undefined) {
 			state.backend.answers.push(firstAnswer);
 		}
-		const app = clientApp([reportsModule(state.backend), generatedReportsModule()], {
+		const app = clientApp([reportsModule(state.backend)], {
 			protocol: reportProtocol(state.backend),
 			runtime: state.runtime,
 			url: "memory://report-app",

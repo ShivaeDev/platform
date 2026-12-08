@@ -1,6 +1,6 @@
 import { Predicate } from "effect";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { readsAgain } from "@shivaedev/contract/transientRejections.ts";
+import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { NoticeDescriptor } from "#client/notices.ts";
@@ -41,10 +41,10 @@ function messageOf(error: unknown): string {
 	return Predicate.hasProperty(error, "message") && Predicate.isString(error.message) ? error.message : "";
 }
 
-// A rejection the app declared is the answer the server chose, so reading again brings the same one unless its query declared it transient;
+// A rejection the app declared is the answer the server chose, so reading again brings the same one unless its class marks it transient;
 // any other failure may read differently.
-export function defaultRetry<A>(error: unknown, retry: A, transient: readonly string[] = []): A | undefined {
-	return failureKind(error) === "app" && !readsAgain(error, transient) ? undefined : retry;
+export function defaultRetry<A>(error: unknown, retry: A): A | undefined {
+	return failureKind(error) === "app" && !isTransientFailure(error) ? undefined : retry;
 }
 
 // The app's handler for the tag wins, then a field the form owns, then the server's message for a request rejection; anything else
