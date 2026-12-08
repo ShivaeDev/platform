@@ -4,7 +4,12 @@ import { connectedAs } from "#test/traits.ts";
 
 for (const [title, name, role, tools] of [
 	["alice's client, connected as a user, discovers only whoami", "alice", "user", ["whoami"]],
-	["ada's client, connected as an admin, discovers whoami, adminOnly and refuse", "ada", "admin", ["whoami", "adminOnly", "refuse"]],
+	[
+		"ada's client, connected as an admin, discovers whoami, adminOnly, refuse, ledger and audit",
+		"ada",
+		"admin",
+		["whoami", "adminOnly", "refuse", "ledger", "audit"],
+	],
 ] as const) {
 	mcp.it(title, [connectedAs(name, role)], function* ({ listTools }) {
 		expect(yield* listTools(name)).toStrictEqual(tools);
@@ -43,7 +48,7 @@ mcp.it(
 	"once ada steps down to user, her connected client discovers only whoami",
 	[connectedAs("ada", "admin")],
 	function* ({ listTools, stepsDown }) {
-		expect(yield* listTools("ada")).toStrictEqual(["whoami", "adminOnly", "refuse"]);
+		expect(yield* listTools("ada")).toStrictEqual(["whoami", "adminOnly", "refuse", "ledger", "audit"]);
 
 		yield* stepsDown("ada");
 

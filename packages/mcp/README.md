@@ -22,7 +22,7 @@ Each request authenticates through identity's session policy. The endpoint regis
 
 ### Declare native tools and handlers
 
-Use `Tool` and `Toolkit` from `effect/ai`. Declare handler dependencies and failure schemas on the tool, just as contracts declare dependencies and typed failures. Platform does not add another tool definition or handler API.
+Use `Tool` and `Toolkit` from `effect/ai`. Declare handler dependencies and failure schemas on the tool, just as contracts declare dependencies and typed failures. Implement the handlers with `toolHandlers(toolkit, handlers)` from `@shivaedev/mcp/toolHandlers.ts` in place of `toolkit.toLayer(handlers)`: it returns the same native handler Layer, with each handler behind the error boundary that RPC handlers use.
 
 ```ts
 import { Effect, Layer, Schema } from "effect";
@@ -31,6 +31,7 @@ import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
+import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
 
 const ManageTools = permission("admin.tools");
 const Roles = roleSet(role("user", []), role("admin", [ManageTools.any]));
@@ -49,14 +50,14 @@ const AdminTools = Toolkit.make(
 );
 const userTools = McpServer.toolkit(UserTools).pipe(
 	Layer.provide(
-		UserTools.toLayer({
+		toolHandlers(UserTools, {
 			whoami: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 const adminTools = McpServer.toolkit(AdminTools).pipe(
 	Layer.provide(
-		AdminTools.toLayer({
+		toolHandlers(AdminTools, {
 			adminIdentity: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
@@ -66,6 +67,8 @@ const adminTools = McpServer.toolkit(AdminTools).pipe(
 A handler that provides a request-scoped `defineService` Layer declares that service's requirements through the tuple the service was defined with, as in `dependencies: [Identity, ...NOTES_REQUIREMENTS]`; the [service README](https://github.com/ShivaeDev/platform/blob/main/packages/service/README.md#provide-a-service-inside-a-handler) shows the definition and the handler.
 
 Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
+
+A handler may fail with anything, as an RPC handler may. A declared failure reaches the caller unchanged. A retryable infrastructure failure, such as a refused database connection, answers as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, both from `@shivaedev/errors/taxonomy.ts`, so declare both on the tool, as in `failure: Schema.Union([ServiceUnavailable, InternalServerError])`. Either answer carries the application's `BoundaryWording` instead of the failure's own message. The application words its outages once, through `appModules(modules, { wording })` from `@shivaedev/server/appModules.ts`: the `services` it returns provide that wording to every route of the host, MCP tools included.
 
 Give a tool a `Schema.Struct` success, even for one string. Effect then advertises its `outputSchema` and answers with `structuredContent`, which a client decodes with `callTool({ schema, tool })`. A plain `Schema.String` success answers one text block with no output schema and no `structuredContent`, so the client's schema cannot read it.
 

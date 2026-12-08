@@ -126,7 +126,7 @@ export const drafts = {
 export const usage = { admin: registerAdmin(adminRegistry(UsagePage), { usage: Usage }) } satisfies AppModule;
 ```
 
-Defined modules' boundaries answer a retryable failure their operations do not declare as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, with generic messages. Give `appModules` the application's own words once, and every defined module's boundary uses them; the cause never reaches the client:
+Defined modules' boundaries answer a retryable failure their operations do not declare as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, with generic messages. Give `appModules` the application's own words once, and every defined module's boundary uses them, as do MCP tools implemented with `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts` on a host whose `services` include the returned `services`; the cause never reaches the client:
 
 ```ts
 const modules = yield* appModules([notes, tasks], {

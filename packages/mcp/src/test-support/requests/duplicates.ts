@@ -3,12 +3,13 @@ import { McpServer, Tool, Toolkit } from "effect/ai";
 import type { Audience } from "#routes.ts";
 import { Answer } from "#test/Answer.ts";
 import { Access } from "#test/tools.ts";
+import { toolHandlers } from "#toolHandlers.ts";
 
 export type Registration = "prompt" | "resource" | "resource template" | "tool";
 
 export function search(answer: string) {
 	const Search = Toolkit.make(Tool.make("search", { success: Answer }));
-	return McpServer.toolkit(Search).pipe(Layer.provide(Search.toLayer({ search: () => Effect.succeed({ text: answer }) })));
+	return McpServer.toolkit(Search).pipe(Layer.provide(toolHandlers(Search, { search: () => Effect.succeed({ text: answer }) })));
 }
 
 const REGISTRATIONS: Record<Registration, (answer: string) => Layer.Layer<never, never, McpServer.McpServer>> = {

@@ -9,6 +9,7 @@ import { HttpRouter } from "effect/http";
 import { permission } from "@shivaedev/access/permission.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { mcpRoutes } from "@shivaedev/mcp/routes.ts";
+import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
 
 const ManageTools = permission("admin.tools");
 const Caller = Schema.Struct({ id: Schema.String });
@@ -16,14 +17,14 @@ const UserTools = Toolkit.make(Tool.make("whoami", { success: Caller, dependenci
 const AdminTools = Toolkit.make(Tool.make("adminIdentity", { success: Caller, dependencies: [Identity] }));
 const userTools = McpServer.toolkit(UserTools).pipe(
 	Layer.provide(
-		UserTools.toLayer({
+		toolHandlers(UserTools, {
 			whoami: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
 );
 const adminTools = McpServer.toolkit(AdminTools).pipe(
 	Layer.provide(
-		AdminTools.toLayer({
+		toolHandlers(AdminTools, {
 			adminIdentity: () => Effect.map(Identity, ({ id }) => ({ id })),
 		}),
 	),
