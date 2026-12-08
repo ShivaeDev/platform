@@ -24,6 +24,7 @@ export interface CommandResult {
 export interface RunningCommand {
 	readonly channel: Stream.Stream<string, PlatformError.PlatformError>;
 	readonly exitCode: Effect.Effect<number, PlatformError.PlatformError>;
+	readonly isRunning: Effect.Effect<boolean, PlatformError.PlatformError>;
 	readonly kill: (signal?: ChildProcess.Signal) => Effect.Effect<void, PlatformError.PlatformError>;
 	readonly pid: number;
 	readonly result: Effect.Effect<CommandResult, PlatformError.PlatformError>;
@@ -80,6 +81,7 @@ function running(child: ChildProcessSpawner.ChildProcessHandle, options: Command
 	return {
 		channel: options.channel === undefined ? Stream.empty : Stream.splitLines(Stream.decodeText(child.getOutputFd(3))),
 		exitCode,
+		isRunning: child.isRunning,
 		kill: (signal) => child.kill(signal === undefined ? undefined : { killSignal: signal }),
 		pid: Number(child.pid),
 		result: Effect.map(
