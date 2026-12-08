@@ -2,7 +2,7 @@ import { Effect, Option } from "effect";
 import { HttpServerRequest, HttpServerResponse, HttpTraceContext } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { RpcSerialization } from "effect/rpc";
-import { proxyAddresses, proxyMatches } from "#server/adapters/trustedProxy.ts";
+import { proxyAddresses, proxyMatches } from "@shivaedev/http/server/adapters/trustedProxy.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 type TransportRequest = Pick<HttpServerRequest.HttpServerRequest, "headers" | "remoteAddress">;

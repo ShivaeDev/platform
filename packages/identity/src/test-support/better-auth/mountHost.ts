@@ -2,8 +2,8 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import type { BetterAuthOptions, BetterAuthRateLimitOptions } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { ConfigProvider, Context, Effect, Layer, Logger, type LogLevel, Tracer } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServer } from "effect/http";
+import { ByteSize, ConfigProvider, Context, Effect, Layer, Logger, type LogLevel, Tracer } from "effect";
+import { HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServer, type HttpServerRequest, type HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -21,6 +21,7 @@ export interface MountEngine {
 	authDown: boolean;
 	readonly authOptions: Pick<BetterAuthOptions, "baseURL" | "trustedOrigins">;
 	readonly env: Record<string, string>;
+	hostBodyLimit?: number;
 	readonly logs: Array<{ readonly level: LogLevel.LogLevel; readonly message: unknown; readonly traceId: string | undefined }>;
 	nativeOrigins?: readonly string[];
 	readonly providerLogs: Array<{ level: string; message: string }>;
@@ -63,6 +64,13 @@ function applicationProvider(engine: MountEngine) {
 	};
 }
 
+function hostBodyLimit<E, R>(
+	app: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R | HttpServerRequest.HttpServerRequest>,
+	limit: number | undefined,
+) {
+	return limit === undefined ? app : Effect.provideService(app, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(limit));
+}
+
 export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(function* (engine: MountEngine) {
 	const logger = Logger.make(({ fiber, logLevel, message }) => {
 		engine.logs.push({ level: logLevel, message, traceId: Context.getOrUndefined(fiber.context, Tracer.ParentSpan)?.traceId });
@@ -83,7 +91,7 @@ export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(functio
 		},
 	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
 	const context = yield* Layer.build(
-		HttpRouter.serve(auth.routes, { disableLogger: true, middleware: HttpMiddleware.tracer }).pipe(
+		HttpRouter.serve(auth.routes, { disableLogger: true, middleware: (app) => HttpMiddleware.tracer(hostBodyLimit(app, engine.hostBodyLimit)) }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 			Layer.provide(Logger.layer([logger])),
 		),

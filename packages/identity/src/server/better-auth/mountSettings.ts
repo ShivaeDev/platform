@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Config, Effect, Option, Redacted } from "effect";
+import { clientIpHeaderConfig } from "@shivaedev/http/server/clientAddress.ts";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
-import { clientIpHeaderConfig } from "#server/clientAddress.ts";
 
 export const mountSettings = Effect.fnUntraced(function* (options: BetterAuthOptions, clientIp?: "railway") {
 	const secret = options.secret ?? Redacted.value(yield* Config.Redacted("BETTER_AUTH_SECRET"));

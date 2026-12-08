@@ -1349,6 +1349,9 @@ importers:
       '@shivaedev/errors':
         specifier: workspace:*
         version: link:../errors
+      '@shivaedev/http':
+        specifier: workspace:*
+        version: link:../http
       '@shivaedev/rate-limit':
         specifier: workspace:*
         version: link:../rate-limit

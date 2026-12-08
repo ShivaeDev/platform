@@ -1,7 +1,8 @@
 import { Config, ConfigProvider, Effect, Option, Result, Schema } from "effect";
 import * as NetAddress from "effect/net/NetAddress";
-import { TrustedProxy } from "@shivaedev/identity/server/adapters/trustedProxy.ts";
-import { clientIpHeaderConfig } from "@shivaedev/identity/server/clientAddress.ts";
+import { TrustedProxy } from "@shivaedev/http/server/adapters/trustedProxy.ts";
+import { DEFAULT_MAX_BODY_SIZE } from "@shivaedev/http/server/boundedBody.ts";
+import { clientIpHeaderConfig } from "@shivaedev/http/server/clientAddress.ts";
 import { TrustedProxyRequired } from "#TrustedProxyRequired.ts";
 
 interface Options {
@@ -15,7 +16,6 @@ interface Options {
 	readonly policy?: "loopback" | undefined;
 }
 const BodySize = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
-const DEFAULT_BODY_SIZE = 1024 * 1024;
 
 // An explicit option is held to the schema of its environment variable and fails with the same config error.
 function configured<T>(schema: Schema.ConstraintCodec<T, unknown>, value: unknown) {
@@ -31,7 +31,7 @@ const configuredTrustedProxy = Effect.fnUntraced(function* (explicit: string | u
 export const hostTransport = Effect.fn("Server.hostTransport")(function* (options: Options) {
 	const bodySize =
 		options.config?.maxBodySize === undefined
-			? yield* Config.schema(BodySize, "MAX_BODY_SIZE").pipe(Config.withDefault(DEFAULT_BODY_SIZE))
+			? yield* Config.schema(BodySize, "MAX_BODY_SIZE").pipe(Config.withDefault(DEFAULT_MAX_BODY_SIZE))
 			: yield* configured(BodySize, options.config.maxBodySize);
 	const trustedProxy = options.policy === "loopback" ? undefined : yield* configuredTrustedProxy(options.config?.trustedProxy);
 	const socketOnly = options.config?.socketPath !== undefined && options.config.port === undefined;

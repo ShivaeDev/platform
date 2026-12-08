@@ -4,6 +4,9 @@ import * as ProblemDetails from "effect/http/ProblemDetails";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { PayloadTooLarge } from "@shivaedev/errors/taxonomy.ts";
 
+// The one request body limit a host applies when its configuration sets none, shared so hosts cannot drift.
+export const DEFAULT_MAX_BODY_SIZE = 1024 * 1024;
+
 export class RequestBodyTooLarge
 	extends Schema.TaggedError<RequestBodyTooLarge>()("RequestBodyTooLarge", { limit: Schema.Number })
 	implements HttpServerRespondable.Respondable

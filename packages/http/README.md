@@ -1,6 +1,6 @@
 # @shivaedev/http
 
-Bounded bodies, typed status failures and paginated requests for Effect's HTTP client and server. Calls to outside APIs and native routes stay on `effect/http`, without unbounded reads or untyped status checks.
+Bounded bodies, typed status failures, paginated requests and Fetch API handlers for Effect's HTTP client and server. Calls to outside APIs and native routes stay on `effect/http`, without unbounded reads, untyped status checks or client addresses an untrusted peer forged.
 
 ## Why you want this
 
@@ -192,7 +192,7 @@ HEAD responses and statuses 204, 205 and 304 read as empty bytes or text, regard
 
 ### Reading request bodies on a native route
 
-For a native Node HTTP route, use `readBoundedBody()` from `server/boundedBody.ts` with Effect's `HttpIncomingMessage.MaxBodySize`. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
+For a native Node HTTP route, use `readBoundedBody()` from `server/boundedBody.ts` with Effect's `HttpIncomingMessage.MaxBodySize`. `DEFAULT_MAX_BODY_SIZE` from the same module, 1 MiB, is the limit a host applies when its configuration sets none; the application host and the Better Auth mount both use it. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
 
 ```ts
 import { ByteSize, Effect } from "effect";
@@ -208,6 +208,27 @@ const routes = HttpRouter.add("POST", "/webhook", () =>
 ```
 
 Oversized `content-length` headers are rejected before reading. If `MaxBodySize` is undefined, the reader refuses before reading with `RequestBodyTooLarge` and `limit: 0`, including on routes mounted outside `appHost`. Native Effect owns body collection and connection cleanup after chunked overflow; connection reuse depends on its unread-body drain limit. `RequestBodyTooLarge` is a Schema tagged error with the string tag `"RequestBodyTooLarge"` and a numeric byte `limit`, without the request or its credentials. It implements Effect's `HttpServerRespondable` protocol, answering 413 with an RFC 9457 problem whose `detail` names the byte limit. Consume the body once through this reader and decode the result in the application.
+
+### Serving a Fetch API handler
+
+A library that answers a Fetch `Request` with a `Response`, such as an auth provider or a webhook receiver, mounts as a native route through `fetchRoute` from `server/fetchRoute.ts`. It is the one way to serve such a handler: it reads the body through `readBoundedBody`, resolves the client's address, and returns the handler's `Response` as the route's answer.
+
+```ts
+import { HttpRouter } from "effect/http";
+import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
+
+const webhooks = HttpRouter.add(
+	"POST",
+	"/hooks/*",
+	fetchRoute((request, client) => handleWebhook(request, client.address)),
+);
+```
+
+`handleWebhook` is the application's own `(request: Request, address: string | undefined) => Effect<Response>`. The handler receives the Fetch `Request` and a `ClientAddress` with an `address` and a `source` of `"peer"` or `"forwarded"`. A GET or HEAD request reads no body; any other method reads it through `readBoundedBody`, so it needs `HttpIncomingMessage.MaxBodySize` like any bounded route and answers 413 beyond it before the handler runs. Interrupting the route, such as when the client disconnects, aborts `request.signal`, so a `fetch` the handler passed that signal to stops too.
+
+The client address follows `HostClientAddress` from `server/HostClientAddress.ts`, a `Context.Reference` of `{ trustedProxy?, clientIpHeader? }` that trusts nothing by default. `@shivaedev/server`'s `appHost` provides it from its `trustedProxy` and `AUTH_CLIENT_IP_HEADER`; a route served elsewhere provides it with `Effect.provideService`. An untrusted peer's `forwarded`, `x-forwarded-for` and `x-real-ip` headers and the configured header are removed before the handler sees the request, and the address is the peer's. A trusted proxy's configured header, `x-forwarded-for` by default, yields the rightmost hop that is not a trusted proxy as a `forwarded` address, or the peer when there is none.
+
+The same resolution is available on its own: `clientAddress({ trustedProxy?, clientIpHeader? })` from `server/clientAddress.ts` returns an Effect function that takes a request's mutable `Headers`, reads the transport peer from `HttpServerRequest` and answers the `ClientAddress`. `clientIpHeaderConfig` from the same module reads `AUTH_CLIENT_IP_HEADER` with the `x-forwarded-for` default, the setting both the application host and Better Auth use. `TrustedProxy` from `server/adapters/trustedProxy.ts` is the Schema for a comma-separated list of IPv4 or IPv6 addresses and CIDR ranges, and `proxyRanges` from `server/adapters/proxyRanges.ts` parses one into normalized ranges.
 
 ### Install and limits
 
