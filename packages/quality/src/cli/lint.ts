@@ -34,7 +34,7 @@ export const reportLint = Effect.fn("Cli.reportLint")(
 			baseline: session.config.baseline,
 			checked: session.inventory.sources.length,
 			descriptions: new Map(session.config.active.map((rule) => [rule.id, rule.description])),
-			registry: session.config.exceptions.length === 0 ? session.config.registry : `${relative(session.config.root, session.config.file)} exceptions`,
+			registry: `${relative(session.config.root, session.config.file)} exceptions`,
 		};
 		const halves = session.config.active.flatMap((rule) => (rule.deepHalf === undefined ? [] : [`${rule.id} ${rule.deepHalf.name}`]));
 		const deep = [

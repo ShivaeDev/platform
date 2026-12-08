@@ -1,6 +1,6 @@
 import { Effect, Path } from "effect";
 import { loadConfig, type ResolvedConfig } from "#config/load.ts";
-import { type BaselineFile, readBaseline, readInput } from "#engine/baselineFile.ts";
+import { type BaselineFile, readBaseline } from "#engine/baselineFile.ts";
 import { generateFirst } from "#engine/generateFirst.ts";
 import { installedDependencies } from "#engine/installedDependencies.ts";
 import { runRules } from "#engine/runRules.ts";
@@ -76,14 +76,6 @@ export const openSession = Effect.fn("Engine.openSession")(function* (
 ): Effect.fn.Return<Session, SetupFailure, RuleServices> {
 	const config = selected(yield* loadConfig(cwd, configPath), set);
 	yield* installedDependencies(config.root);
-	const selection = configPath === undefined ? "" : ` --config ${configPath}`;
-	for (const path of new Set([config.registry, "quality/registry.json"])) {
-		if ((yield* readInput(config.root, path)) !== undefined) {
-			return yield* new SetupFailure({
-				message: `${path} holds legacy exceptions. Run \`quality exceptions migrate${selection} --from ${path}\` to move them into ${config.file}.`,
-			});
-		}
-	}
 	const baseline = yield* readBaseline(config);
 	yield* generateFirst(config.root);
 	const scanned = yield* scan(config);

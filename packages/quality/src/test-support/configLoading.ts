@@ -88,7 +88,6 @@ export const configLoading = storyKit({
 					baseline: loaded.baseline,
 					entries: loaded.entries,
 					file: relative(engine.root, loaded.file),
-					registry: loaded.registry,
 					root: relative(engine.root, loaded.root),
 					sources: loaded.sources,
 				};

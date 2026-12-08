@@ -627,7 +627,6 @@ Import names from their defining module; there is no root entry. The package's `
 | `extensions`       | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | Source extensions.                                                                                                    |
 | `baseline`         | `quality-baseline.jsonl`                                     | Root shard for paths outside packages; package shards use `packages/<package>/quality-baseline.jsonl`.                |
 | `exceptions`       | `[]`                                                         | Permanent exceptions as `{ files, rules, reason, subject? }`.                                                         |
-| `registry`         | `quality/registry.json`                                      | Legacy input for upgrades; run `quality exceptions migrate`.                                                          |
 | `local`            | `[]`                                                         | Exposed extension API for rules made with `defineRule`; not required for adoption.                                    |
 | `rules`            | Every rule at `error`                                        | Options by rule id, such as import boundaries. An explicit `error` or `{ level: "error", options }` is also accepted. |
 | `preCommit`        | `"full"`                                                     | `"staged"` makes the pre-commit hook check only the staged files with Biome, except in a Claude Code cloud session.   |
@@ -682,13 +681,11 @@ quality lint [--config <file>] [--fast | --full]
 quality ci [--coverage]
 quality setup [--config <file>]
 quality fix [--config <file>] [--rule <id>]...
-quality exceptions migrate [--config <file>] [--from <registry>]
 quality baseline merge <ancestor> <current> <other>
 quality baseline install-driver
 quality baseline write [--config <file>] [--rule <id>]...
 quality baseline prune [--config <file>] [--against <ref>]
 quality baseline tighten [--config <file>] [--staged]
-quality baseline migrate [--config <file>] [--from <file>]
 quality hooks install [--config <file>] [--force]
 quality hooks uninstall
 quality hooks status
@@ -697,9 +694,9 @@ quality hooks pre-commit [--config <file>]
 
 Baseline JSON Lines entries may include a non-empty `reason` explaining retained debt. Lowering or moving an entry keeps its reason.
 
-Every command runs under a heap limit that Quality sets itself: 2048 MB for a lint of the fast rules and 3072 MB for a run of every rule: a lint or pre-commit hook that `--full`, `CI` or a cloud session makes full, and `fix` and the `baseline` and `exceptions` commands, which always run every rule. The executable reads the run set from its arguments and environment, starts Node again with `--max-old-space-size` set to that limit, and forwards signals and the exit code. A run that reaches the limit exits with `2` and a last line naming the limit, both limits and how to raise them. A limit set through `NODE_OPTIONS=--max-old-space-size=<megabytes>`, or passed to `node` directly, is kept as it is and the executable runs in one process.
+Every command runs under a heap limit that Quality sets itself: 2048 MB for a lint of the fast rules and 3072 MB for a run of every rule: a lint or pre-commit hook that `--full`, `CI` or a cloud session makes full, and `fix` and the `baseline` commands, which always run every rule. The executable reads the run set from its arguments and environment, starts Node again with `--max-old-space-size` set to that limit, and forwards signals and the exit code. A run that reaches the limit exits with `2` and a last line naming the limit, both limits and how to raise them. A limit set through `NODE_OPTIONS=--max-old-space-size=<megabytes>`, or passed to `node` directly, is kept as it is and the executable runs in one process.
 
-`quality` alone runs lint. The commands above use the default error-level policy. `prune --against` follows renames since the target's merge base; without a target it tries `origin/HEAD`, `origin/main`, then `origin/master`, and prunes without following moves when no merge base is available. An explicit target with unavailable history fails; fetch the needed history before rerunning. `migrate` splits a single JSON Lines baseline into shards, or converts an earlier JSON baseline into sharded JSON Lines. Use `--from quality/baseline.jsonl` for an existing single-file baseline. It removes the source after writing the shards.
+`quality` alone runs lint. The commands above use the default error-level policy. `prune --against` follows renames since the target's merge base; without a target it tries `origin/HEAD`, `origin/main`, then `origin/master`, and prunes without following moves when no merge base is available. An explicit target with unavailable history fails; fetch the needed history before rerunning.
 
 | Exit code | Meaning                                                                                                                          |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------- |

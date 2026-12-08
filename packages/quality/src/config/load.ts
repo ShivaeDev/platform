@@ -19,7 +19,6 @@ export interface ResolvedConfig extends ResolvedRules, InventoryScope {
 	readonly file: string;
 	readonly nonEffectFolders: readonly string[];
 	readonly preCommit: PreCommit;
-	readonly registry: string;
 	readonly root: string;
 }
 
@@ -42,7 +41,6 @@ function resolved(root: string, file: string, config: ConfigInput, rules: Resolv
 		file,
 		nonEffectFolders: config.nonEffectFolders ?? [],
 		preCommit: config.preCommit ?? "full",
-		registry: config.registry ?? "quality/registry.json",
 		root,
 		sources: config.sources ?? ["."],
 	};
