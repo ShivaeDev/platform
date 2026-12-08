@@ -1,6 +1,6 @@
 import { Cause, Effect, ErrorReporter, Predicate, Schema } from "effect";
 import { BoundaryWording } from "#BoundaryWording.ts";
-import { infrastructureRejection, isRetryable } from "#infrastructure.ts";
+import { isRetryable } from "#infrastructure.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { isSensitiveKey, redactText } from "#sensitive.ts";
 import { ServiceUnavailable } from "#taxonomy.ts";
@@ -43,10 +43,10 @@ function reportUnexpected(cause: Cause.Cause<unknown>): Effect.Effect<void> {
 	);
 }
 function infrastructureAnswer(failure: unknown, unavailable: string | undefined) {
-	if (unavailable === undefined || !isRetryable(failure)) {
-		return infrastructureRejection(failure);
+	if (!isRetryable(failure)) {
+		return undefined;
 	}
-	const answer = new ServiceUnavailable({ message: unavailable });
+	const answer = new ServiceUnavailable({ message: unavailable ?? "The service is unavailable. Try again later." });
 	Object.defineProperty(answer, "cause", { configurable: true, enumerable: false, value: failure });
 	return answer;
 }
