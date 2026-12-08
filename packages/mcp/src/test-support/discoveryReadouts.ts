@@ -32,6 +32,17 @@ export function discoveryReadouts(engine: Engine) {
 		return json(new URL(RESOURCE_METADATA, engine.baseUrl).href, ResourceMetadata);
 	}
 	return {
+		discoveryCaching: () =>
+			Effect.gen(function* () {
+				const issuer = new URL((yield* resourceMetadata()).authorizationServers[0]);
+				const documents = {
+					"authorization server metadata": new URL(`/.well-known/oauth-authorization-server${issuer.pathname.replace(/\/$/u, "")}`, issuer).href,
+					"protected resource metadata": new URL(RESOURCE_METADATA, engine.baseUrl).href,
+				};
+				return yield* Effect.forEach(Object.entries(documents), ([name, url]) =>
+					Effect.promise(async () => `${name}: ${(await fetch(url)).headers.get("cache-control") ?? "no cache-control"}`),
+				);
+			}),
 		resourceMetadata: () =>
 			Effect.map(resourceMetadata(), (metadata) => ({
 				authorizationServers: metadata.authorizationServers.map((url) => path(engine, url)),

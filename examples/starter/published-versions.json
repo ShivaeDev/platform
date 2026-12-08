@@ -14,6 +14,7 @@
 	"@shivaedev/deploy": "0.11.0",
 	"@shivaedev/discord": "0.7.0",
 	"@shivaedev/email": "0.10.14",
+	"@shivaedev/environment": "0.0.0",
 	"@shivaedev/errors": "0.17.0",
 	"@shivaedev/events": "0.5.1",
 	"@shivaedev/form": "0.22.1",

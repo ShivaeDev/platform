@@ -47,16 +47,6 @@ export class SourceRow extends Model.Class<SourceRow>("QuerySourceRow")({
 	status: Schema.String,
 }) {}
 
-export class CopiedRow extends Model.Class<CopiedRow>("QueryCopiedRow")({
-	amount: Schema.NumberFromString,
-	copiedKey: Schema.Int,
-	createdAt: Model.Field({ json: Schema.DateFromString, select: Schema.Date }),
-	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
-	name: Schema.String,
-}) {}
-
-export const copyColumns = { amount: "amount", copiedKey: "sourceKey", name: "displayName" } as const;
-
 export class PartialRow extends Model.Class<PartialRow>("QueryPartialRow")({
 	a: Schema.String,
 	b: Schema.NumberFromString,

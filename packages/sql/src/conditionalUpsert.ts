@@ -7,7 +7,6 @@ import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import type { Comparisons, FindManyFilter } from "#repositoryFilter.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
 import type { UpsertAssignment } from "#upsertColumns.ts";
 import { makeUpsertDecoder, type UpsertRow, upsertReturning } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
@@ -64,16 +63,14 @@ export const makeConditionalUpsert = Effect.fnUntraced(function* (
 		readonly spanPrefix: string;
 		readonly changes: RepositoryChanges;
 		readonly conflictColumns: readonly string[];
-		readonly conflictWhere?: Readonly<Record<string, unknown>>;
 		readonly idColumns: readonly string[];
 	},
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const nameTransforms = yield* sqlNameTransforms;
 	const returning = yield* upsertReturning();
-	const encode = encodeGenerated(model.insert, model.fields, nameTransforms);
+	const encode = encodeGenerated(model.insert);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
-	const decode = makeUpsertDecoder(model, nameTransforms);
+	const decode = makeUpsertDecoder(model);
 	const clause = yield* makeConflictClause(model, options);
 	return (
 		inputs: readonly unknown[],

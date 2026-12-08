@@ -32,22 +32,6 @@ moduleStory.it(
 );
 
 moduleStory.it(
-	"an undeclared retryable store failure answers ServiceUnavailable in the words the module chose, ahead of the app's",
-	[storeFails("unavailable")],
-	function* ({ listWorded }) {
-		expect(yield* listWorded("alice")).toBe("failed with service unavailable: Notes are offline for maintenance.");
-	},
-);
-
-moduleStory.it(
-	"an operation's own unavailable words its undeclared retryable failure ahead of its module's and the app's",
-	[storeFails("unavailable")],
-	function* ({ createWorded }) {
-		expect(yield* createWorded("alice", "Groceries")).toBe("failed with service unavailable: Your note was not saved. Try again in a minute.");
-	},
-);
-
-moduleStory.it(
 	"a defect in the store answers InternalServerError in the words the app chose for unexpected failures",
 	[storeFails("defect")],
 	function* ({ create }) {

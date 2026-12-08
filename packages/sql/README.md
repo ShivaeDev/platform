@@ -21,7 +21,7 @@ const rows = yield* lines.findMany({
 
 ### How to think about it
 
-The application owns the database schema. For PostgreSQL, `postgresLayer` provides one native pool and the Effect SQL clients that use it. Configure new clients with `clientOptions` to map camelCase model fields to snake_case PostgreSQL columns. A **model** describes decoded row fields and the variants used for insertion, updating and JSON. A **repository** combines native `SqlModel` CRUD with a small `findMany` query whose filters and selected results use those fields.
+The application owns the database schema. For PostgreSQL, `postgresLayer` provides one native pool and the Effect SQL clients that use it. Pass `clientOptions` to that Layer to map camelCase model fields to snake_case PostgreSQL columns. A **model** describes decoded row fields and the variants used for insertion, updating and JSON. A **repository** combines native `SqlModel` CRUD with a small `findMany` query whose filters and selected results use those fields.
 
 Repository writes announce their table and returned row keys automatically. Every written row keeps its record key, including in bulk writes. Fields marked with `bucket` and tuple buckets declared on the collection also announce their old and new bucket keys. Each write uses `transact`; start a surrounding multi-write boundary with `transact` too, so keys leave only after its owning database commits. Bare native transactions are refused because their commit cannot be observed. The change ownership comes from `changes`; this package supplies the SQL boundary and the Reactivity publisher.
 
@@ -41,7 +41,7 @@ On an eligible Railway connection, the applier reads `pg_settings`, compares liv
 
 ### One PostgreSQL pool per application
 
-`postgresLayer(url, options)` from `@shivaedev/sql/postgresLayer.ts` provides the native `PgPool` service from `@effect/sql-pg/PgPool`, `PgClient`, `SqlClient` and a database-local Reactivity service together. `options` accepts `applicationName`, `maxConnections`, `minConnections`, `connectionTTL`, `idleTimeout`, `connectRetrySchedule`, `acquireTimeout`, `transformQueryNames`, `transformResultNames` and `transformJson`. The default `maxConnections` is 10, matching native `PgPool`. Database hosts expose this through `config.maxConnections`. Queries, transactions and raw connections reserved with `yield* pool.reserve` share the same `maxConnections` budget. A reservation holds its connection until its scope closes; release it before waiting for work that needs that slot.
+`postgresLayer(url, options)` from `@shivaedev/sql/postgresLayer.ts` provides the native `PgPool` service from `@effect/sql-pg/PgPool`, `PgClient`, `SqlClient` and a database-local Reactivity service together. `options` accepts `applicationName`, `maxConnections`, `minConnections`, `connectionTTL`, `idleTimeout`, `transformQueryNames` and `transformResultNames`. The default `maxConnections` is 10, matching native `PgPool`. Database hosts expose this through `config.maxConnections`. Queries, transactions and raw connections reserved with `yield* pool.reserve` share the same `maxConnections` budget. A reservation holds its connection until its scope closes; release it before waiting for work that needs that slot.
 
 ```ts
 import * as PgPool from "@effect/sql-pg/PgPool";
@@ -56,8 +56,6 @@ const backend = Effect.gen(function* () {
 }).pipe(Effect.scoped, Effect.provide(database));
 ```
 
-A database that is still starting refuses connections. Pass native `PgPool`'s `connectRetrySchedule`, for example `Schedule.spaced("1 second")`, and a checkout that cannot open a connection waits for the schedule's next attempt instead of failing, so a query started before PostgreSQL accepts connections runs once it does. The schedule applies to every checkout for the life of the pool, not only at startup, and native `PgPool` keeps retrying for as long as the schedule allows; bound it with `Schedule.upTo` or set `acquireTimeout`, which bounds the whole acquisition, retries included. Authentication failures are not retried.
-
 `sql.batch([...])` on this client runs its statements on one connection in one round trip and returns each statement's rows as a typed tuple. Outside `withTransaction` the batch is one PostgreSQL transaction: a failing statement keeps none of the statements before it, and a setting made with `set_config(..., true)` is visible to the statements after it. Inside `withTransaction` the batch runs on the transaction's connection.
 
 The Layer owns the pool and waits for every socket to close during shutdown. A reserved connection sees committed writes from client transactions in the same database; it does not implicitly join a client's open transaction. `appDatabase` from `@shivaedev/server/appDatabase.ts` and database-backed `appHost` from `@shivaedev/server/appDatabase.ts` compose this Layer and expose the pool to application services.
@@ -65,38 +63,16 @@ The Layer owns the pool and waits for every socket to close during shutdown. A r
 ### SQL names: configure the client once
 
 ```ts
-import * as PgClient from "@effect/sql-pg/PgClient";
 import { Redacted } from "effect";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
+import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 
-const database = PgClient.layer(
-	clientOptions({
-		url: Redacted.make("postgresql://localhost/example"),
-	}),
-);
+const database = postgresLayer(Redacted.make("postgresql://localhost/example"), clientOptions({ maxConnections: 4 }));
 ```
 
-`clientOptions` enables Effect SQL's `transformQueryNames` with Effect's `String.camelToSnake` and `transformResultNames` with `String.snakeToCamel` by default. A model field `createdAt` writes the migration-created `created_at` column, and returned rows contain `createdAt`. Inserts, selects, filters, ordering, updates and raw SQL share the client's transforms; column aliases are unnecessary. Write literal migration SQL with snake_case columns. In tagged SQL, interpolated identifiers such as `sql("createdAt")` are transformed; literal SQL text stays as written. The transforms rename columns only: `clientOptions` sets native `transformJson: false`, so the keys inside a `json` or `jsonb` value and a `sql.json(...)` fragment are stored and read back as written, such as `{ "item:cooked_fish": 1 }`. Pass `transformJson: true` to rename those keys as well, as native `PgClient` does by default.
+`clientOptions` enables Effect SQL's `transformQueryNames` with Effect's `String.camelToSnake` and `transformResultNames` with `String.snakeToCamel` by default. A model field `createdAt` writes the migration-created `created_at` column, and returned rows contain `createdAt`. Inserts, selects, filters, ordering, updates and raw SQL share the client's transforms; column aliases are unnecessary. Write literal migration SQL with snake_case columns. In tagged SQL, interpolated identifiers such as `sql("createdAt")` are transformed; literal SQL text stays as written. The transforms rename columns only: the keys inside a `json` or `jsonb` value and a `sql.json(...)` fragment are stored and read back as written, such as `{ "item:cooked_fish": 1 }`. `clientOptions` sets native PgClient's `transformJson: false` for this, so a client built with `PgClient.layer(clientOptions(...))` keeps those keys too.
 
-To opt out for an existing database with quoted camelCase columns or models with snake_case fields, use `PgClient.layer(clientOptions(options, { snakeCase: false }))`. Existing native clients are unchanged until configured with this helper. Native `transformQueryNames` and `transformResultNames` supplied in `options` take precedence. For `appHost` from `@shivaedev/server/appDatabase.ts` or `appDatabase` from `@shivaedev/server/appDatabase.ts`, use `clientOptions` on their `config` object; the host forwards those native transforms to its client.
-
-### Grouped values in flat columns
-
-Use `Model.Group` from `@shivaedev/sql/Model.ts` inside a native Effect model when several columns form one value:
-
-```ts
-import { Schema } from "effect";
-import { Model as NativeModel } from "effect/schema";
-import { Model } from "@shivaedev/sql/Model.ts";
-
-class Food extends NativeModel.Class<Food>("Food")({
-	id: NativeModel.Field({ select: Schema.Number, update: Schema.Number }),
-	name: Schema.String,
-	energy: Model.Group({ low: Schema.NumberFromString, expected: Schema.NumberFromString, high: Schema.NumberFromString }, { prefix: "energy_" }),
-}) {}
-```
-
-Repository inputs and returned values contain `energy: { low, expected, high }`. Storage uses `energy_low`, `energy_expected` and `energy_high`; the prefix is concatenated with each member name. Member codecs still encode and decode each value. The application creates those columns. `findById` and `findMany`, including `select: ["energy"]`, return the struct. A chosen-column update with `columns: ["energy"]` replaces the group together and preserves other columns. Use scalar model fields for filters, ordering and conflict targets; a group declares a stored value, not a relation or a nested query language.
+To opt out for an existing database with quoted camelCase columns or models with snake_case fields, use `postgresLayer(url, clientOptions(options, { snakeCase: false }))`. Existing native clients are unchanged until configured with this helper. Native `transformQueryNames` and `transformResultNames` supplied in `options` take precedence. For `appHost` from `@shivaedev/server/appDatabase.ts` or `appDatabase` from `@shivaedev/server/appDatabase.ts`, use `clientOptions` on their `config` object; the host forwards those native transforms to its client.
 
 ### 1. Once per model: fields and writable variants
 
@@ -264,7 +240,7 @@ class Note extends Model.Class<Note>("Note")({
 
 `owner(schema)` is a schema annotation like `bucket`, so a field can carry both marks and keeps both meanings. The field decodes to the user id string and may be nullable. Building a repository dies with `OwnerFieldError`, naming the table and the fields, when a model marks two owner fields or marks a `serverOnly` or `encrypted` field as owner.
 
-Every repository built with `makeRepository` or `makeOrderedChildren` reports its model to `RepositoryModels` from `@shivaedev/sql/RepositoryModels.ts` as it is built: the table and the model, and for an owned model the owner field and its column, both named as the client's SQL name transform stores them. Under the `collectRepositoryModels` Layer from the same module, `(yield* RepositoryModels).owned` reads back each owned model the repositories built on it reported, once per model and table: a repository built twice appears once, two models over one table both appear, and one model over two tables appears for each table. `appHost` builds on that Layer, so an operation it serves reads the host's owned models; a story or script provides the Layer itself, and without it `owned` is empty. A table the application reaches only through raw SQL is covered once it has a repository on a model with an owner mark.
+Every repository built with `makeRepository` reports its model to `RepositoryModels` from `@shivaedev/sql/RepositoryModels.ts` as it is built: the table and the model, and for an owned model the owner field and its column, both named as the client's SQL name transform stores them. Under the `collectRepositoryModels` Layer from the same module, `(yield* RepositoryModels).owned` reads back each owned model the repositories built on it reported, once per model and table: a repository built twice appears once, two models over one table both appear, and one model over two tables appears for each table. `appHost` builds on that Layer, so an operation it serves reads the host's owned models; a story or script provides the Layer itself, and without it `owned` is empty. A table the application reaches only through raw SQL is covered once it has a repository on a model with an owner mark.
 
 ### Share a table's repository and domain reads between services
 
@@ -535,48 +511,17 @@ const slowestFiles = yield* results.aggregate({
 
 An optional `where` uses the `findMany` filters before grouping. `orderBy` is a list of group fields or aggregate result names, and `limit` is a nonnegative integer over the resulting groups. Unknown group, aggregate operand, filter or sort fields passed at runtime fail with `SchemaError` before SQL executes. Use native SQL for percentiles, `having`, joins and other queries outside this shape.
 
-### Copy query results into another table
+### Embed a repository select in native SQL
 
-To copy a query directly into another table, prepare a select and map each target insert field to a projected source field:
-
-```ts
-const copied = yield* archive.insertFromSelect(
-  lines.select({
-    where: { amount: 52 },
-    select: ["name", "amount", "note"],
-    orderBy: { field: "name", direction: "asc" },
-    limit: 20,
-  }),
-  { name: "name", amount: "amount", note: "note" },
-);
-```
-
-Here `archive` is another unversioned `InvoiceLine` repository with its own table. `select` takes the same query options as `findMany` and prepares an Effect SQL fragment without reading rows into the application. `insertFromSelect(source, columns)` executes one `INSERT ... SELECT ... RETURNING` statement and returns Schema-decoded target model instances, including generated fields. The mapping requires all required target insert fields, allows optional insert fields, and checks source projection names plus decoded and encoded field types. Values move within SQL, so source decoding and target input encoding do not run; compatible schemas must describe compatible database storage.
-
-A repository configured with `conflictColumns` also exposes `insertFromSelectOrIgnore(source, columns)`. It uses the same conflict columns and optional `conflictWhere` predicate as `insertOrIgnore`, skips existing keys, and returns only inserted rows. An empty source returns `[]`. Both writes join `transact` and roll back with it. Source filter encoding services and target result decoding services remain in the write's Effect environment.
-
-### Native SQL list predicates
-
-`inValues(column, values)` from `@shivaedev/sql/inValues.ts` returns an Effect requiring the native `SqlClient`. It builds a native SQL fragment: an empty list matches nothing, and a non-empty list binds each value as a parameter. Pass a column name or a native fragment for a qualified column. Keep request encoding, result decoding and the SQL itself in native `SqlSchema`:
+`select` takes the same query options as `findMany` and returns `{ fields, statement }` without reading rows. `statement` is an Effect that validates the query and prepares a native SQL fragment, so a native query can read through it:
 
 ```ts
-import { SqlClient, SqlSchema } from "effect/sql";
-import { inValues } from "@shivaedev/sql/inValues.ts";
-
 const sql = yield* SqlClient.SqlClient;
-const paymentsBySequence = SqlSchema.findAll({
-	Request: Schema.Array(Payment.fields.sequence),
-	Result: Schema.Struct({ sequence: Payment.fields.sequence }),
-	execute: (sequences) => Effect.gen(function* () {
-		const predicate = yield* inValues(sql`p.${sql("sequence")}`, sequences);
-		return yield* sql`select p.sequence from payments p where ${predicate}`;
-	}),
-});
-
-const rows = yield* paymentsBySequence([]);
+const selected = lines.select({ where: { amount: 52 }, select: ["name", "amount"], orderBy: { field: "name", direction: "asc" }, limit: 20 });
+const rows = yield* sql`${yield* selected.statement}`;
 ```
 
-`rows` is empty even when the table contains payments. The helper takes its column explicitly and leaves native `SqlSchema` visible. Use native SQL with composed schemas for joins; this helper adds no query layer or typed join.
+The rows are the driver's stored values; decode them with `Schema.Struct(selected.fields)`. For a list predicate in native SQL, use native `sql.in`: `sql.in("sequence", sequences)` binds each value as a parameter and matches nothing for an empty list, and ``sql`p.${sql("sequence")} in ${sql.in(sequences)}` `` does the same for a qualified column.
 
 ### Keyset pages over native SQL
 
@@ -637,19 +582,7 @@ const ingest = Effect.gen(function* () {
 });
 ```
 
-The application creates `readings` with `PRIMARY KEY (source, sequence)`; `sequence` and `amount` are text columns for these codecs. Composite keys contain at least two model fields. `findById` and `delete` take an object containing every key field and encode each through its field schema. `update` and `updateVoid` use the full key from the model's update input and leave the key columns unchanged. Missing key fields fail with `SchemaError` before SQL runs. A scalar `idColumn` keeps native CRUD signatures. Writes announce a composite row as the table name, a colon and a JSON array of the returned key values in `idColumn` order, such as `readings:["meter","1"]`; a PostgreSQL `bigint` key value appears as its decimal string. Use `compositeRecordKey` to derive a matching subscription key from a decoded row:
-
-```ts
-import { compositeRecordKey } from "@shivaedev/sql/compositeRecordKey.ts";
-
-const key = yield* compositeRecordKey(
-	Reading,
-	{ tableName: "readings", idColumn: ["source", "sequence"] },
-	{ source: "meter", sequence: 1 },
-);
-```
-
-Pass `[key]` to native Reactivity subscriptions or `invalidateOnCommit`. The helper encodes only the named key fields through the model's select schemas, in `idColumn` order, so decoded `NumberFromString` fields and bigint ids match the writer's stored key values. Codec encoding services remain in the Effect environment, and encoding failures are typed `SchemaError`. It also unwraps native PostgreSQL parameters such as `int8`. The low-level `compositeId` from `@shivaedev/changes/keys.ts` continues to accept stored values in that same column order.
+The application creates `readings` with `PRIMARY KEY (source, sequence)`; `sequence` and `amount` are text columns for these codecs. Composite keys contain at least two model fields. `findById` and `delete` take an object containing every key field and encode each through its field schema. `update` and `updateVoid` use the full key from the model's update input and leave the key columns unchanged. Missing key fields fail with `SchemaError` before SQL runs. A scalar `idColumn` keeps native CRUD signatures. Writes announce a composite row as the table name, a colon and a JSON array of the returned key values in `idColumn` order, such as `readings:["meter","1"]`; a PostgreSQL `bigint` key value appears as its decimal string. A repository read pinned to the full key, such as `findById`, listens on that same key, so a live read refreshes after the write commits.
 
 `conflictColumns` is a nonempty tuple of inserted model fields backed by a database unique constraint or primary key. It can differ from the primary key, including a unique external key beside a generated ID. Declaring it adds these methods:
 
@@ -661,19 +594,6 @@ Pass `[key]` to native Reactivity subscriptions or `invalidateOnCommit`. The hel
 | `upsertMany`         | Readonly array of model insert inputs and `{ updateColumns: [...] }` | An array of `{ row, inserted }` results.                                                       |
 
 All four methods encode with the model's insert schema and retain its codec services. `upsert` and `upsertMany` require a nonempty list of inserted, updateable fields; primary-key, conflict-key and generated fields are excluded. String entries replace those columns with their incoming encoded values on conflict. Other stored values stay intact. A selected optional field must be present in every encoded input. Unknown, empty, protected or absent update columns fail with `SchemaError`. A violation of another unique constraint remains a native `SqlError`.
-
-For a partial unique index such as `CREATE UNIQUE INDEX ON entries (a, b) WHERE kind = 'x'`, add `conflictWhere` beside `conflictColumns`:
-
-```ts
-const entries = yield* makeRepository(Entry, {
-  tableName: "entries",
-  conflictColumns: ["a", "b"],
-  conflictWhere: { kind: "x" },
-});
-const inserted = yield* entries.insertManyOrIgnore(inputs);
-```
-
-All four conflict methods use this target, producing `ON CONFLICT (a, b) WHERE kind = 'x'` before `DO NOTHING` or `DO UPDATE SET ...`, followed by `RETURNING`. `conflictWhere` uses typed equality entries like `findMany.where`: decoded field values pass through their field codecs. PostgreSQL quotes the encoded target values in one preliminary query so the conflict target contains constants and matches the partial index under both default and generic plans. Insert values and `updateWhere` operands remain bound parameters. Rows outside the index predicate can insert with the same key. A target that matches no unique index fails with native `SqlError` in the error channel. Use native `SqlClient` and `SqlSchema` for SQL expressions or other conflict policies.
 
 Declare conflict behavior per field in the same `updateColumns` list:
 
@@ -698,7 +618,7 @@ const result = yield* pullRequests.upsert(incoming, {
 });
 ```
 
-`updateWhere` uses the repository filter shape: equality, `in`, ranges and text patterns combine with AND. A field names the stored column; `{ excluded: "field" }` refers to an incoming column of the same decoded type, in equality or range operands. The reference stands alone in its object; a key beside `excluded` fails with `SchemaError`. Literal values pass through their field codecs. The condition becomes `DO UPDATE SET ... WHERE ...`, separate from the index predicate `conflictWhere`, and does not restrict inserts. PostgreSQL evaluates it while holding the conflicting row lock, so an older or equal incoming timestamp cannot overwrite a newer stored revision.
+`updateWhere` uses the repository filter shape: equality, `in`, ranges and text patterns combine with AND. A field names the stored column; `{ excluded: "field" }` refers to an incoming column of the same decoded type, in equality or range operands. The reference stands alone in its object; a key beside `excluded` fails with `SchemaError`. Literal values pass through their field codecs. The condition becomes `DO UPDATE SET ... WHERE ...` and does not restrict inserts. PostgreSQL evaluates it while holding the conflicting row lock, so an older or equal incoming timestamp cannot overwrite a newer stored revision.
 
 On PostgreSQL, `upsert` returns `{ row, inserted }`: `row` is the decoded model and `inserted` is `true` for an insert and `false` for an update. Read the model from `saved.row` or destructure `{ row }`. `upsertMany` returns the same shape for each returned row. `UpsertRow` is exported from `@shivaedev/sql/upsertResult.ts`.
 
@@ -706,7 +626,7 @@ With `updateWhere`, the typed result is `{ _tag: "Inserted", row, inserted: true
 
 `upsertMany(inputs, { updateColumns, updateWhere })` accepts the same condition and returns one tagged result per input, in input order. It executes one statement per input inside one transaction, so a later failure rolls back earlier writes. This uses more database round trips than an unconditional batch. Other batch calls use the chunked statements described below.
 
-Versioned repositories with `conflictColumns` offer `insertOrIgnore`, including optional `conflictWhere`; other conflict writes remain unavailable because they would overwrite rows without comparing versions. `versionColumn` accepts a scalar or composite `idColumn`.
+Versioned repositories with `conflictColumns` offer `insertOrIgnore`; other conflict writes remain unavailable because they would overwrite rows without comparing versions. `versionColumn` accepts a scalar or composite `idColumn`.
 
 ### Batch writes
 
@@ -764,41 +684,6 @@ export const PurgeAudit = defineSchedule({
 
 Here the application's `AuditEntry` model has a `createdAt` field decoded as `Date`. Register `PurgeAudit` in the jobs Layer's `jobs` list and provide the database and change-feed Layers to the worker.
 
-#### Whole groups across tables
-
-Use `deleteGroupsBatched` from `@shivaedev/sql/deleteGroupsBatched.ts` when a parent and its children must fit together. Keep `repository.deleteBatched` for single-table purges with constant-size collection hints. The grouped helper takes the same `batchSize`, `maxRows` and `pause`, plus a parent `tableName`, `select(limit)` and `delete(value)` callbacks. It shares the parent table's purge lock with single-table runs and requires PostgreSQL, at least two pool connections and a call outside transactions.
-
-`select` runs inside each batch transaction and returns an ordered array of `{ value, rowCount }`. Return at most `limit` candidates, with a positive safe-integer count including every parent and child row that `delete` will remove. Lock candidate parents with native SQL, and have concurrent group writers take the same parent lock before changing children, so counts remain accurate through deletion. Count rows in a separate statement after acquiring the parent locks, as below, to include changes committed before lock acquisition. The helper selects the longest prefix that fits the smaller of the batch budget and the remaining total budget; it never splits a group or skips past an oversized first group. If no group fits, the run returns the count already removed. A partially filled batch can be followed by another batch after `pause`.
-
-```ts
-import { Effect } from "effect";
-import { deleteGroupsBatched } from "@shivaedev/sql/deleteGroupsBatched.ts";
-import { inValues } from "@shivaedev/sql/inValues.ts";
-
-const removed = yield* deleteGroupsBatched({
-  tableName: "runs",
-  batchSize: 1_000,
-  maxRows: 50_000,
-  pause: "100 millis",
-  select: (limit) => Effect.gen(function* () {
-    const locked = yield* sql<{ id: number }>`
-      select id from runs where finished_at < ${cutoff}
-      order by id limit ${limit} for update skip locked`;
-    const selected = yield* inValues(sql`r.id`, locked.map(({ id }) => id));
-    return yield* sql<{ value: number; rowCount: number }>`
-      select r.id as value,
-        (1 + (select count(*) from run_steps s where s.run_id = r.id))::int as "rowCount"
-      from runs r where ${selected} order by r.id`;
-  }),
-  delete: (runId) => Effect.gen(function* () {
-    yield* steps.delete({ runId });
-    yield* runs.delete(runId);
-  }),
-});
-```
-
-Here `sql` is the native client and `steps` and `runs` are repositories. The callbacks own eligibility, group membership, locking and accurate row counts; the helper owns budget selection and the independent commit boundary. Use repository deletes for each table, including children, so deleted items and declared owner buckets refresh after each committed batch. Unaffected owner readers receive no deleted identities. Raw SQL deletes instead need explicit `invalidateOnCommit` keys. A failure anywhere in a batch discards all of that batch's deletes and announcements, including earlier groups in the same batch; previous committed batches and refreshes remain. Callback failures and required services remain in the returned Effect, alongside SQL, schema and purge-availability errors.
-
 ### Optimistic concurrency
 
 Declare a numeric version field in the model's select and update variants, leave it out of insert, and select it with `versionColumn`:
@@ -844,28 +729,6 @@ yield* documents.updateVoid({ ...key, lockVersion: 1, name: "Final" }, { columns
 ```
 
 Only the chosen columns are assigned, and the version increments once. Other values need not be read or sent back. The version is required and cannot appear in `columns`. Stale partial writes fail with the same `OptimisticConcurrencyError` and leave the row unchanged.
-
-### Ordered children under a parent
-
-`makeOrderedChildren` from `@shivaedev/sql/makeOrderedChildren.ts` uses a PostgreSQL parent-row lock to serialize `append`, `move` and `reorder` for that parent:
-
-```ts
-const orderedDays = yield* makeOrderedChildren(Day, {
- tableName: "days",
- parentColumn: "planId",
- parentTable: "plans",
- positionColumn: "position",
- versionColumn: "version",
-});
-
-yield* orderedDays.append(planId, { id: dayId, name: "Training" });
-yield* orderedDays.move(planId, dayId, 0);
-yield* orderedDays.reorder(planId, [thirdDayId, dayId, secondDayId]);
-```
-
-The native model declares the parent field and numeric position in its insert variant, and keeps its ID in select and update. Like a repository, the helper keys children by the model's `id` field and names its spans after the table, such as `days.reorder`; pass `idColumn` for a different key, which a model without an `id` field must do or the call does not compile, and `spanPrefix` to name the spans differently. It locks the parent row by the parent table's `id` column unless `parentIdColumn` names another. When configured, the version field follows the versioned repository convention above. `append` supplies the parent and next position, starting at zero for an empty parent, and initializes the configured version to zero. `move` takes a zero-based destination and shifts siblings. `reorder` takes exactly the IDs currently under that parent, once each. These two operations assign positions in one statement without touching content or versions, so an existing versioned edit can still save. They fail with `ChildOrderError` from `@shivaedev/sql/orderedChildStatements.ts` for `membership` or `position`; a missing parent fails with `NoSuchElementError`.
-
-The lock is held until the transaction commits, including when called inside `transact`. A concurrent reorder of that parent waits. Use these helpers for ordering writes under the same parent. The application owns the parent foreign key and DDL; if positions are unique within a parent, declare `UNIQUE (plan_id, position) DEFERRABLE INITIALLY DEFERRED` so positions can swap within the transaction.
 
 ### Transactions and invalidation
 
@@ -1000,43 +863,6 @@ const serializeInvoiceJob = (input: typeof InvoiceLine.update.Type) =>
 
 `advisoryXactLock(key: bigint | string)` waits for PostgreSQL's `pg_advisory_xact_lock` on the current client's transaction. A bigint is passed as a signed 64-bit PostgreSQL key without converting it to a JavaScript number. A string uses PostgreSQL's `hashtextextended(key, 0)` as its bigint key; use the same string in cooperating callers. Hash collisions share a lock. Different keys proceed independently. The lock lasts until commit or rollback, including rollback when the holding fiber is interrupted. Outside a transaction, the function fails with typed `AdvisoryLockOutsideTransaction` from the same module. SQL failures remain typed `SqlError` and follow the surrounding `transact`'s `onSqlError` when it has one.
 
-### Bounded, resumable PostgreSQL backfills
-
-Use `backfillPostgres` from `@shivaedev/sql/backfillPostgres.ts` for data work that needs separate commits. Run it after schema migrations, outside any transaction. The application owns its checkpoint table, the ordered selection and the row transformation. All runners of the same backfill must use the same advisory lock key.
-
-```ts
-import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
-import { backfillPostgres } from "@shivaedev/sql/backfillPostgres.ts";
-import { invalidateOnCommit } from "@shivaedev/sql/transact.ts";
-
-const capitalizeNames = Effect.gen(function* () {
-	const sql = yield* SqlClient.SqlClient;
-	return yield* backfillPostgres({
-		batchSize: 100,
-		lock: "items:capitalize_names",
-		loadProgress: Effect.map(
-			sql<{ readonly id: number }>`select last_id as id from backfill_progress where name = 'capitalize_names'`,
-			([row]) => row?.id ?? 0,
-		),
-		select: (after, limit) => sql<{ readonly id: number }>`select id from items where id > ${after} order by id limit ${limit} for update`,
-		process: (row) =>
-			Effect.gen(function* () {
-				yield* sql`update items set name = upper(name) where id = ${row.id}`;
-				yield* invalidateOnCommit([`item:${row.id}`]);
-			}),
-		saveProgress: (last) => sql`insert into backfill_progress (name, last_id) values ('capitalize_names', ${last.id})
-			on conflict (name) do update set last_id = excluded.last_id`,
-	});
-});
-```
-
-Create `items` and `backfill_progress` in numbered migrations; the example's checkpoint table has a text primary key `name` and an integer `last_id`. Each batch takes a transaction-scoped advisory lock before `loadProgress`, passes the checkpoint and `batchSize` to `select`, processes rows sequentially and saves progress from the last selected row in that same `transact`. It processes at most `batchSize` rows even if selection returns more; use SQL `LIMIT` to bound reads and locks too. An empty selection finishes the invocation and its result counts rows processed during that invocation, including rows whose transformation made no change. Progress must advance over every selected row, including unchanged rows.
-
-Use repository writes or record raw writes with `invalidateOnCommit`; each committed batch announces its changes through the existing SQL channel. A failed or interrupted batch rolls back its rows, checkpoint and recorded changes while earlier commits remain. Call the helper again to reload the stored checkpoint and resume. A completed rerun processes zero rows. Callback failures and native SQL errors stay typed; invalid batch sizes fail with `SchemaError`, and an enclosing transaction fails with `BackfillInsideTransaction` before processing. `batchSize` must be a positive safe integer.
-
-The helper adds no ledger entries and does not change `migratePostgres`'s single transaction for pending numbered migrations. Keep checkpoint writes on the provided client and inside `saveProgress`. Choose a stable, uniquely ordered cursor that cannot skip remaining work. The application decides how concurrent inserts or edits relate to that cursor and owns any retry policy. Effects outside PostgreSQL cannot be rolled back with a batch.
-
 ### PostgreSQL migrations: one discovered folder
 
 Migrations live in a `migrations` folder beside the code that registers them: an application's in `src/server/migrations/`, a feature module's in `src/modules/<name>/server/migrations/`. Name each file with a four-digit zero-padded sequential number, an underscore and a snake_case name, such as `0007_add_note_tags.ts`. Every migration is a TypeScript file that exports its SQL Effect as the default export:
@@ -1146,18 +972,15 @@ NOTIFY is a wake-up signal, not a durable log. Transaction payloads contain only
 Import the module that defines the name; there is no root entry.
 
 - `@shivaedev/sql/clientOptions.ts`: `clientOptions(options, { snakeCase? })`, `SqlNameTransforms` — Add default native name transforms to driver or app host options; opt out with `snakeCase: false`.
-- `@shivaedev/sql/inValues.ts`: `inValues(column, values)` — Native list predicate with match-nothing semantics for an empty list; requires `SqlClient`.
 - `@shivaedev/sql/readSql.ts`: `` readSql`...` ``, `MultiColumnKeyParameter` — Raw SQL read that binds each interpolated bucket or row key's value and records the key for a live query before sending; refuses tuple bucket and composite row keys, failing with `MultiColumnKeyParameter` only when an interpolated key's type may hide one; requires `SqlClient`.
 - `@shivaedev/sql/keysetPage.ts`: `keysetPage(options)`, `KeysetOrder`, `KeysetPageQuery`, `KeysetPage` — Native seek and order fragments with a required unique tie-breaker, validated page size and one-row lookahead; predicates, result schemas and cursor formats stay with the caller.
 - `@shivaedev/sql/int8.ts`: `int8(field)` — PostgreSQL bigint storage codec using the supplied field schema.
 - `@shivaedev/sql/int4Array.ts`: `int4Array(field)` — PostgreSQL integer-array storage codec, including typed empty arrays.
 - `@shivaedev/sql/jsonb.ts`: `jsonb(schema)` — PostgreSQL `jsonb` storage codec using the supplied value schema.
 - `@shivaedev/sql/json.ts`: `json(schema)` — PostgreSQL `json` storage codec using the supplied value schema; keeps object key order as written.
-- `@shivaedev/sql/compositeRecordKey.ts`: `compositeRecordKey(model, { tableName, idColumn }, value)` — Encodes decoded composite key fields into the published record key.
 - `@shivaedev/sql/defineRepository.ts`: `defineRepository({ id, initialize })` — Native Context service and `.layer` for a shared repository shape; the initializer's dependencies, errors and scoped resources belong to its Layer.
-- `@shivaedev/sql/repository.ts`: `makeRepository(model, options)` — `collection` (required for bucket models, and it names the table) or `tableName`, scalar or composite `idColumn` (defaults to `"id"` when the model has that field), `spanPrefix` (defaults to the table name), optional `versionColumn`, `conflictColumns` and `conflictWhere`; requires native `SqlClient`.
-- `@shivaedev/sql/makeOrderedChildren.ts`: `makeOrderedChildren(model, options)` — `tableName`, `parentColumn`, `parentTable` and `positionColumn`, `idColumn` (defaults to `"id"` when the model has that field), `parentIdColumn` (defaults to `"id"`), `spanPrefix` (defaults to the table name) and optional `versionColumn`; returns `append`, `move` and `reorder` and requires native `SqlClient`.
-- `@shivaedev/sql/RepositoryModels.ts`: `RepositoryModels`, `RepositoryModel`, `OwnedModel`, `ModelOwner` — Reference that `makeRepository` and `makeOrderedChildren` call with `{ model, table, owner }` while they are built, and whose `owned` reads back the models with an owner field; the application host provides it to mask the model's sensitive fields in every diagnostic and to collect the owned models, and its default records nothing and reads back none.
+- `@shivaedev/sql/repository.ts`: `makeRepository(model, options)` — `collection` (required for bucket models, and it names the table) or `tableName`, scalar or composite `idColumn` (defaults to `"id"` when the model has that field), `spanPrefix` (defaults to the table name), optional `versionColumn` and `conflictColumns`; requires native `SqlClient`.
+- `@shivaedev/sql/RepositoryModels.ts`: `RepositoryModels`, `RepositoryModel`, `OwnedModel`, `ModelOwner` — Reference that `makeRepository` calls with `{ model, table, owner }` while they are built, and whose `owned` reads back the models with an owner field; the application host provides it to mask the model's sensitive fields in every diagnostic and to collect the owned models, and its default records nothing and reads back none.
 - `@shivaedev/sql/RepositoryModels.ts`: `collectRepositoryModels` — Layer providing `RepositoryModels` that collects owned models, keyed by model and table, for `owned`.
 - `@shivaedev/sql/repository.ts`: `OptimisticConcurrencyError` — Typed stale or missing-row failure for versioned writes, with `tableName`, `id`, `expectedVersion`, `reason: "missing" | "stale"`.
 - `@shivaedev/sql/allRows.ts`: `allRows` — Filter for `delete` and `deleteBatched` that removes every row; both refuse a filter without a defined entry.
@@ -1172,7 +995,6 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`; only `.ts` files run, and a `.sql` file runs when a migration reads it through `sqlScript`.
 - `@shivaedev/sql/sqlScript.ts`: `sqlScript(text)` — Run SQL text with several statements as one statement through a `DO` block; requires `SqlClient`.
 - `@shivaedev/sql/migrations.ts`: `migratePostgres(options)` — Native loader, required `lockTimeout`, optional `components`, `release` and ledger `table`, default `effect_sql_migrations`.
-- `@shivaedev/sql/backfillPostgres.ts`: `backfillPostgres({ batchSize, lock, loadProgress, select, process, saveProgress })` — Bounded transactions with application-owned checkpoints; returns the rows processed in this invocation. `BackfillInsideTransaction` rejects an enclosing transaction.
 - `@shivaedev/sql/assertPostgresMigrations.ts`: `assertPostgresMigrations({ loader, table?, components? })` — Read-only readiness check of required migration IDs and names in the native ledger and registered schema components.
 - `@shivaedev/sql/pendingPostgresMigrations.ts`: `pendingPostgresMigrations({ loader, table?, components? })` — Pending ledger migrations as ID and name, and pending schema components as name and detail.
 - `@shivaedev/sql/postgresRelease.ts`: `postgresRelease(release, table?)`, `readPostgresRelease(table?)` — Release marker schema component and its reader.
@@ -1194,15 +1016,14 @@ Import the module that defines the name; there is no root entry.
 pnpm add @shivaedev/sql effect @effect/sql-pg
 ```
 
-`effect` is a peer. Install the native driver your application uses; this command chooses PostgreSQL. Provide its layer, and provide native Reactivity when using `transact` or `invalidateOnCommit`:
+`effect` is a peer, and `@effect/sql-pg` is the optional peer that `postgresLayer` runs on. Provide `postgresLayer`, which brings the pool, the native clients and the Reactivity that `transact` and `invalidateOnCommit` use; inside an application, server's `appDatabase` composes it for you:
 
 ```ts
-import * as PgClient from "@effect/sql-pg/PgClient";
-import { Layer, Redacted } from "effect";
-import * as Reactivity from "effect/reactivity/Reactivity";
+import { Redacted } from "effect";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
+import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 
-const database = Layer.merge(PgClient.layer(clientOptions({ url: Redacted.make("postgresql://localhost/example") })), Reactivity.layer);
+const database = postgresLayer(Redacted.make("postgresql://localhost/example"), clientOptions({}));
 
 const save = saveInvoiceLine({
 	id: 1,
@@ -1218,7 +1039,7 @@ The application's startup runs migrations and keeps its database scope alive for
 
 Query decoding and invalid limits can fail with `SchemaError`; SQL statement failures remain `SqlError`. `findById` adds `NoSuchElementError` for a missing row. Unversioned `update` defects if it returns no row unless called with `{ onMissing: "fail" }`, which keeps `NoSuchElementError` in the error channel. Versioned updates and deletes instead fail with typed `OptimisticConcurrencyError` when their ID and expected version match no row. A failed `COMMIT` is a typed `SqlError` like any other statement failure.
 
-Building a repository whose model and options disagree dies with `BucketRegistrationError`, `ServerOnlyKeyError`, `EncryptedKeyError` or `OwnerFieldError` from `@shivaedev/sql/repositoryCollection.ts`, so `makeRepository` and `makeOrderedChildren` keep them out of the error channel. They describe a bug in the application's model, which no caller can act on, so an operation that builds its repository as it runs declares none of them, and the defect reaches logs and error reports with its message. A model with an encrypted field dies the same way with `ColumnKeyError` from `@shivaedev/sql/ColumnKey.ts` when the column key is missing or malformed.
+Building a repository whose model and options disagree dies with `BucketRegistrationError`, `ServerOnlyKeyError`, `EncryptedKeyError` or `OwnerFieldError` from `@shivaedev/sql/repositoryCollection.ts`, so `makeRepository` keeps them out of the error channel. They describe a bug in the application's model, which no caller can act on, so an operation that builds its repository as it runs declares none of them, and the defect reaches logs and error reports with its message. A model with an encrypted field dies the same way with `ColumnKeyError` from `@shivaedev/sql/ColumnKey.ts` when the column key is missing or malformed.
 
 Map named constraints at the operation that understands them. `mapSqlError` returns a mapper for `transact`'s `onSqlError` or `Effect.mapError` on an Effect whose error is `SqlError`:
 

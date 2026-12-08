@@ -21,17 +21,9 @@ export const bucketRows = Effect.gen(function* () {
 		"listId" text, owner text not null, slug text unique not null, version integer not null default 0)`,
 		() => sql`drop table ${sql(tableName)}`.pipe(Effect.orDie),
 	);
-	const sourceTable = `${tableName}_source`;
-	yield* Effect.acquireRelease(sql`create table ${sql(sourceTable)} (like ${sql(tableName)} including all)`, () =>
-		sql`drop table ${sql(sourceTable)}`.pipe(Effect.orDie),
-	);
 	const keys = collection(tableName, Schema.Number, { listId: Schema.Number, owner: Schema.String });
 	const options = { collection: keys, conflictColumns: ["slug"] } as const;
 	const rows = yield* makeRepository(BucketRow, options);
-	const source = yield* makeRepository(BucketRow, {
-		...options,
-		collection: collection(sourceTable, Schema.Number, { listId: Schema.Number, owner: Schema.String }),
-	});
 	const versioned = yield* makeRepository(BucketRow, { ...options, versionColumn: "version" });
-	return { keys, rows, source, tableName, versioned };
+	return { keys, rows, tableName, versioned };
 });

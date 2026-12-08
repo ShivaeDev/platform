@@ -155,3 +155,7 @@ mount.it(
 		]);
 	},
 );
+
+mount.it("a host without BETTER_AUTH_SECRET fails to start naming it", [], function* ({ startWithoutSecret }) {
+	expect(yield* startWithoutSecret()).toBe("failed naming BETTER_AUTH_SECRET");
+});

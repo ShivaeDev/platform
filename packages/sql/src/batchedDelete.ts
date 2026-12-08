@@ -18,11 +18,11 @@ export class BatchedDeleteUnavailable extends Data.TaggedError("BatchedDeleteUna
 	readonly reason: "transaction" | "dialect";
 }> {}
 
-export const PositiveRowCount = Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
+const PositiveRowCount = Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
 const Nonnegative = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
 const Limits = Schema.Struct({ batchSize: PositiveRowCount, maxRows: Nonnegative });
 
-export const runPurgeBatches = Effect.fnUntraced(function* <E, R>(
+const runPurgeBatches = Effect.fnUntraced(function* <E, R>(
 	tableName: string,
 	options: PurgeLimits,
 	batch: (limit: number) => Effect.Effect<{ readonly count: number; readonly done: boolean }, E, R>,
