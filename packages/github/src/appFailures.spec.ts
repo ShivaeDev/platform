@@ -93,13 +93,16 @@ appGithub.it(
 	},
 );
 
-appGithub.it("a signing failure keeps its original crypto cause off the wire", [], function* ({ appFailures, readWithInvalidKey }) {
-	yield* readWithInvalidKey();
-
-	const [failure] = yield* appFailures();
-	expect(failure).toMatchObject({ _tag: "GitHubAppError", cause: expect.any(Error), reason: "sign" });
-	expect(Object.getOwnPropertyDescriptor(failure, "cause")).toMatchObject({ enumerable: false });
-});
+appGithub.it(
+	"an App whose Config supplies an unusable private key fails as not configured naming GITHUB_APP_PRIVATE_KEY when its Layer is built",
+	[],
+	function* ({ buildWithInvalidKey, requests }) {
+		yield* outcomes([
+			["build", () => buildWithInvalidKey(), expect.stringMatching(/^not configured: .*RSA private key.*GITHUB_APP_PRIVATE_KEY/su)],
+			["requests", requests, []],
+		]);
+	},
+);
 
 for (const [trait, expected] of [
 	[lookupDropped, { reason: "transport" }],

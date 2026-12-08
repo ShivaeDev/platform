@@ -71,19 +71,6 @@ appGithub.it(
 );
 
 appGithub.it(
-	"signing an App JWT with an invalid private key records its span but keeps every credential out of failures, logs and spans",
-	[],
-	function* ({ credentialsSeenIn, readWithInvalidKey, spanNames }) {
-		yield* readWithInvalidKey();
-
-		yield* outcomes([
-			["credentials seen in", () => credentialsSeenIn(), {}],
-			["spans recorded", () => spanNames(), expect.arrayContaining(["GitHub App operation"])],
-		]);
-	},
-);
-
-appGithub.it(
 	"a delivery verified with the wrong secret records its span but keeps every credential out of failures, logs and spans",
 	[],
 	function* ({ credentialsSeenIn, receive, spanNames }) {

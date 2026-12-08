@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
+import { APP_ID, INVALID_PRIVATE_KEY, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appGithub } from "#test/appGithub.ts";
 
 const APP = { "GITHUB_APP_ID": String(APP_ID), "GITHUB_APP_PRIVATE_KEY": PRIVATE_KEY };
@@ -45,6 +45,32 @@ for (const [variables, missing, problem] of [
 		]);
 	});
 }
+
+appGithub.it(
+	"an App Layer builds with the App's key but refuses a GITHUB_APP_PRIVATE_KEY that is not an RSA private key as not configured, before any request",
+	[],
+	function* ({ buildAppWithEnvironment, requests }) {
+		yield* outcomes([
+			["the App's key", () => buildAppWithEnvironment(APP), "built"],
+			[
+				"an unusable key",
+				() => buildAppWithEnvironment({ ...APP, "GITHUB_APP_PRIVATE_KEY": INVALID_PRIVATE_KEY }),
+				expect.stringMatching(/^not configured: .*RSA private key.*GITHUB_APP_PRIVATE_KEY/su),
+			],
+			["requests", requests, []],
+		]);
+	},
+);
+
+appGithub.it(
+	"an App Layer refused for its GITHUB_APP_PRIVATE_KEY keeps that key out of failures, logs and spans",
+	[],
+	function* ({ buildAppWithEnvironment, credentialsSeenIn }) {
+		yield* buildAppWithEnvironment({ ...APP, "GITHUB_APP_PRIVATE_KEY": INVALID_PRIVATE_KEY });
+
+		expect(yield* credentialsSeenIn()).toStrictEqual({});
+	},
+);
 
 appGithub.it("an App configured from GITHUB_APP_ID reports that App ID as a number", [], function* ({ appIdFromEnvironment, requests }) {
 	yield* outcomes([
