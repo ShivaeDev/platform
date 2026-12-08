@@ -6,8 +6,6 @@ import { generatedValues } from "#generatedValues.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 import { selectedUpdate } from "#repositoryUpdate.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { storageSchema } from "#storageSchema.ts";
 
 export const repositoryWrites = Effect.fnUntraced(function* (
 	model: Model.Any,
@@ -15,7 +13,6 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const nameTransforms = yield* sqlNameTransforms;
 	const { idColumns, tableName, spanPrefix } = options;
 	const { where } = yield* makeFilter(model);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
@@ -40,16 +37,16 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	}
 	const insertRow = SqlSchema.findOne({
 		execute: insert,
-		Request: storageSchema(model.insert, model.fields, nameTransforms),
-		Result: storageSchema(model, model.fields, nameTransforms),
+		Request: model.insert,
+		Result: model,
 	});
-	const insertVoid = SqlSchema.void({ execute: insert, Request: storageSchema(model.insert, model.fields, nameTransforms) });
+	const insertVoid = SqlSchema.void({ execute: insert, Request: model.insert });
 	const updateRow = SqlSchema.findOne({
 		execute: update,
-		Request: storageSchema(model.update, model.fields, nameTransforms),
-		Result: storageSchema(model, model.fields, nameTransforms),
+		Request: model.update,
+		Result: model,
 	});
-	const updateVoid = SqlSchema.void({ execute: update, Request: storageSchema(model.update, model.fields, nameTransforms) });
+	const updateVoid = SqlSchema.void({ execute: update, Request: model.update });
 	const inserted = generatedValues(model.insert);
 	const updated = generatedValues(model.update);
 	function selected(input: unknown, columns: readonly string[], returning: boolean) {
@@ -59,10 +56,10 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 			return yield* returning
 				? SqlSchema.findOne({
 						execute: update,
-						Request: storageSchema(Request, model.fields, nameTransforms),
-						Result: storageSchema(model, model.fields, nameTransforms),
+						Request,
+						Result: model,
 					})(row)
-				: SqlSchema.void({ execute: update, Request: storageSchema(Request, model.fields, nameTransforms) })(row);
+				: SqlSchema.void({ execute: update, Request })(row);
 		});
 	}
 	const idColumn = idColumns[0] ?? "";

@@ -5,14 +5,12 @@ import type { SqlError } from "effect/sql/SqlError";
 import type { Fragment } from "effect/sql/Statement";
 import { encodeGenerated } from "#generatedValues.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { storageSchema } from "#storageSchema.ts";
 import { makeUpsertDecoder, upsertReturning } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
-export type InsertMany<TModel extends Model.Any, TServices = never> = (
+export type InsertMany<TModel extends Model.Any> = (
 	inputs: readonly WriteInput<TModel["insert"]>[],
-) => Effect.Effect<TModel["Type"][], SqlError | Schema.SchemaError, TModel["insert"]["EncodingServices"] | TModel["DecodingServices"] | TServices>;
+) => Effect.Effect<TModel["Type"][], SqlError | Schema.SchemaError, TModel["insert"]["EncodingServices"] | TModel["DecodingServices"]>;
 
 export interface BatchWrites<TModel extends Model.Any> {
 	readonly insertMany: InsertMany<TModel>;
@@ -26,12 +24,11 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 	upsert = false,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const nameTransforms = yield* sqlNameTransforms;
 	const prepareRow = prepare ?? (() => Effect.succeed(sql``));
-	const encode = encodeGenerated(model.insert, model.fields, nameTransforms);
+	const encode = encodeGenerated(model.insert);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
-	const decode = Schema.decodeUnknownEffect(Schema.Array(storageSchema(model, model.fields, nameTransforms)));
-	const decodeUpsert = makeUpsertDecoder(model, nameTransforms);
+	const decode = Schema.decodeUnknownEffect(Schema.Array(model));
+	const decodeUpsert = makeUpsertDecoder(model);
 	const returning = options.changes.returning(upsert ? yield* upsertReturning() : sql`*`);
 	return (inputs: readonly unknown[]) =>
 		Effect.gen(function* () {

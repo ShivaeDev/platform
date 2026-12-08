@@ -7,7 +7,7 @@ import type { Body, Step } from "#test/body.ts";
 import { TABLES } from "#test/createQueryTables.ts";
 import { attempt, outcomeOf } from "#test/outcome.ts";
 import type { QueryEngine } from "#test/queryEngine.ts";
-import { copyColumns, type LedgerEntry, type PartialRow, type Payment, payment, type Sample, type SourceRow } from "#test/queryModels.ts";
+import { type LedgerEntry, type PartialRow, type Payment, payment, type Sample, type SourceRow } from "#test/queryModels.ts";
 import { queryPlan } from "#test/queryPlan.ts";
 import { onSqlError, Rejected } from "#test/transactionEngine.ts";
 import { transact } from "#transact.ts";
@@ -91,21 +91,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 		announced: () => Effect.sync(() => engine.announced.map(domainKey)),
 		boundParameterCounts: () => Effect.sync(() => engine.statements.map(([, parameters]) => parameters.length)),
 		boundParameters: () => Effect.sync(() => engine.statements.map(([, parameters]) => shown(parameters))),
-		copies: () => stored(engine.copies.findMany({ orderBy: { direction: "asc", field: "copiedKey" }, select: ["copiedKey", "name", "amount"] })),
-		copySelected: (query: Query<Engine["sources"]["select"]>) =>
-			read(
-				`the sources selected ${described(query)} are copied`,
-				Effect.map(engine.copies.insertFromSelect(engine.sources.select(query), copyColumns), (copied) =>
-					[...copied].sort((left, right) => left.copiedKey - right.copiedKey),
-				),
-			),
-		copySelectedOrIgnore: (query: Query<Engine["sources"]["select"]>) =>
-			read(
-				`the sources selected ${described(query)} are copied, skipping copied keys that already exist`,
-				Effect.map(engine.copies.insertFromSelectOrIgnore(engine.sources.select(query), copyColumns), (copied) =>
-					[...copied].sort((left, right) => left.copiedKey - right.copiedKey),
-				),
-			),
 		countPayments: (query: Query<Engine["payments"]["count"]>) => read(`the payments are counted ${described(query)}`, engine.payments.count(query)),
 		deleteEveryPayment: () => read("every payment is deleted", engine.payments.delete(allRows)),
 		deleteLedgerEntries: (where: DeleteFilter<typeof LedgerEntry>) =>
@@ -205,7 +190,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 				return Effect.fail(new Rejected({ message: "rejected" }));
 			}),
 		samples: () => stored(engine.samples.findMany({ orderBy: { direction: "asc", field: "id" } })),
-		saveCopy: (copy: Query<Engine["copies"]["insert"]>) => write(`copy ${copy.copiedKey} "${copy.name}" already exists`, engine.copies.insert(copy)),
 		saveLedgerEntries: (entries: Query<Engine["ledger"]["insertMany"]>) =>
 			write(`ledger entries ${described(entries)} are saved`, engine.ledger.insertMany(entries)),
 		saveLines: (lines: Query<Engine["lines"]["insertMany"]>) =>
@@ -228,6 +212,11 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 				`the payments selected ${described(query)} are read through the prepared select`,
 				Effect.flatMap(engine.payments.select(query).statement, (statement) => sql`${statement}`),
 			),
+		selectSources: (query: Query<Engine["sources"]["select"]>) =>
+			read(
+				`the sources selected ${described(query)} are read through the prepared select`,
+				Effect.flatMap(engine.sources.select(query).statement, (statement) => sql`${statement}`),
+			),
 		selectUnknownPayments: (where: unknown) => {
 			const selected: ReturnType<Engine["payments"]["select"]> = Reflect.apply(engine.payments.select, engine.payments, [{ where }]);
 			return read(`select receives unknown payment filters ${described(where)}`, Effect.as(selected.statement, "prepared"));
@@ -235,7 +224,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 		sources: () => stored(engine.sources.findMany({ orderBy: { direction: "asc", field: "sourceKey" } })),
 		sqlTextContains: (text: string) => Effect.sync(() => engine.statements.some(([query]) => query.includes(text))),
 		statementsSent: () => Effect.sync(() => engine.statements.length),
-		storedCopyAmounts: () => stored(sql<{ readonly amount: unknown }>`select amount from ${sql(tables.copies)} order by "copiedKey"`),
 		transactionEndings: () => Effect.sync(() => [...engine.endings]),
 		tupleIndexPlan: (options: { readonly preferIndexes?: boolean } = {}) =>
 			Effect.map(queryPlan(engine, "partialRows", options.preferIndexes), ({ nodes }) =>
