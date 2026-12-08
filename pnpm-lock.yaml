@@ -2432,9 +2432,6 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
-      '@shivaedev/service':
-        specifier: workspace:*
-        version: link:../service
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
