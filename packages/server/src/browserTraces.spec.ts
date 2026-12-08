@@ -71,6 +71,18 @@ for (const { body, contentType, name, status } of [
 	);
 }
 
+const TRACE_LIMIT_BYTES = 512 * 1024;
+
+host.it(
+	"a browser export over 512 KiB is refused with the problem detail every oversized request body gets",
+	proxied,
+	function* ({ postBrowserTracesDetail }) {
+		const oversized = JSON.stringify({ padding: "x".repeat(TRACE_LIMIT_BYTES), resourceSpans: [] });
+
+		expect(yield* postBrowserTracesDetail(oversized)).toBe(`Request bodies are limited to ${TRACE_LIMIT_BYTES} bytes`);
+	},
+);
+
 host.it("without the browserTraces option the host serves no browser trace route", [collector()], function* ({ postBrowserTraces }) {
 	expect(yield* postBrowserTraces(JSON.stringify({ resourceSpans: [] }))).toBe(HttpStatus.fromLiteral("NotFound"));
 });

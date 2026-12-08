@@ -1,5 +1,5 @@
 import { request } from "node:http";
-import { Effect, Layer, Result } from "effect";
+import { Effect, Layer, Result, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
@@ -13,6 +13,8 @@ import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
 
 type Headers = Readonly<Record<string, string>>;
+
+const ProblemDetail = Schema.fromJsonString(Schema.Struct({ detail: Schema.String }));
 
 export function requests(state: HostState, tell: (line: string) => void) {
 	function greet(token: string, reject: boolean, headers: Headers) {
@@ -95,6 +97,13 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			tell(`the browser posts ${contentType} to the host's browser trace route`);
 			return fetched(BROWSER_TRACES_PATH, { body, headers: { "content-type": contentType }, method: "POST" }).pipe(
 				Effect.map(({ status }) => status),
+			);
+		},
+		postBrowserTracesDetail: (body: string) => {
+			tell("the browser posts application/json to the host's browser trace route and reads the problem detail");
+			return fetched(BROWSER_TRACES_PATH, { body, headers: { "content-type": "application/json" }, method: "POST" }).pipe(
+				Effect.flatMap(({ body: answer }) => Schema.decodeUnknownEffect(ProblemDetail)(answer)),
+				Effect.map(({ detail }) => detail),
 			);
 		},
 		postBytes: (chunks: readonly Uint8Array[], options?: Parameters<typeof postBody>[3]) => {
