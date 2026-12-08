@@ -10,9 +10,9 @@ export type AuthDeclaration<TOptions extends BetterAuthOptions = BetterAuthOptio
 	readonly options: TOptions & WithoutSecret;
 } & ({ readonly defaultRole?: undefined; readonly roles?: undefined } | { readonly defaultRole: string; readonly roles: RoleSet });
 
-// defineAuth returns the options exactly as declared, without the `secret?: undefined` its parameter adds: Better Auth infers `Auth<never>` from options that carry it, so a spread of the declared options would type the mounted instance as never.
 type DeclaredOptions = Omit<BetterAuthOptions, "secret">;
 
+// defineAuth returns the options exactly as declared, without the `secret?: undefined` its parameter adds: Better Auth infers `Auth<never>` from options that carry it, so a spread of the declared options would type the mounted instance as never.
 export interface DefinedAuth<TOptions extends BetterAuthOptions = DeclaredOptions> {
 	readonly defaultRole?: undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
