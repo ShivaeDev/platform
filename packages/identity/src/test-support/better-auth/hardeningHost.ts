@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -34,12 +34,17 @@ export const startHardeningHost = Effect.fnUntraced(function* (hardening: Better
 		user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount(
-		{ nativeOrigins: ["capacitor://localhost"], options },
-		{ hardening, secret: Config.succeed(Redacted.make("hardening-story-secret-with-at-least-32-characters")) },
-	)
+	const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options }, { hardening })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "hardening-story-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const context = yield* Layer.build(
 		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

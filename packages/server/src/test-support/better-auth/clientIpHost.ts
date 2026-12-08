@@ -1,6 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { betterAuthSessions } from "@shivaedev/identity/server/adapters/betterAuthSessions.ts";
@@ -23,10 +23,7 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 		await (await getMigrations(options)).runMigrations();
 	});
 	const context = yield* Effect.gen(function* () {
-		const mounted = yield* betterAuthMount(
-			{ options },
-			{ clientIp: "railway", secret: Config.succeed(Redacted.make("client-ip-story-secret-with-at-least-32-characters")) },
-		).pipe(Effect.provide(memoryStore));
+		const mounted = yield* betterAuthMount({ options }, { clientIp: "railway" }).pipe(Effect.provide(memoryStore));
 		return yield* Layer.build(
 			appHost({
 				config: { port: 0 },
@@ -39,7 +36,11 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 				}),
 			}),
 		);
-	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+	}).pipe(
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "client-ip-story-secret-with-at-least-32-characters", ...env } })),
+		),
+	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die("The client IP story host needs a TCP listener");

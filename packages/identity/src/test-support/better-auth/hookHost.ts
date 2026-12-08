@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { Cause, Config, ConfigProvider, Effect, Redacted } from "effect";
+import { Cause, ConfigProvider, Effect } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServerRequest } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -64,14 +64,13 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 					yield* admission.check(user.id);
 					resetHooks.push(`effect ${user.name}`);
 				}),
-			secret: Config.succeed(Redacted.make(secret)),
 			signIn: application.state.policyRefuses ? { rule: () => Effect.succeed(false) } : undefined,
 		},
 	)
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provideService(Admission, application.admission("nobody at mount time")),
-			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
 		);
 	const app = HttpRouter.toWebHandler(mounted.routes, {
 		disableLogger: true,

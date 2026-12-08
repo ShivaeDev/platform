@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -46,11 +46,18 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 				},
 			},
 			hardening: { requirePasswordForEmailChange: false },
-			secret: Config.succeed(Redacted.make("email-continuation-secret-with-at-least-32-characters")),
 		},
 	)
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-continuation-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const routes = Layer.merge(mounted.routes, HttpRouter.add("GET", "/invite", Effect.succeed(HttpServerResponse.text("Continue to the invitation"))));
 	yield* Layer.build(HttpRouter.serve(routes, { disableLogger: true })).pipe(Effect.provideContext(context));
 	return { auth: mounted.auth, authOrigin, baseUrl, headers: new Headers(), messages };

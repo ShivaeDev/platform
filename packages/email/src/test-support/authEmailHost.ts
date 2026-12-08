@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { TestClock } from "effect/testing";
@@ -30,7 +30,9 @@ export const appPaths = {
 	ResetPassword: "/reset-password",
 } as const;
 
-const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }));
+const config = ConfigProvider.layer(
+	ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" } }),
+);
 
 export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout">, env: Record<string, string>) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
@@ -63,11 +65,11 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 		),
 	);
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
-	const { auth, routes } = yield* betterAuthMount(Auth, {
-		emails,
-		hardening: { requirePasswordForEmailChange: false },
-		secret: Config.succeed(Redacted.make("auth-email-queue-stories-secret-with-32-characters")),
-	}).pipe(Effect.provide(memoryStore), Effect.provideContext(sql), Effect.provide(config));
+	const { auth, routes } = yield* betterAuthMount(Auth, { emails, hardening: { requirePasswordForEmailChange: false } }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provideContext(sql),
+		Effect.provide(config),
+	);
 	yield* Layer.build(HttpRouter.serve(routes, { disableLogger: true })).pipe(Effect.provideContext(server));
 	return { auth, baseUrl, jobs, mail };
 });

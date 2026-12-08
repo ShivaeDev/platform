@@ -3,7 +3,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { inspect, promisify } from "node:util";
 import type { BetterAuthOptions } from "better-auth";
-import { Clock, Config, Effect, Layer } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
@@ -162,14 +162,6 @@ export const mount = storyKit({
 				Effect.catchTag("ConfigError", () => Effect.succeed("failed with config error")),
 			);
 		},
-		startReadingSecretFrom: (variable: string) => {
-			story.tell(`an auth host starts with its secret Config naming ${variable}`);
-			return startMountHost({ ...engine, secret: Config.Redacted(variable) }).pipe(
-				Effect.provide(memoryStore),
-				Effect.as("started"),
-				Effect.catchTag("ConfigError", (error) => Effect.succeed(String(error).includes(variable) ? `failed naming ${variable}` : String(error))),
-			);
-		},
 		startSecondHost: () => {
 			story.tell("a second auth host starts in the same process");
 			return startMountHost(engine).pipe(Effect.provide(memoryStore));
@@ -177,6 +169,17 @@ export const mount = storyKit({
 		startSecondMount: () => {
 			story.tell("a second auth mount starts with the same host store");
 			return startMountHost(engine).pipe(Effect.provideContext(engine.store));
+		},
+		startWithoutSecret: () => {
+			story.tell("an auth host starts without BETTER_AUTH_SECRET");
+			const { BETTER_AUTH_SECRET: _secret, ...env } = engine.env;
+			return startMountHost({ ...engine, env }).pipe(
+				Effect.provide(memoryStore),
+				Effect.as("started"),
+				Effect.catchTag("ConfigError", (error) =>
+					Effect.succeed(String(error).includes("BETTER_AUTH_SECRET") ? "failed naming BETTER_AUTH_SECRET" : String(error)),
+				),
+			);
 		},
 	}),
 });

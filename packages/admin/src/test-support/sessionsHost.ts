@@ -1,4 +1,4 @@
-import { Config, Effect, Layer, Option, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 import { SqlClient } from "effect/sql";
@@ -31,10 +31,12 @@ export const sessionsHost = Effect.fnUntraced(function* () {
 		user: { additionalFields: { role: { defaultValue: "user", input: false, type: "string" as const } } },
 	};
 	yield* migrateBetterAuth({ options });
-	const { auth } = yield* betterAuthMount(
-		{ options },
-		{ secret: Config.succeed(Redacted.make("admin-sessions-story-secret-at-least-32-characters")) },
-	).pipe(Effect.provide(memoryStore));
+	const { auth } = yield* betterAuthMount({ options }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "admin-sessions-story-secret-at-least-32-characters" } })),
+		),
+	);
 	const context = yield* Effect.promise(() => auth.$context);
 	// Sessions are preconditions; the stories exercise administration rather than sign-in.
 	function mint(name: string, activity = "2026-01-04T12:00:00Z") {

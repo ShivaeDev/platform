@@ -1,6 +1,6 @@
 import type { AuthContext, BetterAuthOptions } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { Clock, Config, Effect, Redacted } from "effect";
+import { Clock, ConfigProvider, Effect } from "effect";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -107,18 +107,19 @@ export const storyAuth = Effect.fnUntraced(function* <const TOptions extends Bet
 	host: StoryAuthHost,
 ) {
 	const { options } = declaration;
-	const { auth } = yield* betterAuthMount(
-		{
-			...declaration,
-			options: {
-				...options,
-				advanced: { ...options.advanced, useSecureCookies: host.secureCookies ?? host.origin.startsWith("https:") },
-				"baseURL": host.origin,
-				plugins: [...(options.plugins ?? []), testUtils()],
-			},
+	const { auth } = yield* betterAuthMount({
+		...declaration,
+		options: {
+			...options,
+			advanced: { ...options.advanced, useSecureCookies: host.secureCookies ?? host.origin.startsWith("https:") },
+			"baseURL": host.origin,
+			plugins: [...(options.plugins ?? []), testUtils()],
 		},
-		{ secret: Config.succeed(Redacted.make(AUTH_TEST_SECRET)) },
-	).pipe(Effect.provide(memoryStore));
+	}).pipe(
+		Effect.provide(memoryStore),
+		// The test secret takes precedence so minted cookies verify on the story host; every other setting still comes from the caller.
+		Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }), { asPrimary: true })),
+	);
 	return auth;
 });
 

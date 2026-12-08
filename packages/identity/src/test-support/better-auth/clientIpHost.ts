@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { Headers, HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
@@ -20,17 +20,18 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const context = yield* Effect.gen(function* () {
-		const mounted = yield* betterAuthMount(
-			{ options },
-			{ secret: Config.succeed(Redacted.make("client-ip-story-secret-with-at-least-32-characters")) },
-		);
+		const mounted = yield* betterAuthMount({ options });
 		return yield* Layer.build(
 			HttpRouter.serve(Layer.merge(mounted.routes, storyPeer)).pipe(
 				Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
 				Layer.provide(recorded.layer),
 			),
 		);
-	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+	}).pipe(
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "client-ip-story-secret-with-at-least-32-characters", ...env } })),
+		),
+	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die("The client IP story needs a TCP listener");

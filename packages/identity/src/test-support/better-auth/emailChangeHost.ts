@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { createAuthClient } from "better-auth/client";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -45,11 +45,18 @@ export const emailChangeHost = Effect.fnUntraced(function* () {
 					ResetPassword: link,
 				},
 			},
-			secret: Config.succeed(Redacted.make("email-change-story-secret-with-at-least-32-characters")),
 		},
 	)
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-change-story-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	yield* Layer.build(HttpRouter.serve(mounted.routes, { disableLogger: true })).pipe(Effect.provideContext(context));
 	const { test, internalAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	const user = yield* Effect.promise(() => test.saveUser(test.createUser({ email: "alice@example.test", emailVerified: true, name: "alice" })));

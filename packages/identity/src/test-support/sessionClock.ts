@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { Clock, Config, ConfigProvider, type Duration, Effect, Layer, Option, Redacted } from "effect";
+import { Clock, ConfigProvider, type Duration, Effect, Layer, Option } from "effect";
 import { Headers as HttpHeaders } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { role } from "@shivaedev/access/role.ts";
@@ -39,12 +39,17 @@ export const sessionClock = storyKit({
 			session: { cookieCache: { enabled: false }, disableSessionRefresh: true, expiresIn: 3600 },
 		};
 		yield* migrateBetterAuth({ defaultRole: "admin", options });
-		const mounted = yield* betterAuthMount(
-			{ defaultRole: "admin", options, roles: Roles },
-			{ secret: Config.succeed(Redacted.make("session-clock-story-secret-with-at-least-32-characters")) },
-		)
+		const mounted = yield* betterAuthMount({ defaultRole: "admin", options, roles: Roles })
 			.pipe(Effect.provide(memoryStore))
-			.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+			.pipe(
+				Effect.provide(
+					ConfigProvider.layer(
+						ConfigProvider.fromEnv({
+							env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "session-clock-story-secret-with-at-least-32-characters" },
+						}),
+					),
+				),
+			);
 		const alice = yield* signedInUser(mounted.auth, { email: "alice@clock.test", name: "alice" });
 		const longerLived = betterAuth({ ...mounted.auth.options, session: { ...options.session, expiresIn: 7200 } });
 		const bob = yield* signedInUser(longerLived, { email: "bob@clock.test", name: "bob" });

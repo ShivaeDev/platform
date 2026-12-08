@@ -3,7 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { betterAuth } from "better-auth";
 import { createAuthClient } from "better-auth/client";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { role } from "@shivaedev/access/role.ts";
@@ -57,7 +57,6 @@ export const refusalHost = Effect.fnUntraced(function* (refusals: Refusals, sign
 			},
 		},
 		roleSeed: Effect.succeed({ onSignIn: () => (refusals.seed ? Effect.fail("Role storage is unavailable") : Effect.void) }),
-		secret: Config.succeed(Redacted.make(secret)),
 		...(signInPolicy
 			? {
 					signIn: {
@@ -69,7 +68,9 @@ export const refusalHost = Effect.fnUntraced(function* (refusals: Refusals, sign
 	};
 	const mounted = yield* betterAuthMount({ defaultRole: "member", options: hosted, roles: Access }, host)
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
+		);
 	const context = yield* Layer.build(
 		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

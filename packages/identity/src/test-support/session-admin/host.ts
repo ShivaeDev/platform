@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
@@ -43,12 +43,13 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ defaultRole: "viewer", options });
-	const mounted = yield* betterAuthMount(
-		{ defaultRole: "viewer", options, roles: Access },
-		{ secret: Config.succeed(Redacted.make("session-admin-story-secret-with-at-least-32-characters")) },
-	)
+	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "session-admin-story-secret-with-at-least-32-characters" } })),
+			),
+		);
 	const sessions = { ...mounted.sessions, origin: () => true, streamRevalidationInterval: "50 millis" as const };
 	const sql = yield* SqlClient.SqlClient;
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));

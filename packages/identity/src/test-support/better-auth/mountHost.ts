@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import type { BetterAuthOptions, BetterAuthRateLimitOptions } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { Config, ConfigProvider, Context, Effect, Layer, Logger, type LogLevel, Redacted, Tracer } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Logger, type LogLevel, Tracer } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
@@ -27,7 +27,6 @@ export interface MountEngine {
 	providerView?: ProviderView;
 	readonly rateLimit: BetterAuthRateLimitOptions;
 	reply?: Response;
-	secret?: Config.Config<Redacted.Redacted<string>>;
 	readonly urls: string[];
 }
 
@@ -35,7 +34,7 @@ export function emptyMount(): MountEngine {
 	return {
 		authDown: false,
 		authOptions: {},
-		env: {},
+		env: { "BETTER_AUTH_SECRET": "mount-story-secret-with-at-least-32-characters" },
 		logs: [],
 		providerLogs: [],
 		rateLimit: { max: 2, window: 60 },
@@ -68,23 +67,20 @@ export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(functio
 	const logger = Logger.make(({ fiber, logLevel, message }) => {
 		engine.logs.push({ level: logLevel, message, traceId: Context.getOrUndefined(fiber.context, Tracer.ParentSpan)?.traceId });
 	});
-	const auth = yield* betterAuthMount(
-		{
-			nativeOrigins: engine.nativeOrigins,
-			options: {
-				...engine.authOptions,
-				advanced: { disableOriginCheck: false },
-				// Mount routing, logging and rate limits need no PostgreSQL, so these stories stay fast.
-				database: memoryAdapter({ account: [], session: [], user: [], verification: [] }),
-				emailAndPassword: { autoSignIn: false, enabled: true },
-				logger: { log: (level, message) => engine.providerLogs.push({ level, message }) },
-				"onAPIError": { throw: true },
-				plugins: [applicationProvider(engine)],
-				rateLimit: engine.rateLimit,
-			},
+	const auth = yield* betterAuthMount({
+		nativeOrigins: engine.nativeOrigins,
+		options: {
+			...engine.authOptions,
+			advanced: { disableOriginCheck: false },
+			// Mount routing, logging and rate limits need no PostgreSQL, so these stories stay fast.
+			database: memoryAdapter({ account: [], session: [], user: [], verification: [] }),
+			emailAndPassword: { autoSignIn: false, enabled: true },
+			logger: { log: (level, message) => engine.providerLogs.push({ level, message }) },
+			"onAPIError": { throw: true },
+			plugins: [applicationProvider(engine)],
+			rateLimit: engine.rateLimit,
 		},
-		{ secret: engine.secret ?? Config.succeed(Redacted.make("mount-story-secret-with-at-least-32-characters")) },
-	).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
+	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
 	const context = yield* Layer.build(
 		HttpRouter.serve(auth.routes, { disableLogger: true, middleware: HttpMiddleware.tracer }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

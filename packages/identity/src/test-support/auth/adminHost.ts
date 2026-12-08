@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, testUtils } from "better-auth/plugins";
-import { Config, Duration, Effect, Exit, Layer, Redacted, Scope } from "effect";
+import { ConfigProvider, Duration, Effect, Exit, Layer, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Migrator, SqlClient } from "effect/sql";
@@ -52,7 +52,10 @@ export const startAdminHost = Effect.gen(function* () {
 		profiles,
 		sessions: authSessions,
 		routes,
-	} = yield* betterAuthMount(declaration, { secret: Config.succeed(Redacted.make(AUTH_TEST_SECRET)) }).pipe(Effect.provide(memoryStore));
+	} = yield* betterAuthMount(declaration).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+	);
 	const state: { handlerRequests: string[]; providerUnavailable: boolean } = { handlerRequests: [], providerUnavailable: false };
 	const provider = authSessions.provider;
 	const sessions = {

@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Deferred, type Duration, Effect, Exit, Layer, Redacted, Scope } from "effect";
+import { ConfigProvider, Deferred, type Duration, Effect, Exit, Layer, Scope } from "effect";
 import { postgresStore } from "@shivaedev/rate-limit/adapters/postgresStore.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
@@ -65,10 +65,17 @@ const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | unde
 				...(windows === undefined ? {} : { windows }),
 			},
 			hardening: { requirePasswordForEmailChange: false },
-			secret: Config.succeed(Redacted.make("email-stories-secret-with-at-least-32-characters")),
 		},
 	)
 		.pipe(Effect.provide(recorded.layer), Effect.provide(postgresStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-stories-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	return { auth: mounted.auth, delivery, messages, recorded, release, started };
 });

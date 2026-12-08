@@ -3,7 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { type Cause, Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
+import { type Cause, ConfigProvider, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, Headers, HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
@@ -46,8 +46,10 @@ export const policyHost = Effect.fnUntraced(function* (
 		await (await getMigrations(options)).runMigrations();
 	});
 	const { secret, ...hosted } = options;
-	const mounted = yield* betterAuthMount({ options: hosted }, { secret: Config.succeed(Redacted.make(secret)), signIn })
+	const mounted = yield* betterAuthMount({ options: hosted }, { signIn })
 		.pipe(Effect.provide(memoryStore))
+		// The story changes env while the host runs, so the secret joins the live provider instead of a copy of env.
+		.pipe(Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": secret } }), { asPrimary: true })))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 	let accountLookups = 0;
 	const accounts = app.providerAccounts

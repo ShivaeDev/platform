@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
@@ -30,10 +30,16 @@ export const routeHost = Effect.fnUntraced(function* (basePath: string | undefin
 		trustedOrigins: ["http://127.0.0.1:*"],
 	};
 	yield* migrateBetterAuth({ defaultRole: "operator", options });
-	const mounted = yield* betterAuthMount(
-		{ defaultRole: "operator", nativeOrigins: [NATIVE_ORIGIN], options, roles: TestRoles },
-		{ secret: Config.succeed(Redacted.make("route-story-secret-with-at-least-32-characters")) },
-	).pipe(Effect.provide(memoryStore), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+	const mounted = yield* betterAuthMount({ defaultRole: "operator", nativeOrigins: [NATIVE_ORIGIN], options, roles: TestRoles }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "route-story-secret-with-at-least-32-characters" },
+				}),
+			),
+		),
+	);
 	const context = yield* Layer.build(
 		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

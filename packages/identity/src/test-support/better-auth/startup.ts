@@ -1,4 +1,4 @@
-import { Config, Context, Deferred, Effect, Fiber, Layer, Logger, Redacted } from "effect";
+import { ConfigProvider, Context, Deferred, Effect, Fiber, Layer, Logger } from "effect";
 import { SqlClient } from "effect/sql";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -43,16 +43,19 @@ export const authStartup = storyKit({
 		const layer = Layer.effect(Mounted)(
 			Effect.gen(function* () {
 				const database = yield* betterAuthDatabase().pipe(Effect.provideService(SqlClient.SqlClient, observed.sql));
-				return yield* betterAuthMount(
-					{
-						options: {
-							...options,
-							database,
-							plugins: [{ id: "held-initialization", init: initializeContext }],
-						},
+				return yield* betterAuthMount({
+					options: {
+						...options,
+						database,
+						plugins: [{ id: "held-initialization", init: initializeContext }],
 					},
-					{ secret: Config.succeed(Redacted.make("auth-startup-story-secret-at-least-32-characters")) },
-				).pipe(Effect.provide(memoryStore), Effect.asVoid);
+				}).pipe(
+					Effect.provide(memoryStore),
+					Effect.provide(
+						ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "auth-startup-story-secret-at-least-32-characters" } })),
+					),
+					Effect.asVoid,
+				);
 			}),
 		).pipe(Layer.provide(Logger.layer([logger])));
 		return { checked, checking, initialization, initialized, initializing, layer, logs, storage };

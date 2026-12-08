@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { Config, DateTime, Effect, Redacted } from "effect";
+import { ConfigProvider, DateTime, Effect } from "effect";
 import { assertBetterAuthSchema } from "@shivaedev/identity/server/better-auth/assertSchema.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
@@ -57,17 +57,17 @@ export const migration = storyKit({
 export const legacyUser = migration.trait("schema", "alice has a user before roles are required", function* () {
 	const steps = yield* migrationStepsWithApp();
 	yield* steps.migrateTo("0001_auth");
-	const { auth } = yield* betterAuthMount(
-		{
-			options: {
-				advanced: { database: { validateSchema: true } },
-				emailAndPassword: { enabled: true },
-				plugins: [testUtils()],
-				session: { cookieCache: { enabled: false } },
-			},
+	const { auth } = yield* betterAuthMount({
+		options: {
+			advanced: { database: { validateSchema: true } },
+			emailAndPassword: { enabled: true },
+			plugins: [testUtils()],
+			session: { cookieCache: { enabled: false } },
 		},
-		{ secret: Config.succeed(Redacted.make("migration-story-secret-at-least-32-characters")) },
-	).pipe(Effect.provide(memoryStore));
+	}).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "migration-story-secret-at-least-32-characters" } }))),
+	);
 	yield* signedInUser(auth, { email: "alice@migration.test", name: "alice" });
 });
 

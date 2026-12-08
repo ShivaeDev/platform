@@ -1,6 +1,6 @@
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Option, Redacted, Schema } from "effect";
+import { ConfigProvider, Effect, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -22,12 +22,17 @@ export const sqlInterruptHost = Effect.gen(function* () {
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount(
-		{ options },
-		{ secret: Config.succeed(Redacted.make("auth-sql-interruption-story-secret-at-least-32-characters")) },
-	)
+	const mounted = yield* betterAuthMount({ options })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-sql-interruption-story-secret-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const calls = new Map<string, Promise<unknown>[]>();
 	function track<A>(headers: Headers, call: Promise<A>): Promise<A> {
 		const caller = headers.get(CALLER) ?? "";

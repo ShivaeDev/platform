@@ -1,4 +1,4 @@
-import { Config, Effect, Layer, Redacted } from "effect";
+import { Config, ConfigProvider, Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcSerialization, RpcServer } from "effect/rpc";
@@ -40,8 +40,10 @@ export const mintedSessions = storyKit({
 		yield* migrateBetterAuth(auth);
 		const mounted = yield* betterAuthMount(auth, {
 			roleSeed: accountRoleSeed(auth, "operator", Config.succeed([{ accountId: "alice-github", providerId: "github" }])),
-			secret: Config.succeed(Redacted.make(AUTH_TEST_SECRET)),
-		}).pipe(Effect.provide(memoryStore));
+		}).pipe(
+			Effect.provide(memoryStore),
+			Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+		);
 		const activity: { handlerRequests: string[] } = { handlerRequests: [] };
 		const accountRpc = RpcServer.layerHttp({ group: ProviderAccounts, path: "/accounts", protocol: "http" }).pipe(
 			Layer.provide([providerAccountHandlers, authenticatedUserWithProviderAccountsLayer(), RpcSerialization.layerNdjson]),

@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
-import { Config, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
@@ -57,13 +57,12 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 		trustedOrigins: [baseUrl],
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount(
-		{ defaultRole: "user", options, roles: Roles },
-		{
-			secret: Config.succeed(Redacted.make("mcp-story-secret-with-at-least-thirty-two-characters")),
-			...(withAdmission ? { signIn: admission.policy } : {}),
-		},
-	).pipe(Effect.provide(memoryStore));
+	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Roles }, withAdmission ? { signIn: admission.policy } : {}).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters" } })),
+		),
+	);
 	const grants = betterAuthOauthGrants({ admitsUser: mounted.admitsUser, auth: mounted.auth });
 	const tokens = tokenSigner();
 	const jwks = jwksEndpoint(mounted.auth, tokens.jwk);

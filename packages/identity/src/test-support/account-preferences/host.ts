@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { Config, ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -101,10 +101,16 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 		} satisfies AppModule,
 	]);
 	yield* migratePostgres({ loader: modules.migrations.loader, lockTimeout: "5 seconds" });
-	const mounted = yield* betterAuthMount(
-		{ options },
-		{ accountPreferences: true, secret: Config.succeed(Redacted.make("account-preferences-story-secret-at-least-32-characters")) },
-	).pipe(Effect.provide(memoryStore), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+	const mounted = yield* betterAuthMount({ options }, { accountPreferences: true }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "account-preferences-story-secret-at-least-32-characters" },
+				}),
+			),
+		),
+	);
 	const sessions = Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true });
 	const services = yield* Layer.build(
 		appHost({

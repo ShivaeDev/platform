@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Effect, Redacted } from "effect";
+import { ConfigProvider, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -39,9 +39,17 @@ export const compositionHost = Effect.fnUntraced(function* (state: CompositionSt
 				session: { update: { after: () => note("after session update"), before: signOutElsewhere } },
 				user: { create: { after: () => note("after user") } },
 			},
-			secret: Config.succeed(Redacted.make("transaction-composition-story-secret-at-least-32-characters")),
 		},
-	).pipe(Effect.provide(memoryStore), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+	).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "transaction-composition-story-secret-at-least-32-characters" },
+				}),
+			),
+		),
+	);
 });
 
 export function signUpAlice(host: Effect.Success<ReturnType<typeof compositionHost>>) {

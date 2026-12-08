@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";
+import { ConfigProvider, Effect, Option, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
@@ -47,7 +47,7 @@ export const demoSeedStory = storyKit({
 	clock: storyClock,
 	*create() {
 		const { url } = yield* PostgresTestDatabase;
-		const mounted = yield* betterAuthMount(auth, { secret: Config.succeed(Redacted.make(SECRET)) }).pipe(Effect.provide(memoryStore));
+		const mounted = yield* betterAuthMount(auth).pipe(Effect.provide(memoryStore), Effect.provide(seedConfig({})));
 		const runs: (SessionUserValue & { readonly identityId: string; readonly viewerId: string | undefined })[] = [];
 		return { auth: mounted.auth, runs, url };
 	},
