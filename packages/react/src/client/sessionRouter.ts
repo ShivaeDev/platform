@@ -18,7 +18,7 @@ import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
-import { holdShell, SessionShell } from "#client/sessionShell.ts";
+import { sessionShell } from "#client/sessionShell.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
 import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
@@ -84,7 +84,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultErrorComponent: RouteLoadFailure,
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: SessionShell,
+		InnerWrap: sessionShell({ connection, forbidden, loadFailure, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(onCatch === undefined ? {} : { defaultOnCatch: onCatch }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
@@ -97,7 +97,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			),
 		]),
 	});
-	holdShell(router, { connection, forbidden, loadFailure, session, shell });
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;
 }
