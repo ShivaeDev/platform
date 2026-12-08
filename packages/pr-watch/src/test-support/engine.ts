@@ -18,7 +18,7 @@ export const nativeIo = Layer.mergeAll(
 );
 
 export interface CliRun {
-	exit?: number | null;
+	exit?: number;
 	stderr: string;
 	stdout: string;
 }

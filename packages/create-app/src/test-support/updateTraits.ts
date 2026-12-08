@@ -47,7 +47,7 @@ export function createdWith010(...flags: readonly "--minimal"[]) {
 }
 
 export const published010 = updates.trait("created", "create-app 0.1.0 is published, so update can fetch the release my-app records", (engine) =>
-	Effect.sync(() => engine.publish("0.1.0")),
+	engine.publish("0.1.0"),
 );
 
 export const trustDowngrade = updates.trait("current", "the registry rejects a transitive package pinned by the old lockfile", (engine) =>

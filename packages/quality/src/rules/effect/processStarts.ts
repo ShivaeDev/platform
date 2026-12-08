@@ -1,5 +1,4 @@
 import ts from "typescript";
-import { inTestSupport } from "#naming/unsafeFolders.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { parseAlone, parses } from "#rules/parse.ts";
 
@@ -99,12 +98,12 @@ function moduleFindings(file: SourceFile): readonly Finding[] {
 }
 
 function checked(file: SourceFile): boolean {
-	return parses(file) && !UNCHECKED_FILE.test(file.path) && !inTestSupport(file.path) && MENTIONS.test(file.text);
+	return parses(file) && !UNCHECKED_FILE.test(file.path) && MENTIONS.test(file.text);
 }
 
 export const processStarts = defineRule({
 	check: (inputs) => inputs.sources.filter(checked).flatMap(moduleFindings),
 	description:
-		"Start child processes through @shivaedev/command, the one runner with typed exit failures, scoped lifetimes and interruption that stops the child. The rule reports a value import of node:child_process, including require and dynamic import, and a value import of ChildProcess from effect/process or effect/unstable/process, which builds the command a spawner starts. Type-only imports, ChildProcessSpawner alone, test-support/ kits, tests and tool configs are accepted. adapters/ are checked: a library adapter needs no second runner. A long-lived child, such as a server, a watcher or a supervised worker, runs through startCommand too and reads its stdout and stderr line streams while it runs.",
+		"Start child processes through @shivaedev/command, the one runner with typed exit failures, scoped lifetimes and interruption that stops the child. The rule reports a value import of node:child_process, including require and dynamic import, and a value import of ChildProcess from effect/process or effect/unstable/process, which builds the command a spawner starts. Type-only imports, ChildProcessSpawner alone, tests and tool configs are accepted. adapters/ and test-support/ kits are checked: a library adapter or a kit that runs a tool needs no second runner. A long-lived child, such as a server, a watcher or a supervised worker, runs through startCommand too and reads its stdout and stderr line streams while it runs.",
 	id: "effect/process-starts",
 });

@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { storyKit } from "#server/storyKit.ts";
 import { LARGE_BAKERY } from "#test/failureReport.ts";
@@ -88,6 +89,7 @@ export const storyRunner = storyKit({
 		stories: last?.stories.map(({ name, state }) => `${name}: ${state}`),
 		story,
 	}),
+	layer: NodeServices.layer,
 	name: "story runner",
 	stages: [],
 	verbs: (runner, story) => {
@@ -122,9 +124,9 @@ export const storyRunner = storyKit({
 			message: () => Effect.sync(() => outcomeOf(ran(runner)).split("\n\n")[0]),
 			outcome: (name?: string) => Effect.sync(() => outcomeOf(name === undefined ? ran(runner) : named(runner, name))),
 			rerun: () =>
-				Effect.promise(async () => {
+				Effect.gen(function* () {
 					story.tell("paste the reported rerun command into the shell");
-					runner.last = await rerunStory(outcomeOf(ran(runner)));
+					runner.last = yield* rerunStory(outcomeOf(ran(runner)));
 				}),
 			results: () =>
 				Effect.sync(() => [

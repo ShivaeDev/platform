@@ -1,9 +1,12 @@
-import { betterAuth } from "better-auth";
-import { type Cause, Context, Effect, Exit, Layer, Logger, References, Scope, Tracer } from "effect";
+import { type Cause, ConfigProvider, Context, Effect, Exit, Layer, Logger, References, Scope, Tracer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import { type Rpc, RpcClient, type RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
-import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
+import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 
 export const ORIGIN = "http://localhost:3000";
 
@@ -15,9 +18,9 @@ export interface LogRecord {
 	readonly traceId: string | undefined;
 }
 
-export function recorder() {
+export const recorder = Effect.gen(function* () {
 	const logs: LogRecord[] = [];
-	const spans: Tracer.NativeSpan[] = [];
+	const tracing = yield* spanRecorder;
 	const logger = Logger.make((options) => {
 		logs.push({
 			annotations: options.fiber.getRef(References.CurrentLogAnnotations),
@@ -27,16 +30,17 @@ export function recorder() {
 			traceId: Context.getOrUndefined(options.fiber.context, Tracer.ParentSpan)?.traceId,
 		});
 	});
-	const tracer = Tracer.make({
-		span: (options) => {
-			const span = new Tracer.NativeSpan(options);
-			spans.push(span);
-			return span;
-		},
-	});
-	const layer = Layer.mergeAll(Logger.layer([logger]), Layer.succeed(Tracer.Tracer, tracer), Layer.succeed(References.MinimumLogLevel, "All"));
-	return { layer, logs, spans };
-}
+	const layer = Layer.mergeAll(Logger.layer([logger]), tracing.layer, Layer.succeed(References.MinimumLogLevel, "All"));
+	return { layer, logs, spans: tracing.spans };
+});
+
+export type Recorder = Effect.Success<typeof recorder>;
+
+export const providerOptions = {
+	"baseURL": ORIGIN,
+	emailAndPassword: { enabled: true },
+	session: { cookieCache: { enabled: false } },
+};
 
 export const createProvider = Effect.fnUntraced(function* () {
 	const scope = yield* Scope.fork(yield* Scope.Scope);
@@ -45,20 +49,17 @@ export const createProvider = Effect.fnUntraced(function* () {
 	function close() {
 		return run(Scope.close(scope, Exit.void));
 	}
-	const options = {
-		"baseURL": ORIGIN,
-		database,
-		emailAndPassword: { enabled: true },
-		secret: "integration-only-secret-with-at-least-32-characters",
-		session: { cookieCache: { enabled: false } },
-	};
-	const auth = betterAuth(options);
+	const { auth, sessions } = yield* betterAuthMount({ options: { ...providerOptions, database } }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+		Scope.provide(scope),
+	);
 	let lookups = 0;
-	function getSession(headers: Headers) {
+	aroundApi(auth, "getSession", (_headers, lookup) => {
 		lookups += 1;
-		return auth.api.getSession({ headers });
-	}
-	return { auth, close, getSession, lookups: () => lookups };
+		return lookup();
+	});
+	return { auth, close, lookups: () => lookups, sessions };
 });
 
 export type Provider = Effect.Success<ReturnType<typeof createProvider>>;

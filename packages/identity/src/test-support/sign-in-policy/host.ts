@@ -16,6 +16,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedLayer, authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { ProviderAccounts, providerAccountHandlers, readProviderAccounts } from "#test/better-auth/providerAccounts.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recorder } from "#test/rpc/harness.ts";
@@ -53,29 +54,24 @@ export const policyHost = Effect.fnUntraced(function* (
 		.pipe(Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": secret } }), { asPrimary: true })))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 	let accountLookups = 0;
-	const accounts = app.providerAccounts
-		? mounted.admittedSessions(
-				(headers) => mounted.auth.api.getSession({ headers }),
-				(headers) => {
-					accountLookups += 1;
-					return mounted.auth.api.listUserAccounts({ headers });
-				},
-			)
-		: undefined;
+	aroundApi(mounted.auth, "listUserAccounts", (_headers, lookup) => {
+		accountLookups += 1;
+		return lookup();
+	});
 	const sessions = {
 		origin: () => true,
-		provider: accounts ?? mounted.sessions.provider,
+		provider: mounted.sessions.provider,
 	};
 	const accountRpc =
-		accounts === undefined
-			? Layer.empty
-			: RpcServer.layerHttp({ group: ProviderAccounts, path: "/accounts", protocol: "http" }).pipe(
+		app.providerAccounts === true
+			? RpcServer.layerHttp({ group: ProviderAccounts, path: "/accounts", protocol: "http" }).pipe(
 					Layer.provide([providerAccountHandlers, authenticatedUserWithProviderAccountsLayer(), RpcSerialization.layerNdjson]),
-				);
+				)
+			: Layer.empty;
 	const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(
 		Layer.provide([handlers, authenticatedLayer(), requestTracingLayer(), RpcSerialization.layerJson]),
 	);
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const context = yield* Layer.build(
 		HttpRouter.serve(Layer.mergeAll(mounted.routes, rpc, accountRpc, hostRequestLimit), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

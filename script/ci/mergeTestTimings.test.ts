@@ -9,8 +9,8 @@ const JOBS_PATH = "/repos/owner/repo/actions/runs/42/jobs?filter=latest&per_page
 planning.it(
 	"the snapshot ignores duplicate cache entries and attempt reports and keeps a recovered file's total cost",
 	[workflowJobs({ "tests (1)": 300, "tests (2)": 200 }), timingArtifacts()],
-	({ mergeTimingArtifacts }) => {
-		const snapshot = mergeTimingArtifacts();
+	function* ({ mergeTimingArtifacts }) {
+		const snapshot = yield* mergeTimingArtifacts();
 
 		expect(snapshot).toStrictEqual({
 			runId: "42",

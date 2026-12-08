@@ -20,14 +20,7 @@ function holderIdGiven(engine: Lock, run: CliRun) {
 export function cli(engine: Lock, tell: (line: string) => void) {
 	const launch = Effect.fn("LockStory.launch")(function* (name: string, args: readonly string[], env = cliEnvironment(engine.lock, engine.env)) {
 		const now = yield* Clock.currentTimeMillis;
-		const run = yield* Effect.acquireRelease(
-			Effect.sync(() => startCli(args, env, now, engine.cliOptions.cwd)),
-			(child) =>
-				Effect.promise(async () => {
-					child.stop();
-					await child.exited;
-				}),
-		);
+		const run = yield* startCli(args, env, now, engine.cliOptions.cwd);
 		engine.cliRuns[name] = run;
 		return run;
 	});
@@ -35,19 +28,16 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 		const run = engine.cliRuns[name];
 		return run === undefined ? Effect.die(new Error(`The CLI never ran ${name} in this story.`)) : Effect.succeed(run);
 	}
-	function exits(run: CliRun) {
-		return Effect.promise(() => run.exited);
-	}
 	function afterExit<A>(name: string, read: (run: CliRun) => A) {
-		return Effect.flatMap(runOf(name), (run) => Effect.map(exits(run), () => read(run)));
+		return Effect.flatMap(runOf(name), (run) => Effect.map(run.exited, () => read(run)));
 	}
 	return {
 		commands,
-		exitCodeOf: (name: string) => Effect.flatMap(runOf(name), exits),
+		exitCodeOf: (name: string) => Effect.flatMap(runOf(name), (run) => run.exited),
 		holderIdGivenTo: (name: string) => afterExit(name, (run) => holderIdGiven(engine, run)),
 		invokedWith: (name: string, args: readonly string[]) => {
 			tell(`${name} invokes the CLI as heavy-lock ${args.join(" ")}`);
-			return Effect.asVoid(Effect.flatMap(launch(name, args), exits));
+			return Effect.asVoid(Effect.flatMap(launch(name, args), (run) => run.exited));
 		},
 		ledItsProcessGroup: (name: string) => afterExit(name, (run) => run.stdout().includes("\nleads its process group\n")),
 		lockPathGivenTo: (name: string) =>
@@ -60,10 +50,10 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell(`${name}'s CLI polling interval passes`);
 				const run = yield* runOf(name);
-				const time = yield* Effect.promise(() => run.nextPoll);
+				const time = yield* run.nextPoll;
 				yield* TestClock.setTime(time);
-				run.advanceTo(time);
-				yield* exits(run);
+				yield* run.advanceTo(time);
+				yield* run.exited;
 			}),
 		printedBy: (name: string) =>
 			afterExit(name, (run) =>
@@ -78,18 +68,18 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 				tell(`${name}'s CLI receives ${signal}`);
 				const run = yield* runOf(name);
 				process.kill(run.pid, signal);
-				yield* exits(run);
+				yield* run.exited;
 			}),
 		releases: (name: string) =>
 			Effect.gen(function* () {
 				tell(`${name}'s command is released and exits`);
 				const run = yield* runOf(name);
-				run.release();
-				yield* exits(run);
+				yield* run.release;
+				yield* run.exited;
 			}),
 		runs: (name: string, command: CommandLine) => {
 			tell(`${name} runs heavy-lock -- ${command.join(" ")}`);
-			return Effect.asVoid(Effect.flatMap(launch(name, ["--", ...command]), exits));
+			return Effect.asVoid(Effect.flatMap(launch(name, ["--", ...command]), (run) => run.exited));
 		},
 		runsInside: (name: string, parent: string, command: CommandLine) =>
 			Effect.gen(function* () {
@@ -99,16 +89,16 @@ export function cli(engine: Lock, tell: (line: string) => void) {
 					return yield* Effect.die(new Error(`${parent} has no acquired hold.`));
 				}
 				const run = yield* launch(name, ["--", ...command], { "PATH": "/usr/bin:/bin", ...engine.env, ...hold.env });
-				yield* exits(run);
+				yield* run.exited;
 			}),
 		standardOutputOf: (name: string) => afterExit(name, (run) => run.stdout()),
 		starts: (name: string, command: CommandLine) =>
 			Effect.gen(function* () {
 				tell(`${name} starts heavy-lock -- ${command.join(" ")}`);
 				const run = yield* launch(name, ["--", ...command]);
-				yield* Effect.promise(() => run.settled);
+				yield* run.settled;
 			}),
-		startTimeOf: (name: string) => Effect.map(runOf(name), ({ pid }) => startTime(pid)),
+		startTimeOf: (name: string) => Effect.flatMap(runOf(name), ({ pid }) => startTime(pid)),
 		stateOf: (name: string) => Effect.map(runOf(name), (run) => run.state()),
 	};
 }

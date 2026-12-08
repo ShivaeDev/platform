@@ -1,11 +1,13 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import process from "node:process";
+import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
+import * as TestClock from "effect/testing/TestClock";
 import ts from "typescript";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { projectConfig, projectFiles } from "#quality/test-support/projectFiles.ts";
 
@@ -38,8 +40,8 @@ function repository(): string {
 	return root;
 }
 
-function run(root: string, args: readonly string[]) {
-	const result = spawnSync(
+const run = Effect.fn("ProjectKit.run")(function* (root: string, args: readonly string[]) {
+	const result = yield* runCommand(
 		"env",
 		[
 			"NODE_OPTIONS=--conditions=@shivaedev/source",
@@ -52,19 +54,16 @@ function run(root: string, args: readonly string[]) {
 			"--outputFile=report.json",
 			...args,
 		],
-		{
-			cwd: root,
-			encoding: "utf8",
-			timeout: 50_000,
-		},
-	);
+		{ cwd: root },
+	).pipe(Effect.timeout("50 seconds"), TestClock.withLive);
 	const report = join(root, "report.json");
-	const failures = result.status !== 0 && existsSync(report) ? readFileSync(report, "utf8") : "";
-	return { output: `${result.stdout}${result.stderr}${failures}`, status: result.status };
-}
+	const failures = result.exitCode !== 0 && existsSync(report) ? readFileSync(report, "utf8") : "";
+	return { output: `${result.stdout}${result.stderr}${failures}`, status: result.exitCode };
+});
 
 export const projectKit = storyKit({
 	create: () => Effect.acquireRelease(Effect.sync(repository), (root) => Effect.sync(() => rmSync(root, { force: true, recursive: true }))),
+	layer: NodeServices.layer,
 	name: "test projects",
 	stages: ["configured"],
 	verbs: (root, story) => ({
@@ -76,7 +75,7 @@ export const projectKit = storyKit({
 		},
 		hasCoverage: () => existsSync(join(root, "coverage")),
 		run: (...args: readonly string[]) =>
-			Effect.sync(() => {
+			Effect.suspend(() => {
 				story.tell(`run vitest ${args.join(" ")}`.trim());
 				return run(root, args);
 			}),

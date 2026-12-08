@@ -68,6 +68,7 @@
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/build": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",

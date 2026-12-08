@@ -1,11 +1,12 @@
-import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#adapters/runMain.ts";
 import { linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface BuildEngine {
@@ -20,20 +21,17 @@ function writeAll(root: string, files: readonly SeedFile[]): void {
 	}
 }
 
-function emit(root: string): NonNullable<BuildEngine["built"]> {
+const emit = Effect.fn("PackageBuild.emit")(function* (root: string) {
 	const compiler = join(dirname(createRequire(import.meta.url).resolve("@typescript/native/package.json")), "bin", "tsc");
-	const result = spawnSync(process.execPath, [compiler, "--project", "tsconfig.build.json"], { cwd: root, encoding: "utf8" });
-	if (result.error !== undefined) {
-		throw result.error;
-	}
+	const result = yield* runCommand(process.execPath, [compiler, "--project", "tsconfig.build.json"], { cwd: root });
 	const dist = join(root, "dist");
 	const declarations = new Map(
 		readdirSync(dist, { encoding: "utf8", recursive: true })
 			.filter((name) => name.endsWith(".d.ts"))
 			.map((name) => [name, readFileSync(join(dist, name), "utf8")]),
 	);
-	return { declarations, diagnostics: result.status === 0 ? [] : [result.stdout, result.stderr, `tsc exited ${result.status}`] };
-}
+	return { declarations, diagnostics: result.exitCode === 0 ? [] : [result.stdout, result.stderr, `tsc exited ${result.exitCode}`] };
+});
 
 function built(engine: BuildEngine): NonNullable<BuildEngine["built"]> {
 	if (engine.built === undefined) {
@@ -52,14 +50,14 @@ export const packageBuild = storyKit({
 		declarations: engine.built === undefined ? undefined : [...engine.built.declarations.keys()],
 		diagnostics: engine.built?.diagnostics,
 	}),
+	layer: services,
 	name: "Quality package build",
 	stages: ["package"],
 	verbs: (engine, story) => ({
-		builds: () =>
-			Effect.sync(() => {
-				story.tell("the supported TypeScript 7 CLI builds the package and emits its declarations with tsconfig.build.json");
-				engine.built = emit(engine.root);
-			}),
+		builds: Effect.fn("PackageBuild.builds")(function* () {
+			story.tell("the supported TypeScript 7 CLI builds the package and emits its declarations with tsconfig.build.json");
+			engine.built = yield* emit(engine.root);
+		}),
 		declaration: (path: string) => Effect.sync(() => built(engine).declarations.get(path)),
 		diagnostics: () => Effect.sync(() => built(engine).diagnostics),
 	}),

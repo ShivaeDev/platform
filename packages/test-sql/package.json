@@ -53,8 +53,10 @@
 		"@shivaedev/sql": "workspace:*"
 	},
 	"devDependencies": {
+		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
 		"@effect/vitest": "catalog:",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/service": "workspace:*",

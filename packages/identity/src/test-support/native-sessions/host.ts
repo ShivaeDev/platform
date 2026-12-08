@@ -21,6 +21,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
 import { trustedOrigins } from "#server/trustedOrigins.ts";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { Api, diagnostic, handlers } from "#test/native-sessions/api.ts";
 
 export const NATIVE_ORIGIN = "capacitor://localhost";
@@ -58,19 +59,13 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	);
 	const preferences = yield* AccountPreferencesStore.pipe(Effect.provide(accountPreferencesStore));
 	const activity = { available: true, lookups: 0 };
+	aroundApi(mounted.auth, "getSession", (_headers, lookup) => {
+		activity.lookups += 1;
+		return activity.available ? lookup() : Promise.reject(new Error("Session provider unavailable"));
+	});
 	const sessions = {
 		...mounted.sessions,
 		origin: trustedOrigins({ allow: siblingOrigins, missing: "allow", sameOrigin: { trustedProxy } }),
-		provider: mounted.admittedSessions(
-			(headers) => {
-				activity.lookups += 1;
-				if (!activity.available) {
-					return Promise.reject(new Error("Session provider unavailable"));
-				}
-				return mounted.auth.api.getSession({ headers });
-			},
-			(headers) => mounted.auth.api.listUserAccounts({ headers }),
-		),
 		streamRevalidationInterval: REVALIDATION_INTERVAL,
 	};
 	const logs: unknown[] = [];
@@ -81,7 +76,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	yield* Effect.addFinalizer(() => stop);
 	const context = yield* Layer.build(
 		appHost({
-			config: { port: 0, ...(trustedProxy === undefined ? {} : { trustedProxy }) },
+			config: { port: 0 },
 			group: Api,
 			handlers: handlers.pipe(Layer.provideMerge(authenticatedUserWithProviderAccountsLayer())),
 			routes: Layer.mergeAll(
@@ -105,6 +100,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 						env: {
 							"OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
 							"OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+							...(trustedProxy === undefined ? {} : { "TRUSTED_PROXY": trustedProxy }),
 						},
 					}),
 				),

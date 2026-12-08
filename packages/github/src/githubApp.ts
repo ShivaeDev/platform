@@ -18,12 +18,12 @@ export type GitHubAppOptions = AppCredentials &
 		| { readonly installationId?: never; readonly owner?: never; readonly repository?: never; readonly scope?: never }
 	);
 
-// GitHub numbers installations from 1, so zero or a negative ID can only be a configuration mistake.
-const InstallationId = Schema.Int.check(Schema.isGreaterThan(0));
+// GitHub numbers Apps and installations from 1, so text, zero or a negative ID can only be a configuration mistake.
+const PositiveId = Schema.Int.check(Schema.isGreaterThan(0));
 
 const environmentApp = Config.all({
-	appId: Config.NonEmptyString("GITHUB_APP_ID"),
-	installationId: Config.option(Config.schema(InstallationId, "GITHUB_APP_INSTALLATION_ID")),
+	appId: Config.schema(PositiveId, "GITHUB_APP_ID"),
+	installationId: Config.option(Config.schema(PositiveId, "GITHUB_APP_INSTALLATION_ID")),
 	privateKey: Config.Redacted("GITHUB_APP_PRIVATE_KEY"),
 });
 

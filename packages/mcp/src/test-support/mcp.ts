@@ -3,6 +3,7 @@ import { Migrator } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminVerbs } from "#test/adminVerbs.ts";
 import { admissionVerbs } from "#test/admissionVerbs.ts";
@@ -14,7 +15,6 @@ import { type Engine, startEngine } from "#test/host.ts";
 import { mixedAuthVerbs } from "#test/mixedAuthVerbs.ts";
 import { oauthVerbs } from "#test/oauthVerbs.ts";
 import { tokenVerbs } from "#test/tokenVerbs.ts";
-import { withControlledDate } from "#test/withControlledDate.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;

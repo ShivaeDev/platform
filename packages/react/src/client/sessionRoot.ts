@@ -33,15 +33,11 @@ function shellOptions(shell: ShellQuery | undefined): object {
 	return shell === undefined ? {} : { ...shell, loaderDeps: noDeps };
 }
 
-function pageOrigin(): string {
-	return window.location.origin;
-}
-
 export function sessionRoot({ notFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		...shellOptions(shell),
 		beforeLoad: ({ context, location, matches }) =>
-			permissionGuard({ origin: pageOrigin, session: context.session, signedOut: context.redirects.signedOut })({
+			permissionGuard({ session: context.session, signedOut: context.redirects.signedOut })({
 				location,
 				matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
 			}),

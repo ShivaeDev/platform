@@ -1,7 +1,8 @@
-import { DateTime, Deferred, type Duration, Effect, Fiber, Layer, Logger, Option, References, Schema, Tracer } from "effect";
+import { DateTime, Deferred, type Duration, Effect, Fiber, Layer, Logger, Option, References, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type ApiClientError, makeApiClient } from "#apiClient.ts";
@@ -33,7 +34,8 @@ export const readApis = storyKit({
 		const engine = yield* createClientEngine();
 		engine.replies.body = { body: { name: "paper" } };
 		const logs: unknown[] = [];
-		const spans: Tracer.NativeSpan[] = [];
+		const tracing = yield* spanRecorder;
+		const spans = tracing.spans;
 		const recording = Layer.mergeAll(
 			Logger.layer([
 				Logger.make(({ fiber, message, cause }) => {
@@ -41,16 +43,7 @@ export const readApis = storyKit({
 				}),
 			]),
 			Layer.succeed(References.MinimumLogLevel, "All"),
-			Layer.succeed(
-				Tracer.Tracer,
-				Tracer.make({
-					span: (options) => {
-						const span = new Tracer.NativeSpan(options);
-						spans.push(span);
-						return span;
-					},
-				}),
-			),
+			tracing.layer,
 		);
 		const breaker = yield* CircuitBreaker.make({ openDuration: "30 seconds", tripPolicy: CircuitBreaker.consecutive(2) }).pipe(
 			Effect.provide(CircuitBreaker.layerStoreMemory()),

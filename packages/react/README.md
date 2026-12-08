@@ -32,7 +32,7 @@ A **session generation** is the string returned by `identify(session)`. `Session
 
 An explicit query refresh keeps the current data visible while reporting pending until the new subscription result arrives. Retryable connection failures keep that data visible during reconnection. Render read denials before retained data; replacing or ending the session disposes its registry.
 
-Bound contract queries keep their last successful result for five minutes after the last reader leaves. Opening the same query in that window shows the kept value immediately with `stale: true` and `refreshing: true`, then replaces it when revalidation answers. Query execution and subscriptions stop while nobody reads. At most 100 idle results are kept per registry; the least recently left query is evicted first. Active readers do not consume that allowance. Set `queryRetention={{ timeToLive: "1 minute", capacity: 50 }}` on `SessionBoundary` to change these bounds; zero for either disables idle retention. To keep results across a reload, see [`persist`](#keep-query-results-across-a-reload). Settings apply when a query becomes idle. Expiry uses the query runtime’s Effect Clock. Signing out or changing `identify(session)` disposes every kept result with the session registry. Results belong to individual queries, with no record sharing between them.
+Bound contract queries keep their last successful result for five minutes after the last reader leaves. Opening the same query in that window shows the kept value immediately with `stale: true` and `refreshing: true`, then replaces it when revalidation answers. Query execution and subscriptions stop while nobody reads. At most 100 idle results are kept per registry; the least recently left query is evicted first. Active readers do not consume that allowance. To keep results across a reload, see [`persist`](#keep-query-results-across-a-reload). Expiry uses the query runtime’s Effect Clock. Signing out or changing `identify(session)` disposes every kept result with the session registry. Results belong to individual queries, with no record sharing between them.
 
 `useEditor` and `useCreate` opt into persisted input with `persistedDraft: { key, ...persistence }`. Choose a stable key for the record or create request, independent of its server revision. Acquire `persistence` with `draftPersistence` from `@shivaedev/form/adapters/draftPersistence.ts`, provided with `browserDraftStorage` from `@shivaedev/form/adapters/browserDraftStorage.ts`. The setup reads the storage provider and Clock from the Effect environment; timestamps and expiry use that captured clock. The hooks inherit ownership from `SessionBoundary`: reload and query refresh preserve edits, successful submission clears accepted input, and a committed session replacement drops tracked drafts. A suspended replacement that is canceled keeps the visible session's draft and future writes. Later edits made during a save remain persisted. Observed draft storage shares changes across editors while preserving locally edited fields; a completed older save cannot clear a newer stored draft. Supply `DraftStorageProvider` for custom storage; optional `maxBytes` and `maxAgeMs` customize the bounds, which default to 256 KiB of UTF-8 JSON and seven days. See [form's persisted input API](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads) for direct form hooks and limits.
 
@@ -121,7 +121,7 @@ import { browserQueryStorage } from "@shivaedev/contract/adapters/browserQuerySt
 </SessionBoundary>;
 ```
 
-Every bound query result that retention keeps is also written to the device under the user that `identify` names, in IndexedDB with `browserQueryStorage`. A result is written within a second of settling on the query runtime's Clock, and at once when the page hides. Storage keeps at most `queryRetention.capacity` results (100 by default) and about 5 MB of encoded results (`queryRetention={{ storedBytes }}` changes it), and drops the least recently settled first. When a generation starts, the boundary reads that user's stored results before it renders the first screen, and they seed retention: `useQuery`, a route's `useQuery()`, `QueryView` and `loadQuery` see a stored result as they see a retained one, with `stale: true` and `refreshing: true`, and a route loader commits at once while the subscription revalidates it. Each result is encoded with its operation's success schema; nothing is declared per query. Every result of a query the session reads is stored on the device, whatever its model marks. Fields a model keeps server-only never reach the client, so they are never stored. An application that does not want results at rest leaves `persist` off.
+Every bound query result that retention keeps is also written to the device under the user that `identify` names, in IndexedDB with `browserQueryStorage`. A result is written within a second of settling on the query runtime's Clock, and at once when the page hides. Storage keeps at most 100 results and about 5 MB of encoded results, and drops the least recently settled first. When a generation starts, the boundary reads that user's stored results before it renders the first screen, and they seed retention: `useQuery`, a route's `useQuery()`, `QueryView` and `loadQuery` see a stored result as they see a retained one, with `stale: true` and `refreshing: true`, and a route loader commits at once while the subscription revalidates it. Each result is encoded with its operation's success schema; nothing is declared per query. Every result of a query the session reads is stored on the device, whatever its model marks. Fields a model keeps server-only never reach the client, so they are never stored. An application that does not want results at rest leaves `persist` off.
 
 The boundary wipes stored results when `session` becomes `undefined` (a sign-out or a signed-out answer of the session check, including at launch) and the previous user's results when another user signs in. A query that answers `QueryReadDenied` or `NotFound`, or whose stored value no longer decodes, loses its entry. Storage the browser refuses leaves the generation without stored results.
 
@@ -227,7 +227,7 @@ import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 />;
 ```
 
-`auth`, `Home`, `NotFound`, `Shell`, `parseSearch`, `stringifySearch` and `deviceStorage` belong to the application; `session` is the auth owner's current session, `null` when signed out and `undefined` while the auth owner has not answered its first check. Until it answers, a [marketing page](#marketing-pages) renders at once and any other location renders `checking`, the application's waiting screen (nothing by default); no guard runs and no stored result is wiped until the answer arrives. The routes all come from the modules, the application's own sign-in and password reset screens included, written as one more `clientModule`. `home` is the signed-in home at `/` while no other module route claims it. `shell` wraps every route except marketing pages (TanStack's `InnerWrap`) and reads the modules' parts from `useRouter().options.context.modules`; `loadFailure` is the component every route shows when its loader fails, described below; `parseSearch` and `stringifySearch` go to `createRouter` unchanged. `notFound` is the root route's `notFoundComponent`: an unknown path and a page the viewer may not open render it inside the shell, or TanStack's default not-found screen when the app names none. `onCatch` is the router's `defaultOnCatch`: it receives each error a route's error boundary catches, once. `history` replaces the browser history for a story or a native shell.
+`auth`, `Home`, `NotFound`, `Shell`, `parseSearch`, `stringifySearch` and `deviceStorage` belong to the application; `session` is the auth owner's current session, `null` when signed out and `undefined` while the auth owner has not answered its first check. Until it answers, a [marketing page](#marketing-pages) renders at once and any other location renders `checking`, the application's waiting screen (nothing by default); no guard runs and no stored result is wiped until the answer arrives. The routes all come from the modules, the application's own sign-in and password reset screens included, written as one more `clientModule`. `home` is the signed-in home at `/` while no other module route claims it. `shell` wraps every route except marketing pages (TanStack's `InnerWrap`) and reads the modules' parts from `useRouter().options.context.modules`; `loadFailure` is the component every route shows when its loader fails, described below; `parseSearch` and `stringifySearch` go to `createRouter` unchanged. `notFound` is the root route's `notFoundComponent`: an unknown path and a page the viewer may not open render it inside the shell, or TanStack's default not-found screen when the app names none. `history` replaces the browser history for a story or a native shell.
 
 `SessionApp` renders a [`SessionBoundary`](#own-the-registry-and-the-session) with the app's `connect` and `warm`, identifies each generation by `session.user.id`, signs out through `auth.signOut`, and passes `recheck` and `persist` through. A signed-out visitor gets the app connected with no session and the same routes, so public routes read their contracts; a route that declares `staticData: { signedIn: true }` or a `permission` sends them to sign-in with the requested location in `returnTo`. The sign-in route is `/sign-in`; one of the modules serves it. Its screen calls `useSessionRecheck()` from `@shivaedev/react/client/sessionBoundary.ts` once the auth owner has signed in; when the session arrives at the sign-in path, the boundary continues to `returnTo`, or `/`. A signed-in session that lacks a route's permission sees `notFound` at the requested URL, and so does one that lacks the permission of a module's admin page at a location that matches the page's path or detail path, whatever route renders it there; the bare `/admin` needs the first admin page's permission. The root route's context, typed through `Register`, carries `adminPages`, `auth`, `modules`, `navigate(path)`, `redirects.signedOut`, the session's `registry` and `session()`, which reads the current session. The router keeps the current route on screen while the next one loads (`defaultPendingMs: Infinity`), shows a failed loader's failure screen from its default error component, and lets an error thrown while a route renders reach the application (`disableGlobalCatchBoundary`).
 
@@ -364,32 +364,27 @@ const connect = () => makeClient({ notes: Notes }, { resume }).api.notes;
 
 `Notes` is the application's contract. The application implements `onAppResume` and `onNetworkReturn`, each returning its unsubscribe function. `SessionBoundary` mounts the bound connection, and native notifications reopen the subscription and reconcile its tracked queries alongside the browser visibility and online defaults. Disposing the session's registry releases the native listeners. Omitting `resume` keeps the browser defaults.
 
-#### Detect a deployment and activate a staged update
+#### Detect a deployment
 
-Configure the host's `config.buildVersion` with the deployed build ID and embed that same ID in the browser bundle. Create one `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts` per registry owner. Pass the same connection options as the application's contract clients so version announcements share their live socket. `useDeployUpdate` from `@shivaedev/react/client/adapters/useDeployUpdate.ts` mounts the controller and exposes `version`, `available`, `blocked`, the native `activation` result and `reload`.
+Configure the host's `config.buildVersion` with the deployed build ID and embed that same ID in the browser bundle. Create one `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts` per registry owner. Pass the same connection options as the application's contract clients so version announcements share their live socket. Its `state` atom holds the announced `version` and `available`, which is `true` once the host announces a build other than `loadedVersion`; `reload` is the callback the application passed.
 
 ```tsx
-import { Effect } from "effect";
+import { useAtomValue } from "@effect/atom-react";
 import { deployUpdate } from "@shivaedev/react/client/deployUpdate.ts";
-import { useDeployUpdate, useUpdateBlocker } from "@shivaedev/react/client/adapters/useDeployUpdate.ts";
 
 const update = deployUpdate({
 	url: `${location.origin}/rpc`,
 	loadedVersion: BUILD_VERSION,
-	activate: Effect.promise(() => stagedUpdate.activate()),
 	reload: () => location.reload(),
 });
 
-function UpdateNotice({ saving, sheetOpen }: { saving: boolean; sheetOpen: boolean }) {
-	useUpdateBlocker(update, saving || sheetOpen);
-	const state = useDeployUpdate(update);
-	return state.available ? <button onClick={state.reload}>Reload application</button> : null;
+function UpdateNotice() {
+	const state = useAtomValue(update.state);
+	return state.available ? <button onClick={update.reload}>Reload application</button> : null;
 }
 ```
 
-`BUILD_VERSION` and `stagedUpdate` are supplied by the application. Build IDs are opaque strings: a differing host ID means the loaded bundle has been superseded, including after a rollback. A host restart announces its ID through RPC after reconnect; there is no health polling. While visible or blocked, the controller leaves activation to the reload action. When hidden with no registered blockers, it runs the application's activation Effect once for that version. A successful activation clears `available`; a typed activation failure keeps reload available. Omit `activate` when the application has no staged-update mechanism; reload stays available even while hidden. UI wording and confirmation belong to the application.
-
-Each `useUpdateBlocker(update, true)` holds its own blocker until it becomes false or unmounts. Code outside React can run `update.block` with the same `AtomRegistry` service; it returns a release function. Hold it around pending work and call that function when the work ends. All blockers must release before hidden activation proceeds.
+`BUILD_VERSION` is supplied by the application. Build IDs are opaque strings: a differing host ID means the loaded bundle has been superseded, including after a rollback. A host restart announces its ID through RPC after reconnect; there is no health polling. When to reload, and the wording and confirmation around it, belong to the application.
 
 #### Mount the notice host
 
@@ -480,7 +475,7 @@ export function App() {
 }
 ```
 
-`QueryView` from `client/QueryView.ts` is stateless presentation over `QueryState<A, E>`, including an editor's `query`. Supply `content(data, query)`; `loading(query)` and `failure(error, query)` are optional. Without them the view uses the application's defaults, or the package's own: a `role="status"` paragraph reading `Loading…` (`Refreshing…` while retained data shows), and a `role="alert"` paragraph with the failure's message and a Retry button that calls the query's `refresh`. While the retry reads, the loading paragraph shows beside the failure. The default failure is worded as a command's notice would be: the `message` of a shared request rejection from `@shivaedev/errors/taxonomy.ts`, and the mounted `NoticeHost`'s `failure` wording for a server failure such as `ServiceUnavailable` or `InternalServerError`, so the application words those once. A query that can fail with a rejection the app declared for itself requires `failure`: the call does not compile without it. Wrap the screens once in `QueryViewDefaults` from the same module, with `failure` or `loading` or both, to choose the application's layout: `failure({ error, message, retry, retrying })` receives the failure and the words already chosen, so it lays them out without wording them again. A view's own renderer still wins.
+`QueryView` from `client/QueryView.ts` is stateless presentation over `QueryState<A, E>`, including an editor's `query`. Supply `content(data, query)`; `loading(query)` and `failure(error, query)` are optional. Without them the view shows a `role="status"` paragraph reading `Loading…` (`Refreshing…` while retained data shows), and a `role="alert"` paragraph with the failure's message and a Retry button that calls the query's `refresh`. While the retry reads, the loading paragraph shows beside the failure. The default failure is worded as a command's notice would be: the `message` of a shared request rejection from `@shivaedev/errors/taxonomy.ts`, and the mounted `NoticeHost`'s `failure` wording for a server failure such as `ServiceUnavailable` or `InternalServerError`, so the application words those once. A query that can fail with a rejection the app declared for itself requires `failure`: the call does not compile without it.
 
 The example's action is a native atom, so its failure stays in `cause` and nothing is published; a bound command reports its failures as [Failures of commands and saves](#failures-of-commands-and-saves) describes. Loading renders while pending, including refreshes, or before the first result; a settled initial rejection renders failure without loading. The failure renderer receives the typed rejection and can call the query's native `refresh` to retry. The component keeps successful content in the same React position through refresh, failure and recovery, preserving mounted inputs. Keep content component types and keys stable as usual.
 
@@ -653,7 +648,7 @@ Use `useEditor` for a continuing editor that subscribes to a record, merges refr
 
 #### Failures of commands and saves
 
-A bound command given to `useAction`, `usePendingCommand` or `useUndoableChange`, and the save of `useCreate` or `useEditor`, decide what each failure shows from its class, so the ordinary screen writes no failure handling:
+A bound command given to `useAction` or `usePendingCommand`, and the save of `useCreate` or `useEditor`, decide what each failure shows from its class, so the ordinary screen writes no failure handling:
 
 - A rejection whose `field` names one of the form's fields becomes that field's message (form saves only). `Conflict` and `BadRequest` from `@shivaedev/errors/taxonomy.ts` with a `field`, and a contract `fieldRejection` over the form's fields, land there.
 - A shared request rejection from `@shivaedev/errors/taxonomy.ts` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` or `UnsupportedMediaType`) publishes a notice with the error's `message`. `Unauthorized` also asks the session to recheck.
@@ -728,23 +723,19 @@ const remove = useAction(api.remove, {
 
 `api`, the restore payload and its expected version belong to the application. The host runs the supplied Effect with the operation's native runtime, disables repeated dispatch while it is pending and exposes the outcome on that action. A failed Undo stays on its original notice; it does not become another operation failure notice. Command execution and invalidation remain with contract, and form submission remains with form.
 
-A route's loaded query and an editor on it publish their failed refreshes by themselves, as [Failures of loaded queries](#failures-of-loaded-queries) describes. Any other `useQuery` publishes a notice only when asked: pass `useQuery(atom, { notice: ({ cause, refreshing }) => descriptor })`. `refreshing` distinguishes a failure with retained data from an initial load failure. Each settled failed result publishes once per hook; a rerender does not replay it. Omit the callback or return `undefined` for operations that need no notice.
+A route's loaded query and an editor on it publish their failed refreshes by themselves, as [Failures of loaded queries](#failures-of-loaded-queries) describes. Any other `useQuery` publishes nothing: `QueryView` shows its failure on the screen.
 
-The query and form in the same feature use their own feedback options:
+The query and form in the same feature use their own feedback:
 
 ```tsx
-const notes = useQuery(api.list.query(), {
-	notice: ({ refreshing }) => ({
-		message: refreshing ? "Refresh failed" : "Load failed",
-	}),
-});
+const notes = useQuery(api.list.query());
 const save = useCreate(api.save, {
 	initialValues: { title: "" },
 	notices: { onSuccess: (title) => ({ message: `Saved ${title}` }) },
 });
 ```
 
-Here `api` belongs to the app, and `api.save` takes `{ title }` and returns the saved title. Render `notes` through `QueryView`: its loading renderer shows pending work, its failure renderer offers `notes.refresh` as Retry, and its content renderer holds the form and command controls. Bind fields with form's `useField`, submit with `save.save()` and disable Save with `save.saving`. A tagged field rejection stays beside that input. A held save keeps newer edits when it completes and publishes its success notice before the server pushes the changed query. A failed refresh keeps the last content and the draft while publishing the refresh notice.
+Here `api` belongs to the app, and `api.save` takes `{ title }` and returns the saved title. Render `notes` through `QueryView`: its loading renderer shows pending work, its failure renderer offers `notes.refresh` as Retry, and its content renderer holds the form and command controls. Bind fields with form's `useField`, submit with `save.save()` and disable Save with `save.saving`. A tagged field rejection stays beside that input. A held save keeps newer edits when it completes and publishes its success notice before the server pushes the changed query. A failed refresh keeps the last content and the draft while `QueryView` shows the failure with Retry.
 
 Replacing the session during a command or Undo disposes the outgoing registry: late completion callbacks and outcomes do not publish, and retained notice action and dismiss handlers cannot change the new host.
 
@@ -771,55 +762,6 @@ The hook calls the supplied Effect once. Completion comes with the command's rep
 A newer dispatch interrupts the earlier command by default. Interrupted work produces no completion feedback. Pass `{ concurrent: true, onSuccess, onFailure }` to let invocations overlap and report their own outcomes. `result`, `data`, `cause` and `pending` remain the native action atom's aggregate state, including its native result selection during concurrent execution; they do not identify an invocation. Use notice descriptors for per-invocation messages and completion callbacks for application work. Keep the runtime and concurrency policy stable for the same owner.
 
 A typed `Unauthorized` failure shows its message and asks the session owner to recheck once per failed invocation, even with concurrent commands. The hook does not sign out. Session replacement discards outgoing callbacks and rechecks, including when outgoing work cannot be interrupted.
-
-#### Remove with a version-guarded Undo
-
-Use `useUndoableChange` from `@shivaedev/react/client/useUndoableChange.ts` when a versioned command also performs its inverse. Its payload includes `expectedVersion: number`, and its success includes `version: number`. Pass the bound command, and the application's `deployUpdate` as the `update` option:
-
-```tsx
-import { Option } from "effect";
-import { useUndoableChange } from "@shivaedev/react/client/useUndoableChange.ts";
-
-function RemoveNote({ note }: { readonly note: { id: string; version: number } }) {
-	const change = useUndoableChange(api.change, { describe: (saved) => `Removed ${saved.id}`, update });
-	const notice = Option.getOrUndefined(change.notice);
-	return (
-		<>
-			<button
-				disabled={change.pending}
-				onClick={() => change.remove({ id: note.id, expectedVersion: note.version, removed: true }, { id: note.id, removed: false })}
-			>
-				Remove
-			</button>
-			{notice && (
-				<p>
-					{notice.message}
-					<button disabled={change.undoing} onClick={change.undo}>
-						Undo
-					</button>
-				</p>
-			)}
-		</>
-	);
-}
-```
-
-`api`, the soft-removal payload and `update` belong to the application. `remove(input, inverse)` captures the inverse domain fields. `undo()` sends those fields through the same command with `expectedVersion` set to the successful removal's returned `version`. The server must enforce that version and declare its typed conflict; a later edit then refuses Undo without overwriting the row. `removeResult` and `undoResult` preserve the native `AsyncResult`, including typed failures. Successful Undo clears its notice; a failed Undo leaves it available.
-
-For a batch command, supply `undoInput(value, input)` to build the complete inverse payload from its successful result and original input. This overload accepts any command payload and success shape and uses `remove(input)` with no second argument:
-
-```tsx
-const change = useUndoableChange(api.editEntries, {
-	describe: () => "Changed diary entries",
-	undoInput: (saved) => ({ _tag: "undo" as const, token: saved.undo }),
-	update,
-});
-change.remove({ _tag: "edit", rows: selectedVersions, scale: 0.5, copies: true });
-```
-
-`api.editEntries` and the payload shape belong to the application. The hook captures the inverse when the command succeeds and submits it unchanged through the same command on Undo. The result can carry a set of row versions with their previous values, or an opaque server-issued undo token; neither requires a top-level `expectedVersion` or `version`. The server owns the transaction: restore each changed row under its own returned version, remove rows the batch created under their own guards, and reject the whole inverse with a typed conflict if any guard is stale. The hook supplies no database undo engine.
-
-`notice` is a native `Option` containing `message`, the submitted `input` and returned `value`. Only the most recently dispatched removal can publish it, even when replies arrive in reverse order. An older Undo cannot clear a newer notice. `removing` and `undoing` describe the two writes, and `pending` includes either. Each invocation holds `update.block` for its whole Effect lifetime, so overlapping writes hold deployment activation until all finish. The hook keeps UI wording and inverse domain data in the app; no `NoticeHost` is needed.
 
 #### Commands with a pending display value
 
@@ -972,7 +914,7 @@ For a loader that coordinates more work, use `loadQuery(registry, atom, loaderCo
 
 Permissions come from the session payload's `user.permissions`, populated by `@shivaedev/access` through the server's role policy. `can(session, permission)` uses access's grant evaluator without making a request: names match exactly, and an `any` grant covers an `own` check for that name. An `own` grant does not cover an `any` check. `useCan()` supplies the same check from the nearest `PermissionBoundary` for component controls. A signed-out session has no grants. These checks control visibility; the server still authorizes every request.
 
-Declare a route's requirement in TanStack's native `staticData`: `signedIn: true` admits any signed-in viewer, and `permission` requires a specific grant. Routes that declare neither stay public. `signedOut: true` marks a page only for signed-out visitors, such as sign-up or a password reset request: a signed-in viewer who opens it, or signs in on it, goes on to its `returnTo` search value, or to `/` when there is none or it leaves the app's origin, with the page's history entry replaced. The one exception is the history entry that `redirects.signedOut` opened: a read that answered `Unauthorized` redirects there while the auth owner may still report the session, so the page keeps the visitor on that entry instead of sending them back to the read that failed. Every other page, and that page reached any other way, still follows the session the auth owner reports. [`SessionApp`](#mount-a-sessions-routes)'s root route checks all matched routes with `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts` before their loaders run, including requirements on parents, and adds the permission of the module admin page whose path or detail path matches the location. The location is matched segment by segment, the way admin's document guard matches it (react keeps its own copy of the rules, `matchAdminPage` from `@shivaedev/react/client/matchAdminPage.ts`, and a test in admin runs both over one table to keep them in step): a parameter segment of the page's path (`$id`, `{$id}` or `{-$id}`) matches any one segment, so a literal route such as `/admin/reports/new` beside a detail path `/admin/reports/$id` needs the page's permission, and so does a route of its own that dispatches on a parameter. The bare `/admin` needs the first admin page's permission, whether its route redirects to a page or renders a component of its own. Signed-out visitors go to the router's `redirects.signedOut`, the target query routes share. A signed-in session without a required grant gets TanStack's not-found result before the route's loader runs, and the route shows `SessionApp`'s `notFound` at its URL, so the URL tells the viewer nothing about the page behind it. A signed-in-only parent does not bypass a child's permission requirement.
+Declare a route's requirement in TanStack's native `staticData`: `signedIn: true` admits any signed-in viewer, and `permission` requires a specific grant. Routes that declare neither stay public. `signedOut: true` marks a page only for signed-out visitors, such as sign-up or a password reset request: a signed-in viewer who opens it, or signs in on it, goes on to its `returnTo` search value, or to `/` when there is none or it is not a path on the app, with the page's history entry replaced. The one exception is the history entry that `redirects.signedOut` opened: a read that answered `Unauthorized` redirects there while the auth owner may still report the session, so the page keeps the visitor on that entry instead of sending them back to the read that failed. Every other page, and that page reached any other way, still follows the session the auth owner reports. [`SessionApp`](#mount-a-sessions-routes)'s root route checks all matched routes with `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts` before their loaders run, including requirements on parents, and adds the permission of the module admin page whose path or detail path matches the location. The location is matched segment by segment, the way admin's document guard matches it (react keeps its own copy of the rules, `matchAdminPage` from `@shivaedev/react/client/matchAdminPage.ts`, and a test in admin runs both over one table to keep them in step): a parameter segment of the page's path (`$id`, `{$id}` or `{-$id}`) matches any one segment, so a literal route such as `/admin/reports/new` beside a detail path `/admin/reports/$id` needs the page's permission, and so does a route of its own that dispatches on a parameter. The bare `/admin` needs the first admin page's permission, whether its route redirects to a page or renders a component of its own. Signed-out visitors go to the router's `redirects.signedOut`, the target query routes share. A signed-in session without a required grant gets TanStack's not-found result before the route's loader runs, and the route shows `SessionApp`'s `notFound` at its URL, so the URL tells the viewer nothing about the page behind it. A signed-in-only parent does not bypass a child's permission requirement.
 
 ```tsx
 import { createRoute } from "@tanstack/react-router";
@@ -1032,7 +974,7 @@ function SignInButton({ email, password }: { email: string; password: string }) 
 
 The example uses `authAction`, identity's `authCall`, `useAction`, `effect/reactivity/AsyncResult` and `effect/Option`, with an application-owned `authClient`. Identity owns the Promise bridge and its typed failures; see [Better Auth client adapters](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#better-auth-client-adapters). For a form's Effect-based `onSubmit`, pass the function returned by `authCall` directly.
 
-Use `authSession` from `@shivaedev/react/client/authSession.ts` to wrap identity's session Effect. It returns a native `atom` for `useQuery` and a `refresh` Effect that refreshes that same atom and waits through its loading state. Identity's session Effect, `authSession` from `@shivaedev/identity/client/adapters/authSession.ts`, exposes typed `user.permissions` alongside the provider's existing session and user fields, decoded with the `PermissionSession` schema from `@shivaedev/identity/PermissionSession.ts`, so applications do not decode `get-session` themselves. Missing grants stay optional; malformed grants fail with `AuthUnavailable`. Identity's reader must return a nullable session with a `user` object; use `authQuery` for other payload shapes. Pass `{ remember: browserSessionMemory }` as the second argument to start a returning person's app from the last verified session while the check runs; see [identity's remembered session](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#start-from-the-last-verified-session) for what it keeps and what it means. With `remember`, the session also has `signOut(request)`, which wipes the memory when the sign-out request succeeds. Supply Better Auth's public `getSession` call with `disableCookieCache: true` so a mutation reads current user data:
+Use `authSession` from `@shivaedev/react/client/authSession.ts` to wrap identity's session Effect. It returns a native `atom` for `useQuery` and a `refresh` Effect that refreshes that same atom and waits through its loading state. Identity's session Effect, `authSession` from `@shivaedev/identity/client/adapters/authSession.ts`, exposes typed `user.permissions` alongside the provider's existing session and user fields, decoded with the `PermissionSession` schema from `@shivaedev/identity/PermissionSession.ts`, so applications do not decode `get-session` themselves. Missing grants stay optional; malformed grants fail with `AuthUnavailable`. Identity's reader must return a nullable session with a `user` object. Pass `{ remember: browserSessionMemory }` as the second argument to start a returning person's app from the last verified session while the check runs; see [identity's remembered session](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#start-from-the-last-verified-session) for what it keeps and what it means. With `remember`, the session also has `signOut(request)`, which wipes the memory when the sign-out request succeeds. Supply Better Auth's public `getSession` call with `disableCookieCache: true` so a mutation reads current user data:
 
 ```tsx
 import { Effect } from "effect";
@@ -1065,8 +1007,6 @@ The example uses `Option` from `effect` and the application's Better Auth client
 A failed check retries itself, whether or not a `SessionBoundary` or `SessionApp` is mounted, so an app that cannot reach its host at launch reaches the signed-in screen once the host answers, with no retry code of its own. The next check goes out 1 second after a failure, then 2, 4 and so on up to every 30 seconds, and at once on a visible `online` or `visibilitychange` event, which also restarts a check still on the wire and starts the waits over. While the atom waits, it reports the failure as `waiting`, so `useQuery` shows the retained data or the failure with `pending` true and a screen can say it is trying again. `refresh` still settles with one check's outcome; a failed refresh fails a composed mutation, and the atom keeps retrying. The retries stop once a check answers or nothing reads the atom. They run on the default atom runtime; pass `{ runtime }` (an `Atom.runtime` result), with or without `remember`, to run them on another one, such as one carrying a story's controlled Clock.
 
 `session.refresh` uses the native `AtomRegistry` service supplied by action atoms and atom runtimes. For an Effect run outside an atom, provide the registry that renders the session with `Effect.provideService(AtomRegistry.AtomRegistry, registry)`. Keep the session atom in the auth owner's registry, above any session boundary whose subtree it replaces. The application owns when to refresh; the session atom does not subscribe to Better Auth's hook or store.
-
-For other Better Auth reads, `authQuery` from `@shivaedev/react/client/authQuery.ts` creates an input-keyed query atom family. Pass an input-to-Effect function, such as the result of `authQuery` from `@shivaedev/identity/client/adapters/authQuery.ts`, then render its atom with `useQuery`. Releasing a pending read interrupts its Effect and aborts the supplied signal.
 
 Pass the auth owner’s sign-out atom to `SessionBoundary` as `signOut={signOut}` and dispatch it with `useSignOut` below. The boundary mounts it in the auth owner’s registry and keeps the signed-in tree mounted while the request is pending, so the trigger can show `pending` as a busy state. A failed request leaves the tree in place without reloading it. A successful request unmounts the tree and holds it until the session clears, so no screen asks the ended session for data. Supply an atom for the sign-out request itself, and give `recheck` the auth owner’s session refresh. After the request succeeds, the boundary starts that check, and the tree stays held while the session retries a failed check. A failed session check never releases a successful sign-out’s hold.
 
@@ -1151,40 +1091,20 @@ const press = useDelay("450 millis", client.runtime);
 
 In a story kit, acquire `watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` and pass it both to the atom runtime's Clock Layer and the screen driver's `clock` option. With `pending: screenPending()` for that registry and React's `act`, typing followed by `settle()` advances registered sleeps inside `act` until the debounce and resulting work finish. Kit verbs need no debounce duration. To check a long-press boundary explicitly, run that clock's `adjust(duration)` inside `act` in a verb that accepts the elapsed duration.
 
-#### Ids, time and promises in callbacks
+#### Time in callbacks
 
-`useNewId(runtime?)` from `@shivaedev/react/client/adapters/useNewId.ts` returns a UUIDv4 generator. `useClock(runtime?)` from `@shivaedev/react/client/adapters/useClock.ts` returns a `now()` callback that reads epoch milliseconds when called. Both read services from the supplied atom runtime in the current registry and can be used in state initializers and event handlers:
+`useClock(runtime?)` from `@shivaedev/react/client/adapters/useClock.ts` returns a `now()` callback that reads epoch milliseconds from the supplied atom runtime's Clock when called, so it can be used in state initializers and event handlers:
 
 ```tsx
 import { useState } from "react";
 import { useClock } from "@shivaedev/react/client/adapters/useClock.ts";
-import { useNewId } from "@shivaedev/react/client/adapters/useNewId.ts";
 
-const newId = useNewId(client.runtime);
 const now = useClock(client.runtime);
-const [id] = useState(newId);
 const [createdAt] = useState(now);
-const stamp = () => ({ id: newId(), at: now() });
+const stamp = () => ({ at: now() });
 ```
 
-These lines belong inside a component; `client` is the application's atom client. Stories pass a runtime containing their test Clock and seeded `SecureRandom`. The hooks use native atom suspense while the runtime builds. `useNewId` reads `SecureRandom` from `effect/crypto`, whose UUID generation must be synchronous. Without a runtime, they use a shared native runtime with Effect's default Clock and `clientCrypto` from `@shivaedev/react/client/crypto.ts`, which merges Effect's Web Crypto `SecureRandom` and `Digest` Layers. Provide that Layer to an application's runtime when it needs browser crypto.
-
-`usePromiseAction(() => promise, options?)` from `@shivaedev/react/client/adapters/usePromiseAction.ts` returns the same state as `useAction`, with `dispatch()` taking no input. It runs the callback on dispatch, keeps its atom across rerenders and calls the latest committed callback. A promise rejection or synchronous throw becomes `Cause.UnknownError` by default. Supply `catch` to map the unknown cause into an application's typed failure:
-
-```tsx
-import { usePromiseAction } from "@shivaedev/react/client/adapters/usePromiseAction.ts";
-
-const copy = usePromiseAction(() => navigator.clipboard.writeText(text), {
-	catch: (cause) => new ClipboardDenied({ reason: String(cause) }),
-});
-const button = (
-	<button disabled={copy.pending} onClick={() => copy.dispatch()}>
-		Copy
-	</button>
-);
-```
-
-These lines belong inside a component; `text` and `ClipboardDenied` belong to the application. Read the success from `copy.data` and the typed failure from `copy.cause` or `copy.result`. The helper runs through a native action atom and adds no promise cancellation adapter.
+These lines belong inside a component; `client` is the application's atom client. Stories pass a runtime containing their test Clock. The hook uses native atom suspense while the runtime builds. Without a runtime, it uses a shared native runtime with Effect's default Clock and `clientCrypto` from `@shivaedev/react/client/crypto.ts`, which merges Effect's Web Crypto `SecureRandom` and `Digest` Layers. Provide that Layer to an application's runtime when it needs browser crypto.
 
 #### Render tests in happy-dom
 
@@ -1361,7 +1281,7 @@ const screen = screenDriver({ act, pending, root: view.container, tell: story.te
 | `pending`    | The native result is waiting.                                                                                                   |
 | `refreshing` | The result is waiting and successful data is available.                                                                         |
 
-`useQuery(atom, options?)` adds `refresh(): void`, `refusal` (the typed rejection without transport failures), `denied` (`QueryReadDenied`) and `stale` (retained data shown while waiting or failed); `useAction` adds `dispatch(input): void`. `QueryOptions.notice` publishes a notice descriptor for a failed result; a route's loaded query publishes by default and takes `failures` instead. `QueryOptions.keepPreviousData` defaults to `false` and controls retention across query atom changes. Same-identity refresh retention is always enabled. `result` and `cause` describe the current native query even when `data` displays a previous atom's success. Success, input and typed failure types are inferred from the supplied atom. `useAction(atom)` takes a native action atom and publishes nothing; its failures stay in `cause`. `useAction(operation, options)` takes a bound command or `{ run, runtime }`, and its options supply `concurrent`, `notices.onSuccess`, `failures`, `silent`, `onSuccess(value, input)` and `onFailure(error, input)`; the options may be left out when the operation has no rejection of the app's own. Its shared state also includes the runtime's typed failure.
+`useQuery(atom, options?)` adds `refresh(): void`, `refusal` (the typed rejection without transport failures), `denied` (`QueryReadDenied`) and `stale` (retained data shown while waiting or failed); `useAction` adds `dispatch(input): void`. A route's loaded query publishes its failed refreshes and takes `failures`. `QueryOptions.keepPreviousData` defaults to `false` and controls retention across query atom changes. Same-identity refresh retention is always enabled. `result` and `cause` describe the current native query even when `data` displays a previous atom's success. Success, input and typed failure types are inferred from the supplied atom. `useAction(atom)` takes a native action atom and publishes nothing; its failures stay in `cause`. `useAction(operation, options)` takes a bound command or `{ run, runtime }`, and its options supply `concurrent`, `notices.onSuccess`, `failures`, `silent`, `onSuccess(value, input)` and `onFailure(error, input)`; the options may be left out when the operation has no rejection of the app's own. Its shared state also includes the runtime's typed failure.
 
 Import the defining `.ts` module, such as `@shivaedev/react/client/editor.ts`. There is no root import. `useSessionRecheck()` from `client/sessionBoundary.ts` requests the boundary’s shared session check.
 
@@ -1402,10 +1322,10 @@ import { browserTracing } from "@shivaedev/react/client/adapters/browserTracing.
 Atom.runtime.addGlobalLayer(browserTracing({ serviceName: "web" }));
 ```
 
-The page's atom registry is never disposed, so the layer flushes buffered spans when the page fires `pagehide` or becomes hidden, and sends each export with `keepalive` so it can finish after the tab closes. `serviceName` defaults to `browser`; `serviceVersion` and `exportInterval` pass to the tracer. `fetch` replaces the global fetch for the export, so a DOM story can route it. Turn on `browserTraces` on `appHost`: a host without an OTLP endpoint answers the route with 204 and drops the spans, so the layer needs no switch for environments that do not export. On a host that does not serve the route, the first export gets 404: the layer then logs one warning, `the host serves no browser trace route (enable browserTraces on the host); browser tracing is off for this page`, and sends no further exports from that page. Any other refusal leaves Effect's exporter to back off and try again. The starter's host turns `browserTraces` on, and its `main.tsx` adds the layer. Because the contract client carries the browser span's trace context, a browser span around an RPC call is the root of the server's span for that call in the collector, as the starter's browser trace link story shows.
+The page's atom registry is never disposed, so the layer flushes buffered spans when the page fires `pagehide` or becomes hidden, and sends each export with `keepalive` so it can finish after the tab closes. `serviceName` defaults to `browser`, and spans export on Effect's default interval. `fetch` replaces the global fetch for the export, so a DOM story can route it. Turn on `browserTraces` on `appHost`: a host without an OTLP endpoint answers the route with 204 and drops the spans, so the layer needs no switch for environments that do not export. On a host that does not serve the route, the first export gets 404: the layer then logs one warning, `the host serves no browser trace route (enable browserTraces on the host); browser tracing is off for this page`, and sends no further exports from that page. Any other refusal leaves Effect's exporter to back off and try again. The starter's host turns `browserTraces` on, and its `main.tsx` adds the layer. Because the contract client carries the browser span's trace context, a browser span around an RPC call is the root of the server's span for that call in the collector, as the starter's browser trace link story shows.
 
 ## Browser errors
 
-Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component, outside the signed-in subtree. It forwards uncaught window errors and unhandled promise rejections to `appHost`'s `POST /_platform/errors` route, using the current page URL and available message and stack. Unmounting removes both listeners. Failed reporting requests are discarded. The starter mounts it by default.
+Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component, outside the signed-in subtree. It forwards uncaught window errors and unhandled promise rejections to `appHost`'s `POST /_platform/errors` route, using the current page URL and available message and stack. Unmounting removes both listeners. Failed reporting requests are discarded. `SessionApp`'s router reports each error a route's error boundary catches to the same route with kind `error`, so a route render error reaches the host while the route shows its error screen. The starter mounts it by default.
 
 The server rate-limits and redacts browser reports before sending them to Railway tracing alongside server errors and traces. Browser code receives no exporter credentials. See the [server guide](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md) for the route and local trace setup.

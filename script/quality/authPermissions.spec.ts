@@ -20,7 +20,7 @@ ruleKit.it(
 		),
 	],
 	function* ({ check }) {
-		const findings = yield* check(authSql, { owners: authStorage.owners });
+		const findings = yield* check(authSql);
 		expect(findings.map((finding) => finding.file)).toStrictEqual([
 			"src/permissions.ts",
 			"src/permissions.ts",
@@ -48,6 +48,6 @@ ruleKit.it(
 		}),
 	],
 	function* ({ check }) {
-		expect(yield* check(authSql, { owners: authStorage.owners })).toStrictEqual([]);
+		expect(yield* check(authSql)).toStrictEqual([]);
 	},
 );

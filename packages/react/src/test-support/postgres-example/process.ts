@@ -1,12 +1,15 @@
 import process from "node:process";
 import { Deferred, Effect, Logger, Schema } from "effect";
+import { parentChannel } from "#test/parentChannel.ts";
 import { Rejected } from "#test/postgres-example/contract.ts";
 import { Configuration, Message, type Response } from "#test/postgres-example/processProtocol.ts";
 import { startServer } from "#test/postgres-example/server.ts";
 import { startWorker } from "#test/postgres-example/startWorker.ts";
 
+const parent = parentChannel();
+const decodeMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Message));
 function send(response: Response) {
-	process.send?.(response);
+	parent.send(response);
 }
 const config = Schema.decodeUnknownSync(Schema.fromJsonString(Configuration))(process.argv[2]);
 let reject = false;
@@ -37,14 +40,14 @@ const server =
 		: undefined;
 const worker = config.role === "worker" ? startWorker(config, () => send({ _tag: "Handled" })) : undefined;
 await worker?.ready();
-process.on("message", (input) => {
-	const message = Schema.decodeUnknownSync(Message)(input);
+parent.onLine((line) => {
+	const message = decodeMessage(line);
 	async function handle() {
 		switch (message._tag) {
 			case "Close":
 				await server?.close();
 				await worker?.close();
-				process.disconnect();
+				await parent.close();
 				break;
 			case "Hold":
 				held = true;

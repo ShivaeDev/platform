@@ -10,7 +10,7 @@ const fromTheApp = { origin: "https://app.example", "x-forwarded-for": "127.0.0.
 for (const { bind, config, env, name } of [
 	{ bind: "127.0.0.1", config: {}, env: {}, name: "by default" },
 	{ bind: "0.0.0.0", config: {}, env: { "HOST": "0.0.0.0", "TRUSTED_PROXY": "127.0.0.1" }, name: "from HOST" },
-	{ bind: "0.0.0.0", config: { host: "0.0.0.0", trustedProxy: "127.0.0.1" }, env: { "HOST": "127.0.0.1" }, name: "from config over HOST" },
+	{ bind: "0.0.0.0", config: { host: "0.0.0.0" }, env: { "HOST": "127.0.0.1", "TRUSTED_PROXY": "127.0.0.1" }, name: "from config over HOST" },
 ]) {
 	postgresHost.it(`a session host binds ${bind} ${name}`, [postgresFeature, configuration(config), environment(env)], function* ({ bindAddress }) {
 		expect(yield* bindAddress()).toBe(bind);
@@ -19,9 +19,8 @@ for (const { bind, config, env, name } of [
 
 for (const { config, env, name } of [
 	{ config: {}, env: { "TRUSTED_PROXY": "127.0.0.1" }, name: "TRUSTED_PROXY naming the proxy" },
-	{ config: { trustedProxy: "127.0.0.1" }, env: { "TRUSTED_PROXY": "127.0.0.3" }, name: "config.trustedProxy overriding TRUSTED_PROXY" },
 	{ config: {}, env: { "TRUSTED_PROXY": "127.0.0.0/31" }, name: "a TRUSTED_PROXY range containing the proxy" },
-	{ config: { trustedProxy: "192.0.2.1, 127.0.0.0/31, 2001:db8::/32" }, env: {}, name: "a configured list containing the proxy" },
+	{ config: {}, env: { "TRUSTED_PROXY": "192.0.2.1, 127.0.0.0/31, 2001:db8::/32" }, name: "a TRUSTED_PROXY list containing the proxy" },
 ]) {
 	postgresHost.it(
 		`a forwarded RPC from the app's origin answers through a proxy trusted by ${name}`,
@@ -34,12 +33,8 @@ for (const { config, env, name } of [
 
 for (const { config, env, name } of [
 	{ config: {}, env: {}, name: "no proxy trust" },
-	{
-		config: { trustedProxy: "127.0.0.2" },
-		env: { "TRUSTED_PROXY": "127.0.0.1" },
-		name: "config.trustedProxy naming another peer over TRUSTED_PROXY",
-	},
-	{ config: { trustedProxy: "127.0.0.2/31" }, env: {}, name: "a configured range just past the proxy" },
+	{ config: {}, env: { "TRUSTED_PROXY": "127.0.0.2" }, name: "TRUSTED_PROXY naming another peer" },
+	{ config: {}, env: { "TRUSTED_PROXY": "127.0.0.2/31" }, name: "a TRUSTED_PROXY range just past the proxy" },
 ]) {
 	postgresHost.it(
 		`a forwarded RPC post is forbidden before any session lookup with ${name}`,

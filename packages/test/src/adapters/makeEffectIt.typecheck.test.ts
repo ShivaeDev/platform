@@ -1,7 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 import { expectTypeOf } from "vitest";
 import { makeEffectIt } from "#adapters/makeEffectIt.ts";
-import { eventually } from "#eventually.ts";
 
 class Token extends Context.Service<Token, string>()("@shivaedev/test/types/Token") {}
 
@@ -16,11 +15,6 @@ effectApp("retains harness and Layer types", function* (harness, context) {
 	expectTypeOf(context.task.name).toEqualTypeOf<string>();
 	const token = yield* Token;
 	expectTypeOf(token).toEqualTypeOf<string>();
-	const later = yield* eventually(Effect.succeed(token), {
-		interval: "1 millis",
-		times: 1,
-	});
-	expectTypeOf(later).toEqualTypeOf<string>();
 
 	// @ts-expect-error Custom harnesses do not widen unknown properties.
 	void harness.missing;

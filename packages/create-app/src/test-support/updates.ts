@@ -25,7 +25,7 @@ export const updates = storyKit({
 		});
 		const starterManifest = join(engine.source.starter, "package.json");
 		const typecheck = updateTypecheck(engine.source.starter);
-		appFolder(engine.root);
+		yield* appFolder(engine.root);
 		const registry = yield* releases(dirname(engine.root));
 		const manifest = join(dirname(dirname(engine.cli)), "package.json");
 		const target = join(engine.root, "my-app");
@@ -34,7 +34,7 @@ export const updates = storyKit({
 			`npm_config_registry=${registry.origin}`,
 			`npm_config_cache=${join(dirname(engine.root), "npm-cache")}`,
 		];
-		const processes = { installationError: "", result: { status: 0, stderr: "", stdout: "" } };
+		const processes = { installationError: "", result: { exitCode: 0, stderr: "", stdout: "" } };
 		return {
 			...engine,
 			generator: (version: string) => {
@@ -45,7 +45,7 @@ export const updates = storyKit({
 			run: (args: readonly string[], cwd: string) =>
 				Effect.gen(function* () {
 					if (args[0] === "update") {
-						updateProcesses(engine.root, processes.installationError);
+						yield* updateProcesses(engine.root, processes.installationError);
 					}
 					const starterPackage = JSON.parse(readFileSync(starterManifest, "utf8"));
 					starterPackage.scripts.typecheck = typecheck;
@@ -64,7 +64,7 @@ export const updates = storyKit({
 	verbs: (engine, story) => ({
 		...appReadouts(() => engine.target),
 		answer: () => Effect.sync(() => engine.answers.at(-1) ?? "create-app has not run"),
-		exitCode: () => Effect.sync(() => engine.processes.result.status),
+		exitCode: () => Effect.sync(() => engine.processes.result.exitCode),
 		printedMentions: (text: string) => Effect.sync(() => engine.processes.result.stdout.includes(text)),
 		repositoryFile: (path: string) => Effect.sync(() => readFileSync(join(engine.root, path), "utf8")),
 		stagedRepositoryFile: (path: string) => Effect.map(isolatedGit(engine.root, ["show", `:${path}`]), (result) => result.stdout),

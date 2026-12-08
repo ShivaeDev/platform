@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Effect } from "effect";
 import { workspacePnpm } from "#test/workspacePnpm.ts";
 
 export function updateTypecheck(starter: string) {
@@ -11,8 +12,8 @@ export function updateTypecheck(starter: string) {
 }
 
 // Installation is external; the app's typecheck script runs with the real compiler.
-export function updateProcesses(root: string, installationError: string) {
-	const pnpm = workspacePnpm();
+export const updateProcesses = Effect.fn("CreateAppStory.updateProcesses")(function* (root: string, installationError: string) {
+	const pnpm = yield* workspacePnpm();
 	writeFileSync(
 		join(root, "bin/pnpm"),
 		`#!/usr/bin/env node
@@ -28,4 +29,4 @@ process.exit(result.status ?? 1);
 `,
 		{ mode: 0o755 },
 	);
-}
+});

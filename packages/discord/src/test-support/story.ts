@@ -2,6 +2,7 @@ import { Config, ConfigProvider, Context, Effect, Layer, Queue, Redacted } from 
 import { FetchHttpClient } from "effect/http";
 import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordToken } from "#DiscordToken.ts";
@@ -12,7 +13,6 @@ import { layer as restLayer } from "#rest/layer.ts";
 import { DiscordRest } from "#rest/service.ts";
 import { gatewayVerbs } from "#test/gatewayVerbs.ts";
 import { restVerbs } from "#test/restVerbs.ts";
-import { spanRecorder } from "#test/spanRecorder.ts";
 
 export const discord = storyKit({
 	clock: "test",
@@ -25,7 +25,7 @@ export const discord = storyKit({
 			Layer.succeed(GatewayTransport)(fake.gateway.transport),
 		);
 		const dependencies = Layer.merge(tokenless, DiscordToken.layer(Config.succeed(Redacted.make("story-discord-token"))));
-		const recording = spanRecorder();
+		const recording = yield* spanRecorder;
 		const context = yield* Layer.build(
 			Layer.mergeAll(DiscordGateway.layer.pipe(Layer.provideMerge(restLayer)), recording.layer).pipe(Layer.provide(dependencies)),
 		);
@@ -64,8 +64,8 @@ export const discord = storyKit({
 	verbs: (engine, story) => ({
 		...gatewayVerbs(engine, story.tell),
 		...restVerbs(engine, story.tell),
-		spanAttributeValues: () => Effect.sync(engine.recording.attributeValues),
-		spanPaths: () => Effect.sync(engine.recording.paths),
+		spanAttributeValues: () => engine.recording.attributeValues(),
+		spanPaths: () => engine.recording.paths(),
 	}),
 });
 

@@ -13,10 +13,10 @@ platform.it(
 	function* ({ run, read }) {
 		const pins = Schema.decodeUnknownSync(Versions)(yield* read("examples/starter/published-versions.json"));
 		const planned = yield* run("releases", "plan", "--json");
-		expect(planned.status, planned.stderr).toBe(0);
+		expect(planned.exitCode, planned.stderr).toBe(0);
 		const plan = Schema.decodeUnknownSync(Schema.fromJsonString(ReleasePlan))(planned.stdout);
 		const applied = yield* run("releases", "apply");
-		expect(applied.status, applied.stderr).toBe(0);
+		expect(applied.exitCode, applied.stderr).toBe(0);
 		const updatedPins = Schema.decodeUnknownSync(Versions)(yield* read("examples/starter/published-versions.json"));
 		for (const [name, version] of Object.entries(pins)) {
 			const release = plan.releases.find((entry) => entry.name === name);
@@ -24,15 +24,15 @@ platform.it(
 		}
 		expect(updatedPins["@shivaedev/platform"]).not.toBe(pins["@shivaedev/platform"]);
 		const checked = yield* run("changelog:check");
-		expect(checked.status, checked.stderr).toBe(0);
+		expect(checked.exitCode, checked.stderr).toBe(0);
 		const built = yield* run("build");
-		expect(built.status, built.stderr).toBe(0);
+		expect(built.exitCode, built.stderr).toBe(0);
 		const prepared = yield* run("test:package", "--prepare", ".ci/release-packages");
-		expect(prepared.status, prepared.stderr).toBe(0);
+		expect(prepared.exitCode, prepared.stderr).toBe(0);
 		const inventory = Schema.decodeUnknownSync(Schema.fromJsonString(Inventory))(yield* read(".ci/release-packages/manifest.json"));
 		expect(inventory.packages).toStrictEqual(expect.arrayContaining(plan.releases.map((release) => ({ name: release.name, version: release.to }))));
 		const packed = yield* run("test:package", "--archives", ".ci/release-packages", "--report", ".ci/release-consumers.json");
-		expect(packed.status, `${packed.stdout}\n${packed.stderr}`).toBe(0);
+		expect(packed.exitCode, `${packed.stdout}\n${packed.stderr}`).toBe(0);
 		const report = Schema.decodeUnknownSync(Schema.fromJsonString(Consumers))(yield* read(".ci/release-consumers.json"));
 		expect(report.timings).toStrictEqual(expect.arrayContaining(plan.releases.map((release) => ({ name: release.name }))));
 	},

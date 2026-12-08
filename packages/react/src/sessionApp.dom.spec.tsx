@@ -119,12 +119,12 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"a route's error reaches the app's error report once, beside the route's error screen",
-	[openedAt("/broken", undefined, { caught: "a broken screen", routing: "route errors reported to the app" })],
-	function* ({ caughtByApp, heading }) {
+	"a route's render error shows the route's error screen and reaches the platform's error route once",
+	[openedAt("/broken", undefined, { caught: "a broken screen" })],
+	function* ({ errorReports, heading }) {
 		yield* outcomes([
 			["heading", () => heading(), "Broken"],
-			["reported errors", () => caughtByApp(), ["Broken screen"]],
+			["reports", () => errorReports(), [{ kind: "error", message: "Broken screen", url: window.location.href }]],
 		]);
 	},
 );

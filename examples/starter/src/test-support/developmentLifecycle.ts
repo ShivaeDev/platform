@@ -33,7 +33,7 @@ export const developmentLifecycle = storyKit({
 		},
 		output: (source: "stderr" | "stdout") => Effect.sync(() => [...engine[source]]),
 		serverState: Effect.fn("DevelopmentStory.serverState")(function* () {
-			return (yield* running(engine).server.child.isRunning) ? "running" : "stopped";
+			return (yield* running(engine).server.isRunning) ? "running" : "stopped";
 		}),
 		startsWithBlockedOptimizer: Effect.fn("DevelopmentStory.startsWithBlockedOptimizer")(function* () {
 			story.tell("Vite starts and its dependency optimizer blocks while building");

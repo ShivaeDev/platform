@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Effect, Layer, Option, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
@@ -10,7 +10,6 @@ import { liveSyncRpc } from "@shivaedev/contract/liveSyncRpc.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
-import { betterAuthSessions } from "@shivaedev/identity/server/adapters/betterAuthSessions.ts";
 import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import {
@@ -34,17 +33,17 @@ const Wire = RpcGroup.make(
 	}),
 );
 
-function sessionWithAccounts<TSession extends SessionShape>(session: TSession) {
-	return { ...session, user: { ...session.user, providerAccounts: Effect.succeed([]), role: "admin,owner" } };
+function asAdministrator<TSession extends SessionShape>(session: TSession) {
+	return { ...session, user: { ...session.user, role: "admin,owner" } };
 }
 
 export const openSessionKeysHost = Effect.fnUntraced(function* (provider: Provider, trustedProxy?: string) {
 	const database = yield* PostgresTestDatabase;
-	const lookup = betterAuthSessions(provider.getSession);
+	const lookup = provider.sessions.provider;
 	const sessions = {
 		origin: () => true,
 		provider: {
-			get: (headers: Parameters<typeof lookup.get>[0]) => lookup.get(headers).pipe(Effect.map(Option.map((session) => sessionWithAccounts(session)))),
+			get: (headers: Parameters<typeof lookup.get>[0]) => lookup.get(headers).pipe(Effect.map(Option.map((session) => asAdministrator(session)))),
 		},
 		roles: TestRoles,
 	};
@@ -70,7 +69,7 @@ export const openSessionKeysHost = Effect.fnUntraced(function* (provider: Provid
 	const context = yield* Layer.build(
 		Layer.fresh(
 			appHost({
-				config: { databaseUrl: database.url, port: 0, ...(trustedProxy === undefined ? {} : { trustedProxy }) },
+				config: { databaseUrl: database.url, port: 0 },
 				group: Api,
 				handlers: handlers.pipe(
 					Layer.provideMerge(
@@ -94,6 +93,12 @@ export const openSessionKeysHost = Effect.fnUntraced(function* (provider: Provid
 				),
 				sessions: Layer.succeed(SessionPolicy, sessions),
 			}),
+		).pipe(
+			Layer.provide(
+				trustedProxy === undefined
+					? Layer.empty
+					: ConfigProvider.layerAdd(ConfigProvider.fromEnv({ env: { "TRUSTED_PROXY": trustedProxy } }), { asPrimary: true }),
+			),
 		),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
