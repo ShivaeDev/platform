@@ -11,6 +11,7 @@ import { LIFECYCLE_LOG } from "#test/lifecycleLog.ts";
 interface VitestRun {
 	readonly log: string;
 	requested: readonly FixtureTestName[];
+	stderrLines: readonly string[];
 	tests: readonly VitestTest[];
 	unhandledErrors: readonly unknown[];
 }
@@ -27,7 +28,7 @@ export const vitestRun = storyKit({
 			Effect.sync(() => mkdtempSync(join(tmpdir(), "test-vitest-run-"))),
 			(path) => Effect.sync(() => rmSync(path, { force: true, recursive: true })),
 		);
-		const run: VitestRun = { log: join(directory, "lifecycle.log"), requested: [], tests: [], unhandledErrors: [] };
+		const run: VitestRun = { log: join(directory, "lifecycle.log"), requested: [], stderrLines: [], tests: [], unhandledErrors: [] };
 		return run;
 	},
 	inspect: ({ requested, tests }) =>
@@ -52,6 +53,7 @@ export const vitestRun = storyKit({
 				if (result.moduleErrors.length > 0) {
 					throw new Error(`The fixture ${file} did not load: ${result.moduleErrors.join("\n")}`);
 				}
+				run.stderrLines = result.stderrLines;
 				run.tests = result.tests;
 				run.unhandledErrors = result.unhandledErrors;
 			});
@@ -86,6 +88,7 @@ export const vitestRun = storyKit({
 				story.tell(`Vitest runs generator and Effect bodies through ${variant} on fixture, effect and live testers`);
 				return start("variantFixture", undefined, variant);
 			},
+			skipNotices: () => Effect.sync(() => run.stderrLines.filter((line) => line.includes(" skipped: "))),
 			unhandledErrors: () => Effect.sync(() => run.unhandledErrors),
 		};
 	},

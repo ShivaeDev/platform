@@ -3,7 +3,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { post } from "#test/app-host/fixture.ts";
 import { clientIpHost } from "#test/better-auth/clientIpHost.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface Engine {
 	readonly env: Record<string, string>;
@@ -23,7 +23,7 @@ export const clientIp = storyKit({
 	inspect: (engine) => ({ env: engine.env, url: engine.host?.baseUrl }),
 	layer: postgres,
 	name: "auth client IP through appHost",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: (engine, story) => {
 		const host = engine.host;

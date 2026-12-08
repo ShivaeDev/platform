@@ -6,7 +6,7 @@ import { authEmailJobs } from "#authEmailJobs.ts";
 import type { AuthEmailKind } from "#server/authEmailCopy.ts";
 import type { AuthEmailQueueOptions } from "#server/authEmailQueue.ts";
 import { APP_ORIGIN, authEmailHost } from "#test/authEmailHost.ts";
-import { configured, postgres } from "#test/fixture.ts";
+import { postgres, testDatabase } from "#test/fixture.ts";
 
 interface AuthEmailEngine {
 	approvalToken?: string | undefined;
@@ -88,7 +88,7 @@ export const authEmails = storyKit({
 	inspect: () => ({}),
 	layer: postgres,
 	name: "auth emails queued through the email worker",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configured", "account", "approval", "queue"],
 	verbs: (engine, story) => ({
 		nextEmail: () =>

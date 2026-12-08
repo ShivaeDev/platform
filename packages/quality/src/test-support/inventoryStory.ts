@@ -20,7 +20,7 @@ interface InventoryEngine {
 const EVERYTHING: InventoryScope = { exclude: [], extensions: [".ts", ".tsx"], sources: ["."] };
 
 // A blocked folder cannot be read even by its owner, unless the tests run as root.
-export const runsAsRoot = process.getuid?.() === 0;
+export const runsUnprivileged = { configured: process.getuid?.() !== 0, requirement: "run it as a non-root user, since root enters every folder" };
 
 function writeAll(root: string, files: readonly SeedFile[]): void {
 	for (const file of files) {

@@ -9,7 +9,7 @@ import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
 import { withTestTransaction } from "#server/withTestTransaction.ts";
 import { layer, migrations } from "#test/migrationUpgrade.ts";
 import { attempt } from "#test/outcome.ts";
-import { configured, secondClient } from "#test/postgres.ts";
+import { secondClient, testDatabase } from "#test/postgres.ts";
 import { upgradeReadouts } from "#test/upgradeReadouts.ts";
 
 export interface UpgradeEngine {
@@ -41,7 +41,7 @@ export const upgrade = storyKit({
 	inspect: (engine) => ({ drift: engine.drift, loads: engine.loads, upgrade: engine.upgrade }),
 	layer,
 	name: "migration upgrade",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["schema"],
 	verbs: (engine, story) => {
 		function counted(extra: readonly Migrator.ResolvedMigration[]): Loader {

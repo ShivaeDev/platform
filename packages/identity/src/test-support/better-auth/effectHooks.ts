@@ -3,7 +3,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hookApplication } from "#test/better-auth/hookApplication.ts";
 import { credentials, type HookHost, hookHost } from "#test/better-auth/hookHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 const Session = Schema.NullOr(Schema.Struct({ user: Schema.Struct({ email: Schema.String, name: Schema.String }) }));
 const ErrorBody = Schema.Struct({ code: Schema.String, message: Schema.String });
@@ -47,7 +47,7 @@ export const effectHooks = storyKit({
 	create: () => Effect.map(hookApplication, (application): Engine => ({ application, cookie: "" })),
 	layer: postgres,
 	name: "application Better Auth Effects",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "accounts"],
 	verbs: (engine, story) => ({
 		cancelSignIn: (person: string) => {

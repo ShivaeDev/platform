@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { createDatabaseEngine } from "#test/databaseEngine.ts";
 import { databaseVerbs } from "#test/databaseVerbs.ts";
 import { limitVerbs } from "#test/limitVerbs.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
 import { withCatalogClock } from "#test/withCatalogClock.ts";
 
@@ -22,7 +22,7 @@ export const database = storyKit({
 	}),
 	layer: PgClient.layer({ url: adminUrl }).pipe(Layer.provideMerge(Reactivity.layer)),
 	name: "database",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["configuration", "activity"],
 	verbs: (engine, story) => ({ ...databaseVerbs(engine, story), ...limitVerbs(engine, story), ...raceVerbs(engine, story) }),
 });

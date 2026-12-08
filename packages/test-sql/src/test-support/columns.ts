@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
 import { tableColumns } from "#server/tableColumns.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
-import { adminUrl, configured } from "#test/postgres.ts";
+import { adminUrl, testDatabase } from "#test/postgres.ts";
 
 export const columns = storyKit({
 	around: withIsolatedDatabase,
@@ -13,7 +13,7 @@ export const columns = storyKit({
 	create: () => Effect.void,
 	layer: makePostgresTestLayer(clientOptions({ initialize: Effect.void, prepare: false, url: adminUrl }, { snakeCase: true })),
 	name: "table column readout without migrations",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (_engine, story) => ({
 		createQuotedTable: () => {

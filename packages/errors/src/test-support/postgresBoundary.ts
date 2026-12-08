@@ -10,7 +10,8 @@ import { rpcBoundaryHandlers } from "#rpcBoundaryHandlers.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
 const notes = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -97,7 +98,7 @@ export const postgresBoundary = storyKit({
 	},
 	layer: database,
 	name: "RPC boundary on PostgreSQL",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["rows"],
 	verbs: ({ answers, client, reports, secretWorded, warnings, worded }, story) => {
 		function call(request: Effect.Effect<void, unknown>) {

@@ -13,7 +13,7 @@ import { answered, causeWords, countWords, errorWords } from "@shivaedev/test-st
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type BootedHost, bootMigrations } from "#test/app-host/bootMigrations.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export interface MigrationState {
 	booted?: BootedHost;
@@ -95,7 +95,7 @@ export const migrationHost = storyKit({
 	create,
 	layer: postgres,
 	name: "migration wait",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["schema"],
 	verbs: (state, story) => ({
 		anotherProcessMigrates: () => {

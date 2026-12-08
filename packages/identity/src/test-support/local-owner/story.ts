@@ -11,12 +11,12 @@ import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { Access, owner } from "#test/local-owner/api.ts";
 import { httpClient, socketClient } from "#test/local-owner/clients.ts";
 import { type OwnerHost, ownerHost, REVALIDATION_INTERVAL } from "#test/local-owner/host.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 import { socketUpgrade } from "#test/socketUpgrade.ts";
 
 const postgres = makePostgresTestLayer({
 	migrations: { loader: Migrator.fromRecord({ "1_machine_tokens": machineTokenMigration }), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });
 
 type Machine = Effect.Success<ReturnType<OwnerHost["local"]["machines"]["issue"]>>;
@@ -46,7 +46,7 @@ export const ownerStory = storyKit({
 	create: (): State => ({}),
 	layer: postgres,
 	name: "local owner and scoped machines on PostgreSQL",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured"],
 	verbs: ({ host, machine, nativeOrigins }, story) => {
 		if (host === undefined || machine === undefined) {

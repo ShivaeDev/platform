@@ -7,7 +7,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { countQueries } from "#test/auth/countQueries.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 class Mounted extends Context.Service<Mounted, void>()("@shivaedev/identity/test/authStartup/Mounted") {}
 
@@ -57,7 +57,7 @@ export const authStartup = storyKit({
 	},
 	layer: postgres,
 	name: "authentication startup",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["schema"],
 	verbs: (engine, story) => {
 		function startBuild() {

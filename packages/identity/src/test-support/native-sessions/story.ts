@@ -11,7 +11,7 @@ import { requestVerbs } from "#test/native-sessions/requestVerbs.ts";
 import { shellVerbs } from "#test/native-sessions/shellVerbs.ts";
 import { socketVerbs } from "#test/native-sessions/socketVerbs.ts";
 import { sessionVerbs } from "#test/native-sessions/verbs.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface State {
 	accountPreferences: boolean;
@@ -34,7 +34,7 @@ export const nativeSessions = storyKit({
 	inspect: (state) => ({ accountPreferences: state.accountPreferences, accounts: [...state.accounts.keys()], enabled: state.enabled }),
 	layer: postgres,
 	name: "native bearer sessions through appHost",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "accounts"],
 	verbs: (state, story) => {
 		const host = state.host;
