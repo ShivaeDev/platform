@@ -5,7 +5,6 @@ import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useCallback, useContext, useState } from "react";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
-import type { QueryRetentionOptions } from "@shivaedev/contract/queryRetention.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
 import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
@@ -22,7 +21,6 @@ export interface SessionBoundaryProps<TSession, TClient> {
 	readonly navigate?: ((href: string) => void) | undefined;
 	readonly pending?: boolean | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
-	readonly queryRetention?: QueryRetentionOptions | undefined;
 	readonly recheck: (() => void) | Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
 	readonly redirectTo?: string | undefined;
 	readonly session: TSession | undefined;
@@ -47,7 +45,6 @@ export function useSessionRecheck(): () => void {
 }
 export function SessionBoundary<TSession, TClient>({
 	session,
-	queryRetention,
 	identify,
 	connect,
 	recheck,
@@ -74,7 +71,6 @@ export function SessionBoundary<TSession, TClient>({
 		connect,
 		identity: id,
 		persist,
-		queryRetention,
 		recheck: shared,
 		session,
 		warm,

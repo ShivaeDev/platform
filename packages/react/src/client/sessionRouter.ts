@@ -12,7 +12,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ComponentType, createElement, type ErrorInfo, Fragment, type ReactNode } from "react";
+import { type ComponentType, createElement, Fragment, type ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
@@ -38,7 +38,6 @@ export interface SessionRouting extends SessionRootOptions {
 	readonly forbidden?: ReactNode;
 	readonly home?: RouteComponent;
 	readonly loadFailure?: ComponentType<FailureLayout>;
-	readonly onCatch?: ((error: unknown, errorInfo: ErrorInfo) => void) | undefined;
 	readonly parseSearch?: SearchParser;
 	readonly shell?: ComponentType<{ readonly children: ReactNode }>;
 	readonly stringifySearch?: SearchSerializer;
@@ -98,7 +97,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	home,
 	loadFailure = FailureMessage,
 	notFound,
-	onCatch,
 	parseSearch,
 	registry,
 	session = () => undefined,
@@ -125,7 +123,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		disableGlobalCatchBoundary: true,
 		InnerWrap: SessionShell,
 		...(history === undefined ? {} : { history }),
-		...(onCatch === undefined ? {} : { defaultOnCatch: onCatch }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
 		routeTree: root.addChildren([

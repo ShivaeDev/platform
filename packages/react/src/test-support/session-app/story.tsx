@@ -8,7 +8,6 @@ import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
 import type { SessionUser } from "#client/module.ts";
-import type { SessionRouting } from "#client/sessionRouter.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
@@ -19,7 +18,6 @@ import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
 
 interface State {
 	readonly backend: SessionBackend;
-	readonly caught: string[];
 	check?: () => void;
 	readonly checkAnswers: (() => void)[];
 	checks: number;
@@ -72,7 +70,6 @@ export const sessionApps = storyKit(
 		"a session app routing its client modules",
 		(clock): State => ({
 			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
-			caught: [],
 			checkAnswers: [],
 			checks: 0,
 			clock,
@@ -84,7 +81,6 @@ export const sessionApps = storyKit(
 		}),
 		(state, screen) => ({
 			askToDeleteAccount: () => settled(state, screen, () => driver(state, screen).click({ name: "Delete account", role: "button" })),
-			caughtByApp: () => Effect.sync(() => [...state.caught]),
 			clock: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Clock"]')?.textContent ?? "no clock"),
 			count: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Count"]')?.textContent ?? "no count"),
 			countReads: () => Effect.sync(() => state.backend.countReads),
@@ -225,14 +221,6 @@ export function openedAt(
 				return state.connection;
 			},
 		};
-		const reported: SessionRouting =
-			routing === "route errors reported to the app"
-				? {
-						onCatch: (error) => {
-							state.caught.push(error instanceof Error ? error.message : "a thrown value that is not an Error");
-						},
-					}
-				: ROUTINGS[routing];
 		const signOut = Atom.fn<void>()(() => Effect.promise(() => state.signOutResponse.promise));
 		if (options.history === undefined) {
 			state.history = createMemoryHistory({ initialEntries: [path] });
@@ -260,7 +248,7 @@ export function openedAt(
 				history={state.history === "browser" ? undefined : state.history}
 				home={site.home}
 				initial={viewer === undefined ? null : VIEWERS[viewer]}
-				routing={reported}
+				routing={ROUTINGS[routing]}
 				signOut={signOut}
 			/>,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },

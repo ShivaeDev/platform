@@ -13,6 +13,7 @@ for (const [opened, landing, heading] of [
 	["/join", "/", "Home"],
 	["/join?returnTo=https://elsewhere.example/notes", "/", "Home"],
 	["/join?returnTo=//elsewhere.example/notes", "/", "Home"],
+	[`/join?returnTo=${window.location.origin}/notes`, "/", "Home"],
 ] as const) {
 	sessionApps.it(
 		`a signed-in viewer who opens ${opened}, a page only for signed-out visitors, goes on to ${landing}`,

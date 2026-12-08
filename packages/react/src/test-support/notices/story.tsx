@@ -10,7 +10,7 @@ export const noticesStory = storyKit({
 	...screenKit(
 		"notice host",
 		(): State => ({
-			current: { client: noticeClient(), editor: false, host: true, queryFailure: false, screens: true, session: "alice", uninterruptible: false },
+			current: { client: noticeClient(), editor: false, host: true, screens: true, session: "alice", uninterruptible: false },
 			typed: "blocked",
 		}),
 		(state, screen) => ({

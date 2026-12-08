@@ -7,7 +7,6 @@ export interface BrowserTracingOptions {
 	readonly exportInterval?: Duration.Input;
 	readonly fetch?: typeof globalThis.fetch;
 	readonly serviceName?: string;
-	readonly serviceVersion?: string;
 }
 
 const MAX_BATCH_SIZE = 32;
@@ -66,7 +65,7 @@ export function browserTracing(options: BrowserTracingOptions = {}) {
 	const tracer = OtlpTracer.layer({
 		...(options.exportInterval === undefined ? {} : { exportInterval: options.exportInterval }),
 		maxBatchSize: MAX_BATCH_SIZE,
-		resource: { serviceName: options.serviceName ?? "browser", serviceVersion: options.serviceVersion },
+		resource: { serviceName: options.serviceName ?? "browser" },
 		url: new URL(BROWSER_TRACES_PATH, window.location.href).href,
 	});
 	return flushWhenHidden.pipe(

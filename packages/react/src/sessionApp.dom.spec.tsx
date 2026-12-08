@@ -130,13 +130,10 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"a route's error reaches the app's error report once, beside the route's error screen",
-	[openedAt("/broken", undefined, { caught: "a broken screen", routing: "route errors reported to the app" })],
-	function* ({ caughtByApp, heading }) {
-		yield* outcomes([
-			["heading", () => heading(), "Broken"],
-			["reported errors", () => caughtByApp(), ["Broken screen"]],
-		]);
+	"a route's error shows the route's error screen",
+	[openedAt("/broken", undefined, { caught: "a broken screen" })],
+	function* ({ heading }) {
+		expect(yield* heading()).toBe("Broken");
 	},
 );
 

@@ -54,7 +54,7 @@ const press = Effect.fn("FailureDefaults.press")(function* (state: State, screen
 export const failures = storyKit(
 	screenKit(
 		"failure defaults",
-		(): State => ({ current: { client: failureClient(), queryDefaults: false, rechecks: 0 } }),
+		(): State => ({ current: { client: failureClient(), rechecks: 0 } }),
 		(state, screen) => ({
 			// The second read waits until the server answers, so the screen can be read while it loads.
 			answerReread: () =>
@@ -97,7 +97,7 @@ export const failures = storyKit(
 	),
 );
 
-type Options = Partial<Pick<FailureScreen, "hostWording" | "queryDefaults">>;
+type Options = Partial<Pick<FailureScreen, "hostWording">>;
 
 export function failureScreen(options: Options = {}, words = "with the default failure host") {
 	return failures.trait("screen", `alice opened the draft screen ${words}`, function* ({ screen, state }) {

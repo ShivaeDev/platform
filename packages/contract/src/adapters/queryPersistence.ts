@@ -1,9 +1,9 @@
 import { Effect, Exit, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { RETAINED_CAPACITY } from "#adapters/retainedQueries.ts";
 import { storageOperation, storageQueue } from "#adapters/storedQueryAccess.ts";
 import type { StoredQuery } from "#QueryStorage.ts";
-import { queryRetention } from "#queryRetention.ts";
 import { type StoredForm, storedQueries } from "#storedQueries.ts";
 
 export const STORED_WRITE_WINDOW = "1 second";
@@ -74,10 +74,9 @@ export const queryPersistence = Atom.keepAlive(
 			stop = registry.mount(timer);
 		}
 		function evict() {
-			const { capacity = 100, storedBytes: byteCap = STORED_BYTES } = registry.get(queryRetention);
 			let bytes = [...kept.values()].reduce((total, size) => total + size, 0);
 			for (const [key, size] of kept) {
-				if (kept.size <= capacity && bytes <= byteCap) {
+				if (kept.size <= RETAINED_CAPACITY && bytes <= STORED_BYTES) {
 					break;
 				}
 				bytes -= size;
