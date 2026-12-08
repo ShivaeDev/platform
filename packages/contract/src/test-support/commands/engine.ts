@@ -7,6 +7,7 @@ import { liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { clientActivity } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
+import { appResume } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { Counter } from "#test/commands/Counter.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
@@ -58,8 +59,7 @@ export const commandEngine = Effect.gen(function* () {
 			{ counter: Counter },
 			{
 				...(custom ? { protocol } : {}),
-				resume: native.source,
-				resumeWindow: browser.window,
+				resume: appResume({ native: native.source, window: browser.window }),
 				runtime,
 				url: host.url,
 			},

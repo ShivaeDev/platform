@@ -2,6 +2,7 @@ import { Clock, type Duration, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
+import { appResume } from "@shivaedev/contract/resume.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { sessionClient } from "#test/auth-session/client.ts";
@@ -12,6 +13,7 @@ interface State {
 	readonly client: ReturnType<typeof sessionClient>;
 	readonly clock: Clock.Clock;
 	readonly frames: Frame[];
+	readonly nativeResumes: Set<() => void>;
 	view?: Rendered;
 }
 function view(state: State) {
@@ -23,11 +25,28 @@ function view(state: State) {
 export const sessions = storyKit(
 	screenKit(
 		"auth session",
-		(clock): State => ({ client: sessionClient(Atom.runtime(Layer.succeed(Clock.Clock, clock))), clock, frames: [] }),
+		(clock): State => {
+			const nativeResumes = new Set<() => void>();
+			// The app hands its session check the same source as its client: the page's events and its native shell's resume.
+			const resume = appResume({
+				native: (listener) => {
+					nativeResumes.add(listener);
+					return () => nativeResumes.delete(listener);
+				},
+				window,
+			});
+			return { client: sessionClient(Atom.runtime(Layer.succeed(Clock.Clock, clock)), resume), clock, frames: [], nativeResumes };
+		},
 		(state, screen) => ({
 			answer: () => screen.act("the session read answers from stored user data", state.client.answer),
 			completedFrames: () => state.frames.filter((frame) => frame.completed),
 			malformPermissions: () => screen.act("the session answers with malformed permission grants", state.client.malformPermissions),
+			nativeAppResumes: () =>
+				screen.act("the native app comes back to the foreground", () => {
+					for (const resume of state.nativeResumes) {
+						resume();
+					}
+				}),
 			passes: (interval: Duration.Input) =>
 				screen.act(`${interval} pass`, () => Effect.runPromise(TestClock.adjust(interval).pipe(Effect.provideService(Clock.Clock, state.clock)))),
 			press: (label: "Rename" | "Verify" | "Refresh") => screen.driver(view(state).container).click({ name: label, role: "button" }),

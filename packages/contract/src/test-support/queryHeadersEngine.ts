@@ -21,7 +21,7 @@ const Records = contract("header-records", {
 	queries: [query("pushed", { ...definition })],
 }).middleware(Incoming);
 
-export const queryHeadersEngine = Effect.fnUntraced(function* (options: Pick<ClientOptions, "resume" | "resumeWindow"> = {}) {
+export const queryHeadersEngine = Effect.fnUntraced(function* (options: Pick<ClientOptions, "resume"> = {}) {
 	const runtime = yield* storyRuntime;
 	const stored = { value: "First" };
 	const subscriptions: string[] = [];

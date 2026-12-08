@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { shareQuerySignals } from "#querySignals.ts";
-import { resumeSignal } from "#resume.ts";
+import { appResume, resumeSignal } from "#resume.ts";
 import { failure, streams, times } from "#test/answers.ts";
 import { automaticResumeClient } from "#test/automaticResumeClient.ts";
 import { localEngine } from "#test/localEngine.ts";
@@ -34,7 +34,7 @@ const resumeEngine = Effect.gen(function* () {
 		browser,
 		marked: new Map<number, Mark>(),
 		native,
-		signal: resumeSignal({ native: native.source, window: browser.window }),
+		signal: resumeSignal(appResume({ native: native.source, window: browser.window })),
 		views: new Map<number, Atom.Atom<AsyncResult.AsyncResult<Note, unknown>>>(),
 	};
 });

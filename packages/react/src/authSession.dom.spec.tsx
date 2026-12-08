@@ -97,6 +97,26 @@ for (const event of ["online", "pageshow", "visibilitychange"] as const) {
 }
 
 sessions.it(
+	"the native app coming back after a failed launch check asks again at once and shows alice's session",
+	[sessionLoading()],
+	function* ({ answer, nativeAppResumes, reject, sessionRequests, shown }) {
+		yield* reject();
+
+		yield* nativeAppResumes();
+
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+		yield* answer();
+		expect(shown()).toMatchObject({ busy: "false", text: expect.stringContaining("AliceUnverifiedReadyRename") });
+	},
+);
+
+sessions.it("a resume while the launch check is still on the wire asks again at once", [sessionLoading()], function* ({ resumes, sessionRequests }) {
+	yield* resumes("pageshow");
+
+	expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+});
+
+sessions.it(
 	"the client session read exposes typed permission grants without an application decoder",
 	[sessionLoading()],
 	function* ({ answer, shown }) {

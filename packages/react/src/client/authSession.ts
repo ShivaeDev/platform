@@ -2,7 +2,7 @@ import { Effect, Layer, Option, Schedule } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { resumeSignal } from "@shivaedev/contract/resume.ts";
+import { browserResume, type ResumeSource, resumeSignal } from "@shivaedev/contract/resume.ts";
 import {
 	forgetSession,
 	type RememberedSession,
@@ -24,6 +24,7 @@ export interface RememberedAuthSession<E> extends AuthSession<RememberedSession 
 export type SessionRuntime = Pick<Atom.AtomRuntime<never, unknown>, "atom">;
 
 export interface AuthSessionOptions {
+	readonly resume?: ResumeSource | undefined;
 	readonly runtime?: SessionRuntime | undefined;
 }
 
@@ -35,17 +36,21 @@ const defaultRuntime = Atom.runtime(Layer.empty);
 const retrySchedule = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("30 seconds")]);
 
 // Sees the check through to an answer: a failed attempt waits out the schedule, and the app coming back starts a fresh
-// attempt and schedule at once, restarting even a check still on the wire, which only a changed signal tells apart from a rerun.
-function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
-	const resumed = resumeSignal(typeof window === "undefined" ? {} : { window });
-	let answeredResumes = 0;
+// attempt and schedule at once, restarting even a check still on the wire. Subscribing re-delivers the current count, which
+// is not a resume.
+function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime, resume: ResumeSource) {
+	const resumed = resumeSignal(resume);
 	return runtime
 		.atom((get) => {
-			const resumes = get(resumed);
-			const resuming = resumes !== answeredResumes;
-			answeredResumes = resumes;
+			const seen = get.once(resumed);
+			get.subscribe(resumed, (resumes) => {
+				if (resumes !== seen) {
+					get.refresh(check);
+					get.refreshSelf();
+				}
+			});
 			const attempt = Effect.suspend(() => {
-				if (resuming || !get.once(check).waiting) {
+				if (!get.once(check).waiting) {
 					get.refresh(check);
 				}
 				return get.resultOnce(check, { suspendOnWaiting: true });
@@ -56,8 +61,8 @@ function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime
 }
 
 // While the check has not answered, it keeps retrying, and a failure reads as waiting so a screen can say it is trying again.
-function retrying<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
-	const answer = answered(check, runtime);
+function retrying<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime, resume: ResumeSource) {
+	const answer = answered(check, runtime, resume);
 	return Atom.readable(
 		(get): AsyncResult.AsyncResult<A, E> => {
 			const result = get(check);
@@ -108,14 +113,15 @@ export function authSession<A extends VerifiedSession | null, E>(
 	options: AuthSessionOptions | RememberedSessionOptions = {},
 ): AuthSession<A, E> | RememberedAuthSession<E> {
 	const runtime = options.runtime ?? defaultRuntime;
+	const resume = options.resume ?? browserResume();
 	if (!("remember" in options)) {
 		const check = Atom.make(read);
-		return session(check, retrying(check, runtime));
+		return session(check, retrying(check, runtime, resume));
 	}
 	const check = Atom.make(read.pipe(Effect.flatMap(rememberSession), Effect.provide(options.remember)));
 	const forget = Effect.provide(forgetSession, options.remember);
 	return {
-		...session(check, remembering(retrying(check, runtime), options.remember)),
+		...session(check, remembering(retrying(check, runtime, resume), options.remember)),
 		signOut: (request) => Effect.tap(request, () => forget),
 	};
 }

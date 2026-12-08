@@ -65,14 +65,16 @@ The registry is disposed one microtask after the generation's effects unmount, s
 
 ## Resume reopens the live subscriptions
 
-A bound query is live: it shows what the server pushes, and the browser does not refresh it. When the page becomes visible again or the browser comes back online, the session's client reopens its subscriptions, and the server answers each open query with its current result. A native shell adds its own resume events through the client's `resume` option, a function that subscribes a callback and returns its unsubscribe function. `clientApp` passes it to the client it makes:
+A bound query is live: it shows what the server pushes, and the browser does not refresh it. When the page becomes visible again or the browser comes back online, the session's client reopens its subscriptions, and the server answers each open query with its current result. A native shell adds its own resume events through the client's `resume` option, a source that subscribes a callback and returns its unsubscribe function. `appResume` combines the window's visible events with the native source, `clientApp` passes it to the client it makes, and the shell's `authSession` takes the same source so the session check asks again on the same events:
 
 ```ts
+import { appResume } from "@shivaedev/contract/resume.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { modules } from "#generated/client/modules.ts";
 import { onAppResume } from "#client/adapters/nativeLifecycle.ts";
 
-const app = clientApp(modules, { resume: onAppResume });
+const resume = appResume({ native: onAppResume, window });
+const app = clientApp(modules, { resume });
 ```
 
 The application implements `onAppResume` in its own adapter, for example over Capacitor's `App` `resume` listener; the package does not depend on Capacitor. A module's bound query, such as the notes module's `notes.list.query()` that its route reads and its `warm` list names, keeps its value while the reopened subscription catches up and then shows the server's result. Disposing the session's registry releases the listeners. The react README's [resume from a native shell](../../packages/react/README.md#resume-from-a-native-shell) shows the same source on `makeClient`, and [resume and refresh policy](../../packages/react/README.md#resume-and-refresh-policy) covers a native atom that is not a bound query.

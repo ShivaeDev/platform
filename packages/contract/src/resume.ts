@@ -1,5 +1,5 @@
 import * as Atom from "effect/reactivity/Atom";
-import { resumeSources } from "#resumeSources.ts";
+import { combinedSource, windowSource } from "#resumeSources.ts";
 
 export type ResumeSource = (resume: () => void) => () => void;
 
@@ -16,17 +16,28 @@ export interface ResumeOptions {
 	readonly window?: ResumeWindow;
 }
 
-export function resumeSignal(options: ResumeOptions): Atom.Atom<number> {
-	const sources = resumeSources(options);
+declare const window: ResumeWindow | undefined;
+
+const noResume = combinedSource([]);
+
+export function appResume({ window: target, native }: ResumeOptions): ResumeSource {
+	return combinedSource([...(target === undefined ? [] : [windowSource(target)]), ...(native === undefined ? [] : [native])]);
+}
+
+// Every client and session check that takes no source of its own shares this one, so they resume together on the same events.
+export function browserResume(): ResumeSource {
+	return typeof window === "undefined" ? noResume : windowSource(window);
+}
+
+export function resumeSignal(source: ResumeSource): Atom.Atom<number> {
 	return Atom.readable((get) => {
 		let count = 0;
-		function resume() {
-			count += 1;
-			get.setSelf(count);
-		}
-		for (const source of sources) {
-			get.addFinalizer(source(resume));
-		}
+		get.addFinalizer(
+			source(() => {
+				count += 1;
+				get.setSelf(count);
+			}),
+		);
 		return count;
 	});
 }

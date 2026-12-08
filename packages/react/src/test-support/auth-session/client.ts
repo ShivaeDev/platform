@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import type { ResumeSource } from "@shivaedev/contract/resume.ts";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { authSession, type SessionRuntime } from "#client/authSession.ts";
@@ -16,7 +17,7 @@ interface Read {
 	readonly signal: AbortSignal;
 }
 
-export function sessionClient(runtime: SessionRuntime) {
+export function sessionClient(runtime: SessionRuntime, resume: ResumeSource) {
 	const signedIn = { user: { emailVerified: false, name: "Alice", permissions: [{ name: "notes.read", strength: "any" }] } };
 	let stored: Session | null = signedIn;
 	const reads: Read[] = [];
@@ -27,7 +28,7 @@ export function sessionClient(runtime: SessionRuntime) {
 					reads.push({ reject, resolve, signal });
 				}),
 		),
-		{ runtime },
+		{ resume, runtime },
 	);
 	const mutate = authCall((change: "rename" | "verify", _signal) => {
 		stored = { user: { emailVerified: change === "verify", name: change === "rename" ? "Alicia" : "Alice" } };

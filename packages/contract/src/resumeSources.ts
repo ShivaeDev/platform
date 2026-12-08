@@ -1,4 +1,4 @@
-import type { ResumeOptions, ResumeSource, ResumeWindow } from "#resume.ts";
+import type { ResumeSource, ResumeWindow } from "#resume.ts";
 
 function whileVisible(target: ResumeWindow, type: "online" | "visibilitychange" | "pageshow"): ResumeSource {
 	return (resume) => {
@@ -12,8 +12,26 @@ function whileVisible(target: ResumeWindow, type: "online" | "visibilitychange" 
 	};
 }
 
-export function resumeSources({ window, native }: ResumeOptions): readonly ResumeSource[] {
-	const browser =
-		window === undefined ? [] : [whileVisible(window, "visibilitychange"), whileVisible(window, "online"), whileVisible(window, "pageshow")];
-	return native === undefined ? browser : [...browser, native];
+export function combinedSource(sources: readonly ResumeSource[]): ResumeSource {
+	return (resume) => {
+		const stops = sources.map((source) => source(resume));
+		return () => {
+			for (const stop of stops) {
+				stop();
+			}
+		};
+	};
+}
+
+// A window's source is built once, so every client on that window keys the same shared socket.
+const windowSources = new WeakMap<ResumeWindow, ResumeSource>();
+
+export function windowSource(target: ResumeWindow): ResumeSource {
+	const existing = windowSources.get(target);
+	if (existing !== undefined) {
+		return existing;
+	}
+	const made = combinedSource([whileVisible(target, "visibilitychange"), whileVisible(target, "online"), whileVisible(target, "pageshow")]);
+	windowSources.set(target, made);
+	return made;
 }

@@ -3,6 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import { appResume } from "#resume.ts";
 import { streams } from "#test/answers.ts";
 import { queryHeadersEngine } from "#test/queryHeadersEngine.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
@@ -13,7 +14,7 @@ export const clientResumeStory = storyKit({
 	*create() {
 		const native = syntheticNative();
 		const browser = syntheticWindow();
-		const engine = yield* queryHeadersEngine({ resume: native.source, resumeWindow: browser.window });
+		const engine = yield* queryHeadersEngine({ resume: appResume({ native: native.source, window: browser.window }) });
 		const views = [
 			engine.api.pushed.query(undefined, { headers: { "x-slot": "first" } }),
 			engine.api.pushed.query(undefined, { headers: { "x-slot": "second" } }),

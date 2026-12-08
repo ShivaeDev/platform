@@ -2,10 +2,9 @@ import { Deferred, Effect } from "effect";
 import { RpcMessage, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 import { ConnectionReadiness } from "#connectionReadiness.ts";
-import type { ResumeOptions } from "#resume.ts";
-import { resumeSources } from "#resumeSources.ts";
+import type { ResumeSource } from "#resume.ts";
 
-export const resumeSocket = Effect.fnUntraced(function* (options: ResumeOptions) {
+export const resumeSocket = Effect.fnUntraced(function* (resume: ResumeSource) {
 	const socket = yield* Socket.Socket;
 	const connection = yield* ConnectionReadiness;
 	const serialization = yield* RpcSerialization.RpcSerialization;
@@ -45,16 +44,14 @@ export const resumeSocket = Effect.fnUntraced(function* (options: ResumeOptions)
 					),
 				);
 			});
-			for (const source of resumeSources(options)) {
-				yield* Effect.acquireRelease(
-					Effect.sync(() =>
-						source(() => {
-							Effect.runForkWith(context)(Effect.forkIn(probe, scope));
-						}),
-					),
-					(stop) => Effect.sync(stop),
-				);
-			}
+			yield* Effect.acquireRelease(
+				Effect.sync(() =>
+					resume(() => {
+						Effect.runForkWith(context)(Effect.forkIn(probe, scope));
+					}),
+				),
+				(stop) => Effect.sync(stop),
+			);
 			function observe(frames: ReadonlyArray<Uint8Array | string>) {
 				for (const frame of frames) {
 					const responses = parser.decode(frame);
