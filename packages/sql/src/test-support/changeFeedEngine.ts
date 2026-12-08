@@ -3,10 +3,11 @@ import { Context, Deferred, type Duration, Effect, Exit, Layer, type Queue, Scop
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { type ListenerControls, type ListenerEvents, listenerEvents } from "#test/changeFeedListener.ts";
 import type { documentsTable, generatedTable, readingsTable, rowsTable } from "#test/changeFeedTables.ts";
+import { StoryLogs } from "#test/engines.ts";
 import { postgresLayer } from "#test/postgres.ts";
-import { RecordedLogs } from "#test/RecordedLogs.ts";
 
 export interface FeedTables {
 	documents?: Effect.Success<typeof documentsTable>;
@@ -33,7 +34,7 @@ export interface ChangeFeedEngine {
 	readonly feedScope: Scope.Closeable;
 	readonly ledger: string;
 	liveRows: Queue.Dequeue<number[], SqlError> | undefined;
-	readonly logs: RecordedLogs["Service"];
+	readonly logs: readonly RecordedLog[];
 	readonly other: SqlClient.SqlClient;
 	readonly reactivity: Reactivity.Reactivity;
 	readonly stalledCleanup: Effect.Effect<void>;
@@ -66,7 +67,7 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 		feedScope,
 		ledger,
 		liveRows: undefined,
-		logs: yield* RecordedLogs,
+		logs: (yield* StoryLogs).logs,
 		other: Context.get(yield* Layer.build(Layer.fresh(postgresLayer)), SqlClient.SqlClient),
 		reactivity: yield* Reactivity.Reactivity,
 		stalledCleanup: Deferred.await(stalledCleanup),

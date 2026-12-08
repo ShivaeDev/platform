@@ -1,9 +1,10 @@
-import { Clock, type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Logger, Queue, type Redacted, References } from "effect";
+import { Clock, type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Queue, type Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { causeWords } from "@shivaedev/test-story/server/answers.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appHost } from "#appDatabase.ts";
 import type { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, ping, pingHandlers } from "#test/app-host/ping.ts";
@@ -24,14 +25,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 		release?: string;
 	} = {},
 ) {
-	const logs: { level: string; message: readonly unknown[]; annotations: Record<string, unknown> }[] = [];
-	const logger = Logger.make((entry) => {
-		logs.push({
-			annotations: entry.fiber.getRef(References.CurrentLogAnnotations),
-			level: entry.logLevel,
-			message: Array.isArray(entry.message) ? entry.message : [entry.message],
-		});
-	});
+	const recorder = yield* logRecorder;
 	const clock = yield* Clock.Clock;
 	const sleeps = yield* Queue.unbounded<number>();
 	const pollMillis = Duration.toMillis(Duration.fromInputUnsafe(options.pollInterval ?? "10 millis"));
@@ -71,7 +65,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 		return yield* Effect.never;
 	}).pipe(
 		Effect.scoped,
-		Effect.provide(Logger.layer([logger])),
+		Effect.provide(recorder.layer),
 		Effect.provideService(Clock.Clock, {
 			...clock,
 			sleep: (duration) =>
@@ -96,7 +90,13 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 		exit: Fiber.await(fiber),
 		fiber,
 		migrationLogs: () =>
-			logs.filter((entry) => entry.message.some((message) => typeof message === "string" && message.toLowerCase().includes("database migrations"))),
+			recorder.logs
+				.map(({ annotations, level, message }): { annotations: typeof annotations; level: string; message: readonly unknown[] } => ({
+					annotations,
+					level,
+					message: Array.isArray(message) ? message : [message],
+				}))
+				.filter((entry) => entry.message.some((message) => typeof message === "string" && message.toLowerCase().includes("database migrations"))),
 		next,
 		ping: Effect.gen(function* () {
 			const context = yield* Effect.raceFirst(Deferred.await(ready), Fiber.join(fiber));

@@ -36,7 +36,7 @@ storedRole.it(
 			[
 				"migration guidance",
 				() => recordedLogs(),
-				expect.arrayContaining([expect.arrayContaining([expect.stringContaining("Generate and apply an auth migration with defaultRole")])]),
+				expect.arrayContaining([expect.stringContaining("Generate and apply an auth migration with defaultRole")]),
 			],
 		]);
 	},

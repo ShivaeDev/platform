@@ -106,7 +106,9 @@ export function migrationVerbs(engine: MigrationEngine, tell: (line: string) => 
 		lockTimeoutsSeen: () => Effect.sync(() => [...engine.lockTimeouts]),
 		loggedErrors: () =>
 			Effect.sync(() =>
-				engine.logs.filter(({ level }) => level === "Error").map(({ cause, message }) => `${String(message)} ${cause.split("\n")[0] ?? ""}`),
+				engine.logs
+					.filter(({ level }) => level === "Error")
+					.map(({ cause, message }) => `${String(message)} ${Cause.pretty(cause).split("\n")[0] ?? ""}`),
 			),
 		migrate: (migrations: readonly Migration[], options: RunOptions = {}) =>
 			Effect.suspend(() => {

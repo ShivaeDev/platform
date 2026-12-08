@@ -1,10 +1,10 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { ConfigProvider, Context, Effect, FileSystem, Layer, Logger, Path, Redacted } from "effect";
+import { ConfigProvider, Context, Effect, FileSystem, Layer, Path, Redacted } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { appPostgres } from "@shivaedev/local-postgres/server/appPostgres.ts";
 import type { PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appDatabase } from "#appDatabase.ts";
-import { type SettingWarning, settingWarningRecorder } from "#test/postgres-settings/warnings.ts";
 
 export interface WrittenSetting {
 	readonly name: string;
@@ -27,8 +27,7 @@ export const clusterEngine = Effect.fnUntraced(function* () {
 		env: Record<string, string>;
 		settings: PostgresSettings;
 		settingsFileAtFirstMigration?: readonly WrittenSetting[];
-		warnings: SettingWarning[];
-	} = { env: {}, settings: {}, warnings: [] };
+	} = { env: {}, settings: {} };
 	const migrations = {
 		loader: Migrator.fromRecord({
 			"001_observe_settings_file": SqlClient.SqlClient.use((migration) =>
@@ -38,17 +37,18 @@ export const clusterEngine = Effect.fnUntraced(function* () {
 			),
 		}),
 	};
-	const recorder = settingWarningRecorder(state.warnings);
+	const recorder = yield* logRecorder;
 	return {
 		liveSetting: (name: string) =>
 			Effect.map(sql<{ setting: string; unit: string | null }>`select setting, unit from pg_settings where name = ${name}`, ([row]) =>
 				row === undefined ? undefined : `${row.setting}${row.unit === null ? "" : ` ${row.unit}`}`,
 			),
+		recorder,
 		start: () =>
 			Layer.build(
 				appDatabase({ config: { databaseUrl }, migrations, postgresSettings: state.settings }).pipe(
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env }))),
-					Layer.provide(Logger.layer([recorder])),
+					Layer.provide(recorder.layer),
 				),
 			).pipe(Effect.asVoid),
 		state,

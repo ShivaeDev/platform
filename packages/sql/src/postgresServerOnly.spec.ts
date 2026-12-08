@@ -121,7 +121,7 @@ serverOnlyCredentials.it(
 		const { defect, logged } = yield* loggedCredential("alice");
 
 		yield* outcomes([
-			["recorded log message", () => Effect.succeed(logged), '[{"digest":"<redacted>","id":1,"owner":"alice"}]'],
+			["recorded log message", () => Effect.succeed(logged), '{"digest":"<redacted>","id":1,"owner":"alice"}'],
 			["defect report mentions the digest", () => Effect.succeed(defect.includes("digest-a")), false],
 			["defect report shows the redacted digest", () => Effect.succeed(defect.includes('"digest":<redacted>')), true],
 		]);

@@ -90,7 +90,7 @@ export function clientVerbs(engine: Engine, tell: (line: string) => void) {
 	}
 
 	return {
-		bearerFailureLogs: () => Effect.sync(() => engine.jwks.logs.filter(([message]) => message === "MCP authentication verification failed")),
+		bearerFailureLogs: () => Effect.sync(() => engine.jwks.logs().filter(([message]) => message === "MCP authentication verification failed")),
 		call,
 		callsWithInvalidArguments: (name: string) =>
 			call(name, "adminOnly", { request: { count: "two", flags: [], message: "hello" } }).pipe(

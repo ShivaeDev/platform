@@ -1,10 +1,11 @@
 import { layerWebSocket } from "@effect/platform-node/NodeSocket";
-import { Effect, Layer, Logger, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { completePublication } from "#test/completePublication.ts";
@@ -14,18 +15,10 @@ import { followHints } from "#test/rpc/followHints.ts";
 
 const openHost = Effect.gen(function* () {
 	const database = yield* PostgresTestDatabase;
-	const errors: string[] = [];
+	const recorder = yield* logRecorder;
 	const services = yield* Layer.build(
 		appHost({ config: { databaseUrl: database.url, port: 0 }, group: Api, handlers, migrations, policy: "loopback", postgresSettings: {} }).pipe(
-			Layer.provide(
-				Logger.layer([
-					Logger.make((entry) => {
-						if (entry.logLevel === "Error") {
-							errors.push(String(entry.message));
-						}
-					}),
-				]),
-			),
+			Layer.provide(recorder.layer),
 		),
 	);
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(services));
@@ -37,6 +30,9 @@ const openHost = Effect.gen(function* () {
 	);
 	const client = yield* RpcClient.make(Api, { flatten: true }).pipe(Effect.provideContext(protocol));
 	const feed = yield* followHints(client("recovery.$changes", { queries: [{ payload: undefined, query: "list" }] }));
+	function errors() {
+		return recorder.logs.filter((log) => log.level === "Error").map((log) => String(log.message));
+	}
 	return { client, errors, feed };
 });
 
@@ -51,7 +47,7 @@ export const publicationRecoveryStory = storyKit({
 	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
-		errors: () => engine.local.errors,
+		errors: engine.local.errors,
 		initialHints: () => ({ local: engine.local.feed.hints, remote: engine.remote.feed.hints }),
 		nextHint: (location: "local" | "remote") => engine[location].feed.next,
 		saveWithOversizedKey: (title: string) => {

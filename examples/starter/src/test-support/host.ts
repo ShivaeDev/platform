@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Logger, Redacted, References } from "effect";
+import { ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -6,6 +6,7 @@ import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterA
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { applicationHost } from "#server/applicationHost.ts";
 import { testPoolSizes } from "#test-support/poolSizes.ts";
 
@@ -46,15 +47,8 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: Hos
 		replacements: Layer.merge(Layer.succeed(JobsClientFactory, jobsTesting.clientFactory), options.replacements ?? Layer.empty),
 		...(deployed ? {} : { port: 0 }),
 	}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
-	const logs: { level: string; message: unknown; annotations: Record<string, unknown> }[] = [];
-	const logger = Logger.make((entry) => {
-		logs.push({
-			annotations: entry.fiber.getRef(References.CurrentLogAnnotations),
-			level: entry.logLevel,
-			message: entry.message,
-		});
-	});
-	const context = yield* Layer.build(host.pipe(Layer.provideMerge(Logger.layer([logger]))));
+	const recorder = yield* logRecorder;
+	const context = yield* Layer.build(host.pipe(Layer.provideMerge(recorder.layer)));
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die("Expected a TCP server");
@@ -70,7 +64,14 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: Hos
 			})
 		: undefined;
 	const baseUrl = proxy?.url ?? upstream;
-	return { baseUrl, context, jobsTesting, logs, origin: deployed ? PUBLIC_URL : baseUrl, secureCookies: deployed && options.publicUrl !== "unset" };
+	return {
+		baseUrl,
+		context,
+		jobsTesting,
+		logs: recorder.logs,
+		origin: deployed ? PUBLIC_URL : baseUrl,
+		secureCookies: deployed && options.publicUrl !== "unset",
+	};
 });
 
 export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;

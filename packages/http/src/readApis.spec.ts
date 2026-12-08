@@ -114,7 +114,7 @@ readApis.it("the request log records the source and path without query text", []
 
 	const url = yield* remoteUrl();
 	yield* outcomes([
-		["request log", recordedLogs, [{ annotations: { method: "GET", source: "food", url: `${url}/body` }, message: ["Outside API request"] }]],
+		["request log", recordedLogs, [{ annotations: { method: "GET", source: "food", url: `${url}/body` }, message: "Outside API request" }]],
 		["logged query text", recordedLogText, expect.not.stringContaining("private")],
 	]);
 });

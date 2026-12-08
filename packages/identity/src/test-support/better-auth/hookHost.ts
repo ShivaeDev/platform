@@ -11,7 +11,7 @@ import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { Admission, type HookApplication, userCreationHooks } from "#test/better-auth/hookApplication.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
-import { recorder } from "#test/rpc/harness.ts";
+import { mentions, recorder } from "#test/rpc/harness.ts";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -91,7 +91,7 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 		defects,
 		directReset: (token: string) => mounted.auth.api.resetPassword({ asResponse: true, body: { newPassword: "replacement-password", token } }),
 		directSignIn: (person: string) => mounted.auth.api.signInEmail({ asResponse: true, body: credentials(person) }),
-		logs: () => recorded.logs.filter(({ message }) => Array.isArray(message) && message.includes("Application session admitted")),
+		logs: () => recorded.logs.filter((log) => mentions(log, "Application session admitted")),
 		lookupSession: (cookie: string) => mounted.auth.api.getSession({ headers: new Headers({ cookie }) }),
 		mintSession: (userId: string) => signInAgain(fixtures, userId),
 		request: (path: string, body: object, signal?: AbortSignal, member = "alice") =>
@@ -123,8 +123,7 @@ export const hookHost = Effect.fnUntraced(function* (application: HookApplicatio
 			app.handler(new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } })).then((response) => response.json()),
 		spans: recorded.spans,
 		storedSessions: Effect.map(storage.sessions, (rows) => rows.map(({ email }) => email)),
-		userCreations: () =>
-			recorded.logs.filter(({ message }) => Array.isArray(message) && message.includes("Application user created")).map(({ message }) => message),
+		userCreations: () => recorded.logs.filter((log) => mentions(log, "Application user created")).map(({ message }) => message),
 	};
 });
 

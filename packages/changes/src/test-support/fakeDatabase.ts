@@ -1,4 +1,4 @@
-import { Cause, Context, Effect, Exit, Logger, References } from "effect";
+import { Context, Effect, Exit } from "effect";
 
 export interface FakeDatabase {
 	commit: Effect.Effect<void>;
@@ -60,28 +60,4 @@ export function change(subject: string, domain = "orders"): Change {
 
 export function label({ domain, subject }: Change) {
 	return `${subject}:${domain}`;
-}
-
-export interface LoggedError {
-	readonly cause: string;
-	readonly changes: unknown;
-	readonly channel: unknown;
-	readonly message: unknown;
-}
-
-export function captureLogs() {
-	const errors: LoggedError[] = [];
-	const logger = Logger.make((options) => {
-		if (options.logLevel !== "Error") {
-			return;
-		}
-		const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
-		errors.push({
-			cause: Cause.pretty(options.cause),
-			changes: annotations.changes,
-			channel: annotations.channel,
-			message: Array.isArray(options.message) ? options.message.join(" ") : options.message,
-		});
-	});
-	return { errors, layer: Logger.layer([logger]) };
 }

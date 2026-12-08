@@ -120,7 +120,9 @@ export function transactionVerbs(engine: TransactionEngine, tell: (line: string)
 				engine.logs
 					.filter(({ level }) => level === "Error")
 					.map(({ annotations, cause, message }) => {
-						const reason = cause.split("\n")[0]?.replace(/^Error: /u, "");
+						const reason = Cause.pretty(cause)
+							.split("\n")[0]
+							?.replace(/^Error: /u, "");
 						return `${String(message)}: ${reason} (${String(annotations.changes)} changes on ${String(annotations.channel)})`;
 					}),
 			),

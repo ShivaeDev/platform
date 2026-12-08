@@ -10,6 +10,7 @@ import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { webhookReceiptRetention } from "#server/receiptRetention.ts";
@@ -41,7 +42,7 @@ export interface InboxState {
 	readonly handled: HandledJob[];
 	host: Fiber.Fiber<void, unknown> | undefined;
 	readonly ledger: LedgerWatch;
-	readonly logs: Array<{ readonly annotations: unknown; readonly cause: string; readonly level: string; readonly message: unknown }>;
+	readonly logs: LogRecorder;
 	mode: "check" | "wait" | undefined;
 	receiptsSchema: string | undefined;
 	receiver?: Effect.Success<ReturnType<typeof otlpReceiver>>;
@@ -64,7 +65,7 @@ export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"])
 		handled: [],
 		host: undefined,
 		ledger: ledgerWatch(),
-		logs: [],
+		logs: yield* logRecorder,
 		mode,
 		receiptsSchema: undefined,
 		resources: mappingResources(),
@@ -83,12 +84,15 @@ function pendingNames(annotations: Readonly<Record<string, unknown>>) {
 	return Array.isArray(pending) ? pending.map((component: { readonly name?: unknown }) => String(component.name)) : [];
 }
 
-function hostLogger(state: InboxState) {
-	return Logger.make(({ cause, fiber, logLevel, message }) => {
-		const annotations = fiber.getRef(References.CurrentLogAnnotations);
-		state.logs.push({ annotations, cause: Cause.pretty(cause), level: logLevel, message });
+export function loggedLines(state: InboxState) {
+	return state.logs.logs.map(({ annotations, cause, level, message }) => ({ annotations, cause: Cause.pretty(cause), level, message }));
+}
+
+// The migration wait completes a Deferred the moment its line is logged, which reading the recorder afterwards cannot do.
+function migrationWait(state: InboxState) {
+	return Logger.make(({ fiber, message }) => {
 		if (JSON.stringify(message).includes("Waiting for database migrations")) {
-			Deferred.doneUnsafe(state.waiting, Effect.succeed(pendingNames(annotations)));
+			Deferred.doneUnsafe(state.waiting, Effect.succeed(pendingNames(fiber.getRef(References.CurrentLogAnnotations))));
 		}
 	});
 }
@@ -175,7 +179,7 @@ export function hostLayer(state: InboxState) {
 			}).pipe(
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),
 				Layer.provide(Layer.succeed(Tracer.Tracer, state.telemetry.tracer)),
-				Layer.provide(Logger.layer([hostLogger(state)])),
+				Layer.provide(Logger.layer([state.logs.logger, migrationWait(state)])),
 				Layer.provide(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
 			);
 		}),

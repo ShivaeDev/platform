@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import type { ApiClient } from "#test/rpc/api.ts";
-import { annotationsOf } from "#test/rpc/harness.ts";
+import { annotationsOf, mentions } from "#test/rpc/harness.ts";
 import { overWebSocket } from "#test/rpc/overWebSocket.ts";
 import { expireSession, signOut } from "#test/rpc/sessionLifecycle.ts";
 import {
@@ -84,7 +84,7 @@ export function sessionVerbs(engine: Engine, tell: (line: string) => void) {
 		providerFailureLogs: () =>
 			Effect.sync(() =>
 				app(engine)
-					.logs.filter((log) => log.level === "Error" && Array.isArray(log.message) && log.message.includes("Authentication provider failed"))
+					.logs.filter((log) => log.level === "Error" && mentions(log, "Authentication provider failed"))
 					.map(({ annotations }) => ({ method: annotations["rpc.method"] })),
 			),
 		providerRejects: () =>

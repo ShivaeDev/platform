@@ -1,6 +1,7 @@
-import { Duration, Effect, Fiber, Layer, Logger, Queue, Random, References, Stream } from "effect";
+import { Duration, Effect, Fiber, Layer, Queue, Random, Stream } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
+import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -14,7 +15,7 @@ export function gatewayVerbs(
 		events: Queue.Queue<GatewayDispatch>;
 		gatewayClient: typeof DiscordGateway.Service;
 		jitter: { draw: number };
-		logs: { annotations: Record<string, unknown>; message: unknown }[];
+		logs: LogRecorder;
 		recording: SpanRecorder;
 	},
 	tell: (line: string) => void,
@@ -22,14 +23,11 @@ export function gatewayVerbs(
 	let running: Fiber.Fiber<never, Effect.Error<ReturnType<typeof engine.gatewayClient.run>>> | undefined;
 	const nextEvent = Queue.take(engine.events);
 	const random = Random.Random.of({ nextDoubleUnsafe: () => engine.jitter.draw, nextIntUnsafe: () => 0 });
-	const logger = Logger.layer([
-		Logger.make(({ fiber, message }) => engine.logs.push({ annotations: fiber.getRef(References.CurrentLogAnnotations), message })),
-	]);
 	function start() {
 		tell("the bot connects to Discord");
 		return engine.gatewayClient
 			.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid))
-			.pipe(Effect.provide(Layer.merge(engine.recording.layer, logger)), Effect.provideService(Random.Random, random), Effect.forkScoped);
+			.pipe(Effect.provide(Layer.merge(engine.recording.layer, engine.logs.layer)), Effect.provideService(Random.Random, random), Effect.forkScoped);
 	}
 	return {
 		closeCodesSent: () => Effect.sync(() => [...engine.gateway.closeCodes]),
@@ -63,11 +61,11 @@ export function gatewayVerbs(
 		invalidateSession: (resumable = false) => engine.gateway.invalidate(resumable),
 		loggedCloseCodes: () =>
 			Effect.sync(() =>
-				engine.logs.filter(({ message }) => String(message).includes("reconnecting")).map(({ annotations }) => annotations.closeCode),
+				engine.logs.logs.filter(({ message }) => String(message).includes("reconnecting")).map(({ annotations }) => annotations.closeCode),
 			),
 		loggedWarnings: () =>
 			Effect.sync(() =>
-				engine.logs
+				engine.logs.logs
 					.filter(({ message }) => String(message).includes("session start"))
 					.map(({ annotations, message }) => ({ cause: annotations.cause, message: String(message) })),
 			),

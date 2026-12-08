@@ -1,6 +1,7 @@
-import { Effect, Logger, Predicate, Result } from "effect";
+import { Effect, Predicate, Result } from "effect";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { userProfiles } from "#server/better-auth/userProfiles.ts";
 import type { AdminHost } from "#test/auth/adminHost.ts";
 
@@ -18,10 +19,9 @@ export function profileVerbs(host: AdminHost, story: { tell: (line: string) => v
 		lookupProfiles: Effect.fn("AuthStory.lookupProfiles")(function* (ids: readonly string[]) {
 			story.tell(`public profiles are looked up for ${ids.length} ids through Better Auth`);
 			const start = host.queries.length;
-			const logs: unknown[] = [];
-			const logger = Logger.make(({ message }) => logs.push(message));
-			const result = yield* userProfiles(host.profiles, ids).pipe(Effect.result, Effect.provide(Logger.layer([logger])));
-			lookup = { logs, queries: host.queries.slice(start).map(({ values }) => values), result };
+			const recorder = yield* logRecorder;
+			const result = yield* userProfiles(host.profiles, ids).pipe(Effect.result, Effect.provide(recorder.layer));
+			lookup = { logs: recorder.logs.map(({ message }) => message), queries: host.queries.slice(start).map(({ values }) => values), result };
 			return Result.isSuccess(result)
 				? [...result.success].sort((left, right) => left.name.localeCompare(right.name))
 				: `failed with ${errorWords(result.failure)}`;
