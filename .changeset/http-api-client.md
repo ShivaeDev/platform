@@ -1,5 +1,4 @@
 ---
-"@shivaedev/deploy": minor
 "@shivaedev/http": minor
 ---
 
@@ -14,7 +13,3 @@
 ### Added
 
 - `@shivaedev/http`: `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts` bounds an exchange the way the API client does, for an integration that keeps its own request stack.
-
-### Changed
-
-- `@shivaedev/deploy`: the Railway GraphQL client and the Postgres image check run on `makeApiClient`; their behavior is unchanged.
