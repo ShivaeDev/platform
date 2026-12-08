@@ -80,6 +80,20 @@ export const command = storyKit({
 				story.tell(`the caller runs a script that runs ${JSON.stringify(script)}`);
 				return runCommand(...node(script, []), options);
 			},
+			runningUntilExit: Effect.fn("CommandStory.runningUntilExit")(function* () {
+				story.tell(
+					"the caller starts a script that prints ready and exits once it reads a line, asks whether it runs, sends the line and asks again",
+				);
+				const release = yield* Deferred.make<string>();
+				const running = yield* startCommand(...node("console.log('ready'); process.stdin.on('data', () => process.exit(0));", []), {
+					input: Stream.fromEffect(Deferred.await(release)),
+				});
+				yield* Stream.runHead(running.stdout);
+				const beforeExit = yield* running.isRunning;
+				yield* Deferred.succeed(release, "stop\n");
+				const exitCode = yield* running.exitCode;
+				return { afterExit: yield* running.isRunning, beforeExit, exitCode };
+			}),
 			signalAfterReady: Effect.fn("CommandStory.signalAfterReady")(function* () {
 				story.tell("the caller starts a script that prints ready and answers SIGUSR2, sends it SIGUSR2 after ready, then stops it");
 				const running = yield* startCommand(
