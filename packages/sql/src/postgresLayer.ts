@@ -9,10 +9,8 @@ import { databaseAddress } from "#databaseAddress.ts";
 import { makePostgresClient } from "#makePostgresClient.ts";
 
 export interface PostgresOptions extends SqlNameTransforms {
-	readonly acquireTimeout?: PgPool.Config["acquireTimeout"];
 	readonly applicationName?: string | undefined;
 	readonly "connectionTTL"?: PgPool.Config["connectionTTL"];
-	readonly connectRetrySchedule?: PgPool.Config["connectRetrySchedule"];
 	readonly idleTimeout?: PgPool.Config["idleTimeout"];
 	readonly maxConnections?: number | undefined;
 	readonly minConnections?: PgPool.Config["minConnections"];

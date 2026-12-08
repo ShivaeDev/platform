@@ -1,6 +1,14 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { customNames, datedRowExists, preservedNames, renamedJson, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
+import {
+	customNames,
+	datedRowExists,
+	nativeSnakeCaseJson,
+	ownTransformsJson,
+	preservedNames,
+	snakeCaseJson,
+	snakeCaseNames,
+} from "#test/clientNameKits.ts";
 
 const noon = new Date("2026-10-01T12:00:00.000Z");
 const nextNoon = new Date("2026-10-02T12:00:00.000Z");
@@ -163,12 +171,28 @@ snakeCaseJson.it(
 	},
 );
 
-renamedJson.it(
-	"with transformJson on, a jsonb column reads its snake_case keys back in camelCase as native PgClient does",
+nativeSnakeCaseJson.it(
+	"a native PgClient built from clientOptions keeps a jsonb column's snake_case and colon keys as written",
 	[],
-	function* ({ insertCounts, readCounts }) {
+	function* ({ insertCounts, readCounts, storedCounts }) {
 		yield* insertCounts(cooked);
 
-		expect(yield* readCounts()).toStrictEqual({ "item:cookedFish": 1, "rawFish": 2 });
+		yield* outcomes([
+			["read back", () => readCounts(), cooked],
+			["stored", () => storedCounts(), [cooked]],
+		]);
+	},
+);
+
+ownTransformsJson.it(
+	"a postgresLayer client given its own name transforms without clientOptions keeps a jsonb column's keys as written",
+	[],
+	function* ({ insertCounts, readCounts, storedCounts }) {
+		yield* insertCounts(cooked);
+
+		yield* outcomes([
+			["read back", () => readCounts(), cooked],
+			["stored", () => storedCounts(), [cooked]],
+		]);
 	},
 );
