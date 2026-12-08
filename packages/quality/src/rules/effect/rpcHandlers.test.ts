@@ -5,11 +5,11 @@ import { assertThat } from "#testing/assertThat.ts";
 
 const HOST = {
 	content:
-		"export interface HostedGroup { readonly group: unknown; readonly handlers: unknown }\nexport function appHost(options: { readonly modules: readonly HostedGroup[] }) {\n\treturn options;\n}",
+		"export interface HostedGroup { readonly group: unknown; readonly handlers: unknown }\nexport function appHost(options: { readonly modules: readonly HostedGroup[] }) {\n\treturn options;\n}\nexport function register(module: HostedGroup | { readonly admin: unknown }) {\n\treturn module;\n}",
 	path: "packages/server/src/appHost.ts",
 };
 const GROUP =
-	'import { Effect } from "effect";\nimport { Rpc, RpcGroup } from "effect/rpc";\nimport { appHost } from "../packages/server/src/appHost.ts";\nconst Api = RpcGroup.make(Rpc.make("greet"));';
+	'import { Effect } from "effect";\nimport { Rpc, RpcGroup } from "effect/rpc";\nimport { appHost, register } from "../packages/server/src/appHost.ts";\nconst Api = RpcGroup.make(Rpc.make("greet"));';
 
 for (const [shape, content] of [
 	[
@@ -19,6 +19,10 @@ for (const [shape, content] of [
 	[
 		"a group the host serves through a property and a combinator",
 		`${GROUP}\nconst Notes = { application: Api };\nexport const handlers = Notes.application.toLayer({ greet: () => Effect.void });\nexport const host = appHost({ modules: [{ group: Notes.application.prefix("notes."), handlers }] });`,
+	],
+	[
+		"a parenthesized group registered where the server takes a union",
+		`${GROUP}\nexport const handlers = Api.toLayer({ greet: () => Effect.void });\nexport const registered = register({ group: (Api), handlers });`,
 	],
 ] as const) {
 	ruleStory.it(
