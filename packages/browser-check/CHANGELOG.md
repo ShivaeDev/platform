@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.4 - 2026-12-08
+
+### Changed
+
+- `@shivaedev/browser-check` runs on Playwright 1.65.2.
+
 ## 0.8.3 - 2026-12-08
 
 ### Changed

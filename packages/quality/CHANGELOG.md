@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.95.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/skills` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/test-story` from 0.61.0 to 0.62.0.
+
 ## 0.95.0 - 2026-12-08
 
 ### Added

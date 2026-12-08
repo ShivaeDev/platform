@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.70.0 - 2026-12-08
+
+### Added
+
+- `SessionApp` and `sessionRouter` take `notices`, a component that wraps every route around the `shell`, marketing pages included. Mount the application's `NoticeHost` there instead of in the `shell`, so the notice `leaving(effect, { notice })` publishes, such as an account deletion's, shows on a marketing home at `/`. An application that wrapped its marketing layout in a `NoticeHost` of its own only for that notice, as Marginalia's `MarketingLayout` does with `AppNotices`, can drop that wrapper and move its host from the `shell` to `notices`.
+
+### Fixed
+
+- `authSession` now checks an answered session again on every resume signal its runtime's `ResumeSource` reports, so a session the server ended while the app was away, such as through a sign-out on another device, answers signed out when the app comes back. Before, a resume restarted the check only while it had not answered. An application that subscribed to `resumeSignal(runtime)` itself and called the session's `refresh` on each resume can delete that effect.
+
 ## 0.69.0 - 2026-12-08
 
 ### Added
