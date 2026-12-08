@@ -30,15 +30,6 @@ export const setupOwnedRows = Effect.gen(function* () {
 		sql`create table ${sql(tableName)} (id text primary key, "ownerId" text not null, name text not null, "lockVersion" integer not null)`,
 		() => Effect.orDie(sql`drop table ${sql(tableName)}`),
 	);
-	yield* sql`create unique index ${sql(`${tableName}_active`)} on ${sql(tableName)} ("ownerId") where name = 'Active'`;
-	const activeRows = yield* makeRepository(OwnedRow, {
-		conflictColumns: ["ownerId"],
-		conflictWhere: { name: "Active" },
-		idColumn: ["id", "ownerId"],
-		spanPrefix: "ActiveRow",
-		tableName,
-		versionColumn: "lockVersion",
-	});
 	const rows = yield* makeRepository(OwnedRow, {
 		conflictColumns: ["id"],
 		idColumn: ["id", "ownerId"],
@@ -52,5 +43,5 @@ export const setupOwnedRows = Effect.gen(function* () {
 		tableName,
 		versionColumn: "lockVersion",
 	});
-	return { activeRows, codedRows, rows, tableName };
+	return { codedRows, rows, tableName };
 });

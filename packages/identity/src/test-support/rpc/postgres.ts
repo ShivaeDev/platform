@@ -5,7 +5,7 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { createProvider } from "#test/rpc/harness.ts";
 
-export const { url: databaseUrl } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 export const postgres = makePostgresTestLayer({
 	fixtures: Effect.gen(function* () {
 		const provider = yield* createProvider();
@@ -14,5 +14,5 @@ export const postgres = makePostgresTestLayer({
 		});
 	}),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });

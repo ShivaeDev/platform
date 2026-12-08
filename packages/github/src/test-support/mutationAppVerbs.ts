@@ -1,7 +1,6 @@
 import { type Context, Effect, Schema } from "effect";
 import { GitHub } from "#github/service.ts";
 import type { appServer } from "#test/appServer.ts";
-import { write } from "#test/write.ts";
 
 export function mutationAppVerbs(
 	context: Context.Context<Context.Service.Identifier<typeof GitHub>>,
@@ -26,9 +25,19 @@ export function mutationAppVerbs(
 		writeMutation: (method: "PUT" | "DELETE", path: string, body?: unknown, json = false) => {
 			const line = `the background client sends ${method} ${path}`;
 			if (json) {
-				return attempt(line, write(method, path, body, Schema.Array(Schema.Struct({ name: Schema.String }))).pipe(Effect.provide(context)));
+				return attempt(
+					line,
+					Effect.flatMap(GitHub, (service) => service.write(method, path, body))
+						.pipe(Effect.flatMap((response) => response.decode(Schema.Array(Schema.Struct({ name: Schema.String })))))
+						.pipe(Effect.provide(context)),
+				);
 			}
-			return attempt(line, write(method, path, body).pipe(Effect.provide(context)));
+			return attempt(
+				line,
+				Effect.flatMap(GitHub, (service) => service.write(method, path, body))
+					.pipe(Effect.flatMap((response) => response.decode(Schema.Void)))
+					.pipe(Effect.provide(context)),
+			);
 		},
 	};
 }

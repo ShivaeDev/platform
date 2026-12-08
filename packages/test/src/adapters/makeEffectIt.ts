@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
+import { announce } from "#adapters/announce.ts";
 import { runEffectTest } from "#adapters/runEffectTest.ts";
 import { effectOf } from "#effectOf.ts";
 import type {
@@ -15,6 +16,7 @@ import type {
 	EffectTestOptions,
 	MakeEffectItOptions,
 	MakeEffectItResult,
+	RunRequirement,
 } from "#types.ts";
 import { withLive } from "#withLive.ts";
 
@@ -82,11 +84,15 @@ export function makeEffectIt<THarness, TTestLayer extends AnyTestLayer>(
 		);
 	}
 
-	function register(current: FixtureTest<Provided>): EffectTest<THarness, Provided> {
+	function register(current: FixtureTest<Provided>, unmet?: RunRequirement): EffectTest<THarness, Provided> {
 		return (name, body, testOptions) => {
 			const split = splitOptions(testOptions);
 			const clock = split.clock ?? defaultClock;
 			current(name, split.vitest, ({ __effectTestContext, task }) => run(body, { __effectTestContext, task }, clock));
+			// Announced once Vitest accepts the declaration, so a caller that retries a refused one prints a single notice.
+			if (unmet !== undefined) {
+				announce(`${name} skipped: ${unmet.requirement}`);
+			}
 		};
 	}
 
@@ -106,9 +112,8 @@ export function makeEffectIt<THarness, TTestLayer extends AnyTestLayer>(
 			},
 		fails: register(fixtureIt.fails),
 		only: register(fixtureIt.only),
-		runIf: (condition: unknown) => register(fixtureIt.runIf(condition)),
+		runIf: (requirement: RunRequirement) => (requirement.configured ? register(fixtureIt) : register(fixtureIt.skip, requirement)),
 		skip: register(fixtureIt.skip),
-		skipIf: (condition: unknown) => register(fixtureIt.skipIf(condition)),
 	});
 
 	return { effectApp };

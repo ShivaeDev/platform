@@ -1,5 +1,5 @@
 import { NodeHttpClient } from "@effect/platform-node";
-import { Context, Effect, Layer, Option, Redacted } from "effect";
+import { Config, Context, Effect, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -9,7 +9,6 @@ import { GitHub } from "#github/service.ts";
 import { fakeRepository } from "#test/fakeRepository.ts";
 import { FIXTURE_TOKEN, PullRequest } from "#test/fixtures.ts";
 import { answered } from "#test/outcome.ts";
-import { read } from "#test/read.ts";
 
 export function environmentClient(transport: "Fetch" | "Node") {
 	const github = storyKit({
@@ -23,7 +22,7 @@ export function environmentClient(transport: "Fetch" | "Node") {
 					Layer.provide(
 						Layer.mergeAll(
 							suppliedClient,
-							Layer.succeed(GitHubToken)(Option.some(Redacted.make(FIXTURE_TOKEN))),
+							GitHubToken.layer(Config.succeed(Option.some(Redacted.make(FIXTURE_TOKEN)))),
 							Layer.succeed(GitHubConfig)({ apiUrl: repository.server.url }),
 						),
 					),
@@ -42,7 +41,9 @@ export function environmentClient(transport: "Fetch" | "Node") {
 				},
 				readPull: () => {
 					story.tell("the client reads pull request 1");
-					return read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(context));
+					return Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+						.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+						.pipe(Effect.provide(context));
 				},
 				requestsReceived: () =>
 					Effect.sync(() => server.requests.map(({ headers, path }) => ({ client: headers["x-supplied-client"], path: path.split("?")[0] }))),

@@ -20,7 +20,7 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { withSessionUser } from "#server/session.ts";
 import { ManageSessions } from "#sessionPermissions.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Person = "alice" | "bob";
 const Roles = roleSet(role("admin", [ManageSessions]));
@@ -36,13 +36,20 @@ export const sessionClock = storyKit({
 			database,
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			secret: "session-clock-story-secret-with-at-least-32-characters",
 			session: { cookieCache: { enabled: false }, disableSessionRefresh: true, expiresIn: 3600 },
 		};
 		yield* migrateBetterAuth({ defaultRole: "admin", options });
 		const mounted = yield* betterAuthMount({ defaultRole: "admin", options, roles: Roles })
 			.pipe(Effect.provide(memoryStore))
-			.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+			.pipe(
+				Effect.provide(
+					ConfigProvider.layer(
+						ConfigProvider.fromEnv({
+							env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "session-clock-story-secret-with-at-least-32-characters" },
+						}),
+					),
+				),
+			);
 		const alice = yield* signedInUser(mounted.auth, { email: "alice@clock.test", name: "alice" });
 		const longerLived = betterAuth({ ...mounted.auth.options, session: { ...options.session, expiresIn: 7200 } });
 		const bob = yield* signedInUser(longerLived, { email: "bob@clock.test", name: "bob" });
@@ -56,7 +63,7 @@ export const sessionClock = storyKit({
 	},
 	layer: postgres,
 	name: "session clock",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		const { accounts, mounted, storage } = engine;

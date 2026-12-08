@@ -5,9 +5,9 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { postgresMigration } from "#postgresMigration.ts";
 import { noteMigration } from "#test/notes.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
 export const database = makePostgresTestLayer({
 	maxConnections: 4,
 	migrations: {

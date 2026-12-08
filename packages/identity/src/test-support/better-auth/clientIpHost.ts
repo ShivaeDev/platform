@@ -17,7 +17,6 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, storage: "database" },
-		secret: "client-ip-story-secret-with-at-least-32-characters",
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const context = yield* Effect.gen(function* () {
@@ -28,7 +27,11 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 				Layer.provide(recorded.layer),
 			),
 		);
-	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+	}).pipe(
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "client-ip-story-secret-with-at-least-32-characters", ...env } })),
+		),
+	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die("The client IP story needs a TCP listener");

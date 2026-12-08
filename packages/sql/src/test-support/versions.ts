@@ -30,11 +30,9 @@ const versionEngine = Effect.fnUntraced(function* () {
 		sql`id integer generated always as identity primary key, name text not null unique, "lockVersion" integer not null`,
 	);
 	yield* ownTable(sql, tables.owned, sql`id text primary key, "ownerId" text not null, name text not null, "lockVersion" integer not null`);
-	yield* sql`create unique index ${sql(`${tables.owned}_active`)} on ${sql(tables.owned)} ("ownerId") where name = 'Active'`;
 	const owned = { idColumn: ["id", "ownerId"], tableName: tables.owned, versionColumn: "lockVersion" } as const;
 	const race: Race = { endings: [] };
 	return {
-		active: yield* makeRepository(OwnedRow, { ...owned, conflictColumns: ["ownerId"], conflictWhere: { name: "Active" }, spanPrefix: "ActiveRow" }),
 		coded: yield* makeRepository(CodedRow, { ...owned, spanPrefix: "CodedRow" }),
 		documents: yield* makeRepository(Document, {
 			conflictColumns: ["name"],
@@ -80,7 +78,7 @@ function owner({ id, ownerId }: OwnedKey) {
 }
 
 function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
-	const { active, coded, documents, owned, race } = engine;
+	const { coded, documents, owned, race } = engine;
 	function record<R>(ending: Effect.Effect<string, never, R>) {
 		return recorded(engine.records, ending);
 	}
@@ -117,11 +115,6 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 			Effect.suspend(() => {
 				tell("a transaction begins, and fails once its body has run");
 				return record(endingOf(transact(Effect.andThen(Effect.gen(body), Effect.fail("cancelled")))));
-			}),
-		insertActiveOrIgnore: (key: OwnedKey, name: string) =>
-			Effect.suspend(() => {
-				tell(`insertOrIgnore under the partial Active-per-owner index offers ${owner(key)} named ${name}`);
-				return record(inserted(active.insertOrIgnore({ ...key, name })));
 			}),
 		insertDocument: (name: string, write: "insert" | "insertVoid" | "insertOrIgnore" = "insert") =>
 			Effect.suspend(() => {

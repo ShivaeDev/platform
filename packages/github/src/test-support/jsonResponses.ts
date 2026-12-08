@@ -1,4 +1,4 @@
-import { type Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Config, type Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -6,8 +6,6 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
 import { answered } from "#test/outcome.ts";
-import { read } from "#test/read.ts";
-import { write } from "#test/write.ts";
 
 const MEBIBYTE = 1024 * 1024;
 
@@ -18,16 +16,22 @@ export type Operation = "read" | "list" | "write";
 function responseVerbs(name: string, context: Context.Context<Context.Service.Identifier<typeof GitHub>>, tell: (line: string) => void) {
 	const operations = {
 		list: (limit?: number) =>
-			Effect.flatMap(GitHub, (github) =>
-				Effect.flatMap(github.listPages("/pages", Result, { responseByteLimit: limit }), (pages) =>
+			Effect.flatMap(GitHub, (service) =>
+				Effect.flatMap(service.listPages("/pages", Result, { responseByteLimit: limit }), (pages) =>
 					pages.pipe(
 						Stream.flatMap((page) => Stream.fromIterable(page.items)),
 						Stream.runCollect,
 					),
 				),
 			).pipe(Effect.provide(context)),
-		read: (limit?: number) => read("/response", Result, limit).pipe(Effect.provide(context)),
-		write: (limit?: number) => write("POST", "/response", {}, Result, limit).pipe(Effect.provide(context)),
+		read: (limit?: number) =>
+			Effect.flatMap(GitHub, (service) => service.read("/response", limit))
+				.pipe(Effect.flatMap((response) => response.decode(Result)))
+				.pipe(Effect.provide(context)),
+		write: (limit?: number) =>
+			Effect.flatMap(GitHub, (service) => service.write("POST", "/response", {}, limit))
+				.pipe(Effect.flatMap((response) => response.decode(Result)))
+				.pipe(Effect.provide(context)),
 	};
 	return (operation: Operation, requestCap?: number): Effect.Effect<unknown> =>
 		Effect.suspend(() => {
@@ -65,7 +69,7 @@ export const jsonResponses = storyKit({
 			return Layer.build(
 				GitHub.layer.pipe(
 					Layer.provide(FetchHttpClient.layer),
-					Layer.provide(Layer.succeed(GitHubToken)(Option.none())),
+					Layer.provide(GitHubToken.layer(Config.succeed(Option.none()))),
 					Layer.provide(Layer.succeed(GitHubConfig)(config)),
 				),
 			);

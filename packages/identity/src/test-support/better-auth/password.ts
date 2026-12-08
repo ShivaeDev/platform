@@ -9,7 +9,7 @@ import { SessionUserSchema } from "#identity.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { PASSWORD_HASH } from "#test/passwords.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 
 const ORIGIN = "http://localhost:3000";
 const credentials = { email: "ada@password.test", password: "correct-horse-battery-staple" };
@@ -18,7 +18,7 @@ const SessionBody = Schema.Struct({ user: SessionUserSchema });
 const postgres = makePostgresTestLayer({
 	maxConnections: 1,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });
 
 export const passwordAuth = storyKit({
@@ -37,7 +37,7 @@ export const passwordAuth = storyKit({
 	},
 	layer: postgres,
 	name: "password user",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["account"],
 	verbs: (engine, story) => ({
 		databaseConnections: () =>

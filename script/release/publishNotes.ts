@@ -1,7 +1,7 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Path, Schema } from "effect";
-import { write } from "@shivaedev/github/write.ts";
+import { GitHub } from "@shivaedev/github/github/service.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { forwardedEntry } from "@shivaedev/releases/forwardedEntry.ts";
 import { type Entry, parseBody, renderEntries } from "@shivaedev/releases/sections.ts";
@@ -93,12 +93,15 @@ export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 		packages,
 		({ directory }) => `https://github.com/${repository}/blob/${tag}/${directory}/CHANGELOG.md`,
 	);
-	yield* write(
-		"POST",
-		`/repos/${repository}/releases`,
-		{ body, name: `Release ${commit.slice(0, 7)}`, "tag_name": tag, "target_commitish": commit },
-		Schema.Struct({ id: Schema.Number }),
-	);
+	const github = yield* GitHub;
+	yield* github
+		.write("POST", `/repos/${repository}/releases`, {
+			body,
+			name: `Release ${commit.slice(0, 7)}`,
+			"tag_name": tag,
+			"target_commitish": commit,
+		})
+		.pipe(Effect.flatMap((response) => response.decode(Schema.Struct({ id: Schema.Number }))));
 });
 
 if (import.meta.main) {

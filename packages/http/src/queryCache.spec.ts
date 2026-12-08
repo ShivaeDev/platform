@@ -52,16 +52,12 @@ readApis.it(
 	},
 );
 
-readApis.it(
-	"withings, built without cache options, sends every POST search to the outside API",
-	[],
-	function* ({ searchCriteria, searchesByCriteria }) {
-		yield* searchesByCriteria("withings", APPLES);
-		yield* searchesByCriteria("withings", APPLES);
+readApis.it("withings, built without a cache, sends every POST search to the outside API", [], function* ({ searchCriteria, searchesByCriteria }) {
+	yield* searchesByCriteria("withings", APPLES);
+	yield* searchesByCriteria("withings", APPLES);
 
-		expect(yield* searchCriteria()).toStrictEqual(['* {"pageSize":5,"query":"apple"}', '* {"pageSize":5,"query":"apple"}']);
-	},
-);
+	expect(yield* searchCriteria()).toStrictEqual(['* {"pageSize":5,"query":"apple"}', '* {"pageSize":5,"query":"apple"}']);
+});
 
 readApis.it(
 	"an HTTP 404 barcode answers as an unknown product and is cached like any answer",
@@ -91,9 +87,12 @@ readApis.it(
 );
 
 readApis.it(
-	"an HTTP 404 search without the not-found option still fails with its status",
+	"an HTTP 404 search reads as not found, while a write answered with HTTP 404 fails with its status",
 	[outsideReply({ error: "not found" }, 404)],
-	function* ({ read }) {
-		expect(yield* read()).toBe("food: status 404");
+	function* ({ read, refreshesToken }) {
+		yield* outcomes([
+			["search", () => read(), "not found"],
+			["write", () => refreshesToken(), "withings: status 404"],
+		]);
 	},
 );

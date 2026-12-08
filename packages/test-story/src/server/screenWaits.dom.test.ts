@@ -1,6 +1,6 @@
 import { expect } from "vitest";
-import { attempt, refusal, refusalOf } from "#test/attempt.ts";
-import { disabledSelect, duplicateText, openDialog, routedInMemory, waitScreen } from "#test/waitScreen.tsx";
+import { refusal, refusalOf } from "#test/attempt.ts";
+import { disabledSelect, duplicateText, openDialog, waitScreen } from "#test/waitScreen.tsx";
 
 for (const action of ["Dismiss", "Hide"]) {
 	waitScreen.it(`waits for a notice to disappear after ${action}`, [], function* ({ click, startsGone, progress, finished }) {
@@ -103,40 +103,6 @@ waitScreen.it("waits for a same-site page departure named by its path", [], func
 	expect(yield* finished()).toBe("succeeded");
 	expect(location()).toBe("http://localhost:3000/inside");
 });
-
-waitScreen.it(
-	"waits for the app's router to reach a same-site path on its memory history while the document stays put",
-	[routedInMemory],
-	function* ({ finished, location, progress, routerGoes, routerObserver, startsNavigation }) {
-		yield* startsNavigation("/welcome");
-		expect(yield* progress()).toBe("waiting");
-
-		routerGoes("/welcome");
-
-		expect(yield* finished()).toBe("succeeded");
-		expect(location()).toBe("http://localhost:3000/app");
-		expect(routerObserver()).toBe("released");
-	},
-);
-
-waitScreen.it("recognizes a path the app's router already reached", [routedInMemory], function* ({ navigatedAway, routerGoes }) {
-	routerGoes("/welcome");
-
-	expect(yield* refusal(navigatedAway("/welcome"))).toBe("succeeded");
-});
-
-waitScreen.it(
-	"names the router's location when it never reaches the path, and releases its observer",
-	[routedInMemory],
-	function* ({ navigatedAway, routerGoes, routerObserver }) {
-		routerGoes("/elsewhere");
-
-		expect(yield* attempt(navigatedAway("/welcome", { timeout: 30 }))).toContain(
-			"Location: http://localhost:3000/app, router at http://localhost:3000/elsewhere",
-		);
-		expect(routerObserver()).toBe("released");
-	},
-);
 
 waitScreen.it("recognizes navigation that already happened", [], function* ({ click, navigatedAway }) {
 	yield* click({ name: "Sign in", role: "button" });

@@ -8,7 +8,7 @@ import type { PgBossClient } from "#server/adapters/client.ts";
 import { defineQueue } from "#server/definition.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, pgBossLayer } from "#server/service.ts";
-import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
+import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
 
 const Registration = makePgBoss("@test/SharedRegistration");
 const Worker = makePgBoss("@test/SharedWorker");
@@ -49,7 +49,7 @@ export const sharedClient = storyKit({
 	inspect: ({ lifecycle }) => lifecycle,
 	layer: postgresLayer,
 	name: "one app pg-boss client",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		close: () => {

@@ -6,7 +6,7 @@ import { signedInUser, signInAgain } from "@shivaedev/test-kits/identity/adapter
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { createProvider, ORIGIN } from "#test/rpc/createProvider.ts";
 import { type Feed, followHints } from "#test/rpc/followHints.ts";
 import { openSessionKeysHost } from "#test/rpc/openSessionKeysHost.ts";
@@ -54,7 +54,7 @@ export const sessionKeys = storyKit({
 	inspect: (state) => ({ accounts: [state.alice.userId, state.bob.userId], published: state.writer.published }),
 	layer: postgres,
 	name: "session-scoped contract keys",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (state, story) => {
 		const names: Record<Caller, string> = { alice: "alice", bob: "bob", second: "alice's second session" };

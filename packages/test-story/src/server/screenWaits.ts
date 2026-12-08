@@ -4,7 +4,7 @@ import type { screenElements } from "#server/adapters/screenElements.ts";
 import { loadingDeadline } from "#server/loadingDeadline.ts";
 import type { ScreenDriverOptions, ScreenTarget } from "#server/screenDriver.ts";
 import { screenLoading } from "#server/screenLoading.ts";
-import { screenLocations, screenNavigation } from "#server/screenNavigation.ts";
+import { screenNavigation } from "#server/screenNavigation.ts";
 import { targetName } from "#server/targetName.ts";
 import { waitForScreen } from "#server/waitForScreen.ts";
 
@@ -16,7 +16,7 @@ type Options = Omit<ScreenDriverOptions, "act" | "root" | "timeoutMs" | "pending
 };
 
 export function screenWaits(options: Options, elements: ReturnType<typeof screenElements>, dialogs: boolean) {
-	const { act, history, pending, root, tell, timeoutMs } = options;
+	const { act, pending, root, tell, timeoutMs } = options;
 	const supplied = pending !== undefined || options.activity !== undefined || options.transport !== undefined;
 	const loading = screenLoading(root, dialogs);
 	function unsettled(limit: number) {
@@ -89,13 +89,13 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 			function timedOut() {
 				return Effect.die(
 					new Error(
-						`The screen did not navigate to ${JSON.stringify(prefix)} within ${limit}ms.\nhelp: Trigger the redirect and check its destination.\nLocation: ${screenLocations(root, history).join(", router at ")}`,
+						`The screen did not navigate to ${JSON.stringify(prefix)} within ${limit}ms.\nhelp: Trigger the redirect and check its destination.\nLocation: ${root().ownerDocument.location.href}`,
 					),
 				);
 			}
 			return withLive(
 				Effect.sync(() => tell(`wait for navigation to ${JSON.stringify(prefix)}`)).pipe(
-					Effect.andThen(screenNavigation(root, prefix, history)),
+					Effect.andThen(screenNavigation(root, prefix)),
 					Effect.timeoutOrElse({ duration: limit, orElse: timedOut }),
 				),
 			);

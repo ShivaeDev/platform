@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
+import { Config, Context, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
@@ -6,9 +6,7 @@ import { GitHub } from "#github/service.ts";
 import { githubApp } from "#githubApp.ts";
 import { APP_ID, APP_TOKEN, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appServerAt } from "#test/appServer.ts";
-import { graphql } from "#test/graphql.ts";
 import { answered } from "#test/outcome.ts";
-import { read } from "#test/read.ts";
 
 type Base = "" | "/" | "/api/v3" | "/api/v3/";
 class Prefix extends Context.Service<Prefix, string>()("@shivaedev/github/test/GraphQLPrefix") {}
@@ -33,7 +31,7 @@ export const graphqlClient = storyKit({
 			const { server } = base.startsWith("/api/v3") ? enterprise : root;
 			return yield* Layer.build(
 				GitHub.layer.pipe(
-					Layer.provide(githubApp({ appId: APP_ID, installationId: 7, privateKey: Redacted.make(PRIVATE_KEY) })),
+					Layer.provide(githubApp(Config.succeed({ appId: APP_ID, installationId: 7, privateKey: Redacted.make(PRIVATE_KEY) }))),
 					Layer.provide(Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: `${server.url}${base}` }))),
 				),
 			);
@@ -52,26 +50,36 @@ export const graphqlClient = storyKit({
 		return {
 			askNodes: () => {
 				story.tell("the client queries a batch of user nodes");
-				return graphql("query Nodes($ids: [ID!]!) { nodes(ids: $ids) { ... on User { login } } }", { ids: ["user-1", "user-2"] }, Nodes).pipe(
-					Effect.provide(contexts[""]),
-				);
+				return Effect.flatMap(GitHub, (service) =>
+					service.graphql("query Nodes($ids: [ID!]!) { nodes(ids: $ids) { ... on User { login } } }", { ids: ["user-1", "user-2"] }),
+				)
+					.pipe(Effect.flatMap((response) => response.decode(Nodes)))
+					.pipe(Effect.provide(contexts[""]));
 			},
 			askViewer: (base: Base = "", responseByteLimit?: number) => {
 				story.tell(`the client at ${base || "the origin"} queries the viewer`);
 				return answered(
-					graphql(QUERY, { includePrivate: false }, Viewer, responseByteLimit === undefined ? undefined : { responseByteLimit }).pipe(
-						Effect.provide(contexts[base]),
-					),
+					Effect.flatMap(GitHub, (service) =>
+						service.graphql(QUERY, { includePrivate: false }, responseByteLimit === undefined ? undefined : { responseByteLimit }),
+					)
+						.pipe(Effect.flatMap((response) => response.decode(Viewer)))
+						.pipe(Effect.provide(contexts[base])),
 				);
 			},
 			askViewerWithPrefix: (prefix: string) => {
 				story.tell("the client queries the viewer with its own decoding service");
-				return graphql(QUERY, {}, Prefixed).pipe(Effect.provide(contexts[""]), Effect.provideService(Prefix, prefix));
+				return Effect.flatMap(GitHub, (service) => service.graphql(QUERY, {}))
+					.pipe(Effect.flatMap((response) => response.decode(Prefixed)))
+					.pipe(Effect.provide(contexts[""]), Effect.provideService(Prefix, prefix));
 			},
 			budgets: () => Effect.flatMap(GitHub, (client) => client.observations()).pipe(Effect.provide(contexts[""])),
 			readPull: () => {
 				story.tell("the client reads pull request 1 through REST");
-				return answered(read("/repos/acme/widgets/pulls/1", Schema.Struct({ number: Schema.Number })).pipe(Effect.provide(contexts[""])));
+				return answered(
+					Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+						.pipe(Effect.flatMap((response) => response.decode(Schema.Struct({ number: Schema.Number }))))
+						.pipe(Effect.provide(contexts[""])),
+				);
 			},
 			requests: (base: Base = "") =>
 				Effect.sync(() =>

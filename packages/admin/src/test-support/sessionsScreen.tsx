@@ -7,7 +7,7 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { DateDisplay } from "#client/timestampText.ts";
 import { browserZone } from "#test/browserZone.ts";
-import { postgresConfigured, postgresLayer } from "#test/jobsEngine.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { SessionsScreenApp } from "#test/SessionsScreenApp.tsx";
 import { sessionsHost } from "#test/sessionsHost.ts";
 
@@ -33,7 +33,7 @@ export const sessionsScreen = storyKit({
 	inspect: (engine) => ({ text: engine.screen?.container.textContent }),
 	layer: postgresLayer,
 	name: "admin sessions screen",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["viewer", "sessions", "screen"],
 	verbs: (engine, story) => {
 		const driver = driverFor(engine, story.tell);

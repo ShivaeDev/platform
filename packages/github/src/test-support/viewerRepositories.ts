@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted } from "effect";
+import { Config, Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -14,13 +14,13 @@ export const viewerRepositories = storyKit({
 		const { server, viewer } = yield* appServer;
 		viewer.enabled = true;
 		const context = yield* Layer.build(
-			githubApp({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) }).pipe(
+			githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(PRIVATE_KEY) })).pipe(
 				Layer.provide(FetchHttpClient.layer),
 				Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
 			),
 		);
 		const scoped = yield* Layer.build(
-			githubApp({ appId: APP_ID, installationId: 7, privateKey: Redacted.make(PRIVATE_KEY), scope: { repositoryIds: [42] } }).pipe(
+			githubApp(Config.succeed({ appId: APP_ID, installationId: 7, privateKey: Redacted.make(PRIVATE_KEY), scope: { repositoryIds: [42] } })).pipe(
 				Layer.provide(FetchHttpClient.layer),
 				Layer.provide(Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
 			),

@@ -1,4 +1,4 @@
-import { Clock, type Duration, Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect";
+import { Clock, Config, type Duration, Effect, Fiber, Layer, Redacted, Schema, Stream } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as TestClock from "effect/testing/TestClock";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -26,7 +26,6 @@ import { mutationAppVerbs } from "#test/mutationAppVerbs.ts";
 import { offsetClock } from "#test/offsetClock.ts";
 import { answered } from "#test/outcome.ts";
 import { pooledApp } from "#test/pooledApp.ts";
-import { read } from "#test/read.ts";
 import { telemetry } from "#test/telemetry.ts";
 import { seenIn } from "#test/telemetryReadouts.ts";
 import { type Delivery, deliveries } from "#test/webhookDeliveries.ts";
@@ -38,6 +37,7 @@ const Installation = Schema.Struct({ account: Schema.Struct({ login: Schema.Stri
 );
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 const PULL = "/repos/acme/widgets/pulls/1";
+const readPullRequest = Effect.flatMap(GitHub, (service) => service.read(PULL)).pipe(Effect.flatMap((response) => response.decode(PullRequest)));
 const ZIP = "/repos/acme/widgets/actions/artifacts/7/zip";
 const EXCHANGE = "/app/installations/7/access_tokens";
 
@@ -62,7 +62,7 @@ export const appGithub = storyKit({
 			privateKey = PRIVATE_KEY,
 		) {
 			return GitHub.layer.pipe(
-				Layer.provide(githubApp({ appId: APP_ID, privateKey: Redacted.make(privateKey), ...installation })),
+				Layer.provide(githubApp(Config.succeed({ appId: APP_ID, privateKey: Redacted.make(privateKey), ...installation }))),
 				Layer.provide(environment),
 			);
 		}
@@ -112,7 +112,7 @@ export const appGithub = storyKit({
 			});
 		}
 		function readPull() {
-			return attempt("the background client reads pull request 1", read(PULL, PullRequest).pipe(Effect.provide(contexts.background)));
+			return attempt("the background client reads pull request 1", readPullRequest.pipe(Effect.provide(contexts.background)));
 		}
 		function answersTo(path: string) {
 			return Effect.sync(() =>
@@ -176,7 +176,13 @@ export const appGithub = storyKit({
 					}
 					return tally;
 				}),
-			readApp: () => attempt("the App reads itself", read("/app", App).pipe(Effect.provide(contexts.app))),
+			readApp: () =>
+				attempt(
+					"the App reads itself",
+					Effect.flatMap(GitHub, (service) => service.read("/app"))
+						.pipe(Effect.flatMap((response) => response.decode(App)))
+						.pipe(Effect.provide(contexts.app)),
+				),
 			readConcurrently: (readers: number) =>
 				Effect.gen(function* () {
 					story.tell(`${readers} reads start together while GitHub holds the token exchange until it arrives`);
@@ -220,33 +226,31 @@ export const appGithub = storyKit({
 				}),
 			readPull: () => readPull(),
 			readPullFromOneConnectionPool: () =>
-				attempt("the client reads pull request 1 through a one-connection pool", read(PULL, PullRequest).pipe(Effect.provide(contexts.pooled))),
-			readPullThrough: (scope: Scope) =>
-				attempt(`the ${scope} client reads pull request 1`, read(PULL, PullRequest).pipe(Effect.provide(contexts[scope]))),
+				attempt("the client reads pull request 1 through a one-connection pool", readPullRequest.pipe(Effect.provide(contexts.pooled))),
+			readPullThrough: (scope: Scope) => attempt(`the ${scope} client reads pull request 1`, readPullRequest.pipe(Effect.provide(contexts[scope]))),
 			readPullWithHostClock: (seconds: number) =>
 				Effect.gen(function* () {
 					const hostClock = offsetClock(yield* Clock.Clock, seconds * 1000);
 					return yield* attempt(
 						`the host clock runs ${Math.abs(seconds)} seconds ${seconds > 0 ? "ahead of" : "behind"} GitHub's and the background client reads pull request 1`,
-						read(PULL, PullRequest).pipe(Effect.provide(layer({ installationId: 7 })), Effect.provideService(Clock.Clock, hostClock)),
+						readPullRequest.pipe(Effect.provide(layer({ installationId: 7 })), Effect.provideService(Clock.Clock, hostClock)),
 					);
 				}),
-			readRepositoryPull: () =>
-				attempt("a client for acme/widgets reads pull request 1", read(PULL, PullRequest).pipe(Effect.provide(contexts.repository))),
+			readRepositoryPull: () => attempt("a client for acme/widgets reads pull request 1", readPullRequest.pipe(Effect.provide(contexts.repository))),
 			readWithInvalidKey: () =>
 				attempt(
 					"a client with an invalid private key reads pull request 1",
-					read(PULL, PullRequest).pipe(Effect.provide(layer({ installationId: 7 }, INVALID_PRIVATE_KEY))),
+					readPullRequest.pipe(Effect.provide(layer({ installationId: 7 }, INVALID_PRIVATE_KEY))),
 				),
 			readWithPkcs1Key: () =>
 				attempt(
 					"a client with the App key in GitHub's PKCS#1 PEM reads pull request 1",
-					read(PULL, PullRequest).pipe(Effect.provide(layer({ installationId: 7 }, PKCS1_PRIVATE_KEY))),
+					readPullRequest.pipe(Effect.provide(layer({ installationId: 7 }, PKCS1_PRIVATE_KEY))),
 				),
 			readWithUnencodableScope: () =>
 				attempt(
 					"a client with an unencodable repository scope reads pull request 1",
-					read(PULL, PullRequest).pipe(Effect.provide(layer({ installationId: 7, scope: unencodableScope }))),
+					readPullRequest.pipe(Effect.provide(layer({ installationId: 7, scope: unencodableScope }))),
 				),
 			receive: (delivery: Delivery) => {
 				const { body, secret, signature } = deliveries[delivery];

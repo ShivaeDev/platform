@@ -6,9 +6,9 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { lists, records, TimelineData, Unavailable } from "#test/derivedReadsContract.ts";
 
-const { url, configured } = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+export const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+const { url } = testDatabase;
 
-export { configured };
 export const derivedDatabase = makePostgresTestLayer({
 	migrations: {
 		loader: Migrator.fromRecord({

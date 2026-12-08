@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import { Cause, Effect, FileSystem, Schema } from "effect";
-import { read } from "@shivaedev/github/read.ts";
+import { GitHub } from "@shivaedev/github/github/service.ts";
 import { readTimingSnapshot } from "#ci/timings.ts";
 
 const MainRun = Schema.Struct({
@@ -22,10 +22,10 @@ export const mainShardPlan = Effect.fn("CI.mainShardPlan")(function* (repository
 	const fs = yield* FileSystem.FileSystem;
 	const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "platform-shard-plan-" });
 	yield* Effect.gen(function* () {
-		const { workflowRuns: runs } = yield* read(
-			`/repos/${repository}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=10`,
-			Runs,
-		);
+		const github = yield* GitHub;
+		const { workflowRuns: runs } = yield* github
+			.read(`/repos/${repository}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=10`)
+			.pipe(Effect.flatMap((response) => response.decode(Runs)));
 		for (const kind of ["tests", "consumers"] as const) {
 			const artifact = kind === "tests" ? "test-balancing" : "consumer-balancing";
 			const file = kind === "tests" ? "test-durations.json" : "consumer-durations.json";
@@ -94,7 +94,10 @@ const readSnapshot = Effect.fn("CI.readSnapshot")(function* (
 });
 
 const mainArtifact = Effect.fn("CI.mainArtifact")(function* (repository: string, runId: number, name: string) {
-	const { artifacts } = yield* read(`/repos/${repository}/actions/runs/${runId}/artifacts?name=${name}`, Artifacts);
+	const github = yield* GitHub;
+	const { artifacts } = yield* github
+		.read(`/repos/${repository}/actions/runs/${runId}/artifacts?name=${name}`)
+		.pipe(Effect.flatMap((response) => response.decode(Artifacts)));
 	const artifact = artifacts.find((item) => item.name === name && !item.expired);
 	return artifact !== undefined && Number.isSafeInteger(artifact.id) && artifact.id > 0 ? artifact.id : undefined;
 });

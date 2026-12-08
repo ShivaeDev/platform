@@ -45,8 +45,11 @@ export const policyHost = Effect.fnUntraced(function* (
 	yield* Effect.promise(async () => {
 		await (await getMigrations(options)).runMigrations();
 	});
-	const mounted = yield* betterAuthMount({ options }, { signIn })
+	const { secret, ...hosted } = options;
+	const mounted = yield* betterAuthMount({ options: hosted }, { signIn })
 		.pipe(Effect.provide(memoryStore))
+		// The story changes env while the host runs, so the secret joins the live provider instead of a copy of env.
+		.pipe(Effect.provide(ConfigProvider.layerAdd(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": secret } }), { asPrimary: true })))
 		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 	let accountLookups = 0;
 	const accounts = app.providerAccounts

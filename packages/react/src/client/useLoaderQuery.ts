@@ -1,6 +1,5 @@
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import { transientRejections } from "@shivaedev/contract/transientRejections.ts";
 import { useLoaderHandoff } from "#adapters/useLoaderHandoff.ts";
 import type { FailureChoices, QueryFailuresOption, Unhandled } from "#client/failures.ts";
 import { type QueryState, useQuery } from "#client/resultState.ts";
@@ -29,7 +28,7 @@ export function useLoadedQueryState<A, E>(
 ): LoadedQueryState<A, E> {
 	useLoaderHandoff(atom);
 	const query = useQuery(atom, keepPreviousData === undefined ? {} : { keepPreviousData });
-	useLoadedQueryFailures(query.result, query.refresh, { failures, transient: transientRejections(atom) });
+	useLoadedQueryFailures(query.result, query.refresh, { failures });
 	return loadedQuery(query, loaded);
 }
 

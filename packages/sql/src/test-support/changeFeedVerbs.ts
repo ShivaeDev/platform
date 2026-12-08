@@ -95,13 +95,6 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 				tell("the change coverage check runs the body");
 				return endingOf(withChangeCoverage(Effect.gen(body)));
 			}),
-		copySources: (operation: "insertFromSelect" | "insertFromSelectOrIgnore") =>
-			Effect.flatMap(Effect.all([owned(engine, "copies"), owned(engine, "sources")]), ([copies, sources]) =>
-				write(
-					`${operation} copies every source into the copies`,
-					copies.repository[operation](sources.repository.select({}), { copiedKey: "sourceKey", name: "name" }),
-				),
-			),
 		deleteDocument: () =>
 			Effect.flatMap(owned(engine, "documents"), ({ repository }) =>
 				Effect.flatMap(repository.findById(1), (document) =>
@@ -149,13 +142,6 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 				write(
 					`row ${id}${parent === null ? "" : ` under parent ${parent}`} is inserted with raw SQL that announces nothing`,
 					client`insert into ${client(name)} (id, parent) values (${id}, ${parent})`,
-				),
-			),
-		insertSources: (count: number) =>
-			Effect.flatMap(owned(engine, "sources"), ({ repository }) =>
-				write(
-					`${count} sources are inserted`,
-					repository.insertMany(Array.from({ length: count }, (_, index) => ({ name: `source ${index}`, sourceKey: index }))),
 				),
 			),
 		inTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>

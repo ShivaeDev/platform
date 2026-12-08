@@ -31,7 +31,6 @@ const auth = defineAuth({
 	options: {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
-		secret: "admin-auth-writes-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 	},
 	roles: Access,
@@ -42,7 +41,13 @@ const application = Effect.gen(function* () {
 	yield* migrateBetterAuth(auth);
 	const { routes } = yield* betterAuthMount(auth).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "admin-auth-writes-story-secret-at-least-32-characters" },
+				}),
+			),
+		),
 	);
 	const registration = registerAdmin(adminRegistry(UsersPage, SessionsPage), { sessions: Sessions, users: Users });
 	return {

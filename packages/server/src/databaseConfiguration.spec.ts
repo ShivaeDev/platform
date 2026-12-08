@@ -1,7 +1,7 @@
 import { expect } from "vitest";
-import { databaseSetup, hasTestDatabase } from "#test/databaseSetup.ts";
+import { databaseSetup, testDatabase } from "#test/databaseSetup.ts";
 
-databaseSetup.it.runIf(hasTestDatabase)(
+databaseSetup.it.runIf(testDatabase)(
 	"preparing databases creates the names configured in their URLs instead of the package name",
 	[],
 	function* ({ connectedDatabases, prepareDatabases }) {

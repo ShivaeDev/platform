@@ -8,7 +8,6 @@ export const compositionOptions = {
 	"baseURL": "http://localhost:3000",
 	emailAndPassword: { enabled: true },
 	logger: { disabled: true },
-	secret: "transaction-composition-story-secret-at-least-32-characters",
 };
 
 export interface CompositionState {
@@ -41,7 +40,16 @@ export const compositionHost = Effect.fnUntraced(function* (state: CompositionSt
 				user: { create: { after: () => note("after user") } },
 			},
 		},
-	).pipe(Effect.provide(memoryStore), Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+	).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "transaction-composition-story-secret-at-least-32-characters" },
+				}),
+			),
+		),
+	);
 });
 
 export function signUpAlice(host: Effect.Success<ReturnType<typeof compositionHost>>) {

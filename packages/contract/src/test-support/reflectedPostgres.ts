@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { shown } from "#test/answers.ts";
 import { commandFlights } from "#test/commandFlights.ts";
 import { engine } from "#test/reflected-postgres/engine.ts";
-import { configured, database } from "#test/reflected-postgres/fixture.ts";
+import { database, testDatabase } from "#test/reflected-postgres/fixture.ts";
 import { settled } from "#test/settled.ts";
 
 export const reflectedPostgres = storyKit({
@@ -13,7 +13,7 @@ export const reflectedPostgres = storyKit({
 	create: () => engine,
 	layer: database,
 	name: "commands reflected in live queries over PostgreSQL and two hosts",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["view"],
 	verbs: (current, story) => {
 		const { reads, registry, tab } = current;

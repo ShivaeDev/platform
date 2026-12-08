@@ -18,7 +18,7 @@ postgresBoundary.it(
 );
 
 postgresBoundary.it(
-	"a rename that hits its lock timeout answers ServiceUnavailable in the wording its boundary chose, without an unexpected report",
+	"a rename that hits its lock timeout answers ServiceUnavailable in the wording its application provides as BoundaryWording, without an unexpected report",
 	[shoppingLockedElsewhere()],
 	function* ({ answer, loggedWarnings, recordedReports, renameShoppingWorded }) {
 		yield* renameShoppingWorded("Groceries");
@@ -42,7 +42,7 @@ postgresBoundary.it(
 	function* ({ answer, renameShoppingWordedWithSecret }) {
 		yield* renameShoppingWordedWithSecret("Groceries");
 
-		expect(yield* answer()).toStrictEqual(new ServiceUnavailable({ message: "Notes couldn't reach password=<redacted> just now." }));
+		expect(JSON.stringify(yield* answer())).toBe('{"_tag":"ServiceUnavailable","message":"Notes couldn\'t reach password=<redacted> just now."}');
 	},
 );
 

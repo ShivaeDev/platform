@@ -7,7 +7,6 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
 import { PullRequest } from "#test/fixtures.ts";
-import { read } from "#test/read.ts";
 
 export const readWithCliToken = Effect.fnUntraced(function* (
 	apiUrl: string,
@@ -25,7 +24,7 @@ export const readWithCliToken = Effect.fnUntraced(function* (
 		);
 		yield* fs.chmod(`${directory}/gh`, 0o700);
 	}
-	const tokenLayer = GitHubToken.fromEnvOrCli.pipe(
+	const tokenLayer = GitHubToken.layerOrCli().pipe(
 		Layer.provide(
 			Layer.succeed(ChildProcessSpawner.ChildProcessSpawner)(
 				ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setEnv(command, { "PATH": directory }))),
@@ -34,5 +33,7 @@ export const readWithCliToken = Effect.fnUntraced(function* (
 		Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
 	);
 	const client = GitHub.layer.pipe(Layer.provide(Layer.mergeAll(FetchHttpClient.layer, tokenLayer, Layer.succeed(GitHubConfig)({ apiUrl }))));
-	return yield* read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(client));
+	return yield* Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+		.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+		.pipe(Effect.provide(client));
 }, Effect.provide(NodeServices.layer));

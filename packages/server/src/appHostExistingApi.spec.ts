@@ -17,8 +17,8 @@ host.it(
 	},
 );
 
-host.it("the existing API owns preflights at /rpc", [existingApi], function* ({ preflight }) {
-	expect(yield* preflight("/rpc", "POST")).toMatchObject({ allowedOrigin: "*", status: 200 });
+host.it("the host refuses a foreign-origin preflight to the existing API at /rpc", [existingApi], function* ({ preflight }) {
+	expect(yield* preflight("/rpc", "POST")).toStrictEqual({ allowedMethods: null, allowedOrigin: null, status: 403 });
 });
 
 for (const chunked of [false, true]) {

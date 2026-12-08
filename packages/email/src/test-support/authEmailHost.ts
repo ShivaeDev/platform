@@ -30,7 +30,9 @@ export const appPaths = {
 	ResetPassword: "/reset-password",
 } as const;
 
-const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }));
+const config = ConfigProvider.layer(
+	ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" } }),
+);
 
 export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout">, env: Record<string, string>) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
@@ -45,7 +47,6 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 			emailAndPassword: { enabled: true, requireEmailVerification: true },
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			secret: "auth-email-queue-stories-secret-with-32-characters",
 			user: { changeEmail: { enabled: true } },
 		},
 	});

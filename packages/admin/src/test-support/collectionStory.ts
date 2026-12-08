@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { Access } from "#test/Access.ts";
 import { answered } from "#test/answers.ts";
-import { collectionDatabase, collectionEngine, configured } from "#test/collectionEngine.ts";
+import { collectionDatabase, collectionEngine, testDatabase } from "#test/collectionEngine.ts";
 
 export const collectionStory = storyKit({
 	around: withIsolatedDatabase,
@@ -15,7 +15,7 @@ export const collectionStory = storyKit({
 	create: () => collectionEngine,
 	layer: collectionDatabase,
 	name: "live admin collection pages",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["session", "page"],
 	verbs: (engine, story) => ({
 		insert: (tenant: string, title: string) => {

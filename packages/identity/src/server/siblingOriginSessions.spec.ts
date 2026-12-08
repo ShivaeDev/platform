@@ -43,14 +43,16 @@ origins.it(
 	},
 );
 
-for (const [path, allowHeaders] of [
-	["/rpc", "Authorization,Content-Type"],
-	["/api/auth/get-session", "Authorization,Content-Type,x-platform-account-locale,x-platform-account-timezone"],
-] as const) {
-	origins.it(`a declared sibling gets a credentialed preflight at ${path} allowing ${allowHeaders}`, traits, function* ({ preflight }) {
+for (const path of ["/rpc", "/api/auth/get-session"]) {
+	origins.it(`a declared sibling gets a credentialed preflight at ${path} allowing the headers it asks for`, traits, function* ({ preflight }) {
 		const answer = yield* preflight(path, SIBLING_ORIGIN);
 
-		expect(answer).toMatchObject({ allowHeaders, allowOrigin: SIBLING_ORIGIN, credentials: "allowed", status: 204 });
+		expect(answer).toMatchObject({
+			allowHeaders: "authorization, content-type",
+			allowOrigin: SIBLING_ORIGIN,
+			credentials: "allowed",
+			status: 204,
+		});
 	});
 }
 

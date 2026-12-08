@@ -7,11 +7,10 @@ import type { ColumnKey } from "#ColumnKey.ts";
 import { makeCompositeCrud, type PrimaryKey, type Repository } from "#compositeRepository.ts";
 import { type ConflictColumns, type ConflictWrites, makeConflictWrites } from "#conflictWrites.ts";
 import { loadColumnKeyFor, type RepositoryBuild, refuseKeyFields } from "#encryptedKeys.ts";
-import { makeInsertFromSelect, type SelectWrites } from "#insertFromSelect.ts";
 import { makeRecordRead } from "#recordRepositoryRead.ts";
 import { repositoryChanges } from "#repositoryChanges.ts";
 import { type RepositoryOptions, resolveRepositoryOptions, validateRepositoryCollection } from "#repositoryCollection.ts";
-import type { FindManyFilter, RepositoryFilter } from "#repositoryFilter.ts";
+import type { FindManyFilter } from "#repositoryFilter.ts";
 import { makeQueries, type Queries } from "#repositoryQueries.ts";
 import type { VersionedRepositoryShape } from "#VersionedRepositoryShape.ts";
 import { type IdColumn, makeVersionedWrites, type VersionColumn } from "#versionedRepository.ts";
@@ -51,20 +50,14 @@ export function makeRepository<
 	TModel extends Model.Any,
 	const TConflict extends ConflictColumns<TModel>,
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
-	const TWhere extends keyof RepositoryFilter<TModel> = never,
 	const TVersion extends VersionColumn<TModel, TId> = VersionColumn<TModel, TId>,
 >(
 	model: TModel,
 	options: RepositoryOptions<TModel, TId> & {
 		readonly versionColumn: TVersion;
 		readonly conflictColumns: TConflict;
-		readonly conflictWhere?: Pick<RepositoryFilter<TModel>, TWhere>;
 	},
-): RepositoryBuild<
-	TModel,
-	VersionedRepositoryShape<TModel, TId, TVersion> &
-		Pick<ConflictWrites<TModel, never, TModel["fields"][Extract<TWhere, keyof TModel["fields"]>]["EncodingServices"]>, "insertOrIgnore">
->;
+): RepositoryBuild<TModel, VersionedRepositoryShape<TModel, TId, TVersion> & Pick<ConflictWrites<TModel, never>, "insertOrIgnore">>;
 export function makeRepository<
 	TModel extends Model.Any,
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
@@ -74,43 +67,34 @@ export function makeRepository<
 	options: RepositoryOptions<TModel, TId> & {
 		readonly versionColumn: TVersion;
 		readonly conflictColumns?: never;
-		readonly conflictWhere?: never;
 	},
 ): RepositoryBuild<TModel, VersionedRepositoryShape<TModel, TId, TVersion>>;
 export function makeRepository<
 	TModel extends Model.Any,
 	const TConflict extends ConflictColumns<TModel>,
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
-	const TWhere extends keyof RepositoryFilter<TModel> = never,
 >(
 	model: TModel,
 	options: RepositoryOptions<TModel, TId> & {
 		readonly versionColumn?: never;
 		readonly conflictColumns: TConflict;
-		readonly conflictWhere?: Pick<RepositoryFilter<TModel>, TWhere>;
 	},
 ): RepositoryBuild<
 	TModel,
 	Repository<TModel, TId> &
 		BatchWrites<TModel> &
-		SelectWrites<TModel> &
 		Queries<TModel> &
-		ConflictWrites<
-			TModel,
-			TConflict[number] | (TId extends readonly PropertyKey[] ? TId[number] : TId),
-			TModel["fields"][Extract<TWhere, keyof TModel["fields"]>]["EncodingServices"]
-		>
+		ConflictWrites<TModel, TConflict[number] | (TId extends readonly PropertyKey[] ? TId[number] : TId)>
 >;
 export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
 	model: TModel,
-	options: RepositoryOptions<TModel, TId> & { readonly versionColumn?: never; readonly conflictColumns?: never; readonly conflictWhere?: never },
-): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel> & SelectWrites<TModel> & Queries<TModel>>;
+	options: RepositoryOptions<TModel, TId> & { readonly versionColumn?: never; readonly conflictColumns?: never },
+): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel> & Queries<TModel>>;
 export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TModel>>(
 	model: TModel,
 	options: RepositoryOptions<TModel, TId | readonly [TId, TId, ...TId[]]> & {
 		readonly versionColumn?: string;
 		readonly conflictColumns?: readonly string[];
-		readonly conflictWhere?: Readonly<Record<string, unknown>>;
 	},
 ): Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey> {
 	return Effect.fnUntraced(function* () {
@@ -132,7 +116,6 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 			...queries,
 			...(options.versionColumn === undefined
 				? {
-						insertFromSelect: yield* makeInsertFromSelect(model, { ...resolved, changes }, "insertFromSelect"),
 						insertMany: yield* makeInsertMany(model, { ...resolved, changes }, "insertMany"),
 						...(options.conflictColumns === undefined
 							? {}

@@ -12,7 +12,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { DatabaseConfig } from "#appDatabase.ts";
 import { appHost } from "#appDatabase.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { hintWords } from "#test/rpc/followHints.ts";
 
 const notes = collection("notes", Schema.Number);
@@ -117,7 +117,7 @@ export const listenerConnectionStory = storyKit({
 	create: () => engine,
 	layer: postgres,
 	name: "host listener connection",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (current) => current,
 });

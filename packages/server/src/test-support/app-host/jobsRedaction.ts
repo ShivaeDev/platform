@@ -23,7 +23,7 @@ import { appHost } from "#appDatabase.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 import { TypedFailures, typedFailure, typedFailureHandlers } from "#test/app-host/typedFailures.ts";
 
-const { url } = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
+const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const Jobs = makePgBoss("test/JobsRedaction");
 const Mail = defineQueue({ name: "mail", schema: Schema.Struct({ recipient: Schema.String }) });
 const JobDetails = RpcGroup.make(Rpc.make("jobFailure", { error: JobsRow, success: Schema.Void }));
@@ -35,10 +35,10 @@ export const jobsRedaction = storyKit({
 	layer: makePostgresTestLayer({
 		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 		prepare: false,
-		url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+		url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 	}),
 	name: "Jobs beside application RPCs",
-	runIf: url !== undefined,
+	runIf: testDatabase,
 	verbs: (state, story) => ({
 		...hostOptions().verbs(state, story),
 		typedFailure: (failure: "Forbidden" | "Conflict" | "QueryReadDenied") => {

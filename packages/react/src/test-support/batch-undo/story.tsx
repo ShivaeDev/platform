@@ -6,7 +6,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeClient } from "#test/batch-undo/client.ts";
-import { database, hasPostgres } from "#test/batch-undo/database.ts";
+import { database, testDatabase } from "#test/batch-undo/database.ts";
 import { type Props, View } from "#test/batch-undo/View.tsx";
 import { Screen } from "#test/Screen.ts";
 
@@ -27,7 +27,7 @@ export const batchUndoStory = storyKit({
 	inspect: ({ screen }) => screen.inspect(),
 	layer: database,
 	name: "batch Undo in React with PostgreSQL version guards",
-	runIf: hasPostgres,
+	runIf: testDatabase,
 	stages: ["portions"],
 	verbs: ({ props, screen, state, view }, story) => {
 		screen.tell = story.tell;

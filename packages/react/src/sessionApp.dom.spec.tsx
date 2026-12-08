@@ -154,28 +154,3 @@ sessionApps.it(
 		]);
 	},
 );
-
-sessionApps.it(
-	"an app that names its sign-in path sends a signed-out visitor there with the requested location to return to",
-	[openedAt("/notes?tab=recent", undefined, { routing: "a sign-in page at /login" })],
-	function* ({ heading, path, returnTo }) {
-		yield* outcomes([
-			["heading", () => heading(), "Sign in"],
-			["path", () => path(), "/login"],
-			["return to", () => returnTo(), "/notes?tab=recent"],
-		]);
-	},
-);
-
-sessionApps.it(
-	"signing in at an app's own sign-in path returns to the requested location",
-	[openedAt("/notes?tab=recent", undefined, { routing: "a sign-in page at /login" })],
-	function* ({ heading, location, signIn }) {
-		yield* signIn();
-
-		yield* outcomes([
-			["heading", () => heading(), "Notes for alice"],
-			["location", () => location(), "/notes?tab=recent"],
-		]);
-	},
-);

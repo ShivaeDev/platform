@@ -1,11 +1,12 @@
-import { ByteSize, Clock, DateTime, Deferred, Effect, Schema } from "effect";
+import { Clock, DateTime, Deferred, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
+import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { auditQueue } from "#test/fixture.ts";
-import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
-import { configured, postgresLayer } from "#test/postgresLayer.ts";
+import { type HandledJob, type InboxState, inboxState, retention, startHost } from "#test/host.ts";
+import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
 import { type Delivery, deliver } from "#test/requests.ts";
@@ -17,9 +18,7 @@ function testingOf(state: InboxState) {
 }
 
 function receiptsTable(state: InboxState) {
-	return SqlClient.SqlClient.use((sql) =>
-		Effect.succeed(sql(state.receiptsSchema === undefined ? "webhook_receipts" : `${state.receiptsSchema}.webhook_receipts`)),
-	);
+	return SqlClient.SqlClient.use((sql) => Effect.succeed(sql(inReceiptsSchema(state.receiptsSchema, "webhook_receipts"))));
 }
 
 function workersIdle(state: InboxState) {
@@ -45,7 +44,7 @@ export const inbox = storyKit({
 	inspect: ({ answers, handled }) => ({ answers, handled }),
 	layer: postgresLayer,
 	name: "webhook inbox",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["host", "inbox"],
 	verbs: (state, story) => ({
 		...privacyVerbs(state),
@@ -67,7 +66,7 @@ export const inbox = storyKit({
 			Effect.gen(function* () {
 				story.tell("the receipt retention schedule comes due");
 				const testing = yield* testingOf(state);
-				yield* testing.trigger(retentionOf(state).schedule);
+				yield* testing.trigger(retention.schedule);
 				yield* testing.waitForIdle;
 			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.sync(() => secretsSeenIn(state)),
@@ -76,6 +75,13 @@ export const inbox = storyKit({
 			SqlClient.SqlClient.use((sql) => sql<{ issue: number }>`select issue from webhook_ledger order by issue`).pipe(
 				Effect.map((rows) => rows.map(({ issue }) => issue)),
 			),
+		storedReceiptCount: () =>
+			Effect.gen(function* () {
+				yield* workersIdle(state);
+				const table = yield* receiptsTable(state);
+				const [row] = yield* SqlClient.SqlClient.use((sql) => sql<{ count: number }>`select count(*)::int as count from ${table}`);
+				return row?.count ?? 0;
+			}),
 		storedReceipts: () =>
 			Effect.gen(function* () {
 				yield* workersIdle(state);
@@ -158,12 +164,6 @@ export function receiptsInSchema(schema: string) {
 	});
 }
 
-export function routeCapsBodies(bytes: number) {
-	return inbox.trait("host", `the webhook route caps bodies at ${bytes} bytes, whatever the host allows`, (state) => {
-		state.routeMaxBodySize = ByteSize.bytes(bytes);
-	});
-}
-
 // Receipts are stamped with PostgreSQL's now(), so their ages are given against the database clock the retention cutoff reads.
 export function receiptsReceived(receipts: ReadonlyArray<readonly [delivery: string, daysAgo: number]>) {
 	return inbox.trait(
@@ -178,6 +178,18 @@ export function receiptsReceived(receipts: ReadonlyArray<readonly [delivery: str
 						values ('github', ${delivery}, 'ping', now() - ${days} * interval '1 day', 'ignored', array[]::text[])`;
 				}
 			}),
+	);
+}
+
+export function manyReceiptsReceived(count: number, daysAgo: number) {
+	return inbox.trait("inbox", `the inbox holds ${count} ignored receipts received ${daysAgo} days ago`, (state) =>
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			const table = yield* receiptsTable(state);
+			yield* sql`insert into ${table} (source, delivery_id, event, received_at, outcome, job_ids)
+				select 'github', 'bulk-' || n, 'ping', now() - ${daysAgo} * interval '1 day', 'ignored', array[]::text[]
+				from generate_series(1, ${count}) as n`;
+		}),
 	);
 }
 

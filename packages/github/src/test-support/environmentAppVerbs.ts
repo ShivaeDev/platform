@@ -2,9 +2,8 @@ import { ConfigProvider, type Context, Effect, Layer, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 import type { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
-import { githubAppFromEnv } from "#githubApp.ts";
+import { githubApp } from "#githubApp.ts";
 import { PullRequest } from "#test/fixtures.ts";
-import { read } from "#test/read.ts";
 
 const App = Schema.Struct({ slug: Schema.String });
 
@@ -14,7 +13,7 @@ export function environmentAppVerbs(
 ) {
 	function fromEnvironment(variables: Record<string, string>) {
 		return GitHub.layer.pipe(
-			Layer.provide(githubAppFromEnv),
+			Layer.provide(githubApp()),
 			Layer.provide(environment),
 			Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),
 		);
@@ -26,12 +25,16 @@ export function environmentAppVerbs(
 		readAppWithEnvironment: (variables: Record<string, string>) =>
 			attempt(
 				`the App configured from ${configuredFrom(variables)} reads itself`,
-				read("/app", App).pipe(Effect.provide(fromEnvironment(variables))),
+				Effect.flatMap(GitHub, (service) => service.read("/app"))
+					.pipe(Effect.flatMap((response) => response.decode(App)))
+					.pipe(Effect.provide(fromEnvironment(variables))),
 			),
 		readWithEnvironment: (variables: Record<string, string>) =>
 			attempt(
 				`a client configured from ${configuredFrom(variables)} reads pull request 1`,
-				read("/repos/acme/widgets/pulls/1", PullRequest).pipe(Effect.provide(fromEnvironment(variables))),
+				Effect.flatMap(GitHub, (service) => service.read("/repos/acme/widgets/pulls/1"))
+					.pipe(Effect.flatMap((response) => response.decode(PullRequest)))
+					.pipe(Effect.provide(fromEnvironment(variables))),
 			),
 	};
 }
