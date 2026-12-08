@@ -27,6 +27,7 @@ export const deployChild = Effect.fn("Test.deployChild")(function* (
 				cwd,
 				env: {
 					"DATABASE_URL": target.toString(),
+					"NODE_ENV": "test",
 					...env,
 					...(kind === "web" ? { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET, "PORT": String(port) } : {}),
 				},

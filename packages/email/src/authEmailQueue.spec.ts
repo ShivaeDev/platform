@@ -1,6 +1,15 @@
 import { expect } from "vitest";
 import { APP_ORIGIN, appPaths } from "#test/authEmailHost.ts";
-import { aliceAccount, approvalRequested, authEmails, brandedLayout, production, queueUnavailable, resetCopy } from "#test/authEmails.ts";
+import {
+	aliceAccount,
+	approvalRequested,
+	authEmails,
+	brandedLayout,
+	deployedWithoutPublicUrl,
+	production,
+	queueUnavailable,
+	resetCopy,
+} from "#test/authEmails.ts";
 
 for (const [kind, to, subject] of [
 	["ConfirmAccount", "alice@example.test", "Confirm your account"],
@@ -102,13 +111,15 @@ authEmails.it(
 	},
 );
 
-authEmails.it(
-	"a production host with auth emails and no PUBLIC_URL refuses to start with a configuration error naming it",
-	[production()],
-	function* ({ startup }) {
-		expect(yield* startup()).toMatch(/^configuration failed: .*PUBLIC_URL/su);
-	},
-);
+for (const nodeEnvironment of ["production", "staging", undefined]) {
+	authEmails.it(
+		`a host with auth emails, ${nodeEnvironment === undefined ? "no NODE_ENV" : `NODE_ENV=${nodeEnvironment}`} and no PUBLIC_URL refuses to start with a configuration error naming it`,
+		[deployedWithoutPublicUrl(nodeEnvironment)],
+		function* ({ startup }) {
+			expect(yield* startup()).toMatch(/^configuration failed: .*PUBLIC_URL/su);
+		},
+	);
+}
 
 authEmails.it(
 	"in production, alice's confirmation link starts with the configured PUBLIC_URL",
