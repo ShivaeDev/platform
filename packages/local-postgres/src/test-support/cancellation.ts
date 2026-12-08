@@ -1,7 +1,8 @@
 import process from "node:process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Deferred, Effect, Fiber, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
+import { rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { LocalPostgresError } from "#server/LocalPostgresError.ts";
 import { LOCAL_SERVER, localPostgres } from "#server/localPostgres.ts";
@@ -16,8 +17,13 @@ export const cancellation = storyKit({
 		const fiber = yield* Deferred.make<Fiber.Fiber<string, LocalPostgresError | PostgresCommandError>>();
 		// A real process stands in for a psql command that has started but has not exited.
 		const paused = ChildProcessSpawner.make(
-			Effect.fn("Cancellation.spawn")(function* () {
-				const handle = yield* spawner.spawn(ChildProcess.make(process.execPath, ["-e", "process.stdin.resume(); process.stdout.write('ready')"]));
+			Effect.fn("Cancellation.spawn")(function* (command) {
+				if (command._tag !== "StandardCommand") {
+					return yield* Effect.die(new Error("Setup started a command pipeline instead of psql."));
+				}
+				const handle = yield* spawner.spawn(
+					rewriteCommand(command, { args: ["-e", "process.stdin.resume(); process.stdout.write('ready')"], command: process.execPath }),
+				);
 				yield* Deferred.succeed(child, handle);
 				return { ...handle, stdout: handle.stdout.pipe(Stream.tap(() => Deferred.succeed(started, undefined))) };
 			}),

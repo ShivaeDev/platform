@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { ChildProcess } from "effect/process";
+import { rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { runCommand } from "#server/runCommand.ts";
 import { containerReady } from "#test/containerReady.ts";
 import { postgres } from "#test/postgres.ts";
@@ -21,7 +21,7 @@ export const olderPostgres = postgres.trait(
 			const url = new URL(String(redirected[index]));
 			url.port = "5432";
 			redirected[index] = url.toString();
-			return ChildProcess.make("docker", ["exec", container, "psql", ...redirected], command.options);
+			return rewriteCommand(command, { args: ["exec", container, "psql", ...redirected], command: "docker" });
 		};
 	},
 );

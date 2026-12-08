@@ -45,6 +45,7 @@
 		"@shivaedev/releases": "workspace:*",
 		"@shivaedev/skills": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",

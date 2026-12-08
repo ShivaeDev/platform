@@ -367,6 +367,9 @@ importers:
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:packages/sql
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:packages/test-kits
       '@shivaedev/test-sql':
         specifier: workspace:*
         version: link:packages/test-sql
@@ -1342,6 +1345,9 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:../test-kits
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -1526,6 +1532,9 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:../test-kits
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -2010,6 +2019,9 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:../test-kits
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
