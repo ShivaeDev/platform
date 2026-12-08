@@ -16,12 +16,13 @@ import {
 	vaultModule,
 	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
-import { NotFound } from "#test/session-app/screens.tsx";
+import { NotFound, ShellWithNotices } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
-	"its own not-found page": { notFound: NotFound },
-	"no routing options": {},
-} satisfies Record<string, SessionRouting>;
+	"a notice host of its own in the shell": { routing: { shell: ShellWithNotices }, stops: true },
+	"its own not-found page": { routing: { notFound: NotFound } },
+	"no routing options": { routing: {} },
+} satisfies Record<string, { routing: SessionRouting; stops?: true }>;
 
 export type Routing = keyof typeof ROUTINGS;
 

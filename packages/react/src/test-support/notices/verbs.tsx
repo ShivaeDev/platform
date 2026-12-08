@@ -44,6 +44,12 @@ export function noticeVerbs(state: State, screen: Screen) {
 			.pipe(Effect.andThen(settle(state, screen)));
 	}
 	return {
+		appTearsDown: () =>
+			Effect.suspend(() => {
+				screen.tell("the app unmounts its root and disposes the session's atom registry in the same task");
+				state.current.teardown.disposesRegistry = true;
+				return view(state).unmount;
+			}),
 		breakRefresh: () => click("Break refresh", "the server's reads start failing and the notes refresh").pipe(Effect.andThen(settle(state, screen))),
 		closeHost: () => interruptsUndo(state, screen, commit({ host: false }, "close the notice host")),
 		closeScreens: () => commit({ screens: false }, "close the screens inside the notice host"),

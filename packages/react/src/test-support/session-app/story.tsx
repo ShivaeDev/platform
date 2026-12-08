@@ -238,14 +238,14 @@ export function openedAt(
 			deleteAccount,
 			history: state.history === "browser" ? undefined : state.history,
 			home: site.home,
-			routing: ROUTINGS[routing],
+			routing: ROUTINGS[routing].routing,
 			signOut,
 		});
 		const open = screen.open(
 			node,
 			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
 		);
-		if ("stops" in site) {
+		if ("stops" in site || "stops" in ROUTINGS[routing]) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
 					Effect.sync(() => {

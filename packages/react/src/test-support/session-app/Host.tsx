@@ -51,15 +51,15 @@ export function Host({
 	return (
 		<AccountDeletionRequestContext value={deleteAccount}>
 			<SessionApp
+				notices={Notices}
+				shell={Shell}
 				{...routing}
 				app={app}
 				auth={{ signOut }}
 				history={history}
 				{...(home ? { home: appHome } : {})}
-				notices={Notices}
 				recheck={handleCheck}
 				session={session}
-				shell={Shell}
 			/>
 		</AccountDeletionRequestContext>
 	);

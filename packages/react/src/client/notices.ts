@@ -4,6 +4,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { createElement, Fragment, type ReactNode, useContext, useInsertionEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { closeInactiveNotice } from "#client/adapters/closeInactiveNotice.ts";
+import { refuseNestedNoticeHost } from "#client/adapters/refuseNestedNoticeHost.ts";
 import { type FailureHost, FailureHostContext } from "#client/FailureHostContext.ts";
 import { landingNotice } from "#client/landingNotice.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
@@ -82,6 +83,7 @@ export function NoticeHost({
 	readonly runtime?: NoticeClock | undefined;
 }): ReactNode {
 	const registry = useContext(RegistryContext);
+	refuseNestedNoticeHost(useContext(NoticeContext), registry);
 	const store = useMemo(() => noticeStore<ReactNode>(registry, runtime), [registry, runtime]);
 	const wordingRef = useRef(failure);
 	useInsertionEffect(() => {
@@ -102,7 +104,7 @@ export function NoticeHost({
 		[store],
 	);
 	useLayoutEffect(() => {
-		store.active = true;
+		store.open();
 		const landing = registry.get(landingNotice);
 		if (landing !== undefined) {
 			registry.set(landingNotice, undefined);

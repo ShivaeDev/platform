@@ -124,6 +124,14 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	);
 }
 
+export function ShellWithNotices({ children }: { readonly children: ReactNode }): ReactElement {
+	return (
+		<Shell>
+			<NoticeHost render={renderNotice}>{children}</NoticeHost>
+		</Shell>
+	);
+}
+
 export function WorkspacePage(): ReactElement {
 	const workspace = useShellQuery();
 	const [saw] = useState(workspace === undefined ? "no shell data" : workspaceName(workspace.data));

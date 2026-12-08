@@ -1,7 +1,9 @@
+import { RegistryContext } from "@effect/atom-react";
 import { Cause, Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import { StrictMode } from "react";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { StrictMode, useContext, useLayoutEffect } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
 import { type Notice, NoticeHost } from "#client/notices.ts";
@@ -18,6 +20,8 @@ export interface NoticeScreen {
 	readonly host: boolean;
 	readonly screens: boolean;
 	readonly session: string;
+	// StrictMode replays effect cleanups as it mounts, so only the teardown the story starts disposes the registry.
+	readonly teardown: { disposesRegistry: boolean };
 	readonly uninterruptible: boolean;
 }
 export function NoticeCard(notice: Notice) {
@@ -102,19 +106,42 @@ function Operations({ state }: { readonly state: NoticeScreen }) {
 function Screens({ state }: { readonly state: NoticeScreen }) {
 	return state.editor ? <EditorOperations client={state.client} /> : <Operations state={state} />;
 }
+function disposeOnTeardown(teardown: NoticeScreen["teardown"], registry: AtomRegistry.AtomRegistry) {
+	if (teardown.disposesRegistry) {
+		registry.dispose();
+	}
+}
+function RegistryDisposer({ teardown }: { readonly teardown: NoticeScreen["teardown"] }) {
+	const registry = useContext(RegistryContext);
+	useLayoutEffect(() => () => disposeOnTeardown(teardown, registry), [registry, teardown]);
+	return null;
+}
+function HostedScreens({ state }: { readonly state: NoticeScreen }) {
+	if (!state.screens) {
+		return null;
+	}
+	return <Screens state={state} />;
+}
+function SessionScreens({ state }: { readonly state: NoticeScreen }) {
+	const screens = state.host ? (
+		<NoticeHost render={NoticeCard} runtime={state.clock}>
+			<HostedScreens state={state} />
+		</NoticeHost>
+	) : (
+		<Screens state={state} />
+	);
+	return (
+		<>
+			<RegistryDisposer teardown={state.teardown} />
+			{screens}
+		</>
+	);
+}
 export function NoticeView({ state }: { readonly state: NoticeScreen }) {
 	return (
 		<StrictMode>
 			<SessionBoundary connect={() => state.client} identify={(id: string) => id} recheck={() => undefined} session={state.session}>
-				{() =>
-					state.host ? (
-						<NoticeHost render={NoticeCard} runtime={state.clock}>
-							{state.screens ? <Screens state={state} /> : null}
-						</NoticeHost>
-					) : (
-						<Screens state={state} />
-					)
-				}
+				{() => <SessionScreens state={state} />}
 			</SessionBoundary>
 		</StrictMode>
 	);

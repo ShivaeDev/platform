@@ -6,6 +6,7 @@ import type { NoticeDescriptor } from "#noticeTypes.ts";
 export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegistry, clock: NoticeClock) {
 	const entries = Atom.make<readonly NoticeEntry<TMessage>[]>([]);
 	let nextId = 0;
+	let unmountEntries: (() => void) | undefined;
 	function remove(id: number) {
 		registry.set(
 			entries,
@@ -14,14 +15,26 @@ export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegis
 	}
 	const store = {
 		active: false,
+		// An open store keeps its entries mounted, so a registry without their node was disposed, which already tore down every
+		// notice's resources, and reading it would throw: an app may dispose it in the same task its root unmounts the host.
 		close: () => {
 			store.active = false;
+			const unmount = unmountEntries;
+			unmountEntries = undefined;
+			if (unmount === undefined || !registry.getNodes().has(entries)) {
+				return;
+			}
 			for (const entry of registry.get(entries)) {
 				entry.release();
 			}
 			registry.set(entries, []);
+			unmount();
 		},
 		entries,
+		open: () => {
+			store.active = true;
+			unmountEntries ??= registry.mount(entries);
+		},
 		publish: (descriptor: Pick<NoticeDescriptor<never, TMessage>, "message" | "expiresIn">, kind: NoticeKind, action?: NoticeAction<TMessage>) => {
 			if (!store.active) {
 				return undefined;
@@ -31,6 +44,7 @@ export function noticeStore<TMessage = unknown>(registry: AtomRegistry.AtomRegis
 			registry.set(entries, [...registry.get(entries), entry]);
 			return entry.dismiss;
 		},
+		registry,
 	};
 	return store;
 }
