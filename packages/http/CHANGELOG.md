@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 - 2026-12-08
+
+### Added
+
+- `fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` serves a Fetch API handler `(request, client) => Effect<Response>` as a native route. It reads the body through `readBoundedBody`, resolves the client address with `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` (service id `@shivaedev/http/HostClientAddress`), and aborts `request.signal` when the route is interrupted. `clientAddress` and `clientIpHeaderConfig` from `server/clientAddress.ts`, `TrustedProxy`, `proxyAddresses`, `proxyMatches` and `ipAddress` from `server/adapters/trustedProxy.ts`, and `proxyRanges` and `addProxyAddress` from `server/adapters/proxyRanges.ts` live beside it.
+
 ## 0.15.0 - 2026-12-08
 
 ### Added

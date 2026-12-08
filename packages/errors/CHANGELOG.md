@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-08
+
+### Added
+
+- `redactingLogger(logger, sensitiveFor?)` in `adapters/redactingLogger.ts` wraps an Effect logger so it receives masked messages, causes and log annotations. The application host and job workers now both log through it.
+
 ## 0.18.0 - 2026-12-08
 
 ### Added
