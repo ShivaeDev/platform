@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_ID, PRIVATE_KEY } from "#test/appFixture.ts";
 import { appGithub } from "#test/appGithub.ts";
 
-const APP = { "GITHUB_APP_ID": APP_ID, "GITHUB_APP_PRIVATE_KEY": PRIVATE_KEY };
+const APP = { "GITHUB_APP_ID": String(APP_ID), "GITHUB_APP_PRIVATE_KEY": PRIVATE_KEY };
 
 appGithub.it(
 	"an App configured from GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY and GITHUB_APP_INSTALLATION_ID reads through installation 7",
@@ -30,7 +30,10 @@ appGithub.it(
 
 for (const [variables, missing, problem] of [
 	[{ "GITHUB_APP_PRIVATE_KEY": PRIVATE_KEY }, "GITHUB_APP_ID", "missing"],
-	[{ "GITHUB_APP_ID": APP_ID }, "GITHUB_APP_PRIVATE_KEY", "missing"],
+	[{ "GITHUB_APP_ID": String(APP_ID) }, "GITHUB_APP_PRIVATE_KEY", "missing"],
+	[{ ...APP, "GITHUB_APP_ID": "tally-app" }, "GITHUB_APP_ID", "not a number"],
+	[{ ...APP, "GITHUB_APP_ID": "0" }, "GITHUB_APP_ID", "zero"],
+	[{ ...APP, "GITHUB_APP_ID": "-123456" }, "GITHUB_APP_ID", "negative"],
 	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "seven" }, "GITHUB_APP_INSTALLATION_ID", "not a number"],
 	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "0" }, "GITHUB_APP_INSTALLATION_ID", "zero"],
 	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "-7" }, "GITHUB_APP_INSTALLATION_ID", "negative"],
@@ -42,6 +45,13 @@ for (const [variables, missing, problem] of [
 		]);
 	});
 }
+
+appGithub.it("an App configured from GITHUB_APP_ID reports that App ID as a number", [], function* ({ appIdFromEnvironment, requests }) {
+	yield* outcomes([
+		["App ID", () => appIdFromEnvironment(APP), APP_ID],
+		["requests", requests, []],
+	]);
+});
 
 appGithub.it(
 	"an App rejected for its GITHUB_APP_INSTALLATION_ID keeps its private key out of failures, logs and spans",
