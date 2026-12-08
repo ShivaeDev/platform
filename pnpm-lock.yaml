@@ -2383,6 +2383,9 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.0
+      happy-dom:
+        specifier: 'catalog:'
+        version: 21.0.4(patch_hash=dc0b222e3d5e9b87e514afd158e172ebaae0b5577abd0b518518940b0801cad7)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

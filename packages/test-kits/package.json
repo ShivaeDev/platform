@@ -59,6 +59,7 @@
 		"@types/node": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
+		"happy-dom": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
