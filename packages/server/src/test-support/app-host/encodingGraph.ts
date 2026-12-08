@@ -39,7 +39,7 @@ export function declarationOrder(order: "first" | "last") {
 	return host.trait("configured", `the sensitive declaration appears ${order} among RPC schemas`, (state) => {
 		const group =
 			order === "first" ? RpcGroup.make(declaration, mapped, lastLink, firstLink) : RpcGroup.make(firstLink, lastLink, mapped, declaration);
-		const handlers = group.toLayer({
+		const handlers = rpcHandlers(group, {
 			declaration: () => Effect.void,
 			firstLink: ({ value }) => Effect.fail({ contact: value }),
 			lastLink: ({ value }) => Effect.fail({ intermediateContact: value, visible: "public detail" }),
@@ -59,7 +59,7 @@ export function flattenedEncoding(source: "schema" | "host") {
 			}),
 		);
 		const group = RpcGroup.make(Rpc.make("flattened", { error: Failure, payload: { value: Schema.String }, success: Schema.Void }));
-		const handlers = group.toLayer({
+		const handlers = rpcHandlers(group, {
 			flattened: ({ value }) =>
 				Effect.gen(function* () {
 					const diagnostic = { visible: "public detail", wireContact: value, wireVisible: "encoded public detail" };

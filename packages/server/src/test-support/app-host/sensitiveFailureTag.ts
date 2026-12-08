@@ -2,6 +2,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { host } from "#test/app-host/story.ts";
 
 export function sensitiveFailureTag(source: "schema" | "host") {
@@ -16,7 +17,7 @@ export function sensitiveFailureTag(source: "schema" | "host") {
 			Rpc.make("publicConflict", { error: Conflict, success: Schema.Void }),
 			Rpc.make("publicDefect", { defect: Schema.Unknown, success: Schema.Void }),
 		);
-		const handlers = group.toLayer({
+		const handlers = rpcHandlers(group, {
 			publicConflict: () =>
 				Effect.gen(function* () {
 					const failure = { _tag: "Conflict", message: "Name is taken" };

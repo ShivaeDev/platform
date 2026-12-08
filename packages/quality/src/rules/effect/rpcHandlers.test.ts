@@ -21,6 +21,14 @@ for (const [shape, content] of [
 		`${GROUP}\nconst Notes = { application: Api };\nexport const handlers = Notes.application.toLayer({ greet: () => Effect.void });\nexport const host = appHost({ modules: [{ group: Notes.application.prefix("notes."), handlers }] });`,
 	],
 	[
+		"a group whose Layer reaches the host as another group's handlers",
+		`${GROUP}\nconst Fake = RpcGroup.make(Rpc.make("greet"));\nexport const fake = Fake.toLayer({ greet: () => Effect.void });\nappHost({ modules: [{ group: Api, handlers: fake }] });`,
+	],
+	[
+		"a group whose Layer reaches the host merged and piped",
+		`${GROUP}\nimport { Layer } from "effect";\nconst Fake = RpcGroup.make(Rpc.make("greet"));\nconst built = Fake.toLayer({ greet: () => Effect.void });\nconst merged = Layer.merge(built, Layer.empty).pipe(Layer.provide(Layer.empty));\nappHost({ modules: [{ group: Api, handlers: merged }] });`,
+	],
+	[
 		"a parenthesized group registered where the server takes a union",
 		`${GROUP}\nexport const handlers = Api.toLayer({ greet: () => Effect.void });\nexport const registered = register({ group: (Api), handlers });`,
 	],
@@ -88,10 +96,6 @@ for (const [shape, content] of [
 	[
 		"a group a native RpcServer serves",
 		'import { Effect, Layer } from "effect";\nimport { Rpc, RpcGroup, RpcServer } from "effect/rpc";\nconst Api = RpcGroup.make(Rpc.make("greet"));\nexport const served = RpcServer.layer(Api).pipe(Layer.provide(Api.toLayer({ greet: () => Effect.void })));',
-	],
-	[
-		"a group served beside a host-served one",
-		`${GROUP}\nconst Fake = RpcGroup.make(Rpc.make("greet"));\nexport const fake = Fake.toLayer({ greet: () => Effect.void });\nappHost({ modules: [{ group: Api, handlers: fake }] });`,
 	],
 ] as const) {
 	ruleStory.it(

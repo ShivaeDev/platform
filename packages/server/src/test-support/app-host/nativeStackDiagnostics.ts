@@ -1,6 +1,7 @@
 import { Cause, Context, Effect, Layer, type References, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -16,7 +17,7 @@ const group = RpcGroup.make(
 		success: Schema.Void,
 	}),
 );
-const handlers = group.toLayer({
+const handlers = rpcHandlers(group, {
 	nativeStack: ({ depth = 1, fiberId = 123, kind, marker }) => {
 		let frame: References.StackFrame = {
 			name: `${marker}-0`,

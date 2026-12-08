@@ -3,6 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import { appDatabase, appHost } from "#appDatabase.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 class ComponentUnavailable extends Data.TaggedError("ComponentUnavailable")<{ readonly message: string }> {}
 
@@ -12,7 +13,7 @@ const migrations = {
 	loader: Migrator.fromRecord({}),
 };
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
-const handlers = group.toLayer({ read: () => Effect.succeed("ready") });
+const handlers = rpcHandlers(group, { read: () => Effect.succeed("ready") });
 const database = appDatabase({ migrations, postgresSettings: {} });
 const host = appHost({ group, handlers, migrations, policy: "loopback", postgresSettings: {} });
 const deferred = appHost({ application: Effect.succeed({ group, handlers, policy: "loopback" as const }), migrations, postgresSettings: {} });

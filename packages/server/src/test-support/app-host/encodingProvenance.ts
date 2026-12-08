@@ -42,7 +42,7 @@ export function scalarEncoding(source: "schema" | "host") {
 				success: Schema.Void,
 			}),
 		);
-		const handlers = group.toLayer({
+		const handlers = rpcHandlers(group, {
 			scalar: ({ value }) =>
 				Effect.gen(function* () {
 					const diagnostic = { profile: value, visible: "public control" };

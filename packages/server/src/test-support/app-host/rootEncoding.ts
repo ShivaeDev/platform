@@ -27,7 +27,7 @@ export function rootEncoding(source: "schema" | "host", shape: "scalar" | "recor
 			Rpc.make("visibleFailure", { error: Schema.Struct({ detail: Schema.String }), payload: { detail: Schema.String }, success: Schema.Void }),
 			Rpc.make("succeed", { payload: { contact: Schema.String }, success: Schema.String }),
 		);
-		const handlers = group.toLayer({
+		const handlers = rpcHandlers(group, {
 			hidden: (payload) => Effect.fail(payload),
 			succeed: ({ contact }) => Effect.succeed(contact),
 			visibleFailure: (payload) => Effect.fail(payload),
