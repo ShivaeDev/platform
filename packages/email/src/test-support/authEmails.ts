@@ -1,4 +1,4 @@
-import { Config, ConfigProvider, Effect, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Schema } from "effect";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -15,7 +15,7 @@ interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
 	options: Pick<AuthEmailQueueOptions, "copy" | "layout">;
-	process: Record<string, string>;
+	process: Layer.Layer<never>;
 	startup: string;
 }
 
@@ -69,7 +69,7 @@ export const authEmails = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: AuthEmailEngine) {
 			yield* authEmailHost(engine.options, engine.env).pipe(
-				Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown(engine.process)),
+				Effect.provide(engine.process),
 				Effect.tap((host) =>
 					Effect.sync(() => {
 						engine.host = host;
@@ -91,7 +91,7 @@ export const authEmails = storyKit({
 		env: { "PUBLIC_URL": APP_ORIGIN },
 		headers: new Headers(),
 		options: {},
-		process: { "NODE_ENV": "test" },
+		process: Layer.empty,
 		startup: "ready",
 	}),
 	inspect: () => ({}),
@@ -186,7 +186,10 @@ export function deployedWithoutPublicUrl(nodeEnvironment: string | undefined) {
 		"configured",
 		`a process ${nodeEnvironment === undefined ? "without NODE_ENV" : `with NODE_ENV=${nodeEnvironment}`} runs the host without PUBLIC_URL`,
 		(engine) => {
-			engine.process = nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment };
+			engine.process = Layer.succeed(
+				ProcessConfigProvider,
+				ConfigProvider.fromUnknown(nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment }),
+			);
 			engine.env = {};
 		},
 	);
@@ -197,7 +200,7 @@ export function production(publicUrl?: string) {
 		"configured",
 		`the host runs in production ${publicUrl === undefined ? "without PUBLIC_URL" : `with PUBLIC_URL ${publicUrl}`}`,
 		(engine) => {
-			engine.process = { "NODE_ENV": "production" };
+			engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
 			engine.env = publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl };
 		},
 	);

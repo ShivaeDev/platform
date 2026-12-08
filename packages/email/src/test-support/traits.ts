@@ -1,3 +1,5 @@
+import { ConfigProvider, Layer } from "effect";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { email } from "#test/email.ts";
 
 export function rateLimited(header?: string) {
@@ -39,7 +41,7 @@ export const development = email.trait("provider", "the worker uses the developm
 
 export const production = email.trait("provider", "the worker runs the development log mailer with NODE_ENV=production", (engine) => {
 	engine.mailer = "log";
-	engine.process = { "NODE_ENV": "production" };
+	engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
 });
 
 export function hostedWith(nodeEnvironment: string | undefined) {
@@ -49,7 +51,10 @@ export function hostedWith(nodeEnvironment: string | undefined) {
 		`a process with ${named} runs the worker, which picks its mailer with EMAIL_FROM and no RESEND_API_KEY`,
 		(engine) => {
 			engine.mailer = "selected";
-			engine.process = nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment };
+			engine.process = Layer.succeed(
+				ProcessConfigProvider,
+				ConfigProvider.fromUnknown(nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment }),
+			);
 			engine.environment = { "EMAIL_FROM": "App <app@example.test>" };
 		},
 	);

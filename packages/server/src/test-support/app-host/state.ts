@@ -45,7 +45,7 @@ export interface HostState {
 	loopback: boolean;
 	minimumLogLevel: LogLevel.LogLevel;
 	nativeSpans: Tracer.NativeSpan[];
-	processEnv: Record<string, string>;
+	process: Layer.Layer<never>;
 	proxy?: Effect.Success<ReturnType<typeof disconnectProxy>>;
 	receiver?: Awaited<ReturnType<typeof otlpReceiver>>;
 	reported: Cause.Cause<unknown>[];
@@ -84,7 +84,7 @@ export function emptyHost(): HostState {
 		loopback: true,
 		minimumLogLevel: "Info",
 		nativeSpans: [],
-		processEnv: { "NODE_ENV": "test" },
+		process: Layer.empty,
 		reported: [],
 		routes: Layer.empty,
 		rpcPath: "/rpc",

@@ -1,7 +1,6 @@
 import { Clock, Config, ConfigProvider, Effect, Layer, Logger, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
-import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
@@ -29,10 +28,10 @@ export const email = storyKit({
 			),
 		);
 		const logs: unknown[] = [];
-		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Record<string, string> } = {
+		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Layer.Layer<never> } = {
 			environment: {},
 			mailer: "inbox",
-			process: { "NODE_ENV": "test" },
+			process: Layer.empty,
 		};
 		return {
 			database,
@@ -60,7 +59,7 @@ export const email = storyKit({
 					Layer.provide(Logger.layer([Logger.make(({ message }) => engine.logs.push(message))])),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(engine.environment))),
 				),
-			).pipe(Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown(engine.process))),
+			).pipe(Effect.provide(engine.process)),
 		);
 		return {
 			delivered: engine.mail.emails,
