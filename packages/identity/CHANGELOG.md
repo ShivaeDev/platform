@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.53.0 - 2026-12-08
+
+### Added
+
+- `OriginRequest` from `@shivaedev/identity/server/origin.ts` has an optional `trustedProxy`, which `transportOriginRequest` fills from `HostClientAddress`, so a custom `OriginPolicy` can read it. `originRequest(headers, rpc, remoteAddress, trustedProxy)` takes it as an optional fourth argument.
+
+### Breaking
+
+- `TrustedOriginsOptions.sameOrigin` from `@shivaedev/identity/server/trustedOrigins.ts` is now `true` and no longer takes `trustedProxy`. Replace `trustedOrigins({ ..., sameOrigin: { trustedProxy } })` or `sameOrigin: {}` with `sameOrigin: true`, and delete the app's own `TRUSTED_PROXY` read that fed it. Same-origin trust now follows the proxy trust of the host's `HostClientAddress`, which `appHost` provides from `TRUSTED_PROXY`, so the forwarded authority is admitted only from that peer. Outside `appHost`, nothing is trusted unless the app provides `HostClientAddress`, so only direct loopback HTTP is admitted.
+- `betterAuthMount`, and `provisionAdmin` with it, read the public origin through `publicOrigin`, so a deployment without `PUBLIC_URL` now fails at startup with a configuration error naming it instead of trusting loopback origins. Set `PUBLIC_URL` to the app's public URL wherever the host or `pnpm admin:create` runs as a deployment. Development and test processes without it keep the loopback defaults.
+
 ## 0.52.0 - 2026-12-08
 
 ### Added

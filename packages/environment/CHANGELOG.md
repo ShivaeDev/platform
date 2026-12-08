@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-08
+
+### Added
+
+- `publicOrigin` from `publicOrigin.ts` is the one reading of `PUBLIC_URL`. It yields `{ origin, configured }`, requires `PUBLIC_URL` in a deployment with a configuration error naming it, and defaults to `http://127.0.0.1:5173` with `configured: false` in a development or test process.
+
 ## 0.1.0 - 2026-12-08
 
 ### Added

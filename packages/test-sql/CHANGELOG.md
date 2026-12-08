@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.2 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/local-postgres` from 0.18.1 to 0.18.2.
+
 ## 0.31.1 - 2026-12-08
 
 ### Changed

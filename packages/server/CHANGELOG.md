@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.56.0 - 2026-12-08
+
+### Added
+
+- `rpcHandlers(group, handlers)` from `rpcHandlers.ts` builds a group's handler Layer, as `toLayer` does, whose handlers may fail with anything, a `SqlError` for a lost connection included, as MCP's `toolHandlers` handlers may. The host's boundary answers each undeclared failure, a retryable one with `ServiceUnavailable` and any other with `InternalServerError`.
+
+### Fixed
+
+- `appHost` from `@shivaedev/server/appDatabase.ts` now provides its `HostClientAddress` to the `/rpc` WebSocket upgrade, so a session opened over the socket sees the host's `TRUSTED_PROXY`.
+
+### Breaking
+
+- `appHost` runs every served handler and live `$changes` subscription inside its one boundary, for reads and live reruns alike. A defect or undeclared failure in a hand-written `contract()` handler answers `InternalServerError` in the application's `BoundaryWording` instead of reaching the client as a defect with its message, and a retryable one answers `ServiceUnavailable`. The RPC span keeps the original exception, masked by the host's redaction policy. A native RPC whose error schema cannot carry `InternalServerError` answers an unexpected failure with an encode failure that carries none of its message, and the host reports both. No migration is needed beyond the `@shivaedev/errors` entry above.
+- `hostApplicationRoutes(routes, bodySize)` from `@shivaedev/server/hostApplicationRoutes.ts` no longer takes client-address options or provides `HostClientAddress`; a host composed below `appHost` provides `HostClientAddress` to every route with a global middleware.
+
 ## 0.55.0 - 2026-12-08
 
 ### Breaking

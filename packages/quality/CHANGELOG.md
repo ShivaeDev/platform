@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.95.0 - 2026-12-08
+
+### Added
+
+- `boundaries/public-url` reports any other module that reads `PUBLIC_URL` through `Config` or `process.env`.
+
+### Fixed
+
+- `quality ci --coverage` names each test's file in `coverage/junit.xml`, so a failed test's report shows where it lives.
+
+### Breaking
+
+- `effect/rpc-boundary` now reports any import or re-export of `@shivaedev/errors/rpcBoundary.ts`, the removed `@shivaedev/errors/boundary.ts` and `@shivaedev/errors/rpcBoundaryHandlers.ts` and `@shivaedev/server/hostBoundary.ts` outside the `@shivaedev/server` and `@shivaedev/mcp` packages that own it, test-support kits included; a kit serves its handlers through the server's `servedHandlers` as an application does. Migrate by removing the wrapping as the `@shivaedev/errors` entry describes.
+- the new `effect/rpc-handlers` rule reports the native `toLayer` of an RPC group the application host serves, named as `group` beside `handlers` in an `appHost` module, a `servedHandlers` registration or a defined module, and points to the server's `rpcHandlers`. A group served by a native `RpcServer` or a client fake without the host keeps `toLayer`. Migrate each reported `group.toLayer(handlers)` to `rpcHandlers(group, handlers)` from `@shivaedev/server/rpcHandlers.ts`; the Work Fleet, Work Board and Meander handlers named above move with their wrapping.
+
 ## 0.94.0 - 2026-12-08
 
 ### Changed
