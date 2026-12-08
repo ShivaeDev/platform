@@ -139,7 +139,7 @@ Railway needs no hand-written proxy setting. `.railway/railway.ts` composes `@sh
 
 The [framework quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy) describes the Railway rollout, the worker drain and the timeouts this app configures.
 
-The Railway database declares 2 CPUs and 1 GiB memory in `.railway/railway.ts` so the next infrastructure plan keeps its limits. Retain explicit limits when changing the service size. Railway backup schedules are checked separately with `pnpm railway:postgres`; Railway controls schedule cron and retention. For PITR images, pgBackRest sizes its process count from the CPU limit; keep the CPU limit at 2 or set `PGBACKREST_BACKUP_PROCESS_MAX=1`. Check `memory.current` after a representative peak and at five and ten minutes idle before adopting these settings in production.
+The Railway database declares 2 CPUs and 1 GiB memory in `.railway/railway.ts` so the next infrastructure plan keeps its limits. Retain explicit limits when changing the service size. Railway backup schedules are checked separately with `pnpm railway:postgres`; Railway controls schedule cron and retention. Check `memory.current` after a representative peak and at five and ten minutes idle before adopting these settings in production.
 
 ## Look at the running app
 
