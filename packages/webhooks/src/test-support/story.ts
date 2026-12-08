@@ -1,11 +1,11 @@
-import { ByteSize, Clock, DateTime, Deferred, Effect, Schema } from "effect";
+import { Clock, DateTime, Deferred, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
-import { webhookReceipts } from "#server/webhookReceipts.ts";
+import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { auditQueue } from "#test/fixture.ts";
-import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
+import { type HandledJob, type InboxState, inboxState, retention, startHost } from "#test/host.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { collectTelemetry, privacyVerbs } from "#test/privacy.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
@@ -18,7 +18,7 @@ function testingOf(state: InboxState) {
 }
 
 function receiptsTable(state: InboxState) {
-	return SqlClient.SqlClient.use((sql) => Effect.succeed(sql(state.receipts.table)));
+	return SqlClient.SqlClient.use((sql) => Effect.succeed(sql(inReceiptsSchema(state.receiptsSchema, "webhook_receipts"))));
 }
 
 function workersIdle(state: InboxState) {
@@ -66,7 +66,7 @@ export const inbox = storyKit({
 			Effect.gen(function* () {
 				story.tell("the receipt retention schedule comes due");
 				const testing = yield* testingOf(state);
-				yield* testing.trigger(retentionOf(state).schedule);
+				yield* testing.trigger(retention.schedule);
 				yield* testing.waitForIdle;
 			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.sync(() => secretsSeenIn(state)),
@@ -160,13 +160,7 @@ export const mappingRefusesDelivery = inbox.trait("inbox", "the mapping refuses 
 
 export function receiptsInSchema(schema: string) {
 	return inbox.trait("host", `receipts belong to schema ${schema}`, (state) => {
-		state.receipts = webhookReceipts({ schema });
-	});
-}
-
-export function routeCapsBodies(bytes: number) {
-	return inbox.trait("host", `the webhook route caps bodies at ${bytes} bytes, whatever the host allows`, (state) => {
-		state.routeMaxBodySize = ByteSize.bytes(bytes);
+		state.receiptsSchema = schema;
 	});
 }
 

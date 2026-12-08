@@ -1,4 +1,4 @@
-import { type ByteSize, Cause, ConfigProvider, Context, Deferred, Effect, type Fiber, Layer, Logger, Redacted, References, Tracer } from "effect";
+import { Cause, ConfigProvider, Context, Deferred, Effect, type Fiber, Layer, Logger, Redacted, References, Tracer } from "effect";
 import { HttpServer } from "effect/http";
 import { RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
@@ -14,7 +14,8 @@ import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts"
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { webhookReceiptRetention } from "#server/receiptRetention.ts";
 import { webhookRoute } from "#server/route.ts";
-import { type WebhookReceipts, webhookReceipts } from "#server/webhookReceipts.ts";
+import { WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
+import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { deliveryQueue, type HandledDelivery } from "#test/deliveryMetadata.ts";
 import { auditQueue, issueQueue, Jobs, MAX_BODY_BYTES, RETENTION_AGE, sources, WEBHOOK_SECRET } from "#test/fixture.ts";
 import { issueLedger, type LedgerWatch, ledgerEvents, ledgerListener, ledgerWatch } from "#test/issueLedger.ts";
@@ -42,10 +43,9 @@ export interface InboxState {
 	readonly ledger: LedgerWatch;
 	readonly logs: Array<{ readonly annotations: unknown; readonly cause: string; readonly level: string; readonly message: unknown }>;
 	mode: "check" | "wait" | undefined;
-	receipts: WebhookReceipts;
+	receiptsSchema: string | undefined;
 	receiver?: Effect.Success<ReturnType<typeof otlpReceiver>>;
 	readonly resources: ReturnType<typeof mappingResources>;
-	routeMaxBodySize: ByteSize.ByteSize | undefined;
 	readonly sent: Sent[];
 	signingKey: string | undefined;
 	readonly telemetry: SpanRecorder;
@@ -54,10 +54,7 @@ export interface InboxState {
 	readonly waiting: Deferred.Deferred<readonly string[]>;
 }
 
-// The kit's isolated database holds one receipts table, so the retention schedule follows the schema a story chooses.
-export function retentionOf(state: InboxState) {
-	return webhookReceiptRetention({ olderThan: RETENTION_AGE, receipts: state.receipts });
-}
+export const retention = webhookReceiptRetention({ olderThan: RETENTION_AGE });
 
 export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"]) {
 	const state: InboxState = {
@@ -69,9 +66,8 @@ export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"])
 		ledger: ledgerWatch(),
 		logs: [],
 		mode,
-		receipts: webhookReceipts(),
+		receiptsSchema: undefined,
 		resources: mappingResources(),
-		routeMaxBodySize: undefined,
 		sent: [],
 		signingKey: WEBHOOK_SECRET,
 		telemetry: yield* spanRecorder,
@@ -152,7 +148,7 @@ export function hostLayer(state: InboxState) {
 							issueQueue.handle(recordHandled(state, issueQueue.name)),
 							auditQueue.handle(recordHandled(state, auditQueue.name)),
 							deliveryQueue.handle(recordDelivery(state)),
-							retentionOf(state),
+							retention,
 						],
 					}).pipe(Layer.provide(clientLayer));
 					return {
@@ -163,8 +159,6 @@ export function hostLayer(state: InboxState) {
 						routes: webhookRoute({
 							basePath: "/hooks",
 							jobs: Jobs,
-							maxBodySize: state.routeMaxBodySize,
-							receipts: state.receipts,
 							sources: registeredSources,
 						}).pipe(Layer.provide(jobs), Layer.provide(Layer.succeed(SqlClient.SqlClient, sql))),
 						services: Layer.mergeAll(jobs, senderPreferences, issueLedger, ledgerListener(state.ledger)),
@@ -172,7 +166,7 @@ export function hostLayer(state: InboxState) {
 				}),
 				config: { clock, databaseUrl: Redacted.make(databaseUrl.toString()) },
 				migrations: {
-					components: [pgBossSchema(), state.receipts],
+					components: [pgBossSchema(), webhookReceipts()],
 					loader: Migrator.fromRecord({}),
 					...(state.mode === undefined ? {} : { mode: state.mode }),
 					...(state.mode === "wait" ? { pollInterval: "10 millis" } : {}),
@@ -182,6 +176,7 @@ export function hostLayer(state: InboxState) {
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),
 				Layer.provide(Layer.succeed(Tracer.Tracer, state.telemetry.tracer)),
 				Layer.provide(Logger.layer([hostLogger(state)])),
+				Layer.provide(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
 			);
 		}),
 	);
