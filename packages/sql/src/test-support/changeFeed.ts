@@ -2,7 +2,7 @@ import { Effect, Queue } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type ChangeFeedEngine, changeFeedEngine, type FeedTiming } from "#test/changeFeedEngine.ts";
 import { instrumentedClient } from "#test/changeFeedListener.ts";
-import { copiesTables, documentsTable, generatedTable, readingsTable, rowsTable } from "#test/changeFeedTables.ts";
+import { documentsTable, generatedTable, readingsTable, rowsTable } from "#test/changeFeedTables.ts";
 import { changeFeedVerbs, keyOf } from "#test/changeFeedVerbs.ts";
 import { commandPublicationVerbs } from "#test/commandPublicationVerbs.ts";
 import { onPostgres } from "#test/engines.ts";
@@ -50,7 +50,6 @@ export function feedListens(timing: Partial<FeedTiming> = {}) {
 }
 
 const TABLES = {
-	copies: copiesTables,
 	documents: Effect.map(documentsTable, (documents) => ({ documents })),
 	generated: Effect.map(generatedTable, (generated) => ({ generated })),
 	readings: Effect.map(readingsTable, (readings) => ({ readings })),
@@ -58,7 +57,6 @@ const TABLES = {
 } as const;
 
 const TABLE_LINES: Readonly<Record<keyof typeof TABLES, string>> = {
-	copies: "sources and their copies with generated ids exist",
 	documents: "documents with generated ids and lock versions exist",
 	generated: "rows with generated ids exist",
 	readings: "readings keyed by source and sequence exist",

@@ -9,7 +9,6 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ColumnKey } from "#ColumnKey.ts";
 import { clientOptions } from "#clientOptions.ts";
 import { encrypted } from "#encrypted.ts";
-import { makeOrderedChildren } from "#makeOrderedChildren.ts";
 import { owner } from "#owner.ts";
 import { collectRepositoryModels, RepositoryModels } from "#RepositoryModels.ts";
 import { makeRepository } from "#repository.ts";
@@ -77,7 +76,7 @@ const models = new Map<Model.Any, string>([
 ]);
 
 export type Built =
-	| "checklist steps through makeOrderedChildren"
+	| "checklist steps owned by their user"
 	| "co-authored notes with two owner fields"
 	| "note headings over the archived notes table"
 	| "note headings over the notes table"
@@ -88,8 +87,7 @@ export type Built =
 	| "unowned note tags";
 
 const repositories: Record<Built, () => Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey>> = {
-	"checklist steps through makeOrderedChildren": () =>
-		makeOrderedChildren(Step, { parentColumn: "checklistId", parentTable: "checklists", positionColumn: "position", tableName: "checklist_steps" }),
+	"checklist steps owned by their user": () => makeRepository(Step, { tableName: "checklist_steps" }),
 	"co-authored notes with two owner fields": () => makeRepository(CoAuthored, { tableName: "co_authored_notes" }),
 	"note headings over the archived notes table": () => makeRepository(NoteHeading, { tableName: "archived_notes" }),
 	"note headings over the notes table": () => makeRepository(NoteHeading, { tableName: "notes" }),
