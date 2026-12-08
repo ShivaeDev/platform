@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.65.0 - 2026-12-08
+
+### Breaking
+
+- the `queryRetention` atom and the `QueryRetentionOptions` type from `@shivaedev/contract/queryRetention.ts` are removed, so `capacity`, `timeToLive` and `storedBytes` can no longer be set and retention can no longer be turned off. Delete any `registry.set(queryRetention, …)`: idle query results are kept for five minutes, at most 100 per registry, and at most 100 results and about 5 MB of them are stored with `persist`.
+
 ## 0.64.0 - 2026-12-08
 
 ### Breaking

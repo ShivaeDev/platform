@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0 - 2026-12-08
+
+### Added
+
+- `GitHubApp.appId()` returns the configured App ID, so an application passes it to `upsertStickyComment`, `findLatestCheckRun` and `upsertCheckRun` without reading `GITHUB_APP_ID` itself.
+
+### Breaking
+
+- `githubApp()` decodes `GITHUB_APP_ID` as a positive integer, so text, zero or a negative value fails building the Layer with `Config.ConfigError` naming the variable, before any request. The App ID in `githubApp(config)` and `AppCredentials` is now a number: pass `appId: 123456` instead of `appId: "123456"`.
+
 ## 0.24.0 - 2026-12-08
 
 ### Breaking
