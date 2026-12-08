@@ -15,8 +15,7 @@ export function decodedPages<TSchema extends Schema.Constraint, E = ServiceUnava
 	state: GitHubState,
 	path: string,
 	schema: TSchema,
-	options: ListOptions<E> | number = {},
+	options: ListOptions<E> = {},
 ) {
-	const settings = typeof options === "number" ? { responseByteLimit: options } : options;
-	return decodePages(Stream.unwrap(list(state)(path, settings.beforeRequest, settings.responseByteLimit)), schema, settings);
+	return decodePages(Stream.unwrap(list(state)(path, options.beforeRequest, options.responseByteLimit)), schema, options);
 }

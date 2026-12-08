@@ -1,11 +1,10 @@
 import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
+import { GitHubApp } from "@shivaedev/github/app/service.ts";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { githubApp, type InstallationScope } from "@shivaedev/github/githubApp.ts";
-import { read } from "@shivaedev/github/read.ts";
-import { withInstallation } from "@shivaedev/github/withInstallation.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { fakeGitHubApp } from "#github/fake.ts";
 
@@ -70,15 +69,17 @@ export const githubInstallations = storyKit({
 			},
 			readAs: (installationId: number) => {
 				story.tell(`the application reads installation ${installationId}'s repositories`);
-				return withInstallation(installationId, read("/installation/repositories", Installed)).pipe(
-					Effect.provide(installations),
-					Effect.map(({ installation }) => `read as installation ${installation}`),
-					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
-				);
+				return Effect.flatMap(GitHubApp, (app) => app.installation(installationId))
+					.pipe(Effect.flatMap((client) => Effect.provideService(readInstalled("/installation/repositories", Installed), GitHub, client)))
+					.pipe(
+						Effect.provide(installations),
+						Effect.map(({ installation }) => `read as installation ${installation}`),
+						Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
+					);
 			},
 			readWithScope: (scope: keyof typeof SCOPES) => {
 				story.tell(`the application reads installation 7's repositories as the ${scope}`);
-				return read("/installation/repositories", Installed).pipe(
+				return readInstalled("/installation/repositories", Installed).pipe(
 					Effect.provide(scoped[scope]),
 					Effect.map(({ installation }) => `read as installation ${installation}`),
 					Effect.catchTag("GitHubAppError", (failure) => Effect.succeed(failure.message)),
@@ -117,7 +118,7 @@ export const githubInstallations = storyKit({
 			},
 			scopeAs: (scope: keyof typeof SCOPES) => {
 				story.tell(`the application asks which scope its token carries as the ${scope}`);
-				return read("/installation/scope", Scoped).pipe(
+				return readInstalled("/installation/scope", Scoped).pipe(
 					Effect.provide(scoped[scope]),
 					Effect.map((body) => body.scope),
 				);
@@ -141,4 +142,8 @@ export const githubInstallations = storyKit({
 
 function tokenName(prefix: string, authorization: string | undefined) {
 	return String(authorization).replace(`Bearer ${prefix}-`, "installation token ");
+}
+
+function readInstalled<TSchema extends Schema.Constraint>(path: string, schema: TSchema) {
+	return Effect.flatMap(GitHub, (github) => github.read(path)).pipe(Effect.flatMap((response) => response.decode(schema)));
 }

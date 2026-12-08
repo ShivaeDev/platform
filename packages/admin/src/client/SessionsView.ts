@@ -9,9 +9,8 @@ import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { SessionConfirmation } from "#client/SessionConfirmation.tsx";
 import { SessionListView } from "#client/SessionListView.tsx";
 import { SessionPagination } from "#client/SessionPagination.tsx";
-import type { DateDisplay } from "#client/timestampText.ts";
 
-export interface SessionsViewProps<R, E> extends DateDisplay {
+export interface SessionsViewProps<R, E> {
 	readonly currentSessionId: string | undefined;
 	readonly list: (input: typeof SessionListInput.Type) => Atom.Atom<AsyncResult.AsyncResult<SessionList, unknown>>;
 	readonly onCurrentSessionRevoked: () => void;
@@ -22,7 +21,7 @@ function forbidden(cause: Option.Option<Cause.Cause<unknown>>) {
 	return Option.exists(Option.flatMap(cause, Cause.findErrorOption), (error) => Predicate.isTagged(error, "Forbidden"));
 }
 
-export function SessionsView<R, E>({ currentSessionId, list, locale, onCurrentSessionRevoked, revoke, timeZone }: SessionsViewProps<R, E>) {
+export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRevoked, revoke }: SessionsViewProps<R, E>) {
 	const [cursors, setCursors] = useState<readonly NonNullable<typeof SessionListInput.Type.cursor>[]>([]);
 	const [selected, select] = useState<typeof SignedInSession.Type>();
 	const cursor = cursors.at(-1);
@@ -56,7 +55,6 @@ export function SessionsView<R, E>({ currentSessionId, list, locale, onCurrentSe
 			content: (page) =>
 				createElement(SessionListView, {
 					currentSessionId,
-					dates: { locale, timeZone },
 					pending: action.pending,
 					select,
 					sessions: page.sessions,

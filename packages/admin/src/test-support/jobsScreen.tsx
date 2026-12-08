@@ -8,7 +8,6 @@ import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsView } from "#client/JobsView.ts";
-import type { DateDisplay } from "#client/timestampText.ts";
 import { browserZone } from "#test/browserZone.ts";
 import { jobsEngine, postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { idOf, named } from "#test/jobsNames.ts";
@@ -92,11 +91,10 @@ export const jobsScreen = storyKit({
 	},
 });
 
-const openView = Effect.fnUntraced(function* (engine: JobsScreenEngine, namesOnly: boolean, dates: DateDisplay) {
+const openView = Effect.fnUntraced(function* (engine: JobsScreenEngine, namesOnly: boolean) {
 	const queues = namesOnly ? declarations.map(({ name }) => name) : declarations;
 	engine.screen = yield* render(
 		<JobsView
-			{...dates}
 			api={engine.api}
 			queues={queues}
 			retry={engine.retryAction}
@@ -110,21 +108,13 @@ const openView = Effect.fnUntraced(function* (engine: JobsScreenEngine, namesOnl
 function openJobsView(namesOnly: boolean) {
 	return jobsScreen.trait(
 		"screen",
-		`the Jobs view opens against the admin socket host with queue ${namesOnly ? "names" : "declarations"}, set to British English and Tokyo time`,
-		(engine) => openView(engine, namesOnly, { locale: "en-GB", timeZone: "Asia/Tokyo" }),
+		`the Jobs view opens against the admin socket host with queue ${namesOnly ? "names" : "declarations"}, in a browser whose time zone is Asia/Tokyo`,
+		function* (engine) {
+			yield* browserZone("Asia/Tokyo");
+			yield* openView(engine, namesOnly);
+		},
 	);
 }
 
 export const jobsViewOpen = openJobsView(false);
 export const jobsViewOpenWithNames = openJobsView(true);
-
-export function jobsViewOpenInBrowserZone(timeZone: string) {
-	return jobsScreen.trait(
-		"screen",
-		`the Jobs view opens against the admin socket host in British English with no time zone of its own, in a browser whose time zone is ${timeZone}`,
-		function* (engine) {
-			yield* browserZone(timeZone);
-			yield* openView(engine, false, { locale: "en-GB" });
-		},
-	);
-}
