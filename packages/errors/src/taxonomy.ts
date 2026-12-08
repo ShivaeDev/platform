@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Predicate, Schema } from "effect";
 
 const described = { message: Schema.String };
 const perField = { field: Schema.optionalKey(Schema.String), message: Schema.String };
@@ -12,12 +12,24 @@ export class TooManyRequests extends Schema.TaggedError<TooManyRequests>()("TooM
 	...described,
 	key: Schema.optionalKey(Schema.String),
 	retryAt: Schema.optionalKey(Schema.Number),
-}) {}
+}) {
+	get isTransient(): true {
+		return true;
+	}
+}
 export class PayloadTooLarge extends Schema.TaggedError<PayloadTooLarge>()("PayloadTooLarge", described) {}
 export class UnsupportedMediaType extends Schema.TaggedError<UnsupportedMediaType>()("UnsupportedMediaType", described) {}
-export class AuthUnavailable extends Schema.TaggedError<AuthUnavailable>()("AuthUnavailable", described) {}
+export class AuthUnavailable extends Schema.TaggedError<AuthUnavailable>()("AuthUnavailable", described) {
+	get isTransient(): true {
+		return true;
+	}
+}
 export class InternalServerError extends Schema.TaggedError<InternalServerError>()("InternalServerError", described) {}
-export class ServiceUnavailable extends Schema.TaggedError<ServiceUnavailable>()("ServiceUnavailable", described) {}
+export class ServiceUnavailable extends Schema.TaggedError<ServiceUnavailable>()("ServiceUnavailable", described) {
+	get isTransient(): true {
+		return true;
+	}
+}
 
 export function isNotFound(value: unknown): value is NotFound {
 	return value instanceof NotFound;
@@ -87,7 +99,10 @@ export function isServerFailure(value: unknown): value is ServerFailure {
 }
 
 // A transient failure says the same request may succeed later without anyone changing it, so a client may ask again on its own.
-export type TransientFailure = AuthUnavailable | ServiceUnavailable | TooManyRequests;
+// Its class says so for every place it appears, so an application marks its own class the same way.
+export interface TransientFailure {
+	readonly isTransient: true;
+}
 export function isTransientFailure(value: unknown): value is TransientFailure {
-	return isAuthUnavailable(value) || isServiceUnavailable(value) || isTooManyRequests(value);
+	return Predicate.hasProperty(value, "isTransient") && value.isTransient === true;
 }

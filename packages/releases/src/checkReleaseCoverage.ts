@@ -4,6 +4,7 @@ import { ReleaseError } from "#error.ts";
 import { git } from "#git.ts";
 import { historyBase } from "#historyBase.ts";
 import type { ReleasePlan, Source } from "#model.ts";
+import { parseChangeset } from "#parser.ts";
 
 const uncoveredChangesets = Effect.fn("Releases.uncoveredChangesets")(function* (root: string, pending: readonly Source[], reference?: string) {
 	const fs = yield* FileSystem.FileSystem;
@@ -63,7 +64,18 @@ export const checkReleaseCoverage = Effect.fn("Releases.checkReleaseCoverage")(f
 	}
 	const uncovered = yield* uncoveredChangesets(root, pending, reference);
 	if (uncovered.length === 0) {
-		return;
+		// A changeset main gained after the recorded base stays pending, but the release publishes main's code, so
+		// a package it names would ship that change without its note.
+		const released = new Set(plan.releases.map((release) => release.name));
+		const shipped = yield* Effect.filter(pending, (source) =>
+			Effect.map(Effect.fromResult(parseChangeset(source)), (changeset) => Object.keys(changeset.packages).some((name) => released.has(name))),
+		);
+		if (shipped.length === 0) {
+			return;
+		}
+		return yield* new ReleaseError({
+			message: `Release ships packages named by changesets it leaves pending: ${shipped.map((source) => source.name).join(", ")}.\nLet the release PR regenerate before merging or publishing.`,
+		});
 	}
 	const commits = (yield* git(root, [
 		"log",

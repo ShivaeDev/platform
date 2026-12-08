@@ -20,7 +20,6 @@ export interface Automatic {
 }
 
 export type Raised<E> = Exclude<E, InfrastructureFailure | QueryReadDenied | InternalServerError | ServiceUnavailable>;
-export type RaisedTag<E> = Extract<Raised<E>, { readonly _tag: string }>["_tag"];
 
 export interface RunReturnsAny<TOperation extends string, TFix extends string> {
 	readonly fix: TFix;

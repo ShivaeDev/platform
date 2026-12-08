@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Layer, Logger, Option } from "effect";
+import { Config, Layer, Logger, Option } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
@@ -97,7 +97,11 @@ export function measuredQueue(
 		const context = yield* Layer.build(
 			GitHub.layer.pipe(
 				Layer.provide(
-					Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubToken)(Option.none()), Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
+					Layer.mergeAll(
+						FetchHttpClient.layer,
+						GitHubToken.layer(Config.succeed(Option.none())),
+						Layer.succeed(GitHubConfig)({ apiUrl: server.url }),
+					),
 				),
 			),
 		);

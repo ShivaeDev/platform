@@ -25,7 +25,7 @@ export const readWithCliToken = Effect.fnUntraced(function* (
 		);
 		yield* fs.chmod(`${directory}/gh`, 0o700);
 	}
-	const tokenLayer = GitHubToken.fromEnvOrCli.pipe(
+	const tokenLayer = GitHubToken.layerOrCli().pipe(
 		Layer.provide(
 			Layer.succeed(ChildProcessSpawner.ChildProcessSpawner)(
 				ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setEnv(command, { "PATH": directory }))),

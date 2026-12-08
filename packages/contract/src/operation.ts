@@ -34,7 +34,6 @@ export interface QueryShape<E = unknown, R = unknown> extends OperationShape {
 	reads: Bivariant<(payload: unknown, viewer: Option.Option<Viewer>) => readonly Key[]>;
 	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
 	readonly serverReads?: Bivariant<QueryServerReads<unknown, E, R>>;
-	readonly transient?: readonly string[];
 	// Set when the query declares no keys, so its live subscription listens on what its repository reads infer.
 	readonly undeclaredReads?: true;
 }
@@ -67,7 +66,6 @@ export interface Query<TName extends string, TPayload extends Schema.Top, TSucce
 	reads: (payload: TPayload["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
 	readonly serverReads?: QueryServerReads<TPayload["Type"], RejectedBy<TSpecs>, R>;
-	readonly transient?: readonly (keyof TSpecs & string)[];
 }
 
 export interface Streaming<TName extends string, TPayload extends Schema.Top, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs>
@@ -110,7 +108,6 @@ export function query(name: string, declaration: LooseQuery): QueryShape {
 		reads: (payload, viewer) => [...(declaration.reads?.(payload, viewer) ?? []), ...collections],
 		readsCollections: declaration.readsCollections,
 		...(declaration.serverReads === undefined ? {} : { serverReads: declaration.serverReads }),
-		...(declaration.transient === undefined ? {} : { transient: declaration.transient }),
 		...(declaration.reads === undefined && declaration.serverReads === undefined && declaration.readsCollections === undefined
 			? { undeclaredReads: true }
 			: {}),

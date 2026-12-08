@@ -3,7 +3,7 @@ import { emit, type PlannedModule, type PlannedOperation } from "#emit.ts";
 import { importOf } from "#importOf.ts";
 
 function operation(kind: PlannedOperation["kind"], name: string): PlannedOperation {
-	return { classes: new Map(), kind, name, payload: undefined, rejections: [], success: { form: "primitive", primitive: "Void" }, transient: [] };
+	return { classes: new Map(), kind, name, payload: undefined, rejections: [], success: { form: "primitive", primitive: "Void" } };
 }
 
 const planned: PlannedModule = {

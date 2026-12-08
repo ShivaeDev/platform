@@ -1,6 +1,13 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { baseFromReleaseBranch, mainAdvanced, pushedWithLaterChangeset, recordedReleaseBase, squashedRelease } from "#test/mainAdvanced.ts";
+import {
+	baseFromReleaseBranch,
+	mainAdvanced,
+	mainAdvancedOutsideRelease,
+	pushedWithLaterChangeset,
+	recordedReleaseBase,
+	squashedRelease,
+} from "#test/mainAdvanced.ts";
 import { applied, changelogEdited, changeset, changesetDeleted, changesetEdited, laterChangeset, onMain, pending } from "#test/traits.ts";
 import { workspace } from "#test/workspace.ts";
 
@@ -32,15 +39,24 @@ for (const [state, traits, base] of [
 	["squash merge", [squashedRelease], "HEAD^"],
 ] as const) {
 	workspace.it(
-		`a frozen release in a ${state} leaves changesets added later on main pending`,
-		[pending(), onMain, recordedReleaseBase, applied, mainAdvanced, ...traits],
+		`a frozen release in a ${state} leaves a changeset added later on main for a package it does not release pending`,
+		[pending(), onMain, recordedReleaseBase, applied, mainAdvancedOutsideRelease, ...traits],
 		function* ({ check, changesetText, version }) {
 			yield* outcomes([
 				["release validation", () => check(base), "valid"],
-				["deferred core input", () => changesetText("breaking.md"), expect.stringContaining("Replace the core API")],
 				["deferred dev input", () => changesetText("independent.md"), expect.stringContaining("Correct independent dev behavior.")],
 				["unreleased dev version", () => version("@test/dev"), "1.0.0"],
 			]);
+		},
+	);
+
+	workspace.it(
+		`a frozen release in a ${state} fails when main adds a changeset for a package it releases, since it would ship that change without its note`,
+		[pending(), onMain, recordedReleaseBase, applied, mainAdvanced, ...traits],
+		function* ({ check }) {
+			expect(yield* check(base)).toBe(
+				"refused: Release ships packages named by changesets it leaves pending: breaking.md.\nLet the release PR regenerate before merging or publishing.",
+			);
 		},
 	);
 }
@@ -57,6 +73,14 @@ for (const order of ["after the release", "before the release"] as const) {
 		},
 	);
 }
+
+workspace.it(
+	"a release pushed with a later changeset for a package it releases fails, since it would ship that change without its note",
+	[pending(), onMain, recordedReleaseBase, applied, pushedWithLaterChangeset("after the release", "@test/core")],
+	function* ({ check }) {
+		expect(yield* check("main")).toContain("Release ships packages named by changesets it leaves pending: later.md.");
+	},
+);
 
 workspace.it(
 	"a pushed release commit cannot add a changeset it leaves outside its notes",

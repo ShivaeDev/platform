@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { openedAt, reportApps } from "#test/query-failures/story.tsx";
 
 reportApps.it(
-	"a route's query that fails to refresh with the app's transient ReportSyncing offers Retry, reads the report again on its own and the notice goes",
+	"a route's query that fails to refresh with the app's ReportSyncing, whose class marks it transient, offers Retry, reads the report again on its own and the notice goes",
 	[openedAt("/report")],
 	function* ({ heading, notices, pressRefresh, retryOffered, secondsPass, serverAnswers, serverRenames }) {
 		yield* serverAnswers("ReportSyncing");
@@ -24,7 +24,7 @@ reportApps.it(
 );
 
 reportApps.it(
-	"a route whose first read fails with the app's transient ReportSyncing offers Retry and loads the report on its own",
+	"a route whose first read fails with the app's ReportSyncing, whose class marks it transient, offers Retry and loads the report on its own",
 	[openedAt("/report", "its default failure wording", "ReportSyncing")],
 	function* ({ heading, screenFailure, secondsPass }) {
 		expect(yield* screenFailure()).toStrictEqual(["The report source is still syncing Retry"]);
@@ -39,7 +39,7 @@ reportApps.it(
 );
 
 reportApps.it(
-	"a QueryView whose refresh fails with the app's transient ReportSyncing reads the report again on its own and its failure goes",
+	"a QueryView whose refresh fails with the app's ReportSyncing, whose class marks it transient, reads the report again on its own and its failure goes",
 	[openedAt("/report/view")],
 	function* ({ heading, pressRefresh, screenFailure, secondsPass, serverAnswers, serverRenames }) {
 		yield* serverAnswers("ReportSyncing");
@@ -57,10 +57,25 @@ reportApps.it(
 );
 
 reportApps.it(
-	"a route on the browser contract the generator writes, whose wire lists ReportSyncing as transient, loads the report on its own after its first read fails with it",
-	[openedAt("/generated/report", "its default failure wording", "ReportSyncing")],
+	"a route whose first read fails with the app's ReportLocked, whose class is not marked transient, offers no Retry and still shows it as time passes",
+	[openedAt("/report", "its default failure wording", "ReportLocked")],
+	function* ({ reads, screenFailure, secondsPass }) {
+		expect(yield* screenFailure()).toStrictEqual(["The report is locked for the audit"]);
+
+		yield* secondsPass(3);
+
+		yield* outcomes([
+			["failure screen", () => screenFailure(), ["The report is locked for the audit"]],
+			["reads", () => reads(), "once"],
+		]);
+	},
+);
+
+reportApps.it(
+	"a route whose first read fails with the platform's ServiceUnavailable, whose class marks it transient, offers Retry and loads the report on its own",
+	[openedAt("/report", "its default failure wording", "ServiceUnavailable")],
 	function* ({ heading, screenFailure, secondsPass }) {
-		expect(yield* screenFailure()).toStrictEqual(["The report source is still syncing Retry"]);
+		expect(yield* screenFailure()).toStrictEqual(["Reports are down for maintenance Retry"]);
 
 		yield* secondsPass(2);
 

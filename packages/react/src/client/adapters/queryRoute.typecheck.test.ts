@@ -61,13 +61,8 @@ export function typedQueryRoute() {
 	queryRoute(
 		({ context }: { context: typeof root.types.allContext; params: object; search: object }) =>
 			context.client.api.get.query({ id: "first", page: 1 }),
+		// @ts-expect-error A rejection's class says whether it offers Retry, so a route does not.
 		{ failures: { NoteMissing: { retry: true, show: missingNotice } } },
-	);
-	queryRoute(
-		({ context }: { context: typeof root.types.allContext; params: object; search: object }) =>
-			context.client.api.get.query({ id: "first", page: 1 }),
-		// @ts-expect-error A rejection that offers Retry still says what it shows.
-		{ failures: { NoteMissing: { retry: true } } },
 	);
 	expectTypeOf<ReturnType<typeof firstNote.useQuery>["data"]>().toEqualTypeOf<{ readonly id: string; readonly title: string }>();
 	expectTypeOf<ReturnType<typeof firstNote.useLoaded>["loaded"]>().toEqualTypeOf<{ readonly id: string; readonly title: string }>();

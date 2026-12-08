@@ -41,7 +41,15 @@ A handler fails with `new Conflict({ field: "name", message: "Name is taken" })`
 
 Each class has an `is<Class>` guard in `taxonomy.ts`, such as `isConflict(value)`. Guards narrow actual instances, including errors decoded by the class schema; an object with the same `_tag` and fields does not qualify. Use them with `Effect.catchIf(isConflict, handler)` when matching a taxonomy failure by class.
 
-The classes fall into two groups that clients present differently. `RequestRejection` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` and `UnsupportedMediaType`) refuses one request with a message written for the person, so `@shivaedev/react` shows that message by default. `ServerFailure` (`AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`) means the server could not answer, so a client words it once for the whole application. `isRequestRejection(value)` and `isServerFailure(value)` narrow to each group. A third grouping cuts across them: `TransientFailure` (`AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests`) says the same request may succeed later unchanged, so a client may ask again on its own, and `isTransientFailure(value)` is the one place that decides it; every other failure stays until something changes.
+The classes fall into two groups that clients present differently. `RequestRejection` (`NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge` and `UnsupportedMediaType`) refuses one request with a message written for the person, so `@shivaedev/react` shows that message by default. `ServerFailure` (`AuthUnavailable`, `InternalServerError` and `ServiceUnavailable`) means the server could not answer, so a client words it once for the whole application. `isRequestRejection(value)` and `isServerFailure(value)` narrow to each group. A third grouping cuts across them: a `TransientFailure` says the same request may succeed later unchanged, so a client may ask again on its own, and `isTransientFailure(value)` is the one place that decides it; every other failure stays until something changes. The error's class says so with a `get isTransient(): true` getter, which stays out of the error's JSON, as `AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests` do, so it holds everywhere the error appears. An application marks its own class the same way when a second read can change the answer, such as an outside service the server could not reach:
+
+```ts
+export class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing", { message: Schema.String }) {
+	get isTransient(): true {
+		return true;
+	}
+}
+```
 
 ### Mapping unexpected failures at the handler edge
 
