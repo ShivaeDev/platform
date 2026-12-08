@@ -45,7 +45,7 @@ A **service definition** has four parts: an identity, the services it requires, 
 
 An **operation** is an `Effect.fn("Service.operation")` export in its own file, in the service's folder beside its `service.ts`. It reads every dependency with `yield*`: repositories, `SqlClient`, HTTP clients, config, other services and the caller. A dependency never arrives as a parameter, a closure capture or a bundle, and the acting user's id is never an argument. A target id, such as the account an administrator acts on, is an ordinary argument.
 
-A **declared dependency** is a service tag in `requires`. The Layer supplies those services to initialization and binds them to each operation, and the public operation's type no longer requires them. The requirement binder lives in `src/adapters/requirementLayer.ts`; it captures the Layer's declared services once and provides them to initialization and operations. If a caller provides a different value for a declared dependency around a call, the operation still uses the value supplied when the Layer was built.
+A **declared dependency** is a service tag in `requires`. The Layer supplies those services to initialization and binds them to each operation, and the public operation's type no longer requires them. The Layer captures its declared services once and provides them to initialization and operations. If a caller provides a different value for a declared dependency around a call, the operation still uses the value supplied when the Layer was built.
 
 The **lifetime** of a service is its Layer's. Each build of the Layer runs `initialize` once, and every call on that build shares its state. Where the Layer is registered decides the lifetime: built once by the host, the service is global; built for each request, it is per request and may require the caller, such as `SessionUser` or `Subject`, which the host provides for that request; built with `Layer.fresh` or for a single use, it is fresh each time. A service that requires the caller cannot be built globally, because nothing global provides the caller.
 
@@ -145,35 +145,7 @@ export function todayTotal(state: Effect.Success<typeof initializeWater>) {
 
 The assembly passes the state on: `methods: (state) => ({ todayTotal: todayTotal(state) })`. Every call within one build of the Layer shares the cached result; a request that builds its own Layer loads again.
 
-### 3. Annotate generators when inference needs help
-
-For an explicitly annotated `Effect.fn` generator, `ServiceRequirements` expresses the declared services without repeating their union:
-
-```ts
-import { Context, Effect, type Scope } from "effect";
-import type { ServiceRequirements } from "@shivaedev/service/ServiceRequirements.ts";
-
-class Declared extends Context.Service<Declared, { readonly identity: object }>()("app/Declared") {}
-
-const requirements = [Declared] as const;
-
-type Requirements<Success, Failure = never, CallerScope extends Scope.Scope = never> = ServiceRequirements<
-	typeof requirements,
-	Success,
-	Failure,
-	CallerScope
->;
-
-export const initializeIdentity = Effect.fn("Identity.initializeIdentity")(function* (): Requirements<{
-	readonly identity: object;
-}> {
-	return { identity: (yield* Declared).identity };
-})();
-```
-
-The alias is `Effect.fn.Return<Success, Failure, declared services | CallerScope>`. The last parameter can be `Scope.Scope` when the generator acquires a scoped resource; it cannot add another undeclared service. The annotation describes the implementation's requirements. `defineService` removes declared dependencies from the public operations' requirements.
-
-### 4. Give operation resources a caller scope
+### 3. Give operation resources a caller scope
 
 ```ts
 import { Effect, Ref } from "effect";
@@ -289,13 +261,10 @@ Dependency binding wraps the operation's outer returned Effect. A Stream returne
 
 Import the module that defines the name:
 
-| Module                                      | Name                                                                               | Use                                                                                     |
-| ------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `@shivaedev/service/defineService.ts`       | `defineService(definition)`                                                        | Create a native service with its `.layer`.                                              |
-| `@shivaedev/service/genericMethod.ts`       | `genericMethod(method)`                                                            | Preserve a generic Effect-returning function and its caller requirements.               |
-| `@shivaedev/service/ServiceRequirements.ts` | `ServiceRequirements<Requirements, Success, Failure = never, CallerScope = never>` | Annotate an `Effect.fn` generator with declared dependencies and optional caller scope. |
-
-The public `defineService` entry stays at `@shivaedev/service/defineService.ts`. Its context-capturing requirement binder lives in `@shivaedev/service/adapters/requirementLayer.ts`.
+| Module                                | Name                        | Use                                                                       |
+| ------------------------------------- | --------------------------- | ------------------------------------------------------------------------- |
+| `@shivaedev/service/defineService.ts` | `defineService(definition)` | Create a native service with its `.layer`.                                |
+| `@shivaedev/service/genericMethod.ts` | `genericMethod(method)`     | Preserve a generic Effect-returning function and its caller requirements. |
 
 The definition's fields are:
 
