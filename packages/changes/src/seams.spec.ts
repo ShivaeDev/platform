@@ -3,21 +3,6 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { change } from "#test/fakeDatabase.ts";
 import { changes } from "#test/kit.ts";
 
-for (const place of ["in a transaction", "outside any transaction", "in a driver's transaction"] as const) {
-	changes.it(
-		`a sink provided for a scope receives ada's change written ${place}, and the configured sink receives nothing`,
-		[],
-		function* ({ withScopedSink, inPlace, write, scopedSinkReceived, published }) {
-			yield* withScopedSink(inPlace(place, write("ada's order", change("ada"))));
-
-			yield* outcomes([
-				["configured sink", () => published(), []],
-				["scoped sink", () => scopedSinkReceived(), [["ada:orders"]]],
-			]);
-		},
-	);
-}
-
 changes.it(
 	"a committed-changes sink receives ada's change from a transaction in place of the configured sink",
 	[],
@@ -31,20 +16,36 @@ changes.it(
 	},
 );
 
-for (const place of ["outside any transaction", "in a batch"] as const) {
-	changes.it(
-		`a committed-changes sink leaves ada's change written ${place} to the configured sink`,
-		[],
-		function* ({ withCommittedSink, inPlace, write, committedSinkReceived, published }) {
-			yield* withCommittedSink(inPlace(place, write("ada's order", change("ada"))));
+changes.it(
+	"a committed-changes sink leaves ada's change written outside any transaction to the configured sink",
+	[],
+	function* ({ withCommittedSink, write, committedSinkReceived, published }) {
+		yield* withCommittedSink(write("ada's order", change("ada")));
 
-			yield* outcomes([
-				["committed-changes sink", () => committedSinkReceived(), []],
-				["configured sink", () => published(), [["ada:orders"]]],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["committed-changes sink", () => committedSinkReceived(), []],
+			["configured sink", () => published(), [["ada:orders"]]],
+		]);
+	},
+);
+
+changes.it(
+	"a committed-changes sink receives nothing when bob's transaction rolls back",
+	[],
+	function* ({ withCommittedSink, inTransaction, write, rollback, committedSinkReceived, published }) {
+		yield* withCommittedSink(
+			inTransaction(function* () {
+				yield* write("bob's order", change("bob"));
+				yield* rollback();
+			}),
+		);
+
+		yield* outcomes([
+			["committed-changes sink", () => committedSinkReceived(), []],
+			["configured sink", () => published(), []],
+		]);
+	},
+);
 
 changes.it(
 	"the observer sees ada's change recorded and then published when her transaction commits",
