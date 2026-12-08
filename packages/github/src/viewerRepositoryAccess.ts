@@ -1,9 +1,8 @@
 import { Effect, Schema, Stream } from "effect";
-import { Login, Name, Url } from "#answerStrings.ts";
+import { Login, Name, Url, Word } from "#answerStrings.ts";
 import { decodePages } from "#decodePages.ts";
 import { GitHubClients } from "#GitHubClients.ts";
 import { repository as repositoryPath } from "#repositoryPaths.ts";
-import { CollaboratorPermission } from "#repositorySchemas.ts";
 
 export const InstalledRepository = Schema.Struct({
 	htmlUrl: Url,
@@ -20,6 +19,7 @@ export interface ViewerRepositoryAccess {
 
 const Account = Schema.Struct({ login: Login });
 const Installation = Schema.Struct({ id: Schema.Number });
+const Permission = Schema.Struct({ permission: Word });
 
 const installationAccess = Effect.fnUntraced(function* (installationId: number, login: string) {
 	const clients = yield* GitHubClients;
@@ -31,7 +31,7 @@ const installationAccess = Effect.fnUntraced(function* (installationId: number, 
 	const administrable: ViewerRepositoryAccess["administrable"][number][] = [];
 	for (const repository of pages.flatMap((page) => page.items)) {
 		const permissionPath = `${repositoryPath(repository.owner.login, repository.name)}/collaborators/${encodeURIComponent(login)}/permission`;
-		const permission = yield* Effect.flatMap(client.read(permissionPath), (response) => response.decode(CollaboratorPermission)).pipe(
+		const permission = yield* Effect.flatMap(client.read(permissionPath), (response) => response.decode(Permission)).pipe(
 			Effect.map((grant) => grant.permission),
 			Effect.catchTag("RemoteNotFound", () => Effect.succeed("none")),
 		);

@@ -37,9 +37,8 @@ export const PullRequestFile = Schema.Struct({
 	status: Word,
 }).pipe(Schema.encodeKeys({ previousFilename: "previous_filename" }));
 
-// GitHub's schema allows a null user, and older GitHub Enterprise Server versions answer without role_name.
 export const CollaboratorPermission = Schema.Struct({
 	permission: Word,
-	roleName: Schema.optional(Name),
-	user: Schema.optional(Schema.NullOr(User)),
+	roleName: Name,
+	user: User,
 }).pipe(Schema.encodeKeys({ roleName: "role_name" }));

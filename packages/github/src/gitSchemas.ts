@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { Name, Path, Sha, Url, Word } from "#answerStrings.ts";
+import { AuthoredName, Path, Sha, Url, Word } from "#answerStrings.ts";
 import { PullRequestFile, User } from "#repositorySchemas.ts";
 
-const CommitIdentity = Schema.Struct({ date: Word, email: Name, name: Name });
+const CommitIdentity = Schema.Struct({ date: Word, email: AuthoredName, name: AuthoredName });
 const CommitData = Schema.Struct({
 	author: Schema.NullOr(CommitIdentity),
 	committer: Schema.NullOr(CommitIdentity),

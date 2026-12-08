@@ -1,6 +1,6 @@
 import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { github } from "#test/github.ts";
-import { repositoryFixtures } from "#test/repositoryFixtures.ts";
+import { fixtureCommit, repositoryFixtures } from "#test/repositoryFixtures.ts";
 
 export const dailyRepositoryReads = github.trait(
 	"github",
@@ -31,4 +31,22 @@ export function githubAnswersRepositoryFixture(path: string, change: string, cha
 		}
 		readReplies.set(path, { body: changed({ ...answer }) });
 	});
+}
+
+const COMPARE = "/repos/acme/widgets/compare/main...feature%2Fwidgets";
+
+export function comparedCommitShaOf(length: number) {
+	return githubAnswersRepositoryFixture(COMPARE, `a commit whose sha is ${length} characters`, (answer) => ({
+		...answer,
+		commits: [{ ...fixtureCommit, sha: "f".repeat(length) }],
+	}));
+}
+
+// The email keeps a real address shape while reaching the requested length.
+export function comparedCommitAuthoredBy(length: number) {
+	const author = { date: "2026-10-11T12:00:00Z", email: `${"e".repeat(length - 12)}@example.org`, name: "n".repeat(length) };
+	return githubAnswersRepositoryFixture(COMPARE, `a commit author whose name and email are ${length} characters`, (answer) => ({
+		...answer,
+		commits: [{ ...fixtureCommit, commit: { ...fixtureCommit.commit, author } }],
+	}));
 }
