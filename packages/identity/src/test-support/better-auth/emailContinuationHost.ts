@@ -10,6 +10,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export const emailContinuationHost = Effect.fnUntraced(function* () {
 	yield* postgresMigration;
@@ -58,6 +59,6 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 			),
 		);
 	const routes = Layer.merge(mounted.routes, HttpRouter.add("GET", "/invite", Effect.succeed(HttpServerResponse.text("Continue to the invitation"))));
-	yield* Layer.build(HttpRouter.serve(routes, { disableLogger: true })).pipe(Effect.provideContext(context));
+	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(context));
 	return { auth: mounted.auth, authOrigin, baseUrl, headers: new Headers(), messages };
 });
