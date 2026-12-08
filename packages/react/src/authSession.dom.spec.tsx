@@ -80,19 +80,21 @@ sessions.it(
 	},
 );
 
-sessions.it(
-	"online after a failed launch check asks again at once and shows alice's session",
-	[sessionLoading()],
-	function* ({ answer, online, reject, sessionRequests, shown }) {
-		yield* reject();
+for (const event of ["online", "pageshow", "visibilitychange"] as const) {
+	sessions.it(
+		`${event} after a failed launch check asks again at once and shows alice's session`,
+		[sessionLoading()],
+		function* ({ answer, reject, resumes, sessionRequests, shown }) {
+			yield* reject();
 
-		yield* online();
+			yield* resumes(event);
 
-		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
-		yield* answer();
-		expect(shown()).toMatchObject({ busy: "false", text: expect.stringContaining("AliceUnverifiedReadyRename") });
-	},
-);
+			expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+			yield* answer();
+			expect(shown()).toMatchObject({ busy: "false", text: expect.stringContaining("AliceUnverifiedReadyRename") });
+		},
+	);
+}
 
 sessions.it(
 	"the client session read exposes typed permission grants without an application decoder",

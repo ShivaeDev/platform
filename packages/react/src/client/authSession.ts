@@ -2,6 +2,7 @@ import { Effect, Layer, Option, Schedule } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { resumeSignal } from "@shivaedev/contract/resume.ts";
 import {
 	forgetSession,
 	type RememberedSession,
@@ -33,25 +34,18 @@ export interface RememberedSessionOptions extends AuthSessionOptions {
 const defaultRuntime = Atom.runtime(Layer.empty);
 const retrySchedule = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("30 seconds")]);
 
-// Sees the check through to an answer: a failed attempt waits out the schedule, and a visible online or
-// visibilitychange event starts a fresh attempt and schedule at once.
+// Sees the check through to an answer: a failed attempt waits out the schedule, and the app coming back starts a fresh
+// attempt and schedule at once, restarting even a check still on the wire, which only a changed signal tells apart from a rerun.
 function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
+	const resumed = resumeSignal(typeof window === "undefined" ? {} : { window });
+	let answeredResumes = 0;
 	return runtime
 		.atom((get) => {
-			function resume() {
-				if (window.document.visibilityState === "visible") {
-					get.refresh(check);
-					get.refreshSelf();
-				}
-			}
-			window.addEventListener("online", resume);
-			window.addEventListener("visibilitychange", resume);
-			get.addFinalizer(() => {
-				window.removeEventListener("online", resume);
-				window.removeEventListener("visibilitychange", resume);
-			});
+			const resumes = get(resumed);
+			const resuming = resumes !== answeredResumes;
+			answeredResumes = resumes;
 			const attempt = Effect.suspend(() => {
-				if (!get.once(check).waiting) {
+				if (resuming || !get.once(check).waiting) {
 					get.refresh(check);
 				}
 				return get.resultOnce(check, { suspendOnWaiting: true });

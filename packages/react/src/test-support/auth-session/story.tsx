@@ -28,12 +28,15 @@ export const sessions = storyKit(
 			answer: () => screen.act("the session read answers from stored user data", state.client.answer),
 			completedFrames: () => state.frames.filter((frame) => frame.completed),
 			malformPermissions: () => screen.act("the session answers with malformed permission grants", state.client.malformPermissions),
-			online: () => screen.act("the browser emits online", () => window.dispatchEvent(new Event("online"))),
 			passes: (interval: Duration.Input) =>
 				screen.act(`${interval} pass`, () => Effect.runPromise(TestClock.adjust(interval).pipe(Effect.provideService(Clock.Clock, state.clock)))),
 			press: (label: "Rename" | "Verify" | "Refresh") => screen.driver(view(state).container).click({ name: label, role: "button" }),
 			refuse: () => screen.act("the session read is refused", state.client.refuse),
 			reject: () => screen.act("the session connection rejects", state.client.reject),
+			resumes: (event: "online" | "pageshow" | "visibilitychange") =>
+				screen.act(`the browser emits ${event}`, () =>
+					event === "visibilitychange" ? document.dispatchEvent(new Event(event, { bubbles: true })) : window.dispatchEvent(new Event(event)),
+				),
 			sessionRequests: () => Effect.sync(state.client.reads),
 			shown: () => ({
 				busy: view(state).container.querySelector("section")?.getAttribute("aria-busy"),
