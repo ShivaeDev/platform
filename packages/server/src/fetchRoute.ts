@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { type ClientAddress, clientAddress } from "@shivaedev/identity/server/clientAddress.ts";
-import { HostClientAddress } from "#HostClientAddress.ts";
+import { HostClientAddress } from "@shivaedev/identity/server/HostClientAddress.ts";
 
 const BODYLESS = new Set(["GET", "HEAD"]);
 

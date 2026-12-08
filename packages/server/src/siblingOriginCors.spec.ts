@@ -28,8 +28,8 @@ for (const path of ["/rpc", "/custom-rpc"]) {
 
 			expect(corsResponse(response)).toStrictEqual({
 				credentials: "true",
-				headers: "Authorization,Content-Type",
-				methods: "POST",
+				headers: "authorization, content-type",
+				methods: "GET, HEAD, PUT, PATCH, POST, DELETE",
 				origin: siblings[0],
 				status: 204,
 			});
