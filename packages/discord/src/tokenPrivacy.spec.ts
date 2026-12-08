@@ -5,12 +5,7 @@ import { cutOffWebhookBody, discord, droppedTokenCalls } from "#test/story.ts";
 const WEBHOOK_TOKEN = "secret-webhook-token";
 const INTERACTION_TOKEN = "secret-interaction-token";
 
-const TOKENLESS_CALL = [
-	"Discord.request",
-	"Discord.request > DiscordRest.request",
-	"Discord.request > DiscordRest.request > DiscordRestLimits.wait",
-	"Discord.request > DiscordRest.request > DiscordRestLimits.observe",
-];
+const TOKENLESS_CALL = ["DiscordRest.request", "DiscordRest.request > DiscordRestLimits.wait", "DiscordRest.request > DiscordRestLimits.observe"];
 
 discord.it(
 	"a failed webhook execute and interaction callback keep their tokens out of the error, and their traces leave out the HTTP span and its URL",
