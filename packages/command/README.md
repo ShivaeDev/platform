@@ -26,6 +26,7 @@ const head = commandOutput("git", ["rev-parse", "HEAD"], { cwd: repository });
 
 - `stdout` and `stderr`: streams of the lines the child prints to each pipe, for scanning a server's output until it is ready or showing a long run live. Each ends when the child closes that pipe.
 - `exitCode`: waits for the child to exit.
+- `isRunning`: answers at once whether the child is still running, for a caller that checks on the child without waiting for its exit.
 - `result`: reads the whole output and the exit code into the same `{ exitCode, stderr, stdout }` that `runCommand` answers.
 - `signal(signal)`: sends the child and its process group a signal and returns at once, for a signal the child answers and keeps running, such as `SIGUSR2` or a forwarded `SIGINT`.
 - `kill(signal)`: stops the child with the signal, `SIGTERM` by default, and waits until it exits.

@@ -37,7 +37,6 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 		Effect.gen(function* () {
 			const databaseUrl = config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
 			const publicOrigin = yield* Config.URL("PUBLIC_URL").pipe(Config.option, Effect.map(Option.map((url) => url.origin)));
-			const trustedProxy = Option.getOrUndefined(yield* Config.String("TRUSTED_PROXY").pipe(Config.option));
 			const replacements = config?.replacements ?? Layer.empty;
 			const modules = yield* serverModules(replacements);
 			const database = databaseOptions(databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
@@ -60,7 +59,7 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 						origin: trustedOrigins({
 							allow: Option.toArray(publicOrigin),
 							missing: "allow",
-							...(Option.isNone(publicOrigin) ? { sameOrigin: { trustedProxy } } : {}),
+							...(Option.isNone(publicOrigin) ? { sameOrigin: true } : {}),
 						}),
 					};
 
