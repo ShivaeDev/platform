@@ -1,7 +1,7 @@
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { isolatedGit } from "@shivaedev/test-story/server/adapters/isolatedGit.ts";
+import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { cli } from "#test/cli.ts";
 import { commands } from "#test/cliCommands.ts";
 import { lockStory } from "#test/kit.ts";
@@ -15,7 +15,7 @@ export function gitUnavailable() {
 	});
 }
 
-function repositoryOn(cwd: string, branch: string, detached: boolean) {
+const repositoryOn = Effect.fnUntraced(function* (cwd: string, branch: string, detached: boolean) {
 	const steps = [
 		["init", "--quiet", "--initial-branch", branch],
 		...(detached
@@ -26,13 +26,12 @@ function repositoryOn(cwd: string, branch: string, detached: boolean) {
 			: []),
 	];
 	for (const args of steps) {
-		const result = isolatedGit(cwd, args);
-		if (result.status !== 0) {
-			return Effect.die(new Error(`git ${args.join(" ")} failed: ${result.stderr}`));
+		const result = yield* isolatedGit(cwd, args);
+		if (result.exitCode !== 0) {
+			return yield* Effect.die(new Error(`git ${args.join(" ")} failed: ${result.stderr}`));
 		}
 	}
-	return Effect.void;
-}
+});
 
 export function heldByAnotherProcess(branch?: string, detached = false) {
 	return lockStory.trait(

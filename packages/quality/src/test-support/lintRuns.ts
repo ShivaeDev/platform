@@ -1,27 +1,28 @@
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import { Effect, FileSystem, Path, Tracer } from "effect";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
-import { type Run, runQualityWith } from "#testing/adapters/cli.ts";
+import { runQualityWith } from "#testing/adapters/cli.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface LintRunEngine {
-	answer: Run | undefined;
+	answer: CommandResult | undefined;
 	environment: Readonly<Record<string, string>>;
 	readonly root: string;
 	readonly spans: string[];
 }
 
-function answered(engine: LintRunEngine): Effect.Effect<Run> {
+function answered(engine: LintRunEngine): Effect.Effect<CommandResult> {
 	return engine.answer === undefined ? Effect.die(new Error("Run quality lint before reading its answer")) : Effect.succeed(engine.answer);
 }
 
-function outcomeOf({ status }: Run): string {
-	if (status === 0) {
+function outcomeOf({ exitCode }: CommandResult): string {
+	if (exitCode === 0) {
 		return "passed";
 	}
-	return status === 1 ? "rejected" : `exited ${String(status)}`;
+	return exitCode === 1 ? "rejected" : `exited ${String(exitCode)}`;
 }
 
 const writeAll = Effect.fn("LintRuns.writeAll")(function* (root: string, files: readonly SeedFile[]) {
@@ -103,7 +104,7 @@ export function effectInstalled() {
 export function debtRecorded() {
 	return lintRunStory.trait("repository", "quality baseline write has recorded every finding of every rule as debt", (engine) =>
 		Effect.flatMap(runQualityWith(engine.root, {}, "baseline", "write"), (run) =>
-			run.status === 0 ? Effect.void : Effect.die(new Error(`quality baseline write failed:\n${run.stdout}${run.stderr}`)),
+			run.exitCode === 0 ? Effect.void : Effect.die(new Error(`quality baseline write failed:\n${run.stdout}${run.stderr}`)),
 		),
 	);
 }
