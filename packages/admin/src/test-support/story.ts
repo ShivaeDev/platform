@@ -62,7 +62,7 @@ function adminOutcome<A, E>(effect: Effect.Effect<A, E>, success: string) {
 			const error = Cause.squash(cause);
 			if (
 				error instanceof Error
-				&& /^(?:Duplicate admin (?:page id|RPC tag|path): |Overlapping admin paths: |Missing admin module: |Unregistered admin module: |Admin page .* is served by a module )/u.test(
+				&& /^(?:Duplicate admin (?:page id|RPC tag|path): |Overlapping admin paths: |Admin detail path .* must be under page path |Missing admin module: |Unregistered admin module: |Admin page .* is served by a module )/u.test(
 					error.message,
 				)
 			) {
@@ -87,7 +87,7 @@ export const registrationStory = storyKit({
 	stages: [],
 	verbs: (registry, story) => ({
 		composeRoutes: (composition: "together" | "modules", ...routes: readonly RoutePaths[]) => {
-			story.tell(`compose ${routes.map((route) => route.path).join(" and ")} ${composition}`);
+			story.tell(`compose ${routes.map((route) => route.detail ?? route.path).join(" and ")} ${composition}`);
 			const pages = routePages(routes);
 			const combined = composition === "together" ? adminRegistry(...pages) : mergeAdminRegistries(...pages.map((page) => adminRegistry(page)));
 			return outcome(combined, "composed");

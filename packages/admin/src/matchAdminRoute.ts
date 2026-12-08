@@ -22,5 +22,7 @@ export function matchAdminRoute(routes: readonly AdminRoute[], pathname: string)
 	if (actual.join("/") === "/admin") {
 		return routes[0];
 	}
-	return routes.find((route) => matchesPath(route.path, actual));
+	return (
+		routes.find((route) => matchesPath(route.path, actual)) ?? routes.find((route) => route.detail !== undefined && matchesPath(route.detail, actual))
+	);
 }

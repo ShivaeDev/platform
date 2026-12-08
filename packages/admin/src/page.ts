@@ -7,6 +7,7 @@ import type { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import type { IdentityFailures } from "@shivaedev/identity/middleware.ts";
 
 export interface AdminRoute {
+	readonly detail?: string;
 	readonly path: string;
 	readonly permission: Permission;
 	readonly title: string;

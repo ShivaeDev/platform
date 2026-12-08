@@ -11,7 +11,7 @@ export const Jobs = adminPage({
 	contract: FakeJobs,
 	id: "jobs",
 	permission: JobsPermission,
-	route: { path: "/admin/jobs", title: "Jobs" },
+	route: { detail: "/admin/jobs/$id", path: "/admin/jobs", title: "Jobs" },
 });
 export const Users = adminPage({
 	contract: FakeUsers,
@@ -25,6 +25,12 @@ export const Registry = adminRegistry(Jobs, Users);
 export const Profile = query("profile", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String });
 const reports = contract("admin.reports", { queries: [Profile] });
 export const pagesBesideJobs = {
+	"a page that reuses the jobs detail pattern": adminPage({
+		contract: reports,
+		id: "reports",
+		permission: UsersPermission,
+		route: { detail: "/admin/jobs/$job", path: "/admin", title: "Reports" },
+	}),
 	"a page that reuses the jobs page's id": adminPage({
 		contract: reports,
 		id: "jobs",

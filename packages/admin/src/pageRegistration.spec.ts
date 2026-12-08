@@ -2,7 +2,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { pageHost } from "#test/pageHost.ts";
 
-for (const path of ["/admin/workspaces", "/admin/workspaces?tab=members", "/admin/workspaces/"]) {
+for (const path of ["/admin/workspaces", "/admin/workspaces/studio", "/admin/workspaces/studio?tab=members", "/admin/workspaces/"]) {
 	pageHost.it(`a role holding only workspaces.read loads ${path}`, [], function* ({ openDocument }) {
 		expect(yield* openDocument(path, "workspace-reader")).toStrictEqual({ body: `<main>Workspaces: ${path}</main>`, status: 200 });
 	});
@@ -24,7 +24,7 @@ for (const [role, answer] of [
 }
 
 pageHost.it("an unregistered admin document is not served", [], function* ({ openDocument }) {
-	expect(yield* openDocument("/admin/workspaces/studio", "workspace-reader")).toMatchObject({ body: "", status: 404 });
+	expect(yield* openDocument("/admin/workspaces/studio/settings", "workspace-reader")).toMatchObject({ body: "", status: 404 });
 });
 
 for (const path of ["/admin", "/admin/"]) {

@@ -17,7 +17,7 @@ export const Workspaces = adminPage({
 	contract: WorkspaceAdminClient,
 	id: "workspaces",
 	permission: WorkspacesPermission,
-	route: { path: "/admin/workspaces", title: "Workspaces" },
+	route: { detail: "/admin/workspaces/$id/", path: "/admin/workspaces", title: "Workspaces" },
 });
 const WorkspaceExports = adminPage({
 	contract: ExportReadsClient,

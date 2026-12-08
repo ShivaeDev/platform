@@ -61,7 +61,7 @@ sessionApps.it(
 	},
 );
 
-for (const path of ["/admin", "/admin/reports"]) {
+for (const path of ["/admin", "/admin/reports", "/admin/reports/new", "/admin/reports/7"]) {
 	sessionApps.it(
 		`a viewer without the admin page's permission is refused at ${path}`,
 		[openedAt(path, "alice", { caught: "forbidden" })],
@@ -76,7 +76,8 @@ for (const path of ["/admin", "/admin/reports"]) {
 
 for (const [path, shown] of [
 	["/admin", "Admin index"],
-	["/admin/reports", "Reports"],
+	["/admin/reports/new", "New report"],
+	["/admin/reports/7", "Report"],
 ] as const) {
 	sessionApps.it(`a viewer with the admin page's permission opens ${path}`, [openedAt(path, "alice, who may read reports")], function* ({ heading }) {
 		expect(yield* heading()).toBe(shown);
