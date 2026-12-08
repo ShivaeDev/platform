@@ -7,37 +7,21 @@ import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
-import type { ClientModule, SessionUser } from "#client/module.ts";
+import type { SessionUser } from "#client/module.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { Host } from "#test/session-app/Host.tsx";
-import {
-	accountModule,
-	brokenModule,
-	clockModule,
-	countHomeModule,
-	countModule,
-	countShellModule,
-	deskModule,
-	diaryModule,
-	guardedMarketingModule,
-	marketingModule,
-	notesModule,
-	pathlessHomeModule,
-	ReadReports,
-	reportsModule,
-	signedInHomeModule,
-	workspaceShellModule,
-} from "#test/session-app/modules.tsx";
+import { accountModule, brokenModule, countModule, diaryModule, notesModule, ReadReports, reportsModule } from "#test/session-app/modules.tsx";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
-import { NotFound } from "#test/session-app/screens.tsx";
+import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
 
 interface State {
 	readonly backend: SessionBackend;
 	readonly caught: string[];
 	check?: () => void;
+	readonly checkAnswers: (() => void)[];
 	checks: number;
 	readonly clock: Clock.Clock;
 	connection?: AppConnection;
@@ -89,6 +73,7 @@ export const sessionApps = storyKit(
 		(clock): State => ({
 			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
 			caught: [],
+			checkAnswers: [],
 			checks: 0,
 			clock,
 			deletionAnswer: Promise.withResolvers(),
@@ -114,6 +99,17 @@ export const sessionApps = storyKit(
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
 			failure: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent)),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
+			goesBack: () =>
+				settled(state, screen, () =>
+					screen.act("the visitor goes back", () => {
+						const history = state.history;
+						if (history === "browser" || history === undefined) {
+							window.history.back();
+						} else {
+							history.back();
+						}
+					}),
+				),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
 			location: () => Effect.sync(() => opened(state).location().href),
@@ -125,6 +121,24 @@ export const sessionApps = storyKit(
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
+			serverEndsSession: () =>
+				screen.act("the server ends the session, and nothing has checked it yet", () => {
+					state.signedOut = true;
+				}),
+			sessionCheckAnswers: () =>
+				settled(state, screen, () =>
+					screen.act("the session check in flight answers", () => {
+						for (const give of state.checkAnswers.splice(0)) {
+							give();
+						}
+					}),
+				),
+			sessionCheckFindsGrantsRevoked: () =>
+				settled(state, screen, () =>
+					screen.act("a session check finds the viewer's grants revoked", () => {
+						state.check?.();
+					}),
+				),
 			sessionCheckFindsItEnded: () =>
 				settled(state, screen, () =>
 					screen.act("the server has ended the session, and a session check finds it gone", () => {
@@ -160,31 +174,16 @@ function storyClockRuntime(clock: Clock.Clock) {
 	return runtime;
 }
 
-const ROUTINGS = {
-	"its own not-found page": { notFound: NotFound },
-	"no routing options": {},
-	"refused routes hidden behind its not-found page": { hidden: true, notFound: NotFound },
-	"refused routes hidden with no not-found page of its own": { hidden: true },
-	"route errors reported to the app": {},
-} satisfies Record<string, SessionRouting>;
+const CHECKS = {
+	"only when the story answers": ", and each session check stays in flight until the story answers it",
+	"signed out": ", and every session check answers signed out",
+};
 
-type Routing = keyof typeof ROUTINGS;
-
-const SITES = {
-	"a clock page that reads no contract": { home: true, modules: [clockModule] },
-	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
-	"a home that needs a session and loads the count": { home: false, modules: [countHomeModule] },
-	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
-	"a marketing home and a module home under a pathless signed-in layout": { home: false, modules: [marketingModule, pathlessHomeModule] },
-	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
-	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
-	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule], stops: true },
-	"a shell that reads the workspace": { home: true, modules: [workspaceShellModule] },
-	"a shell whose first workspace read fails": { home: true, modules: [workspaceShellModule], workspace: ["InternalServerError"] },
-	"only its own home": { home: true, modules: [] },
-	"two modules that declare the shell's data": { home: true, modules: [workspaceShellModule, countShellModule], stops: true },
-	"two modules that serve the same paths": { home: true, modules: [deskModule], stops: true },
-} satisfies Record<string, { home: boolean; modules: readonly ClientModule[]; stops?: true; workspace?: SessionBackend["workspaceAnswers"] }>;
+function heldAnswers(state: State) {
+	return (give: () => void) => {
+		state.checkAnswers.push(give);
+	};
+}
 
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
@@ -197,7 +196,7 @@ export function openedAt(
 	viewer?: Viewer,
 	options: {
 		readonly caught?: keyof typeof CAUGHT;
-		readonly checkAnswers?: "signed out";
+		readonly checkAnswers?: keyof typeof CHECKS;
 		readonly history?: "the browser's own";
 		readonly routing?: Routing;
 		readonly site?: keyof typeof SITES;
@@ -206,7 +205,7 @@ export function openedAt(
 	const routing = options.routing ?? "no routing options";
 	const site = SITES[options.site ?? "only its own home"];
 	const pages = options.site === undefined ? "" : `, ${options.site}`;
-	const checked = options.checkAnswers === undefined ? "" : ", and every session check answers signed out";
+	const checked = options.checkAnswers === undefined ? "" : CHECKS[options.checkAnswers];
 	const caught = options.caught === undefined ? "" : `, where React catches ${options.caught}`;
 	const browser = options.history === undefined ? "" : ", passing it no history so it reads the browser's own";
 	const line = `${viewer ?? "a signed-out visitor"} opens an app with ${routing} at ${path}${pages}${browser}${checked}${caught}`;
@@ -245,7 +244,8 @@ export function openedAt(
 		}
 		const open = screen.open(
 			<Host
-				answer={() => (state.signedOut || options.checkAnswers !== undefined ? null : VIEWERS.alice)}
+				answer={() => (state.signedOut || options.checkAnswers === "signed out" ? null : VIEWERS.alice)}
+				answers={options.checkAnswers === "only when the story answers" ? heldAnswers(state) : undefined}
 				app={recorded}
 				checks={(check) => {
 					state.check = check;

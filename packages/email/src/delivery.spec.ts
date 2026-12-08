@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
-import { development, production, rejected, unavailableTwice } from "#test/traits.ts";
+import { development, hostedWith, production, rejected, unavailableTwice } from "#test/traits.ts";
 
 for (const kind of ["Confirm", "Reset"] as const) {
 	email.it(
@@ -132,6 +132,39 @@ email.it(
 		yield* outcomes([
 			["logs", logs, expect.stringMatching(/Reset your account.*https:\/\/app\.test\/reset\?token=<redacted>/u)],
 			["terminal", terminal, expect.not.stringContaining("production-link")],
+		]);
+	},
+);
+
+for (const nodeEnvironment of [undefined, "staging"]) {
+	email.it(
+		`a worker with ${nodeEnvironment === undefined ? "no NODE_ENV" : `NODE_ENV=${nodeEnvironment}`} is a deployment: without RESEND_API_KEY it refuses to start and prints no link`,
+		[hostedWith(nodeEnvironment)],
+		function* ({ enqueue, workerStartup, logs, terminal, delivered }) {
+			yield* enqueue("Reset", "https://app.test/reset?token=deployed-link");
+
+			yield* outcomes([
+				["startup", workerStartup, expect.stringMatching(/^configuration failed: .*RESEND_API_KEY/su)],
+				["terminal", terminal, expect.not.stringContaining("deployed-link")],
+				["logs", logs, expect.not.stringContaining("deployed-link")],
+				["delivered", delivered, []],
+			]);
+		},
+	);
+}
+
+email.it(
+	"a worker under NODE_ENV=development, as pnpm dev starts it, picks the log mailer and prints the openable link",
+	[hostedWith("development")],
+	function* ({ enqueue, workerStartup, untilIdle, terminal, delivered }) {
+		yield* enqueue("Reset", "https://app.test/reset?token=development-link");
+
+		expect(yield* workerStartup()).toBe("started");
+		yield* untilIdle();
+
+		yield* outcomes([
+			["terminal", terminal, expect.stringContaining("Reset: https://app.test/reset?token=development-link")],
+			["delivered", delivered, []],
 		]);
 	},
 );

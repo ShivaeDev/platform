@@ -40,7 +40,6 @@
 		"!src/**/*.test.ts",
 		"!src/**/*.spec.ts",
 		"!src/**/test-support",
-		"templates",
 		"CHANGELOG.md",
 		"README.md"
 	],

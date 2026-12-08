@@ -1,25 +1,26 @@
 import { Schema } from "effect";
+import { Login, Name, Path, Sha, Url, Word } from "#answerStrings.ts";
 
 export const User = Schema.Struct({
-	avatarUrl: Schema.String,
-	htmlUrl: Schema.String,
+	avatarUrl: Url,
+	htmlUrl: Url,
 	id: Schema.Number,
-	login: Schema.String,
-	type: Schema.String,
+	login: Login,
+	type: Word,
 }).pipe(Schema.encodeKeys({ avatarUrl: "avatar_url", htmlUrl: "html_url" }));
 
 export const Issue = Schema.Struct({
 	body: Schema.NullOr(Schema.String),
-	closedAt: Schema.NullOr(Schema.String),
-	createdAt: Schema.String,
-	htmlUrl: Schema.String,
+	closedAt: Schema.NullOr(Word),
+	createdAt: Word,
+	htmlUrl: Url,
 	id: Schema.Number,
-	labels: Schema.Array(Schema.Union([Schema.String, Schema.Struct({ name: Schema.optional(Schema.String) })])),
+	labels: Schema.Array(Schema.Union([Name, Schema.Struct({ name: Schema.optional(Name) })])),
 	number: Schema.Number,
-	pullRequest: Schema.optional(Schema.Struct({ url: Schema.String })),
+	pullRequest: Schema.optional(Schema.Struct({ url: Url })),
 	state: Schema.Literals(["open", "closed"]),
 	title: Schema.String,
-	updatedAt: Schema.String,
+	updatedAt: Word,
 	user: Schema.NullOr(User),
 }).pipe(
 	Schema.encodeKeys({ closedAt: "closed_at", createdAt: "created_at", htmlUrl: "html_url", pullRequest: "pull_request", updatedAt: "updated_at" }),
@@ -29,15 +30,15 @@ export const PullRequestFile = Schema.Struct({
 	additions: Schema.Number,
 	changes: Schema.Number,
 	deletions: Schema.Number,
-	filename: Schema.String,
+	filename: Path,
 	patch: Schema.optional(Schema.String),
-	previousFilename: Schema.optional(Schema.String),
-	sha: Schema.String,
-	status: Schema.String,
+	previousFilename: Schema.optional(Path),
+	sha: Sha,
+	status: Word,
 }).pipe(Schema.encodeKeys({ previousFilename: "previous_filename" }));
 
 export const CollaboratorPermission = Schema.Struct({
-	permission: Schema.String,
-	roleName: Schema.String,
+	permission: Word,
+	roleName: Name,
 	user: User,
 }).pipe(Schema.encodeKeys({ roleName: "role_name" }));

@@ -89,7 +89,7 @@ The server and worker use the same PostgreSQL database. Local `pnpm db:setup` is
 
 ### Server environment
 
-`pnpm migrate` needs only `DATABASE_URL`, shared with web and worker. In production (`NODE_ENV=production`), the worker also needs these settings:
+`pnpm migrate` needs only `DATABASE_URL`, shared with web and worker. In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, the worker also needs these settings:
 
 | Variable         | Value                                                                                                |
 | ---------------- | ---------------------------------------------------------------------------------------------------- |

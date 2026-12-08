@@ -23,7 +23,7 @@ function bindingName(node: ts.BindingElement): string | undefined {
 	return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : undefined;
 }
 
-export function databaseUrlReads(source: ts.SourceFile, checker: ts.TypeChecker): readonly ts.Node[] {
+export function environmentReads(source: ts.SourceFile, checker: ts.TypeChecker, isName: (name: string) => boolean): readonly ts.Node[] {
 	const visiting = new Set<ts.Node>();
 	function declaration(node: ts.Node): readonly string[] | undefined {
 		if (ts.isVariableDeclaration(node) && node.initializer !== undefined && (node.parent.flags & ts.NodeFlags.Const) !== 0) {
@@ -70,8 +70,8 @@ export function databaseUrlReads(source: ts.SourceFile, checker: ts.TypeChecker)
 	function environment(path: readonly string[] | undefined): boolean {
 		return path?.length === 2 && (path[0] === "process" || path[0] === "node:process") && path[1] === "env";
 	}
-	function databaseName(path: readonly string[] | undefined): boolean {
-		return path?.length === 1 && path[0]?.endsWith("DATABASE_URL") === true;
+	function variableName(path: readonly string[] | undefined): boolean {
+		return path?.length === 1 && path[0] !== undefined && isName(path[0]);
 	}
 	function environmentBinding(node: ts.BindingElement): boolean {
 		if (node.dotDotDotToken !== undefined || !ts.isObjectBindingPattern(node.parent)) {
@@ -82,7 +82,7 @@ export function databaseUrlReads(source: ts.SourceFile, checker: ts.TypeChecker)
 			ts.isVariableDeclaration(parent)
 			&& parent.initializer !== undefined
 			&& environment(value(parent.initializer))
-			&& bindingName(node)?.endsWith("DATABASE_URL") === true
+			&& isName(bindingName(node) ?? "")
 		);
 	}
 	function read(node: ts.Node): boolean {
@@ -95,7 +95,7 @@ export function databaseUrlReads(source: ts.SourceFile, checker: ts.TypeChecker)
 				&& (READERS.has(method) || method === "schema")
 				&& path.slice(0, -1).join("/") === "effect/Config"
 				&& argument !== undefined
-				&& databaseName(value(argument))
+				&& variableName(value(argument))
 			);
 		}
 		if (ts.isBindingElement(node)) {
@@ -105,7 +105,7 @@ export function databaseUrlReads(source: ts.SourceFile, checker: ts.TypeChecker)
 			return false;
 		}
 		const path = value(node);
-		return environment(path?.slice(0, -1)) && databaseName(path?.slice(-1)) && !write(node);
+		return environment(path?.slice(0, -1)) && variableName(path?.slice(-1)) && !write(node);
 	}
 	return nodesWhere(source, read);
 }
