@@ -2,8 +2,8 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, posix } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { Effect, FileSystem, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Effect, FileSystem } from "effect";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { declaredEntries, knipConfiguration } from "#adapters/knip/configuration.ts";
 import { knipReport } from "#adapters/knip/report.ts";
 import { childStarted } from "#engine/childStarted.ts";
@@ -45,38 +45,32 @@ export const runKnip = Effect.fn("Knip.runKnip")(function* (inputs: RuleInputs) 
 			yield* fs.writeFileString(config, JSON.stringify(configuration));
 			const tsconfig = yield* sourceConfig(inputs, Object.keys(configuration.workspaces), basename(temporary));
 			const cwd = join(inputs.root, posix.dirname(tsconfig), "run");
-			const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-			const child = yield* spawner.spawn(
-				ChildProcess.make(
-					process.execPath,
-					[
-						"--conditions=@shivaedev/source",
-						"--eval",
-						LAUNCH,
-						pathToFileURL(API).href,
-						pathToFileURL(BIN).href,
-						inputs.root,
-						"--directory",
-						inputs.root,
-						"--config",
-						config,
-						"--tsConfig",
-						tsconfig,
-						"--reporter",
-						"json",
-						"--include",
-						KNIP_ISSUES.join(","),
-						"--no-progress",
-					],
-					{ cwd, env: { "JITI_TRY_NATIVE": "true" }, extendEnv: true, stdin: "ignore" },
-				),
+			const running = yield* startCommand(
+				process.execPath,
+				[
+					"--conditions=@shivaedev/source",
+					"--eval",
+					LAUNCH,
+					pathToFileURL(API).href,
+					pathToFileURL(BIN).href,
+					inputs.root,
+					"--directory",
+					inputs.root,
+					"--config",
+					config,
+					"--tsConfig",
+					tsconfig,
+					"--reporter",
+					"json",
+					"--include",
+					KNIP_ISSUES.join(","),
+					"--no-progress",
+				],
+				{ cwd, env: { "JITI_TRY_NATIVE": "true" }, extendEnv: true },
 			);
 			yield* childStarted();
-			const [stdout, stderr, code] = yield* Effect.all(
-				[Stream.mkString(Stream.decodeText(child.stdout)), Stream.mkString(Stream.decodeText(child.stderr)), child.exitCode],
-				{ concurrency: "unbounded" },
-			);
-			const report = knipReport(stdout, stderr, Number(code));
+			const { exitCode, stderr, stdout } = yield* running.result;
+			const report = knipReport(stdout, stderr, exitCode);
 			return report.filter((finding) => checked.has(finding.file));
 		}),
 	);

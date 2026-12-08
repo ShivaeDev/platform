@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.64.0 - 2026-12-07
+
+### Added
+
+- A route that declares `staticData: { signedOut: true }` is only for signed-out visitors. A signed-in viewer who opens it, or signs in on it, goes on to its `returnTo` search value, or to `/` when there is none or it leaves the app's origin.
+- A `clientModule` callback receives the module's connection as its second argument. The connection's `runtime` is the `AtomRuntime` the app's contract clients run on, so a screen that reads only time (through `useNow`) follows the app client's clock, a story's test clock included, without borrowing an unrelated operation's `.runtime`.
+- `FailureLayout` carries the failure as `error`, so an application's `loadFailure` screen or `QueryViewDefaults` `failure` layout can tell one declared rejection from another, and a `heading` from the failed route's new `staticData.title`. The default failure screen shows that title as an `h1` above its message when the route declares one.
+- a `queryRoute` failure handler may be `{ retry: true, show }`, so the route's failure screen offers Retry for a rejection the app declared when reading again can change the answer.
+- one client module may declare `shell`, a `queryRoute` whose query the signed-in root route loads before any page renders. `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts` returns its state, typed through the registered `SessionRouter`, and `undefined` for a signed-out visitor. When the shell's first load fails, the `loadFailure` screen shows without the shell, with Retry. Two modules that declare `shell` stop the app where it is built, with an error naming both.
+- `sessionRoot` takes `modules` and `signedIn`, so a route tree built elsewhere gets the same root, the shell's loader included.
+- a route whose first load fails with a rejection its query declared `transient` offers Retry and loads on its own once the query answers. A loaded query's refresh notice offers Retry for it, and a `QueryView`'s failure goes once the live query reads again.
+
+### Fixed
+
+- `browserTracing` stops exporting for the page after the host answers its first export with 404, logging one warning that the host serves no browser trace route and that `browserTraces` must be enabled on the host. Before, Effect's exporter retried every minute, sending a request and logging a warning each time. Any other refusal still leaves Effect's exporter to back off and try again.
+- `useSignOut` runs its request through the same `leaving` wrapper in the auth owner's registry, so a sign-out that succeeds and unmounts the signed-in screens keeps its mark and a refused one clears it without a remount check.
+- two module routes that serve the same path, one under a pathless layout or with another parameter name such as `/notes/$id` and `/notes/{$noteId}`, stop `sessionRouter` and `SessionApp` at construction with an error naming the path, instead of TanStack keeping one and never matching the other.
+- `SessionBoundary` keeps the signed-in tree mounted while a sign-out request is pending, so the control that started it can show `useSignOut`'s `pending` as a busy state. A refused sign-out leaves the tree in place instead of remounting it and reloading its routes. The tree still unmounts once the request succeeds and stays held until the session clears.
+
+### Breaking
+
+- `useLeaveSession()` now returns `leaving(effect)`, which marks the history entry before `effect` runs and clears the mark if it fails, so a session check that finds the session ended before the request answers still lands on `/` (or on sign-in with nothing to return to when `/` needs a session) even though that ending interrupts the request and a refused request no longer leaves the mark behind. Wrap the request that ends the session instead of calling `leave()` after it answers: `leaving(account.delete.run(input))`.
+
 ## 0.63.0 - 2026-12-07
 
 ### Added

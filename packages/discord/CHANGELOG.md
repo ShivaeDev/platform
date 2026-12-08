@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.7.0 - 2026-12-07
+
+### Added
+
+- before each fresh identify the gateway reads `session_start_limit` from `GET /gateway/bot` and waits for its reset when no starts remain; a failed read logs a warning and identifies anyway.
+- `DELETE`, `GET`, `HEAD`, `PATCH` and `PUT` calls that fail with a 5xx status or a transport failure retry up to three times on an exponential, jittered backoff. `POST` is not retried.
+- `DiscordToken.fromEnv` reads the bot token from `DISCORD_TOKEN` through Effect Config as a redacted value. A missing or empty variable fails the Layer with `Config.ConfigError` before any request is sent.
+- A Discord status failure carries the answer decoded as `DiscordErrorBody` (`code`, `message`, `errors`) in `errorBody`, read from a 16 KiB excerpt so the nested field errors fit.
+- `DiscordTransportError` carries the HTTP client failure as `cause`, in Effect's serializable `HttpClientErrorSchema` form.
+- `request` and `DiscordRest.request` take `options.maxBodyBytes`, replacing the 1 MiB response limit for one call.
+
+### Changed
+
+- reconnects wait on an exponential, jittered backoff from one second, capped at one minute and reset after `READY` or `RESUMED`, and log the close code. A malformed gateway envelope reconnects and resumes instead of failing with `DiscordGatewayProtocolError`, which now marks only an unusable `HELLO` or `READY`.
+- `DiscordRest` runs one call at a time per route and major identifier instead of one per bot, so a slow call on one channel no longer holds up another.
+
+### Fixed
+
+- the gateway closes with code 4000 before a resume, so Discord keeps the session, and with 1000 before a fresh identify.
+- Each interaction's callback has its own queue and rate-limit bucket, so an answer Discord holds no longer delays another interaction's answer, and a global rate limit no longer delays interaction callbacks, which Discord exempts from it.
+- A webhook or interaction call that fails at the transport, or whose answer is cut off mid-body, no longer carries its token in `DiscordTransportError`. The failure's message, JSON and cause chain name the call by its tokenless URL (`/webhooks/42/:token`); `DiscordTransportError` now carries `method` and that `url`, and its `cause` keeps the failure's kind and underlying cause without the request.
+- status failures and `RemoteRateLimited` no longer carry a webhook or interaction token in `url`, and calls on those paths send no HTTP client span with the token in its URL attributes.
+- Rate-limit route keys no longer hold webhook or interaction tokens; a webhook's major is its id.
+
+### Breaking
+
+- `DiscordGateway.layer` requires `DiscordRest`, because the gateway reads Discord's session start limit before it identifies. Provide the REST Layer to the gateway: `DiscordGateway.layer.pipe(Layer.provideMerge(layer))`.
+
 ## 0.6.0 - 2026-12-07
 
 ### Added
