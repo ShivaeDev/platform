@@ -111,13 +111,15 @@ function renderNotice(notice: Notice): ReactNode {
 	return <p data-notice={notice.kind}>{notice.message}</p>;
 }
 
+export function Notices({ children }: { readonly children: ReactNode }): ReactElement {
+	return <NoticeHost render={renderNotice}>{children}</NoticeHost>;
+}
+
 export function Shell({ children }: { readonly children: ReactNode }): ReactElement {
 	return (
 		<div data-shell="">
-			<NoticeHost render={renderNotice}>
-				<WorkspaceBar />
-				{children}
-			</NoticeHost>
+			<WorkspaceBar />
+			{children}
 		</div>
 	);
 }

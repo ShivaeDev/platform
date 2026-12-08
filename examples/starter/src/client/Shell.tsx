@@ -1,6 +1,5 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { Children, type ReactElement, type ReactNode } from "react";
-import { Notices } from "#client/Notices.tsx";
 import { ThemeToggle } from "#client/ThemeToggle.tsx";
 
 declare module "@tanstack/react-router" {
@@ -27,7 +26,7 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	const navigation = !fullScreen && menu.length > 0 && <nav aria-label="Main">{menu}</nav>;
 	const footerContent = !fullScreen && footer.length > 0 && <footer>{footer}</footer>;
 	return (
-		<Notices>
+		<>
 			<div className="mx-auto w-full max-w-2xl px-4 pt-4 sm:px-6">
 				<ThemeToggle />
 			</div>
@@ -36,6 +35,6 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 			{children}
 			{overlays}
 			{footerContent}
-		</Notices>
+		</>
 	);
 }
