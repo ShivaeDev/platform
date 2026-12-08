@@ -3,10 +3,7 @@ import { Rpc, type RpcGroup, type RpcMiddleware, RpcSchema } from "effect/rpc";
 import { rpcBoundary } from "@shivaedev/errors/rpcBoundary.ts";
 import { recordOriginalOnSpan } from "#recordOriginalOnSpan.ts";
 
-function rejections(rpc: Rpc.Any) {
-	if (!Rpc.isRpc(rpc)) {
-		return undefined;
-	}
+function rejections(rpc: Rpc.AnyWithProps) {
 	const middlewares: ReadonlySet<RpcMiddleware.AnyService> = rpc.middlewares;
 	const failures: Schema.Top[] = [rpc.errorSchema, ...[...middlewares].map((middleware) => middleware.error)];
 	const Rejection = Schema.Union(RpcSchema.isStreamSchema(rpc.successSchema) ? [...failures, rpc.successSchema.error] : failures);
@@ -38,9 +35,8 @@ export function hostBoundary<TRpcs extends Rpc.Any, A, E, R>(group: RpcGroup.Rpc
 			const replaced = new Map(context.mapUnsafe);
 			for (const rpc of group.requests.values()) {
 				const served: Rpc.Handler<string> | undefined = context.mapUnsafe.get(rpc.key);
-				const schema = rejections(rpc);
-				if (served !== undefined && schema !== undefined && Rpc.isRpc(rpc)) {
-					replaced.set(rpc.key, { ...served, handler: bounded(served.handler, schema, RpcSchema.isStreamSchema(rpc.successSchema)) });
+				if (served !== undefined && Rpc.isRpc(rpc)) {
+					replaced.set(rpc.key, { ...served, handler: bounded(served.handler, rejections(rpc), RpcSchema.isStreamSchema(rpc.successSchema)) });
 				}
 			}
 			return Context.makeUnsafe<A>(replaced);
