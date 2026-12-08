@@ -52,7 +52,6 @@ const CODE = /\.[cm]?[jt]sx?$/u;
 
 const OtherNamesOptions = Schema.Struct({
 	content: GlobDeclarations,
-	toolOwned: GlobDeclarations,
 });
 
 function stylesheetMessage(path: string, stem: string, importedBy: readonly string[]): string | undefined {
@@ -104,7 +103,7 @@ export const otherNames = defineRule({
 				content: gitignoreGlobs(globPatterns(options.content)),
 				native: nativeNames(files),
 				stylesheets: yield* stylesheetImporters({ files, readText, sources }),
-				toolOwned: gitignoreGlobs([...DEFAULT_TOOL_OWNED, ...globPatterns(options.toolOwned)]),
+				toolOwned: gitignoreGlobs(DEFAULT_TOOL_OWNED),
 			};
 			return files.flatMap((path): readonly Finding[] => {
 				const message = messageFor(path, context);

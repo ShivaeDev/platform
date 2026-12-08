@@ -14,6 +14,52 @@ import { workspaceSection } from "#quality/workspaceSection.ts";
 export default defineConfig({
 	exceptions: [
 		{
+			"files": [
+				"packages/identity/src/server/better-auth/sessionAdministration.ts",
+				"packages/identity/src/server/better-auth/sweepExpiredSessions.ts",
+				"packages/identity/src/server/better-auth/test-support/accountDeletion.ts",
+				"packages/identity/src/server/better-auth/test-support/exportAccounts.ts",
+				"packages/identity/src/server/better-auth/test-support/foreignSchema.ts",
+				"packages/identity/src/server/better-auth/testDatabase.ts",
+			],
+			"reason": "Identity owns Better Auth storage and provider integration.",
+			"rules": ["boundaries/auth-sql"],
+		},
+		{
+			"files": [
+				"packages/github/src/status.ts",
+				"packages/identity/src/server/better-auth/adapters/bearerSessions.ts",
+				"packages/pr-watch/src/requestFailure.ts",
+			],
+			"reason": "This HTTP adapter translates transport statuses into domain errors.",
+			"rules": ["boundaries/http-status"],
+		},
+		{
+			"files": ["packages/identity/src/client/adapters/authCall.ts"],
+			"reason": "This Better Auth client adapter translates HTTP rate limits into typed AuthFailure errors.",
+			"rules": ["boundaries/http-status"],
+		},
+		{
+			"files": ["packages/identity/src/test-support/better-auth/database.ts"],
+			"reason": "This HTTP story adapter translates Better Auth responses into storage outcomes.",
+			"rules": ["boundaries/http-status"],
+		},
+		{
+			"files": ["packages/identity/src/test-support/native-sessions/originVerbs.ts"],
+			"reason": "This HTTP story adapter translates origin-check responses into caller outcomes.",
+			"rules": ["boundaries/http-status"],
+		},
+		{
+			"files": ["packages/react/src/client/adapters/browserTracing.ts"],
+			"reason": "The browser trace exporter reads a 404 from the host's trace route as a host without the route.",
+			"rules": ["boundaries/http-status"],
+		},
+		{
+			"files": ["packages/environment/src/deployment.ts"],
+			"reason": "This module is the one reading of NODE_ENV, and it fails closed.",
+			"rules": ["boundaries/node-env"],
+		},
+		{
 			"files": ["packages/command/src/runCommand.ts"],
 			"reason": "This is the one runner that effect/process-starts sends every other process start to.",
 			"rules": ["effect/process-starts"],
@@ -125,57 +171,5 @@ export default defineConfig({
 		workspaceSection,
 	],
 	preCommit: "staged",
-	rules: {
-		"boundaries/auth-sql": {
-			options: {
-				owners: [
-					{ glob: "packages/identity/src/server/better-auth/**", reason: "Identity owns Better Auth storage and provider integration." },
-					{ glob: "examples/starter/src/server/migrations/0001_auth.ts", reason: "This migration creates the Better Auth tables." },
-					{
-						glob: "examples/starter/src/server/migrations/0004_stored_roles.ts",
-						reason: "This migration normalizes stored Better Auth roles.",
-					},
-				],
-			},
-		},
-		"boundaries/http-status": {
-			options: {
-				edge: [
-					{
-						glob: "script/package-check/pinnedTarballs.ts",
-						reason: "The npm adapter selects unpublished release archives from registry responses.",
-					},
-					{
-						glob: "packages/discord/src/restStatus.ts",
-						reason: "Discord's REST adapter classifies provider rate limits before reading their retry delay.",
-					},
-					{ glob: "packages/github/src/status.ts", reason: "This HTTP adapter translates transport statuses into domain errors." },
-					{ glob: "packages/identity/src/server/**", reason: "This HTTP adapter translates transport statuses into domain errors." },
-					{
-						glob: "packages/identity/src/test-support/better-auth/database.ts",
-						reason: "This HTTP story adapter translates Better Auth responses into storage outcomes.",
-					},
-					{
-						glob: "packages/identity/src/test-support/native-sessions/originVerbs.ts",
-						reason: "This HTTP story adapter translates origin-check responses into caller outcomes.",
-					},
-					{ glob: "packages/pr-watch/src/requestFailure.ts", reason: "This HTTP adapter translates transport statuses into domain errors." },
-					{
-						glob: "packages/identity/src/client/adapters/authCall.ts",
-						reason: "This Better Auth client adapter translates HTTP rate limits into typed AuthFailure errors.",
-					},
-					{
-						glob: "packages/react/src/client/adapters/browserTracing.ts",
-						reason: "The browser trace exporter reads a 404 from the host's trace route as a host without the route.",
-					},
-				],
-			},
-		},
-		"boundaries/node-env": {
-			options: {
-				owners: [{ glob: "packages/environment/src/deployment.ts", reason: "This module is the one reading of NODE_ENV, and it fails closed." }],
-			},
-		},
-	},
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

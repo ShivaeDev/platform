@@ -1,3 +1,4 @@
+import type { Rule } from "#rule.ts";
 import { folderNames } from "#rules/files/folderNames.ts";
 import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
 import { otherNames } from "#rules/files/otherNames.ts";
@@ -60,7 +61,7 @@ const besideCapacitor = repositoryHas(
 	{ content: "", path: "ios/App/App/Bad_Image.png" },
 );
 
-const authoredBeside = [
+const authoredBeside: readonly (readonly [Rule<string, never>, string, readonly string[]])[] = [
 	[folderNames, "folders", ["ios/App/App/WrongFolder", "ios/src/WrongFolder"]],
 	[otherNames, "assets", ["android/assets/Bad_Image.png", "ios/App/App/Bad_Image.png"]],
 	[namedAfterExport, "modules", ["android/wrong-name.js", "ios/wrong-name.ts"]],
@@ -95,7 +96,7 @@ const outsideConventions = repositoryHas(
 	{ content: "export function loadItem() {}", path: "desktop/Brand.xcassets/wrong-name.js" },
 );
 
-const outside = [
+const outside: readonly (readonly [Rule<string, never>, string, readonly string[]])[] = [
 	[
 		folderNames,
 		"folders",
