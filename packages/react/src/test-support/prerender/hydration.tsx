@@ -144,21 +144,13 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 			}),
 		),
 		() =>
-			Effect.promise(() =>
-				act(async () => {
+			Effect.sync(() => {
+				act(() => {
 					state.root?.unmount();
-					await new Promise<void>((resolve) => {
-						queueMicrotask(resolve);
-					});
-				}),
-			).pipe(
-				Effect.andThen(
-					Effect.sync(() => {
-						registry.dispose();
-						container.remove();
-					}),
-				),
-			),
+				});
+				registry.dispose();
+				container.remove();
+			}),
 	);
 });
 

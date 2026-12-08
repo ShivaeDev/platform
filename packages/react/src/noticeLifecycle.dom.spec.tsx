@@ -80,6 +80,16 @@ noticesStory.it(
 );
 
 noticesStory.it(
+	"an app that unmounts and disposes its atom registry in one task while notices show tears the notice host down without an error",
+	[twoRemovalNotices()],
+	function* ({ appTearsDown, notices }) {
+		yield* appTearsDown();
+
+		expect(yield* notices()).toStrictEqual([]);
+	},
+);
+
+noticesStory.it(
 	"opening the notice host again shows no notice its closing released",
 	[undoInterruptedByClosingHost()],
 	function* ({ notices, reopenHost }) {

@@ -104,7 +104,7 @@ export function NoticeHost({
 		[store],
 	);
 	useLayoutEffect(() => {
-		store.active = true;
+		store.open();
 		const landing = registry.get(landingNotice);
 		if (landing !== undefined) {
 			registry.set(landingNotice, undefined);
