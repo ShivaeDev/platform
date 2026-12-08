@@ -1,5 +1,5 @@
-import { Deferred, Effect, Queue } from "effect";
-import type { LineProcess } from "#adapters/process.ts";
+import { type Cause, Deferred, Effect, Exit, Queue, Stream } from "effect";
+import type { LineProcess } from "#ProcessSpawner.ts";
 import { PINNED_CLI_VERSION } from "#protocol.ts";
 import { children } from "#test/children.ts";
 import { models } from "#test/models.ts";
@@ -19,10 +19,15 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 	const replies: Frame[] = [];
 	const processEvents: string[] = [];
 	const history: { id: string; status: string; items: unknown[] }[] = [];
-	let line: (text: string) => void = () => {
-		throw new Error("Connect the peer first");
-	};
-	let exit: () => void = () => undefined;
+	const output = yield* Queue.unbounded<string, Cause.Done>();
+	const stopped = yield* Deferred.make<number>();
+	function line(text: string) {
+		Queue.offerUnsafe(output, text);
+	}
+	function exit() {
+		Queue.endUnsafe(output);
+		Deferred.doneUnsafe(stopped, Exit.succeed(0));
+	}
 	let loseAcknowledgement = false;
 	let drainRejection = false;
 	let noActiveTurn = false;
@@ -53,65 +58,62 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 			respond(id, { turn });
 		}
 	}
+	function answer(raw: string) {
+		const frame: Frame = JSON.parse(raw);
+		frames.push(frame);
+		Queue.offerUnsafe(received, frame);
+		const { id, method, params = {} } = frame;
+		if (method === undefined) {
+			replies.push(frame);
+			Queue.offerUnsafe(answered, frame);
+			return;
+		}
+		switch (method ?? "") {
+			case "initialize":
+				respond(id, { userAgent: `codex/${PINNED_CLI_VERSION} linux` });
+				break;
+			case "thread/start":
+			case "thread/resume":
+				respond(id, { thread: { id: params.threadId ?? "root" } });
+				break;
+			case "turn/start":
+				submit(id, params);
+				break;
+			case "thread/turns/list":
+				respond(id, { data: history, nextCursor: null });
+				break;
+			case "thread/items/list":
+				respond(id, { data: (history.find((turn) => turn.id === params.turnId)?.items ?? []).map((item) => ({ item })), nextCursor: null });
+				break;
+			case "turn/steer":
+				respond(id, { turnId: params.expectedTurnId });
+				break;
+			case "turn/interrupt":
+				if (noActiveTurn) {
+					line(JSON.stringify({ error: { code: -32_000, message: "no active turn" }, id }));
+				} else if (drainRejection) {
+					line(JSON.stringify({ error: { code: -32_000, message: "timeout waiting for turn to drain" }, id }));
+				} else {
+					respond(id, {});
+				}
+				break;
+			case "thread/list":
+				respond(id, children);
+				break;
+			case "model/list":
+				respond(id, models);
+				break;
+		}
+	}
 	const peer: LineProcess = {
-		kill: () => {
+		endInput: Effect.sync(() => {
 			processEvents.push("stopped");
 			exit();
-		},
-		onExit: (listener) => {
-			exit = () => listener(0);
-		},
-		onLine: (listener) => {
-			line = listener;
-		},
-		onStderr: () => undefined,
-		write: (raw) => {
-			const frame: Frame = JSON.parse(raw);
-			frames.push(frame);
-			Queue.offerUnsafe(received, frame);
-			const { id, method, params = {} } = frame;
-			if (method === undefined) {
-				replies.push(frame);
-				Queue.offerUnsafe(answered, frame);
-				return;
-			}
-			switch (method ?? "") {
-				case "initialize":
-					respond(id, { userAgent: `codex/${PINNED_CLI_VERSION} linux` });
-					break;
-				case "thread/start":
-				case "thread/resume":
-					respond(id, { thread: { id: params.threadId ?? "root" } });
-					break;
-				case "turn/start":
-					submit(id, params);
-					break;
-				case "thread/turns/list":
-					respond(id, { data: history, nextCursor: null });
-					break;
-				case "thread/items/list":
-					respond(id, { data: (history.find((turn) => turn.id === params.turnId)?.items ?? []).map((item) => ({ item })), nextCursor: null });
-					break;
-				case "turn/steer":
-					respond(id, { turnId: params.expectedTurnId });
-					break;
-				case "turn/interrupt":
-					if (noActiveTurn) {
-						line(JSON.stringify({ error: { code: -32_000, message: "no active turn" }, id }));
-					} else if (drainRejection) {
-						line(JSON.stringify({ error: { code: -32_000, message: "timeout waiting for turn to drain" }, id }));
-					} else {
-						respond(id, {});
-					}
-					break;
-				case "thread/list":
-					respond(id, children);
-					break;
-				case "model/list":
-					respond(id, models);
-					break;
-			}
-		},
+		}),
+		exitCode: Deferred.await(stopped),
+		stderr: Stream.empty,
+		stdout: Stream.fromQueue(output),
+		write: (raw) => Effect.sync(() => answer(raw)),
 	};
 	return {
 		anotherOperationCompleted: () => {
@@ -137,7 +139,7 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 				history.push({ ...first, id: "duplicate" });
 			}
 		},
-		exit: () => exit(),
+		exit,
 		finish: (turnId: string) => {
 			const turn = history.find((candidate) => candidate.id === turnId);
 			if (turn !== undefined) {
@@ -166,10 +168,11 @@ export const scriptedPeer = Effect.fn("Codex.scriptedPeer")(function* () {
 		serverRequest: (method: string, params: unknown) => {
 			line(JSON.stringify({ id: "provider-request", method, params }));
 		},
-		spawn: () => {
-			processEvents.push("started");
-			return peer;
-		},
+		spawn: () =>
+			Effect.sync(() => {
+				processEvents.push("started");
+				return peer;
+			}),
 		submitted,
 		tool: (threadId = "root") => {
 			toolCount += 1;

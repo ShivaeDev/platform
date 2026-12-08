@@ -1,6 +1,6 @@
 # @shivaedev/command
 
-Run a child process from Effect and get its output or a typed failure that says what went wrong, without rewriting the same spawn, stream collection and exit-code check in every package.
+Run a child process from Effect, whether it runs to completion or serves for as long as a scope lasts, and get its output or a typed failure that says what went wrong, without rewriting the same spawn, stream handling and exit-code check in every package.
 
 ## Why you want this
 
@@ -22,12 +22,26 @@ const head = commandOutput("git", ["rev-parse", "HEAD"], { cwd: repository });
 
 ### Working while a command runs
 
-`startCommand(command, args, options)` starts the child in the caller's `Scope` and returns at once with a `RunningCommand`. Its `result` waits for the same `{ exitCode, stderr, stdout }` that `runCommand` answers, and `kill(signal)` sends the child that signal. The output is read from the moment the child starts, so the caller can work, wait for something else or forward a signal before it reads `result`. Closing the scope stops a child that is still running.
+`startCommand(command, args, options)` starts the child in the caller's `Scope` and returns at once with a `RunningCommand`. Closing that scope stops a child that is still running. A `RunningCommand` has:
+
+- `stdout` and `stderr`: streams of the lines the child prints to each pipe, for scanning a server's output until it is ready or showing a long run live. Each ends when the child closes that pipe.
+- `exitCode`: waits for the child to exit.
+- `result`: reads the whole output and the exit code into the same `{ exitCode, stderr, stdout }` that `runCommand` answers.
+- `signal(signal)`: sends the child and its process group a signal and returns at once, for a signal the child answers and keeps running, such as `SIGUSR2` or a forwarded `SIGINT`.
+- `kill(signal)`: stops the child with the signal, `SIGTERM` by default, and waits until it exits.
+- `pid`: the child's process id.
+- `channel`: a stream of the lines the child writes back over the channel, when the caller opened one with the `channel` option, and empty otherwise.
+
+The line streams and `result` read the same pipes, so read each pipe through one of them. The child waits when nobody reads a full pipe, so read both streams and keep reading after the line you waited for, for example in fibers forked into the same scope.
 
 ```ts
-const running = yield* startCommand("pnpm", ["test"], { inherit: true, interactive: true });
-yield* Effect.forkScoped(Effect.forever(Effect.flatMap(Queue.take(signals), running.kill)));
-const { exitCode } = yield* running.result;
+const running = yield* startCommand("postgres", args, { killSignal: "SIGINT" });
+const ready = yield* Deferred.make<void>();
+yield* Effect.forkScoped(Stream.runDrain(running.stdout));
+yield* Effect.forkScoped(
+	Stream.runForEach(running.stderr, (line) => (line.includes("ready to accept connections") ? Deferred.succeed(ready, undefined) : Effect.void)),
+);
+yield* Deferred.await(ready);
 ```
 
 ### Failures
@@ -42,11 +56,14 @@ A command that cannot start fails with Effect's `PlatformError`. `missingExecuta
 
 ### Options
 
+- `channel`: a stream of text written to a two-way channel on the child's file descriptor 3, for a child that talks with its caller while it runs, as a test host reporting that it is ready does. A Node child opens its end with `new Socket({ fd: 3 })` from `node:net`. The channel's write side closes when the stream ends, and `RunningCommand.channel` reads its answers.
 - `cwd`: the working directory of the child.
 - `env`: variables for the child. As in `effect/process`, the child sees only these variables unless `extendEnv` is `true`, which adds them on top of the current environment.
 - `inherit`: the child writes straight to this process's stdout and stderr, as a command run from a terminal does. The result's `stdout` and `stderr` are then empty, and `CommandFailed` carries only the exit code.
-- `input`: text written to the child's stdin.
+- `forceKillAfter`: how long a child may take to exit after its stop signal before it is killed with `SIGKILL`. Without it, closing the scope waits for the child to exit.
+- `input`: text written to the child's stdin, or a stream of text written as it arrives. The child's stdin closes when the stream ends.
 - `interactive`: the child reads this process's own stdin, so a person at the terminal can answer it. Without `input` or `interactive`, the child finds stdin closed.
+- `killSignal`: the signal that stops the child when its scope closes. It defaults to `SIGTERM`.
 
 ### Scope and interruption
 

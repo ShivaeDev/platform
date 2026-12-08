@@ -12,7 +12,7 @@ bootstrap.it("a server that exits without printing its address reports why", [],
 
 	expect(outcome).toStrictEqual({
 		backend: "opencode",
-		message: "opencode serve exited with 3: no provider configured\n",
+		message: "opencode serve exited with 3: no provider configured",
 		outcome: "backend unavailable",
 	});
 });

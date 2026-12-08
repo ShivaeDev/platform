@@ -1,6 +1,6 @@
 import { Clock, Duration, Effect } from "effect";
+import { listenReadouts } from "#host/adapters/listenReadouts.ts";
 import { sendHostMessage } from "#host/adapters/process.ts";
-import { listenHostReadouts } from "#host/adapters/processReadouts.ts";
 
 export const hostProcessReadouts = Effect.gen(function* () {
 	const active = new Map<symbol, string>();
@@ -17,7 +17,7 @@ export const hostProcessReadouts = Effect.gen(function* () {
 		});
 	}
 	yield* Effect.acquireRelease(
-		Effect.sync(() => listenHostReadouts(read)),
+		Effect.sync(() => listenReadouts(read)),
 		(close) => Effect.sync(close),
 	);
 	return {
