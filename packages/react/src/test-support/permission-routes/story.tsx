@@ -1,7 +1,7 @@
 import { isNotFound } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { isForbidden, isServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { isServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { permissionApp } from "#test/permission-routes/app.tsx";
@@ -58,16 +58,11 @@ function navigated(state: State) {
 	});
 }
 
-// A refusal a component's query meets while rendering reaches the route's error boundary, which answers not found, so React reports both.
-function refusedWhileRendering(error: unknown): boolean {
-	return isForbidden(error) || isNotFound(error);
-}
-
 function expectedFailure(state: State, path: string) {
 	if (path === "/notes/offline") {
 		return isServiceUnavailable;
 	}
-	return path === "/query" && state.serverRole === "guest" ? refusedWhileRendering : undefined;
+	return path === "/query" && state.serverRole === "guest" ? isNotFound : undefined;
 }
 
 function routeVerbs(state: State, screen: Screen) {

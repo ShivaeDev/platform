@@ -949,7 +949,7 @@ function Controls() {
 
 `Notes` is the application's contract. Importing `permissionGuard` augments TanStack's `StaticDataRouteOption`; route options and their inference remain native.
 
-`SessionApp` wraps the shell in `PermissionBoundary`, so `useCan()` anywhere inside it reads the current session's grants. `PermissionBoundary` runs the guards again when the grants of the session change without a navigation, such as a remembered session whose check answers with fewer grants, so a page that needs a removed grant is replaced by `notFound` where the viewer is. Every refusal answers the same way: a guard's refusal, a loader whose query or own code fails with the shared `Forbidden` (the router's default error component, `RouteLoadFailure`, answers not found for it), and a component query inside the boundary that fails with `Forbidden` all render the route's not-found component, with nothing of the refusal's message. A router built by hand gets the same answer by passing `PermissionBoundaryError` from `@shivaedev/react/adapters/permissionBoundary.ts` as its `defaultErrorComponent`: it answers a `Forbidden` with TanStack's not-found result and rethrows anything else. Any other error thrown while a route renders propagates to an enclosing application boundary, and a route-specific `errorComponent` owns any failures it consumes. Without the boundary, query failures keep their normal typed state.
+`SessionApp` wraps the shell in `PermissionBoundary`, so `useCan()` anywhere inside it reads the current session's grants. `PermissionBoundary` runs the guards again when the grants of the session change without a navigation, such as a remembered session whose check answers with fewer grants, so a page that needs a removed grant is replaced by `notFound` where the viewer is. Every refusal answers the same way: a guard's refusal, a query route whose query fails with the shared `Forbidden`, and a component query inside the boundary that fails with `Forbidden` all throw TanStack's not-found result, so the router renders its not-found component, with nothing of the refusal's message. That needs no error component, so a router built by hand answers the same way once it names a `notFoundComponent`. Under `SessionApp`, a loader whose own code fails with `Forbidden` answers not found as well, through the router's default error component, `RouteLoadFailure`; a hand-built router's own loader throws `notFound()` for a refusal. Any other error thrown while a route renders propagates to an enclosing application boundary, and a route-specific `errorComponent` owns any failures it consumes. Without the boundary, query failures keep their normal typed state.
 
 #### Better Auth actions
 
@@ -1299,7 +1299,7 @@ pnpm add @shivaedev/react @effect/atom-react effect react
 pnpm add @shivaedev/form
 ```
 
-Add the optional router peer when using `SessionApp`, `sessionRouter`, `clientModule`, `clientApp`, `RouterProvider`, `screenPending({ router })`, `queryRoute`, `loadQuery`, `permissionGuard`, `signInRedirect`, `PermissionBoundary`, `PermissionBoundaryError` or `useSignOut`:
+Add the optional router peer when using `SessionApp`, `sessionRouter`, `clientModule`, `clientApp`, `RouterProvider`, `screenPending({ router })`, `queryRoute`, `loadQuery`, `permissionGuard`, `signInRedirect`, `PermissionBoundary` or `useSignOut`:
 
 ```sh
 pnpm add @tanstack/react-router

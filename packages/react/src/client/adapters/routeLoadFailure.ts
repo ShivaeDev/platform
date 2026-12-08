@@ -1,10 +1,9 @@
-import { type AnyRouteMatch, type AnyRouter, useMatch, useRouter } from "@tanstack/react-router";
+import { type AnyRouteMatch, type AnyRouter, notFound, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
-import { PermissionBoundaryError } from "#adapters/permissionBoundary.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
@@ -80,7 +79,7 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const word = useFailureWording();
 	useTransientRecovery(error, loadFailed);
 	if (isForbidden(error)) {
-		return createElement(PermissionBoundaryError, { error });
+		throw notFound();
 	}
 	if (!loadFailed) {
 		throw error;

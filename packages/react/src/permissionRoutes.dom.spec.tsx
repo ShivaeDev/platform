@@ -96,7 +96,7 @@ permissionScreens.it(
 );
 
 permissionScreens.it(
-	"a page whose component query the server refuses answers not found",
+	"a page whose component query the server refuses answers not found on a router with no error components",
 	[visitor("guest")],
 	function* ({ heading, requests, visit }) {
 		yield* visit("/query");

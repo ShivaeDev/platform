@@ -1,7 +1,6 @@
 import { type AnyRouter, notFound, useRouter } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useEffect, useRef } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import { isForbidden } from "@shivaedev/errors/taxonomy.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import { can } from "#can.ts";
 import { PermissionContext } from "#PermissionContext.ts";
@@ -16,10 +15,8 @@ export function useCan(): (permission: Permission) => boolean {
 	return (permission) => can(context?.session, permission);
 }
 
-// A route's error boundary sits inside its parent's not-found boundary, so a refusal a component meets while rendering becomes the parent's not-found
-// page, the answer every refusal gives; any other error stays the application's.
-export function PermissionBoundaryError({ error }: { readonly error: unknown }): never {
-	throw isForbidden(error) ? notFound() : error;
+function refused(): never {
+	throw notFound();
 }
 
 function grantKey(session: PermissionSession | null | undefined) {
@@ -44,5 +41,5 @@ function useGuardRerun(session: PermissionSession | null | undefined) {
 
 export function PermissionBoundary({ children, session }: PermissionBoundaryProps): ReactNode {
 	useGuardRerun(session);
-	return createElement(PermissionContext.Provider, { value: { session } }, children);
+	return createElement(PermissionContext.Provider, { value: { refused, session } }, children);
 }

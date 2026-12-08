@@ -3,7 +3,7 @@ import { Option } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
-import { PermissionBoundaryError, useCan } from "#adapters/permissionBoundary.ts";
+import { useCan } from "#adapters/permissionBoundary.ts";
 import { permissionGuard } from "#adapters/permissionGuard.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { authAction } from "#client/authAction.ts";
@@ -98,7 +98,6 @@ export function permissionApp(host: Host, registry: AtomRegistry.AtomRegistry, s
 	});
 	const router = createRouter({
 		context: { auth, host, redirects: { signedOut: signInRedirect("/login") }, registry },
-		defaultErrorComponent: PermissionBoundaryError,
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
 		history: createMemoryHistory({ initialEntries: [initial] }),

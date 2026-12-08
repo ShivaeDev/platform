@@ -5,11 +5,11 @@ import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useContext, useEffect, useState } from "react";
 import { type ActionOptions, type OperationActionOptions, useActionSource } from "#client/actionCompletion.ts";
-import { usePermissionFailure } from "#client/adapters/usePermissionFailure.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useActionResult } from "#client/useActionResult.ts";
+import { usePermissionFailure } from "#client/usePermissionFailure.ts";
 import { firstUnauthorized } from "#sessionRecheck.ts";
 
 export interface ResultState<A, E> {
