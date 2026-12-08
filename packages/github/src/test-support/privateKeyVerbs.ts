@@ -17,8 +17,6 @@ export function privateKeyVerbs<R>(
 				"the background client Layer is built with an invalid private key",
 				Layer.build(background(INVALID_PRIVATE_KEY)).pipe(Effect.as("built"), Effect.scoped),
 			),
-		readWithInvalidKey: () =>
-			attempt("a client with an invalid private key reads pull request 1", readPullRequest.pipe(Effect.provide(background(INVALID_PRIVATE_KEY)))),
 		readWithPkcs1Key: () =>
 			attempt(
 				"a client with the App key in GitHub's PKCS#1 PEM reads pull request 1",

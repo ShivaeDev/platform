@@ -37,7 +37,6 @@ for (const [variables, missing, problem] of [
 	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "seven" }, "GITHUB_APP_INSTALLATION_ID", "not a number"],
 	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "0" }, "GITHUB_APP_INSTALLATION_ID", "zero"],
 	[{ ...APP, "GITHUB_APP_INSTALLATION_ID": "-7" }, "GITHUB_APP_INSTALLATION_ID", "negative"],
-	[{ ...APP, "GITHUB_APP_PRIVATE_KEY": INVALID_PRIVATE_KEY }, "GITHUB_APP_PRIVATE_KEY", "not an RSA private key"],
 ] as const) {
 	appGithub.it(`an App whose ${missing} is ${problem} fails as not configured before any request`, [], function* ({ readWithEnvironment, requests }) {
 		yield* outcomes([

@@ -61,9 +61,6 @@ const phrases = [
 	on(GitHubTokenError, ({ reason }) => `authentication ${reason} failed`),
 	on(GitHubTransportError, ({ path }) => `transport failure at ${path}`),
 	on(GitHubAppError, ({ detail, reason, status }) => {
-		if (reason === "sign") {
-			return "App JWT signing failed";
-		}
 		if (reason !== "status") {
 			return `token exchange ${reason} failed`;
 		}

@@ -1,7 +1,6 @@
 import { Clock, Config, Effect, Redacted, Schema, SchemaIssue } from "effect";
 import { KeyFormat, Signature } from "effect/crypto";
 import { type Jwk, Jwt } from "effect/jose";
-import { GitHubAppError } from "#errors.ts";
 
 export interface AppCredentials {
 	readonly appId: number;
@@ -32,11 +31,9 @@ export const appSigner = Effect.fnUntraced(function* ({ appId, privateKey }: App
 	return { appId, key: { _tag: "PrivateKey", algorithm: "RS256", key, kid: undefined } } satisfies AppSigner;
 });
 
-export const appJwt = Effect.fnUntraced(
-	function* ({ appId, key }: AppSigner) {
-		const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-		// GitHub documents an `exp` at most ten minutes ahead of its clock and an `iat` in the past; a minute of margin on each side absorbs clock drift.
-		return yield* Jwt.sign(AppClaims, { exp: now + 540, iat: now - 60, iss: String(appId) }, key, { typ: "JWT" });
-	},
-	Effect.mapError((cause) => new GitHubAppError({ reason: "sign" }, { cause })),
-);
+export const appJwt = Effect.fnUntraced(function* ({ appId, key }: AppSigner) {
+	const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+	// The key was decoded when the Layer was built, so signing these fixed claims can only fail on a defect.
+	// GitHub documents an `exp` at most ten minutes ahead of its clock and an `iat` in the past; a minute of margin on each side absorbs clock drift.
+	return yield* Jwt.sign(AppClaims, { exp: now + 540, iat: now - 60, iss: String(appId) }, key, { typ: "JWT" }).pipe(Effect.orDie);
+});

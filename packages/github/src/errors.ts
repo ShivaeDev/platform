@@ -45,7 +45,7 @@ export class GitHubTokenError extends Schema.TaggedError<GitHubTokenError>()("Gi
 
 const AppFailure = Schema.Struct({
 	detail: Schema.optional(Schema.String),
-	reason: Schema.Literals(["sign", "encode", "transport", "status", "response"]),
+	reason: Schema.Literals(["encode", "transport", "status", "response"]),
 	status: Schema.optional(Schema.Number),
 });
 
@@ -56,9 +56,6 @@ export class GitHubAppError extends Schema.TaggedError<GitHubAppError>()("GitHub
 	}
 
 	override get message() {
-		if (this.reason === "sign") {
-			return "GitHub App JWT signing failed";
-		}
 		if (this.reason !== "status") {
 			return `GitHub App request ${this.reason} failed`;
 		}
