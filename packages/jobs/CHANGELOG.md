@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.0 - 2026-12-08
+
+### Breaking
+
+- `workerDiagnostics` is removed. Job registration now masks every worker log line, including attempt logs and retry wakes, so remove calls to it; to mask your own logger, use `redactingLogger` from `@shivaedev/errors/adapters/redactingLogger.ts`.
+
 ## 0.51.0 - 2026-12-08
 
 ### Breaking

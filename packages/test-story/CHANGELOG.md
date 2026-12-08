@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.59.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/command` from 0.2.0 to 0.3.0.
+- Update `@shivaedev/contract` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/test-sql` from 0.31.0 to 0.31.1.
+
 ## 0.59.0 - 2026-12-08
 
 ### Breaking

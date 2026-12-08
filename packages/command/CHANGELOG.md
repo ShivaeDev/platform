@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-12-08
+
+### Added
+
+- `RunningCommand` hands out `stdout` and `stderr` as streams of lines, `exitCode`, `pid` and `signal(signal)`, which signals the child and returns at once. `result` collects `{ exitCode, stderr, stdout }` from the same streams.
+- the `channel` option opens a two-way channel of lines on the child's file descriptor 3, which `RunningCommand.channel` reads. `input` also takes a stream of text, and `killSignal` and `forceKillAfter` choose how the child is stopped when its scope closes.
+
+### Breaking
+
+- `startCommand` no longer reads the child's output in the background. Output is read when a caller reads `stdout`, `stderr` or `result`. Migrate a caller that works while the child runs by reading `result` (or the streams) in a fiber it forks, as in `yield* Effect.forkScoped(running.result)`.
+
 ## 0.2.0 - 2026-12-08
 
 ### Added
