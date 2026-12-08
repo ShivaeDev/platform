@@ -1,4 +1,4 @@
-import { Context, type Duration, Effect, Layer, Option, Redacted, Schema, Stream } from "effect";
+import { Config, Context, type Duration, Effect, Layer, Option, Redacted, Schema, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as TestClock from "effect/testing/TestClock";
@@ -28,6 +28,7 @@ import { write } from "#write.ts";
 const SearchResult = Schema.Struct({ totalCount: Schema.Number }).pipe(Schema.encodeKeys({ totalCount: "total_count" }));
 const credentialNames = new Map<string | undefined, string>([
 	[`Bearer ${FIXTURE_TOKEN}`, "the configured token"],
+	[`Bearer ${environmentToken("BOT_GITHUB_TOKEN")}`, "BOT_GITHUB_TOKEN"],
 	[`Bearer ${environmentToken("GH_TOKEN")}`, "GH_TOKEN"],
 	[`Bearer ${environmentToken("GITHUB_TOKEN")}`, "GITHUB_TOKEN"],
 	[undefined, "no credential"],
@@ -46,7 +47,7 @@ export const github = storyKit({
 			Layer.provide(
 				Layer.mergeAll(
 					FetchHttpClient.layer,
-					Layer.succeed(GitHubToken)(Option.some(Redacted.make(FIXTURE_TOKEN))),
+					GitHubToken.layer(Config.succeed(Option.some(Redacted.make(FIXTURE_TOKEN)))),
 					Layer.succeed(GitHubConfig)({ apiUrl: repository.server.url }),
 				),
 			),
@@ -190,10 +191,11 @@ export const github = storyKit({
 					story.tell("a client reads with environment credentials or gh authentication");
 					return answered(readWithCliToken(server.url, token, variables), failures);
 				}),
-			readWithEnvironment: (variables: readonly TokenVariable[]) =>
+			readWithEnvironment: (variables: readonly TokenVariable[], named?: TokenVariable) =>
 				Effect.suspend(() => {
-					story.tell(`a client built from an environment with ${variables.join(" and ") || "no token variable"} reads pull request 1`);
-					return answered(readWithEnvironment(server.url, variables));
+					const from = named === undefined ? "" : ` and a Config naming ${named}`;
+					story.tell(`a client built from an environment with ${variables.join(" and ") || "no token variable"}${from} reads pull request 1`);
+					return answered(readWithEnvironment(server.url, variables, named));
 				}),
 			readWithMissingGh: () =>
 				Effect.suspend(() => {

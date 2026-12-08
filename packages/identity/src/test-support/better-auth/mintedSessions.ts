@@ -19,7 +19,7 @@ import { AdminApi, adminHandlers, adminRoutes } from "#test/auth/adminApi.ts";
 import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/permissions.ts";
 import { ProviderAccounts, providerAccountHandlers, readProviderAccounts } from "#test/better-auth/providerAccounts.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const mintedSessions = storyKit({
 	around: withIdentityDatabase,
@@ -74,7 +74,7 @@ export const mintedSessions = storyKit({
 	},
 	layer: postgres,
 	name: "sessions minted through the mounted host",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["signed in"],
 	verbs: (engine, story) => ({
 		accessToken: (name: string, providerId: string) =>

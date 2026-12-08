@@ -4,6 +4,7 @@ import type { HttpMethod } from "effect/http/HttpMethod";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
 import { RemoteRateLimited } from "@shivaedev/http/errors.ts";
+import { withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordErrorBody } from "#DiscordErrorBody.ts";
 import { DiscordToken } from "#DiscordToken.ts";
@@ -73,7 +74,7 @@ export function request(queues: Effect.Success<typeof initialize>) {
 					}),
 				),
 			),
-			Effect.timeoutOrElse({ duration: EXCHANGE_TIMEOUT, orElse: () => Effect.fail(new DiscordTransportError({ method, url })) }),
+			withinExchangeBudget(EXCHANGE_TIMEOUT, () => new DiscordTransportError({ method, url })),
 			Effect.scoped,
 		);
 		const queue = yield* RcMap.get(queues, `${route}:${major}`);

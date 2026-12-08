@@ -5,7 +5,7 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { hasPostgres, orderDatabase } from "#test/order-example/postgres.ts";
+import { orderDatabase, testDatabase } from "#test/order-example/postgres.ts";
 import { startHost } from "#test/order-example/startHost.ts";
 import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
@@ -96,7 +96,7 @@ export const sessionScreens = storyKit({
 	...screenKit("order sessions over loopback HTTP", (): State => ({ active: sessions(), signIns: { alice: 0, bob: 0 } }), sessionVerbs),
 	around: withIsolatedDatabase,
 	layer: orderDatabase,
-	runIf: hasPostgres,
+	runIf: testDatabase,
 });
 
 function* openSessions({ screen, state }: { screen: Screen; state: State }) {

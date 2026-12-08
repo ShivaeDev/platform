@@ -17,7 +17,7 @@ import { provisionAdmin } from "#server/better-auth/provisionAdmin.ts";
 import { betterAuthUserDirectory } from "#server/better-auth/userDirectory.ts";
 import { UserDirectory } from "#server/UserDirectory.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl } from "#test/postgres.ts";
+import { testDatabase } from "#test/postgres.ts";
 
 const roles = roleSet(role("reader", []), role("owner", [AssignRoles]));
 const auth = defineAuth({
@@ -36,7 +36,7 @@ const users = [
 ] as const;
 const postgres = makePostgresTestLayer({
 	initialize: migrateBetterAuth(auth),
-	url: Redacted.make(databaseUrl ?? "postgresql://integration-tests-disabled"),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 });
 
 export const demoSeedStory = storyKit({
@@ -50,7 +50,7 @@ export const demoSeedStory = storyKit({
 	},
 	layer: postgres,
 	name: "seeded and provisioned users on PostgreSQL",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		promoteBob: () =>

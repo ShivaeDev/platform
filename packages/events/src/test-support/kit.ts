@@ -7,7 +7,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AlreadyDone, StreamConflict, UnsupportedEventVersion } from "#errors.ts";
 import { holdEarlyCommit, outcome, raceRebuildAndCatchUp, writersRace } from "#test/concurrency.ts";
-import { configured, database } from "#test/database.ts";
+import { database, testDatabase } from "#test/database.ts";
 import { noteEngine, notes } from "#test/notes.ts";
 import { receiptVerbs } from "#test/receiptVerbs.ts";
 
@@ -29,7 +29,7 @@ export const events = storyKit({
 	create: () => create,
 	layer: database,
 	name: "Event history",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: ["history"],
 	verbs: (engine) => ({
 		...receiptVerbs(engine),

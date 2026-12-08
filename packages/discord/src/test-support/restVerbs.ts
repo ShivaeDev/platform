@@ -1,5 +1,5 @@
 import type { Context } from "effect";
-import { Cause, Clock, type Config, DateTime, Duration, Effect, Fiber, Schema, type Scope } from "effect";
+import { Cause, Clock, Config, DateTime, Duration, Effect, Fiber, type Redacted, Schema, type Scope } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import type { RemoteNotFound, RemoteRateLimited } from "@shivaedev/http/errors.ts";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
@@ -18,8 +18,11 @@ const Message = Schema.Struct({ channelId: Schema.String, content: Schema.String
 
 type Engine = Effect.Success<ReturnType<typeof fakeDiscord>> & {
 	context: Context.Context<Context.Service.Identifier<typeof DiscordRest> | Context.Service.Identifier<typeof DiscordGateway>>;
-	independentRest: Effect.Effect<typeof DiscordRest.Service, never, Scope.Scope>;
-	restFromEnvironment: (variables: Record<string, string>) => Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
+	independentRest: Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
+	restFromEnvironment: (
+		variables: Record<string, string>,
+		token?: Config.Config<Redacted.Redacted<string>>,
+	) => Effect.Effect<typeof DiscordRest.Service, Config.ConfigError, Scope.Scope>;
 	silence: { hold?: FakeHttpHold };
 };
 
@@ -128,10 +131,10 @@ export function restVerbs(engine: Engine, tell: (line: string) => void) {
 					return yield* request("POST", "/channels/111/messages", Message, { content }).pipe(Effect.provideService(DiscordRest, rest));
 				}),
 			),
-		createMessageWithTokenFrom: (variables: Record<string, string>) =>
+		createMessageWithTokenFrom: (variables: Record<string, string>, variable?: string) =>
 			Effect.scoped(
 				Effect.gen(function* () {
-					const rest = yield* engine.restFromEnvironment(variables);
+					const rest = yield* engine.restFromEnvironment(variables, variable === undefined ? undefined : Config.Redacted(variable));
 					const created = yield* request("POST", "/channels/111/messages", Message, { content: "from the environment" }).pipe(
 						Effect.provideService(DiscordRest, rest),
 					);

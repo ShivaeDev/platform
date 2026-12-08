@@ -1,4 +1,4 @@
-import { Effect, Fiber, Layer, Option, Schema } from "effect";
+import { Config, Effect, Fiber, Layer, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
 import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
@@ -33,7 +33,11 @@ export const timingCollection = storyKit({
 		const context = yield* Layer.build(
 			GitHub.layer.pipe(
 				Layer.provide(
-					Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubToken)(Option.none()), Layer.succeed(GitHubConfig)({ apiUrl: server.url })),
+					Layer.mergeAll(
+						FetchHttpClient.layer,
+						GitHubToken.layer(Config.succeed(Option.none())),
+						Layer.succeed(GitHubConfig)({ apiUrl: server.url }),
+					),
 				),
 			),
 		);

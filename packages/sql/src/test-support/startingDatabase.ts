@@ -5,7 +5,7 @@ import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { postgresLayer } from "#postgresLayer.ts";
-import { configured, postgresOptions } from "#test/postgres.ts";
+import { postgresOptions, testDatabase } from "#test/postgres.ts";
 
 interface StartingDatabase {
 	readonly peer: Effect.Success<ReturnType<typeof disconnectProxy>>;
@@ -29,7 +29,7 @@ export const startingDatabase = storyKit({
 		return engine;
 	},
 	name: "PostgreSQL that is still starting",
-	runIf: configured,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		answerAfterRetry: () => {

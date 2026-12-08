@@ -1,5 +1,5 @@
 import { NodeHttpClient } from "@effect/platform-node";
-import { Context, Effect, Layer, Option, Redacted } from "effect";
+import { Config, Context, Effect, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -23,7 +23,7 @@ export function environmentClient(transport: "Fetch" | "Node") {
 					Layer.provide(
 						Layer.mergeAll(
 							suppliedClient,
-							Layer.succeed(GitHubToken)(Option.some(Redacted.make(FIXTURE_TOKEN))),
+							GitHubToken.layer(Config.succeed(Option.some(Redacted.make(FIXTURE_TOKEN)))),
 							Layer.succeed(GitHubConfig)({ apiUrl: repository.server.url }),
 						),
 					),

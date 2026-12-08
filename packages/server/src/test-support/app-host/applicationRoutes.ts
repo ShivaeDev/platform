@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerResponse } from "effect/http";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
@@ -14,22 +14,13 @@ class Metadata extends Context.Service<Metadata, { readonly path: HttpRouter.Pat
 const metadataRoutes = Layer.merge(
 	Layer.unwrap(
 		Effect.map(Metadata, ({ path }) => HttpRouter.add("*", path, Metadata.pipe(Effect.map(({ content }) => HttpServerResponse.text(content))))),
-	).pipe(
-		Layer.provide(
-			HttpRouter.middleware(
-				HttpMiddleware.cors({
-					allowedMethods: ["GET"],
-					allowedOrigins: ["*"],
-				}),
-			).layer,
-		),
 	),
 	HttpRouter.add("*", "/api/auth/*", HttpServerResponse.text("Auth route")),
 );
 
 export function applicationRoutes(options: { readonly nativeOrigins?: readonly string[]; readonly rpcPath?: HttpRouter.PathInput } = {}) {
 	const { nativeOrigins, rpcPath } = options;
-	return host.trait("configured", "HTTP routes use application metadata and their own CORS policy", (state) => {
+	return host.trait("configured", "HTTP routes use application metadata", (state) => {
 		const shared = {
 			config: state.config,
 			group: Ping,

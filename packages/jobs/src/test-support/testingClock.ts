@@ -8,7 +8,7 @@ import { defineQueue } from "#server/definition.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossService, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
-import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
+import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
 
 const Worker = makePgBoss("@test/ClockedWorker");
 const Producer = makePgBoss("@test/ClockedProducer");
@@ -37,7 +37,7 @@ export const testingClock = storyKit({
 	inspect: ({ producers, testing }) => ({ producers: [...producers.keys()], worker: testing === undefined ? "not running" : "running" }),
 	layer: postgresLayer,
 	name: "testing controller clock",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["worker", "outside"],
 	verbs: (engine, story) => {
 		function controller() {

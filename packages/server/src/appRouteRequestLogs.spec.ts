@@ -52,18 +52,10 @@ for (const [route, status] of [
 	);
 }
 
-host.it("an application route logs its CORS preflight once", [loggedApplicationRoutes], function* ({ diagnosticLogs, preflight }) {
+host.it("a preflight the host refuses logs no application request", [loggedApplicationRoutes], function* ({ diagnosticLogs, preflight }) {
 	yield* preflight("/items/private-path-value", "POST");
 
-	expect(yield* diagnosticLogs("HTTP request")).toStrictEqual([
-		{
-			"http.duration": expect.any(Number),
-			"http.method": "OPTIONS",
-			"http.route": "/items/:id",
-			"http.status": HttpStatus.fromLiteral("NoContent"),
-			requestId: expect.stringMatching(/^[a-f0-9-]{36}$/u),
-		},
-	]);
+	expect(yield* diagnosticLogs("HTTP request")).toStrictEqual([]);
 });
 
 host.it(

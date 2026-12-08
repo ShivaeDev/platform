@@ -6,6 +6,12 @@ export type AnyTestLayer = Layer.Layer<any, any, never> | Layer.Layer<never, any
 
 export type EffectClock = "test" | "live" | DateTime.Utc;
 
+// A skipped test names what it needs, so a green run never hides that it ran nothing.
+export interface RunRequirement {
+	readonly configured: boolean;
+	readonly requirement: string;
+}
+
 export type EffectTestOptions = TestOptions & {
 	readonly clock?: EffectClock;
 };
@@ -31,9 +37,8 @@ export interface EffectTester<THarness, TProvided> extends EffectTest<THarness, 
 	) => void;
 	readonly fails: EffectTest<THarness, TProvided>;
 	readonly only: EffectTest<THarness, TProvided>;
-	readonly runIf: (condition: unknown) => EffectTest<THarness, TProvided>;
+	readonly runIf: (requirement: RunRequirement) => EffectTest<THarness, TProvided>;
 	readonly skip: EffectTest<THarness, TProvided>;
-	readonly skipIf: (condition: unknown) => EffectTest<THarness, TProvided>;
 }
 
 export interface MakeEffectItOptions<THarness, TTestLayer extends AnyTestLayer> {
@@ -64,9 +69,8 @@ export interface EffectItTester<R> extends EffectItTest<R> {
 	readonly each: <TItem>(cases: readonly TItem[]) => EffectItTest<R, [item: TItem]>;
 	readonly fails: EffectItTest<R>;
 	readonly only: EffectItTest<R>;
-	readonly runIf: (condition: unknown) => EffectItTest<R>;
+	readonly runIf: (requirement: RunRequirement) => EffectItTest<R>;
 	readonly skip: EffectItTest<R>;
-	readonly skipIf: (condition: unknown) => EffectItTest<R>;
 }
 
 export type EffectIt = TestAPI & {

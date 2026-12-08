@@ -8,7 +8,7 @@ const FIXTURES = {
 	"a test of a worker whose Layer fails to start": "startupFailureFixture",
 	"a test waiting for its file Layer": "pendingLayerFixture",
 	"a test whose cleanup never finishes": "stuckCleanupFixture",
-	"an it.effect body behind a true skip condition": "testerFixture",
+	"an it.effect body behind an unmet requirement": "testerFixture",
 	"an it.effect body that fails": "testerFixture",
 	"an it.effect test whose cleanup never finishes": "stuckCleanupFixture",
 	"an it.live test whose cleanup never finishes": "stuckCleanupFixture",
@@ -40,7 +40,7 @@ const FIXTURES = {
 
 export type FixtureTestName = keyof typeof FIXTURES;
 export type Fixture = (typeof FIXTURES)[FixtureTestName] | "sharedLayerFixture" | "variantFixture";
-export type TesterVariant = "default" | "fails" | "only" | "runIf" | "skipIf" | "skip" | "runIf(false)" | "skipIf(true)";
+export type TesterVariant = "default" | "fails" | "only" | "runIf met" | "skip" | "runIf unmet";
 
 export function fixtureOf(tests: readonly FixtureTestName[]): Fixture {
 	const files = new Set(tests.map((test) => FIXTURES[test]));

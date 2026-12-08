@@ -3,7 +3,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authRequest, type HardeningHost, startHardeningHost } from "#test/better-auth/hardeningHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface Engine {
 	headers: Headers;
@@ -32,7 +32,7 @@ export const hardening = storyKit({
 	create: (): Engine => ({ headers: new Headers() }),
 	layer: postgres,
 	name: "Better Auth account hardening",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "account"],
 	verbs: (engine, story) => ({
 		changeEmail: (password?: unknown, native = false) =>

@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { providerOnlyHost } from "#test/better-auth/providerOnlyHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 import { gitHubSignIn } from "#test/sign-in-policy/flows.ts";
 
 interface Engine {
@@ -40,7 +40,7 @@ export const providerOnly = storyKit({
 	create: (): Engine => ({ cookie: "", disabledPaths: [], preset: true }),
 	layer: postgres,
 	name: "provider-only auth mount",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "account"],
 	verbs: (engine, story) => ({
 		accountHookCalls: () => Effect.sync(() => [...host(engine).accountHooks]),

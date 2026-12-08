@@ -6,7 +6,7 @@ import { credentialPassword } from "#test/better-auth/credentialPassword.ts";
 import { emailContinuationHost } from "#test/better-auth/emailContinuationHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const emailContinuations = storyKit({
 	around: withIdentityDatabase,
@@ -14,7 +14,7 @@ export const emailContinuations = storyKit({
 	create: emailContinuationHost,
 	layer: postgres,
 	name: "typed auth email continuations",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["account"],
 	verbs: (engine, story) => ({
 		applicationOrigin: () => Effect.succeed(engine.baseUrl),

@@ -10,7 +10,7 @@ import { databaseEngine } from "#test/postgres/databaseEngine.ts";
 import { deferralVerbs } from "#test/postgres/deferralVerbs.ts";
 import { engineVerbs } from "#test/postgres/engineVerbs.ts";
 import { inspectionVerbs } from "#test/postgres/inspectionVerbs.ts";
-import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
+import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
 import { listingVerbs } from "#test/postgres/listingVerbs.ts";
 import { readouts } from "#test/postgres/readouts.ts";
 import { releaseVerbs } from "#test/postgres/releaseVerbs.ts";
@@ -31,7 +31,7 @@ export const database = storyKit({
 	inspect: (engine) => ({ logs: engine.logs, startups: [...engine.startups], timeline: engine.timeline }),
 	layer: postgresLayer,
 	name: "jobs runtimes over a real PostgreSQL database",
-	runIf: postgresConfigured,
+	runIf: testDatabase,
 	stages: ["database", "runtime", "jobs", "afterwards"],
 	verbs: (engine, story) => ({
 		...runtimeVerbs(engine, story.tell),

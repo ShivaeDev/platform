@@ -245,6 +245,19 @@ discord.it(
 	},
 );
 
+discord.it(
+	"a bot whose application names its own token variable passes that Config and sends the token it names",
+	[],
+	function* ({ createMessageWithTokenFrom, credentialsSent }) {
+		const message = yield* createMessageWithTokenFrom({ "BOT_TOKEN": "story-discord-token", "DISCORD_TOKEN": "unused-token" }, "BOT_TOKEN");
+
+		yield* outcomes([
+			["message", () => Effect.succeed(message), "from the environment"],
+			["credentials sent", credentialsSent, ["Bot story-discord-token"]],
+		]);
+	},
+);
+
 for (const [variables, setting] of [
 	[{}, "missing"],
 	[{ "DISCORD_TOKEN": "" }, "empty"],

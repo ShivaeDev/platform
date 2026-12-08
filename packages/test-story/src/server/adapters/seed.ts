@@ -3,11 +3,10 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 import * as Tracer from "effect/Tracer";
-import type { AnyTestLayer } from "@shivaedev/test/types.ts";
+import type { AnyTestLayer, RunRequirement } from "@shivaedev/test/types.ts";
 import { refusal } from "#server/errors.ts";
 import { type AnyEffect, type EffectHook, hooked } from "#server/hooked.ts";
 import { type Narration, tellGiven } from "#server/narration.ts";
-import type { RunCondition } from "#server/runCondition.ts";
 import type { LooseRunHooks } from "#server/runUntil.ts";
 import type { Story } from "#server/storyKit.ts";
 import type { StoryClock } from "#server/storyOptions.ts";
@@ -28,7 +27,7 @@ export interface LooseDefinition {
 	readonly outbound?: Readonly<Record<string, string>>;
 	readonly outboundPassthrough?: boolean;
 	readonly run?: LooseRunHooks<unknown>;
-	readonly runIf?: RunCondition;
+	readonly runIf?: RunRequirement;
 	readonly stages: readonly string[];
 	readonly verbs: (engine: unknown, story: LooseStory) => object;
 }

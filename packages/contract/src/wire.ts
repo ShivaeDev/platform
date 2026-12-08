@@ -9,7 +9,6 @@ import type { ServedCommand, ServedQuery } from "#servedOperation.ts";
 export interface WireEntry {
 	readonly rejections: ClassRejections;
 	readonly success: Schema.Top;
-	readonly transient?: readonly string[];
 }
 
 export type Wire = Readonly<Record<string, WireEntry>>;

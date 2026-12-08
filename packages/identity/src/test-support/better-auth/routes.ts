@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { NATIVE_ORIGIN, PASSWORD, type RouteState, routeHost } from "#test/better-auth/routeHost.ts";
 import { routeVerbs } from "#test/better-auth/routeVerbs.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 export const routes = storyKit({
 	after: {
@@ -18,7 +18,7 @@ export const routes = storyKit({
 	inspect: (state) => ({ basePath: state.basePath, credentials: [...state.credentials.keys()] }),
 	layer: postgres,
 	name: "mounted auth routes over HTTP",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: ["configured", "account"],
 	verbs: routeVerbs,
 });

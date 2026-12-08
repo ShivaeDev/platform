@@ -20,7 +20,7 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { withSessionUser } from "#server/session.ts";
 import { ManageSessions } from "#sessionPermissions.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
-import { databaseUrl, postgres } from "#test/postgres.ts";
+import { postgres, testDatabase } from "#test/postgres.ts";
 
 type Person = "alice" | "bob";
 const Roles = roleSet(role("admin", [ManageSessions]));
@@ -56,7 +56,7 @@ export const sessionClock = storyKit({
 	},
 	layer: postgres,
 	name: "session clock",
-	runIf: databaseUrl !== undefined,
+	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => {
 		const { accounts, mounted, storage } = engine;
