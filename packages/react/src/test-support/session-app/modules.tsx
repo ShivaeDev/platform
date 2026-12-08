@@ -138,6 +138,32 @@ export const marketingModule = clientModule({}, () => ({
 	],
 }));
 
+export const blogModule = clientModule({}, () => ({
+	routes: (root) => {
+		const blog = createRoute({
+			component: () => (
+				<>
+					<MarketingPage title="Blog" />
+					<Outlet />
+				</>
+			),
+			getParentRoute: () => root,
+			path: "/blog",
+			staticData: { marketing: true },
+		});
+		return [
+			blog.addChildren([
+				createRoute({
+					component: () => <h2>Members post</h2>,
+					getParentRoute: () => blog,
+					path: "/members",
+					staticData: { permission: ReadReports },
+				}),
+			]),
+		];
+	},
+}));
+
 export const signedInHomeModule = clientModule({}, () => ({
 	routes: (root) => {
 		const home = createRoute({

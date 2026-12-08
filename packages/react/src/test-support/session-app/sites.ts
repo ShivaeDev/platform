@@ -2,6 +2,7 @@ import type { ClientModule } from "#client/module.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import type { SessionBackend } from "#test/session-app/backend.ts";
 import {
+	blogModule,
 	clockModule,
 	countHomeModule,
 	countShellModule,
@@ -29,6 +30,7 @@ export const SITES = {
 	"a home that needs a session": { home: false, modules: [signedInHomeModule] },
 	"a home that needs a session and loads the count": { home: false, modules: [countHomeModule] },
 	"a ledger layout with an index page and an entry page": { home: true, modules: [ledgerModule] },
+	"a marketing blog with a members post that needs a grant": { home: true, modules: [blogModule] },
 	"a marketing home and a module home that needs a session": { home: false, modules: [marketingModule, signedInHomeModule] },
 	"a marketing home and a module home under a pathless signed-in layout": { home: false, modules: [marketingModule, pathlessHomeModule] },
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },

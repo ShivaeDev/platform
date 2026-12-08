@@ -17,4 +17,4 @@
 
 ### Fixed
 
-- `@shivaedev/react`: the root route from `sessionRoot` (and so `SessionApp`) now only sends signed-out visitors to sign-in and signed-in viewers off guest pages; each top-level route `sessionRouter` builds gets a `beforeLoad` that throws the not-found result for a missing grant, so the root's shell loader still runs and the not-found page renders inside the shell with its data. A marketing route gets no guard.
+- `@shivaedev/react`: the root route from `sessionRoot` (and so `SessionApp`) now only sends signed-out visitors to sign-in and signed-in viewers off guest pages; each top-level route `sessionRouter` builds gets a `beforeLoad` that throws the not-found result for a missing grant, so the root's shell loader still runs and the not-found page renders inside the shell with its data. A marketing route gets no guard; the first routes under it that are not marketing pages get it instead, so a page that needs a grant under a marketing route still answers not found.
