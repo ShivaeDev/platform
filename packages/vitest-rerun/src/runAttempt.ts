@@ -1,12 +1,12 @@
 import { Effect } from "effect";
+import type { AttemptRunner, Selection } from "#AttemptRunner.ts";
+import { open } from "#adapters/open.ts";
 import { writeFlakyTests } from "#flakyTests.ts";
 import { mergeAttempt } from "#mergeAttempt.ts";
 import { refuseDeclaredRetries } from "#refuseDeclaredRetries.ts";
 import { attemptPaths, reportPaths } from "#reportPaths.ts";
 import { failedFiles, hasSuiteErrors, readSnapshot, type Snapshot, saveSnapshot, tests } from "#snapshot.ts";
 import { summaryLine } from "#summaryLine.ts";
-import type { AttemptRunner, Selection } from "#VitestRuntime.ts";
-import { VitestRunner } from "#vitest-runner/service.ts";
 
 export interface Attempt {
 	readonly attempt: number;
@@ -50,10 +50,9 @@ const rerunFailed = Effect.fn("VitestRerun.rerunFailed")(function* (runner: Atte
 });
 
 export const runAttempt = Effect.fn("VitestRerun.runAttempt")(function* (input: Attempt) {
-	const vitest = yield* VitestRunner;
 	const rerun = input.attempt > 1;
 	const reports = rerun ? attemptPaths(input.outputDir, input.attempt) : reportPaths(input.outputDir);
-	const runner = yield* vitest.open({
+	const runner = yield* open({
 		...(rerun ? { cacheDir: reportPaths(input.outputDir).rerunCache } : {}),
 		reports,
 		rerun,
