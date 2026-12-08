@@ -64,25 +64,24 @@ pnpm migrate
 pnpm start
 ```
 
-`pnpm build` writes `src/generated` before it bundles the client. A production install (`pnpm install --prod --frozen-lockfile`) leaves out `@shivaedev/build`, and pnpm skips `prepare` there, so the install succeeds without the generator and leaves `src/generated` as the build wrote it. The built server serves the UI, authentication and RPC on port 3000 by default. Run `pnpm worker` as a separate process for background jobs and queued auth email delivery. Set `DATABASE_URL` on both processes; `pnpm migrate` needs only this variable. On web, also set a random `BETTER_AUTH_SECRET` of at least 32 characters. Set `PUBLIC_URL` to your public app URL on both web and worker; in a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, web and `pnpm admin:create` refuse to start without it, because auth trusts that origin and the links in auth emails point to it. For web in a container, use `HOST=0.0.0.0` and the host's `PORT`.
+`pnpm build` writes `src/generated` before it bundles the client. A production install (`pnpm install --prod --frozen-lockfile`) leaves out `@shivaedev/build`, and pnpm skips `prepare` there, so the install succeeds without the generator and leaves `src/generated` as the build wrote it. The built server serves the UI, authentication and RPC on port 3000 by default. Run `pnpm worker` as a separate process for background jobs and queued auth email delivery. Set `DATABASE_URL` on both processes; `pnpm migrate` needs only this variable. On web, also set a random `BETTER_AUTH_SECRET` of at least 32 characters. Set `PUBLIC_URL` to your public app URL on web; in a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, web and `pnpm admin:create` refuse to start without it, because auth trusts that origin and the links in auth emails point to it. For web in a container, use `HOST=0.0.0.0` and the host's `PORT`.
 
 In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset included, the worker sends auth emails through Resend. Configure these worker variables before deploying:
 
-| Variable         | Value                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`   | The same PostgreSQL connection URL as web.                                                            |
-| `RESEND_API_KEY` | Your Resend API key, kept in the host's secret settings.                                              |
-| `EMAIL_FROM`     | A sender on your verified Resend domain, such as `Accounts <accounts@example.com>`.                   |
-| `PUBLIC_URL`     | The same public app URL as web, such as `https://app.example`. Web uses it when queueing email links. |
+| Variable         | Value                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | The same PostgreSQL connection URL as web.                                          |
+| `RESEND_API_KEY` | Your Resend API key, kept in the host's secret settings.                            |
+| `EMAIL_FROM`     | A sender on your verified Resend domain, such as `Accounts <accounts@example.com>`. |
 
 Production worker startup fails with a typed configuration error naming `RESEND_API_KEY` or `EMAIL_FROM` when either is missing. Development logs rendered emails without Resend credentials. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy settings and worker draining. The database supplies `DATABASE_URL`; web listens on `HOST=0.0.0.0`, and Railway supplies `PORT`. Create these required shared variables before the first plan/apply:
 
-| Shared variable      | Used by     | Value                                                                   |
-| -------------------- | ----------- | ----------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET` | web         | At least 32 random characters; generate with `openssl rand -base64 32`. |
-| `EMAIL_FROM`         | worker      | A sender on your verified Resend domain.                                |
-| `PUBLIC_URL`         | web, worker | Your public HTTPS app URL.                                              |
-| `RESEND_API_KEY`     | worker      | Your Resend API key.                                                    |
+| Shared variable      | Used by | Value                                                                   |
+| -------------------- | ------- | ----------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | web     | At least 32 random characters; generate with `openssl rand -base64 32`. |
+| `EMAIL_FROM`         | worker  | A sender on your verified Resend domain.                                |
+| `PUBLIC_URL`         | web     | Your public HTTPS app URL.                                              |
+| `RESEND_API_KEY`     | worker  | Your Resend API key.                                                    |
 
 Railway works out of the box: `.railway/railway.ts` supplies `TRUSTED_PROXY=100.64.0.0/10` and `AUTH_CLIENT_IP_HEADER=x-real-ip` through `@shivaedev/deploy`. `TRUSTED_PROXY` selects the peers allowed to supply forwarded client IPs and the HTTPS authority used by RPC origin checks; an HTTPS `PUBLIC_URL` selects secure session cookies. On other hosts, set `TRUSTED_PROXY` to your proxy's peer IP addresses or CIDR ranges. A session host bound to a non-loopback address refuses to boot without this setting, with a typed `TrustedProxyRequired` error explaining how to set it. Local loopback development keeps working without it.
 

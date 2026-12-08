@@ -10,7 +10,7 @@ export const mountSettings = Effect.fnUntraced(function* (options: BetterAuthOpt
 	return {
 		authOptions: {
 			advanced: {
-				useSecureCookies: configured && origin.startsWith("https:"),
+				useSecureCookies: origin.startsWith("https:"),
 				...options.advanced,
 				ipAddress: { ...options.advanced?.ipAddress, ipAddressHeaders: [PEER_IP_HEADER], trustedProxies: [] },
 			},

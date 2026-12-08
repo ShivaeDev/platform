@@ -61,7 +61,6 @@ export function productionWithout(variable: "EMAIL_FROM" | "RESEND_API_KEY") {
 	return worker.trait("configuration", `production has no ${variable}`, (engine) => {
 		const production = {
 			"EMAIL_FROM": "Accounts <accounts@app.test>",
-			"PUBLIC_URL": "https://app.test",
 			"RESEND_API_KEY": "re_story",
 		};
 		engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));

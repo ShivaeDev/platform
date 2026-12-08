@@ -1,7 +1,6 @@
 ---
 "@shivaedev/environment": minor
 "@shivaedev/identity": minor
-"@shivaedev/email": minor
 "@shivaedev/quality": minor
 ---
 
@@ -13,7 +12,3 @@
 ### Breaking
 
 - `@shivaedev/identity`: `betterAuthMount`, and `provisionAdmin` with it, read the public origin through `publicOrigin`, so a deployment without `PUBLIC_URL` now fails at startup with a configuration error naming it instead of trusting loopback origins. Set `PUBLIC_URL` to the app's public URL wherever the host or `pnpm admin:create` runs as a deployment. Development and test processes without it keep the loopback defaults.
-
-### Changed
-
-- `@shivaedev/email`: `authEmailQueue`'s `emails` reads `publicOrigin` instead of its own `PUBLIC_URL` reading, with the same deployment refusal and development default.
