@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import sortPackageJson from "sort-package-json";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { shellWords } from "#hooks/command.ts";
-import { qualityArgs, type Run } from "#testing/adapters/cli.ts";
+import { qualityArgs } from "#testing/adapters/cli.ts";
 import { commitAll, git, isolatedEnvironment } from "#testing/adapters/git.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
@@ -133,11 +133,10 @@ export const commits = Effect.fn("QualityTesting.commits")(function* (
 	environment: Readonly<Record<string, string>> = {},
 	staging = "--allow-empty",
 ) {
-	const { exitCode, stderr, stdout } = yield* runCommand("git", ["commit", "--quiet", staging, "--message", message], {
+	return yield* runCommand("git", ["commit", "--quiet", staging, "--message", message], {
 		cwd,
 		env: { ...isolatedEnvironment(cwd), ...environment },
 	});
-	return { status: exitCode, stderr, stdout } satisfies Run;
 });
 
 export function hookText(repository: HookRepository): string | undefined {

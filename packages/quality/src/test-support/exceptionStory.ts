@@ -116,7 +116,7 @@ export function repositoryTracks(...paths: readonly string[]) {
 export function exceptionsMigrated() {
 	return exceptionStory.trait("migration", "quality exceptions migrate has moved the legacy exceptions into quality.config.ts", function* (engine) {
 		const run = yield* quality(engine.root, "exceptions", "migrate");
-		if (run.status !== 0) {
+		if (run.exitCode !== 0) {
 			return yield* Effect.die(new Error(`quality exceptions migrate failed: ${run.stderr}`));
 		}
 	});

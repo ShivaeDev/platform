@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
-import { type Run, runQuality } from "#testing/adapters/cli.ts";
+import { runQuality } from "#testing/adapters/cli.ts";
 import { qualityTree } from "#testing/adapters/qualityTree.ts";
 import { config, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface AsciiFixStory {
-	answer: Run | undefined;
+	answer: CommandResult | undefined;
 	readonly root: string;
 }
 
@@ -39,10 +40,10 @@ export const asciiFix = storyKit({
 		message: () => Effect.succeed(engine.answer?.stdout ?? "quality has not run"),
 		outcome: () =>
 			Effect.sync(() => {
-				if (engine.answer?.status === 0) {
+				if (engine.answer?.exitCode === 0) {
 					return "passed";
 				}
-				if (engine.answer?.status === 1) {
+				if (engine.answer?.exitCode === 1) {
 					return "rejected";
 				}
 				return "not run";

@@ -82,7 +82,7 @@ function recoveryCommands(stdout: string): readonly string[] {
 export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => void) {
 	const commitFrom = Effect.fnUntraced(function* (folder: string, message: string, staging?: string) {
 		const run = yield* commits(folder, message, engine.environment, staging);
-		const answer: CommitAnswer = { outcome: run.status === 0 ? "committed" : "rejected", stderr: run.stderr };
+		const answer: CommitAnswer = { outcome: run.exitCode === 0 ? "committed" : "rejected", stderr: run.stderr };
 		engine.commit = answer;
 		return answer;
 	});
@@ -160,7 +160,7 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 					cwd: engine.root,
 					env: isolatedEnvironment(engine.root),
 				});
-				const answer = answerOf({ status: run.exitCode, stderr: run.stderr, stdout: run.stdout });
+				const answer = answerOf(run);
 				engine.answer = answer;
 				return answer;
 			}),

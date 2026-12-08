@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import ts from "typescript";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#adapters/runMain.ts";
-import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { answerOf, type CliAnswer, cliVerbs, closedWith } from "#test/cliAnswers.ts";
 import { qualityArgs, runQuality } from "#testing/adapters/cli.ts";
 import { branchOff } from "#testing/adapters/git.ts";
 import { qualityTree } from "#testing/adapters/qualityTree.ts";
@@ -44,7 +44,7 @@ export const adoption = storyKit({
 				Effect.sync(() => {
 					story.tell(`the app runs pnpm baseline write --rule ${rule}`);
 					const result = spawnSync("pnpm", ["baseline", "write", "--rule", rule], { cwd: engine.root, encoding: "utf8" });
-					engine.answer = answerOf({ status: result.status, stderr: result.stderr, stdout: result.stdout });
+					engine.answer = answerOf({ exitCode: closedWith(result.status, result.signal), stderr: result.stderr, stdout: result.stdout });
 					return engine.answer;
 				}),
 			rendered: (original = false) =>
@@ -62,7 +62,7 @@ export const adoption = storyKit({
 
 function recordDebt(root: string) {
 	return runQuality(root, "baseline", "write").pipe(
-		Effect.flatMap((result) => (result.status === 0 ? Effect.void : Effect.die(new Error(result.stdout + result.stderr)))),
+		Effect.flatMap((result) => (result.exitCode === 0 ? Effect.void : Effect.die(new Error(result.stdout + result.stderr)))),
 	);
 }
 

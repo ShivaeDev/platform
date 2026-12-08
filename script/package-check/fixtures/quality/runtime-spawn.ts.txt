@@ -21,13 +21,13 @@ const spawner = NodeChildProcessSpawner.layer.pipe(Layer.provide(Layer.mergeAll(
 const story = Effect.gen(function* () {
   yield* formatTree(root);
   const rejected = yield* quality(root, "lint");
-  if (rejected.status !== 1 || !rejected.stdout.includes("Replace draft before merging.")) {
+  if (rejected.exitCode !== 1 || !rejected.stdout.includes("Replace draft before merging.")) {
     return yield* Effect.die(new Error(`The packed CLI did not report the custom rule: ${rejected.stdout}${rejected.stderr}`));
   }
 
   writes(root, "src/title.ts", 'export function title(): string {\n\treturn "ready";\n}\n');
   const passed = yield* quality(root, "lint");
-  if (passed.status !== 0) {
+  if (passed.exitCode !== 0) {
     return yield* Effect.die(new Error(`The packed CLI did not accept the repaired source: ${passed.stdout}${passed.stderr}`));
   }
 });
