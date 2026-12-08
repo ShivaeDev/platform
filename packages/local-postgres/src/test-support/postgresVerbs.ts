@@ -1,4 +1,5 @@
-import { ConfigProvider, Effect } from "effect";
+import { Clock, ConfigProvider, Effect, Stream } from "effect";
+import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { docker } from "#server/docker.ts";
 import { dockerEnvironment } from "#server/dockerEnvironment.ts";
 import { LocalPostgresError } from "#server/LocalPostgresError.ts";
@@ -40,12 +41,27 @@ function readinessChecks(engine: PostgresEngine) {
 		: Effect.succeed(engine.calls.slice(started).filter(([file, ...args]) => file === "psql" && args.includes("SHOW server_version")).length);
 }
 
-export function postgresVerbs(engine: PostgresEngine, story: { readonly tell: (line: string) => void }) {
+function isScreenClock(clock: Clock.Clock): clock is ScreenClock {
+	return "advanceNext" in clock;
+}
+
+// Readiness checks wait on the story's TestClock, so an action moves the clock past each wait it starts unless the story moves the clock itself.
+const whileTimePasses = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
+	const clock = yield* Clock.Clock;
+	if (!isScreenClock(clock)) {
+		return yield* Effect.die(new Error('Postgres verbs need the watched TestClock.\nhelp: Use clock: "test" on the story kit.'));
+	}
+	const passing = Stream.runForEach(clock.sleepStarts, () => clock.advanceNext).pipe(Effect.andThen(Effect.never));
+	return yield* Effect.raceFirst(effect, passing);
+});
+
+export function postgresVerbs(engine: PostgresEngine, story: { readonly tell: (line: string) => void }, clock: "passes" | "held" = "passes") {
 	engine.tell = story.tell;
 	function act<E, R>(line: string, run: Effect.Effect<string, E, R>) {
 		return Effect.gen(function* () {
 			story.tell(line);
-			const { failure, outcome } = yield* attempt(usingCli(engine, run));
+			const action = usingCli(engine, run);
+			const { failure, outcome } = yield* attempt(clock === "passes" ? whileTimePasses(action) : action);
 			engine.failure = failure;
 			engine.outcome = engine.queryRole === undefined ? outcome : outcome.replaceAll(engine.queryRole, "the query role");
 		});
