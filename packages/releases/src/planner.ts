@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import type { ChangesetConfig } from "#config.ts";
 import { ReleaseError } from "#error.ts";
 import type { Bump, PackageManifest, Release, ReleasePlan, Source, WorkspacePackage } from "#model.ts";
 import { nextVersion } from "#nextVersion.ts";
@@ -53,7 +52,7 @@ const validateRequest = Effect.fn("Releases.validateRequest")(function* (
 	const pkg = packages.find((candidate) => candidate.manifest.name === name);
 	if (pkg === undefined) {
 		return yield* new ReleaseError({
-			message: `${changeset.name}: unknown package ${name}; fix the name or include its directory in config.packages.`,
+			message: `${changeset.name}: unknown package ${name}; fix the name or move the package under packages/ or examples/.`,
 		});
 	}
 	if (pkg.manifest.private) {
@@ -94,7 +93,6 @@ export const computePlan = Effect.fn("Releases.computePlan")(function* (
 	packages: readonly WorkspacePackage[],
 	sources: readonly Source[],
 	previousPackages: readonly WorkspacePackage[] = [],
-	config: ChangesetConfig = {},
 ) {
 	yield* validateDependencies(packages, previousPackages);
 	const changesets = yield* Effect.forEach(sources, (source) => Effect.fromResult(parseChangeset(source)));
@@ -124,7 +122,7 @@ export const computePlan = Effect.fn("Releases.computePlan")(function* (
 			directory: pkg.directory,
 			from: pkg.manifest.version,
 			name,
-			to: yield* nextVersion(name, pkg.manifest.version, bump, config.versionFloors?.[name]),
+			to: yield* nextVersion(name, pkg.manifest.version, bump),
 		});
 	}
 	return { changesets: [...sources].sort((left, right) => left.name.localeCompare(right.name)), releases } satisfies ReleasePlan;
@@ -134,8 +132,8 @@ export function summarizePlan(plan: ReleasePlan): string {
 		? "No pending releases."
 		: plan.releases.map((release) => `${release.name}: ${release.from} -> ${release.to} (${release.bump})`).join("\n");
 }
-export const planRelease = Effect.fn("Releases.planRelease")(function* (root: string, config: ChangesetConfig = {}) {
-	const workspace = yield* readWorkspace(root, config);
-	const before = yield* readHistory(root, config);
-	return yield* computePlan(workspace.packages, workspace.changesets, before.packages, config);
+export const planRelease = Effect.fn("Releases.planRelease")(function* (root: string) {
+	const workspace = yield* readWorkspace(root);
+	const before = yield* readHistory(root);
+	return yield* computePlan(workspace.packages, workspace.changesets, before.packages);
 });

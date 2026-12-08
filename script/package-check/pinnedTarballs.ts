@@ -8,7 +8,6 @@ import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { declarationChanges, declarationDriftChangeset } from "#lib/declarationChanges.ts";
 import { command } from "#package-check/io.ts";
 import { decodeManifest, type Package, Versions } from "#package-check/model.ts";
-import config from "#release-config";
 
 const GENERATOR = "@shivaedev/create-app";
 const PublishedVersion = Schema.Struct({
@@ -60,11 +59,11 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 			`This commit releases ${GENERATOR}@${generator.version}, which is not on npm, so pending changesets wait for the next release and select no archives.`,
 		);
 	}
-	const workspace = followsPlan ? yield* readWorkspace(root, config) : undefined;
+	const workspace = followsPlan ? yield* readWorkspace(root) : undefined;
 	const pendingReasons =
 		workspace === undefined
 			? new Map<string, string>()
-			: yield* planReasons(yield* computePlan(workspace.packages, workspace.changesets, [], config), workspace.packages);
+			: yield* planReasons(yield* computePlan(workspace.packages, workspace.changesets, []), workspace.packages);
 	const drifted: string[] = [];
 	const choices = yield* Effect.forEach(
 		Object.keys(pins).sort(Order.String),
@@ -106,7 +105,7 @@ export const pinnedTarballs = Effect.fn("Packed.pinnedTarballs")(function* (
 	const driftReasons =
 		workspace === undefined || driftChangeset === undefined
 			? new Map<string, string>()
-			: yield* planReasons(yield* computePlan(workspace.packages, [...workspace.changesets, driftChangeset], [], config), workspace.packages);
+			: yield* planReasons(yield* computePlan(workspace.packages, [...workspace.changesets, driftChangeset], []), workspace.packages);
 	const chosen = choices.map((current) => {
 		const pkg = archives.get(current.name);
 		const reason = driftReasons.get(current.name);

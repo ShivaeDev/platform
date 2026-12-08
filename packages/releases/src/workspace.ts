@@ -3,9 +3,7 @@ import { Effect, FileSystem, Order, Path, Schema } from "effect";
 import type { ChangesetConfig } from "#config.ts";
 import { ReleaseError } from "#error.ts";
 import { PackageManifest, type Source, type WorkspacePackage } from "#model.ts";
-export function packagePatterns(config: ChangesetConfig): readonly string[] {
-	return config.packages ?? ["packages/*", "examples/*"];
-}
+export const packageFolders = ["packages", "examples"] as const;
 const Json = Schema.Record(Schema.String, Schema.Unknown);
 export const decodePackage = Effect.fn("Releases.decodePackage")(function* (directory: string, text: string, changelog: string) {
 	const json = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Json))(text).pipe(
@@ -29,7 +27,7 @@ export const loadConfig = Effect.fn("Releases.loadConfig")(function* (root: stri
 	function unloadable(cause: unknown) {
 		return new ReleaseError({
 			cause,
-			message: ".changeset/changesets.config.ts: export default defineConfig({ packages, hooks }); hooks must be typed Effect functions.",
+			message: ".changeset/changesets.config.ts: export default defineConfig({ hooks }); hooks must be typed Effect functions.",
 		});
 	}
 	const paths = yield* Path.Path;
@@ -46,31 +44,10 @@ export const loadConfig = Effect.fn("Releases.loadConfig")(function* (root: stri
 	) {
 		return yield* new ReleaseError({ message: ".changeset/changesets.config.ts: hooks must be Effect functions, not shell strings." });
 	}
-	if (
-		module.default.packages !== undefined
-		&& !(Array.isArray(module.default.packages) && module.default.packages.every((pattern) => typeof pattern === "string"))
-	) {
-		return yield* new ReleaseError({ message: ".changeset/changesets.config.ts: packages must be directory paths or parent/* patterns." });
-	}
-	if (module.default.versionFloors !== undefined && !Schema.is(Schema.Record(Schema.String, Schema.String))(module.default.versionFloors)) {
-		return yield* new ReleaseError({
-			message: ".changeset/changesets.config.ts: versionFloors must map package names to stable major.minor.patch versions.",
-		});
-	}
 	return module.default;
 });
-const directories = Effect.fn("Releases.directories")(function* (root: string, pattern: string) {
+const directories = Effect.fn("Releases.directories")(function* (root: string, parent: string) {
 	const fs = yield* FileSystem.FileSystem;
-	if (!/^(?:[\w.-]+\/)*[\w.*-]+$/u.test(pattern) || pattern.split("/").includes("..") || (pattern.includes("*") && !pattern.endsWith("/*"))) {
-		return yield* new ReleaseError({
-			message: `.changeset/changesets.config.ts: package pattern ${pattern} is invalid; use a relative directory or parent/*.`,
-		});
-	}
-
-	if (!pattern.endsWith("/*")) {
-		return [pattern];
-	}
-	const parent = pattern.slice(0, -2);
 	return (yield* fs.exists(join(root, parent))) ? (yield* fs.readDirectory(join(root, parent))).map((name) => `${parent}/${name}`) : [];
 });
 export const readChangesets = Effect.fn("Releases.readChangesets")(function* (root: string) {
@@ -84,9 +61,9 @@ export const readChangesets = Effect.fn("Releases.readChangesets")(function* (ro
 export function isChangeset(name: string): boolean {
 	return name !== "README.md" && /^[^/\\]+\.md$/u.test(name);
 }
-export const readWorkspace = Effect.fn("Releases.readWorkspace")(function* (root: string, config: ChangesetConfig) {
+export const readWorkspace = Effect.fn("Releases.readWorkspace")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
-	const paths = [...new Set((yield* Effect.forEach(packagePatterns(config), (pattern) => directories(root, pattern))).flat())].sort(Order.String);
+	const paths = [...new Set((yield* Effect.forEach(packageFolders, (parent) => directories(root, parent))).flat())].sort(Order.String);
 	const packages: WorkspacePackage[] = [];
 	for (const directory of paths) {
 		if (!(yield* fs.exists(join(root, directory, "package.json")))) {

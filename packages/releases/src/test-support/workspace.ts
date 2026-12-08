@@ -4,7 +4,6 @@ import { Clock, DateTime, Effect, FileSystem, Schema, Tracer } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ReleasePlan } from "#model.ts";
 import { planRelease } from "#planner.ts";
-import { collectReleaseNotes } from "#releaseNotes.ts";
 import { effectApi } from "#test/effectApi.ts";
 import { makeFixture, runCli } from "#test/fixture.ts";
 import { manifestOf, rangeOn } from "#test/manifests.ts";
@@ -89,7 +88,6 @@ export const workspace = storyKit({
 						Effect.map(() => [...names].toSorted((left, right) => left.localeCompare(right))),
 					);
 				}),
-			releaseNotes: () => planRelease(root).pipe(Effect.flatMap(collectReleaseNotes)),
 			todayInUtc: () => Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis).toISOString().slice(0, 10)),
 			version: Effect.fn("ReleasesStory.version")(function* (name: string) {
 				return (yield* manifestOf(root, name)).manifest.version;

@@ -22,9 +22,9 @@ const updatedPackage = Effect.fn("Releases.updatedPackage")(function* (pkg: Work
 
 export const applyRelease = Effect.fn("Releases.applyRelease")(function* (root: string, config: ChangesetConfig = {}) {
 	const fs = yield* FileSystem.FileSystem;
-	const workspace = yield* readWorkspace(root, config);
-	const before = yield* readHistory(root, config);
-	const plan = yield* computePlan(workspace.packages, workspace.changesets, before.packages, config);
+	const workspace = yield* readWorkspace(root);
+	const before = yield* readHistory(root);
+	const plan = yield* computePlan(workspace.packages, workspace.changesets, before.packages);
 	if (plan.releases.length === 0) {
 		return plan;
 	}

@@ -10,16 +10,8 @@ const parseVersion = Effect.fn("Releases.parseVersion")(function* (name: string,
 	return [Number(match.groups?.major), Number(match.groups?.minor), Number(match.groups?.patch)] as const;
 });
 
-export const nextVersion = Effect.fn("Releases.nextVersion")(function* (name: string, version: string, bump: Bump, floor?: string) {
-	let parts = yield* parseVersion(name, version);
-	if (floor !== undefined) {
-		const minimum = yield* parseVersion(`${name} version floor`, floor);
-		const difference = parts[0] - minimum[0] || parts[1] - minimum[1] || parts[2] - minimum[2];
-		if (difference < 0) {
-			parts = minimum;
-		}
-	}
-	const [major, minor, patch] = parts;
+export const nextVersion = Effect.fn("Releases.nextVersion")(function* (name: string, version: string, bump: Bump) {
+	const [major, minor, patch] = yield* parseVersion(name, version);
 	if (bump === "major") {
 		return `${major + 1}.0.0`;
 	}
