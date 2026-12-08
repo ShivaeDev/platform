@@ -269,7 +269,7 @@ The Users, Sessions and Jobs views show each time as a date and a time with seco
 
 ### Client permission routes
 
-`adminPage` requires a permission middleware, including for custom pages. It applies that middleware to the whole contract and exposes its permission as `page.route.permission`, and registration applies the same middleware to every RPC of the page's module, including its generated subscription. Queries need no repeated page-grant policy. A module query's own read policy can restrict access further. Bound live queries use the same page grant as one-off reads. Set the React route's `staticData.permission` to that value. Use `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts` in protected routes' `beforeLoad` and wrap the router in `PermissionBoundary` from `@shivaedev/react/adapters/permissionBoundary.ts` with the session and one application fallback.
+`adminPage` requires a permission middleware, including for custom pages. It applies that middleware to the whole contract and exposes its permission as `page.route.permission`, and registration applies the same middleware to every RPC of the page's module, including its generated subscription. Queries need no repeated page-grant policy. A module query's own read policy can restrict access further. Bound live queries use the same page grant as one-off reads. Set the React route's `staticData.permission` to that value. Use `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts` in protected routes' `beforeLoad` and wrap the router in `PermissionBoundary` from `@shivaedev/react/adapters/permissionBoundary.ts` with the session. A refused page renders the router's not-found component.
 
 ### Install and limits
 
