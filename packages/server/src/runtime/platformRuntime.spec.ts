@@ -84,9 +84,15 @@ host.it("development runtimes with one cache key share one runtime", [runtimeApp
 	expect(yield* developmentRuntimes()).toBe("shared");
 });
 
-host.it("production runtimes with one cache key stay distinct", [runtimeApplication], function* ({ productionRuntimes }) {
-	expect(yield* productionRuntimes()).toBe("distinct");
-});
+for (const nodeEnvironment of ["production", "staging", undefined]) {
+	host.it(
+		`runtimes with one cache key stay distinct ${nodeEnvironment === undefined ? "without NODE_ENV" : `under NODE_ENV=${nodeEnvironment}`}`,
+		[runtimeApplication],
+		function* ({ productionRuntimes }) {
+			expect(yield* productionRuntimes(nodeEnvironment)).toBe("distinct");
+		},
+	);
+}
 
 host.it(
 	"a disposed development runtime is rebuilt fresh, cached under its key, kept when the old one is disposed again and released on disposal",

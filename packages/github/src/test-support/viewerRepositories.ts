@@ -80,3 +80,22 @@ export const noInstallations = viewerRepositories.trait("github", "the App has n
 export const unknownAccount = viewerRepositories.trait("github", "GitHub cannot find the account", function* ({ server }) {
 	yield* server.scriptFault("accountLogin", { kind: "status", reply: { status: 404 } });
 });
+
+export function widgetsAnswerChanged(change: string, changed: (repository: Record<string, unknown>) => Record<string, unknown>) {
+	return viewerRepositories.trait("github", `GitHub lists acme/widgets in installation 7 with ${change}`, ({ viewer }) =>
+		Effect.sync(() => {
+			viewer.repositories.set(
+				7,
+				(viewer.repositories.get(7) ?? []).map((repository) => (repository.id === 42 ? { ...repository, ...changed(repository) } : repository)),
+			);
+		}),
+	);
+}
+
+export const accountLoginOversized = viewerRepositories.trait(
+	"github",
+	"GitHub answers the account lookup with a 40-character login",
+	function* ({ server }) {
+		yield* server.scriptFault("accountLogin", { kind: "status", reply: { body: { login: "a".repeat(40) }, status: 200 } });
+	},
+);

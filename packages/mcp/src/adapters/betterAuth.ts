@@ -62,12 +62,17 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 			yield* router.add(
 				"GET",
 				metadataPath,
-				HttpServerResponse.jsonUnsafe({ "authorization_servers": [config.issuer], resource, "scopes_supported": ["mcp"] }),
+				HttpServerResponse.jsonUnsafe(
+					{ "authorization_servers": [config.issuer], resource, "scopes_supported": ["mcp"] },
+					{ headers: { "cache-control": "no-store" } },
+				),
 			);
 			yield* router.add(
 				"GET",
 				authorizationMetadataPath,
-				fetchRoute((web) => oauthAuthorizationMetadata(auth, web)),
+				fetchRoute((web) => oauthAuthorizationMetadata(auth, web)).pipe(
+					Effect.map((response) => HttpServerResponse.setHeader(response, "cache-control", "no-store")),
+				),
 			);
 		}),
 	);

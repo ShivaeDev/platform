@@ -73,12 +73,14 @@ localTraces.it("the development configuration records locally without a collecto
 	expect((yield* read()).spans.map((row) => row.name)).toStrictEqual(["effect.log", "checkout"]);
 });
 
-localTraces.it("production without an endpoint creates no local store", [], function* ({ open, storeExists }) {
-	const recorder = yield* open(true, "production");
-	yield* recorder.record();
-	yield* recorder.close();
-	expect(yield* storeExists()).toBe(false);
-});
+for (const mode of ["production", "staging", "test"]) {
+	localTraces.it(`NODE_ENV=${mode} without an endpoint creates no local store`, [], function* ({ open, storeExists }) {
+		const recorder = yield* open(true, mode);
+		yield* recorder.record();
+		yield* recorder.close();
+		expect(yield* storeExists()).toBe(false);
+	});
+}
 
 localTraces.it("the timer persists a batch before scope close", [], function* ({ open, read, secondPasses }) {
 	const recorder = yield* open();

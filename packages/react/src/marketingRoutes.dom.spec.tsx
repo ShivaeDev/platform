@@ -7,8 +7,8 @@ for (const history of [undefined, "the browser's own"] as const) {
 	const shown = history === undefined ? {} : { history };
 
 	sessionApps.it(
-		`a sign-out whose home needs a session goes on to the app's sign-in path with nothing to return to, in ${given}`,
-		[openedAt("/notes", "alice", { ...shown, routing: "a sign-in page at /login", site: "a home that needs a session" })],
+		`a sign-out whose home needs a session goes on to sign-in with nothing to return to, in ${given}`,
+		[openedAt("/notes", "alice", { ...shown, site: "a home that needs a session" })],
 		function* ({ heading, path, returnTo, signOut, signOutSucceeds }) {
 			yield* signOut();
 
@@ -16,7 +16,7 @@ for (const history of [undefined, "the browser's own"] as const) {
 
 			yield* outcomes([
 				["heading", () => heading(), "Sign in"],
-				["path", () => path(), "/login"],
+				["path", () => path(), "/sign-in"],
 				["return to", () => returnTo(), "none"],
 			]);
 		},
@@ -113,7 +113,7 @@ for (const history of [undefined, "the browser's own"] as const) {
 
 	sessionApps.it(
 		`a pending sign-out keeps the signed-in page, and its success leaves the landing to the signed-out app, so no signed-in route at / loads, in ${given}`,
-		[openedAt("/notes", "alice", { ...shown, routing: "a sign-in page at /login", site: "a home that needs a session and loads the count" })],
+		[openedAt("/notes", "alice", { ...shown, site: "a home that needs a session and loads the count" })],
 		function* ({ countReads, headingsShown, path, signOut, signOutSucceeds }) {
 			yield* signOut();
 			expect(yield* headingsShown()).toStrictEqual(["Notes for alice"]);
@@ -121,7 +121,7 @@ for (const history of [undefined, "the browser's own"] as const) {
 			yield* signOutSucceeds();
 
 			yield* outcomes([
-				["path", () => path(), "/login"],
+				["path", () => path(), "/sign-in"],
 				["count reads", () => countReads(), 0],
 			]);
 		},
