@@ -6,18 +6,15 @@ import { JobsMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import type { JobsViewClient, RetryJob } from "#client/jobsTypes.ts";
 import { RunningList } from "#client/RunningList.tsx";
-import type { DateDisplay } from "#client/timestampText.ts";
 
 export function JobsQueueView({
 	api,
-	dates,
 	label,
 	queue,
 	retry,
 	subject,
 }: {
 	readonly api: JobsViewClient;
-	readonly dates: DateDisplay;
 	readonly label?: string | undefined;
 	readonly queue: string;
 	readonly retry: RetryJob | undefined;
@@ -27,9 +24,9 @@ export function JobsQueueView({
 	const counts = useQuery(api.counts.query({ queue }));
 	const list =
 		kind === "running" ? (
-			<RunningList api={api} dates={dates} queue={queue} />
+			<RunningList api={api} queue={queue} />
 		) : (
-			<JobList api={api} dates={dates} key={kind} kind={kind} queue={queue} retry={retry} subject={subject} />
+			<JobList api={api} key={kind} kind={kind} queue={queue} retry={retry} subject={subject} />
 		);
 	return (
 		<>

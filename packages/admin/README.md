@@ -76,13 +76,13 @@ Declare application roles with `@shivaedev/access`, grant the relevant domain pe
 
 Pass `registration.group` and `handlers` to the existing application's RPC host on `/rpc`, merging them with its other groups and Layers as needed, or attach the registration as a server module's `admin` field. A server module that brings only admin pages is `{ admin: registration } satisfies AppModule`, with no group, handlers, name or services of its own. `registration.group` holds the modules' RPCs, so the host takes each admin query's live keys and each admin command's `invalidates` from the module, never from the browser contract. The Platform host supplies generated change handlers. The handler Layer requires the services the modules' operations yield. A module must serve exactly its page's operations: TypeScript refuses a missing module, an extra page id and a module whose operations differ from its page's, and the handler Layer defects on each when it is built, so a module with more operations cannot widen a page.
 
-### Protect documents and detail routes
+### Protect documents and routes
 
 Provide the application's session policy through `SessionPolicy` once. Registration builds each page's permission layer with that policy. The handler Layer requires identity's `SessionPolicy` service.
 
-A page can declare `route: { path: "/admin/workspaces", detail: "/admin/workspaces/$id", title: "Workspaces" }`. The detail must be a descendant of the page's path; composition rejects a detail elsewhere or equal to the page path. Mount `adminDocuments(registration, handler)` from `@shivaedev/admin/server/adminDocuments.ts` beside the application's public document routes and provide the same `SessionPolicy` layer. The handler serves the application's document; the guard checks the matched page's permission first. Unregistered admin paths return 404. `/admin` and `/admin/` use the first registered page's permission.
+Mount `adminDocuments(registration, handler)` from `@shivaedev/admin/server/adminDocuments.ts` beside the application's public document routes and provide the same `SessionPolicy` layer. The handler serves the application's document once the guard has checked the permission of the page whose path matches. Unregistered admin paths, including paths beneath a page's path, return 404. `/admin` and `/admin/` use the first registered page's permission.
 
-An application that mounts its routes with react's `SessionApp` lists its pages in a client module's `admin` part, and the root route applies the permission of the page whose path or detail path a matched route has. A root route built by hand uses `adminPermissionGuard(registration.pages, permissionGuard({ session, signedOut }))` from `@shivaedev/admin/client/adminPermissionGuard.ts` as its `beforeLoad`, using the native `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts`. It applies the matched list or detail page's permission together with other route permissions. Like the document guard, `/admin` and `/admin/` use the first registered page's permission. The application still declares the detail component in its router.
+An application that mounts its routes with react's `SessionApp` lists its pages in a client module's `admin` part, and the root route applies the permission of the page whose path a matched route has. A root route built by hand uses `adminPermissionGuard(registration.pages, permissionGuard({ session, signedOut }))` from `@shivaedev/admin/client/adminPermissionGuard.ts` as its `beforeLoad`, using the native `permissionGuard` from `@shivaedev/react/adapters/permissionGuard.ts`. It applies the matched page's permission together with other route permissions. Like the document guard, `/admin` and `/admin/` use the first registered page's permission.
 
 ### Pages owned by modules
 
@@ -240,7 +240,7 @@ const changeRole = client.runtime.fn(users.changeRole.run);
 
 `admin.users.list` takes `{ limit, cursor? }` (1–100 users) and returns `{ users, next, canChangeRoles, canDeleteUsers, viewerId }` ordered by user id. Each user has id, name, email, role and a UTC sign-up time, and a `username` when the application enables Better Auth's username plugin; the view shows it under the name. The page's operations and generated subscription require `ReadUsers` (`users.read`), enforced by `UsersPermission`. Registration installs this middleware using `SessionPolicy`.
 
-`admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission. Pass `roleLabels`, a partial record from role to display name, to show those names in the role cell and the select; a role without a label shows its key. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
+`admin.users.changeRole` takes `{ userId, role }` with the role as a string, since one page serves every application. The user directory refuses a role the application does not declare with `AuthUnavailable`, before anything is written, so the role set passed to `betterAuthUserDirectory` decides which roles exist. The operation also requires `AssignRoles` (`roles.assign`) from `@shivaedev/identity/roles.ts`. The view shows a role select only to callers with that permission. The role cell and the select show each role's key. Role writes use identity’s `assignRole` verb, serialize in a transaction and return `LastRoleAssigner` (from `@shivaedev/identity/roles.ts`) if replacing the final holder's role would remove `roles.assign`, regardless of the role's name. A missing user returns `NotFound`. Changes invalidate the list after commit and emit an Effect log with actor id, target id, role and timestamp.
 
 `admin.users.delete` takes `{ userId }` and requires `DeleteUsers` (`users.delete`) from `@shivaedev/identity/roles.ts`. The view shows a Delete button on every row but the viewer's own only to callers with that permission, and asks for confirmation in the page before deleting. A caller who asks to delete themselves is refused with `Forbidden`; people delete their own account from their account settings, where it asks for their password. The deletion runs `UserDirectory.deleteUser`: the user's owned rows, sessions and sign-in accounts go in one transaction, their next session check answers signed out, and the list refreshes after commit. Deleting the final holder of `AssignRoles` returns `LastRoleAssigner`, and a missing user returns `NotFound`; the view shows each reason. A deletion emits a `User deleted` Effect log with actor id, target id and timestamp.
 
@@ -265,20 +265,7 @@ The view lists signed-in sessions with the user's name and email, started, last 
 
 ### Dates in the built-in views
 
-The Users, Sessions and Jobs views show each time as a date and a time with seconds and the zone's short name, such as `20 Oct 2026, 14:34:56 CEST`, in the browser's locale and time zone. Pass `locale` and `timeZone` to a view to use the viewer's own instead, such as the values the application reads from identity's `AccountPreferences`. Admin does not read those preferences itself:
-
-```tsx
-<UsersView
-	roles={AppAccess.Role.literals}
-	list={users.list.query}
-	changeRole={changeRole}
-	deleteUser={users.delete}
-	locale={preferences.locale}
-	timeZone={preferences.timezone}
-/>;
-```
-
-`locale` is a BCP 47 language tag and `timeZone` an IANA zone name; `SessionsView` and `JobsView` take the same two props. When the browser's `Intl` cannot read one of them, the view falls back to the browser's locale and time zone. Every time is a `<time>` element whose `dateTime` attribute keeps the UTC instant in ISO form.
+The Users, Sessions and Jobs views show each time as a date and a time with seconds and the zone's short name, such as `20 Oct 2026, 14:34:56 CEST`, in the browser's locale and time zone. Every time is a `<time>` element whose `dateTime` attribute keeps the UTC instant in ISO form.
 
 ### Client permission routes
 

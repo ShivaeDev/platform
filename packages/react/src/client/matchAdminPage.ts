@@ -1,5 +1,5 @@
 interface PageRoute {
-	readonly route: { readonly detail?: string | undefined; readonly path: string };
+	readonly route: { readonly path: string };
 }
 
 function segments(path: string): readonly string[] {
@@ -24,8 +24,5 @@ export function matchAdminPage<TPage extends PageRoute>(pages: readonly TPage[],
 	if (actual.join("/") === "/admin") {
 		return pages[0];
 	}
-	return (
-		pages.find(({ route }) => matchesPath(route.path, actual))
-		?? pages.find(({ route }) => route.detail !== undefined && matchesPath(route.detail, actual))
-	);
+	return pages.find(({ route }) => matchesPath(route.path, actual));
 }

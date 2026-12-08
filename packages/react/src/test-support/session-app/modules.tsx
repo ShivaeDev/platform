@@ -69,10 +69,9 @@ export const notesModule = clientModule({}, () => ({
 	},
 }));
 
-// The page declares its detail path with another parameter name than the app's routes, as an admin page and its app route are written apart.
 export const reportsModule = clientModule({}, () => ({
 	admin: {
-		pages: [{ id: "reports", route: { detail: "/admin/reports/$id", path: "/admin/reports", permission: ReadReports, title: "Reports" } }],
+		pages: [{ id: "reports", route: { path: "/admin/reports", permission: ReadReports, title: "Reports" } }],
 	},
 	routes: (root) => [
 		createRoute({ component: () => <h1>Admin index</h1>, getParentRoute: () => root, path: "/admin" }),

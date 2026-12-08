@@ -1,18 +1,16 @@
 import { expect } from "vitest";
 import { pageScreens } from "#test/pageScreens.tsx";
 
-for (const path of ["/admin/workspaces", "/admin/workspaces/studio"]) {
-	for (const [role, text] of [
-		["workspace-reader", `Workspaces: ${path}`],
-		["viewer", "Permission denied"],
-		["auditor", "Permission denied"],
-	] as const) {
-		pageScreens.it(`${role} sees ${text} at ${path}`, [], function* ({ openScreen, shown }) {
-			yield* openScreen(path, role);
+for (const [role, text] of [
+	["workspace-reader", "Workspaces: /admin/workspaces"],
+	["viewer", "Permission denied"],
+	["auditor", "Permission denied"],
+] as const) {
+	pageScreens.it(`${role} sees ${text} at /admin/workspaces`, [], function* ({ openScreen, shown }) {
+		yield* openScreen("/admin/workspaces", role);
 
-			expect(yield* shown()).toBe(text);
-		});
-	}
+		expect(yield* shown()).toBe(text);
+	});
 }
 
 for (const path of ["/admin", "/admin/"]) {
