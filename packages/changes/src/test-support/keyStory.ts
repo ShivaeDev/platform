@@ -22,23 +22,22 @@ export const keyStory = storyKit({
 	name: "record and bucket changes",
 	stages: [],
 	verbs: (engine, story) => ({
+		inTransaction: <A, E, R>(body: Effect.Effect<A, E, R>) =>
+			Effect.suspend(() => {
+				story.tell("a transaction opens");
+				return engine.channel.within(<TValue, TError, TRequirements>(work: Effect.Effect<TValue, TError, TRequirements>) =>
+					Effect.tap(work, () => Effect.sync(() => story.tell("the transaction commits"))),
+				)(body);
+			}),
 		invalidateCollection: (name: string) => {
 			story.tell(`a committed bulk write refreshes ${name}`);
 			return engine.reactivity.invalidate(collectionInvalidationKeys(name));
 		},
-		opensTransaction: () =>
-			Effect.map(engine.channel.open, (frame) => ({
-				commit: () =>
-					Effect.suspend(() => {
-						story.tell("the transaction commits");
-						return frame.settle("committed");
-					}),
-				record: (keys: readonly Key[]) =>
-					Effect.suspend(() => {
-						story.tell(`the transaction records ${keys.map((key) => JSON.stringify(key)).join(", ")}`);
-						return frame.provide(engine.channel.record(keys));
-					}),
-			})),
+		record: (keys: readonly Key[]) =>
+			Effect.suspend(() => {
+				story.tell(`the transaction records ${keys.map((key) => JSON.stringify(key)).join(", ")}`);
+				return engine.channel.record(keys);
+			}),
 		refreshed: () => engine.refreshed,
 		watch: (label: string, keys: readonly Key[]) =>
 			Effect.acquireRelease(

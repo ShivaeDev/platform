@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import type { Observation } from "#observe.ts";
 import { type Body, effectOf } from "#test/body.ts";
-import { type Engine, labels } from "#test/engine.ts";
+import { type Engine, labels, Note } from "#test/engine.ts";
 import type { Change } from "#test/fakeDatabase.ts";
 
 export function observationVerbs(engine: Engine) {
@@ -15,16 +15,21 @@ export function observationVerbs(engine: Engine) {
 	}
 
 	return {
+		callbackNotes: () => Effect.sync(() => [...engine.callbackNotes]),
 		committedSinkReceived: () => Effect.sync(() => [...engine.committedSink]),
 		guardAsked: () => Effect.sync(() => [...engine.guardAsked]),
 		hookCalls: () => Effect.sync(() => [...engine.hookCalls]),
 		loggedErrors: () => Effect.sync(() => [...engine.logs.errors]),
+		noteCaller: () =>
+			Effect.map(Note, (note) => {
+				engine.callbackNotes.push(`body: ${note}`);
+			}),
 		observed: () => Effect.sync(() => [...engine.observed]),
 		observing: <A, E, R>(body: Body<A, E, R>) => Effect.provideService(effectOf(body), channel.Observer, observe),
 		published: () => Effect.sync(() => engine.published.map((changes) => [...changes])),
 		publishedInAnyOrder: () => Effect.sync(() => engine.published.map((changes) => [...changes].sort((left, right) => left.localeCompare(right)))),
-		scopedSinkReceived: () => Effect.sync(() => [...engine.scopedSink]),
 		timeline: () => Effect.sync(() => [...engine.timeline]),
+		withCallerNote: <A, E, R>(note: string, body: Body<A, E, R>) => Effect.provideService(effectOf(body), Note, note),
 		withCommittedSink: <A, E, R>(body: Body<A, E, R>) =>
 			Effect.provideService(effectOf(body), channel.CommittedSink, (changes: readonly Change[]) =>
 				Effect.sync(() => {
@@ -41,17 +46,5 @@ export function observationVerbs(engine: Engine) {
 				}
 				return Effect.die(new Error("the observer failed"));
 			}),
-		withScopedHook: <A, E, R>(body: Body<A, E, R>) =>
-			Effect.provideService(effectOf(body), channel.BeforeCommit, (changes: readonly Change[]) =>
-				Effect.sync(() => {
-					engine.hookCalls.push(`the scoped hook sees ${labels(changes).join(", ")}`);
-				}),
-			),
-		withScopedSink: <A, E, R>(body: Body<A, E, R>) =>
-			Effect.provideService(effectOf(body), channel.Sink, (changes: readonly Change[]) =>
-				Effect.sync(() => {
-					engine.scopedSink.push(labels(changes));
-				}),
-			),
 	};
 }

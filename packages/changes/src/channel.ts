@@ -1,40 +1,32 @@
 import { Context, Effect, Exit } from "effect";
-import { contextualFrame } from "#adapters/contextualFrame.ts";
-import { add, type Buffer, type CommitFrame, keyed, makeBuffer, settled } from "#frame.ts";
+import { add, type Buffer, keyed, makeBuffer, settled } from "#frame.ts";
 import { type Observation, type Observer, unobserved } from "#observe.ts";
-import { type Publish, type PublishFailure, publisher } from "#publish.ts";
+import { type Publish, publisher } from "#publish.ts";
 
 export type BeforeCommit<A, E = never, R = never> = (changes: readonly A[]) => Effect.Effect<void, E, R>;
 
-export interface TransactionBoundary {
-	readonly committed: Effect.Effect<void>;
-	readonly restore: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+export interface TransactionBoundary<R = never> {
+	readonly committed: Effect.Effect<void, never, R>;
+	readonly restore: <A, E, TRequirements>(effect: Effect.Effect<A, E, TRequirements>) => Effect.Effect<A, E, TRequirements>;
 }
 
 export interface ChannelOptions<A, R, E = never> {
 	readonly beforeCommit?: BeforeCommit<A, E, R>;
 	readonly key?: (change: A) => unknown;
 	readonly name: string;
-	readonly onPublishFailure?: PublishFailure;
 	readonly owner: Effect.Effect<unknown, never, R>;
 	readonly publish: Publish<A, R>;
 	readonly unowned?: Effect.Effect<void, never, R>;
 }
 
 export interface Channel<A, R, THookError = never> {
-	readonly BeforeCommit: Context.Reference<BeforeCommit<A, THookError, R>>;
-	readonly batch: <TValue, E, TBodyRequirements>(
-		body: Effect.Effect<TValue, E, TBodyRequirements>,
-	) => Effect.Effect<TValue, E, R | TBodyRequirements>;
 	readonly CommittedSink: Context.Reference<Publish<A, R> | undefined>;
 	readonly Observer: Context.Reference<Observer<A>>;
-	readonly open: Effect.Effect<CommitFrame<THookError>, never, R>;
 	readonly record: (changes: Iterable<A>) => Effect.Effect<void, never, R>;
-	readonly Sink: Context.Reference<Publish<A, R>>;
 	readonly within: <TValue, E, TBodyRequirements, TNativeError, TNativeRequirements>(
 		native: (
-			body: Effect.Effect<TValue, E | THookError, TBodyRequirements>,
-			boundary: TransactionBoundary,
+			body: Effect.Effect<TValue, E | THookError, R | TBodyRequirements>,
+			boundary: TransactionBoundary<R>,
 		) => Effect.Effect<TValue, TNativeError, TNativeRequirements>,
 	) => (body: Effect.Effect<TValue, E, TBodyRequirements>) => Effect.Effect<TValue, TNativeError, R | TNativeRequirements>;
 }
@@ -46,30 +38,24 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 	const prefix = `@shivaedev/changes/${name}/${channels}`;
 	channels += 1;
 	const Frames = Context.Reference<ReadonlyMap<unknown, Buffer<A>>>(`${prefix}/Frames`, { defaultValue: () => new Map() });
-	const BeforeCommit = Context.Reference<BeforeCommit<A, THookError, R>>(`${prefix}/BeforeCommit`, {
-		defaultValue: () => options.beforeCommit ?? (() => Effect.void),
-	});
 	const CommittedSink = Context.Reference<Publish<A, R> | undefined>(`${prefix}/CommittedSink`, { defaultValue: () => undefined });
-	const CurrentSink = Context.Reference<Publish<A, R>>(`${prefix}/Sink`, { defaultValue: () => options.publish });
 	const CurrentObserver = Context.Reference<Observer<A>>(`${prefix}/Observer`, { defaultValue: () => unobserved });
 	const keyOf = options.key ?? ((change: A): unknown => change);
-	const publish = publisher<A, R>(name, options.onPublishFailure ?? "log");
+	const publish = publisher<A, R>(name);
 	const guard = options.unowned ?? Effect.void;
-	function unguarded(frame: Buffer<A> | undefined) {
-		return frame === undefined || frame.kind === "batch";
-	}
+	const beforeCommit = options.beforeCommit ?? (() => Effect.void);
 	function observe(observation: Observation<A>) {
 		return Effect.catchDefect(
 			Effect.flatMap(Effect.service(CurrentObserver), (observer) => observer(observation)),
 			(defect) => Effect.logError("Changes observer failed; delivery continues", defect).pipe(Effect.annotateLogs({ channel: name })),
 		);
 	}
-	function deliver(changes: readonly A[], committed = false) {
+	function deliver(changes: readonly A[], committed: boolean) {
 		return Effect.andThen(
 			observe({ _tag: "Published", changes }),
 			Effect.gen(function* () {
 				const override = committed ? yield* CommittedSink : undefined;
-				yield* publish(override ?? (yield* CurrentSink), changes);
+				yield* publish(override ?? options.publish, changes);
 			}),
 		);
 	}
@@ -82,7 +68,7 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 
 	const record = Effect.fn("Changes.record")(function* (changes: Iterable<A>) {
 		const { frame } = yield* locate;
-		if (unguarded(frame)) {
+		if (frame === undefined) {
 			yield* guard;
 		}
 		const entries = keyed(changes, keyOf);
@@ -95,48 +81,64 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 		const distinct = [...entries.values()];
 		yield* observe({ _tag: "Recorded", changes: distinct });
 		if (frame === undefined) {
-			yield* deliver(distinct);
+			yield* deliver(distinct, false);
 		}
 	});
 
-	function openAs(kind: Buffer<A>["kind"]) {
-		return Effect.gen(function* () {
-			const { owner, frames, frame: parent } = yield* locate;
-			if (parent !== undefined && !parent.open) {
-				return yield* settled(name);
+	const open = Effect.gen(function* () {
+		const { owner, frame: parent } = yield* locate;
+		if (parent !== undefined && !parent.open) {
+			return yield* settled(name);
+		}
+		if (parent === undefined) {
+			yield* guard;
+		}
+		return { buffer: makeBuffer(parent), owner };
+	});
+
+	const settle = Effect.fn("Changes.settle")(function* (buffer: Buffer<A>, committed: boolean) {
+		if (!buffer.open) {
+			return;
+		}
+		buffer.open = false;
+		if (committed && buffer.parent !== undefined) {
+			return yield* add(name, buffer.parent, buffer.changes);
+		}
+		const changes = [...buffer.changes.values()];
+		if (changes.length === 0) {
+			return;
+		}
+		yield* committed ? deliver(changes, true) : observe({ _tag: "Discarded", changes });
+	}, Effect.uninterruptible);
+
+	function commitHook(buffer: Buffer<A>) {
+		return Effect.suspend(() => {
+			if (!buffer.open) {
+				return settled(name);
 			}
-			if (kind === "transaction" && unguarded(parent)) {
-				yield* guard;
+			if (buffer.parent !== undefined || buffer.changes.size === 0) {
+				return Effect.void;
 			}
-			const buffer = makeBuffer(kind, parent);
-			const inner = new Map(frames).set(owner, buffer);
-			return yield* contextualFrame({
-				beforeCommit: (changes) => Effect.flatMap(Effect.service(BeforeCommit), (hook) => hook(changes)),
-				buffer,
-				discard: (changes) => observe({ _tag: "Discarded", changes }),
-				name,
-				provide: (body) => Effect.provideService(body, Frames, inner),
-				publish: (changes) => deliver(changes, kind === "transaction"),
-			});
+			return beforeCommit([...buffer.changes.values()]);
 		});
 	}
 
-	const open = openAs("transaction");
+	function framed<TValue, E, TRequirements>(body: Effect.Effect<TValue, E, TRequirements>, owner: unknown, buffer: Buffer<A>) {
+		return Effect.updateService(
+			Effect.tap(body, () => commitHook(buffer)),
+			Frames,
+			(frames) => new Map(frames).set(owner, buffer),
+		);
+	}
 
 	const within: Channel<A, R, THookError>["within"] = (native) => (body) =>
 		Effect.uninterruptibleMask((restore) =>
-			Effect.flatMap(open, (frame) =>
-				Effect.onExit(
-					native(restore(frame.provide(Effect.tap(body, () => frame.beforeCommit))), { committed: frame.settle("committed"), restore }),
-					(exit) => frame.settle(Exit.isSuccess(exit) ? "committed" : "rolledBack"),
+			Effect.flatMap(open, ({ buffer, owner }) =>
+				Effect.onExit(native(restore(framed(body, owner, buffer)), { committed: settle(buffer, true), restore }), (exit) =>
+					settle(buffer, Exit.isSuccess(exit)),
 				),
 			),
 		);
 
-	const batch: Channel<A, R, THookError>["batch"] = (body) =>
-		Effect.uninterruptibleMask((restore) =>
-			Effect.flatMap(openAs("batch"), (frame) => Effect.onExit(restore(frame.provide(body)), () => frame.settle("committed"))),
-		);
-
-	return { BeforeCommit, batch, CommittedSink, Observer: CurrentObserver, open, record, Sink: CurrentSink, within };
+	return { CommittedSink, Observer: CurrentObserver, record, within };
 }
