@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
@@ -12,7 +12,6 @@ import { authenticatedUserWithProviderAccountsLayer } from "@shivaedev/identity/
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { AppAuth } from "#server/AppAuth.ts";
-import { secret } from "#test-support/host.ts";
 
 const Api = RpcGroup.make(
 	Rpc.make("Accounts", {
@@ -28,7 +27,6 @@ export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (e
 			...AppAuth,
 			options: {
 				...AppAuth.options,
-				secret: Redacted.value(secret),
 				socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 			},
 		},

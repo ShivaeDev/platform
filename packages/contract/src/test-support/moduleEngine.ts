@@ -10,7 +10,7 @@ import { appHost } from "@shivaedev/server/appHost.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { moduleHandlers } from "#moduleHandlers.ts";
 import { CurrentViewer } from "#readPolicy.ts";
-import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable, WordedNotes } from "#test/moduleNotes.ts";
+import { Caller, moduleNotes, Notes, NotesStore, type StoredNote, StoreUnavailable } from "#test/moduleNotes.ts";
 
 export type Person = "alice" | "bob" | "anonymous";
 // The notes app words its own outages once, as an application host does for every module it serves.
@@ -78,7 +78,7 @@ export const moduleEngine = Effect.gen(function* () {
 			Option.map(Option.fromUndefinedOr(request.headers.viewer), (id) => ({ id })),
 		),
 	);
-	const serve = Effect.fnUntraced(function* (module: typeof Notes | typeof WordedNotes) {
+	const serve = Effect.fnUntraced(function* (module: typeof Notes) {
 		const services = yield* Layer.build(
 			appHost({
 				config: { port: 0 },
@@ -95,14 +95,13 @@ export const moduleEngine = Effect.gen(function* () {
 		return `http://127.0.0.1:${server.address.port}/rpc`;
 	});
 	const url = yield* serve(Notes);
-	const wordedUrl = yield* serve(WordedNotes);
 	function viewerHeaders(person: Person): Readonly<Record<string, string>> {
 		return person === "anonymous" ? {} : { viewer: person };
 	}
-	function overHttp(person: Person, worded = false) {
+	function overHttp(person: Person) {
 		const protocol = RpcClient.layerProtocolHttp({
 			transformClient: (http) => HttpClient.mapRequest(http, HttpClientRequest.setHeaders(viewerHeaders(person))),
-			url: worded ? wordedUrl : url,
+			url,
 		}).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]));
 		return Effect.flatMap(Layer.build(protocol), (context) => RpcClient.make(Notes, { flatten: true }).pipe(Effect.provideContext(context)));
 	}

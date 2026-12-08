@@ -1,5 +1,6 @@
 import { Cause, Context, Deferred, Effect, ErrorReporter, type Exit, Fiber, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { BoundaryWording } from "#BoundaryWording.ts";
 import { rpcBoundary } from "#boundary.ts";
 import { redactingErrorReporter } from "#redactCause.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
@@ -18,11 +19,13 @@ export const errors = storyKit({
 			last: Exit.Exit<string, unknown> | undefined;
 			pending: Pending | undefined;
 			releaseFault: unknown;
+			wording: typeof BoundaryWording.Service;
 		} = {
 			boundary: rpcBoundary(Rejection, { unexpected: (message) => new InternalServerError({ message }) }),
 			last: undefined,
 			pending: undefined,
 			releaseFault: undefined,
+			wording: {},
 		};
 		return {
 			...request,
@@ -35,7 +38,7 @@ export const errors = storyKit({
 		const layer = ErrorReporter.layer([state.reporter]);
 		function run(operation: Effect.Effect<string, unknown>) {
 			return Effect.gen(function* () {
-				state.last = yield* Effect.exit(state.boundary(operation)).pipe(Effect.provide(layer));
+				state.last = yield* Effect.exit(state.boundary(operation)).pipe(Effect.provide(layer), Effect.provideService(BoundaryWording, state.wording));
 			});
 		}
 		function pending() {
@@ -113,9 +116,14 @@ export function releaseFails(fault: unknown) {
 }
 
 export function unavailableFallback(message: string) {
-	return errors.trait("configuration", "unexpected failures use the service unavailable fallback", (state) => {
-		state.boundary = rpcBoundary(Rejection, { message, unexpected: (text) => new ServiceUnavailable({ message: text }) });
-	});
+	return errors.trait(
+		"configuration",
+		"the application words unexpected failures in BoundaryWording, and the boundary answers them as ServiceUnavailable",
+		(state) => {
+			state.boundary = rpcBoundary(Rejection, { unexpected: (text) => new ServiceUnavailable({ message: text }) });
+			state.wording = { message };
+		},
+	);
 }
 
 export class StorageBusy extends Schema.TaggedError<StorageBusy>()("StorageBusy", { message: Schema.String }) {

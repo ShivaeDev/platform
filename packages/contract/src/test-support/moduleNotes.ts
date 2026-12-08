@@ -115,17 +115,3 @@ export const Notes = defineModule({
 	operations: [List, Get, Create, Touch],
 	wire,
 });
-
-// The same notes, worded by the module for its reads and by create for its own outage, ahead of the app's wording.
-export const WordedNotes = defineModule({
-	middleware: Caller,
-	name: "moduleNotes",
-	operations: [
-		List,
-		Get,
-		command("create", { payload: NoteFields, run: createNote, unavailable: "Your note was not saved. Try again in a minute." }),
-		Touch,
-	],
-	unavailable: "Notes are offline for maintenance.",
-	wire,
-});

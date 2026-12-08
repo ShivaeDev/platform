@@ -1,5 +1,5 @@
-import { type ByteSize, Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
-import { HttpIncomingMessage, HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
+import { Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
+import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import * as ProblemDetails from "effect/http/ProblemDetails";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
@@ -11,27 +11,21 @@ import { diagnosticError } from "#server/diagnostics.ts";
 import { receive } from "#server/receive.ts";
 import type { WebhookSource } from "#server/registration.ts";
 import { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
+import { receiptsTable } from "#server/WebhookReceiptsSchema.ts";
 
 export interface WebhookRouteOptions<TJobs, R, E = never> {
 	readonly basePath: `/${string}`;
 	readonly jobs: Context.Key<TJobs, Pick<PgBossService, "enqueue">>;
-	readonly maxBodySize?: ByteSize.ByteSize | undefined;
-	readonly receiptsSchema?: string | undefined;
 	readonly sources: Readonly<Record<string, WebhookSource<R, E>>>;
 }
 
 type SourceServices<T> = T extends WebhookSource<infer R, unknown> ? R : never;
 type RouteLayer<TJobs, R> = Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter | TJobs | R | SqlClient.SqlClient | Reactivity.Reactivity>;
 
-// The route's limit replaces the host's MaxBodySize for this read only, so the shared reader still refuses before reading past it.
-function webhookBody(maxBodySize: ByteSize.ByteSize | undefined) {
-	const read =
-		maxBodySize === undefined ? readBoundedBody() : readBoundedBody().pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, maxBodySize));
-	return read.pipe(
-		Effect.map((body) => new Uint8Array(body)),
-		Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
-	);
-}
+const webhookBody = readBoundedBody().pipe(
+	Effect.map((body) => new Uint8Array(body)),
+	Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
+);
 
 function receiptFailure(error: unknown) {
 	const response = ProblemDetails.toResponse(problemDetails(new ServiceUnavailable({ message: "Webhook receipt failed" })));
@@ -50,12 +44,13 @@ function receiptFailure(error: unknown) {
 
 export function webhookRoute<TJobs, R = never, E = never>(options: WebhookRouteOptions<TJobs, R, E>): RouteLayer<TJobs, R>;
 export function webhookRoute<TJobs, const TSources extends Readonly<Record<string, WebhookSource<unknown, unknown>>>>(
-	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs" | "maxBodySize" | "receiptsSchema"> & { readonly sources: TSources },
+	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs"> & { readonly sources: TSources },
 ): RouteLayer<TJobs, SourceServices<TSources[keyof TSources]>>;
 export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<TJobs, R, E>) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const jobs = yield* options.jobs;
+			const table = yield* receiptsTable;
 			const keys = new Map<string, Redacted.Redacted<string>>();
 			for (const [name, source] of Object.entries(options.sources)) {
 				keys.set(name, yield* source.key);
@@ -69,11 +64,11 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 					if (source === undefined || key === undefined) {
 						return ProblemDetails.toResponse(problemDetails(new NotFound({ message: "Unknown webhook source" })));
 					}
-					const body = yield* webhookBody(options.maxBodySize);
+					const body = yield* webhookBody;
 					if (HttpServerResponse.isHttpServerResponse(body)) {
 						return body;
 					}
-					return yield* receive(name, source, key, body, request.headers, options.receiptsSchema).pipe(
+					return yield* receive(name, source, key, body, request.headers, table).pipe(
 						Effect.provideService(WebhookEnqueue, { enqueue: jobs.enqueue }),
 					);
 				}).pipe(Effect.catch(receiptFailure)),

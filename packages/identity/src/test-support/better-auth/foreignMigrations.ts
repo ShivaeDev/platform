@@ -39,9 +39,10 @@ export const foreignMigrations = storyKit({
 		const application = yield* Effect.cached(
 			Effect.gen(function* () {
 				yield* assertBetterAuthSchema({ options });
-				const mounted = yield* betterAuthMount({ options }).pipe(
+				const { secret, ...hosted } = options;
+				const mounted = yield* betterAuthMount({ options: hosted }).pipe(
 					Effect.provide(memoryStore),
-					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+					Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": secret } }))),
 				);
 				const app = HttpRouter.toWebHandler(mounted.routes, { disableLogger: true });
 				yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));

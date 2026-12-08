@@ -196,7 +196,7 @@ export const NotesHandlers = moduleHandlers(Notes).pipe(Layer.provide(NotesStore
 
 An application registers the module with the server instead, and the [server's `appModules`](https://github.com/ShivaeDev/platform/tree/main/packages/server#host-the-application) refuses a registration list that leaves a service unprovided, naming the module, the operation and the service.
 
-Each operation runs in a span named after the module and the operation, such as `Notes.create`. A query's read policy is checked inside its handler before `run`, with the module's services, so a policy reads a repository directly, as `Get` does above; a live subscription to the query checks the same policy. Failures pass the RPC boundary from `@shivaedev/errors`: a rejection the wire lists reaches the client as itself, an unlisted failure that states `isRetryable` answers `ServiceUnavailable`, and anything else answers `InternalServerError`, for the policy of a live subscription too. Their messages are the generic ones unless the Layer's environment holds `BoundaryWording` from `@shivaedev/errors/BoundaryWording.ts`, whose `unavailable` and `message` word them as `rpcBoundary`'s options do; the server's `appModules` provides it from its `wording` option. A module or one of its operations can word its own outages instead: `unavailable` on `defineModule` words every operation of the module, and `unavailable` on a `query` or `command` written with `run` words that operation, ahead of its module's and the application's. A module that sets `unavailable: "Notes are offline for maintenance."` answers an undeclared retryable failure, such as a `SqlError` for a lost connection, as `ServiceUnavailable` with that message, so an operation needs no hand-written map from those failures to the rejection. `unavailable` words only retryable failures. A `SchemaError` is a broken contract, not an outage: retrying cannot make it succeed, so it answers `InternalServerError` with the application's `message`, never `ServiceUnavailable`. A command without `invalidates` publishes only the keys its writes announce.
+Each operation runs in a span named after the module and the operation, such as `Notes.create`. A query's read policy is checked inside its handler before `run`, with the module's services, so a policy reads a repository directly, as `Get` does above; a live subscription to the query checks the same policy. Failures pass the RPC boundary from `@shivaedev/errors`: a rejection the wire lists reaches the client as itself, an unlisted failure that states `isRetryable` answers `ServiceUnavailable`, and anything else answers `InternalServerError`, for the policy of a live subscription too. Their messages are the generic ones unless the Layer's environment holds `BoundaryWording` from `@shivaedev/errors/BoundaryWording.ts`, whose `unavailable` and `message` word them; the server's `appModules` provides it from its `wording` option. The application words its outages there once: an undeclared retryable failure, such as a `SqlError` for a lost connection, answers `ServiceUnavailable` with the application's `unavailable`, so an operation needs no hand-written map from those failures to the rejection. `unavailable` words only retryable failures. A `SchemaError` is a broken contract, not an outage: retrying cannot make it succeed, so it answers `InternalServerError` with the application's `message`, never `ServiceUnavailable`. A command without `invalidates` publishes only the keys its writes announce.
 
 #### The wire and the browser's contract
 
@@ -702,19 +702,7 @@ Server subscriptions and committed writes use the same plain record, list and bu
 
 ### Compose feature bindings
 
-Use `composeBindings(client, bindings)` when a connection contains several feature modules. The returned object keeps the client's fields and types and carries an explicit list of bound APIs. `liveBindings(connection)` reads this list; without an explicit list it finds bindings through nested object properties and arrays at any depth. It visits shared objects once and handles cycles. Explicit lists remain authoritative at each composition.
-
-```ts
-import { composeBindings } from "@shivaedev/contract/composeBindings.ts";
-
-const modules = [notesModule, tasksModule] as const;
-const connection = composeBindings(
-	{ modules },
-	modules.map((module) => module.api),
-);
-```
-
-`notesModule` and `tasksModule` are application modules whose `api` values are bindings from `makeClient`. Return `connection` from React's `SessionBoundary` connection callback to mount both bindings while keeping the modules nested.
+An application composes its feature modules with react's `clientApp`, as [react's client modules](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#an-applications-client-modules) describe; it builds the one connection over every module's bindings with `composeBindings(client, bindings)` from `@shivaedev/contract/composeBindings.ts`. The returned object keeps the client's fields and types and carries an explicit list of bound APIs. `liveBindings(connection)` reads this list; without an explicit list it finds bindings through nested object properties and arrays at any depth. It visits shared objects once and handles cycles. Explicit lists remain authoritative at each composition.
 
 ### 4. Server-pushed live queries
 

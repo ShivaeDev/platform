@@ -48,7 +48,7 @@ await Effect.runPromise(program.pipe(Effect.provide(github)));
 
 `GitHubToken.layer()` is the one way to provide the token. By default it reads `GH_TOKEN`, then `GITHUB_TOKEN`, through Effect Config, and if neither is set, requests are unauthenticated. An application whose variable has another name passes that `Config`, such as `GitHubToken.layer(Config.option(Config.Redacted("BOT_GITHUB_TOKEN")))`; a fixed token is `Config.succeed(Option.some(Redacted.make(token)))`, and anonymous access is `Config.succeed(Option.none())`. Requests send `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`.
 
-`GitHubToken.layerOrCli()` takes the same `Config` and default, then runs `gh auth token` through Effect `ChildProcessSpawner` when neither variable is set. Provide the spawner with this Layer. Authentication failure is a typed `GitHubTokenError` with a string `reason` (`config`, `command` or `refused`) and a non-enumerable `cause`.
+`GitHubToken.layerOrCli()` takes the same `Config` and default, then runs `gh auth token` through [`@shivaedev/command`](https://github.com/ShivaeDev/platform/tree/main/packages/command#readme) when neither variable is set. Provide Effect's `ChildProcessSpawner`, such as `NodeServices.layer` from `@effect/platform-node`, with this Layer. Authentication failure is a typed `GitHubTokenError` with a string `reason` (`config`, `command` or `refused`) and a non-enumerable `cause`.
 
 The default base URL is `https://api.github.com`. Provide `GitHubConfig` from `@shivaedev/github/GitHubConfig.ts` with `{ apiUrl }` for another GitHub API endpoint.
 
@@ -246,7 +246,7 @@ Successful results are cached for 60 seconds, across at most 100 account keys, e
 
 Alternatively, pass `{ appId, privateKey, owner: "acme", repository: "widgets", scope? }`. The Layer resolves the installation through `GET /repos/{owner}/{repo}/installation` before exchanging the App JWT for an installation token. The RS256 JWT carries the App ID as `iss`, `iat` 60 seconds before the current time, and `exp` nine minutes after the current time, a ten-minute window that ends a minute inside GitHub's documented limit. GitHub's documentation allows an `exp` no more than ten minutes into the future and recommends an `iat` in the past against clock drift; under that rule the JWT stays valid while the host clock runs less than a minute ahead of GitHub's or less than nine minutes behind it.
 
-`GitHubToken` accepts a static Option or a lazy Effect returning one; the client resolves it on each request. Code that reads the service directly must evaluate an Effect value before inspecting the Option, using `Effect.isEffect(value) ? yield* value : value`. Custom injection keeps the caller's token lifecycle.
+`GitHubToken` accepts a static Option or a lazy Effect returning one; the client resolves it on each request. Code that reads the service directly must evaluate an Effect value before inspecting the Option, using `Effect.isEffect(value) ? yield* value : value`.
 
 An installation token is fetched on the first request and reused until five minutes before `expires_at`, using Effect's Clock. Concurrent requests through the same Layer share the in-flight exchange, including at refresh. A resource 401 invalidates only the rejected cached token and retries once with a newly exchanged token; simultaneous 401s share that exchange. A second 401 fails with typed `RemoteUnauthorized`. App-level JWTs and custom tokens are not automatically retried.
 

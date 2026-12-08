@@ -3,11 +3,11 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ownerMarks } from "#test/ownerMarks.ts";
 
 ownerMarks.it(
-	"the collected owned models hold each model makeRepository and makeOrderedChildren built with an owner field, with its table, field and column as the client's name transform stores them, and not the unowned model",
+	"the collected owned models hold each model makeRepository built with an owner field, with its table, field and column as the client's name transform stores them, and not the unowned model",
 	[],
 	function* ({ build, owned }) {
 		yield* build("notes owned by their author bucket");
-		yield* build("checklist steps through makeOrderedChildren");
+		yield* build("checklist steps owned by their user");
 		yield* build("unowned note tags");
 
 		expect(yield* owned()).toStrictEqual([

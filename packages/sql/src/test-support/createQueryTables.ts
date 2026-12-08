@@ -2,15 +2,11 @@ import { Effect } from "effect";
 import type { SqlClient } from "effect/sql";
 import { ownTable } from "#test/writeTables.ts";
 
-export const TABLES = ["copies", "ledger", "lines", "partialRows", "payments", "results", "runs", "samples", "sources"] as const;
+export const TABLES = ["ledger", "lines", "partialRows", "payments", "results", "runs", "samples", "sources"] as const;
 export type Table = (typeof TABLES)[number];
 
 export function createQueryTables(sql: SqlClient.SqlClient, tables: Readonly<Record<Table, string>>, selected: readonly Table[]) {
 	const columns = {
-		copies: sql`
-		id integer generated always as identity primary key, "copiedKey" integer not null unique, name text not null, amount text not null,
-		"createdAt" timestamptz not null default now()
-	`,
 		ledger: sql`account text not null, sequence bigint not null, amount text not null, primary key (account, sequence)`,
 		lines: sql`id integer generated always as identity primary key, name text not null, amount text not null, note text`,
 		partialRows: sql`

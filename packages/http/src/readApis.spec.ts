@@ -33,15 +33,16 @@ readApis.it("different search queries keep separate cached answers", [], functio
 	expect(yield* searches()).toStrictEqual(["apple", "pear"]);
 });
 
-readApis.it("the cache evicts the least recently read success at capacity", [], function* ({ read, searches }) {
+readApis.it("the cache keeps 256 successes and evicts the least recently read", [], function* ({ read, readsMany, searches }) {
 	yield* read("food", "apple");
 	yield* read("food", "pear");
 	yield* read("food", "apple");
 
-	yield* read("food", "plum");
+	yield* readsMany(255, "filler");
+	yield* read("food", "apple");
 	yield* read("food", "pear");
 
-	expect(yield* searches()).toStrictEqual(["apple", "pear", "plum", "pear"]);
+	expect((yield* searches()).filter((query) => !query?.startsWith("filler"))).toStrictEqual(["apple", "pear", "pear"]);
 });
 
 for (const source of ["food", "usda"] as const) {
@@ -125,3 +126,11 @@ readApis.it("native HTTP tracing redacts the search query value", [], function* 
 	expect(spans).toContainEqual(expect.objectContaining({ "http.request.method": "GET", "url.query": "q=REDACTED" }));
 	expect(JSON.stringify(spans)).not.toContain("private");
 });
+
+readApis.it(
+	"a client built without a timeout gives each exchange the thirty-second default budget",
+	[withheldRead("headers")],
+	function* ({ readTimesOut }) {
+		expect(yield* readTimesOut("untimed", "30 seconds")).toBe("untimed: timeout");
+	},
+);
