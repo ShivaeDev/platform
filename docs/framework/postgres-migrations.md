@@ -1,18 +1,14 @@
 # PostgreSQL migrations
 
-Use `migratePostgres` from `@shivaedev/sql/migrations.ts` with Effect's numbered migration loaders. It serializes runners for one ledger, including the first run on an empty database, and executes each pending batch in a transaction.
+Use `migratePostgres` from `@shivaedev/sql/migrations.ts` with the `migrations` folder that `loadMigrationsIn` from `@shivaedev/sql/loadMigrationsIn.ts` discovers, as the [migrations guide](./migrations.md) describes. It serializes runners for one ledger, including the first run on an empty database, and executes each pending batch in a transaction.
 
 ```ts
-const migrations = Migrator.fromRecord({
-	"1_create_orders": Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		yield* sql`create table orders (id integer primary key, name text not null)`;
-	}),
-	"2_add_notes": Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		yield* sql`alter table orders add column notes text`;
-	}),
-});
+import { NodeServices } from "@effect/platform-node";
+import { Effect } from "effect";
+import { loadMigrationsIn } from "@shivaedev/sql/loadMigrationsIn.ts";
+import { migratePostgres } from "@shivaedev/sql/migrations.ts";
+
+const migrations = loadMigrationsIn(import.meta.dirname).pipe(Effect.provide(NodeServices.layer));
 
 const runMigrations = migratePostgres({
 	table: "app_migrations",

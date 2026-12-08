@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { failedRoute, lifecycleServices, rpcPath } from "#test/app-host/options.ts";
-import { configuration, environment, host, sessionPolicy } from "#test/app-host/story.ts";
+import { environment, host, sessionPolicy } from "#test/app-host/story.ts";
 
 for (const [policy, traits] of [
 	["the loopback policy", []],
@@ -61,7 +61,7 @@ for (const [request, headers] of [
 ] as const) {
 	host.it(
 		`the loopback policy forbids an RPC post with ${request} even with proxy trust configured`,
-		[configuration({ trustedProxy: "127.0.0.1" }), environment({ "TRUSTED_PROXY": "127.0.0.1" })],
+		[environment({ "TRUSTED_PROXY": "127.0.0.1" })],
 		function* ({ postRpc }) {
 			expect(yield* postRpc(headers)).toBe(HttpStatus.fromLiteral("Forbidden"));
 		},

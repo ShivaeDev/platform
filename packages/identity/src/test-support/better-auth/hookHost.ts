@@ -26,7 +26,7 @@ function recordDefects(cause: Cause.Cause<unknown>, defects: string[]) {
 }
 
 export const hookHost = Effect.fnUntraced(function* (application: HookApplication) {
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const storage = yield* authTestDatabase;
 	const defects: string[] = [];
 	const resetTokens = new Map<string, string>();

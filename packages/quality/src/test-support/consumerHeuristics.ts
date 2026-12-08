@@ -13,10 +13,18 @@ export const generatorEntries: SeedFile = {
 	path: "src/postgres.test.ts",
 };
 
+// Identity writes each auth migration as one DO block tagged $auth_migration$.
+export function identityMigration(table: string): string {
+	return `sql.unsafe(\`do $auth_migration$\nbegin\ncreate table ${table};\nend;\n$auth_migration$;\`);`;
+}
+
 export const durableSessions: readonly SeedFile[] = [
 	{ content: "sql`CREATE TABLE session (id text PRIMARY KEY, agent_id text NOT NULL, history jsonb NOT NULL);`;", path: "src/storage/migration.ts" },
 	{ content: "sql`SELECT history FROM session`;", path: "src/storage/read.ts" },
-	{ content: "CREATE TABLE auth.session (id text, token text, user_id text, expires_at timestamp);", path: "src/identity/migration.sql" },
+	{
+		content: identityMigration("auth.session (id text, token text, user_id text, expires_at timestamp)"),
+		path: "src/server/migrations/0001_auth.ts",
+	},
 	{ content: "sql`SELECT token FROM auth.session`;", path: "src/leak.ts" },
 	{
 		content: 'sql.unsafe("SELECT * FROM " + table + " WHERE id = 1"); sql`SELECT * FROM information_schema.columns`;',

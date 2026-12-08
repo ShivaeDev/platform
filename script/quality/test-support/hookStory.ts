@@ -1,8 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { chmodSync, constants, existsSync, readFileSync, realpathSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
+import * as TestClock from "effect/testing/TestClock";
+import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { runQualityWith } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { isolatedEnvironment } from "@shivaedev/quality/testing/adapters/git.ts";
 import { hookPath } from "@shivaedev/quality/testing/adapters/hookPath.ts";
@@ -26,11 +27,7 @@ export const hookStory = storyKit({
 		const env = { ...isolatedEnvironment(repository.root), "GIT_CONFIG_GLOBAL": globalConfig };
 		function run(command: string, args: readonly string[], cwd = repository.root) {
 			story.tell(`${command} ${args.join(" ")}`);
-			const result = spawnSync(command, [...args], { cwd, encoding: "utf8", env, timeout: 30_000 });
-			if (result.error !== undefined) {
-				throw result.error;
-			}
-			return { status: result.status, stderr: result.stderr, stdout: result.stdout };
+			return runCommand(command, args, { cwd, env }).pipe(Effect.timeout("30 seconds"), TestClock.withLive);
 		}
 		return {
 			git: {
@@ -58,11 +55,11 @@ export const hookStory = storyKit({
 					story.tell(`quality hooks ${args.join(" ")}`);
 					return runQualityWith(join(repository.root, repository.folder), { "GIT_CONFIG_GLOBAL": globalConfig }, "hooks", ...args);
 				},
-				writeGlobal: (name: string, script: string) => {
-					const path = run("git", ["config", "--global", "--type=path", "--get", "core.hooksPath"]).stdout.trim();
+				writeGlobal: Effect.fn("HookStory.writeGlobal")(function* (name: string, script: string) {
+					const path = (yield* run("git", ["config", "--global", "--type=path", "--get", "core.hooksPath"])).stdout.trim();
 					writes(resolve(repository.root, path), name, script);
 					chmodSync(resolve(repository.root, path, name), 0o755);
-				},
+				}),
 			},
 			recorded: {
 				globalConfig: () => readFileSync(globalConfig, "utf8"),
@@ -90,18 +87,14 @@ export function includedGlobalConfig(kind: "include" | "includeIf") {
 }
 
 export function globalHook(exit = 0, executable = true, path?: string) {
-	return hookStory.trait("git", `a ${executable ? "executable" : "non-executable"} global hook exits ${exit}`, (repository) => {
+	return hookStory.trait("git", `a ${executable ? "executable" : "non-executable"} global hook exits ${exit}`, function* (repository) {
 		const directory = path ?? join(repository.global, "hooks with spaces");
 		writes(resolve(repository.root, directory), "pre-commit", `#!/bin/sh\n${logs("global")}\nexit ${exit}\n`);
 		const file = resolve(repository.root, directory, "pre-commit");
 		chmodSync(file, executable ? 0o755 : 0o644);
-		const result = spawnSync("git", ["config", "--global", "core.hooksPath", directory], {
+		yield* commandOutput("git", ["config", "--global", "core.hooksPath", directory], {
 			cwd: repository.root,
-			encoding: "utf8",
 			env: { ...isolatedEnvironment(repository.root), "GIT_CONFIG_GLOBAL": join(repository.global, "gitconfig") },
 		});
-		if (result.status !== 0) {
-			throw new Error(result.stderr);
-		}
 	});
 }

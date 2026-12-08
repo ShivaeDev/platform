@@ -44,7 +44,7 @@ export function verbs(engine: Workspace) {
 			);
 		},
 		planningLogs: () => engine.logs.flat().join("\n"),
-		readCoverage: (file: string) => Effect.sync(() => workspaceCoverage(file)),
+		readCoverage: workspaceCoverage,
 		readEstimates: durationEstimates,
 		readJobResponse: (value: unknown, name: RegExp, count: number) => Result.getOrThrow(jobDurations(value, name, count)),
 		readJobs: (name: RegExp, count: number) => Result.getOrThrow(jobDurations(engine.jobs, name, count)),

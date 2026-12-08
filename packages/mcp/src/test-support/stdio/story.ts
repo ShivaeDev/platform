@@ -4,10 +4,11 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { NodeServices } from "@effect/platform-node";
-import { Deferred, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
+import { Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import type { McpClientError } from "effect/ai/McpClientError";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Answer } from "#test/Answer.ts";
 import { connect, tool } from "#test/requests/client.ts";
@@ -92,17 +93,11 @@ export const stdioStory = storyKit({ ...definition, create: () => start(McpProto
 export const modernStdioStory = storyKit({ ...definition, create: () => start(McpProtocol.v2026_07_28) });
 
 const startFailing = Effect.fnUntraced(function* () {
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-	const child = yield* spawner.spawn(
-		ChildProcess.make(process.execPath, ["--conditions=@shivaedev/source", fileURLToPath(new URL("./failingProcess.ts", import.meta.url))], {
-			stdin: "ignore",
-		}),
-	);
-	const [stdout, stderr, code] = yield* Effect.all(
-		[Stream.mkString(Stream.decodeText(child.stdout)), Stream.mkString(Stream.decodeText(child.stderr)), child.exitCode],
-		{ concurrency: "unbounded" },
-	);
-	return { code: Number(code), stderr, stdout };
+	const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, [
+		"--conditions=@shivaedev/source",
+		fileURLToPath(new URL("./failingProcess.ts", import.meta.url)),
+	]);
+	return { code: exitCode, stderr, stdout };
 });
 
 export const failingStdioStory = storyKit({

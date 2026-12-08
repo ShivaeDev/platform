@@ -43,8 +43,8 @@ export function serverLayer(provider: Provider, origin: OriginPolicy) {
 	);
 }
 
-export function makeApp(provider: Provider, origin: OriginPolicy) {
-	const recorded = recorder();
+export const makeApp = Effect.fnUntraced(function* (provider: Provider, origin: OriginPolicy) {
+	const recorded = yield* recorder;
 	const app = serve(rpcHttp(Api).pipe(Layer.provide(serverLayer(provider, origin)), Layer.provide(recorded.layer)));
 	function call<A, E>(headers: Readonly<Record<string, string>>, run: (client: ApiClient) => Effect.Effect<A, E>) {
 		return Effect.gen(function* () {
@@ -53,4 +53,4 @@ export function makeApp(provider: Provider, origin: OriginPolicy) {
 		}).pipe(Effect.provide(httpClient(app, headers)), Effect.scoped);
 	}
 	return { app, call, origin, ...recorded };
-}
+});

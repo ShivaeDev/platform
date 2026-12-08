@@ -71,7 +71,7 @@ export const policyHost = Effect.fnUntraced(function* (
 	const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(
 		Layer.provide([handlers, authenticatedLayer(), requestTracingLayer(), RpcSerialization.layerJson]),
 	);
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const context = yield* Layer.build(
 		HttpRouter.serve(Layer.mergeAll(mounted.routes, rpc, accountRpc, hostRequestLimit), { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

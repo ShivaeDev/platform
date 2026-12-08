@@ -24,11 +24,7 @@ function deliveredSinceMark(engine: ProcessEngine, ...names: readonly PrivateCli
 
 export const openPrivateCluster = Effect.fn("PrivateSessions.openPrivateCluster")(function* (engine: ProcessEngine) {
 	for (const name of ["first", "second"]) {
-		const host = yield* Effect.acquireRelease(
-			Effect.promise(() => startProcess({ ...engine.configuration, applicationName: `${engine.configuration.applicationName}_${name}` })),
-			(value) => Effect.promise(value.close),
-		);
-		engine.servers.set(name, host);
+		engine.servers.set(name, yield* startProcess({ ...engine.configuration, applicationName: `${engine.configuration.applicationName}_${name}` }));
 	}
 	for (const [name, host, account] of [
 		["writer", "first", "alice"],
@@ -49,10 +45,10 @@ export const openPrivateCluster = Effect.fn("PrivateSessions.openPrivateCluster"
 
 export const holdPrivateSave = Effect.fn("PrivateSessions.holdPrivateSave")(function* (engine: ProcessEngine, title: string) {
 	const host = process(engine, "first");
-	yield* Effect.promise(() => host.send({ _tag: "Hold" }, "Held"));
-	const entered = host.next("Entered");
+	yield* host.send({ _tag: "Hold" }, "Held");
+	const entered = yield* host.next("Entered");
 	engine.privateSaving.pending = privateClientOf(engine, "writer").save(title);
-	yield* Effect.promise(() => entered);
+	yield* entered;
 });
 
 export function privateVerbs(engine: ProcessEngine, tell: (line: string) => void) {
@@ -79,21 +75,25 @@ export function privateVerbs(engine: ProcessEngine, tell: (line: string) => void
 			}),
 		privateSaves: () => Effect.sync(() => [...engine.answers]),
 		rejectedPrivateSave: (title: string) =>
-			Effect.promise(async () => {
+			Effect.suspend(() => {
 				tell(`the first host rejects Alice's save of ${title}`);
-				await process(engine, "first").send({ _tag: "Reject" }, "Rejected");
-				await save("writer", title);
-			}),
+				return process(engine, "first").send({ _tag: "Reject" }, "Rejected");
+			}).pipe(Effect.andThen(Effect.promise(() => save("writer", title)))),
 		releasePrivateCommit: () =>
-			Effect.promise(async () => {
+			Effect.suspend(() => {
 				tell("the first host commits Alice's held save");
-				process(engine, "first").child.send({ _tag: "Release" });
-				const pending = engine.privateSaving.pending;
-				if (!pending) {
-					throw new Error("No private save is pending");
-				}
-				engine.answers.push(answerWord(await pending));
-				await deliveredSinceMark(engine, "writer", "reader", "bob");
-			}),
+				return process(engine, "first").post({ _tag: "Release" });
+			}).pipe(
+				Effect.andThen(
+					Effect.promise(async () => {
+						const pending = engine.privateSaving.pending;
+						if (!pending) {
+							throw new Error("No private save is pending");
+						}
+						engine.answers.push(answerWord(await pending));
+						await deliveredSinceMark(engine, "writer", "reader", "bob");
+					}),
+				),
+			),
 	};
 }

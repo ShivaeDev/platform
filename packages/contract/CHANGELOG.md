@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.64.0 - 2026-12-08
+
+### Breaking
+
+- `live()` from `@shivaedev/contract/live.ts` no longer takes `retryDelay`. A live subscription always retries after one second and backs off to a nominal 30 seconds. Drop the option.
+- `liveRetry()` from `@shivaedev/contract/liveRetry.ts` no longer takes `delay` in its options. It always starts its backoff at one second. Pass only `resume`, or no options.
+
 ## 0.63.1 - 2026-12-08
 
 ### Fixed

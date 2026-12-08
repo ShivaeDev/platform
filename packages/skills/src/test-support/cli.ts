@@ -1,20 +1,11 @@
-import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 
 export const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
 
-export interface ProcessRun {
-	readonly exit: number | null;
-	readonly stderr: string;
-	readonly stdout: string;
-}
-
-export function exec(command: string, args: readonly string[], cwd: string): ProcessRun {
-	const { status, stderr, stdout } = spawnSync(command, args, { cwd, encoding: "utf8" });
-	return { exit: status, stderr, stdout };
-}
-
-export function runCli(repo: string, args: readonly string[]): ProcessRun {
-	return exec(process.execPath, ["--conditions=@shivaedev/source", CLI, ...args], repo);
-}
+export const runCli = Effect.fn("SkillsStory.runCli")(function* (repo: string, args: readonly string[]) {
+	const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, ["--conditions=@shivaedev/source", CLI, ...args], { cwd: repo });
+	return { exit: exitCode, stderr, stdout };
+});

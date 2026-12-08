@@ -9,7 +9,7 @@ for (const [shape, branch] of [
 	["status list", 'if ([HttpStatus.fromLiteral("Unauthorized"), HttpStatus.fromLiteral("Forbidden")].includes(error.status)) deny();'],
 ] as const) {
 	ruleStory.it(
-		`an HttpStatus.fromLiteral ${shape} outside the configured HTTP edge is reported`,
+		`an HttpStatus.fromLiteral ${shape} is reported in every file`,
 		[
 			repositoryHas(
 				{ content: `import * as HttpStatus from "effect/http/HttpStatus";\n${branch}`, path: "src/orders.ts" },
@@ -17,9 +17,9 @@ for (const [shape, branch] of [
 			),
 		],
 		function* ({ check, locations }) {
-			yield* check(httpStatus, { edge: [{ glob: "src/http/**", reason: "The HTTP adapter translates transport statuses into domain errors." }] });
+			yield* check(httpStatus);
 
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/orders.ts:2"]));
+			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/http/orders.ts:2", "src/orders.ts:2"]));
 		},
 	);
 }

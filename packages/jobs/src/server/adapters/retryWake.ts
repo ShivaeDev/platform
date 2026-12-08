@@ -1,5 +1,4 @@
 import { Clock, Effect } from "effect";
-import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { batchClockOffset } from "#server/adapters/batchClockOffset.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { type PgBossError, toPgBossError } from "#server/error.ts";
@@ -37,5 +36,5 @@ export function retryWake(
 		for (const workerId of workerIds) {
 			client.notifyWorker(workerId);
 		}
-	}).pipe(Effect.catchCause((cause) => Effect.logError(redactDiagnosticCause(cause))));
+	}).pipe(Effect.catchCause((cause) => Effect.logError(cause)));
 }

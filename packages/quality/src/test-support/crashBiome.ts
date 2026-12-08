@@ -1,7 +1,7 @@
-import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import process from "node:process";
-import { Effect } from "effect";
+import { Effect, Fiber, Option, Stream } from "effect";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 
 const require = createRequire(import.meta.url);
 
@@ -19,7 +19,7 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 		spawn: command => Effect.gen(function* () {
 			const child = yield* spawner.spawn(command);
 			if (command._tag === "StandardCommand" && command.args.some(arg => typeof arg === "string" && arg.endsWith("/biome/bin/biome"))) {
-				process.stdout.write("Biome started");
+				process.stdout.write("Biome started\\n");
 				return yield* Effect.never;
 			}
 			return child;
@@ -28,20 +28,19 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 	yield* runBiome(${JSON.stringify(root)}, ["check", "src/value.ts"]).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, held));
 })).pipe(Effect.provide(services)));
 `;
-	return yield* Effect.promise(
-		() =>
-			new Promise<string>((resolve, reject) => {
-				const child = spawn(process.execPath, ["--conditions=@shivaedev/source", "--input-type=module", "--eval", script], {
-					cwd: root,
-					stdio: ["ignore", "pipe", "pipe"],
-				});
-				let stderr = "";
-				child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-					stderr += chunk;
-				});
-				child.once("error", reject);
-				child.stdout.once("data", () => child.kill("SIGKILL"));
-				child.once("close", (code, signal) => (signal === "SIGKILL" ? resolve(signal) : reject(new Error(`Child exited ${code}: ${stderr}`))));
-			}),
+	return yield* Effect.scoped(
+		Effect.gen(function* () {
+			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "--input-type=module", "--eval", script], { cwd: root });
+			const stderr = yield* Effect.forkScoped(Stream.runCollect(child.stderr));
+			if (Option.isSome(yield* Stream.runHead(child.stdout))) {
+				yield* child.kill("SIGKILL");
+			}
+			const ended = yield* Effect.exit(child.exitCode);
+			if (ended._tag === "Success") {
+				return yield* Effect.die(new Error(`Child exited ${ended.value}: ${(yield* Fiber.join(stderr)).join("\n")}`));
+			}
+			// effect/process fails the exit code of a child that a signal ended, and SIGKILL is the only signal sent to it.
+			return "SIGKILL";
+		}),
 	);
 });

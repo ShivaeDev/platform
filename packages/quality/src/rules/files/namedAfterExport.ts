@@ -1,6 +1,6 @@
 import { posix } from "node:path";
-import { Effect, PathFilter, Schema } from "effect";
-import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
+import { Effect, PathFilter } from "effect";
+import { gitignoreGlobs } from "#config/globs.ts";
 import { programmaticBuilds } from "#inventory/programmaticBuilds.ts";
 import { routeFiles } from "#inventory/routeFiles.ts";
 import { isToolConfig } from "#isToolConfig.ts";
@@ -29,10 +29,6 @@ const SHEBANG = "#!";
 
 const SHAPES =
 	"The file name and the names of its folders spell the export, in any order, and the file's first letter follows the export's case: listItems in items/ is items/list.ts, ItemPanel is ItemPanel.tsx or item/Panel.tsx.";
-
-const NamedAfterExportOptions = Schema.Struct({
-	toolOwned: GlobDeclarations,
-});
 
 function stemOf(path: string): string {
 	return posix.basename(path).replace(/\.[^.]+$/u, "");
@@ -115,11 +111,11 @@ function findingsOf(file: SourceFile, layout: PackageLayout): readonly Finding[]
 export const namedAfterExport = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
-			const { options, root, sources } = inputs;
+			const { root, sources } = inputs;
 			const layout = yield* packageLayout(inputs);
 			const { entries } = yield* programmaticBuilds(inputs);
 			const routes = yield* routeFiles(root);
-			const toolOwned = gitignoreGlobs([...DEFAULT_TOOL_OWNED, ...globPatterns(options.toolOwned)]);
+			const toolOwned = gitignoreGlobs(DEFAULT_TOOL_OWNED);
 			return sources
 				.filter(
 					(file) =>
@@ -137,8 +133,4 @@ export const namedAfterExport = defineRule({
 	description:
 		"A file is named after its main runtime export, ignoring private constants and plain-data constants beside it, with its folders as the prefix, including in test-support; module client/admin and server/admin files may repeat names from above the admin folder. A file named like its own folder, ignoring case and separators, does not repeat it: notes/Notes.ts exports Notes and reading-lists/ReadingLists.ts exports ReadingLists. A file whose one export is a query or command from @shivaedev/contract/operation.ts may repeat words of the folders above it: reading-lists/server/List.ts exports List, and so may a file whose one export is a clientModule(...) from @shivaedev/react/client/module.ts: notes/client/module.tsx exports notesModule. defineService declarations use service.ts; TanStack Router configuration owns route filenames; programmatic bundler entries and tool configs keep their role names. A constants module holds only plain data and derived types, in a camelCase file named for words every constant shares (timeouts.ts), limits for max/min/limit constants, or defaults for default constants. Split unrelated constants. A file of several non-constant exports is a camelCase topic file, and a script is kebab-case. Rename the file or the export; nothing renames them for you.",
 	id: "files/named-after-export",
-	options: Schema.toStandardSchemaV1(NamedAfterExportOptions, {
-		parseOptions: { errors: "all", onExcessProperty: "error" },
-	}),
-	validate: validateGlobs,
 });

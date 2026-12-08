@@ -43,19 +43,18 @@ vite.it(
 );
 
 const CHAIN_ENDS = [
-	["a file under a server folder", [], "src/server/session.ts is under a server/ folder"],
-	["a Node builtin", [], "node:fs is a Node builtin"],
-	["a package listed as server-only", ["fixture-queue"], "fixture-queue/index.js is part of fixture-queue, which is listed as server-only"],
-	["an operation file", [], "src/modules/notes/list.ts is an operation file: it defines a query or a command"],
-	["effect/sql", [], "effect/dist/sql/index.js is Effect's SQL client, effect/sql"],
+	["a file under a server folder", "src/server/session.ts is under a server/ folder"],
+	["a Node builtin", "node:fs is a Node builtin"],
+	["an operation file", "src/modules/notes/list.ts is an operation file: it defines a query or a command"],
+	["effect/sql", "effect/dist/sql/index.js is Effect's SQL client, effect/sql"],
 ] as const;
 
-for (const [kind, serverOnly, end] of CHAIN_ENDS) {
+for (const [kind, end] of CHAIN_ENDS) {
 	vite.it(
 		`vite build fails when the page's script imports ${kind}, naming it at the end of the chain`,
 		[notesApplication(), generatedOnce(), pageImporting(kind)],
 		function* ({ builds }) {
-			const built = yield* builds(...serverOnly);
+			const built = yield* builds();
 
 			expect(built).toStrictEqual({
 				failed: expect.stringContaining(

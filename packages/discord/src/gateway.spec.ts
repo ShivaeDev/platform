@@ -171,11 +171,10 @@ discord.it("each gateway connection is traced under the running gateway", [], fu
 
 	expect(yield* spanPaths()).toStrictEqual([
 		"DiscordGateway.run",
-		"DiscordGateway.run > Discord.request",
-		"DiscordGateway.run > Discord.request > DiscordRest.request",
-		"DiscordGateway.run > Discord.request > DiscordRest.request > DiscordRestLimits.wait",
-		"DiscordGateway.run > Discord.request > DiscordRest.request > GET",
-		"DiscordGateway.run > Discord.request > DiscordRest.request > DiscordRestLimits.observe",
+		"DiscordGateway.run > DiscordRest.request",
+		"DiscordGateway.run > DiscordRest.request > DiscordRestLimits.wait",
+		"DiscordGateway.run > DiscordRest.request > GET",
+		"DiscordGateway.run > DiscordRest.request > DiscordRestLimits.observe",
 		"DiscordGateway.run > Discord.gatewayConnection",
 	]);
 });

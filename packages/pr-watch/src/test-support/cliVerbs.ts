@@ -1,7 +1,7 @@
-import { type ChildProcess, type ExecFileException, execFile, spawn } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Deferred, Effect, Exit, Schema } from "effect";
+import { Deferred, Effect, Exit, Schema, Stream } from "effect";
+import { type RunningCommand, runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { WatchEvent } from "#outputEvent.ts";
 import { type Engine, programArguments, waitArguments } from "#test/engine.ts";
 import { REPOSITORY } from "#test/githubModel.ts";
@@ -9,13 +9,6 @@ import { described } from "#test/readouts.ts";
 import { WaitResult } from "#waitResult.ts";
 
 const CLI = fileURLToPath(new URL("../cli.ts", import.meta.url));
-
-function exitOf(error: ExecFileException | null) {
-	if (error === null) {
-		return 0;
-	}
-	return typeof error.code === "number" ? error.code : null;
-}
 
 const decodeLine = Schema.decodeUnknownSync(Schema.fromJsonString(WatchEvent));
 const decodeResult = Schema.decodeUnknownSync(Schema.fromJsonString(WaitResult));
@@ -31,49 +24,38 @@ function lines(stdout: string) {
 	return events(stdout).map(described);
 }
 
-function runNode(engine: Engine, args: readonly string[]) {
-	return Effect.callback<void>((resume) => {
-		execFile(
-			process.execPath,
-			["--conditions=@shivaedev/source", CLI, ...args],
-			{ env: engine.cliEnvironment, timeout: 10_000 },
-			(error, stdout, stderr) => {
-				engine.cli = { exit: exitOf(error), stderr, stdout };
-				resume(Effect.void);
-			},
-		);
-	});
-}
-
-function spawnWatch(engine: Engine, notify: () => void) {
-	const child = spawn(process.execPath, ["--conditions=@shivaedev/source", CLI, ...programArguments(engine)], {
+const runNode = Effect.fn("PrWatchStory.runNode")(function* (engine: Engine, args: readonly string[]) {
+	const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, ["--conditions=@shivaedev/source", CLI, ...args], {
 		env: engine.cliEnvironment,
-		stdio: ["ignore", "pipe", "pipe"],
-	});
-	child.stdout.on("data", (chunk) => {
-		engine.cli.stdout += chunk.toString();
-		notify();
-	});
-	child.stderr.on("data", (chunk) => {
-		engine.cli.stderr += chunk.toString();
-	});
-	child.once("close", (code) => {
-		engine.cli.exit = code;
-		notify();
-	});
-	return child;
-}
+	}).pipe(Effect.timeout("10 seconds"));
+	engine.cli = { exit: exitCode, stderr, stdout };
+});
 
-function killed(child: ChildProcess) {
-	return Effect.callback<void>((resume) => {
-		if (child.exitCode !== null || child.signalCode !== null) {
-			resume(Effect.void);
-			return;
-		}
-		child.once("close", () => resume(Effect.void));
-		child.kill("SIGKILL");
+const startWatch = Effect.fn("PrWatchStory.startWatch")(function* (engine: Engine, notify: () => void) {
+	const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", CLI, ...programArguments(engine)], {
+		env: engine.cliEnvironment,
+		killSignal: "SIGKILL",
 	});
-}
+	const printed = Stream.runForEach(child.stdout, (line) =>
+		Effect.sync(() => {
+			engine.cli.stdout += `${line}\n`;
+			notify();
+		}),
+	);
+	const reported = Stream.runForEach(child.stderr, (line) =>
+		Effect.sync(() => {
+			engine.cli.stderr += `${line}\n`;
+		}),
+	);
+	yield* Effect.forkScoped(
+		Effect.gen(function* () {
+			yield* Effect.all([printed, reported], { concurrency: "unbounded" });
+			engine.cli.exit = yield* child.exitCode;
+			notify();
+		}),
+	);
+	return child;
+});
 
 export function cliVerbs(engine: Engine, tell: (line: string) => void) {
 	let changed = Deferred.makeUnsafe<void>();
@@ -81,7 +63,7 @@ export function cliVerbs(engine: Engine, tell: (line: string) => void) {
 		Deferred.doneUnsafe(changed, Exit.void);
 		changed = Deferred.makeUnsafe<void>();
 	}
-	let running: ChildProcess | undefined;
+	let running: RunningCommand | undefined;
 	return {
 		cliEvents: () => Effect.sync(() => events(engine.cli.stdout)),
 		cliExit: () => Effect.sync(() => (engine.cli.exit === undefined ? "still running" : `exit code ${engine.cli.exit}`)),
@@ -122,10 +104,7 @@ export function cliVerbs(engine: Engine, tell: (line: string) => void) {
 		startCli: () =>
 			Effect.gen(function* () {
 				tell("the CLI starts a continuous watch with stdout connected to a pipe");
-				running = yield* Effect.acquireRelease(
-					Effect.sync(() => spawnWatch(engine, notify)),
-					killed,
-				);
+				running = yield* startWatch(engine, notify);
 			}),
 		terminateCli: () =>
 			Effect.gen(function* () {
@@ -133,7 +112,7 @@ export function cliVerbs(engine: Engine, tell: (line: string) => void) {
 				if (running === undefined) {
 					return yield* Effect.die(new Error("Start the CLI before terminating it"));
 				}
-				running.kill("SIGTERM");
+				yield* running.signal("SIGTERM");
 				while (engine.cli.exit === undefined) {
 					yield* Deferred.await(changed);
 				}

@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/react",
-	"version": "0.66.0",
+	"version": "0.67.0",
 	"description": "React query, action, editor and session hooks for native Effect atoms",
 	"keywords": [
 		"effect"
@@ -63,6 +63,7 @@
 		"@effect/sql-pg": "catalog:",
 		"@effect/sql-sqlite-node": "catalog:",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/server": "workspace:*",

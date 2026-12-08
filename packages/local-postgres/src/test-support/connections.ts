@@ -31,7 +31,7 @@ export const connections = storyKit({
 	inspect: ({ before, name, outcome }) => ({ before, name, outcome }),
 	layer: NodeServices.layer,
 	name: "shared PostgreSQL connections",
-	runIf: environmentGate("a local Docker daemon", "docker", ["--host=unix:///var/run/docker.sock", "info"]),
+	runIf: await environmentGate("a local Docker daemon", "docker", ["--host=unix:///var/run/docker.sock", "info"]),
 	stages: ["container"],
 	verbs: (engine, story) => ({
 		container: () => containerChange(engine),

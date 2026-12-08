@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/command` from 0.2.0 to 0.3.0.
+
 ## 0.8.1 - 2026-12-08
 
 ### Changed

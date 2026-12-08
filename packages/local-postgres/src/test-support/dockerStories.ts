@@ -5,5 +5,5 @@ import { postgresDefinition } from "#test/postgres.ts";
 export const dockerStories = storyKit({
 	...postgresDefinition,
 	name: "Docker postgres",
-	runIf: environmentGate("a local Docker daemon", "docker", ["--host=unix:///var/run/docker.sock", "info"]),
+	runIf: await environmentGate("a local Docker daemon", "docker", ["--host=unix:///var/run/docker.sock", "info"]),
 });

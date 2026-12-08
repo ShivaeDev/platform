@@ -76,7 +76,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	yield* Effect.addFinalizer(() => stop);
 	const context = yield* Layer.build(
 		appHost({
-			config: { port: 0, ...(trustedProxy === undefined ? {} : { trustedProxy }) },
+			config: { port: 0 },
 			group: Api,
 			handlers: handlers.pipe(Layer.provideMerge(authenticatedUserWithProviderAccountsLayer())),
 			routes: Layer.mergeAll(
@@ -100,6 +100,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 						env: {
 							"OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
 							"OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+							...(trustedProxy === undefined ? {} : { "TRUSTED_PROXY": trustedProxy }),
 						},
 					}),
 				),
