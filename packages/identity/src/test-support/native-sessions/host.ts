@@ -60,7 +60,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	const activity = { available: true, lookups: 0 };
 	const sessions = {
 		...mounted.sessions,
-		origin: trustedOrigins({ allow: siblingOrigins, missing: "allow", sameOrigin: { trustedProxy } }),
+		origin: trustedOrigins({ allow: siblingOrigins, missing: "allow", sameOrigin: true }),
 		provider: mounted.admittedSessions(
 			(headers) => {
 				activity.lookups += 1;

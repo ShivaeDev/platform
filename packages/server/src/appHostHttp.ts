@@ -92,7 +92,11 @@ export function servedHost<
 			const routes =
 				options.group === undefined
 					? Layer.empty
-					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
+					: hostRpcRoutes(options, transport, sensitive).pipe(
+							Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client)).layer),
+							HttpRouter.provideRequest(rpcSessions),
+							Layer.provide(rpcSessions),
+						);
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, client);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;

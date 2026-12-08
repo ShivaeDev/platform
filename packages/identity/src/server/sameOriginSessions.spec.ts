@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { configuredOrigins, originPolicy } from "#test/rpc/originPolicy.ts";
+import { configuredOrigins, hostTrustsNoProxy, originPolicy } from "#test/rpc/originPolicy.ts";
 
 const forwarded = { host: "internal.test", origin: "https://app.example", "x-forwarded-host": "app.example", "x-forwarded-proto": "https" };
 
@@ -31,8 +31,8 @@ originPolicy.it("RPC message headers cannot supply a trusted forwarded authority
 });
 
 originPolicy.it(
-	"same-origin session trust refuses forwarded HTTPS without configured proxy trust",
-	[configuredOrigins({ allow: [], missing: "allow", sameOrigin: {} })],
+	"same-origin session trust refuses forwarded HTTPS when the host trusts no proxy",
+	[hostTrustsNoProxy(), configuredOrigins({ allow: [], missing: "allow", sameOrigin: true })],
 	function* ({ call }) {
 		expect(yield* call(forwarded, "10.0.0.2")).toBe("Forbidden");
 	},

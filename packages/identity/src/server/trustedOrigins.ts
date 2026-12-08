@@ -3,13 +3,17 @@ import { localTransport } from "#server/adapters/local.ts";
 import type { OriginPolicy, OriginRequest, TrustedOriginsOptions } from "#server/origin.ts";
 
 export function trustedOrigins(options: TrustedOriginsOptions): OriginPolicy {
-	const sameOrigin = options.sameOrigin === undefined ? undefined : localTransport(options.sameOrigin.trustedProxy);
+	function sameOrigin(request: OriginRequest) {
+		return (
+			options.sameOrigin === true
+			&& localTransport(request.trustedProxy)({ headers: request.headers, remoteAddress: request.remoteAddress ?? Option.none() })
+		);
+	}
 	return Object.assign(
 		(request: OriginRequest) =>
 			Option.match(request.origin, {
 				onNone: () => options.missing === "allow",
-				onSome: (value) =>
-					options.allow.includes(value) || sameOrigin?.({ headers: request.headers, remoteAddress: request.remoteAddress ?? Option.none() }) === true,
+				onSome: (value) => options.allow.includes(value) || sameOrigin(request),
 			}),
 		{ trustedOrigins: options.allow },
 	);
