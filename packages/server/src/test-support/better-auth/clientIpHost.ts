@@ -3,7 +3,6 @@ import { getMigrations } from "better-auth/db/migration";
 import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
-import { betterAuthSessions } from "@shivaedev/identity/server/adapters/betterAuthSessions.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -32,7 +31,7 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 				routes: Layer.merge(mounted.routes, proxyPeer === undefined ? Layer.empty : railwayPeer(proxyPeer)),
 				sessions: Layer.succeed(SessionPolicy, {
 					origin: () => true,
-					provider: betterAuthSessions((headers) => mounted.auth.api.getSession({ headers })),
+					provider: mounted.sessions.provider,
 				}),
 			}),
 		);

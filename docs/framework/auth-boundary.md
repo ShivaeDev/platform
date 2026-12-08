@@ -1,10 +1,10 @@
 # BetterAuth at the native RPC boundary
 
-The native RPC stack can keep an application's existing authentication provider. An application that already resolves sessions with BetterAuth's `auth.api.getSession({ headers })` reuses it: Identity's session middleware calls that same API and provides a small request-local Effect service to handlers. Domain repositories do not need to know how authentication sessions are stored, and an Effect SQL adapter for auth is not a prerequisite.
+The native RPC stack resolves sessions through BetterAuth's own `auth.api.getSession`. The application mounts BetterAuth with `betterAuthMount` and spreads the mount's `sessions` into its `SessionPolicy`: Identity's session middleware calls the mount's provider and provides a small request-local Effect service to handlers. Domain repositories do not need to know how authentication sessions are stored, and an Effect SQL adapter for auth is not a prerequisite.
 
 ```ts
 import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";
-import { betterAuthSessions } from "@shivaedev/identity/server/adapters/betterAuthSessions.ts";
+import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 ```
 
 Use these with the shared error classes described in [errors and request context](./request-context.md). For a handler that needs the user's id, name and email, or provider account IDs, follow [reading the signed-in user](../../packages/identity/README.md#reading-the-signed-in-user) and [provider account IDs](../../packages/identity/README.md#reading-provider-account-ids) in the identity README; applications use that profile instead of reading Better Auth's `user` or `account` tables.
@@ -24,17 +24,17 @@ The Origin check and `getSession` read the headers of the HTTP request itself, t
 
 The provider owns cookie verification, session lookup and expiry. The middleware calls the provider on every RPC invocation and supplies `Identity` only around that invocation; it never captures a user's identity while constructing a shared Layer. A valid identity is not sufficient to access a different user's resource: that ownership check remains in the handler or domain service.
 
-The provider's Promise API is wrapped once with `Effect.tryPromise`. A missing or invalid session becomes the declared `Unauthorized` failure. Provider failures become a separate `AuthUnavailable` failure instead of silently treating an outage as a signed-out user. Neither failure serializes provider exception details to the client.
+The mount wraps the provider's Promise API once, in its adapter. A missing or invalid session becomes the declared `Unauthorized` failure. Provider failures become a separate `AuthUnavailable` failure instead of silently treating an outage as a signed-out user. Neither failure serializes provider exception details to the client.
 
 ## Sign-in policy
 
-An application that admits only some provider accounts passes a sign-in policy to `betterAuthMount` and takes its provider from `mounted.sessions`, which wraps the mount's session lookup in `admittedSessions`; see [deciding who may sign in](../../packages/identity/README.md#decide-who-may-sign-in). The list of allowed accounts comes from Effect Config and the optional rule is an application Effect, such as an organization membership check through the provider.
+An application that admits only some provider accounts passes a sign-in policy to `betterAuthMount` and takes its provider from `mounted.sessions`, which checks the policy on every session lookup; see [deciding who may sign in](../../packages/identity/README.md#decide-who-may-sign-in). The list of allowed accounts comes from Effect Config and the optional rule is an application Effect, such as an organization membership check through the provider.
 
 ```text
 OAuth callback → validateUserInfo: provider account on the list and admitted by the rule?
               → session.create.before: a stored account still admitted?
-native RPC request → getSession → admittedSessions: still admitted?
-                                 → no: delete the user's sessions, Unauthorized
+native RPC request → mounted.sessions → getSession: still admitted?
+                                                → no: delete the user's sessions, Unauthorized
 ```
 
 Better Auth's hooks refuse a sign-in before it creates a user or session. A removal from the list takes effect on the user's next RPC request once the application reads the new Config value, which with environment variables means after a restart; a rule's answer is reused for the policy's `recheckInterval`, five minutes by default. `revokeUnadmitted` deletes the sessions of every user the current policy no longer admits, for example at startup.

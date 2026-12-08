@@ -4,9 +4,9 @@ import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export type AuthCall = "session lookup" | "provider-account lookup" | "mounted request";
@@ -44,10 +44,9 @@ export const sqlInterruptHost = Effect.gen(function* () {
 	mounted.auth.handler = (request) => track(request.headers, handler(request));
 	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
-	const provider = betterAuthSessions(
-		(headers) => track(headers, mounted.auth.api.getSession({ headers })),
-		(headers) => track(headers, mounted.auth.api.listUserAccounts({ headers })),
-	);
+	aroundApi(mounted.auth, "getSession", (headers, lookup) => track(headers, lookup()));
+	aroundApi(mounted.auth, "listUserAccounts", (headers, lookup) => track(headers, lookup()));
+	const { provider } = mounted.sessions;
 	return {
 		call: Effect.fnUntraced(function* (kind: AuthCall, signedIn: Headers, caller: string) {
 			const headers = new Headers(signedIn);

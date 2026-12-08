@@ -6,7 +6,7 @@ import type { MissingReadPolicy, QueryReadDenied } from "@shivaedev/contract/rea
 import { AuthUnavailable, type Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, type ProviderAccountValue, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts } from "#middleware.ts";
-import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
+import type { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
@@ -60,21 +60,10 @@ Effect.gen(function* () {
 	expectTypeOf(failure).toEqualTypeOf<Unauthorized | AuthUnavailable | Forbidden | MissingReadPolicy | QueryReadDenied>();
 }).pipe(Effect.provide(handlers), Effect.scoped);
 
-function getSession() {
-	return Promise.resolve({
-		user: { email: "typed@example.test", emailVerified: true, id: "typed", name: "Typed" },
-	});
-}
-const plain = betterAuthSessions(getSession);
-const accounts = betterAuthSessions(getSession, () => Promise.resolve([{ accountId: "123", providerId: "github" }]));
+declare const mounted: Effect.Success<ReturnType<typeof betterAuthMount>>;
 authenticatedUserWithProviderAccountsLayer();
 Effect.gen(function* () {
-	const plainSession = yield* plain.get(Headers.empty);
-	if (Option.isSome(plainSession)) {
-		// @ts-expect-error Without a lookup the session user has no provider accounts.
-		void plainSession.value.user.providerAccounts;
-	}
-	const accountSession = yield* accounts.get(Headers.empty);
+	const accountSession = yield* mounted.sessions.provider.get(Headers.empty);
 	if (Option.isSome(accountSession)) {
 		expectTypeOf(accountSession.value.user.providerAccounts).toEqualTypeOf<
 			Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>

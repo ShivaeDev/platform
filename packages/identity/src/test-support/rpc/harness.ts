@@ -1,9 +1,11 @@
-import { betterAuth } from "better-auth";
-import { type Cause, Context, Effect, Exit, Layer, Logger, References, Scope, Tracer } from "effect";
+import { type Cause, ConfigProvider, Context, Effect, Exit, Layer, Logger, References, Scope, Tracer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import { type Rpc, RpcClient, type RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
-import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
+import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 
 export const ORIGIN = "http://localhost:3000";
 
@@ -38,6 +40,12 @@ export function recorder() {
 	return { layer, logs, spans };
 }
 
+export const providerOptions = {
+	"baseURL": ORIGIN,
+	emailAndPassword: { enabled: true },
+	session: { cookieCache: { enabled: false } },
+};
+
 export const createProvider = Effect.fnUntraced(function* () {
 	const scope = yield* Scope.fork(yield* Scope.Scope);
 	const database = yield* betterAuthDatabase().pipe(Scope.provide(scope));
@@ -45,20 +53,17 @@ export const createProvider = Effect.fnUntraced(function* () {
 	function close() {
 		return run(Scope.close(scope, Exit.void));
 	}
-	const options = {
-		"baseURL": ORIGIN,
-		database,
-		emailAndPassword: { enabled: true },
-		secret: "integration-only-secret-with-at-least-32-characters",
-		session: { cookieCache: { enabled: false } },
-	};
-	const auth = betterAuth(options);
+	const { auth, sessions } = yield* betterAuthMount({ options: { ...providerOptions, database } }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+		Scope.provide(scope),
+	);
 	let lookups = 0;
-	function getSession(headers: Headers) {
+	aroundApi(auth, "getSession", (_headers, lookup) => {
 		lookups += 1;
-		return auth.api.getSession({ headers });
-	}
-	return { auth, close, getSession, lookups: () => lookups };
+		return lookup();
+	});
+	return { auth, close, lookups: () => lookups, sessions };
 });
 
 export type Provider = Effect.Success<ReturnType<typeof createProvider>>;

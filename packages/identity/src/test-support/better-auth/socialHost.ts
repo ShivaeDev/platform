@@ -11,6 +11,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { ProviderAccounts, providerAccountHandlers } from "#test/better-auth/providerAccounts.ts";
 
 export const socialHost = Effect.fn("SocialStory.socialHost")(function* (discoveryUrl: string) {
@@ -55,20 +56,18 @@ export const socialHost = Effect.fn("SocialStory.socialHost")(function* (discove
 	const sessions = {
 		origin: ({ headers }: { readonly headers: Readonly<Record<string, string>> }) =>
 			headers.origin === undefined || headers.origin === `http://${headers.host}`,
-		provider: mounted.admittedSessions(
-			(headers) => auth.api.getSession({ headers }),
-			async (headers) => {
-				accountRequests.push(headers.get("cookie") ?? "");
-				if (expireBeforeAccounts) {
-					await Effect.runPromise(storage.expireSessions());
-				}
-				if (accountLookupFails) {
-					throw new Error("Account storage unavailable");
-				}
-				return auth.api.listUserAccounts({ headers });
-			},
-		),
+		provider: mounted.sessions.provider,
 	};
+	aroundApi(auth, "listUserAccounts", async (headers, lookup) => {
+		accountRequests.push(headers.get("cookie") ?? "");
+		if (expireBeforeAccounts) {
+			await Effect.runPromise(storage.expireSessions());
+		}
+		if (accountLookupFails) {
+			throw new Error("Account storage unavailable");
+		}
+		return lookup();
+	});
 	const routes = Layer.mergeAll(
 		mounted.routes,
 		HttpRouter.add("GET", "/refused", HttpServerResponse.html("<main><h1>Sign-in refused</h1></main>")),

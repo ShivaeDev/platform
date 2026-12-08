@@ -48,11 +48,3 @@ signInPolicy.it(
 		]);
 	},
 );
-
-signInPolicy.it(
-	"without an account lookup, the mount keeps the admitted viewer's base profile",
-	[allowed("alice"), mintedSession("alice")],
-	function* ({ sessionFields }) {
-		expect(yield* sessionFields("alice")).toStrictEqual(["email", "emailVerified", "id", "name"]);
-	},
-);

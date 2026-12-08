@@ -6,7 +6,6 @@ import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
-import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedLayer, authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer, maybeAuthenticatedLayer } from "#server/session.ts";
 import type { SocketSession } from "#server/socketSession.ts";
@@ -39,7 +38,7 @@ export const streamSessionEngine = Effect.fnUntraced(function* () {
 		subscription?: Effect.Effect<string>;
 		subscriptions: Effect.Effect<string>[];
 	} = { failures: 0, subscriptions: [] };
-	const sessions = betterAuthSessions(provider.getSession, async () => []);
+	const sessions = provider.sessions.provider;
 	const policy = {
 		origin: () => true,
 		provider: {

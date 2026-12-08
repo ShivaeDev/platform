@@ -1,10 +1,9 @@
 import { inspect } from "node:util";
 import { Cause, Effect, ErrorReporter, Exit, Layer } from "effect";
-import { Headers } from "effect/http";
 import { RpcTest } from "effect/rpc";
 import { redactingErrorReporter } from "@shivaedev/errors/redactCause.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { betterAuthSessions } from "#server/adapters/betterAuthSessions.ts";
+import { providerFailure } from "#server/providerFailure.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { Crashes, Handlers, SECRETS } from "#test/rpc/defectFixture.ts";
 import { recorder } from "#test/rpc/harness.ts";
@@ -74,8 +73,8 @@ export const redaction = storyKit({
 			defectSeenByClient: () => Effect.sync(() => state.exits.map((exit) => squashed(Exit.isFailure(exit) ? exit.cause : undefined))),
 			providerFails: () => {
 				story.tell("the session provider fails with an error that carries a session cookie");
-				const failing = betterAuthSessions(() => Promise.reject(Object.assign(new Error("database closed"), { cookie: "session=cookie-plaintext" })));
-				return Effect.exit(failing.get(Headers.empty)).pipe(Effect.provide(state.layer), Effect.asVoid);
+				const failure = Object.assign(new Error("database closed"), { cookie: "session=cookie-plaintext" });
+				return Effect.exit(providerFailure(failure)).pipe(Effect.provide(state.layer), Effect.asVoid);
 			},
 			providerFailureLogged: () =>
 				Effect.sync(() =>
