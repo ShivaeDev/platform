@@ -7,7 +7,7 @@ const Environment = Config.all({
 	home: Config.option(Config.NonEmptyString("HOME")),
 	inherited: Config.option(Config.NonEmptyString(HOLDER_ID_ENV)),
 	lock: Config.option(Config.NonEmptyString("HEAVY_PROCESS_LOCK")),
-}).pipe(Effect.withSpan("HeavyLock.readSettings"));
+});
 
 export interface Settings {
 	readonly ci: boolean;

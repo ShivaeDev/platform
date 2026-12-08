@@ -42,6 +42,24 @@ lockStory.it(
 	},
 );
 
+lockStory.it(
+	"the hung warning lands at fifteen minutes even between minute reminders",
+	[heldByAnotherProcess("feature/slow")],
+	function* ({ printedBy, starts, timePasses }) {
+		yield* timePasses(14 * 60_000 + 30_000);
+		yield* starts("ready");
+		yield* timePasses(29_000);
+		expect(yield* printedBy("ready")).toStrictEqual([expect.stringContaining("on branch feature/slow since <time> (14m 30s)")]);
+
+		yield* timePasses(1000);
+
+		expect(yield* printedBy("ready")).toStrictEqual([
+			expect.stringContaining("on branch feature/slow since <time> (14m 30s)"),
+			expect.stringContaining("on branch feature/slow since <time> (15m 0s); holder may be hung"),
+		]);
+	},
+);
+
 for (const { description, traits } of [
 	{ description: "outside Git", traits: [heldByAnotherProcess()] },
 	{ description: "with detached HEAD", traits: [heldByAnotherProcess("feature/detached", true)] },
