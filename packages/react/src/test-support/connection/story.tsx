@@ -8,11 +8,12 @@ import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import { ConnectionProvider } from "#client/useConnectionStatus.ts";
 import { connect } from "#test/connection/connect.ts";
 import { Api } from "#test/connection/feature.ts";
 import { noteHandlers } from "#test/connection/noteHandlers.ts";
-import { View } from "#test/connection/View.tsx";
-import { Screen } from "#test/Screen.ts";
+import { UnprovidedStatus, View } from "#test/connection/View.tsx";
+import { Screen, screenWarnings } from "#test/Screen.ts";
 
 export const connections = storyKit({
 	clock: "test",
@@ -21,7 +22,11 @@ export const connections = storyKit({
 		const host = yield* rpcSocketHost(Api, handlers.layer);
 		const connection = yield* connect(host.url);
 		const screen = new Screen(() => undefined);
-		const view = yield* screen.open(<View {...connection} />);
+		const view = yield* screen.open(
+			<ConnectionProvider client={connection.client}>
+				<View {...connection} />
+			</ConnectionProvider>,
+		);
 		const run = Effect.runPromiseWith(yield* Effect.context());
 		const activity = clientActivity(connection.client);
 		return { activity, connection, handlers, host, run, screen, view };
@@ -106,6 +111,15 @@ export const connections = storyKit({
 					data: [...view.container.querySelectorAll("output")].map((output) => output.textContent),
 					refusal: view.container.querySelector('[role="alert"]')?.textContent ?? "",
 				})),
+			statusWithoutProvider: () =>
+				Effect.sync(() => story.tell("a screen outside any connection provider reads the connection status")).pipe(
+					Effect.andThen(
+						screen.open(<UnprovidedStatus />, {
+							onCaughtError: screenWarnings.expectCaughtError((error) => error instanceof Error && error.message.startsWith("useConnectionStatus")),
+						}),
+					),
+					Effect.map((root) => root.container.querySelector('[role="alert"]')?.textContent ?? "no refusal"),
+				),
 		};
 	},
 });

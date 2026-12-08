@@ -6,12 +6,6 @@ import { cli } from "#test/cli.ts";
 import { commands } from "#test/cliCommands.ts";
 import { lockStory } from "#test/kit.ts";
 
-export function hungAfter(milliseconds: number) {
-	return lockStory.trait("configuration", `waiters warn after a hold lasts ${milliseconds}ms`, (engine) => {
-		engine.options = { ...engine.options, hungAfter: `${milliseconds} millis` };
-	});
-}
-
 export function gitUnavailable() {
 	return lockStory.trait("configuration", "the holder can run ps but Git is not on PATH", (engine) => {
 		const bin = join(engine.directory, "bin");

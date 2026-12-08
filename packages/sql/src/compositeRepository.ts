@@ -10,8 +10,6 @@ import type { RepositoryChanges } from "#repositoryChanges.ts";
 import type { FindManyFilter } from "#repositoryFilter.ts";
 import type { Update, UpdateVoid } from "#repositoryUpdate.ts";
 import { repositoryWrites } from "#repositoryWrites.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { storageSchema } from "#storageSchema.ts";
 import type { IdColumn, NativeRepository } from "#versionedRepository.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
@@ -71,7 +69,6 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const nameTransforms = yield* sqlNameTransforms;
 	const { columns, recordRead, tableName, spanPrefix } = options;
 	const entries: [string, Schema.Constraint][] = [];
 	for (const column of columns) {
@@ -97,7 +94,7 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 				(key) => sql`select * from ${sql(tableName)} where ${predicate(key)}`,
 			),
 		Request: Key,
-		Result: storageSchema(model, model.fields, nameTransforms),
+		Result: model,
 	});
 
 	return {

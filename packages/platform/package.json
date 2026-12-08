@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/platform",
-	"version": "0.51.0",
+	"version": "0.52.0",
 	"description": "One dependency for the ShivaeDev Effect application stack",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/platform#readme",
 	"bugs": {
@@ -33,6 +33,7 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",
 		"@shivaedev/email": "workspace:*",
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/events": "workspace:*",
 		"@shivaedev/form": "workspace:*",

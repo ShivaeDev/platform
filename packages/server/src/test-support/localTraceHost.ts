@@ -1,8 +1,9 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Effect } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 import { hostVerbs } from "#test/app-host/verbs.ts";
@@ -15,7 +16,8 @@ export const localTraceHost = storyKit({
 		const root = mkdtempSync(join(tmpdir(), "platform-local-host-"));
 		state.cleanup.push(() => rmSync(root, { force: true, recursive: true }));
 		const path = join(root, "traces.db");
-		state.env = { "NODE_ENV": "development", "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,privateField", "PLATFORM_TRACE_STORE": path };
+		state.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "development" }));
+		state.env = { "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,privateField", "PLATFORM_TRACE_STORE": path };
 		state.config.sensitiveKeys = ["privateField"];
 		state.routes = HttpRouter.add(
 			"GET",

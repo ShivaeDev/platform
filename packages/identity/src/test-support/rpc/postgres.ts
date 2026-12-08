@@ -1,5 +1,5 @@
 import { getMigrations } from "better-auth/db/migration";
-import { Effect, Redacted } from "effect";
+import { Effect } from "effect";
 import { Migrator } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -14,5 +14,5 @@ export const postgres = makePostgresTestLayer({
 		});
 	}),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });

@@ -9,7 +9,7 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 class Application extends Context.Service<Application, { readonly admits: (id: string) => boolean }>()("@shivaedev/identity/typecheck/Application") {}
 
 const mounted = betterAuthMount(
-	{ options: { secret: "typecheck-only-secret-at-least-32-characters" } },
+	{ options: {} },
 	{
 		databaseHooks: {
 			session: {
@@ -27,14 +27,14 @@ const mounted = betterAuthMount(
 expectTypeOf<Effect.Services<typeof mounted>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
 
 const resetMount = betterAuthMount(
-	{ options: { secret: "typecheck-only-secret-at-least-32-characters" } },
+	{ options: {} },
 	{ onPasswordReset: ({ user }) => Effect.flatMap(Application, (app) => Effect.sync(() => void app.admits(user.id))) },
 );
 
 expectTypeOf<Effect.Services<typeof resetMount>>().toEqualTypeOf<Application | Scope.Scope | Store | SqlClient.SqlClient>();
 
 const emailMount = betterAuthMount(
-	{ options: { secret: "typecheck-only-secret-at-least-32-characters" } },
+	{ options: {} },
 	{
 		emails: {
 			deliver: ({ user }) => Effect.flatMap(Application, (app) => Effect.sync(() => void app.admits(user.id))),

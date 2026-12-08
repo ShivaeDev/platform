@@ -28,10 +28,7 @@ export function testingInspectionClient(
 	async function startObserved() {
 		const result = await start();
 		const context = await Effect.runPromise(
-			Layer.buildWithScope(
-				PgBossInspection.layer.pipe(Layer.provide(Layer.succeed(PgBoss, { client: source, reused: false, schema, stop: undefined }))),
-				scope,
-			),
+			Layer.buildWithScope(PgBossInspection.layer.pipe(Layer.provide(Layer.succeed(PgBoss, { client: source, schema, stop: undefined }))), scope),
 		);
 		const inspection = Context.get(context, PgBossInspection);
 		await Effect.runPromise(

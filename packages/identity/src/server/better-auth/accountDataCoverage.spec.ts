@@ -1,13 +1,6 @@
 import { expect } from "vitest";
 import { ownedData } from "#test/better-auth/ownedData.ts";
-import {
-	archivedNotes,
-	authoredNotes,
-	exportedTables,
-	forgottenTable,
-	passedUserReference,
-	reviewedSettings,
-} from "#test/better-auth/ownedTables.ts";
+import { archivedNotes, authoredNotes, exportedTables, forgottenTable, reviewedSettings } from "#test/better-auth/ownedTables.ts";
 
 ownedData.it("the coverage check accepts owned notes and bookmarks beside auth's own tables", [exportedTables], function* ({ check }) {
 	const coverage = yield* check();
@@ -66,13 +59,3 @@ ownedData.it("the coverage check names a table in another schema", [exportedTabl
 
 	expect(coverage).toStrictEqual([{ column: "user_id", schema: "archive", table: "notes" }]);
 });
-
-ownedData.it(
-	"the coverage check follows the user reference the application passes, reporting a column that points at members(id)",
-	[exportedTables, forgottenTable, passedUserReference],
-	function* ({ check }) {
-		const coverage = yield* check();
-
-		expect(coverage).toStrictEqual([{ column: "owner_id", schema: "public", table: "forgotten" }]);
-	},
-);

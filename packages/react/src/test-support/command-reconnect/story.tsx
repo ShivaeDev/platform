@@ -4,6 +4,7 @@ import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import { ConnectionProvider } from "#client/useConnectionStatus.ts";
 import { View } from "#test/command-reconnect/View.tsx";
 import { Screen } from "#test/Screen.ts";
 import { settleScreen } from "#test/settleScreen.ts";
@@ -19,7 +20,11 @@ export const commandReconnect = storyKit({
 		const client = yield* connect(host.url, connections, true);
 		const run = Effect.runPromiseWith(yield* Effect.context());
 		const screen = new Screen(() => undefined);
-		const view = yield* screen.open(<View client={client} />);
+		const view = yield* screen.open(
+			<ConnectionProvider client={client.connection}>
+				<View client={client} />
+			</ConnectionProvider>,
+		);
 		yield* screen.act("open the client connection", () =>
 			run(Effect.sync(() => view.registry.mount(client.runtime)).pipe(Effect.andThen(Queue.take(connections)))),
 		);

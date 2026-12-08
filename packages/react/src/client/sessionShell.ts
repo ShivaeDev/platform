@@ -3,11 +3,11 @@ import { type ComponentType, createElement, Fragment, type ReactNode } from "rea
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { LoadFailureContext } from "#client/adapters/routeLoadFailure.ts";
 import type { AppConnection } from "#client/app.ts";
-import { ConnectionContext } from "#client/ConnectionContext.ts";
 import { marketingLocation } from "#client/marketingRoutes.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { ShellQueryProvider } from "#client/shellQuery.ts";
+import { ConnectionProvider } from "#client/useConnectionStatus.ts";
 
 function PassThrough({ children }: { readonly children: ReactNode }): ReactNode {
 	return createElement(Fragment, null, children);
@@ -43,11 +43,8 @@ export function SessionShell(props: { readonly children: ReactNode }) {
 	});
 	const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children));
 	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
-	return createElement(
-		ConnectionContext.Provider,
-		{ value: connection },
-		createElement(PermissionBoundary, { children, fallback: forbidden, session: session() }),
-	);
+	const bounded = createElement(PermissionBoundary, { children, fallback: forbidden, session: session() });
+	return connection === undefined ? bounded : createElement(ConnectionProvider, { client: connection }, bounded);
 }
 
 export function holdShell(router: AnyRouter, shell: Shell): void {

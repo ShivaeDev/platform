@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/email",
-	"version": "0.10.14",
+	"version": "0.11.0",
 	"description": "Transactional email with Resend and durable Effect jobs",
 	"keywords": [
 		"effect"
@@ -51,6 +51,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/service": "workspace:*",

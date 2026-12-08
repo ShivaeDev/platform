@@ -5,7 +5,6 @@ import { syncSkills } from "#syncSkills.ts";
 import { removeFile, select, writeFile } from "#test/fixture.ts";
 import { printedOrFailed } from "#test/operations.ts";
 import { MANIFEST, skills } from "#test/skills.ts";
-import { checkOutPullRequest } from "#test/workflow.ts";
 
 export const OWN_SKILL = "# The repository's own skill\n";
 export const EDITED = "# Edited by hand\n";
@@ -93,14 +92,6 @@ export function copyDeleted(name: string) {
 export function manifestOverwritten(content: string) {
 	return skills.trait("changed", `the sync manifest is overwritten by hand with ${content}`, ({ repo }) => writeFile(MANIFEST, content)(repo));
 }
-
-export const pullRequestBranch = skills.trait(
-	"pushed",
-	"the selection is committed and pushed on a pull request branch, with the package's executable installed",
-	function* (engine) {
-		engine.remote = yield* checkOutPullRequest(engine.repo);
-	},
-);
 
 export function unreadable(file: string) {
 	return skills.trait("changed", `the repository cannot read ${file}`, function* ({ repo }) {

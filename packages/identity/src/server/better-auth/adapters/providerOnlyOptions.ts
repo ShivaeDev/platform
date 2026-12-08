@@ -43,7 +43,7 @@ function withoutTokens<T extends object>(before?: Before<T>) {
 	};
 }
 
-export function providerOnlyOptions<TOptions extends BetterAuthOptions>(options: TOptions, enabledPaths: readonly string[] = []): TOptions {
+export function providerOnlyOptions<TOptions extends BetterAuthOptions>(options: TOptions): TOptions {
 	const account = options.databaseHooks?.account;
 	return {
 		...options,
@@ -56,7 +56,7 @@ export function providerOnlyOptions<TOptions extends BetterAuthOptions>(options:
 				update: { ...account?.update, before: withoutTokens(account?.update?.before) },
 			},
 		},
-		disabledPaths: [...(options.disabledPaths ?? []), ...closedPaths.filter((path) => !enabledPaths.includes(path))],
+		disabledPaths: [...(options.disabledPaths ?? []), ...closedPaths],
 		emailAndPassword: { ...options.emailAndPassword, enabled: false },
 		session: { ...options.session, cookieCache: { ...options.session?.cookieCache, enabled: false } },
 	};

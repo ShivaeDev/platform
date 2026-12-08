@@ -24,17 +24,6 @@ class FeedReading extends Model.Class<FeedReading>("FeedReading")({
 	source: Schema.String,
 }) {}
 
-class FeedSource extends Model.Class<FeedSource>("FeedSource")({
-	name: Schema.String,
-	sourceKey: Schema.Int,
-}) {}
-
-class FeedCopy extends Model.Class<FeedCopy>("FeedCopy")({
-	copiedKey: Schema.Int,
-	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
-	name: Schema.String,
-}) {}
-
 const ownedTable = Effect.fnUntraced(function* (alias: string, columns: string) {
 	const sql = yield* SqlClient.SqlClient;
 	const name = `feed_${alias}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -76,23 +65,5 @@ export const readingsTable = Effect.gen(function* () {
 			spanPrefix: "FeedReadings",
 			tableName: name,
 		}),
-	};
-});
-
-export const copiesTables = Effect.gen(function* () {
-	const sources = yield* ownedTable("sources", `"sourceKey" integer primary key, name text not null`);
-	const name = yield* ownedTable(
-		"copies",
-		`id integer generated always as identity primary key, "copiedKey" integer not null unique, name text not null`,
-	);
-	return {
-		copies: {
-			name,
-			repository: yield* makeRepository(FeedCopy, { conflictColumns: ["copiedKey"], idColumn: "id", spanPrefix: "FeedCopies", tableName: name }),
-		},
-		sources: {
-			name: sources,
-			repository: yield* makeRepository(FeedSource, { idColumn: "sourceKey", spanPrefix: "FeedSources", tableName: sources }),
-		},
 	};
 });

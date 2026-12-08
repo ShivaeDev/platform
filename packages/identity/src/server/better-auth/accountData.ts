@@ -7,9 +7,9 @@ import type { TableColumn } from "#server/account-data/UncoveredUserColumns.ts";
 import type { AuthSchemaDeclaration } from "#server/better-auth/define.ts";
 import { profileExport } from "#server/better-auth/profileExport.ts";
 
-export function accountData(auth: Pick<AuthSchemaDeclaration, "options">, reference?: TableColumn) {
+export function accountData(auth: Pick<AuthSchemaDeclaration, "options">) {
 	const tables = getAuthTables(auth.options);
-	const user = reference ?? { column: "id", schema: "public", table: tables.user?.modelName ?? "user" };
+	const user: TableColumn = { column: "id", schema: "public", table: tables.user?.modelName ?? "user" };
 	const check = checkCoverage(user, new Set(Object.values(tables).map(({ modelName }) => modelName)));
 	const exportProfile = profileExport(auth.options, user.schema);
 	return {

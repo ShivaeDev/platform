@@ -12,7 +12,6 @@ export const WEBHOOK_SECRET = "webhook-story-signing-secret";
 export const PRIVATE_FIELD = "private-body-field";
 export const MAX_BODY_BYTES = 256;
 export const RETENTION_AGE = "30 days";
-export const RETENTION_BATCH_SIZE = 2;
 export const Jobs = makePgBoss("@test/WebhooksJobs");
 export const issueQueue = defineQueue({ name: "webhook-issue", queue: { notify: true }, schema: Schema.Struct({ number: Schema.Number }) });
 export const auditQueue = defineQueue({ name: "webhook-audit", queue: { notify: true }, schema: Schema.Struct({ number: Schema.Number }) });

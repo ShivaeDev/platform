@@ -1,7 +1,7 @@
 import { Order } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { changeKeys, recordInList1, sourceRecordInList2, watchesList, watchesOwner, watchesRecord } from "#test/changeKeys.ts";
+import { changeKeys, recordInList1, watchesList, watchesOwner, watchesRecord } from "#test/changeKeys.ts";
 
 const RECORD_1_IN_LIST_1 = ["listId 1", 'owner "alice"', "record 1", "the table"];
 const RECORD_2_IN_LIST_2 = ["listId 2", 'owner "bob"', "record 2", "the table"];
@@ -67,18 +67,6 @@ for (const operation of ["insert", "insertVoid", "insertMany", "insertOrIgnore",
 
 		expect(yield* publishedKeys()).toStrictEqual(RECORD_2_IN_LIST_2);
 	});
-}
-
-for (const operation of ["insertFromSelect", "insertFromSelectOrIgnore"] as const) {
-	changeKeys.it(
-		`${operation} announces the copied record's generated key and its buckets`,
-		[sourceRecordInList2()],
-		function* ({ copySourceRecordThrough, publishedKeys }) {
-			yield* copySourceRecordThrough(operation);
-
-			expect(yield* publishedKeys()).toStrictEqual(["listId 2", 'owner "bob"', "record 1", "the table"]);
-		},
-	);
 }
 
 changeKeys.it(

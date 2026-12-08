@@ -1,5 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { Effect, Option, Redacted } from "effect";
+import { Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
@@ -20,7 +20,7 @@ import { storyRuntime } from "#test/storyRuntime.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
-const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: Redacted.make(url ?? "postgresql://disabled") });
+const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url });
 type Mode = "get" | "compared";
 
 const create = Effect.gen(function* () {

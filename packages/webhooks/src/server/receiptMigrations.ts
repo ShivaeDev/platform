@@ -2,6 +2,7 @@ import { Migrator } from "effect/sql";
 import createReceipts from "#server/migrations/0001_create_receipts.ts";
 import receiptJobIds from "#server/migrations/0002_receipt_job_ids.ts";
 import receivedAtIndex from "#server/migrations/0003_receipt_received_at_index.ts";
+import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 
 export function receiptMigrations(schema?: string) {
 	return {
@@ -11,6 +12,6 @@ export function receiptMigrations(schema?: string) {
 			"0003_receipt_received_at_index": receivedAtIndex(schema),
 		}),
 		lockTimeout: "5 seconds",
-		table: schema === undefined ? "webhook_receipts_migrations" : `${schema}.webhook_receipts_migrations`,
+		table: inReceiptsSchema(schema, "webhook_receipts_migrations"),
 	} as const;
 }

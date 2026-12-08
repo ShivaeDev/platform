@@ -14,7 +14,7 @@ await Effect.runPromise(
 				makePostgresTestLayer({
 					migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 					prepare: false,
-					url: Redacted.make(url ?? "postgresql://integration-tests-disabled"),
+					url,
 				}),
 			);
 			const database = Context.get(context, PostgresTestDatabase);

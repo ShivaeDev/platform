@@ -23,6 +23,6 @@ export function answerStaleWrite(effect: Effect.Effect<unknown, unknown, unknown
 	return Effect.catchIf(effect, (error) => Predicate.isTagged(error, STALE_WRITE), staleConflict);
 }
 
-export function runOf({ run, unavailable }: { readonly run?: RunGenerator | undefined; readonly unavailable?: string | undefined }) {
-	return run === undefined ? {} : { run: Effect.fnUntraced(run, answerStaleWrite), ...(unavailable === undefined ? {} : { unavailable }) };
+export function runOf({ run }: { readonly run?: RunGenerator | undefined }) {
+	return run === undefined ? {} : { run: Effect.fnUntraced(run, answerStaleWrite) };
 }

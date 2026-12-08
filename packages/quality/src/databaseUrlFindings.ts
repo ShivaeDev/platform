@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Effect } from "effect";
-import { databaseUrlReads } from "#databaseUrlReads.ts";
+import { environmentReads } from "#environmentReads.ts";
 import { importGraph } from "#imports/graph.ts";
 import { isTestSupport } from "#naming/testName.ts";
 import type { RuleInputs } from "#rule.ts";
@@ -18,6 +18,11 @@ export const databaseUrlFindings = Effect.fn("Stories.databaseUrlFindings")(func
 		.filter((file) => isTestSupport(file.path))
 		.flatMap((file) => {
 			const source = program.getSourceFile(join(inputs.root, file.path));
-			return source === undefined ? [] : databaseUrlReads(source, checker).map((node) => ({ ...findingAt(source, node, MESSAGE), file: file.path }));
+			return source === undefined
+				? []
+				: environmentReads(source, checker, (name) => name.endsWith("DATABASE_URL")).map((node) => ({
+						...findingAt(source, node, MESSAGE),
+						file: file.path,
+					}));
 		});
 });
