@@ -13,7 +13,7 @@
 ### Breaking
 
 - `@shivaedev/server`: import `fetchRoute` from `@shivaedev/http/server/fetchRoute.ts` instead of `@shivaedev/server/fetchRoute.ts`. Its span is now `Http.fetchRoute`.
-- `@shivaedev/server`: import `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` instead of `@shivaedev/server/HostClientAddress.ts`. Its id is now `@shivaedev/http/HostClientAddress`; `appHost` still provides it from its configuration.
+- `@shivaedev/identity`: import `HostClientAddress` from `@shivaedev/http/server/HostClientAddress.ts` instead of `@shivaedev/identity/server/HostClientAddress.ts`. Its id is now `@shivaedev/http/HostClientAddress`; `appHost` still provides it from its configuration.
 - `@shivaedev/identity`: import `clientAddress`, `clientIpHeaderConfig`, `ClientAddress` and `ClientAddressOptions` from `@shivaedev/http/server/clientAddress.ts` instead of `@shivaedev/identity/server/clientAddress.ts`.
 - `@shivaedev/identity`: import `TrustedProxy`, `proxyAddresses`, `proxyMatches` and `ipAddress` from `@shivaedev/http/server/adapters/trustedProxy.ts` instead of `@shivaedev/identity/server/adapters/trustedProxy.ts`, and `proxyRanges` and `addProxyAddress` from `@shivaedev/http/server/adapters/proxyRanges.ts` instead of `@shivaedev/identity/server/adapters/proxyRanges.ts`.
 - `@shivaedev/identity`: `betterAuthMount`'s `clientIp` option is removed. On Railway, delete `{ clientIp: "railway" }` and set `AUTH_CLIENT_IP_HEADER=x-real-ip` beside `TRUSTED_PROXY=100.64.0.0/10`, as `webService` from `@shivaedev/deploy` already does.
