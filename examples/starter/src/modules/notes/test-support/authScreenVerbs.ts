@@ -2,9 +2,10 @@ import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act } from "react";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
-import { screenActions } from "#modules/notes/test-support/screenActions.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { relaunchApp } from "#modules/notes/test-support/screenSetup.tsx";
 import type { Screen } from "#modules/notes/test-support/screenState.ts";
+import { screenView } from "#test-support/screenState.ts";
 
 export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 	function auth() {
@@ -20,7 +21,7 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		}
 		return auth().auth.session.refresh.pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
 	}
-	const quietly = screenActions(engine, () => undefined);
+	const quietly = screenDriver({ act, root: () => screenView(engine).container, tell: () => undefined });
 	return {
 		authenticated: () =>
 			Effect.sync(() =>
@@ -84,11 +85,11 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell(`alice submits her ${mode} details`);
 				if (mode === "sign-up") {
-					yield* quietly.click("Create an account");
-					yield* quietly.enter("Alice", "Name");
+					yield* quietly.click({ name: "Create an account", role: "button" });
+					yield* quietly.enter({ label: "Name" }, "Alice");
 				}
-				yield* quietly.enter("alice@app.test", "Email");
-				yield* quietly.enter("correct-horse", "Password");
+				yield* quietly.enter({ label: "Email" }, "alice@app.test");
+				yield* quietly.enter({ label: "Password" }, "correct-horse");
 				yield* quietly.submit();
 			}),
 		switchSession: (id: string) =>

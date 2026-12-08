@@ -5,6 +5,8 @@ import {
 	type MissingScreenSync,
 	type ScreenDriver,
 	type ScreenDriverOptions,
+	type ScreenFieldTarget,
+	type ScreenTarget,
 	screenDriver,
 } from "#server/screenDriver.ts";
 import type { ScreenSignal } from "#server/screenSignal.ts";
@@ -64,4 +66,20 @@ it("exposes a missing sync Effect, and a missing pending signal, in the sync err
 	expectTypeOf(screenDriver({ ...options, pending: () => false }).sync()).toEqualTypeOf<Effect.Effect<void, MissingScreenSync>>();
 	expectTypeOf(screenDriver(options).sync()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending | MissingScreenSync>>();
 	expectTypeOf(screenDriver(options).within("section").sync()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending | MissingScreenSync>>();
+});
+
+it("names fields by label in field verbs and takes either target shape elsewhere", () => {
+	const driver = screenDriver({ ...options, pending: () => false });
+	const button = { name: "Save", role: "button" } as const;
+	expectTypeOf(driver.enter).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.value).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.blur).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.focus).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.select).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.selection).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.click).parameter(0).toEqualTypeOf<ScreenTarget>();
+	expectTypeOf(driver.find).parameter(0).toEqualTypeOf<ScreenTarget>();
+	expectTypeOf(driver.pressKey).parameter(0).toEqualTypeOf<ScreenTarget>();
+	// @ts-expect-error A field verb names its field by label, not by role.
+	driver.enter(button, "alice");
 });

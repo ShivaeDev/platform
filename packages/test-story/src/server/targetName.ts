@@ -1,7 +1,12 @@
 import type { ScreenTarget } from "#server/screenDriver.ts";
 
+function shown(name: string | RegExp) {
+	return typeof name === "string" ? JSON.stringify(name) : String(name);
+}
+
 export function targetName(target: ScreenTarget): string {
-	return typeof target === "string"
-		? target
-		: `${target.role} named ${typeof target.name === "string" ? JSON.stringify(target.name) : String(target.name)}`;
+	if (typeof target === "string") {
+		return target;
+	}
+	return "label" in target ? `field labelled ${shown(target.label)}` : `${target.role} named ${shown(target.name)}`;
 }

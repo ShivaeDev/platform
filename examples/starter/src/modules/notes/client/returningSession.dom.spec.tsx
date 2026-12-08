@@ -38,10 +38,10 @@ screens.it(
 screens.it(
 	"signing out wipes the remembered session even when the session check after it never answers",
 	[returningAlice("held")],
-	function* ({ click, relaunches, releaseSessionCheck, sessionCheckStatus, settle }) {
+	function* ({ clickControl, relaunches, releaseSessionCheck, sessionCheckStatus, settle }) {
 		yield* releaseSessionCheck();
 		yield* settle();
-		yield* click("Sign out");
+		yield* clickControl({ name: "Sign out", role: "button" });
 		yield* settle();
 
 		yield* relaunches();

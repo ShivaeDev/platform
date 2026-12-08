@@ -27,13 +27,13 @@ for (const mode of ["sign-up", "sign-in"] as const) {
 screens.it(
 	"a refused sign-up shows the provider's reason and keeps alice's email",
 	[loginScreen("Email is already registered")],
-	function* ({ alert, authenticated, draft, settle, submitsCredentials }) {
+	function* ({ alert, authenticated, controlValue, settle, submitsCredentials }) {
 		yield* submitsCredentials("sign-up");
 		yield* settle();
 
 		yield* outcomes([
 			["alert", alert, "Email is already registered"],
-			["email", () => draft("Email"), "alice@app.test"],
+			["email", () => controlValue({ label: "Email" }), "alice@app.test"],
 			["authentication", authenticated, "not authenticated"],
 		]);
 	},

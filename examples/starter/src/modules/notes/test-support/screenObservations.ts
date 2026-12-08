@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { screenInput } from "#modules/notes/test-support/screenActions.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 
 export function screenObservations(engine: ScreenSurface) {
@@ -17,7 +16,6 @@ export function screenObservations(engine: ScreenSurface) {
 				const shown = container().querySelector("[role=alert]");
 				return (shown?.querySelector("p") ?? shown)?.textContent ?? "no alert";
 			}),
-		draft: (label?: string) => Effect.sync(() => screenInput(engine, label).value),
 		noteLinks: () =>
 			Effect.sync(() =>
 				rows().map((row) => {

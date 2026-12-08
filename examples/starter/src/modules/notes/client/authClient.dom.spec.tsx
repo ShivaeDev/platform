@@ -6,12 +6,12 @@ import { failingSessionCheck, refusedAppSignOut, screens, signedInApp } from "#m
 screens.it(
 	"Retry after a failed session check asks the app's auth client again and shows sign-in",
 	[failingSessionCheck()],
-	function* ({ alert, authRequests, click, heading, recoverSessionCheck, settle }) {
+	function* ({ alert, authRequests, clickControl, heading, recoverSessionCheck, settle }) {
 		yield* settle();
 		expect(yield* alert()).toBe("Could not check your session.");
 		yield* recoverSessionCheck();
 
-		yield* click("Retry");
+		yield* clickControl({ name: "Retry", role: "button" });
 		yield* settle();
 
 		yield* outcomes([
@@ -24,11 +24,11 @@ screens.it(
 screens.it(
 	"sign-out goes through the app's auth client and shows its refusal",
 	[refusedAppSignOut("Provider refused sign-out")],
-	function* ({ alert, authRequests, click, settle, shownNotes }) {
+	function* ({ alert, authRequests, clickControl, settle, shownNotes }) {
 		yield* settle();
 		expect(yield* shownNotes()).toStrictEqual(["no notes yet"]);
 
-		yield* click("Sign out");
+		yield* clickControl({ name: "Sign out", role: "button" });
 		yield* settle();
 
 		yield* outcomes([
@@ -41,7 +41,7 @@ screens.it(
 screens.it("an unavailable session refresh keeps the signed-in app and its draft", [signedInApp()], function* (story) {
 	yield* story.settle();
 	expect(yield* story.heading()).toBe("Notes");
-	yield* story.enter("Keep this draft");
+	yield* story.enterControl({ label: "New note" }, "Keep this draft");
 	yield* story.failSessionCheck();
 
 	const outcome = yield* story.refreshSessionOutcome();
@@ -49,14 +49,14 @@ screens.it("an unavailable session refresh keeps the signed-in app and its draft
 	yield* outcomes([
 		["session outcome", () => Effect.succeed(outcome), "UNAVAILABLE"],
 		["signed-in page", story.heading, "Notes"],
-		["draft", story.draft, "Keep this draft"],
+		["draft", () => story.controlValue({ label: "New note" }), "Keep this draft"],
 		["session error replacement", story.alert, "no alert"],
 	]);
 });
 
 screens.it("an unavailable check after a signed-out result still offers Retry", [failingSessionCheck()], function* (story) {
 	yield* story.recoverSessionCheck();
-	yield* story.click("Retry");
+	yield* story.clickControl({ name: "Retry", role: "button" });
 	yield* story.settle();
 	expect(yield* story.heading()).toBe("Sign in");
 	yield* story.failSessionCheck();
