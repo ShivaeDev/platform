@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.94.0 - 2026-12-08
+
+### Changed
+
+- `tests/wait-on-events` no longer reports calls to `eventually` from `@shivaedev/test/eventually.ts`, because that module is removed. Its message now lists "polling with repeated reads or waitFor" in place of "polling with eventually or waitFor". A local helper named `eventually` is still judged by its body.
+
+### Breaking
+
+- `effect/process-starts` checks `test-support/` kits too, so a kit that imports `node:child_process` or `ChildProcess` from `effect/process` as a value is reported. Migrate the kit to `runCommand` or `commandOutput` from `@shivaedev/command/runCommand.ts` for a command that runs to completion, and to `startCommand` for a server, worker or other child the kit signals or reads while it runs.
+- `boundaries/node-env` no longer takes an `owners` option and reports a `NODE_ENV` read in every file. List the module that reads it in `exceptions` with its reason and `rules: ["boundaries/node-env"]`.
+- `boundaries/http-status` no longer takes an `edge` option. List each HTTP adapter that branches on a status in `exceptions` with its reason and `rules: ["boundaries/http-status"]`. Exceptions name files, so a glob becomes the files the rule reports.
+- `boundaries/auth-sql` no longer takes an `owners` option. It recognizes the auth migrations Identity generates by their `do $auth_migration$` block in a numbered migration file under `src/server/migrations`, keeps the tables they create private and never reports their SQL. Drop those files from the config. List any other file that manages auth storage, such as a hand-written role migration, in `exceptions` with `rules: ["boundaries/auth-sql"]`.
+- `files/named-after-export`, `files/other-names` and `files/folder-names` no longer take a `toolOwned` option. List a file whose name a tool fixes in `exceptions` for the rule that reports it.
+
 ## 0.93.0 - 2026-12-08
 
 ### Added

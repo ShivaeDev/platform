@@ -23,9 +23,9 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 const Account = RpcGroup.make(/* ... */).middleware(Authenticated).middleware(RequestTracing);
 
-// In a module under adapters/, because the lookup returns Better Auth's Promise.
+const mounted = yield* betterAuthMount(AppAuth);
 const policy = {
-	provider: betterAuthSessions((headers) => auth.api.getSession({ headers })),
+	...mounted.sessions,
 	origin: trustedOrigins({ allow: [appOrigin, "capacitor://localhost"], missing: "reject" }),
 };
 const Middleware = Layer.mergeAll(authenticatedLayer(), requestTracingLayer()).pipe(Layer.provide(Layer.succeed(SessionPolicy, policy)));
@@ -66,7 +66,7 @@ The Origin check runs before the provider lookup. A rejected request fails with 
 
 ## Bundled native bearer sessions
 
-A Capacitor or similar WebView loads its page from the app bundle, so same-site host cookies cannot be its session transport. Opt in by naming the bundle origins once in the auth declaration: `defineAuth({ nativeOrigins: ["capacitor://localhost", "https://localhost"], options })`. The mount then installs Better Auth's `bearer({ requireSignature: true })` plugin and adds those origins to Better Auth's `trustedOrigins`; a declaration without them remains cookie-only. Spread `mounted.sessions` into the `SessionPolicy`; it carries the origins to the session check and the host. If you supply your own provider, wrap it with `mounted.admittedSessions((headers) => mounted.auth.api.getSession({ headers }))` and still spread `mounted.sessions` beside it, including when no sign-in policy is configured.
+A Capacitor or similar WebView loads its page from the app bundle, so same-site host cookies cannot be its session transport. Opt in by naming the bundle origins once in the auth declaration: `defineAuth({ nativeOrigins: ["capacitor://localhost", "https://localhost"], options })`. The mount then installs Better Auth's `bearer({ requireSignature: true })` plugin and adds those origins to Better Auth's `trustedOrigins`; a declaration without them remains cookie-only. Spread `mounted.sessions` into the `SessionPolicy`; it carries the origins to the session check and the host. Keep the mount's provider, including when no sign-in policy is configured: it chooses between the cookie and the bearer credential.
 
 The native client signs in through the existing auth routes using `credentials: "omit"`, reads its signed credential from `set-auth-token`, and sends `Authorization: Bearer <signed credential>` on subsequent auth and RPC requests, still omitting cookies. Store the credential in OS-backed secure storage, never web storage (localStorage, sessionStorage or IndexedDB). Browser responses retain HttpOnly cookies and omit both the token header and JSON token fields. Only listed bundled Origins can receive the signed credential header; do not list browser origins in `nativeOrigins`.
 

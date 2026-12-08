@@ -1,5 +1,6 @@
 import { ConfigProvider, type Context, Effect, Layer, Schema } from "effect";
 import type { HttpClient } from "effect/http";
+import { GitHubApp } from "#app/service.ts";
 import type { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHub } from "#github/service.ts";
 import { githubApp } from "#githubApp.ts";
@@ -22,6 +23,13 @@ export function environmentAppVerbs(
 		return Object.keys(variables).join(", ") || "no variables";
 	}
 	return {
+		appIdFromEnvironment: (variables: Record<string, string>) =>
+			attempt(
+				`the App configured from ${configuredFrom(variables)} reports its App ID`,
+				Effect.flatMap(GitHubApp, (app) => app.appId()).pipe(
+					Effect.provide(githubApp().pipe(Layer.provide(environment), Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))))),
+				),
+			),
 		readAppWithEnvironment: (variables: Record<string, string>) =>
 			attempt(
 				`the App configured from ${configuredFrom(variables)} reads itself`,

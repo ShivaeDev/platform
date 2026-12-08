@@ -168,7 +168,9 @@ Provide `githubApp(config)` as the `GitHubToken` Layer. Its `Config` yields the 
 
 The Layer signs with `Signature` from `effect/crypto`, so it requires that service. The application host provides it through `NodeCrypto.layer`; elsewhere, such as a CLI or script, provide `NodeCrypto.layerSignature` from `@effect/platform-node/NodeCrypto`. The private key is the PKCS#1 PEM that GitHub issues, or the same key as PKCS#8.
 
-`githubApp()` without a `Config` reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. When the App ID or key is missing or empty, or the installation ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
+`githubApp()` without a `Config` reads `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` as a redacted value, and an optional positive integer `GITHUB_APP_INSTALLATION_ID` through Effect Config. Without an installation ID it signs App JWTs for App-level requests. Both IDs must be positive integers. When the App ID or key is missing or empty, or either ID is not a positive integer, building the Layer fails with `Config.ConfigError` naming the variable, before any request.
+
+`GitHubApp.appId()` returns the configured App ID as a number. Pass it to `upsertStickyComment`, `findLatestCheckRun` and `upsertCheckRun` to recognise the App's own comments and check runs, instead of reading `GITHUB_APP_ID` again.
 
 ```ts
 import { Config, Effect, Layer, Redacted, Schema, Stream } from "effect";
@@ -177,7 +179,7 @@ import { GitHub } from "@shivaedev/github/github/service.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
 
 const clients = (privateKey: Redacted.Redacted<string>) => {
-	const credentials = { appId: "123456", privateKey };
+	const credentials = { appId: 123456, privateKey };
 	const client = (auth: ReturnType<typeof githubApp>) => GitHub.layer.pipe(Layer.provide(auth), Layer.provide(FetchHttpClient.layer));
 	return {
 		app: client(githubApp(Config.succeed(credentials))),
@@ -221,7 +223,7 @@ import { GitHub } from "@shivaedev/github/github/service.ts";
 import { githubApp } from "@shivaedev/github/githubApp.ts";
 
 const app = (privateKey: Redacted.Redacted<string>) =>
-	githubApp(Config.succeed({ appId: "123456", privateKey })).pipe(Layer.provide(FetchHttpClient.layer));
+	githubApp(Config.succeed({ appId: 123456, privateKey })).pipe(Layer.provide(FetchHttpClient.layer));
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ id: Schema.Number, name: Schema.String })) });
 const repositories = (installationId: number) =>
 	Effect.gen(function* () {

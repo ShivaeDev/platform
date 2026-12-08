@@ -26,7 +26,7 @@ export const appServerAt = Effect.fnUntraced(function* (prefix: string) {
 				...viewer.routes,
 				...archive.routes,
 				...mutationRoutes,
-				app: { guard: appRequest, path: "/app", reply: () => ({ body: { id: Number(APP_ID), slug: "widgets-app" } }) },
+				app: { guard: appRequest, path: "/app", reply: () => ({ body: { id: APP_ID, slug: "widgets-app" } }) },
 				artifactRedirect: { ...archive.routes.artifactRedirect, guard: installationToken },
 				installation: { guard: appRequest, path: "/repos/acme/widgets/installation", reply: () => ({ body: { id: 7 } }) },
 				// An observation point for stories only: it reports the scope GitHub would enforce for the presented token.

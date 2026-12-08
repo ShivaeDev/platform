@@ -4,7 +4,7 @@ import { Jwt } from "effect/jose";
 import { GitHubAppError } from "#errors.ts";
 
 export interface AppCredentials {
-	readonly appId: string;
+	readonly appId: number;
 	readonly privateKey: Redacted.Redacted<string>;
 }
 
@@ -23,7 +23,9 @@ export const appJwt = Effect.fnUntraced(
 	function* (options: AppCredentials) {
 		const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
 		// GitHub documents an `exp` at most ten minutes ahead of its clock and an `iat` in the past; a minute of margin on each side absorbs clock drift.
-		return yield* Jwt.sign(AppClaims, { exp: now + 540, iat: now - 60, iss: options.appId }, yield* signingKey(options.privateKey), { typ: "JWT" });
+		return yield* Jwt.sign(AppClaims, { exp: now + 540, iat: now - 60, iss: String(options.appId) }, yield* signingKey(options.privateKey), {
+			typ: "JWT",
+		});
 	},
 	Effect.mapError((cause) => new GitHubAppError({ reason: "sign" }, { cause })),
 );
