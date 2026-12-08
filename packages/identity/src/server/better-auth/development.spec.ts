@@ -43,3 +43,11 @@ mount.it(
 		expect(yield* productionVisit()).toStrictEqual({ answer: "accepted", client: "the connecting peer", warnings: [] });
 	},
 );
+
+mount.it(
+	"a production host without PUBLIC_URL refuses to start with a configuration error naming it",
+	[],
+	function* ({ productionWithoutPublicUrl }) {
+		expect(yield* productionWithoutPublicUrl()).toStrictEqual({ exitCode: 1, refusal: "configuration error naming PUBLIC_URL" });
+	},
+);

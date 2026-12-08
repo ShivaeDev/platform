@@ -5,7 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { BetterAuthOptions } from "better-auth";
 import { Clock, Effect, Layer } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { commandOutput } from "@shivaedev/command/runCommand.ts";
+import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
@@ -120,7 +120,7 @@ export const mount = storyKit({
 		},
 		productionVisit: () =>
 			Effect.gen(function* () {
-				story.tell("a visitor requests auth on a production host without a proxy");
+				story.tell("a visitor requests auth on a production host at https://app.example without a proxy");
 				const now = yield* Clock.currentTimeMillis;
 				const stdout = yield* commandOutput(
 					process.execPath,
@@ -134,6 +134,25 @@ export const mount = storyKit({
 					warnings: logs
 						.filter(({ level }: { readonly level: string }) => level === "warn")
 						.map(({ message }: { readonly message: string }) => message),
+				};
+			}),
+		productionWithoutPublicUrl: () =>
+			Effect.gen(function* () {
+				story.tell("a production host starts without PUBLIC_URL");
+				const now = yield* Clock.currentTimeMillis;
+				const { exitCode, stderr } = yield* runCommand(
+					process.execPath,
+					[
+						"--conditions=@shivaedev/source",
+						fileURLToPath(import.meta.resolve("#test/better-auth/mountProduction.ts")),
+						String(now),
+						"without PUBLIC_URL",
+					],
+					{ env: { "NODE_ENV": "production" } },
+				);
+				return {
+					exitCode,
+					refusal: stderr.includes("ConfigError") && stderr.includes('"PUBLIC_URL"') ? "configuration error naming PUBLIC_URL" : stderr,
 				};
 			}),
 		providerFails: () =>

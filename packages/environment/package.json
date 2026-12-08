@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/environment",
 	"version": "0.1.0",
-	"description": "One fail-closed answer to whether an Effect process is a deployment",
+	"description": "One fail-closed answer to whether an Effect process is a deployment, and to its public origin",
 	"keywords": [
 		"effect"
 	],

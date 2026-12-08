@@ -1,6 +1,7 @@
-import { Config, Effect, Layer, Option, type Redacted } from "effect";
+import { Config, Effect, Layer, type Redacted } from "effect";
 import { HttpRouter } from "effect/http";
 import { adminDocuments } from "@shivaedev/admin/server/adminDocuments.ts";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { accountRoleSeed } from "@shivaedev/identity/server/better-auth/adapters/accountRoleSeed.ts";
 import { ProviderAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -36,7 +37,7 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const databaseUrl = config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
-			const publicOrigin = yield* Config.URL("PUBLIC_URL").pipe(Config.option, Effect.map(Option.map((url) => url.origin)));
+			const origin = yield* publicOrigin;
 			const replacements = config?.replacements ?? Layer.empty;
 			const modules = yield* serverModules(replacements);
 			const database = databaseOptions(databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
@@ -57,9 +58,9 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 					const sessions = {
 						...authSessions,
 						origin: trustedOrigins({
-							allow: Option.toArray(publicOrigin),
+							allow: origin.configured ? [origin.origin] : [],
 							missing: "allow",
-							...(Option.isNone(publicOrigin) ? { sameOrigin: true } : {}),
+							...(origin.configured ? {} : { sameOrigin: true }),
 						}),
 					};
 

@@ -60,6 +60,11 @@ export default defineConfig({
 			"rules": ["boundaries/node-env"],
 		},
 		{
+			"files": ["packages/environment/src/publicOrigin.ts"],
+			"reason": "This module is the one reading of PUBLIC_URL, and it requires it in a deployment.",
+			"rules": ["boundaries/public-url"],
+		},
+		{
 			"files": ["packages/command/src/runCommand.ts"],
 			"reason": "This is the one runner that effect/process-starts sends every other process start to.",
 			"rules": ["effect/process-starts"],

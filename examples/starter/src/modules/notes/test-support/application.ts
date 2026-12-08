@@ -60,13 +60,12 @@ export function signedIn(name: string) {
 	});
 }
 
-export function behindHttpsProxy(publicUrl: "with PUBLIC_URL" | "without PUBLIC_URL") {
-	return app.trait("hosting", `the app runs behind an HTTPS forwarding proxy ${publicUrl}`, (engine) => {
+export function behindHttpsProxy() {
+	return app.trait("hosting", "the app runs behind an HTTPS forwarding proxy with PUBLIC_URL", (engine) => {
 		engine.hostOptions = {
 			...engine.hostOptions,
 			deployed: true,
 			trustedProxy: "127.0.0.1",
-			...(publicUrl === "with PUBLIC_URL" ? {} : { publicUrl: "unset" }),
 		};
 	});
 }

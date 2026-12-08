@@ -5,7 +5,7 @@ import { answer } from "#test-support/answers.ts";
 
 app.it(
 	"behind an HTTPS proxy, alice signs up with a secure session cookie that opens her notes",
-	[behindHttpsProxy("with PUBLIC_URL")],
+	[behindHttpsProxy()],
 	function* ({ notesOf, signsUp }) {
 		const signedUp = yield* signsUp("alice");
 

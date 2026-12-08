@@ -18,7 +18,6 @@ export interface HostOptions {
 	readonly jobsTesting?: PgBossTesting;
 	readonly otlpEndpoint?: string;
 	readonly ownerAccounts?: string;
-	readonly publicUrl?: "unset";
 	readonly replacements?: Layer.Layer<never>;
 	readonly trustedProxy?: string | undefined;
 }
@@ -30,7 +29,7 @@ function hostEnv(options: HostOptions, deployed: boolean) {
 		"HOST": deployed ? "0.0.0.0" : undefined,
 		"OTEL_EXPORTER_OTLP_ENDPOINT": options.otlpEndpoint,
 		"PORT": deployed ? "0" : undefined,
-		"PUBLIC_URL": deployed && options.publicUrl !== "unset" ? PUBLIC_URL : undefined,
+		"PUBLIC_URL": deployed ? PUBLIC_URL : undefined,
 		"TRUSTED_PROXY": options.trustedProxy,
 	};
 	return Object.fromEntries(Object.entries(entries).filter((entry): entry is [string, string] => entry[1] !== undefined));
@@ -57,7 +56,7 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: Hos
 	const proxy = deployed
 		? yield* forwardingProxy(upstream, {
 				headers: {
-					host: options.publicUrl === "unset" ? new URL(upstream).host : "internal.test",
+					host: "internal.test",
 					"x-forwarded-host": "app.example",
 					"x-forwarded-proto": "https",
 				},
@@ -70,7 +69,7 @@ export const startHost = Effect.fn("AppStory.startHost")(function* (options: Hos
 		jobsTesting,
 		logs: recorder.logs,
 		origin: deployed ? PUBLIC_URL : baseUrl,
-		secureCookies: deployed && options.publicUrl !== "unset",
+		secureCookies: deployed,
 	};
 });
 

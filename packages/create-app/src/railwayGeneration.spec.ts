@@ -11,11 +11,7 @@ for (const flags of [[], ["--minimal"]] as const) {
 
 			const documented = yield* documentedRailwayVariables();
 			yield* outcomes([
-				[
-					"documented email settings",
-					() => documentedRailwayVariables(),
-					{ worker: expect.arrayContaining(["EMAIL_FROM", "PUBLIC_URL", "RESEND_API_KEY"]) },
-				],
+				["documented email settings", () => documentedRailwayVariables(), { worker: ["EMAIL_FROM", "RESEND_API_KEY"] }],
 				["Railway shared variables", () => railwaySharedVariables(), documented],
 			]);
 		},

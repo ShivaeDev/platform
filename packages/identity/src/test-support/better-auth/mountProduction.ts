@@ -9,7 +9,8 @@ await Effect.runPromise(
 	Effect.scoped(
 		Effect.gen(function* () {
 			yield* TestClock.setTime(Number(process.argv[2]));
-			const engine = yield* emptyMount;
+			const mount = yield* emptyMount;
+			const engine = process.argv[3] === "without PUBLIC_URL" ? mount : { ...mount, env: { ...mount.env, "PUBLIC_URL": "https://app.example" } };
 			yield* Effect.gen(function* () {
 				yield* startMountHost(engine).pipe(Effect.provide(memoryStore));
 				const status = yield* Effect.promise(async () => {
