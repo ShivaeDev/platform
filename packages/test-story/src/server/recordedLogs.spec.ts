@@ -5,7 +5,7 @@ recordedLogs.it("records a debug line with its level, message and annotations", 
 	yield* logs("cache warmed", ["cache", "users"]);
 
 	expect(yield* recorded()).toStrictEqual([
-		{ annotations: { cache: "users" }, failures: [], level: "Debug", message: "cache warmed", traced: false },
+		{ annotations: { cache: "users" }, failures: [], level: "Debug", message: "cache warmed", traceId: undefined },
 	]);
 });
 
@@ -15,10 +15,12 @@ recordedLogs.it("records the failure a line carries", [], function* ({ failureLo
 	expect(yield* recorded()).toMatchObject([{ failures: ["mailbox full"], level: "Error", message: "delivery failed" }]);
 });
 
-recordedLogs.it("records the trace a line was written in", [], function* ({ logsInsideSpan, recorded }) {
+recordedLogs.it("records the trace id of the span a line was written in", [], function* ({ logsInsideSpan, recorded, spanTraceIds }) {
 	yield* logsInsideSpan("request handled", "handle request");
 
-	expect(yield* recorded()).toMatchObject([{ message: "request handled", traced: true }]);
+	const [traceId] = yield* spanTraceIds();
+	expect(yield* recorded()).toMatchObject([{ message: "request handled", traceId }]);
+	expect(typeof traceId).toBe("string");
 });
 
 recordedLogs.it("lines logged after the recorder's scope closes stay out of its readouts", [], function* ({ logs, messages, recorderScopeCloses }) {

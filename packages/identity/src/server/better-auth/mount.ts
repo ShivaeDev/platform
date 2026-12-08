@@ -6,7 +6,6 @@ import { accountPreferencesStore } from "#server/account-preferences/store.ts";
 import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
-import { admittedSessions } from "#server/better-auth/adapters/admittedSessions.ts";
 import { nativeTrustedOrigins, withBearerSessions } from "#server/better-auth/adapters/bearerSessions.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
@@ -107,7 +106,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 			}),
 		),
 	);
-	const admit = admittedSessions(gate, () => auth.$context, nativeOrigins !== undefined);
 	const admission = yield* signInGate({ ...policy, recheckInterval: 0 });
 	const admitsUser = Effect.fn("Identity.admitsUser")(function* (userId: string) {
 		if (!admission.active) {
@@ -117,9 +115,8 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		return yield* admission.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
-	const lookupSession: unknown = Reflect.get(auth.api, "getSession");
-	const sessions = { ...mountedSessions(lookupSession, admit, declaration.roles), nativeOrigins };
-	return { admitsUser, admittedSessions: admit, auth, profiles, revokeUnadmitted: revoke, routes: authRoutes, sessions };
+	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins };
+	return { admitsUser, auth, profiles, revokeUnadmitted: revoke, routes: authRoutes, sessions };
 });
 
 type Mounted<TOptions extends BetterAuthOptions, E, R> = ReturnType<typeof mountAuth<TOptions, E, R>>;

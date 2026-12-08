@@ -43,7 +43,7 @@ export const signInPolicy = storyKit({
 	verbs: (engine, story) => policyVerbs(engine, story.tell),
 });
 
-export const withProviderAccounts = signInPolicy.trait("policy", "the app supplies Better Auth's provider-account lookup", (engine) => {
+export const withProviderAccounts = signInPolicy.trait("policy", "the app serves the provider-account RPC", (engine) => {
 	engine.app.providerAccounts = true;
 });
 

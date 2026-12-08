@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import type { ApiClient } from "#test/rpc/api.ts";
 import { annotationsOf, mentions } from "#test/rpc/harness.ts";
 import { overWebSocket } from "#test/rpc/overWebSocket.ts";
@@ -71,12 +72,28 @@ export function sessionVerbs(engine: Engine, tell: (line: string) => void) {
 				tell("the session provider's PostgreSQL pool closes");
 				await engine.close();
 			}),
+		providerFailureLogged: () =>
+			Effect.sync(() =>
+				app(engine)
+					.logs.filter((log) => log.level === "Error")
+					.map(({ message }) => {
+						const [logged, cause] = Array.isArray(message) ? message : [message];
+						return { cookie: cause?.cookie, logged, message: cause?.message };
+					}),
+			),
 		providerFailureLogs: () =>
 			Effect.sync(() =>
 				app(engine)
 					.logs.filter((log) => log.level === "Error" && mentions(log, "Authentication provider failed"))
 					.map(({ annotations }) => ({ method: annotations["rpc.method"] })),
 			),
+		providerRejects: () =>
+			Effect.sync(() => {
+				tell("the session provider's session lookup rejects with an error that carries a session cookie");
+				aroundApi(engine.provider.auth, "getSession", () =>
+					Promise.reject(Object.assign(new Error("database closed"), { cookie: "session=cookie-plaintext" })),
+				);
+			}),
 		rpcFailures: () => Effect.sync(() => annotationsOf(app(engine).logs, "RPC failure").map((annotations) => annotations["rpc.failure"])),
 		sessionLookups: () => Effect.sync(() => engine.provider.lookups()),
 		spansByRequest: () =>
