@@ -34,6 +34,7 @@ declare module "@tanstack/react-router" {
 export interface SessionRouting extends SessionRootOptions {
 	readonly home?: RouteComponent;
 	readonly loadFailure?: ComponentType<FailureLayout>;
+	readonly notices?: ComponentType<{ readonly children: ReactNode }>;
 	readonly parseSearch?: SearchParser;
 	readonly shell?: ComponentType<{ readonly children: ReactNode }>;
 	readonly stringifySearch?: SearchSerializer;
@@ -56,6 +57,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	home,
 	loadFailure = FailureMessage,
 	notFound,
+	notices,
 	parseSearch,
 	registry,
 	session = () => undefined,
@@ -89,7 +91,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultOnCatch: (error) => reportBrowserError("error", error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: sessionShell({ connection, loadFailure, session, shell }),
+		InnerWrap: sessionShell({ connection, loadFailure, notices, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),

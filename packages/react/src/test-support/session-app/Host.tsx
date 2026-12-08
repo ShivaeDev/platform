@@ -7,7 +7,7 @@ import type { SessionUser } from "#client/module.ts";
 import { SessionApp } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { AccountDeletionRequestContext } from "#test/session-app/AccountDeletionRequestContext.ts";
-import { Home, Shell } from "#test/session-app/screens.tsx";
+import { Home, Notices, Shell } from "#test/session-app/screens.tsx";
 
 // The auth owner answers each session check with the session it finds, which a sign-in has just created, a sign-out has just ended, or which is still none.
 export function Host({
@@ -54,6 +54,7 @@ export function Host({
 				auth={{ signOut }}
 				history={history}
 				{...(home ? { home: appHome } : {})}
+				notices={Notices}
 				recheck={handleCheck}
 				session={session}
 				shell={Shell}
