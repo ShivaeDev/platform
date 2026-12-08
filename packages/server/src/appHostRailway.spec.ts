@@ -5,7 +5,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { clientIp, railway, untrustedPeer } from "#test/better-auth/clientIp.ts";
 
 clientIp.it(
-	"the Railway clientIp preset returns X-Real-IP in the session despite forged X-Forwarded-For and sends a secure cookie",
+	"with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth returns X-Real-IP in the session despite forged X-Forwarded-For and sends a secure cookie",
 	[railway],
 	function* ({ signUp, signInResponse, sessionIpAddress }) {
 		yield* signUp();
@@ -35,7 +35,7 @@ for (const [scenario, traits, headers, address] of [
 	["from an untrusted peer", [railway, untrustedPeer], { "x-forwarded-for": "198.51.100.99", "x-real-ip": "203.0.113.10" }, "203.0.113.5"],
 ] as const) {
 	clientIp.it(
-		`the Railway clientIp preset returns the peer address in the session ${scenario}`,
+		`with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth returns the peer address in the session ${scenario}`,
 		traits,
 		function* ({ signUp, signInResponse, sessionIpAddress }) {
 			yield* signUp();
@@ -48,7 +48,7 @@ for (const [scenario, traits, headers, address] of [
 }
 
 clientIp.it(
-	"the Railway clientIp preset limits one X-Real-IP despite changing forged X-Forwarded-For",
+	"with AUTH_CLIENT_IP_HEADER naming X-Real-IP as on Railway, auth limits one X-Real-IP despite changing forged X-Forwarded-For",
 	[railway],
 	function* ({ signUp, signInResponse }) {
 		yield* signUp();

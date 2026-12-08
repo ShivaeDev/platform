@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Context, Effect, Layer, Redacted } from "effect";
+import { Context, Effect, Layer, type Redacted } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { postgresTestUrl } from "#server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
@@ -7,7 +7,7 @@ import { makePostgresTestLayer } from "#server/postgres.ts";
 export const testDatabase = postgresTestUrl("PLATFORM_TEST_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
 
-export const adminUrl = Redacted.make(url ?? "postgresql://integration-tests-disabled");
+export const adminUrl = url;
 
 export function setup() {
 	const counts = { fixtures: 0, migrations: 0 };

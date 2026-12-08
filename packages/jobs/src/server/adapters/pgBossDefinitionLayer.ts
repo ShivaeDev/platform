@@ -1,10 +1,7 @@
 import { type Context, Effect, Exit, Layer, Scope } from "effect";
-import { clientErrorReporter } from "#server/adapters/clientErrorReporter.ts";
-import { logClientError } from "#server/adapters/clientErrors.ts";
 import { makeService } from "#server/adapters/makeService.ts";
 import { registrationName } from "#server/adapters/register.ts";
 import { registerReleasedJobs } from "#server/adapters/registerReleasedJobs.ts";
-import { clientErrorSubscription } from "#server/clientErrorSubscription.ts";
 import type { JobRegistration, RegistrationRequirements } from "#server/definition.ts";
 import type { PgBossError, PgBossQueueNamesError, PgBossQueueOptionsError } from "#server/error.ts";
 import { operationsLayer } from "#server/operationsLayer.ts";
@@ -12,22 +9,22 @@ import { PgBoss } from "#server/PgBoss.ts";
 import type { PgBossLayerOptions, PgBossService } from "#server/service.ts";
 import { validateQueueNames } from "#server/validateQueueNames.ts";
 
-export function pgBossDefinitionLayer<TIdentifier extends string, const TRegistrations extends readonly JobRegistration[], E>(
+export function pgBossDefinitionLayer<TIdentifier extends string, const TRegistrations extends readonly JobRegistration[]>(
 	Service: Context.Service<TIdentifier, PgBossService>,
-	options: PgBossLayerOptions<TRegistrations, E>,
+	options: PgBossLayerOptions<TRegistrations>,
 	queueNames?: readonly string[],
 ): Layer.Layer<
 	TIdentifier,
 	PgBossError | PgBossQueueNamesError | PgBossQueueOptionsError,
-	PgBoss | Exclude<RegistrationRequirements<TRegistrations>, TIdentifier> | E
+	PgBoss | Exclude<RegistrationRequirements<TRegistrations>, TIdentifier>
 >;
-export function pgBossDefinitionLayer<TIdentifier extends string, R, E>(
+export function pgBossDefinitionLayer<TIdentifier extends string, R>(
 	Service: Context.Service<TIdentifier, PgBossService>,
-	options: PgBossLayerOptions<readonly JobRegistration<R>[], E>,
+	options: PgBossLayerOptions<readonly JobRegistration<R>[]>,
 	queueNames?: readonly string[],
 ) {
 	return Layer.unwrap(
-		Effect.map(Effect.context<Exclude<R, TIdentifier> | E>(), (dependencies) =>
+		Effect.map(Effect.context<Exclude<R, TIdentifier>>(), (dependencies) =>
 			Layer.effect(
 				Service,
 				Effect.gen(function* () {
@@ -36,16 +33,12 @@ export function pgBossDefinitionLayer<TIdentifier extends string, R, E>(
 					const workerScope = yield* Scope.make();
 					const services = yield* Layer.build(operationsLayer(options.jobs.map(registrationName)));
 					const service = yield* makeService().pipe(Effect.provide(services));
-					yield* Effect.gen(function* () {
-						const context = yield* Effect.context<R | E>();
-						const reportError = options.onError ?? logClientError;
-						const report = yield* clientErrorReporter(reportError).pipe(Effect.provide(context));
-						const unsubscribe = yield* clientErrorSubscription(acquired.client, report);
-						yield* Effect.addFinalizer(() => Scope.close(workerScope, Exit.void).pipe(Effect.ensuring(Effect.sync(unsubscribe))));
-						yield* registerReleasedJobs(acquired.client, options.jobs, acquired.reused, acquired.schema, acquired.stop, options.retired).pipe(
-							Effect.provideService(Scope.Scope, workerScope),
-						);
-					}).pipe(Effect.provideService(Service, service), Effect.provide(dependencies));
+					yield* Effect.addFinalizer(() => Scope.close(workerScope, Exit.void));
+					yield* registerReleasedJobs(acquired.client, options.jobs, acquired.schema, acquired.stop, options.retired).pipe(
+						Effect.provideService(Scope.Scope, workerScope),
+						Effect.provideService(Service, service),
+						Effect.provide(dependencies),
+					);
 					return service;
 				}),
 			),

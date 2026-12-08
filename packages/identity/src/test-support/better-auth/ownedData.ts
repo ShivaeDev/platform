@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
-import { Data, Effect, Redacted, Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 import { Migrator, SqlClient, SqlSchema } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { collectRepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
@@ -18,7 +18,7 @@ import { testDatabase } from "#test/postgres.ts";
 
 // Applications build their client with clientOptions, so stored names are snake case beneath camel-case fields.
 const postgres = makePostgresTestLayer({
-	...clientOptions({ url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled") }),
+	...clientOptions({ url: testDatabase.url }),
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 });
 

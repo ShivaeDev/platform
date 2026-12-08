@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Redacted, Tracer } from "effect";
+import { Effect, Layer, Option, Tracer } from "effect";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { linkedWorkerSpans, makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -94,7 +94,7 @@ export const actions = storyKit({
 		return { ...host, ...recording, client: connect(host.url), screen: new Screen(() => undefined) };
 	},
 	inspect: ({ headers, spans }) => ({ headers, spans: spans.map(({ name, traceId }) => ({ name, traceId })) }),
-	layer: makePostgresTestLayer({ migrations, url: Redacted.make(url ?? "postgresql://disabled") }),
+	layer: makePostgresTestLayer({ migrations, url }),
 	name: "action traces over HTTP and PostgreSQL",
 	runIf: testDatabase,
 	stages: ["screen"],

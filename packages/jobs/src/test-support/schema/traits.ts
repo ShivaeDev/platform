@@ -5,7 +5,7 @@ import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import type { QueueDefinition } from "#server/definition.ts";
-import { installPgBossSchema } from "#server/schema.ts";
+import { pgBossSchema } from "#server/schema.ts";
 import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { type StartOptions, startRuntime } from "#test/postgres/engine.ts";
 import { enqueueAs } from "#test/postgres/verbs.ts";
@@ -18,7 +18,7 @@ export const installedTemplate = schemaKit.trait(
 	function* (state) {
 		const template = yield* Layer.build(
 			makePostgresTestLayer({
-				fixtures: installPgBossSchema({ schema: "jobs_test" }),
+				fixtures: pgBossSchema({ schema: "jobs_test" }).apply,
 				migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 				url: Context.get(state.services, PostgresTestDatabase).url,
 			}),
@@ -30,7 +30,7 @@ export const installedTemplate = schemaKit.trait(
 
 export function installed(schema = "pgboss") {
 	return schemaKit.trait("database", `the jobs schema is installed into ${schema}`, (state) =>
-		installPgBossSchema({ schema }).pipe(Effect.provideContext(state.services)),
+		pgBossSchema({ schema }).apply.pipe(Effect.provideContext(state.services)),
 	);
 }
 
@@ -46,7 +46,7 @@ export function installedByPgBoss(schema: string) {
 
 export function installedBeforeDeadLetterResolution(schema: string) {
 	return schemaKit.trait("database", `Platform installed ${schema} before dead-letter resolution`, function* (state) {
-		yield* installPgBossSchema({ schema }).pipe(Effect.provideContext(state.services));
+		yield* pgBossSchema({ schema }).apply.pipe(Effect.provideContext(state.services));
 		const sql = Context.get(state.services, SqlClient.SqlClient);
 		// The current installer includes the later trigger; removing it models the earlier Platform schema.
 		yield* sql`DROP TRIGGER effect_dead_letter_resolution ON ${sql(schema)}.job`;

@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -11,7 +11,7 @@ import { openHost } from "#test/live-cost/openHost.ts";
 import { openViewer } from "#test/live-cost/openViewer.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
-const postgres = makePostgresTestLayer({ migrations, url: Redacted.make(testDatabase.url ?? "postgresql://disabled") });
+const postgres = makePostgresTestLayer({ migrations, url: testDatabase.url });
 export const liveCost = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
