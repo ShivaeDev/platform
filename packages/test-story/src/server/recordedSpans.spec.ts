@@ -8,6 +8,12 @@ recordedSpans.it("records each span's name and its place under its parents", [],
 	expect(yield* paths()).toStrictEqual(["handle request", "handle request > load user"]);
 });
 
+recordedSpans.it("records the value of each attribute a traced span carries", [], function* ({ attributeValues, tracesWithAttribute }) {
+	yield* tracesWithAttribute("send email", "email.template", "welcome");
+
+	expect(yield* attributeValues()).toStrictEqual(["welcome"]);
+});
+
 recordedSpans.it("spans traced after the recorder's scope closes stay out of its readouts", [], function* ({ names, recorderScopeCloses, traces }) {
 	yield* traces("during the story");
 	yield* recorderScopeCloses();

@@ -3,6 +3,7 @@ import { type Cause, Context, Effect, Exit, Layer, Logger, References, Scope, Tr
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import { type Rpc, RpcClient, type RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 
 export const ORIGIN = "http://localhost:3000";
@@ -15,9 +16,9 @@ export interface LogRecord {
 	readonly traceId: string | undefined;
 }
 
-export function recorder() {
+export const recorder = Effect.gen(function* () {
 	const logs: LogRecord[] = [];
-	const spans: Tracer.NativeSpan[] = [];
+	const tracing = yield* spanRecorder;
 	const logger = Logger.make((options) => {
 		logs.push({
 			annotations: options.fiber.getRef(References.CurrentLogAnnotations),
@@ -27,16 +28,11 @@ export function recorder() {
 			traceId: Context.getOrUndefined(options.fiber.context, Tracer.ParentSpan)?.traceId,
 		});
 	});
-	const tracer = Tracer.make({
-		span: (options) => {
-			const span = new Tracer.NativeSpan(options);
-			spans.push(span);
-			return span;
-		},
-	});
-	const layer = Layer.mergeAll(Logger.layer([logger]), Layer.succeed(Tracer.Tracer, tracer), Layer.succeed(References.MinimumLogLevel, "All"));
-	return { layer, logs, spans };
-}
+	const layer = Layer.mergeAll(Logger.layer([logger]), tracing.layer, Layer.succeed(References.MinimumLogLevel, "All"));
+	return { layer, logs, spans: tracing.spans };
+});
+
+export type Recorder = Effect.Success<typeof recorder>;
 
 export const createProvider = Effect.fnUntraced(function* () {
 	const scope = yield* Scope.fork(yield* Scope.Scope);

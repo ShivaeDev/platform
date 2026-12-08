@@ -1,19 +1,25 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { cutOffWebhookBody, discord, droppedTokenCalls } from "#test/story.ts";
 
 const WEBHOOK_TOKEN = "secret-webhook-token";
 const INTERACTION_TOKEN = "secret-interaction-token";
 
+const TOKENLESS_CALL = ["DiscordRest.request", "DiscordRest.request > DiscordRestLimits.wait", "DiscordRest.request > DiscordRestLimits.observe"];
+
 discord.it(
-	"a failed webhook execute and interaction callback keep their tokens out of the error and the trace",
+	"a failed webhook execute and interaction callback keep their tokens out of the error, and their traces leave out the HTTP span and its URL",
 	[],
-	function* ({ answerUnknownInteraction, executeUnknownWebhook, spanAttributeValues }) {
+	function* ({ answerUnknownInteraction, executeUnknownWebhook, spanAttributeValues, spanPaths }) {
 		const webhook = yield* executeUnknownWebhook(WEBHOOK_TOKEN);
 		const interaction = yield* answerUnknownInteraction(INTERACTION_TOKEN);
-		const traced = yield* spanAttributeValues();
 
 		expect([webhook.path, interaction.path]).toStrictEqual(["/webhooks/42/:token", "/interactions/5/:token/callback"]);
-		expect(JSON.stringify([webhook, interaction, traced])).not.toMatch(/secret-(?:webhook|interaction)-token/u);
+		expect(JSON.stringify([webhook, interaction])).not.toMatch(/secret-(?:webhook|interaction)-token/u);
+		yield* outcomes([
+			["traced calls", () => spanPaths(), [...TOKENLESS_CALL, ...TOKENLESS_CALL]],
+			["traced attribute values", () => spanAttributeValues(), []],
+		]);
 	},
 );
 
