@@ -1,4 +1,5 @@
 ---
+"@shivaedev/github": minor
 "@shivaedev/http": minor
 ---
 
@@ -9,7 +10,8 @@
 - `@shivaedev/http`: `cacheFor: Duration` replaces `capacity` and `timeToLive`. The cache holds at most 256 answers; replace `{ capacity, timeToLive }` with `{ cacheFor: timeToLive }`.
 - `@shivaedev/http`: `timeout` is optional and defaults to 30 seconds; drop `timeout: "30 seconds"`.
 - `@shivaedev/http`: `ReadClient`, `ReadClientError`, `ReadClientFailure` and `ReadClientOptions` are renamed `ApiClient`, `ApiClientError`, `ApiClientFailure` and `ApiClientOptions`, and the failure's tag is `ApiClientError`; update imports and `Effect.catchTag("ReadClientError", …)`.
+- `@shivaedev/github`: `exchangeTimeout` from `exchangeTimeout.ts` is removed; use `withinExchangeBudget` from `@shivaedev/http/withinExchangeBudget.ts`, with `DEFAULT_EXCHANGE_BUDGET` for the same thirty seconds.
 
 ### Added
 
-- `@shivaedev/http`: `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts` bounds an exchange the way the API client does, for an integration that keeps its own request stack.
+- `@shivaedev/http`: `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts` bounds an exchange the way the API client does, for an integration that keeps its own request stack, and `DEFAULT_EXCHANGE_BUDGET` is the client's thirty-second default.

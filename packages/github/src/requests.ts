@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { HttpClientRequest } from "effect/http";
 import { readBoundedBody } from "@shivaedev/http/body.ts";
 import { ResponseBodyTooLarge } from "@shivaedev/http/errors.ts";
-import { withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
-import { authenticatedRequest, GITHUB_EXCHANGE_BUDGET } from "#authenticatedRequest.ts";
+import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
+import { authenticatedRequest } from "#authenticatedRequest.ts";
 import { type CachedResponse, revalidatedResponse } from "#cache.ts";
 import { GitHubTransportError } from "#errors.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
@@ -30,7 +30,7 @@ export function requests({ cache, rates }: GitHubState) {
 		const path = new URL(input.url).pathname;
 		const bytes = yield* readBoundedBody(response, limit).pipe(
 			Effect.catchTag("HttpClientError", (cause) => Effect.fail(new GitHubTransportError({ path }, { cause }))),
-			withinExchangeBudget(GITHUB_EXCHANGE_BUDGET, () => new GitHubTransportError({ path })),
+			withinExchangeBudget(DEFAULT_EXCHANGE_BUDGET, () => new GitHubTransportError({ path })),
 		);
 		const entry: CachedResponse = {
 			bytes: new Uint8Array(bytes).buffer,

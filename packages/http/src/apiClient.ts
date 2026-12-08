@@ -1,4 +1,4 @@
-import { Cache, Duration, Effect, Exit, Option, Schema } from "effect";
+import { Cache, type Duration, Effect, Exit, Option, Schema } from "effect";
 import { HttpClient, HttpClientRequest, UrlParams } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
@@ -8,7 +8,7 @@ import { InvalidBodyLimit, isRemoteStatusError, ResponseBodyTooLarge } from "#er
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
 import { RequestKey } from "#RequestKey.ts";
-import { withinExchangeBudget } from "#withinExchangeBudget.ts";
+import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
 export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiClientError", {
 	bodyExcerpt: Schema.optionalKey(Schema.String),
@@ -94,7 +94,7 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		}).pipe(
 			answer,
 			Effect.mapError((error) => exchangeFailure(error, options.source, errorBodies.decode)),
-			withinExchangeBudget(options.timeout ?? Duration.seconds(30), timedOut),
+			withinExchangeBudget(options.timeout ?? DEFAULT_EXCHANGE_BUDGET, timedOut),
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),
 		);
 		const guarded = Option.isNone(breaker)

@@ -108,7 +108,7 @@ Both calls share the status check, the bounded JSON read, the time budget, the `
 
 Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
 
-An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange with `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts`, the combinator the client uses: it fails with `onTimeout()` when the exchange, its body included, outlasts `duration`.
+An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange with `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts`, the combinator the client uses: it fails with `onTimeout()` when the exchange, its body included, outlasts `duration`. `DEFAULT_EXCHANGE_BUDGET` from the same module is the client's thirty-second default, for an integration whose API answers in seconds.
 
 ### Guarding a flaky outside API with a circuit breaker
 

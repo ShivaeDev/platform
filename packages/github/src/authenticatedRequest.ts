@@ -1,16 +1,13 @@
 import { DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
+import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
 import { GitHubTransportError } from "#errors.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { manualRedirects } from "#manualRedirects.ts";
 import { failRateLimited, type RateLimits } from "#rateLimits.ts";
 import { checkStatus, isUnauthorized, isUnchanged } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
-
-// GitHub answers API calls within seconds, so a response or body still missing after thirty has hung and would hold its caller forever.
-export const GITHUB_EXCHANGE_BUDGET = "30 seconds";
 
 export function authenticatedRequest(rates: RateLimits) {
 	return Effect.fnUntraced(function* (input: HttpClientRequest.HttpClientRequest, mode?: "manual" | "revalidate") {
@@ -28,7 +25,7 @@ export function authenticatedRequest(rates: RateLimits) {
 			const sent = client.execute(withCredential(input, current));
 			return (mode === "manual" ? manualRedirects(sent) : sent).pipe(
 				Effect.mapError((cause) => new GitHubTransportError({ path }, { cause })),
-				withinExchangeBudget(GITHUB_EXCHANGE_BUDGET, () => new GitHubTransportError({ path })),
+				withinExchangeBudget(DEFAULT_EXCHANGE_BUDGET, () => new GitHubTransportError({ path })),
 			);
 		}
 		const credential = yield* accessToken;
