@@ -1,4 +1,4 @@
-import { Context, Deferred, Effect, Fiber, Layer, Logger } from "effect";
+import { ConfigProvider, Context, Deferred, Effect, Fiber, Layer, Logger } from "effect";
 import { SqlClient } from "effect/sql";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -16,7 +16,6 @@ const options = {
 	"baseURL": "http://localhost:3000",
 	emailAndPassword: { enabled: true },
 	logger: { disabled: true },
-	secret: "auth-startup-story-secret-at-least-32-characters",
 };
 
 export const authStartup = storyKit({
@@ -50,7 +49,13 @@ export const authStartup = storyKit({
 						database,
 						plugins: [{ id: "held-initialization", init: initializeContext }],
 					},
-				}).pipe(Effect.provide(memoryStore), Effect.asVoid);
+				}).pipe(
+					Effect.provide(memoryStore),
+					Effect.provide(
+						ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "auth-startup-story-secret-at-least-32-characters" } })),
+					),
+					Effect.asVoid,
+				);
 			}),
 		).pipe(Layer.provide(Logger.layer([logger])));
 		return { checked, checking, initialization, initialized, initializing, layer, logs, storage };

@@ -40,13 +40,16 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 		database: pool,
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "session-admin-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ defaultRole: "viewer", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "session-admin-story-secret-with-at-least-32-characters" } })),
+			),
+		);
 	const sessions = { ...mounted.sessions, origin: () => true, streamRevalidationInterval: "50 millis" as const };
 	const sql = yield* SqlClient.SqlClient;
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));

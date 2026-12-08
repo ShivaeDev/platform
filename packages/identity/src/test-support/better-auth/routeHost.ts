@@ -27,13 +27,18 @@ export const routeHost = Effect.fnUntraced(function* (basePath: string | undefin
 		},
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "route-story-secret-with-at-least-32-characters",
 		trustedOrigins: ["http://127.0.0.1:*"],
 	};
 	yield* migrateBetterAuth({ defaultRole: "operator", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "operator", nativeOrigins: [NATIVE_ORIGIN], options, roles: TestRoles }).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "route-story-secret-with-at-least-32-characters" },
+				}),
+			),
+		),
 	);
 	const context = yield* Layer.build(
 		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(

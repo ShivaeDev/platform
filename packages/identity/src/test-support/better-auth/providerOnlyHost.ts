@@ -35,14 +35,21 @@ export const providerOnlyHost = Effect.fnUntraced(function* (enabledPaths: reado
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [admin(), magicLink({ sendMagicLink: async () => undefined }), testUtils()],
-		secret: "provider-only-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: true } },
 		socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const mounted = yield* betterAuthMount({ options }, { enabledPaths, ...(preset ? { preset: "provider-only" } : {}) })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "provider-only-story-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const context = yield* Layer.build(
 		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

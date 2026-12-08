@@ -34,7 +34,7 @@ export function emptyMount(): MountEngine {
 	return {
 		authDown: false,
 		authOptions: {},
-		env: {},
+		env: { "BETTER_AUTH_SECRET": "mount-story-secret-with-at-least-32-characters" },
 		logs: [],
 		providerLogs: [],
 		rateLimit: { max: 2, window: 60 },
@@ -79,7 +79,6 @@ export const startMountHost = Effect.fn("AuthMountStory.startMountHost")(functio
 			"onAPIError": { throw: true },
 			plugins: [applicationProvider(engine)],
 			rateLimit: engine.rateLimit,
-			secret: "mount-story-secret-with-at-least-32-characters",
 		},
 	}).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: engine.env }))));
 	const context = yield* Layer.build(

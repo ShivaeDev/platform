@@ -170,6 +170,17 @@ export const mount = storyKit({
 			story.tell("a second auth mount starts with the same host store");
 			return startMountHost(engine).pipe(Effect.provideContext(engine.store));
 		},
+		startWithoutSecret: () => {
+			story.tell("an auth host starts without BETTER_AUTH_SECRET");
+			const { BETTER_AUTH_SECRET: _secret, ...env } = engine.env;
+			return startMountHost({ ...engine, env }).pipe(
+				Effect.provide(memoryStore),
+				Effect.as("started"),
+				Effect.catchTag("ConfigError", (error) =>
+					Effect.succeed(String(error).includes("BETTER_AUTH_SECRET") ? "failed naming BETTER_AUTH_SECRET" : String(error)),
+				),
+			);
+		},
 	}),
 });
 
