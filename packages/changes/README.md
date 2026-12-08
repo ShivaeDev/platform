@@ -9,14 +9,11 @@ A membership grant affects both its owner and its member. The write names both s
 ```ts
 yield* Effect.gen(function* () {
   yield* sql`insert into membership (owner, member) values (${owner}, ${member})`;
-  yield* membershipChanges.record([
-    { subject: owner, domain: "memberships" },
-    { subject: member, domain: "memberships" },
-  ]);
-}).pipe(membershipChanges.within(sql.withTransaction));
+  yield* invalidateOnCommit({ memberships: [owner, member] });
+}).pipe(transact());
 ```
 
-`membershipChanges` is the channel defined below. It groups notifications by subject and domain, so another write to the same member inside this transaction does not add a second notification. A nested transaction that rolls back contributes no notification, and a failed outer commit publishes nothing. Feature code describes what changed; the native transaction decides whether it happened.
+`transact` and `invalidateOnCommit` come from `@shivaedev/sql`, which binds this package's channel to the native SQL transaction. Another write to the same member inside this transaction does not add a second notification. A nested transaction that rolls back contributes no notification, and a failed outer commit publishes nothing. Feature code describes what changed; the native transaction decides whether it happened.
 
 ## Using it
 
@@ -28,76 +25,25 @@ Owners matter when a program uses more than one database or client. Owner B comm
 
 The channel owns notifications, not writes. Record descriptions of what needs refreshing beside the write that affects it. Choose a key that identifies notifications that can share one refresh; this boundary is for coalescing refresh work, rather than storing every business event.
 
-The work has three parts:
+### The SQL binding
 
-1. Once per binding, define the change type, owner, key and publish function, and bind the native transaction.
-2. Once per feature, record the subjects affected by each write.
-3. In each operation, run the feature through the transaction boundary or group autocommitted work with a batch.
+Applications record changes through `@shivaedev/sql`: repository writes and `invalidateOnCommit` record, and `transact` is the transaction boundary. The [SQL guide](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#transactions-and-invalidation) covers its use, and its PostgreSQL binding delivers committed keys between processes. Start enclosing transactions with `transact`; a bare native transaction's commit cannot be observed by the channel, so the binding refuses to record inside one.
 
-### 1. Once per binding: define the channel
+The rest of this section describes the channel that binding is built on, for work on the binding itself.
 
-```ts
-import { makeChannel } from "@shivaedev/changes/channel.ts";
-import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
+`makeChannel` from `@shivaedev/changes/channel.ts` takes a `name`, an `owner` Effect, an optional `key`, a `publish` function, an optional `beforeCommit` hook and an optional `unowned` guard. `record(changes)` deduplicates the supplied changes by the channel's key, and the transaction frame deduplicates across later records and committed nested frames. Keys retain their first-seen order. Without a frame, a record publishes immediately. The `unowned` guard runs before an unframed record or a root transaction frame opens; the SQL binding uses it to refuse a native transaction it did not start.
 
-interface MembershipChange {
-	readonly subject: string;
-	readonly domain: string;
-}
+`within(native)(body)` wraps an Effect transaction combinator. Its native combinator must run the body once and return success only after the root commit or successful native nested outcome. Publication happens after the native transaction succeeds and before the wrapper returns. A typed failure, defect, body interruption or failed commit discards the root frame. A savepoint commit merges into its enclosing transaction; a nested rollback leaves the parent's own changes intact. When interruption arrives while commit is in flight, the boundary waits for the native outcome: a successful commit still publishes its changes, and the caller still sees the interruption.
 
-const published: Array<MembershipChange> = [];
+The native adapter receives a second argument, a `TransactionBoundary`. Use its `restore` function around connection acquisition to let an interrupted caller stop waiting, while keeping commit and settlement protected. If the native combinator restores interruption around the entire transaction, register `boundary.committed` with its native after-commit hook so a commit that lands during interruption is announced before that interruption resumes. The SQL binding does this for outer transactions and keeps native savepoint settlement protected.
 
-const membershipChanges = makeChannel<MembershipChange, SqlClient.SqlClient>({
-	name: "MembershipChanges",
-	owner: Effect.map(SqlClient.SqlClient, (sql) => sql.transactionService),
-	key: (change) => `${change.subject}:${change.domain}`,
-	publish: (changes) =>
-		Effect.sync(() => {
-			published.push(...changes);
-		}),
-});
-```
+Record while the transaction body is still running. A record or a nested frame opened from work that outlives its settled frame dies instead of silently losing the changes. Concurrent records from Effects that inherit the same frame join that frame and publish together.
 
-The owner is the native SQL client's transaction-service identity. The key groups each subject and domain. The publish function collects notifications here; replace it with the application's notification or invalidation Effect. The channel's `R` parameter describes the services its owner and publish function require.
+`beforeCommit` runs after a successful body, with the deduplicated changes from successful nested work, inside the native root transaction before it commits. Empty transactions and rolled-back bodies do not run it, and neither does an unframed record. A typed hook failure is passed to the native transaction and rolls back the write. The PostgreSQL binding uses it to send NOTIFY through the writing connection.
 
-`within(native)(body)` wraps an Effect transaction combinator. Its native combinator must run the body once and return success only after the root commit or successful native nested outcome. A successful nested scope can leave its savepoint open until the root transaction settles. Use an existing binding when it already owns the job: [sql](https://github.com/ShivaeDev/platform/tree/main/packages/sql#readme) provides the SQL boundary for Reactivity keys.
+A failed publish function runs after the transaction's data has committed. The channel logs an Error with its cause, channel name and change count and preserves the committed result, for an Effect failure, a defect and a synchronous throw alike. Any retry policy belongs in the publish function.
 
-The native adapter receives a second argument, a `TransactionBoundary`. Use its `restore` function around connection acquisition to let an interrupted caller stop waiting, while keeping commit and settlement protected. If the native combinator restores interruption around the entire transaction, register `boundary.committed` with its native after-commit hook so a commit that lands during interruption is announced before that interruption resumes. The SQL binding does this for outer transactions and keeps native savepoint settlement protected. Wrap a combinator that takes its own options as `(body) => native(body, options)`.
-
-### 2. Once per feature: record the affected subjects
-
-```ts
-const grantMembership = (owner: string, member: string) =>
-	Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		yield* sql`insert into membership (owner, member) values (${owner}, ${member})`;
-		yield* membershipChanges.record([
-			{ subject: owner, domain: "memberships" },
-			{ subject: member, domain: "memberships" },
-		]);
-	});
-```
-
-One write can name several subjects. `record` deduplicates the supplied changes by the channel's key, and the transaction frame deduplicates across later records and committed nested frames. Keys retain their first-seen order.
-
-Record while the transaction body is still running. A record or a nested frame opened from work that outlives its settled frame dies instead of silently losing the changes. A child frame also cannot merge into a parent that has already settled.
-
-### 3. In an operation: use the transaction boundary
-
-```ts
-const grant = (owner: string, member: string) =>
-	Effect.gen(function* () {
-		const sql = yield* SqlClient.SqlClient;
-		return yield* grantMembership(owner, member).pipe(membershipChanges.within(sql.withTransaction));
-	});
-```
-
-Provide the application's native SQL layer when running `grant`. Publication happens after the native transaction succeeds and before the wrapper returns. A typed failure, defect, body interruption or failed commit discards the root frame. A savepoint commit merges into its enclosing transaction; a nested rollback leaves the parent's own changes intact.
-
-When interruption arrives while commit is in flight, the boundary waits for the native outcome. A successful commit still publishes its changes, and the caller still sees the interruption.
-
-Concurrent records from Effects that inherit the same frame join that frame and publish together. Keep all write-related work within the transaction's lifetime.
+`CommittedSink` and `Observer` are channel-specific `Context.Reference`s. `CommittedSink` optionally replaces the publish function for changes leaving a committed transaction; unframed records still use `publish`. The observer receives `Recorded`, `Published` and `Discarded` observations; `Published` names a publication attempt and is observed before the sink runs. A synchronous throw or Effect defect from the observer is logged without blocking delivery or changing the transaction's outcome. The SQL binding forwards these observations to its own `ChangeObserver`.
 
 ### Publish a command's changes
 
@@ -179,61 +125,23 @@ Record the key before the statement it belongs to, never from the rows a stateme
 
 Live query handlers read at READ COMMITTED, PostgreSQL's default, which statements and plain Effect SQL transactions keep. Each statement then takes its own snapshot when it starts, after the key recorded before it is registered. A commit to that key either lands before the snapshot, so the statement reads it, or after it, so its notification reaches the registered key and the query runs again. Under REPEATABLE READ or SERIALIZABLE a transaction keeps the snapshot of its first statement, so a commit landing between that statement and a later key's registration can be missed; such handlers keep their keys in the query's declared reads.
 
-### Group already-autocommitted writes
-
-```ts
-const grantSeveral = Effect.gen(function* () {
-	yield* grantMembership("ada", "bob");
-	yield* grantMembership("ada", "cyd");
-}).pipe(membershipChanges.batch);
-```
-
-This example uses no transaction: the native SQL writes autocommit, while `batch` groups their notifications. Success, typed failure and interruption all publish the batch's recorded changes, because those writes have already landed.
-
-A transaction inside a batch publishes at its own commit through the transaction's sink and drops its changes when it rolls back. Nontransactional batch changes still wait for the batch to end. A batch inside a transaction merges into that transaction, including when the batch fails and its failure is caught; the enclosing transaction decides whether those changes publish. A savepoint inside that batch also waits for the enclosing transaction's commit.
-
-Without a frame or batch, a record publishes immediately. An optional `unowned` guard runs before an unframed record or a root transaction frame opens. A batch is not an owned transaction, so its records and transactions opened inside it still run that guard. A binding can use the guard to refuse a native transaction whose commit the channel cannot observe.
-
-### Bind a driver that reports its outcome through a Promise
-
-`open` and `Frame` let a driver binding control settlement directly. Open the frame before entering the driver's transaction callback, provide the callback's Effect body with `frame.provide`, and settle only after the driver reports its commit outcome.
-
-Capture the application's Effect context before running callback work in another fiber. Its Effect exit describes the body, not whether the driver committed. A binding must make a failed body reject the driver's transaction, wait for its Promise, and translate that driver's result into an `Outcome`.
-
-Settle with `"committed"` only after the root commit or successful native nested outcome, and `"rolledBack"` when that operation fails. The first settlement outcome wins, so calling it again cannot publish twice.
-
-The package does not provide a Promise-driver binding. The binding owns caller interruption and waiting for the native transaction result; `open` does not cancel or await the driver's transaction.
-
-### Decide what a publish failure means
-
-A failed publish function runs after the transaction's data has committed. The default `onPublishFailure: "log"` logs an Error with its cause, channel name and change count, while preserving the committed result. This applies to an Effect failure, a defect and a synchronous throw from the publish function.
-
-Set `onPublishFailure: "die"` when that same delivery failure should raise a defect. The data remains committed; this policy does not undo the write. Any retry policy belongs in the publish function.
-
 ### Capture notifications in tests
 
 ```ts
 import { makeCapture } from "@shivaedev/changes/capture.ts";
+import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 
-const capture = yield* makeCapture<MembershipChange>();
-yield* grant("ada", "bob").pipe(Effect.provide(capture.layer(membershipChanges.Observer)));
+const capture = yield* makeCapture<unknown>();
+yield* grant("ada", "bob").pipe(Effect.provide(capture.layer(ChangeObserver)));
 
 const recorded = yield* capture.recorded;
 const attempted = yield* capture.attempted;
 const discarded = yield* capture.discarded;
 ```
 
-Create a capture for each test, then provide its `layer(observer)` around the complete operation, including the transaction boundary. Each readout returns a snapshot of change batches in observation order. `recorded` contains the distinct changes from each record call; `attempted` contains the deduplicated changes passed to publication; `discarded` contains rolled-back changes, including rolled-back savepoints. Repeated record calls remain separate in `recorded` even when the transaction publishes their shared key once.
+Here `grant` is the operation under test, such as the membership write above. Create a capture for each test, then provide its `layer(observer)` around the complete operation, including the transaction boundary. Each readout returns a snapshot of change batches in observation order. `recorded` contains the distinct changes from each record call; `attempted` contains the deduplicated changes passed to publication; `discarded` contains rolled-back changes, including rolled-back savepoints. Repeated record calls remain separate in `recorded` even when the transaction publishes their shared key once.
 
 An attempt is observed before the sink runs, so `attempted` does not prove delivery. The Layer leaves the sink in place and forwards observations to the enclosing observer. Writes outside the Layer do not enter its readouts. Capture does not infer inserts from refresh keys: retain the write's returned ids when a story needs to identify created rows.
-
-`Sink` and `Observer` are channel-specific `Context.Reference`s. Provide `Sink` to replace delivery in a scope. The observer receives `Recorded`, `Published` and `Discarded` observations; `Published` names a publication attempt. A synchronous throw or Effect defect from the observer is logged without blocking sink delivery or changing the transaction's outcome.
-
-### Work inside the committing transaction
-
-`makeChannel<A, R, E>` accepts an optional `beforeCommit: (changes: readonly A[]) => Effect<void, E, R>`. Its scoped `BeforeCommit` reference lets a binding replace that hook. `within` runs the hook after a successful body, with deduplicated changes from successful nested work, before the native root transaction commits. Empty transactions and rolled-back bodies do not run it. A typed hook failure is passed to the native transaction and rolls back the write. The hook does not run for an unframed record or a batch of already committed writes.
-
-A direct driver binding using `open` must run `frame.beforeCommit` inside its transaction callback after the body succeeds, before returning to the driver. Then settle from the driver's actual commit result. `CommittedSink` optionally replaces the transaction's after-commit sink; the ordinary `Sink` still handles unframed records and batches. A PostgreSQL binding can use this to deliver through its listener once instead of also publishing locally after commit.
 
 ### API
 
@@ -241,11 +149,10 @@ Import from the module that defines the name; the package has no root entry.
 
 | Module                                     | Names                                                                                                                                                                      |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@shivaedev/changes/channel.ts`            | `makeChannel`, `ChannelOptions`, `Channel`, `BeforeCommit`                                                                                                                 |
-| `@shivaedev/changes/frame.ts`              | `Frame`, `CommitFrame`, `Outcome`                                                                                                                                          |
+| `@shivaedev/changes/channel.ts`            | `makeChannel`, `ChannelOptions`, `Channel`, `BeforeCommit`, `TransactionBoundary`                                                                                          |
 | `@shivaedev/changes/capture.ts`            | `makeCapture`, `Capture`                                                                                                                                                   |
 | `@shivaedev/changes/observe.ts`            | `Observation`, `Observer`                                                                                                                                                  |
-| `@shivaedev/changes/publish.ts`            | `Publish`, `PublishFailure`                                                                                                                                                |
+| `@shivaedev/changes/publish.ts`            | `Publish`                                                                                                                                                                  |
 | `@shivaedev/changes/keys.ts`               | `collection`, `collectionInvalidationKeys`, `compositeId`, `recordKey`, `readKeys`, `invalidationKeys`, `Key`, `ListKey`, `ItemKey`, `BucketKey`, `Collection`, `Identity` |
 | `@shivaedev/changes/compositeKeys.ts`      | `isComposite`, `isCompositeId`, `CompositeItemKey`, `CompositeBucketKey`, `SingleColumnItemKey`, `SingleColumnBucketKey`, `CompositeId`, `Composite`                       |
 | `@shivaedev/changes/buckets.ts`            | `bucket`, `declaredBuckets`, `decodeBucketValue`                                                                                                                           |
@@ -253,7 +160,7 @@ Import from the module that defines the name; the package has no root entry.
 | `@shivaedev/changes/syncToken.ts`          | `SyncToken`, `SyncDelivery`                                                                                                                                                |
 | `@shivaedev/changes/readRecorder.ts`       | `ReadRecorder`, `recordRead`                                                                                                                                               |
 
-A `Channel` exposes `record`, `within`, `batch` and `open`, and the scoped references `Sink`, `CommittedSink`, `Observer` and `BeforeCommit`.
+A `Channel` exposes `record` and `within`, and the scoped references `CommittedSink` and `Observer`.
 
 `key` is optional; for string changes, omitting it deduplicates repeated strings. A custom key is useful when a change is a structured description of an affected subject.
 
@@ -263,7 +170,7 @@ A `Channel` exposes `record`, `within`, `batch` and `open`, and the scoped refer
 pnpm add @shivaedev/changes effect
 ```
 
-`effect` is a peer dependency, so the application's Effect version runs the channel. The package declares Node 24 or newer. The SQL example also needs the application's native SQL driver and layer; neither the channel nor its installation creates a database connection or table.
+`effect` is a peer dependency, so the application's Effect version runs the channel. The package declares Node 24 or newer. Applications record through `@shivaedev/sql`, which also needs the native SQL driver and layer; neither the channel nor its installation creates a database connection or table.
 
 - The channel is an in-process notification boundary. It has no persistent outbox, replay or cross-process transport; deployment delivery requires a separate design.
 - Only explicitly recorded changes reach the channel. Trigger, cascade and raw SQL write discovery belongs to a binding or the application.
