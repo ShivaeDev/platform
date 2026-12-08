@@ -21,17 +21,17 @@ for (const [value, mode] of cases) {
 	);
 }
 
-environment.it("a host whose own ConfigProvider leaves NODE_ENV out reads the test process's mode", [], function* ({ processReads }) {
+environment.it("a host's own ConfigProvider without NODE_ENV reads the test process's mode", [], function* ({ processReads }) {
 	expect(yield* processReads()).toStrictEqual({ deployment: false, mode: "test" });
 });
 
-environment.it("a host's own NODE_ENV=production wins over the test process", [hostNodeEnvironment("production")], function* ({ processReads }) {
-	expect(yield* processReads()).toStrictEqual({ deployment: true, mode: "deployment" });
+environment.it("a host's own NODE_ENV=production leaves the test process a test", [hostNodeEnvironment("production")], function* ({ processReads }) {
+	expect(yield* processReads()).toStrictEqual({ deployment: false, mode: "test" });
 });
 
 environment.it(
-	"a host's own NODE_ENV=staging in a process without NODE_ENV is a deployment",
-	[processNodeEnvironment(undefined), hostNodeEnvironment("staging")],
+	"a host's own NODE_ENV=development leaves a process without NODE_ENV a deployment",
+	[processNodeEnvironment(undefined), hostNodeEnvironment("development")],
 	function* ({ processReads }) {
 		expect(yield* processReads()).toStrictEqual({ deployment: true, mode: "deployment" });
 	},

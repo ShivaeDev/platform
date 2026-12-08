@@ -1,6 +1,7 @@
 import { Clock, ConfigProvider, Context, Effect, Exit, Layer, Logger, Option, References } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { makePlatformRuntime } from "#adapters/makePlatformRuntime.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
@@ -27,6 +28,7 @@ export function start(state: HostState) {
 					Layer.provideMerge(runtimeLayer(state.runtimeLifecycle)),
 					(built) => clockedLayer(built, clock),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env, preserveEmptyStrings: true }))),
+					Layer.provide(Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown(state.processEnv))),
 					Layer.provideMerge(Layer.merge(Logger.layer([logger]), Layer.succeed(References.MinimumLogLevel, state.minimumLogLevel))),
 				);
 			state.runtime = makePlatformRuntime(layer);

@@ -39,21 +39,18 @@ export const development = email.trait("provider", "the worker uses the developm
 
 export const production = email.trait("provider", "the worker runs the development log mailer with NODE_ENV=production", (engine) => {
 	engine.mailer = "log";
-	engine.environment = { "NODE_ENV": "production" };
+	engine.process = { "NODE_ENV": "production" };
 });
 
 export function hostedWith(nodeEnvironment: string | undefined) {
 	const named = nodeEnvironment === undefined ? "no NODE_ENV" : `NODE_ENV=${nodeEnvironment}`;
 	return email.trait(
 		"provider",
-		`a process without NODE_ENV runs the worker, which picks its mailer with ${named}, EMAIL_FROM and no RESEND_API_KEY`,
+		`a process with ${named} runs the worker, which picks its mailer with EMAIL_FROM and no RESEND_API_KEY`,
 		(engine) => {
 			engine.mailer = "selected";
-			engine.process = {};
-			engine.environment = {
-				"EMAIL_FROM": "App <app@example.test>",
-				...(nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment }),
-			};
+			engine.process = nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment };
+			engine.environment = { "EMAIL_FROM": "App <app@example.test>" };
 		},
 	);
 }

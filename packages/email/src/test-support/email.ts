@@ -30,7 +30,7 @@ export const email = storyKit({
 		);
 		const logs: unknown[] = [];
 		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Record<string, string> } = {
-			environment: { "NODE_ENV": "test" },
+			environment: {},
 			mailer: "inbox",
 			process: { "NODE_ENV": "test" },
 		};
@@ -50,7 +50,7 @@ export const email = storyKit({
 	runIf: configured,
 	stages: ["provider"],
 	verbs: (engine, story) => {
-		// Traits set the mailer and both environments on the engine, so the worker reads them only when it starts.
+		// Traits set the mailer, the worker's configuration and its process environment on the engine, so the worker reads them only when it starts.
 		const buildWorker = Effect.suspend(() =>
 			Layer.build(
 				Emails.workerLayer.pipe(

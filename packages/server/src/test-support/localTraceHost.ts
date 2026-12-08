@@ -15,7 +15,8 @@ export const localTraceHost = storyKit({
 		const root = mkdtempSync(join(tmpdir(), "platform-local-host-"));
 		state.cleanup.push(() => rmSync(root, { force: true, recursive: true }));
 		const path = join(root, "traces.db");
-		state.env = { "NODE_ENV": "development", "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,privateField", "PLATFORM_TRACE_STORE": path };
+		state.processEnv = { "NODE_ENV": "development" };
+		state.env = { "PLATFORM_TRACE_INDEXED_ATTRIBUTES": "orderId,privateField", "PLATFORM_TRACE_STORE": path };
 		state.config.sensitiveKeys = ["privateField"];
 		state.routes = HttpRouter.add(
 			"GET",

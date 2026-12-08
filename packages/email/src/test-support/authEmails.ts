@@ -184,10 +184,10 @@ export const queueUnavailable = authEmails.trait("queue", "the auth email queue 
 export function deployedWithoutPublicUrl(nodeEnvironment: string | undefined) {
 	return authEmails.trait(
 		"configured",
-		`a process without NODE_ENV runs the host ${nodeEnvironment === undefined ? "without NODE_ENV" : `with NODE_ENV=${nodeEnvironment}`} and without PUBLIC_URL`,
+		`a process ${nodeEnvironment === undefined ? "without NODE_ENV" : `with NODE_ENV=${nodeEnvironment}`} runs the host without PUBLIC_URL`,
 		(engine) => {
-			engine.process = {};
-			engine.env = nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment };
+			engine.process = nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment };
+			engine.env = {};
 		},
 	);
 }
@@ -197,7 +197,8 @@ export function production(publicUrl?: string) {
 		"configured",
 		`the host runs in production ${publicUrl === undefined ? "without PUBLIC_URL" : `with PUBLIC_URL ${publicUrl}`}`,
 		(engine) => {
-			engine.env = { "NODE_ENV": "production", ...(publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl }) };
+			engine.process = { "NODE_ENV": "production" };
+			engine.env = publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl };
 		},
 	);
 }

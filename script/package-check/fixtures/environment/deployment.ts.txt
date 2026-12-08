@@ -1,8 +1,13 @@
-import { isDeployment, runtimeMode } from "@shivaedev/environment/deployment.ts"
+import { isDeployment, ProcessConfigProvider, runtimeMode } from "@shivaedev/environment/deployment.ts"
 import { ConfigProvider, Effect } from "effect"
 
 const read = (environment: Record<string, string>) =>
-  Effect.runSync(Effect.all([isDeployment, runtimeMode]).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment)))))
+  Effect.runSync(
+    Effect.all([isDeployment, runtimeMode]).pipe(
+      Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown(environment)),
+      Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ NODE_ENV: "development" }))),
+    ),
+  )
 for (const environment of [{}, { NODE_ENV: "staging" }, { NODE_ENV: "production" }]) {
   if (read(environment)[0] !== true) {
     throw new Error(`The packed deployment check treated ${JSON.stringify(environment)} as development`)
