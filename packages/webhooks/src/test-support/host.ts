@@ -14,7 +14,7 @@ import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts"
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { webhookReceiptRetention } from "#server/receiptRetention.ts";
 import { webhookRoute } from "#server/route.ts";
-import { webhookReceipts } from "#server/webhookReceipts.ts";
+import { type WebhookReceipts, webhookReceipts } from "#server/webhookReceipts.ts";
 import { deliveryQueue, type HandledDelivery } from "#test/deliveryMetadata.ts";
 import { auditQueue, issueQueue, Jobs, MAX_BODY_BYTES, RETENTION_AGE, sources, WEBHOOK_SECRET } from "#test/fixture.ts";
 import { issueLedger, type LedgerWatch, ledgerEvents, ledgerListener, ledgerWatch } from "#test/issueLedger.ts";
@@ -42,7 +42,7 @@ export interface InboxState {
 	readonly ledger: LedgerWatch;
 	readonly logs: Array<{ readonly annotations: unknown; readonly cause: string; readonly level: string; readonly message: unknown }>;
 	mode: "check" | "wait" | undefined;
-	receiptsSchema: string | undefined;
+	receipts: WebhookReceipts;
 	receiver?: Effect.Success<ReturnType<typeof otlpReceiver>>;
 	readonly resources: ReturnType<typeof mappingResources>;
 	routeMaxBodySize: ByteSize.ByteSize | undefined;
@@ -56,7 +56,7 @@ export interface InboxState {
 
 // The kit's isolated database holds one receipts table, so the retention schedule follows the schema a story chooses.
 export function retentionOf(state: InboxState) {
-	return webhookReceiptRetention({ olderThan: RETENTION_AGE, schema: state.receiptsSchema });
+	return webhookReceiptRetention({ olderThan: RETENTION_AGE, receipts: state.receipts });
 }
 
 export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"]) {
@@ -69,7 +69,7 @@ export const inboxState = Effect.fnUntraced(function* (mode: InboxState["mode"])
 		ledger: ledgerWatch(),
 		logs: [],
 		mode,
-		receiptsSchema: undefined,
+		receipts: webhookReceipts(),
 		resources: mappingResources(),
 		routeMaxBodySize: undefined,
 		sent: [],
@@ -164,7 +164,7 @@ export function hostLayer(state: InboxState) {
 							basePath: "/hooks",
 							jobs: Jobs,
 							maxBodySize: state.routeMaxBodySize,
-							receiptsSchema: state.receiptsSchema,
+							receipts: state.receipts,
 							sources: registeredSources,
 						}).pipe(Layer.provide(jobs), Layer.provide(Layer.succeed(SqlClient.SqlClient, sql))),
 						services: Layer.mergeAll(jobs, senderPreferences, issueLedger, ledgerListener(state.ledger)),
@@ -172,7 +172,7 @@ export function hostLayer(state: InboxState) {
 				}),
 				config: { clock, databaseUrl: Redacted.make(databaseUrl.toString()) },
 				migrations: {
-					components: [pgBossSchema(), webhookReceipts({ schema: state.receiptsSchema })],
+					components: [pgBossSchema(), state.receipts],
 					loader: Migrator.fromRecord({}),
 					...(state.mode === undefined ? {} : { mode: state.mode }),
 					...(state.mode === "wait" ? { pollInterval: "10 millis" } : {}),

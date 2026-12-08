@@ -25,7 +25,7 @@ A source has a name, a verification strategy, a signing key loaded through Effec
 
 Register `webhookReceipts()` in the host's `migrations.components` alongside `pgBossSchema()`. The normal migration mode applies it; `check` reports missing or pending receipt migrations, and `wait` waits for them. The receipt table is `webhook_receipts`, keyed by `(source, delivery_id)`, with the event, a UTC `timestamptz` received time, `queued` or `ignored` outcome, and a `text[]` column of queued job IDs. The component applies numbered migrations recorded in `webhook_receipts_migrations`, preserving existing receipts when their schema changes.
 
-To keep receipts separate from an application's tables, pass the same schema to `webhookReceipts({ schema: "webhooks" })` and `webhookRoute({ receiptsSchema: "webhooks", ... })`. The component creates that schema if needed and keeps both `webhook_receipts` and `webhook_receipts_migrations` there. The route qualifies its receipt queries with that schema. With both options omitted, table names remain unqualified and PostgreSQL's search path selects their schema, as before. Choosing a schema does not move receipts from another schema; keep the existing choice when retaining delivery deduplication history.
+To keep receipts separate from an application's tables, create the component once with a schema, `const receipts = webhookReceipts({ schema: "webhooks" })`, and pass that same value everywhere receipts are read: in `migrations.components`, as `webhookRoute({ receipts, ... })` and as `webhookReceiptRetention({ olderThan, receipts })`. The component creates that schema if needed and keeps both `webhook_receipts` and `webhook_receipts_migrations` there, and the route and retention qualify their queries with it. Without a schema, table names remain unqualified and PostgreSQL's search path selects their schema. Choosing a schema does not move receipts from another schema; keep the existing choice when retaining delivery deduplication history.
 
 When upgrading a database whose `job_ids` column is JSON, stop the older receivers, apply `webhookReceipts()`, then start the new receivers. Direct SQL readers use PostgreSQL array operations for `job_ids`.
 
@@ -97,7 +97,7 @@ const jobs = Jobs.layer({ jobs: [IndexIssue, webhookReceiptRetention({ olderThan
 
 `Jobs` and `IndexIssue` are the ones in the example above.
 
-`olderThan` is an Effect `Duration` input. The schedule is named `webhook-receipts-retention` and runs daily at 04:23 UTC; pass that name to `makePgBoss`'s queue names when you declare them. Each run deletes in batches of 1000 receipts until a batch finds fewer; age is measured with PostgreSQL's clock, which also stamps `received_at`. Pass the component's `schema` when receipts live in one. The worker requires the `SqlClient` of the receipts' database.
+`olderThan` is an Effect `Duration` input. The schedule is named `webhook-receipts-retention` and runs daily at 04:23 UTC; pass that name to `makePgBoss`'s queue names when you declare them. Each run deletes in batches of 1000 receipts until a batch finds fewer; age is measured with PostgreSQL's clock, which also stamps `received_at`. Pass the `receipts` component when receipts live in a schema of their own, as above. The worker requires the `SqlClient` of the receipts' database.
 
 Once a receipt is deleted, a redelivery of the same source and delivery ID is received again as a new delivery and queues its jobs again. Choose an age longer than the sender's retry and manual redelivery window.
 

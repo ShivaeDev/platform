@@ -9,7 +9,12 @@ export interface WebhookReceiptsOptions {
 	readonly schema?: string | undefined;
 }
 
-export function webhookReceipts({ schema }: WebhookReceiptsOptions = {}): SchemaComponent {
+// The route and retention take this component, so the schema that holds the receipts is chosen once.
+export interface WebhookReceipts extends SchemaComponent {
+	readonly table: string;
+}
+
+export function webhookReceipts({ schema }: WebhookReceiptsOptions = {}): WebhookReceipts {
 	const migrations = receiptMigrations(schema);
 	const table = schema === undefined ? "webhook_receipts" : `${schema}.webhook_receipts`;
 	return {
@@ -33,5 +38,6 @@ export function webhookReceipts({ schema }: WebhookReceiptsOptions = {}): Schema
 			const { migrations: pending } = yield* pendingPostgresMigrations(migrations);
 			return pending.length === 0 ? undefined : `pending receipt migrations: ${pending.map(({ name }) => name).join(", ")}`;
 		}),
+		table,
 	};
 }

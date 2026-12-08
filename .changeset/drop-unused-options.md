@@ -12,6 +12,7 @@
 ### Breaking
 
 - `@shivaedev/agent`: `makeRunRegistry` no longer takes `capacity` or `timeToLive`. Delete them; the registry keeps at most 10,000 attempts, evicting the oldest, for 24 hours after each attempt's latest set.
+- `@shivaedev/agent`: the `RunRetention` type is gone from `@shivaedev/agent/runRegistry.ts`. Delete its imports.
 - `@shivaedev/jobs`: `ScheduleOptions` no longer takes `precision`. Delete `schedule: { precision: "second" }`; pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field.
 - `@shivaedev/sql`: `postgresLayer`'s options no longer take `connectRetrySchedule` or `acquireTimeout`. Delete them; the pool does not retry a refused connection, and a checkout has no acquisition deadline, as native `PgPool` does without them.
 - `@shivaedev/sql`: `postgresLayer`'s options and `SqlNameTransforms` no longer take `transformJson`. Delete it; a `postgresLayer` client renames columns only, also with name transforms of its own, so the keys inside a `json` or `jsonb` value and a `sql.json(...)` fragment are stored and read back as written. `clientOptions` still sets native PgClient's `transformJson: false`, so `PgClient.layer(clientOptions(...))` keeps those keys too.
@@ -20,3 +21,5 @@
 - `@shivaedev/react`: `SessionApp` and `sessionRouter` no longer take `signIn`. Delete the `signIn` prop or option and serve the sign-in route at `/sign-in`, where the signed-out redirect sends visitors and where a new session continues to `returnTo`. `useSignOut` already takes no options: delete any `{ signIn }` argument still passed to it.
 - `@shivaedev/test-story`: `screenDriver` no longer takes `history`. Delete it; `navigatedAway` waits for the document's location only. To check where a router on a memory history went, read that history's location in the kit after `settle()`.
 - `@shivaedev/webhooks`: `webhookReceiptRetention` no longer takes `name`, `cron` or `batchSize`. Delete them; the schedule is always `webhook-receipts-retention`, daily at 04:23 UTC, and it deletes in batches of 1000.
+- `@shivaedev/webhooks`: `@shivaedev/webhooks/server/ReceiptBatchSize.ts` is gone with `batchSize`. Delete its imports; no batch size is configurable.
+- `@shivaedev/webhooks`: `webhookRoute` no longer takes `receiptsSchema`, and `webhookReceiptRetention` no longer takes `schema`. Create the component once with `const receipts = webhookReceipts({ schema })`, register it in `migrations.components`, and pass that same value as `webhookRoute({ receipts, ... })` and `webhookReceiptRetention({ olderThan, receipts })`. Without a schema, leave `receipts` out.

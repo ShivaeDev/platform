@@ -11,12 +11,15 @@ import { diagnosticError } from "#server/diagnostics.ts";
 import { receive } from "#server/receive.ts";
 import type { WebhookSource } from "#server/registration.ts";
 import { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
+import { type WebhookReceipts, webhookReceipts } from "#server/webhookReceipts.ts";
+
+const DEFAULT_RECEIPTS = webhookReceipts();
 
 export interface WebhookRouteOptions<TJobs, R, E = never> {
 	readonly basePath: `/${string}`;
 	readonly jobs: Context.Key<TJobs, Pick<PgBossService, "enqueue">>;
 	readonly maxBodySize?: ByteSize.ByteSize | undefined;
-	readonly receiptsSchema?: string | undefined;
+	readonly receipts?: WebhookReceipts | undefined;
 	readonly sources: Readonly<Record<string, WebhookSource<R, E>>>;
 }
 
@@ -50,7 +53,7 @@ function receiptFailure(error: unknown) {
 
 export function webhookRoute<TJobs, R = never, E = never>(options: WebhookRouteOptions<TJobs, R, E>): RouteLayer<TJobs, R>;
 export function webhookRoute<TJobs, const TSources extends Readonly<Record<string, WebhookSource<unknown, unknown>>>>(
-	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs" | "maxBodySize" | "receiptsSchema"> & { readonly sources: TSources },
+	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs" | "maxBodySize" | "receipts"> & { readonly sources: TSources },
 ): RouteLayer<TJobs, SourceServices<TSources[keyof TSources]>>;
 export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<TJobs, R, E>) {
 	return Layer.unwrap(
@@ -73,7 +76,7 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 					if (HttpServerResponse.isHttpServerResponse(body)) {
 						return body;
 					}
-					return yield* receive(name, source, key, body, request.headers, options.receiptsSchema).pipe(
+					return yield* receive(name, source, key, body, request.headers, (options.receipts ?? DEFAULT_RECEIPTS).table).pipe(
 						Effect.provideService(WebhookEnqueue, { enqueue: jobs.enqueue }),
 					);
 				}).pipe(Effect.catch(receiptFailure)),

@@ -1,12 +1,14 @@
 import { Duration, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
+import { type WebhookReceipts, webhookReceipts } from "#server/webhookReceipts.ts";
 
 const BATCH_SIZE = 1000;
+const DEFAULT_RECEIPTS = webhookReceipts();
 
 export interface WebhookReceiptRetentionOptions {
 	readonly olderThan: Duration.Input;
-	readonly schema?: string | undefined;
+	readonly receipts?: WebhookReceipts | undefined;
 }
 
 export function webhookReceiptRetention(options: WebhookReceiptRetentionOptions) {
@@ -14,7 +16,7 @@ export function webhookReceiptRetention(options: WebhookReceiptRetentionOptions)
 	const schedule = defineSchedule({ cron: "23 4 * * *", name: "webhook-receipts-retention" });
 	const deleteBatch = Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
-		const table = sql(options.schema === undefined ? "webhook_receipts" : `${options.schema}.webhook_receipts`);
+		const table = sql((options.receipts ?? DEFAULT_RECEIPTS).table);
 		// received_at is stamped by PostgreSQL's now(), so the cutoff uses the same clock. Skipping locked rows leaves a receipt that
 		// a delivery is still writing to that delivery, and a later batch.
 		const deleted = yield* sql`delete from ${table} where (source, delivery_id) in (

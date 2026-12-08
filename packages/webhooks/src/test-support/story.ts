@@ -3,6 +3,7 @@ import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Receipt } from "#server/Receipt.ts";
+import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { auditQueue } from "#test/fixture.ts";
 import { type HandledJob, type InboxState, inboxState, retentionOf, startHost } from "#test/host.ts";
 import { configured, postgresLayer } from "#test/postgresLayer.ts";
@@ -17,9 +18,7 @@ function testingOf(state: InboxState) {
 }
 
 function receiptsTable(state: InboxState) {
-	return SqlClient.SqlClient.use((sql) =>
-		Effect.succeed(sql(state.receiptsSchema === undefined ? "webhook_receipts" : `${state.receiptsSchema}.webhook_receipts`)),
-	);
+	return SqlClient.SqlClient.use((sql) => Effect.succeed(sql(state.receipts.table)));
 }
 
 function workersIdle(state: InboxState) {
@@ -76,6 +75,13 @@ export const inbox = storyKit({
 			SqlClient.SqlClient.use((sql) => sql<{ issue: number }>`select issue from webhook_ledger order by issue`).pipe(
 				Effect.map((rows) => rows.map(({ issue }) => issue)),
 			),
+		storedReceiptCount: () =>
+			Effect.gen(function* () {
+				yield* workersIdle(state);
+				const table = yield* receiptsTable(state);
+				const [row] = yield* SqlClient.SqlClient.use((sql) => sql<{ count: number }>`select count(*)::int as count from ${table}`);
+				return row?.count ?? 0;
+			}),
 		storedReceipts: () =>
 			Effect.gen(function* () {
 				yield* workersIdle(state);
@@ -154,7 +160,7 @@ export const mappingRefusesDelivery = inbox.trait("inbox", "the mapping refuses 
 
 export function receiptsInSchema(schema: string) {
 	return inbox.trait("host", `receipts belong to schema ${schema}`, (state) => {
-		state.receiptsSchema = schema;
+		state.receipts = webhookReceipts({ schema });
 	});
 }
 

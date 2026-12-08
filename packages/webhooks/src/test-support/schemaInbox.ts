@@ -31,7 +31,7 @@ export const schemaInbox = storyKit({
 	verbs: (state, story) => ({
 		applyReceipts: () => {
 			story.tell("the deployment applies the webhook receipts component");
-			return webhookReceipts({ schema: state.receiptsSchema }).apply;
+			return state.receipts.apply;
 		},
 		host: () =>
 			Effect.gen(function* () {
@@ -51,7 +51,7 @@ export const schemaInbox = storyKit({
 			story.tell("one migration poll interval passes");
 			return untilTimer("10 millis").pipe(Effect.andThen(passes("10 millis", Effect.void)));
 		},
-		pending: () => Effect.map(webhookReceipts({ schema: state.receiptsSchema }).pending, (pending) => pending ?? "nothing pending"),
+		pending: () => Effect.map(state.receipts.pending, (pending) => pending ?? "nothing pending"),
 		receiptJobIdsType: () => SqlClient.SqlClient.use((sql) => sql`select pg_typeof(job_ids)::text as type from webhook_receipts limit 1`),
 		receipts: () =>
 			SqlClient.SqlClient.use((sql) => sql`select * from webhook_receipts order by delivery_id`.withoutTransform).pipe(
@@ -86,7 +86,7 @@ export const hostWaitsForMigrations = schemaInbox.trait("host", "a host in wait 
 
 export function schemaReceiptsIn(schema: string) {
 	return schemaInbox.trait("database", `receipts belong to schema ${schema}`, (state) => {
-		state.receiptsSchema = schema;
+		state.receipts = webhookReceipts({ schema });
 	});
 }
 
