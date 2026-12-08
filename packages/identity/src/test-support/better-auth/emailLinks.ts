@@ -44,12 +44,19 @@ export const emailLinks = storyKit({
 			},
 			logger: { disabled: true },
 			plugins: [testUtils()],
-			secret: "email-link-story-secret-with-at-least-32-characters",
 		};
 		yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 		const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options })
 			.pipe(Effect.provide(memoryStore))
-			.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+			.pipe(
+				Effect.provide(
+					ConfigProvider.layer(
+						ConfigProvider.fromEnv({
+							env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "email-link-story-secret-with-at-least-32-characters" },
+						}),
+					),
+				),
+			);
 		const rpc = RpcServer.layerHttp({ group: Api, path: "/rpc", protocol: "http" }).pipe(
 			Layer.provide([handlers, authenticatedUserLayer(), RpcSerialization.layerJson]),
 			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),

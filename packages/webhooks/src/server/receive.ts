@@ -16,7 +16,7 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 	key: Redacted.Redacted<string>,
 	body: Uint8Array,
 	headers: Readonly<Record<string, string>>,
-	receiptsSchema?: string,
+	receiptsTable: string,
 ) {
 	const verified = yield* source.strategy.verify(body, headers, key).pipe(Effect.result);
 	if (Result.isFailure(verified)) {
@@ -28,7 +28,7 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 	}
 	const definition = Object.hasOwn(source.events, event) ? source.events[event] : undefined;
 	const sql = yield* SqlClient.SqlClient;
-	const table = sql(receiptsSchema === undefined ? "webhook_receipts" : `${receiptsSchema}.webhook_receipts`);
+	const table = sql(receiptsTable);
 	return yield* Effect.gen(function* () {
 		const inserted = yield* sql`insert into ${table} (source, delivery_id, event, outcome, job_ids)
 				values (${name}, ${id}, ${event}, 'ignored', array[]::text[])

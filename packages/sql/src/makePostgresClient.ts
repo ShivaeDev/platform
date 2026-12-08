@@ -7,6 +7,8 @@ import { SqlError, UnknownError } from "effect/sql/SqlError";
 
 const json = Statement.custom<PgClient.PgCustom>("PgJson");
 
+const TRANSFORM_JSON_KEYS = false;
+
 // SqlClient keeps a transaction's connection as a plain SqlConnection, so the PostgreSQL connection behind it is found here.
 const pgConnections = new WeakMap<SqlConnection.Connection, PgConnection.PgConnection>();
 
@@ -18,7 +20,7 @@ export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* 
 		borrower: (use) =>
 			pool.use((connection) => Effect.flatMap(postgresConnection.pipe(Effect.provideService(PgConnection.PgConnection, connection)), use)),
 		commit: (connection) => Effect.flatMap(connection.executeRaw("COMMIT", []), commitResult),
-		compiler: PgClient.makeCompiler(config.transformQueryNames, config.transformJson),
+		compiler: PgClient.makeCompiler(config.transformQueryNames, TRANSFORM_JSON_KEYS),
 		driver: "pg",
 		prepareTransactionControls: true,
 		releaseSavepoint: (name) => `RELEASE SAVEPOINT ${name}`,
@@ -32,7 +34,7 @@ export const makePostgresClient = Effect.fn("Sql.makePostgresClient")(function* 
 			postgresConnection.pipe(Effect.provideService(PgConnection.PgConnection, connection)),
 		),
 		transformRows:
-			config.transformResultNames === undefined ? undefined : Statement.defaultTransforms(config.transformResultNames, config.transformJson).array,
+			config.transformResultNames === undefined ? undefined : Statement.defaultTransforms(config.transformResultNames, TRANSFORM_JSON_KEYS).array,
 	});
 	function queryTextValues(sql: string, params?: readonly unknown[]) {
 		return Effect.withFiber((fiber) => {

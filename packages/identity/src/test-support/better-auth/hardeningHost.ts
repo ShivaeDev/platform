@@ -29,14 +29,21 @@ export const startHardeningHost = Effect.fnUntraced(function* (revokeSessions?: 
 		},
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "hardening-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 		user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options })
 		.pipe(Effect.provide(memoryStore))
-		.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))));
+		.pipe(
+			Effect.provide(
+				ConfigProvider.layer(
+					ConfigProvider.fromEnv({
+						env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "hardening-story-secret-with-at-least-32-characters" },
+					}),
+				),
+			),
+		);
 	const context = yield* Layer.build(
 		HttpRouter.serve(mounted.routes, { disableLogger: true }).pipe(
 			Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),

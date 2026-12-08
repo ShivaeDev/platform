@@ -64,7 +64,6 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 		emailAndPassword: { enabled: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		secret: "account-preferences-story-secret-at-least-32-characters",
 		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ options });
@@ -104,7 +103,13 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 	yield* migratePostgres({ loader: modules.migrations.loader, lockTimeout: "5 seconds" });
 	const mounted = yield* betterAuthMount({ options }, { accountPreferences: true }).pipe(
 		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "AUTH_RATE_LIMIT_ENABLED": "false" } }))),
+		Effect.provide(
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "account-preferences-story-secret-at-least-32-characters" },
+				}),
+			),
+		),
 	);
 	const sessions = Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true });
 	const services = yield* Layer.build(

@@ -28,14 +28,17 @@ Define the tester in test support:
 
 ```ts
 import { expect } from "vitest";
-import { Config, Effect, Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withTestTransaction } from "@shivaedev/test-sql/server/withTestTransaction.ts";
 
+export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
+
 const layer = makePostgresTestLayer({
-	url: Redacted.make(Effect.runSync(Config.String("TEST_DATABASE_URL"))),
+	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
 	migrations: {
 		lockTimeout: "5 seconds",
 		loader: Migrator.fromRecord({
@@ -59,7 +62,7 @@ export const { effectApp } = makeEffectIt({
 });
 ```
 
-Use the application's migration loader in place of the example. `migrations` takes sql's `PostgresMigrationOptions`. Fixtures are an Effect with access to the native PostgreSQL services. Additional migration or fixture dependencies remain requirements of the Layer and must be supplied before passing it to the runner. Setup failures remain failures; acquired databases are dropped when the acquisition scope closes.
+Declare each test with `effectApp.runIf(testDatabase)`, or pass `runIf: testDatabase` to a story kit, so it skips with a notice naming `TEST_DATABASE_URL` when the URL is missing; [Database faults](#database-faults) describes the gate in full. Use the application's migration loader in place of the example. `migrations` takes sql's `PostgresMigrationOptions`. Fixtures are an Effect with access to the native PostgreSQL services. Additional migration or fixture dependencies remain requirements of the Layer and must be supplied before passing it to the runner. Setup failures remain failures; acquired databases are dropped when the acquisition scope closes.
 
 Fixtures can also be a `PostgresTestLoader`: a callback from the migrated template's redacted URL to a scoped Effect. Use it when a loader needs application options with its own pool, such as Better Auth's options. Acquire the pool in that Effect with `Effect.acquireRelease` and close it in the release action. The callback runs once during preparation, after migrations, with the native SQL services available. Its resources close before the first clone. For example, a loader using a separate native PostgreSQL client can be written as:
 
@@ -332,18 +335,19 @@ For teardown stories, pass `{ holdDisconnects: true }`: yielding `disconnecting`
 
 Import each name from the module that defines it. The package has no root entry. Every source module is available through its `.ts` subpath.
 
-| Module                                               | Exports                                                                                                                                                                                                                                                     |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@shivaedev/test-sql/server/postgres.ts`             | `makePostgresTestLayer({ url, migrations?, initialize?, fixtures?, applicationName?, connectionTTL?, idleTimeout?, maxConnections?, minConnections?, prepare?, transformQueryNames?, transformResultNames? })`, `PostgresTestOptions`, `PostgresTestLoader` |
-| `@shivaedev/test-sql/server/withTestTransaction.ts`  | `withTestTransaction(effect)`                                                                                                                                                                                                                               |
-| `@shivaedev/test-sql/server/withIsolatedDatabase.ts` | `withIsolatedDatabase(effect, { template? }?)`                                                                                                                                                                                                              |
-| `@shivaedev/test-sql/server/storyDatabase.ts`        | `storyDatabase({ template? }?)` returning `{ select(template), acquire }`                                                                                                                                                                                   |
-| `@shivaedev/test-sql/server/database.ts`             | `PostgresTestDatabase`, `PostgresTestDatabaseService`, `PostgresTestServices`, `PostgresTestTemplate`                                                                                                                                                       |
-| `@shivaedev/test-sql/server/migrationSteps.ts`       | `migrationSteps(appMigrations)` returning `{ migrateTo(name), migrateToLatest }`                                                                                                                                                                            |
-| `@shivaedev/test-sql/server/migrationUpgrade.ts`     | `migrationUpgrade({ migrations, upTo, table })`, `MigrationUpgradeOptions`                                                                                                                                                                                  |
-| `@shivaedev/test-sql/server/tableColumns.ts`         | `tableColumns(table)`, `PostgresColumn`                                                                                                                                                                                                                     |
-| `@shivaedev/test-sql/server/assertModelColumns.ts`   | `assertModelColumns(columns, model, types)`, `ModelColumnMismatch`                                                                                                                                                                                          |
-| `@shivaedev/test-sql/server/observeUntil.ts`         | `observeUntil(read, settled, waitingFor, { clock?, every?, within?, stableReads? }?)`, `NeverSettled`, `ObserveOptions`                                                                                                                                     |
+| Module                                                   | Exports                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@shivaedev/test-sql/server/postgres.ts`                 | `makePostgresTestLayer({ url, migrations?, initialize?, fixtures?, applicationName?, connectionTTL?, idleTimeout?, maxConnections?, minConnections?, prepare?, transformQueryNames?, transformResultNames? })`, `PostgresTestOptions`, `PostgresTestLoader` |
+| `@shivaedev/test-sql/server/withTestTransaction.ts`      | `withTestTransaction(effect)`                                                                                                                                                                                                                               |
+| `@shivaedev/test-sql/server/withIsolatedDatabase.ts`     | `withIsolatedDatabase(effect, { template? }?)`                                                                                                                                                                                                              |
+| `@shivaedev/test-sql/server/storyDatabase.ts`            | `storyDatabase({ template? }?)` returning `{ select(template), acquire }`                                                                                                                                                                                   |
+| `@shivaedev/test-sql/server/database.ts`                 | `PostgresTestDatabase`, `PostgresTestDatabaseService`, `PostgresTestServices`, `PostgresTestTemplate`                                                                                                                                                       |
+| `@shivaedev/test-sql/server/migrationSteps.ts`           | `migrationSteps(appMigrations)` returning `{ migrateTo(name), migrateToLatest }`                                                                                                                                                                            |
+| `@shivaedev/test-sql/server/migrationUpgrade.ts`         | `migrationUpgrade({ migrations, upTo, table })`, `MigrationUpgradeOptions`                                                                                                                                                                                  |
+| `@shivaedev/test-sql/server/tableColumns.ts`             | `tableColumns(table)`, `PostgresColumn`                                                                                                                                                                                                                     |
+| `@shivaedev/test-sql/server/assertModelColumns.ts`       | `assertModelColumns(columns, model, types)`, `ModelColumnMismatch`                                                                                                                                                                                          |
+| `@shivaedev/test-sql/server/observeUntil.ts`             | `observeUntil(read, settled, waitingFor, { clock?, every?, within?, stableReads? }?)`, `NeverSettled`, `ObserveOptions`                                                                                                                                     |
+| `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts` | `postgresTestUrl(name)` returning `{ url, configured, requirement }`, `PostgresTestUrl`                                                                                                                                                                     |
 
 `url` is a redacted PostgreSQL URL for an existing administrative database. `PostgresTestDatabase` supplies the current database's redacted `url`, an `awaitCleanup: Effect<void>` drain, a scoped `isolated` Effect that acquires a migrated clone's service Context, and `clone(template)` for an explicit `"empty"` or `"migrated"` choice. With `prepare: false`, both choices are empty. Prefer `withIsolatedDatabase` to acquire and release that Context around a test. Wrappers retain the body's result, failures and unmet service requirements, with native `SqlError` added for acquisition or transaction failures. Cleanup failures surface as SQL defects when the Layer closes. Drops that fail with connection exhaustion (SQLSTATE `53300`) retry every 100 ms of live time for up to 300 retries, even while a test clock is paused; if capacity does not return, the SQL defect remains visible. Startup sweeps databases left by dead processes on the same host and databases from the older unowned naming format. Databases owned by live processes or another host are retained, so local parallel workers keep their databases. Use the same host to reclaim its abandoned databases.
 

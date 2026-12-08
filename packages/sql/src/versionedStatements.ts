@@ -5,14 +5,11 @@ import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
 import { selectedUpdate } from "#repositoryUpdate.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { storageSchema } from "#storageSchema.ts";
 
 const Version = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0));
 export interface VersionedOptions {
 	readonly conflict: (id: unknown, expectedVersion: number, reason: "missing" | "stale") => OptimisticConcurrencyError;
 	readonly conflictColumns?: readonly string[];
-	readonly conflictWhere?: Readonly<Record<string, unknown>>;
 	readonly idColumns: readonly string[];
 	readonly tableName: string;
 	readonly versionColumn: string;
@@ -20,7 +17,6 @@ export interface VersionedOptions {
 
 export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any, options: VersionedOptions) {
 	const sql = yield* SqlClient.SqlClient;
-	const nameTransforms = yield* sqlNameTransforms;
 	const { tableName, idColumns, versionColumn, conflict } = options;
 	const entries: [string, Schema.Constraint][] = [];
 	for (const column of idColumns) {
@@ -36,8 +32,8 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 		return yield* Effect.die(new Error(`Unknown version column: ${versionColumn}`));
 	}
 	const encodeVersion = Schema.encodeEffect(versionSchema);
-	const encodeInsert = encodeGenerated(model.insert, model.fields, nameTransforms);
-	const encodeUpdate = encodeGenerated(model.update, model.fields, nameTransforms);
+	const encodeInsert = encodeGenerated(model.insert);
+	const encodeUpdate = encodeGenerated(model.update);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const validateVersion = Schema.decodeUnknownEffect(Version);
 	const clause =
@@ -69,9 +65,7 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 			const encoded = yield* record(
 				yield* columns === undefined
 					? encodeUpdate(input)
-					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), (schema) =>
-							Schema.encodeEffect(storageSchema(schema, model.fields, nameTransforms))(input),
-						),
+					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), (schema) => Schema.encodeEffect(schema)(input)),
 			);
 			const expectedVersion = yield* validateVersion(encoded[versionColumn]);
 			const assignments = Object.entries(encoded).filter(([column]) => !idColumns.includes(column) && column !== versionColumn);

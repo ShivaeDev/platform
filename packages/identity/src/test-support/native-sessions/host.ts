@@ -43,7 +43,6 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		plugins: [admin()],
-		secret: "native-session-story-secret-with-at-least-32-characters",
 		session: { cookieCache: { enabled: false } },
 		trustedOrigins: ["http://127.0.0.1:*", ...siblingOrigins],
 	} satisfies BetterAuthOptions;
@@ -51,7 +50,12 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	if (accountPreferences) {
 		yield* migratePostgres({ loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }), lockTimeout: "5 seconds" });
 	}
-	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), { accountPreferences }).pipe(Effect.provide(memoryStore));
+	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), { accountPreferences }).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "native-session-story-secret-with-at-least-32-characters" } })),
+		),
+	);
 	const preferences = yield* AccountPreferencesStore.pipe(Effect.provide(accountPreferencesStore));
 	const activity = { available: true, lookups: 0 };
 	const sessions = {
