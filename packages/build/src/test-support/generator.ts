@@ -2,7 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Deferred, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Schema, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { schemaFieldKeys } from "@shivaedev/errors/schemaFieldScope.ts";
-import { acquireHeavyLock } from "@shivaedev/heavy-lock/acquire.ts";
+import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { CATALOG_PROJECT } from "#test/catalogProject.ts";
@@ -279,7 +279,13 @@ export function heavyLockHeldElsewhere() {
 	return generator.trait("lock", "another heavy run holds the heavy lock", function* (engine) {
 		const scope = yield* Scope.make();
 		yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void));
-		yield* acquireHeavyLock({ command: "another heavy run" }).pipe(Effect.provideService(Scope.Scope, scope), onlyTheStoryLock(engine.lock));
+		const acquired = yield* Deferred.make<void, unknown>();
+		yield* withHeavyLock(Effect.andThen(Deferred.succeed(acquired, undefined), Effect.never), { command: "another heavy run" }).pipe(
+			onlyTheStoryLock(engine.lock),
+			Effect.onError((cause) => Deferred.failCause(acquired, cause)),
+			Effect.forkIn(scope),
+		);
+		yield* Deferred.await(acquired);
 		engine.otherHold = Option.some(scope);
 	});
 }

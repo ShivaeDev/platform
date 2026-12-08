@@ -1,25 +1,31 @@
-import { Cause, Console, Effect, Queue } from "effect";
-import { acquireHeavyLock } from "#acquire.ts";
-import { type ForwardedSignal, receiveSignals, signalExitCode } from "#adapters/signals.ts";
+import { Cause, Console, Deferred, Effect, Queue } from "effect";
+import { receiveSignals, signalExitCode } from "#adapters/signals.ts";
 import { type CommandLine, runCommand } from "#cli/runCommand.ts";
 import { HeavyLockError } from "#error.ts";
+import { HeldLock } from "#HeldLock.ts";
+import { withHeavyLock } from "#withHeavyLock.ts";
 
 const FAILED = 1;
-
-type Waited =
-	| { readonly _tag: "Held"; readonly env: Readonly<Record<string, string>> }
-	| { readonly _tag: "Signalled"; readonly signal: ForwardedSignal };
 
 // A signal while waiting abandons the wait; once the command runs, signals go to the command instead.
 function underLock(commandLine: CommandLine) {
 	return Effect.scoped(
 		Effect.gen(function* () {
 			const signals = yield* receiveSignals;
-			const waited = yield* Effect.raceFirst(
-				Effect.map(acquireHeavyLock({ command: commandLine.join(" ") }), (held): Waited => ({ _tag: "Held", env: held.env })),
-				Effect.map(Queue.take(signals), (signal): Waited => ({ _tag: "Signalled", signal })),
+			const acquired = yield* Deferred.make<void>();
+			const locked = withHeavyLock(
+				Effect.gen(function* () {
+					const held = yield* HeldLock;
+					yield* Deferred.succeed(acquired, undefined);
+					return yield* runCommand(commandLine, held.env, signals);
+				}),
+				{ command: commandLine.join(" ") },
 			);
-			return waited._tag === "Signalled" ? signalExitCode(waited.signal) : yield* runCommand(commandLine, waited.env, signals);
+			const signalledWhileWaiting = Effect.raceFirst(
+				Effect.map(Queue.take(signals), (signal) => Effect.succeed(signalExitCode(signal))),
+				Effect.as(Deferred.await(acquired), Effect.never),
+			).pipe(Effect.flatten);
+			return yield* Effect.raceFirst(locked, signalledWhileWaiting);
 		}),
 	);
 }

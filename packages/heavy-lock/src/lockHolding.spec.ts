@@ -147,7 +147,7 @@ lockStory.it(
 );
 
 lockStory.it(
-	"a lock that check acquired in its scope stays held after acquisition returns, until that scope closes",
+	"a lock that check holds stays held until the scope it acquired the lock in closes",
 	[acquiredInScope("check")],
 	function* ({ closesScope, lock }) {
 		expect(yield* lock.holder()).toBe("check");

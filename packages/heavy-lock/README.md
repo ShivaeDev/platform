@@ -67,9 +67,9 @@ The waiting line identifies the holder's PID, command, directory and Git branch 
 
 The child is the leader of its own process group. While it runs, the wrapper forwards `SIGINT`, `SIGTERM` and `SIGHUP` to it, and the child's exit decides the wrapper's exit. A signal while waiting stops the wait and leaves the current holder's file alone.
 
-### Once per Effect program: provide the hold
+### In an Effect program: wrap the work
 
-Use `withHeavyLock` when one Effect owns the heavy work. Read `HeldLock.env` and pass it to any child that may itself run a wrapped command:
+Wrap the heavy work in `withHeavyLock`. Read `HeldLock.env` and pass it to any child that may itself run a wrapped command:
 
 ```ts
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -91,33 +91,17 @@ const program = withHeavyLock(build, { command: "pnpm build" }).pipe(Effect.prov
 
 Filesystem cleanup failures are reported. Draft and reclamation-gate cleanup failures fail acquisition; a scoped release failure surfaces as a defect containing a `HeavyLockError` and the filesystem cause. Effect retains a work failure alongside a release failure. The CLI reports cleanup failures and exits with code 1.
 
-Use `acquireHeavyLock` directly when the surrounding Scope should own acquisition:
-
-```ts
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
-import { acquireHeavyLock } from "@shivaedev/heavy-lock/acquire.ts";
-import { Effect } from "effect";
-
-const program = Effect.scoped(
-	Effect.gen(function* () {
-		const held = yield* acquireHeavyLock({ command: "asset pipeline" });
-		return held.env;
-	}),
-).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]));
-```
-
-`acquireHeavyLock` returns the held environment rather than providing the service. Its surrounding Scope owns release. A nested `withHeavyLock` joins an existing `HeldLock` service instead of waiting for itself.
+A nested `withHeavyLock` in the same process joins the `HeldLock` it finds instead of waiting for itself.
 
 ### API
 
 Import the module that defines each name; there is no root entry.
 
-| Module                                   | Exports                                                     |
-| ---------------------------------------- | ----------------------------------------------------------- |
-| `@shivaedev/heavy-lock/acquire.ts`       | `acquireHeavyLock`, `HeavyLockOptions`, `HeavyLockServices` |
-| `@shivaedev/heavy-lock/withHeavyLock.ts` | `withHeavyLock`                                             |
-| `@shivaedev/heavy-lock/HeldLock.ts`      | `HeldLock`, `HeldLockShape`                                 |
-| `@shivaedev/heavy-lock/error.ts`         | `HeavyLockError`, `failWith`                                |
+| Module                                   | Exports                                                  |
+| ---------------------------------------- | -------------------------------------------------------- |
+| `@shivaedev/heavy-lock/withHeavyLock.ts` | `withHeavyLock`, `HeavyLockOptions`, `HeavyLockServices` |
+| `@shivaedev/heavy-lock/HeldLock.ts`      | `HeldLock`, `HeldLockShape`                              |
+| `@shivaedev/heavy-lock/error.ts`         | `HeavyLockError`, `failWith`                             |
 
 `HeldLock` is an Effect service whose value is `HeldLockShape`. Its `env` contains the hold ID and selected lock path for children, and is empty when CI or a missing `ps` skips acquisition. Pass `held.env` to child processes so nested runs join the same hold. `HeavyLockError` has the tag `HeavyLockError`, a `message` and an optional `cause`; caller failures remain separate from acquisition failures. `failWith(message)` constructs an error mapper that keeps the cause.
 
