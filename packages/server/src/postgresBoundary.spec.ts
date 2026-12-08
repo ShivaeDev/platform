@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
+import { Conflict, InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { postgresBoundary, shoppingLockedElsewhere } from "#test/postgresBoundary.ts";
 
 postgresBoundary.it(

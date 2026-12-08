@@ -1,17 +1,16 @@
-import { Cause, Context, Deferred, Effect, ErrorReporter, type Exit, Fiber, Schema } from "effect";
+import { Cause, Deferred, Effect, ErrorReporter, type Exit, Fiber, Schema } from "effect";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
+import { Conflict, InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { BoundaryWording } from "#BoundaryWording.ts";
-import { rpcBoundary } from "#boundary.ts";
-import { redactingErrorReporter } from "#redactCause.ts";
-import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
-import { observe, Rejection, RequestDetails, recordingReporter } from "#test/errorObservations.ts";
+import { rpcBoundary } from "#rpcBoundary.ts";
+import { observe, Rejection, recordingReporter } from "#test/errorObservations.ts";
 
 interface Pending {
 	readonly complete: Deferred.Deferred<string>;
 	readonly fiber: Fiber.Fiber<string, unknown>;
 }
 
-export const errors = storyKit({
+export const boundaryEngine = storyKit({
 	create: () => {
 		const recording = recordingReporter();
 		const request: {
@@ -21,7 +20,7 @@ export const errors = storyKit({
 			releaseFault: unknown;
 			wording: typeof BoundaryWording.Service;
 		} = {
-			boundary: rpcBoundary(Rejection, { unexpected: (message) => new InternalServerError({ message }) }),
+			boundary: rpcBoundary(Rejection),
 			last: undefined,
 			pending: undefined,
 			releaseFault: undefined,
@@ -32,7 +31,7 @@ export const errors = storyKit({
 			...recording,
 		};
 	},
-	name: "errors boundary and reporting",
+	name: "RPC boundary and reporting",
 	stages: ["configuration"],
 	verbs: (state, story) => {
 		const layer = ErrorReporter.layer([state.reporter]);
@@ -75,15 +74,6 @@ export const errors = storyKit({
 					yield* run(Fiber.join(request.fiber));
 				});
 			},
-			reportFault: (kind: "failure" | "defect", value: unknown) => {
-				story.tell(`the application reports a ${kind} with request details`);
-				return (kind === "failure" ? Effect.fail(value) : Effect.die(value)).pipe(
-					Effect.catchCause((cause) =>
-						ErrorReporter.report(Cause.annotate(cause, Context.make(RequestDetails, { password: "annotation-plaintext" }))),
-					),
-					Effect.provide(ErrorReporter.layer([redactingErrorReporter(state.reporter)])),
-				);
-			},
 			retainedFaults: () => Effect.sync(() => observe(state.last).retainedFaults),
 			start: () => {
 				story.tell("the request acquires a resource and waits for its result");
@@ -110,20 +100,15 @@ export const errors = storyKit({
 });
 
 export function releaseFails(fault: unknown) {
-	return errors.trait("configuration", "releasing the request's resource raises a defect", (state) => {
+	return boundaryEngine.trait("configuration", "releasing the request's resource raises a defect", (state) => {
 		state.releaseFault = fault;
 	});
 }
 
-export function unavailableFallback(message: string) {
-	return errors.trait(
-		"configuration",
-		"the application words unexpected failures in BoundaryWording, and the boundary answers them as ServiceUnavailable",
-		(state) => {
-			state.boundary = rpcBoundary(Rejection, { unexpected: (text) => new ServiceUnavailable({ message: text }) });
-			state.wording = { message };
-		},
-	);
+export function worded(message: string) {
+	return boundaryEngine.trait("configuration", "the application words unexpected failures in BoundaryWording", (state) => {
+		state.wording = { message };
+	});
 }
 
 export class StorageBusy extends Schema.TaggedError<StorageBusy>()("StorageBusy", { message: Schema.String }) {
@@ -133,13 +118,13 @@ export class StorageBusy extends Schema.TaggedError<StorageBusy>()("StorageBusy"
 }
 
 export function declaresStorageBusy() {
-	return errors.trait("configuration", "the RPC declares StorageBusy, a failure that states it is retryable", (state) => {
-		state.boundary = rpcBoundary(Schema.Union([Rejection, StorageBusy]), { unexpected: (message) => new InternalServerError({ message }) });
+	return boundaryEngine.trait("configuration", "the RPC declares StorageBusy, a failure that states it is retryable", (state) => {
+		state.boundary = rpcBoundary(Schema.Union([Rejection, StorageBusy]));
 	});
 }
 
 export function declaresNoServiceUnavailable() {
-	return errors.trait("configuration", "the RPC declares Conflict and InternalServerError but not ServiceUnavailable", (state) => {
-		state.boundary = rpcBoundary(Schema.Union([Conflict, InternalServerError]), { unexpected: (message) => new InternalServerError({ message }) });
+	return boundaryEngine.trait("configuration", "the RPC declares Conflict and InternalServerError but not ServiceUnavailable", (state) => {
+		state.boundary = rpcBoundary(Schema.Union([Conflict, InternalServerError]));
 	});
 }

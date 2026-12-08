@@ -53,3 +53,11 @@ host.it("a masked null root decodes as the declared failure", [maskedFailures], 
 
 	expect(answer).toStrictEqual({ cancelled: false, rejection: "masked null" });
 });
+
+host.it(
+	"a native RPC that cannot carry InternalServerError keeps its handler's defect, because the host's boundary has no answer it could encode",
+	[maskedFailures],
+	function* ({ receiveNativeDefect }) {
+		expect(yield* receiveNativeDefect()).toStrictEqual({ rejection: "defect: The ledger is out of balance" });
+	},
+);

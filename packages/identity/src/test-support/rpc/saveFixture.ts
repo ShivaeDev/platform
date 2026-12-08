@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { rpcBoundary } from "@shivaedev/errors/boundary.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { rpcBoundary } from "@shivaedev/server/rpcBoundary.ts";
 import { RequestTracing } from "#middleware.ts";
 
 export const SaveOutcome = Schema.Literals(["name taken", "storage unavailable", "storage fails", "storage crashes", "storage returns text"]);
@@ -24,5 +24,5 @@ export const Handlers = Api.toLayer({
 				return Effect.fail(storageError.message);
 			}
 			return outcome === "storage crashes" ? Effect.die(storageError) : Effect.fail(storageError);
-		}).pipe(rpcBoundary(Rejection, { unexpected: (message) => new InternalServerError({ message }) })),
+		}).pipe(rpcBoundary(Rejection)),
 });

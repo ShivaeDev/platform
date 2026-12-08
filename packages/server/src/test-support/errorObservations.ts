@@ -1,6 +1,6 @@
 import { inspect } from "node:util";
-import { Cause, Context, ErrorReporter, Exit, Schema } from "effect";
-import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
+import { Cause, ErrorReporter, Exit, Schema } from "effect";
+import { Conflict, InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 
 export const Rejection = Schema.Union([Conflict, InternalServerError, ServiceUnavailable]);
 
@@ -36,7 +36,6 @@ export function recordingReporter() {
 		readonly failures: readonly unknown[];
 		readonly defects: readonly unknown[];
 		readonly cancelled: boolean;
-		readonly requestDetails: readonly unknown[];
 		readonly text: string;
 	}[] = [];
 	const reporter: ErrorReporter.ErrorReporter = {
@@ -46,12 +45,9 @@ export function recordingReporter() {
 				cancelled: Cause.hasInterrupts(cause),
 				defects: cause.reasons.flatMap((reason) => (Cause.isDieReason(reason) ? [reason.defect] : [])),
 				failures: cause.reasons.flatMap((reason) => (Cause.isFailReason(reason) ? [reason.error] : [])),
-				requestDetails: cause.reasons.map((reason) => Context.getOrUndefined(Cause.reasonAnnotations(reason), RequestDetails)),
 				text: inspect(cause, { depth: null }),
 			});
 		},
 	};
 	return { reporter, reports };
 }
-
-export class RequestDetails extends Context.Service<RequestDetails, { readonly password: string }>()("@shivaedev/errors/test/RequestDetails") {}

@@ -1,5 +1,6 @@
 import { Cause, Option, Predicate } from "effect";
 import { RpcClientError } from "effect/rpc/RpcClientError";
+import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
 import { isAuthUnavailable, isInternalServerError, isServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 
 // `cause` is for the application's diagnostics; only `message` is meant for the person.
@@ -26,5 +27,5 @@ export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailur
 	if (isInternalServerError(error)) {
 		return { cause, kind: "unexpected", message: error.message };
 	}
-	return { cause, kind: "unexpected", message: "Something went wrong. Try again." };
+	return { cause, kind: "unexpected", message: UNEXPECTED_WORDING };
 }

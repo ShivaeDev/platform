@@ -58,7 +58,7 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 					yield* close();
 
 					yield* outcomes([
-						["exception stack", () => exceptionStack("effect.error"), stack],
+						["exception stack", () => exceptionStack("errorField"), stack],
 						["leaked secrets", () => exportMentions(secret), []],
 					]);
 				},

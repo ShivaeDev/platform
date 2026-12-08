@@ -22,10 +22,10 @@
 	"environment": [{ "entries": ["./deployment.ts"], "fixtures": ["deployment.ts.txt"], "omitOptionalPeers": false, "run": ["deployment.ts"] }],
 	"errors": [
 		{
-			"entries": ["./boundary.ts", "./taxonomy.ts"],
-			"fixtures": ["boundary.ts.txt"],
+			"entries": ["./BoundaryWording.ts", "./sensitive.ts", "./taxonomy.ts"],
+			"fixtures": ["wording.ts.txt"],
 			"omitOptionalPeers": false,
-			"run": ["boundary.ts"]
+			"run": ["wording.ts"]
 		}
 	],
 	"github": [

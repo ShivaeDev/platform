@@ -118,7 +118,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 		admin,
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
 		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(
-			Layer.provide(Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue())),
+			Layer.provideMerge(Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue())),
 		),
 		migrations: {
 			components: modules.flatMap((module) => module.migrations?.components ?? []),

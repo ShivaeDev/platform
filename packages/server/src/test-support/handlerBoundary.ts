@@ -1,11 +1,11 @@
 import { Effect, Layer, Schema, Stream } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
+import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
+import { Conflict, InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { BoundaryWording } from "#BoundaryWording.ts";
-import { rpcBoundaryHandlers } from "#rpcBoundaryHandlers.ts";
-import { Conflict, InternalServerError } from "#taxonomy.ts";
+import { hostBoundary } from "#hostBoundary.ts";
 
-const Outcome = Schema.Literals(["success", "throws", "unexpected", "defect", "declared"]);
+const Outcome = Schema.Literals(["success", "throws", "defect", "declared"]);
 type Outcome = typeof Outcome.Type;
 const declaration = { error: Schema.Union([Conflict, InternalServerError]), payload: { outcome: Outcome }, success: Schema.String };
 const Api = RpcGroup.make(
@@ -21,8 +21,6 @@ function perform(outcome: Outcome) {
 			throw new Error("database password=private-value");
 		case "success":
 			return Effect.succeed("a note");
-		case "unexpected":
-			return Effect.fail(new Error("database unavailable"));
 		case "defect":
 			return Effect.die(new Error("database unavailable"));
 		case "declared":
@@ -30,9 +28,9 @@ function perform(outcome: Outcome) {
 	}
 }
 
-const boundaryOptions = { unexpected: (message: string) => new InternalServerError({ message }) };
-const handlers = Api.toLayer(
-	rpcBoundaryHandlers(Api, boundaryOptions, {
+const handlers = hostBoundary(
+	Api,
+	Api.toLayer({
 		Follow: ({ outcome }) => Stream.fromEffect(perform(outcome)),
 		ForkFollow: ({ outcome }) => Rpc.fork(Stream.fromEffect(perform(outcome))),
 		ForkRead: ({ outcome }) => Rpc.fork(perform(outcome)),
@@ -45,7 +43,7 @@ export const handlerBoundary = storyKit({
 		const client = yield* RpcTest.makeClient(Api).pipe(Effect.provide(handlers));
 		return { client };
 	},
-	name: "RPC handler group boundary",
+	name: "host boundary around served handlers",
 	stages: [],
 	verbs: ({ client }, story) => ({
 		call: (method: "Read" | "ForkRead" | "Follow" | "ForkFollow", outcome: Outcome) => {

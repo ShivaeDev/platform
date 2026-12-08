@@ -209,7 +209,7 @@ The rule reports only that narrow form. A layer provided to a whole program, to 
 
 ### RPC handler boundaries
 
-`effect/rpc-boundary` reports calls to `rpcBoundary` or `rpcBoundaryHandlers`, imported by name or as a namespace from `@shivaedev/errors/boundary.ts` or `@shivaedev/errors/rpcBoundaryHandlers.ts`, outside modules that build native RPC handlers with a group's `toLayer`, `toLayerHandler`, `toHandlers` or `of`. Move the boundary to the handler module so services preserve their typed failures. The rule reads syntax and builds no TypeScript program. A builder call counts unless its receiver is visibly not a group: an `effect` import other than RPC, or a local value built from neither an import nor a group. A service tag's `of` shares the name, so `of` counts only on a group built in the module or on a member chain such as `Notes.application.of`. A boundary re-exported through a local module or assigned to a local alias is not seen; unrelated functions and methods with the same names are accepted. Test-support kits are accepted. The rule refuses config exceptions and inline suppressions.
+`effect/rpc-boundary` reports imports and re-exports of `@shivaedev/server/rpcBoundary.ts` and `@shivaedev/server/hostBoundary.ts`, and of the errors package's removed `boundary.ts` and `rpcBoundaryHandlers.ts`. The application host bounds every handler it serves, so a handler declares its expected failures and leaves every other failure to the host, which answers `InternalServerError` in the application's `BoundaryWording`. The rule reads syntax and builds no TypeScript program. Test-support kits are accepted. The rule refuses config exceptions and inline suppressions.
 
 ### Failure honesty
 

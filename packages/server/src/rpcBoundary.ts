@@ -1,9 +1,10 @@
-import { Cause, Effect, ErrorReporter, Predicate, Schema } from "effect";
-import { BoundaryWording } from "#BoundaryWording.ts";
-import { isRetryable } from "#infrastructure.ts";
-import { redactDiagnosticCause } from "#redactCause.ts";
-import { isSensitiveKey, redactText } from "#sensitive.ts";
-import { ServiceUnavailable } from "#taxonomy.ts";
+import { Cause, Clock, Effect, ErrorReporter, Predicate, Schema } from "effect";
+import { BoundaryWording, UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
+import { isRetryable } from "@shivaedev/errors/infrastructure.ts";
+import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
+import { isSensitiveKey, redactText } from "@shivaedev/errors/sensitive.ts";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
 
 class ReportableError extends Error {
 	override readonly [ErrorReporter.severity] = "Error";
@@ -28,17 +29,39 @@ function reportable(value: unknown) {
 	}
 	return reported;
 }
+// The RPC span ends with the public answer, so the boundary records the original on it first, masked by the host's policy for this RPC.
+function recordOnSpan(cause: Cause.Cause<unknown>) {
+	return Effect.all([Effect.currentSpan, RedactionPolicy, Clock.currentTimeNanos]).pipe(
+		Effect.flatMap(([span, policy, time]) =>
+			Effect.forEach(
+				Cause.prettyErrors(redactDiagnosticCause(cause, redactionForRpc(policy, span.attributes.get("rpc.method"))), { includeCauseInStack: true }),
+				(error) =>
+					Effect.sync(() =>
+						span.event("exception", time, { "exception.message": error.message, "exception.stacktrace": error.stack, "exception.type": error.name }),
+					),
+				{ discard: true },
+			),
+		),
+		Effect.ignore,
+	);
+}
 function reportUnexpected(cause: Cause.Cause<unknown>): Effect.Effect<void> {
 	const diagnostic = redactDiagnosticCause(cause);
-	return ErrorReporter.report(
-		Cause.fromReasons(
-			diagnostic.reasons.map((reason) => {
-				if (Cause.isInterruptReason(reason)) {
-					return reason;
-				}
-				const reported = Cause.isFailReason(reason) ? Cause.makeFailReason(reportable(reason.error)) : Cause.makeDieReason(reportable(reason.defect));
-				return reported.annotate(Cause.reasonAnnotations(reason));
-			}),
+	return recordOnSpan(cause).pipe(
+		Effect.andThen(
+			ErrorReporter.report(
+				Cause.fromReasons(
+					diagnostic.reasons.map((reason) => {
+						if (Cause.isInterruptReason(reason)) {
+							return reason;
+						}
+						const reported = Cause.isFailReason(reason)
+							? Cause.makeFailReason(reportable(reason.error))
+							: Cause.makeDieReason(reportable(reason.defect));
+						return reported.annotate(Cause.reasonAnnotations(reason));
+					}),
+				),
+			),
 		),
 	);
 }
@@ -73,17 +96,14 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 	}
 	return { cause: Cause.fromReasons(reasons), infrastructure };
 }
-export interface RpcBoundaryOptions<E> {
-	readonly unexpected: (message: string) => E;
-}
-export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema, options: RpcBoundaryOptions<TSchema["Type"]>) {
+export function rpcBoundary<TSchema extends Schema.Constraint>(schema: TSchema) {
 	const declared = Schema.is(schema);
-	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"], R> =>
+	return <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, TSchema["Type"] | InternalServerError, R> =>
 		Effect.catchCause(self, (cause) => {
 			if (Cause.hasInterruptsOnly(cause)) {
 				return Effect.failCause(Cause.fromReasons(cause.reasons.filter(Cause.isInterruptReason)));
 			}
-			return Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording, options));
+			return Effect.flatMap(BoundaryWording, (wording) => boundaryAnswer(cause, declared, wording));
 		});
 }
 
@@ -91,8 +111,7 @@ function boundaryAnswer<E>(
 	cause: Cause.Cause<unknown>,
 	declared: (value: unknown) => value is E,
 	wording: typeof BoundaryWording.Service,
-	options: RpcBoundaryOptions<E>,
-) {
+): Effect.Effect<never, E | InternalServerError> {
 	const expected = declaredCause(cause, declared, wording.unavailable === undefined ? undefined : redactText(wording.unavailable, isSensitiveKey));
 	if (expected !== undefined) {
 		// Retryable failures are not bugs, so they skip the error reporter, but an operator still needs to see them.
@@ -102,7 +121,7 @@ function boundaryAnswer<E>(
 				: Effect.logWarning("RPC infrastructure failure", redactDiagnosticCause(Cause.fromReasons(expected.infrastructure)));
 		return warned.pipe(Effect.andThen(Effect.failCause(expected.cause)));
 	}
-	const rejection = options.unexpected(redactText(wording.message ?? "Internal server error", isSensitiveKey));
+	const rejection = new InternalServerError({ message: redactText(wording.message ?? UNEXPECTED_WORDING, isSensitiveKey) });
 	Object.defineProperties(rejection, {
 		cause: { configurable: true, enumerable: false, value: cause },
 		[ErrorReporter.ignore]: { configurable: true, enumerable: false, value: true },

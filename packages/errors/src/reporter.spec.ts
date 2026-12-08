@@ -1,8 +1,8 @@
 import { expect } from "vitest";
-import { errors } from "#test/errors.ts";
+import { reporter } from "#test/reporter.ts";
 
 for (const kind of ["failure", "defect"] as const) {
-	errors.it(`the reporter receives a ${kind} with masked fields and request annotations`, [], function* ({ recordedReports, reportFault }) {
+	reporter.it(`the reporter receives a ${kind} with masked fields and request annotations`, [], function* ({ recordedReports, reportFault }) {
 		const fault = Object.assign(new Error("connect with password=hunter2-plaintext failed"), { apiKey: "key-plaintext", status: 503 });
 
 		yield* reportFault(kind, fault);
@@ -18,7 +18,7 @@ for (const kind of ["failure", "defect"] as const) {
 	});
 }
 
-errors.it(
+reporter.it(
 	"the reporter receives a defect whose message quotes escaped JSON with its access token masked",
 	[],
 	function* ({ recordedReports, reportFault }) {

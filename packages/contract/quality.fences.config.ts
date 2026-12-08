@@ -14,7 +14,6 @@ export default [
 					"packages/changes/src/keys.ts",
 					"packages/changes/src/readRecorder.ts",
 					"packages/changes/src/syncToken.ts",
-					"packages/errors/src/boundary.ts",
 					"packages/errors/src/BoundaryWording.ts",
 					"packages/errors/src/GeneratedSuccess.ts",
 					"packages/errors/src/infrastructure.ts",

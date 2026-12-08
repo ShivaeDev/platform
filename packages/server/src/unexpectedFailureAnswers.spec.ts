@@ -1,20 +1,20 @@
 import { ErrorReporter } from "effect";
 import { expect } from "vitest";
+import { Conflict, InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
-import { declaresNoServiceUnavailable, declaresStorageBusy, errors, releaseFails, StorageBusy, unavailableFallback } from "#test/errors.ts";
+import { boundaryEngine, declaresNoServiceUnavailable, declaresStorageBusy, releaseFails, StorageBusy, worded } from "#test/boundaryEngine.ts";
 
 class SourceFault extends Error {
 	override readonly [ErrorReporter.attributes] = { requestId: "request-1" };
 }
 
-errors.it("a successful request keeps its value", [], function* ({ answer, succeed }) {
+boundaryEngine.it("a successful request keeps its value", [], function* ({ answer, succeed }) {
 	yield* succeed("saved");
 
 	expect(yield* answer()).toBe("saved");
 });
 
-errors.it("a declared rejection keeps its identity", [], function* ({ answer, fault }) {
+boundaryEngine.it("a declared rejection keeps its identity", [], function* ({ answer, fault }) {
 	const conflict = new Conflict({ field: "name", message: "Name is taken" });
 
 	yield* fault("failure", conflict);
@@ -22,7 +22,7 @@ errors.it("a declared rejection keeps its identity", [], function* ({ answer, fa
 	expect(yield* answer()).toBe(conflict);
 });
 
-errors.it(
+boundaryEngine.it(
 	"a declared rejection alongside an interruption keeps its identity and cancellation without an unexpected report",
 	[],
 	function* ({ answer, cancelled, interruptedFailure, recordedReports }) {
@@ -38,7 +38,7 @@ errors.it(
 	},
 );
 
-errors.it("a declared failure that states it is retryable keeps its identity", [declaresStorageBusy()], function* ({ answer, fault }) {
+boundaryEngine.it("a declared failure that states it is retryable keeps its identity", [declaresStorageBusy()], function* ({ answer, fault }) {
 	const busy = new StorageBusy({ message: "Storage is busy" });
 
 	yield* fault("failure", busy);
@@ -46,7 +46,7 @@ errors.it("a declared failure that states it is retryable keeps its identity", [
 	expect(yield* answer()).toBe(busy);
 });
 
-errors.it(
+boundaryEngine.it(
 	"a retryable failure answers the internal rejection and is reported when the RPC does not declare ServiceUnavailable",
 	[declaresNoServiceUnavailable()],
 	function* ({ answer, fault, recordedReports }) {
@@ -60,7 +60,7 @@ errors.it(
 );
 
 for (const kind of ["failure", "defect"] as const) {
-	errors.it(
+	boundaryEngine.it(
 		`an unexpected ${kind} becomes an internal rejection, retains the original fault and keeps it off the wire`,
 		[],
 		function* ({ answer, fault, recordedReports, retainedFaults, wireAnswer }) {
@@ -82,38 +82,42 @@ for (const kind of ["failure", "defect"] as const) {
 			expect(reported).toHaveProperty(ErrorReporter.attributes, { requestId: "request-1" });
 			expect(reported).toHaveProperty(ErrorReporter.severity, "Error");
 			expect(original).not.toHaveProperty(ErrorReporter.severity);
-			expect(wire).toStrictEqual({ _tag: "InternalServerError", message: "Internal server error" });
+			expect(wire).toStrictEqual({ _tag: "InternalServerError", message: "Something went wrong. Try again." });
 		},
 	);
 }
 
-errors.it(
-	"a custom fallback redacts its public message",
-	[unavailableFallback("Upstream failed with token=private-value")],
+boundaryEngine.it(
+	"the application's wording for unexpected failures reaches the client with its credential redacted",
+	[worded("Upstream failed with token=private-value")],
 	function* ({ answer, fault }) {
 		yield* fault("failure", "private failure");
 
 		const rejection = yield* answer();
-		expect(rejection).toBeInstanceOf(ServiceUnavailable);
+		expect(rejection).toBeInstanceOf(InternalServerError);
 		expect(rejection).toHaveProperty("message", "Upstream failed with token=<redacted>");
 	},
 );
 
-errors.it("cancellation stays cancellation without a rejection or a report", [], function* ({ answer, cancel, cancelled, recordedReports, start }) {
-	yield* start();
+boundaryEngine.it(
+	"cancellation stays cancellation without a rejection or a report",
+	[],
+	function* ({ answer, cancel, cancelled, recordedReports, start }) {
+		yield* start();
 
-	yield* cancel();
+		yield* cancel();
 
-	yield* outcomes([
-		["answer", () => answer(), "cancelled"],
-		["cancellation", () => cancelled(), true],
-		["reports", () => recordedReports(), []],
-	]);
-});
+		yield* outcomes([
+			["answer", () => answer(), "cancelled"],
+			["cancellation", () => cancelled(), true],
+			["reports", () => recordedReports(), []],
+		]);
+	},
+);
 
 const cleanupFault = new Error("cleanup password=private-value");
 
-errors.it(
+boundaryEngine.it(
 	"a release defect becomes a rejection, retains its fault and reaches the reporter redacted",
 	[releaseFails(cleanupFault)],
 	function* ({ answer, recordedReports, release, retainedFaults, start }) {
@@ -129,7 +133,7 @@ errors.it(
 	},
 );
 
-errors.it(
+boundaryEngine.it(
 	"cancellation with a release defect keeps cancellation and reports the normalized fault",
 	[releaseFails(cleanupFault)],
 	function* ({ answer, cancel, cancelled, recordedReports, retainedFaults, start }) {

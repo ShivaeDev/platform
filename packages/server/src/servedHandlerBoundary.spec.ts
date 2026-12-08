@@ -2,8 +2,8 @@ import { expect } from "vitest";
 import { handlerBoundary } from "#test/handlerBoundary.ts";
 
 for (const method of ["Read", "ForkRead", "Follow", "ForkFollow"] as const) {
-	for (const outcome of ["throws", "unexpected", "defect"] as const) {
-		handlerBoundary.it(`${method} maps ${outcome} to the group's declared fallback`, [], function* ({ call }) {
+	for (const outcome of ["throws", "defect"] as const) {
+		handlerBoundary.it(`${method} answers ${outcome} with the application's wording`, [], function* ({ call }) {
 			const answer = yield* call(method, outcome);
 
 			expect(answer).toMatchObject({ rejected: { _tag: "InternalServerError", message: "Notes unavailable" } });
