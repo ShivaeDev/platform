@@ -13,7 +13,7 @@ const Deferring = defineQueue({
 	worker: { pollingIntervalSeconds: 0.5 },
 });
 
-const deferring = running("app", [worker(Deferring, { defers: "Provider quota", until: "tomorrow" }, "succeeds")], { reportsErrors: true });
+const deferring = running("app", [worker(Deferring, { defers: "Provider quota", until: "tomorrow" }, "succeeds")]);
 
 const RarelyPolled = defineQueue({
 	name: "rarely-polled",
@@ -31,7 +31,7 @@ const deferredOnce = [
 database.it(
 	"a deferred job stays untaken by its worker's next fetch without spending a retry, reporting an error or being dead-lettered",
 	[deferring],
-	function* ({ attempts, deadLettered, deferrals, enqueue, job, reported, untilDeferred, untilFetchesPass, pollNow }) {
+	function* ({ attempts, deadLettered, deferrals, enqueue, job, loggedClientErrors, untilDeferred, untilFetchesPass, pollNow }) {
 		yield* enqueue("app", Deferring, { id: 42 }, { as: "job 42", singletonKey: "account-42" });
 		yield* pollNow("app", Deferring);
 		yield* untilDeferred("app", Deferring, 1);
@@ -42,7 +42,7 @@ database.it(
 			["dead-lettered", () => deadLettered(Deferring), []],
 			["deferrals", () => deferrals("app", Deferring), [{ at: "the time the worker asked for", reason: "Provider quota" }]],
 			["job 42", () => job("job 42"), expect.objectContaining({ retryCount: 0, singletonKey: "account-42", state: "retry" })],
-			["reported errors", () => reported(), []],
+			["logged client errors", () => loggedClientErrors(), []],
 		]);
 	},
 );

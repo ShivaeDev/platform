@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { installSchema } from "#server/adapters/installSchema.ts";
-import { type PgBossError, toPgBossError } from "#server/error.ts";
+import { toPgBossError } from "#server/error.ts";
 import { pgBossSchemaStatus } from "#server/pgBossSchemaStatus.ts";
 
 const InstalledSchema = Schema.Array(Schema.Struct({ name: Schema.NullOr(Schema.String) }));
@@ -13,17 +13,13 @@ export interface PgBossSchemaOptions {
 	readonly schema?: string;
 }
 
-export function installPgBossSchema(options: PgBossSchemaOptions = {}): Effect.Effect<void, PgBossError, SqlClient.SqlClient> {
-	return Effect.scoped(installSchema(options)).pipe(
-		Effect.mapError((error) => toPgBossError("install", error)),
-		Effect.uninterruptible,
-	);
-}
-
 export function pgBossSchema(options: PgBossSchemaOptions = {}): SchemaComponent {
 	const schema = options.schema ?? "pgboss";
 	return {
-		apply: installPgBossSchema(options),
+		apply: Effect.scoped(installSchema(options)).pipe(
+			Effect.mapError((error) => toPgBossError("install", error)),
+			Effect.uninterruptible,
+		),
 		name: `pg-boss:${schema}`,
 		pending: Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;

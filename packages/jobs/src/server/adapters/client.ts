@@ -36,7 +36,8 @@ export type JobTarget = string | string[] | { id: string; retryCount: number } |
 export interface ClientConnectionOptions {
 	readonly db?: ClientDatabase;
 }
-export interface ClientUpdateOptions extends Omit<EnqueueOptions, "singletonSeconds" | "singletonNextSlot"> {
+export interface ClientSendOptions extends EnqueueOptions, ClientConnectionOptions {}
+export interface ClientUpdateOptions extends Omit<ClientSendOptions, "singletonSeconds" | "singletonNextSlot"> {
 	readonly match?: "newest" | "oldest" | "all";
 }
 export interface ClientUpdateRequest {
@@ -72,7 +73,7 @@ export interface PgBossClient {
 	readonly retry?: (name: string, id: string | string[], options?: ClientConnectionOptions) => Promise<object>;
 	readonly schedule: (name: string, cron: string, data?: object | null, options?: ScheduleOptions) => Promise<void>;
 	readonly schemaVersion?: () => Promise<number | null>;
-	readonly send: (name: string, data?: object | null, options?: EnqueueOptions) => Promise<string | null>;
+	readonly send: (name: string, data?: object | null, options?: ClientSendOptions) => Promise<string | null>;
 	readonly start: () => Promise<unknown>;
 	readonly stop: (options?: StopOptions) => Promise<void>;
 	readonly supervise?: (name?: string) => Promise<void>;

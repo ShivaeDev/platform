@@ -6,14 +6,14 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { PgBossClient, PgBossClientFactory } from "#server/adapters/client.ts";
 import { defaultClientFactory } from "#server/adapters/defaultClientFactory.ts";
-import type { PgBossClientOptionsError, PgBossError } from "#server/error.ts";
+import type { PgBossError } from "#server/error.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
 import { pgBossLayer } from "#server/service.ts";
 import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
 
 interface Acquisition {
-	readonly fiber: Fiber.Fiber<Context.Context<PgBoss>, PgBossError | PgBossClientOptionsError>;
+	readonly fiber: Fiber.Fiber<Context.Context<PgBoss>, PgBossError>;
 	readonly scope: Scope.Closeable;
 }
 
@@ -44,7 +44,7 @@ export const scopedClient = storyKit({
 		const owner = yield* Scope.Scope;
 		const entered = yield* Deferred.make<void>();
 		const resume = yield* Deferred.make<void>();
-		return { acquisitions: new Map<string, Acquisition>(), entered, key: Symbol("scoped client"), owner, resume, sql, url };
+		return { acquisitions: new Map<string, Acquisition>(), entered, owner, resume, sql, url };
 	},
 	inspect: ({ acquisitions }) => ({ acquisitions: [...acquisitions.keys()] }),
 	layer: postgresLayer,
@@ -60,7 +60,7 @@ export const scopedClient = storyKit({
 			return found;
 		}
 		return {
-			acquire: (name: string, options: { readonly client: "default" | "testing"; readonly pending?: true; readonly shared?: true }) =>
+			acquire: (name: string, options: { readonly client: "default" | "testing"; readonly pending?: true }) =>
 				Effect.gen(function* () {
 					story.tell(`${name} acquires a ${options.client} jobs client${options.pending ? " whose startup response is held" : ""}`);
 					const scope = yield* Scope.fork(engine.owner);
@@ -72,7 +72,6 @@ export const scopedClient = storyKit({
 					const url = new URL(Redacted.value(engine.url));
 					url.searchParams.set("application_name", "scoped-client");
 					const layer = pgBossLayer({
-						clientCacheKey: options.shared === true ? engine.key : undefined,
 						connectionString: Redacted.make(url.toString()),
 						max: 1,
 						schedule: false,

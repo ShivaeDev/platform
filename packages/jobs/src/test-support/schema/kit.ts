@@ -6,7 +6,7 @@ import { PostgresTestDatabase, type PostgresTestServices } from "@shivaedev/test
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { installPgBossSchema, pgBossSchema } from "#server/schema.ts";
+import { pgBossSchema } from "#server/schema.ts";
 import { type DatabaseEngine, databaseEngine } from "#test/postgres/databaseEngine.ts";
 import { postgresConfigured, postgresLayer } from "#test/postgres/layer.ts";
 import { listingVerbs } from "#test/postgres/listingVerbs.ts";
@@ -84,7 +84,7 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 			),
 		installSchema: (schema = "pgboss") => {
 			tell(`the jobs schema is installed into ${schema}`);
-			return answer(state.engine, provided(installPgBossSchema({ schema })));
+			return answer(state.engine, provided(pgBossSchema({ schema }).apply));
 		},
 		migrateSchema: (schema = "pgboss") => {
 			tell(`the application migrations apply the ${schema} schema component`);
@@ -105,7 +105,7 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 		startInstallingSchema: (schema: string) => {
 			tell(`the jobs schema starts installing into ${schema}`);
 			return Effect.gen(function* () {
-				state.installation = yield* answer(state.engine, provided(installPgBossSchema({ schema }))).pipe(Effect.forkScoped);
+				state.installation = yield* answer(state.engine, provided(pgBossSchema({ schema }).apply)).pipe(Effect.forkScoped);
 			});
 		},
 		storedRows: (schema: string, table: "instance" | "queue" | "schedule") =>

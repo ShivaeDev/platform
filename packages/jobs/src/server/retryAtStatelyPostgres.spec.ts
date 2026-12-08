@@ -14,7 +14,7 @@ for (const partition of [false, true]) {
 		worker: { batchSize: 1, localConcurrency: 2, pollingIntervalSeconds: 0.5 },
 	});
 	const storage = partition ? "a partitioned" : "an unpartitioned";
-	const siblings = running("app", [worker(Stately, { defers: "Quota", until: "tomorrow" }, { waitsFor: "resumed" })], { reportsErrors: true });
+	const siblings = running("app", [worker(Stately, { defers: "Quota", until: "tomorrow" }, { waitsFor: "resumed" })]);
 	const bothDeferred = [
 		siblings,
 		enqueued(Stately, { value: 1 }, { as: "first sibling", singletonKey: "shared-account" }),
@@ -26,7 +26,7 @@ for (const partition of [false, true]) {
 	database.it(
 		`stately siblings for one key on ${storage} queue both defer without spending a retry`,
 		[siblings, enqueued(Stately, { value: 1 }, { as: "first sibling", singletonKey: "shared-account" }), deferred(Stately, 1)],
-		function* ({ deadLettered, deferrals, enqueue, reported, storedJobs, untilDeferred, pollNow }) {
+		function* ({ deadLettered, deferrals, enqueue, loggedClientErrors, storedJobs, untilDeferred, pollNow }) {
 			yield* enqueue("app", Stately, { value: 2 }, { as: "second sibling", singletonKey: "shared-account" });
 			yield* pollNow("app", Stately);
 			yield* untilDeferred("app", Stately, 2);
@@ -41,7 +41,7 @@ for (const partition of [false, true]) {
 						{ at: "the time the worker asked for", reason: "Quota" },
 					],
 				],
-				["reported errors", () => reported(), []],
+				["logged client errors", () => loggedClientErrors(), []],
 				[
 					"stored jobs",
 					() => storedJobs("stately"),
@@ -70,7 +70,7 @@ for (const partition of [false, true]) {
 	database.it(
 		`resumed stately siblings on ${storage} queue both complete under their own ids without spending a retry`,
 		[...bothDeferred, ranDeferredNow(Stately), waiting("resumed", "one sibling has resumed")],
-		function* ({ attemptCounts, deadLettered, open, reported, storedJobs, storedStateCounts, untilSettled }) {
+		function* ({ attemptCounts, deadLettered, open, loggedClientErrors, storedJobs, storedStateCounts, untilSettled }) {
 			expect(yield* storedStateCounts("stately")).toStrictEqual({ active: 1, retry: 1 });
 
 			yield* open("resumed");
@@ -79,7 +79,7 @@ for (const partition of [false, true]) {
 			yield* outcomes([
 				["attempts", () => attemptCounts(Stately), { "first sibling": 2, "second sibling": 2 }],
 				["dead-lettered", () => deadLettered(Stately), []],
-				["reported errors", () => reported(), []],
+				["logged client errors", () => loggedClientErrors(), []],
 				[
 					"stored jobs",
 					() => storedJobs("stately"),
