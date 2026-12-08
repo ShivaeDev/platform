@@ -1,7 +1,8 @@
 import { Effect, Layer, Option } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerResponse } from "effect/http";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import {
 	betterAuthOauthProvider,
 	type OauthResourceOptions,
@@ -56,11 +57,6 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 					: Effect.succeed(Option.none()),
 		},
 	});
-	const authorizationMetadata = Effect.fn("Mcp.authorizationMetadata")(function* () {
-		const request = yield* HttpServerRequest.HttpServerRequest;
-		const web = yield* HttpServerRequest.toWeb(request);
-		return HttpServerResponse.setHeader(HttpServerResponse.fromWeb(yield* oauthAuthorizationMetadata(auth, web)), "cache-control", "no-store");
-	});
 	const routes = HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			yield* router.add(
@@ -71,7 +67,13 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* (options: 
 					{ headers: { "cache-control": "no-store" } },
 				),
 			);
-			yield* router.add("GET", authorizationMetadataPath, authorizationMetadata());
+			yield* router.add(
+				"GET",
+				authorizationMetadataPath,
+				fetchRoute((web) => oauthAuthorizationMetadata(auth, web)).pipe(
+					Effect.map((response) => HttpServerResponse.setHeader(response, "cache-control", "no-store")),
+				),
+			);
 		}),
 	);
 	return { authenticate, resourceMetadataUrl, routes, sessions };

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.59.0 - 2026-12-08
+
+### Breaking
+
+- `isolatedGit(cwd, args, handed?)` moved from `server/adapters/isolatedGit.ts` to `server/isolatedGit.ts` and is now an Effect that runs git through `@shivaedev/command`. It succeeds with `{ exitCode, stderr, stdout }` whatever the exit code and requires `ChildProcessSpawner`. Import it from `@shivaedev/test-story/server/isolatedGit.ts`, `yield*` it in the kit, read `exitCode` where you read `status`, and give the kit `NodeServices.layer` from `@effect/platform-node` as its `layer`. `GitRun` is gone; use `CommandResult` from `@shivaedev/command/runCommand.ts`. `isolatedGitCommand` and `isolatedGitEnvironment` move to the same module unchanged.
+
+## 0.58.0 - 2026-12-08
+
+### Added
+
+- a story declared through `kit.it.runIf` with an unmet requirement is skipped and writes `<story name> skipped: <requirement>` to stderr.
+
+### Breaking
+
+- `screenDriver` no longer takes `history`. Delete it; `navigatedAway` waits for the document's location only. To check where a router on a memory history went, read that history's location in the kit after `settle()`.
+- `@shivaedev/test-story/server/screenNavigation.ts` no longer exports `ScreenHistory` or `screenLocations`, and `screenNavigation` no longer takes a `history` argument. Delete those imports and the argument.
+- the stderr notice adapter `announce` moved from `@shivaedev/test-story/server/adapters/announce.ts` to `@shivaedev/test/adapters/announce.ts`.
+- a story kit's `runIf` option and `kit.it.runIf` take only a requirement `{ configured, requirement }`; a boolean no longer compiles. A kit gated on a PostgreSQL URL passes the whole `postgresTestUrl(name)` result: replace `const { url, configured } = postgresTestUrl("TEST_DATABASE_URL")` and `runIf: configured` (or `runIf: url !== undefined`) with `export const testDatabase = postgresTestUrl("TEST_DATABASE_URL")`, read `testDatabase.url` where you read `url`, and pass `runIf: testDatabase`. A kit that already passes `runIf: testDatabase` with `testDatabase = postgresTestUrl(...)` needs no change. Any other boolean becomes an object that says what to do, such as `runIf: { configured: process.getuid?.() === 0, requirement: "run it as root" }`.
+- `kit.it.skipIf` is gone. Replace `kit.it.skipIf(condition)` with `kit.it.runIf({ configured: !condition, requirement: "<what is missing>" })`.
+- `RunRequirement` moved from `@shivaedev/test-story/server/runCondition.ts` to `@shivaedev/test/types.ts`; import it with `import type { RunRequirement } from "@shivaedev/test/types.ts"`.
+- `RunCondition` (`boolean | RunRequirement`) is deleted from `@shivaedev/test-story/server/runCondition.ts`; use `RunRequirement`.
+- `composedCondition` in `@shivaedev/test-story/server/runCondition.ts` is now `composedRequirement`; it takes `readonly (RunRequirement | undefined)[]` and returns the first unmet requirement or `undefined`. `kitRuns` and `skipNotice` there take `RunRequirement | undefined` instead of `RunCondition | undefined`.
+
 ## 0.57.0 - 2026-12-07
 
 ### Added

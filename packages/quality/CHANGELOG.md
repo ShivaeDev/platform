@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.92.0 - 2026-12-08
+
+### Breaking
+
+- the git, fixture and executable helpers under `testing/adapters/` are now Effects that run their child through `@shivaedev/command` and require `ChildProcessSpawner`: `git`, `commitAll`, `mergeBranch` and `branchOff` from `git.ts`, `formatTree` and `qualityTree` from `qualityTree.ts`, `hookRepository`, `withQualityAt`, `withBareWorktree`, `withWorktree` and `commits` from `hookRepository.ts`, and `quality` from `cli.ts`. `yield*` them in the kit and give the kit a layer with `ChildProcessSpawner`, such as `NodeServices.layer`. A git command that exits non-zero fails with `CommandFailed` instead of throwing. `quality`, `runQuality`, `runQualityWith` and `commits` now answer `CommandResult` from `@shivaedev/command/runCommand.ts`, the shape `isolatedGit` answers: read `exitCode` where you read `status`. `Run` is gone; use `CommandResult`. `mergeBranch` answers `conflicted` only when git stopped the merge on conflicts; a merge git refuses to start, such as one of an unknown branch, fails with `CommandFailed` instead of reading as a conflict.
+
+## 0.91.0 - 2026-12-08
+
+### Added
+
+- `effect/host-cors` reports every call of `HttpMiddleware.cors`, from `effect/http` or `effect/http/HttpMiddleware`, in any file, so a route cannot answer CORS beside the host. Delete the call and list the origin in identity's `trustedOrigins` or the auth declaration's `nativeOrigins`.
+- the `boundaries/node-env` rule reports reads of `NODE_ENV` outside `options.owners`, so code asks `@shivaedev/environment` instead of reading the variable again.
+- `effect/process-starts` reports a value import of `node:child_process` and of `ChildProcess` from `effect/process` outside tests and `test-support/`, adapters included. Run commands through `@shivaedev/command`; a long-lived child, such as a server or a supervised worker, takes a config exception with its reason.
+
+### Changed
+
+- starts its child processes through `@shivaedev/command`. A child that is neither given input nor run interactively finds stdin closed instead of an open pipe nobody writes to.
+- a failed `generate` script reports its stdout followed by its stderr instead of the two interleaved.
+
+### Breaking
+
+- `databaseUrlReads(source, checker)` from `@shivaedev/quality/databaseUrlReads.ts` is now `environmentReads(source, checker, isName)` from `@shivaedev/quality/environmentReads.ts`; pass `(name) => name.endsWith("DATABASE_URL")` as `isName` for the old behavior.
+
 ## 0.90.0 - 2026-12-07
 
 ### Fixed

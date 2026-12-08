@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
@@ -12,6 +12,7 @@ import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 const Access = roleSet(role("member", []), role("admin", [AssignRoles]));
 const Session = Schema.Struct({ user: Schema.Struct({ role: Schema.String }) });
@@ -40,7 +41,7 @@ export const roleAdoptionHost = Effect.fnUntraced(function* () {
 	const application = yield* Effect.cached(
 		Effect.gen(function* () {
 			const mounted = yield* start("member");
-			const app = HttpRouter.toWebHandler(mounted.routes, { disableLogger: true });
+			const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true });
 			yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 			return app;
 		}),

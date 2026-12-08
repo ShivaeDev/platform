@@ -153,12 +153,3 @@ export const mappedUserTable = ownedData.trait("coverage", "auth stores users in
 	yield* mappedExportUser;
 	engine.data = accountData({ options: { user: { modelName: "members" } } });
 });
-
-export const passedUserReference = ownedData.trait(
-	"coverage",
-	"auth stores users in members, and the application passes public.members(id) as the user reference",
-	function* (engine) {
-		yield* mappedExportUser;
-		engine.data = accountData({ options: {} }, { column: "id", schema: "public", table: "members" });
-	},
-);

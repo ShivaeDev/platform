@@ -1,9 +1,9 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
+import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { appHost } from "#appHost.ts";
-import { fetchRoute } from "#fetchRoute.ts";
 import { sessions } from "#test/app-host/fixture.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import type { HostState } from "#test/app-host/state.ts";

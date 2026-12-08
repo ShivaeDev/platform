@@ -78,7 +78,7 @@ export function effectApi(root: string, tell: (line: string) => void) {
 						});
 					}),
 				);
-				reading = yield* readHistory(root, {}).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, pending), Effect.forkScoped);
+				reading = yield* readHistory(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, pending), Effect.forkScoped);
 				yield* Effect.raceFirst(
 					Deferred.await(started),
 					Fiber.join(reading).pipe(Effect.andThen(Effect.die(new Error("History read ended before Git signalled it was reading.")))),

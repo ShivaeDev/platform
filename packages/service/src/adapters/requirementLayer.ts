@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Record } from "effect";
 import type { MethodEntry, MethodRecord, RuntimeMethodInventory } from "#MethodProof.ts";
-import type { RequirementRecord } from "#ServiceRequirements.ts";
+import type { RequirementRecord } from "#RequirementProof.ts";
 
 interface RuntimeDefinition<TState> {
 	readonly id: string;

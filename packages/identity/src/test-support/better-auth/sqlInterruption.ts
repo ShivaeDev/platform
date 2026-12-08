@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber, Redacted } from "effect";
+import { Deferred, Effect, Fiber } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { vi } from "vitest";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
@@ -11,7 +11,7 @@ import { testDatabase } from "#test/postgres.ts";
 const postgres = makePostgresTestLayer({
 	maxConnections: 4,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 export const authSql = storyKit({

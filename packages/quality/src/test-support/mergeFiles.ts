@@ -13,8 +13,8 @@ export function mergeLeftovers() {
 		function* (engine) {
 			const content = readOrUndefined(engine.root, ALPHA_SHARD) ?? "";
 			writeAll(engine.root, [{ content, path: ".merge_file_tracked" }]);
-			git(engine.root, "add", "--", ".merge_file_tracked");
-			git(engine.root, "commit", "--quiet", "--message", "Track an author-owned merge file");
+			yield* git(engine.root, "add", "--", ".merge_file_tracked");
+			yield* git(engine.root, "commit", "--quiet", "--message", "Track an author-owned merge file");
 			const old = new Date((yield* Clock.currentTimeMillis) - 10 * 60_000);
 			const paths = [".merge_file_stale", ".merge_file_tracked", "notes.txt", "packages/alpha/.merge_file_nested"];
 			writeAll(

@@ -1,8 +1,6 @@
 import { Effect, Schema } from "effect";
 import { GitHubGraphqlError } from "@shivaedev/github/errors.ts";
-import { graphql } from "@shivaedev/github/graphql.ts";
-import { read } from "@shivaedev/github/read.ts";
-import { write } from "@shivaedev/github/write.ts";
+import { GitHub } from "@shivaedev/github/github/service.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { type ReleaseCiRun, releaseHoldReason } from "#release/holdReason.ts";
 
@@ -38,8 +36,13 @@ const Pull = Schema.Struct({ number: Schema.Number });
 const QUEUE_PAGE_SIZE = 20;
 const QUEUE_PAGES = 10;
 
+function writePull(method: "POST" | "PATCH", path: string, body: unknown) {
+	return Effect.flatMap(GitHub, (github) => github.write(method, path, body)).pipe(Effect.flatMap((response) => response.decode(Pull)));
+}
+
 function readRuns(path: string) {
-	return read(path, Runs).pipe(
+	return Effect.flatMap(GitHub, (github) => github.read(path)).pipe(
+		Effect.flatMap((response) => response.decode(Runs)),
 		Effect.catchTag("ResponseBodyTooLarge", (cause) =>
 			Effect.fail(new ReleaseError({ cause, message: `GitHub read ${path} returned more than ${cause.limit} bytes` })),
 		),
@@ -76,13 +79,14 @@ export function releaseGitHub(repository: string) {
 	const [owner, name] = repository.split("/");
 	const pulls = `/repos/${repository}/pulls`;
 	return {
-		close: (number: number) => write("PATCH", `${pulls}/${number}`, { state: "closed" }, Pull),
+		close: (number: number) => writePull("PATCH", `${pulls}/${number}`, { state: "closed" }),
 		save: (number: number | undefined, title: string, body: string) =>
 			number === undefined
-				? write("POST", pulls, { base: "main", body, head: "release/next", title }, Pull)
-				: write("PATCH", `${pulls}/${number}`, { body, title }, Pull),
+				? writePull("POST", pulls, { base: "main", body, head: "release/next", title })
+				: writePull("PATCH", `${pulls}/${number}`, { body, title }),
 		snapshot: Effect.fn("ReleaseGitHub.snapshot")(function* () {
-			const result = yield* graphql(QUERY, { name, owner }, Schema.Unknown);
+			const github = yield* GitHub;
+			const result = yield* github.graphql(QUERY, { name, owner }).pipe(Effect.flatMap((response) => response.decode(Schema.Unknown)));
 			if (result.errors.length > 0) {
 				return yield* new GitHubGraphqlError({ errors: result.errors });
 			}

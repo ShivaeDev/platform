@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.63.1 - 2026-12-08
+
+### Fixed
+
+- A live query's automatic retry or resume keeps showing the failure without `waiting`, so a screen built on `useQuery` keeps showing an outage's message instead of flipping back to its loading state on every retry. `isClientIdle` still counts the reread as busy until it answers, and only an explicit refresh shows the failure as waiting.
+
+## 0.63.0 - 2026-12-08
+
+### Added
+
+- a live query whose failure's class is marked transient reads again on its own on the capped backoff and at once on resume, as it does for `ServiceUnavailable`.
+
+### Breaking
+
+- `defineModule`, `query` and `command` no longer take `unavailable`; the application's `BoundaryWording` words every module's outages. Migrate by moving a module's or operation's text to `appModules(modules, { wording: { unavailable } })`.
+- a query no longer lists `transient` rejection tags, in a declaration or a `run` query, and its wire entry and `clientContract` query carry none; `readsAgain`, `transientRejections` and `@shivaedev/contract/transientRejections.ts` are gone, as is `live`'s `transient` option. Mark the error class instead of listing its tag.
+
 ## 0.62.0 - 2026-12-07
 
 ### Added

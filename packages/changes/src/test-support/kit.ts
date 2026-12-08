@@ -1,8 +1,7 @@
 import { Deferred, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Publish } from "#publish.ts";
-import { Note } from "#test/driverVerbs.ts";
-import { type BatchEnding, COMMIT_REFUSED, createEngine, database, labels, type TransactionEnding } from "#test/engine.ts";
+import { COMMIT_REFUSED, createEngine, database, labels, Note, type TransactionEnding } from "#test/engine.ts";
 import { type Change, Current, makeDatabase } from "#test/fakeDatabase.ts";
 import { verbs } from "#test/verbs.ts";
 
@@ -16,7 +15,6 @@ export const changes = storyKit({
 		loggedErrors: engine.logs.errors.length,
 		observed: engine.observed,
 		published: engine.published,
-		scopedSink: engine.scopedSink,
 	}),
 	name: "change channel",
 	stages: ["owners", "channel"],
@@ -44,12 +42,6 @@ export function commitWaits() {
 		const release = yield* Deferred.make<void>();
 		engine.commitGate = { begun, release };
 		database(engine, "main").commit = Effect.andThen(Deferred.succeed(begun, undefined), Deferred.await(release));
-	});
-}
-
-export function batchEnds(ending: BatchEnding) {
-	return changes.trait("owners", `the batch ${ending}`, (engine) => {
-		engine.batchEnding = ending;
 	});
 }
 
@@ -84,9 +76,10 @@ export function hookFails(reason: string) {
 	});
 }
 
-export function hookWritesNote() {
-	return changes.trait("channel", "the before-commit hook writes the note it is given as a row", (engine) => {
-		engine.options.beforeCommit = () => Effect.flatMap(Note, (note) => Effect.flatMap(Current, (owner) => owner.write(note)));
+export function hookWritesRow() {
+	return changes.trait("channel", "the before-commit hook writes a row naming the changes it sees", (engine) => {
+		engine.options.beforeCommit = (entries: readonly Change[]) =>
+			Effect.flatMap(Current, (owner) => owner.write(`the hook's row for ${labels(entries).join(", ")}`));
 	});
 }
 
@@ -108,24 +101,6 @@ function failingSink(failure: SinkFailure, reason: string): Publish<Change, Curr
 export function sinkFails(failure: SinkFailure, reason: string) {
 	return changes.trait("channel", `the configured sink fails with ${failure}: ${reason}`, (engine) => {
 		engine.options.publish = failingSink(failure, reason);
-	});
-}
-
-export function failedPublishDies() {
-	return changes.trait("channel", "the channel turns a failed publish into a defect", (engine) => {
-		engine.options.onPublishFailure = "die";
-	});
-}
-
-export function promiseCommitWaits() {
-	return changes.trait("owners", "the Promise driver's commit waits for the story to resolve or reject it", function* (engine) {
-		const begun = yield* Deferred.make<void>();
-		const release = Promise.withResolvers<void>();
-		engine.promiseGate = { begun, release };
-		engine.promiseCommit = async () => {
-			await Effect.runPromise(Deferred.succeed(begun, undefined));
-			return release.promise;
-		};
 	});
 }
 

@@ -1,12 +1,13 @@
+import { DateTime } from "effect";
 import { expect } from "vitest";
 import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { browserTime } from "#test/browserTime.ts";
 import { jobsScreen, jobsViewOpen } from "#test/jobsScreen.tsx";
 import { mailFails, mailHeld, signedInAs } from "#test/jobsStory.ts";
 
 expectNoReactWarnings();
 
-const tokyoTime = expect.stringMatching(/^\d{1,2} \w{3} \d{4}, \d{2}:\d{2}:\d{2} GMT\+9$/u);
 const utcInstant = expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u);
 
 jobsScreen.it(
@@ -17,14 +18,16 @@ jobsScreen.it(
 
 		yield* selectList("Running");
 
-		expect(yield* shownRunningJobs()).toStrictEqual([
+		const running = yield* shownRunningJobs();
+		const startedAt = DateTime.makeUnsafe(running[0]?.startedAt ?? "");
+		expect(running).toStrictEqual([
 			{
 				attempt: "1",
-				deadline: tokyoTime,
+				deadline: browserTime(DateTime.add(startedAt, { minutes: 15 }), "Asia/Tokyo"),
 				deadlineAfterStart: "15m",
 				job: "the held mail",
 				queue: "mail",
-				started: tokyoTime,
+				started: browserTime(startedAt, "Asia/Tokyo"),
 				startedAt: utcInstant,
 				timeLeft: "15m left",
 			},

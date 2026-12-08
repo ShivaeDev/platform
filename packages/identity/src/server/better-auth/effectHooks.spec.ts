@@ -78,7 +78,7 @@ effectHooks.it(
 		const logs = yield* hookLogs();
 		yield* outcomes([
 			["hook logs", () => Effect.succeed(logs), [{ requestId: "application-sign-in", traceId: expect.stringMatching(/^[a-f\d]{32}$/u) }]],
-			["hook spans", () => hookSpans(), [{ parent: "POST", traceId: logs[0]?.traceId ?? "" }]],
+			["hook spans", () => hookSpans(), [{ ancestors: ["Http.fetchRoute", "POST"], traceId: logs[0]?.traceId ?? "" }]],
 		]);
 	},
 );

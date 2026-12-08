@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.3 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/service` from 0.9.3 to 0.10.0.
+
+## 0.8.2 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/agent` from 0.5.0 to 0.6.0.
+
 ## 0.8.1 - 2026-12-07
 
 ### Changed

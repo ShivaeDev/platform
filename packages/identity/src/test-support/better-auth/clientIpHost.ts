@@ -5,11 +5,14 @@ import { getMigrations } from "better-auth/db/migration";
 import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { Headers, HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import type { ClientAddressOptions } from "@shivaedev/http/server/clientAddress.ts";
+import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { recorder } from "#test/rpc/harness.ts";
 
-export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (env: Record<string, string>) {
+export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (client: ClientAddressOptions) {
 	const recorded = recorder();
 	const pool = yield* betterAuthDatabase();
 	const options = {
@@ -22,14 +25,14 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 	const context = yield* Effect.gen(function* () {
 		const mounted = yield* betterAuthMount({ options });
 		return yield* Layer.build(
-			HttpRouter.serve(Layer.merge(mounted.routes, storyPeer)).pipe(
-				Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })),
-				Layer.provide(recorded.layer),
-			),
+			// The host's one client-address policy, as appHost provides it to its routes.
+			HttpRouter.serve(Layer.mergeAll(mounted.routes, storyPeer, hostRequestLimit), {
+				middleware: (app) => Effect.provideService(app, HostClientAddress, client),
+			}).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 })), Layer.provide(recorded.layer)),
 		);
 	}).pipe(
 		Effect.provide(
-			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "client-ip-story-secret-with-at-least-32-characters", ...env } })),
+			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "client-ip-story-secret-with-at-least-32-characters" } })),
 		),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));

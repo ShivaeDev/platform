@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Redacted, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Schema, Stream } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcMiddleware, RpcTest } from "effect/rpc";
@@ -41,7 +41,7 @@ const Reads = contract("reads", { queries: [Read] }).middleware(Guard);
 const viewer = Option.some({ id: "alice" });
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
-const layer = makePostgresTestLayer({ initialize: Effect.void, url: Redacted.make(url ?? "postgresql://integration-tests-disabled") });
+const layer = makePostgresTestLayer({ initialize: Effect.void, url });
 
 export const readPolicyStory = storyKit({
 	around: withIsolatedDatabase,

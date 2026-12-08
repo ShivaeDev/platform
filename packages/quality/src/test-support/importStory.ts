@@ -49,8 +49,8 @@ export function workspaceInstalled(name: string, directory: string) {
 }
 
 export function gitTracks(...paths: readonly string[]) {
-	return importStory.trait("history", `git tracks ${paths.join(", ")}`, (engine) => {
-		git(engine.root, "init", "--quiet");
-		git(engine.root, "add", "--force", ...paths);
+	return importStory.trait("history", `git tracks ${paths.join(", ")}`, function* (engine) {
+		yield* git(engine.root, "init", "--quiet");
+		yield* git(engine.root, "add", "--force", ...paths);
 	});
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.49.0 to 0.50.0.
+- Update `@shivaedev/jobs` from 0.50.0 to 0.51.0.
+- Update `@shivaedev/service` from 0.9.3 to 0.10.0.
+
+## 0.11.0 - 2026-12-08
+
+### Breaking
+
+- `defineEmailQueue` requires its third argument, `{ name }`, and no longer falls back to the `transactional-email` queue name. Migrate by passing the queue name: an application that relied on the default passes `{ name: "transactional-email" }` to keep its existing pg-boss queue.
+- an unset `NODE_ENV`, `staging` and every value other than `development` or `test` now count as a deployment. Previously only `production` did. In a deployment `mailerLayer()` sends through Resend and requires `EMAIL_FROM` and `RESEND_API_KEY` instead of printing messages with their live links to stdout, the log mailer writes only the redacted log record, and `authEmailQueue` requires `PUBLIC_URL` instead of defaulting to `http://127.0.0.1:5173`. `pnpm dev` from `@shivaedev/server` already sets `NODE_ENV=development` and Vitest sets `test`. Set `NODE_ENV=development` for local processes that relied on an unset `NODE_ENV` meaning development, and pass `NODE_ENV=test` to a child process a test starts with its own environment (`extendEnv: false`). `NODE_ENV` is now read only from the process environment: a `ConfigProvider` that sets it no longer changes the answer, so a test that simulated a deployment that way provides `ProcessConfigProvider` from `@shivaedev/environment/deployment.ts` instead.
+- `isProduction` from `@shivaedev/email/server/isProduction.ts` is removed; yield `isDeployment` from `@shivaedev/environment/deployment.ts`.
+- `resendMailerLayer({ apiKey })` → `resendMailerLayer(Config.succeed(apiKey))`. `resendMailerLayer()` still reads `RESEND_API_KEY`; another variable is `resendMailerLayer(Config.Redacted("NAME"))`.
+
 ## 0.10.14 - 2026-12-07
 
 ### Changed

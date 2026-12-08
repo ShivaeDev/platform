@@ -12,7 +12,7 @@ import type { CliRun } from "#test/cliProcess.ts";
 import type { Command, Hold } from "#test/commands.ts";
 import { startTime } from "#test/startTime.ts";
 
-const LOCK_PATHS = ["explicit", "HEAVY_PROCESS_LOCK", "HOME"] as const;
+const LOCK_PATHS = ["HEAVY_PROCESS_LOCK", "HOME"] as const;
 
 export type LockPath = (typeof LOCK_PATHS)[number];
 
@@ -22,16 +22,15 @@ export const createLock = Effect.gen(function* () {
 	const lock = join(directory, "nested", "heavy-process.lock");
 	const home = join(directory, "home");
 	const paths: Record<LockPath, string> = {
-		explicit: lock,
-		"HEAVY_PROCESS_LOCK": join(directory, "environment", "heavy-process.lock"),
+		"HEAVY_PROCESS_LOCK": lock,
 		"HOME": join(home, ".cache", "heavy-process.lock"),
 	};
-	const options: HeavyLockOptions = { lockPath: lock, pollInterval: "10 seconds" };
+	const options: HeavyLockOptions = {};
 	const answers: Record<string, string> = {};
 	const cliOptions: { cwd?: string } = {};
 	const cliRuns: Record<string, CliRun> = {};
 	const commands: Record<string, Command> = {};
-	const env: Record<string, string> = {};
+	const env: Record<string, string> = { "HEAVY_PROCESS_LOCK": lock };
 	const holders: Record<string, Holder> = {};
 	const holds: Record<string, Hold> = {};
 	return {
@@ -135,7 +134,7 @@ export function lockVerbs(engine: Lock, tell: (line: string) => void) {
 		answerOf: (name: string) => Effect.sync(() => engine.answers[name] ?? `${name} never tried`),
 		contents: () => Effect.sync(() => readLock(engine.lock)),
 		filesBesideLock: () => Effect.sync(() => lockDirectory(engine.lock)),
-		holder: (path: LockPath = "explicit") => Effect.sync(() => holderOf(engine, engine.paths[path])),
+		holder: (path: LockPath = "HEAVY_PROCESS_LOCK") => Effect.sync(() => holderOf(engine, engine.paths[path])),
 		lockedPaths: () => Effect.sync(() => LOCK_PATHS.filter((path) => readLock(engine.paths[path]) !== undefined)),
 		reclaims: (name: string) =>
 			Effect.gen(function* () {

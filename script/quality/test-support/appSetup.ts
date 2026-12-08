@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { runQuality } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { commits, hookRepository, hookText, withWorktree } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
@@ -8,12 +9,10 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 export const appSetup = storyKit({
 	create: () =>
 		Effect.acquireRelease(
-			Effect.sync(() => {
-				const repository = hookRepository({ scripts: { typecheck: "exit 3" } });
-				return { cwd: repository.root, repository };
-			}),
+			Effect.map(hookRepository({ scripts: { typecheck: "exit 3" } }), (repository) => ({ cwd: repository.root, repository })),
 			({ repository }) => Effect.sync(() => rmSync(repository.root, { force: true, recursive: true })),
 		),
+	layer: NodeServices.layer,
 	name: "application setup",
 	stages: ["repository"],
 	verbs: (engine, story) => ({
@@ -38,6 +37,6 @@ export const enclosedApp = appSetup.trait("repository", "the application is insi
 	mkdirSync(engine.cwd);
 });
 
-export const worktreeApp = appSetup.trait("repository", "the application is a linked worktree", (engine) => {
-	engine.cwd = withWorktree(engine.repository, "application", join(engine.repository.root, "linked"));
+export const worktreeApp = appSetup.trait("repository", "the application is a linked worktree", function* (engine) {
+	engine.cwd = yield* withWorktree(engine.repository, "application", join(engine.repository.root, "linked"));
 });

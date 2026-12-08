@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.0 - 2026-12-08
+
+### Breaking
+
+- `heavyLockLayer` is gone. Migrate by wrapping the work in `withHeavyLock(effect, { command })`, or by calling `acquireHeavyLock` inside the Scope that should own the hold.
+- `HeavyLockOptions` keeps only `command`; `lockPath`, `pollInterval` and `hungAfter` are gone. Migrate by setting `HEAVY_PROCESS_LOCK` (through the environment or a `ConfigProvider`) instead of `lockPath`. A waiter polls every second and warns after a fifteen-minute hold.
+
+## 0.11.8 - 2026-12-08
+
+### Changed
+
+- starts its child processes through `@shivaedev/command`. A child that is neither given input nor run interactively finds stdin closed instead of an open pipe nobody writes to.
+
 ## 0.11.7 - 2026-12-06
 
 ### Changed

@@ -8,7 +8,6 @@ export interface EventuallyOptions {
 	readonly interval?: Duration.Input;
 	readonly timeout?: Duration.Input;
 	readonly times?: number;
-	readonly wait?: Effect.Effect<void>;
 }
 
 export const eventually = Effect.fnUntraced(function* <A, E, R>(
@@ -19,7 +18,7 @@ export const eventually = Effect.fnUntraced(function* <A, E, R>(
 	const started = yield* Clock.currentTimeMillis;
 	const timeout = options?.timeout === undefined ? undefined : Duration.toMillis(options.timeout);
 	const interval = options?.interval ?? "10 millis";
-	const wait = options?.wait ?? ("adjust" in clock ? TestClock.adjust(interval) : Effect.sleep(interval));
+	const wait = "adjust" in clock ? TestClock.adjust(interval) : Effect.sleep(interval);
 	let retriesLeft = options?.times;
 	while (true) {
 		const result = yield* Effect.result(effect);

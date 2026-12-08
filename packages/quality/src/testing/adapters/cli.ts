@@ -1,17 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { format } from "node:util";
 import { Config, ConfigProvider, Console, Effect, Option } from "effect";
+import { type CommandResult, runCommand } from "@shivaedev/command/runCommand.ts";
 import { exitCode, explained, services } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
 import { isolatedEnvironment, qualityGitEnvironment } from "#testing/adapters/git.ts";
-
-export interface Run {
-	readonly status: number | null;
-	readonly stderr: string;
-	readonly stdout: string;
-}
 
 const SOURCE = import.meta.url.endsWith(".ts");
 const CLI = fileURLToPath(new URL(SOURCE ? "../../cli.ts" : "../../cli.js", import.meta.url));
@@ -83,7 +77,7 @@ export function capturing(output: Output): Console.Console {
 }
 
 // Runs the executable's program in this process, which imports each config path once: after a command rewrites the config, spawn `quality`. The host's CI and cloud session variables would choose the rule set, so only the given variables do; Quality's git children read the process environment, so a given git variable, such as GIT_CONFIG_GLOBAL, replaces the isolated one there.
-export function runQualityWith(root: string, variables: Readonly<Record<string, string>>, ...args: readonly string[]): Effect.Effect<Run> {
+export function runQualityWith(root: string, variables: Readonly<Record<string, string>>, ...args: readonly string[]): Effect.Effect<CommandResult> {
 	return Effect.scoped(
 		Effect.gen(function* () {
 			const output: Output = { stderr: "", stdout: "" };
@@ -103,18 +97,17 @@ export function runQualityWith(root: string, variables: Readonly<Record<string, 
 				Effect.provide(services),
 				Effect.exit,
 			);
-			return { status: exitCode(exit), ...output };
+			return { exitCode: exitCode(exit), ...output };
 		}),
 	);
 }
 
-export function runQuality(root: string, ...args: readonly string[]): Effect.Effect<Run> {
+export function runQuality(root: string, ...args: readonly string[]): Effect.Effect<CommandResult> {
 	return runQualityWith(root, {}, ...args);
 }
 
-export function quality(root: string, ...args: readonly string[]): Run {
-	const result = spawnSync("node", qualityArgs(args), { cwd: root, encoding: "utf8", env: isolatedEnvironment(root) });
-	return { status: result.status, stderr: result.stderr, stdout: result.stdout };
-}
+export const quality = Effect.fn("QualityTesting.quality")(function* (root: string, ...args: readonly string[]) {
+	return yield* runCommand("node", qualityArgs(args), { cwd: root, env: isolatedEnvironment(root) });
+});
 
 export const CLI_EXIT = { invalid: 2, passed: 0, rejected: 1 } as const;

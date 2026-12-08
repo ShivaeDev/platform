@@ -1,5 +1,159 @@
 # Changelog
 
+## 0.53.0 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.31.1 to 0.31.2.
+- Update `@shivaedev/agent-codex` from 0.8.2 to 0.8.3.
+- Update `@shivaedev/changes` from 0.14.4 to 0.15.0.
+- Update `@shivaedev/contract` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/discord` from 0.8.0 to 0.8.1.
+- Update `@shivaedev/email` from 0.11.0 to 0.11.1.
+- Update `@shivaedev/events` from 0.5.2 to 0.5.3.
+- Update `@shivaedev/github` from 0.23.0 to 0.23.1.
+- Update `@shivaedev/identity` from 0.49.0 to 0.50.0.
+- Update `@shivaedev/jobs` from 0.50.0 to 0.51.0.
+- Update `@shivaedev/mcp` from 0.13.1 to 0.13.2.
+- Update `@shivaedev/rate-limit` from 0.9.3 to 0.9.4.
+- Update `@shivaedev/react` from 0.65.0 to 0.66.0.
+- Update `@shivaedev/reconciler` from 0.4.0 to 0.4.1.
+- Update `@shivaedev/server` from 0.53.0 to 0.53.1.
+- Update `@shivaedev/service` from 0.9.3 to 0.10.0.
+- Update `@shivaedev/sql` from 0.62.0 to 0.62.1.
+- Update `@shivaedev/webhooks` from 0.15.0 to 0.15.1.
+
+### Breaking
+
+- `@shivaedev/changes`: `Channel.open` and the `Frame`, `CommitFrame` and `Outcome` types from `@shivaedev/changes/frame.ts` are removed, along with Promise-driver settlement. Bind a transaction with `within(native)`, or record through `@shivaedev/sql`'s `transact` and `invalidateOnCommit`.
+- `@shivaedev/changes`: `Channel.batch` is removed. Group writes in `transact` instead; changes recorded outside a transaction publish at once.
+- `@shivaedev/changes`: `ChannelOptions.onPublishFailure` and the `PublishFailure` type from `@shivaedev/changes/publish.ts` are removed. Delete the option: a failed publish is always logged and the committed result stands. Put any retry or escalation in the `publish` function.
+- `@shivaedev/changes`: The channel's `BeforeCommit` and `Sink` references are removed. Pass the hook as the `beforeCommit` option and the delivery as `publish`, and replace committed delivery in a scope with `CommittedSink`. The `BeforeCommit` hook type stays.
+- `@shivaedev/changes`: `makeFrame` from `@shivaedev/changes/frame.ts` is removed, with no replacement: frames are internal to `within`.
+- `@shivaedev/changes`: `contextualFrame` from `@shivaedev/changes/adapters/contextualFrame.ts` is removed, with no replacement: `within` runs the hook and sink on the caller's context itself.
+- `@shivaedev/changes`: `makeBuffer(parent)` from `@shivaedev/changes/frame.ts` no longer takes a `kind`, and `Buffer` no longer has one, since every frame is a transaction. Drop the first argument.
+- `@shivaedev/changes`: `publisher(name)` from `@shivaedev/changes/publish.ts` no longer takes a failure policy and always logs a failed publish. Drop the second argument.
+- `@shivaedev/identity`: `betterAuthMount` no longer takes `clientIp: "railway"`. On Railway, set `AUTH_CLIENT_IP_HEADER=x-real-ip` with `TRUSTED_PROXY=100.64.0.0/10`, as `@shivaedev/deploy`'s `webService` already does; auth then reads `X-Real-IP` and ignores client-sent `X-Forwarded-For`.
+- `@shivaedev/identity`: `betterAuthMount` no longer takes `hardening`, so an email change always requires the account's current password. Send `password` with every `change-email` request, as `changeEmail(client)` already does.
+- `@shivaedev/identity`: `betterAuthMount` no longer takes `enabledPaths`, so the `provider-only` preset closes all of its endpoints. To keep an endpoint, leave out the preset and close the others in the Better Auth options' `disabledPaths`.
+- `@shivaedev/identity`: `requestTracingLayer` no longer takes `header`; request ids are read from `x-request-id`. Send the caller's id in that header.
+- `@shivaedev/identity`: `accountData` no longer takes a user reference as its second argument; the coverage check reads the user table from the auth declaration's `user.modelName`. Name the user table there.
+- `@shivaedev/identity`: `withHardening` moves from `server/better-auth/adapters/hardening.ts` to `server/better-auth/adapters/withHardening.ts`; import it from the new path. It no longer takes a second argument, and `BetterAuthHardeningOptions` is removed. Call `withHardening(options)`.
+- `@shivaedev/identity`: `providerOnlyOptions` from `server/better-auth/adapters/providerOnlyOptions.ts` no longer takes `enabledPaths`. Call `providerOnlyOptions(options)`.
+- `@shivaedev/identity`: `mountSettings` from `server/better-auth/mountSettings.ts` no longer takes `clientIp`; it reads `AUTH_CLIENT_IP_HEADER`. Call `mountSettings(options)`.
+- `@shivaedev/jobs`: `EnqueueOptions` from `server/enqueueOptions.ts` no longer has `db`, so neither does `ScheduleOptions`. `enqueue` already joins the active SQL transaction: delete the option and enqueue inside `transact` to commit the job with the application's writes.
+- `@shivaedev/jobs`: `PgBossOptions` from `server/service.ts` no longer has `clientCacheKey`, and `pgBossLayer` no longer fails with `PgBossClientOptionsError`. Provide one `pgBossLayer` to every jobs Layer of the application's Layer graph; native Layer memoization gives them one client. Delete the key.
+- `@shivaedev/jobs`: `PgBossClientOptionsError` is removed from `server/error.ts`. Delete code that catches it.
+- `@shivaedev/jobs`: `installPgBossSchema` is removed from `server/schema.ts`. Put `pgBossSchema({ schema })` in the `components` of the application's migrations, or of `makePostgresTestLayer`'s migrations for test templates.
+- `@shivaedev/jobs`: `Jobs.layer` no longer accepts `onError`: pg-boss client errors are logged as `{ event: "pg_boss_error", message }` with secrets redacted. Delete the option and read the log instead. `PgBossLayerOptions` and `PgBossDefinition["layer"]` from `server/service.ts` drop their error-handler requirements type parameter; write `PgBossLayerOptions<Registrations>`.
+- `@shivaedev/jobs`: `jobModule` from `server/jobModule.ts` drops its third type parameter, the error-handler requirements. Calls that infer it need no edit.
+- `@shivaedev/jobs`: `AcquireClientOptions` from `server/lifecycle.ts` no longer has `clientCacheKey`, `AcquiredClient` no longer has `cacheKey` or `reused`, and `ClientEngine.acquire` no longer fails with `PgBossClientOptionsError`. The `PgBoss` service from `server/PgBoss.ts` carries `client`, `schema` and `stop`; drop `reused` where you provide it.
+- `@shivaedev/jobs`: `server/adapters/lifecycle.ts` is renamed `server/adapters/clientEngine.ts`, and it no longer exports `StartingClient`. Import `clientEngine` from the new path.
+- `@shivaedev/jobs`: `server/adapters/clientErrors.ts` moves to `server/clientErrors.ts`, and `subscribeClientErrors` is removed: `observeClientErrors` sends every client error to its one listener.
+- `@shivaedev/jobs`: `server/adapters/clientCache.ts`, `server/adapters/clientErrorReporter.ts` and `server/clientErrorSubscription.ts` are removed with the client cache and `onError`.
+- `@shivaedev/jobs`: `registerJobs` from `server/adapters/register.ts` and `registerReleasedJobs` from `server/adapters/registerReleasedJobs.ts` drop their `replaceWorkers` argument, and `pgBossDefinitionLayer` from `server/adapters/pgBossDefinitionLayer.ts` drops its error-handler requirements type parameter.
+- `@shivaedev/jobs`: `PgBossClient["send"]` from `server/adapters/client.ts` takes the new `ClientSendOptions`, `EnqueueOptions` plus the per-call `db`, which `ClientUpdateOptions` now extends; `transactionDb` from `server/adapters/transactionDb.ts` is typed `ClientDatabase | undefined`.
+- `@shivaedev/service`: Removed the `ServiceRequirements` type and its module `@shivaedev/service/ServiceRequirements.ts`. Annotate an `Effect.fn` generator with `Effect.fn.Return<Success, Failure, Declared | CallerScope>`, naming the declared services directly.
+- `@shivaedev/service`: `RequirementRecord` moved from `@shivaedev/service/ServiceRequirements.ts` to `@shivaedev/service/RequirementProof.ts`. Change the import path.
+- `@shivaedev/service`: `RequirementsOf` moved from `@shivaedev/service/ServiceRequirements.ts` to `@shivaedev/service/RequirementProof.ts`. Change the import path.
+
+## 0.52.0 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.4 to 0.7.5.
+- Update `@shivaedev/admin` from 0.31.0 to 0.31.1.
+- Update `@shivaedev/agent` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/agent-claude-code` from 0.9.0 to 0.9.1.
+- Update `@shivaedev/agent-codex` from 0.8.1 to 0.8.2.
+- Update `@shivaedev/agent-opencode` from 0.7.0 to 0.7.1.
+- Update `@shivaedev/agent-pi` from 0.8.1 to 0.8.2.
+- Update `@shivaedev/command` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/contract` from 0.62.0 to 0.63.0.
+- Update `@shivaedev/discord` from 0.7.0 to 0.8.0.
+- Update `@shivaedev/email` from 0.10.14 to 0.11.0.
+- Update `@shivaedev/environment` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/errors` from 0.17.0 to 0.18.0.
+- Update `@shivaedev/events` from 0.5.1 to 0.5.2.
+- Update `@shivaedev/form` from 0.22.1 to 0.22.2.
+- Update `@shivaedev/github` from 0.22.0 to 0.23.0.
+- Update `@shivaedev/http` from 0.14.0 to 0.15.0.
+- Update `@shivaedev/identity` from 0.48.0 to 0.49.0.
+- Update `@shivaedev/jobs` from 0.49.2 to 0.50.0.
+- Update `@shivaedev/local-postgres` from 0.17.2 to 0.18.0.
+- Update `@shivaedev/mcp` from 0.13.0 to 0.13.1.
+- Update `@shivaedev/rate-limit` from 0.9.2 to 0.9.3.
+- Update `@shivaedev/react` from 0.64.0 to 0.65.0.
+- Update `@shivaedev/server` from 0.52.0 to 0.53.0.
+- Update `@shivaedev/sql` from 0.61.0 to 0.62.0.
+- Update `@shivaedev/webhooks` from 0.14.5 to 0.15.0.
+
+### Breaking
+
+- `@shivaedev/agent`: `makeRunRegistry` no longer takes `capacity` or `timeToLive`. Delete them; the registry keeps at most 10,000 attempts, evicting the oldest, for 24 hours after each attempt's latest set.
+- `@shivaedev/agent`: the `RunRetention` type is gone from `@shivaedev/agent/runRegistry.ts`. Delete its imports.
+- `@shivaedev/jobs`: `ScheduleOptions` no longer takes `precision`. Delete `schedule: { precision: "second" }`; pg-boss sends at most one job a minute for a schedule, even when its cron expression has a seconds field.
+- `@shivaedev/sql`: `postgresLayer`'s options no longer take `connectRetrySchedule` or `acquireTimeout`. Delete them; the pool does not retry a refused connection, and a checkout has no acquisition deadline, as native `PgPool` does without them.
+- `@shivaedev/sql`: `postgresLayer`'s options and `SqlNameTransforms` no longer take `transformJson`. Delete it; a `postgresLayer` client renames columns only, also with name transforms of its own, so the keys inside a `json` or `jsonb` value and a `sql.json(...)` fragment are stored and read back as written. `clientOptions` still sets native PgClient's `transformJson: false`, so `PgClient.layer(clientOptions(...))` keeps those keys too.
+- `@shivaedev/server`: `config` on `appHost` and `appDatabase` no longer takes `connectRetrySchedule`, `acquireTimeout` or `transformJson`. Delete them; the fixed values are those of sql's `postgresLayer` above.
+- `@shivaedev/react`: `SessionApp` and `sessionRouter` no longer take `signIn`. Delete the `signIn` prop or option and serve the sign-in route at `/sign-in`, where the signed-out redirect sends visitors and where a new session continues to `returnTo`. `useSignOut` already takes no options: delete any `{ signIn }` argument still passed to it.
+- `@shivaedev/webhooks`: `webhookReceiptRetention` no longer takes `name`, `cron` or `batchSize`. Delete them; the schedule is always `webhook-receipts-retention`, daily at 04:23 UTC, and it deletes in batches of 1000.
+- `@shivaedev/webhooks`: `@shivaedev/webhooks/server/ReceiptBatchSize.ts` is gone with `batchSize`. Delete its imports; no batch size is configurable.
+- `@shivaedev/webhooks`: `webhookRoute` no longer takes `receiptsSchema`, `webhookReceiptRetention` no longer takes `schema`, and `webhookReceipts` no longer takes `{ schema }`. Delete them and provide the schema once around the host with `Layer.succeed(WebhookReceiptsSchema, schema)` from `@shivaedev/webhooks/server/WebhookReceiptsSchema.ts`; the component, the route and `webhookReceiptRetention` read it. The component's name is always `webhook-receipts`.
+- `@shivaedev/webhooks`: `webhookRoute` no longer takes `maxBodySize`. Delete it; the route reads bodies up to the host's `maxBodySize`.
+- `@shivaedev/email`: `defineEmailQueue` requires its third argument, `{ name }`, and no longer falls back to the `transactional-email` queue name. Migrate by passing the queue name: an application that relied on the default passes `{ name: "transactional-email" }` to keep its existing pg-boss queue.
+- `@shivaedev/github`: GitHub response Schemas cap their strings, so an answer that decoded before now fails with `Schema.SchemaError` when one of these fields is over its cap:
+  - `User`: `login` (39), `type` (32), `avatarUrl` and `htmlUrl` (2048).
+  - `Issue`: label names (255), `htmlUrl` and `pullRequest.url` (2048), `createdAt`, `updatedAt` and `closedAt` (32), and its `user`.
+  - `PullRequestFile`: `filename` and `previousFilename` (4096), `sha` (64) and `status` (32).
+  - `CollaboratorPermission`: `permission` (32), `roleName` (255) and its `user`.
+  - `Commit`, `CommitDetail` and `Comparison`: commit author and committer `name` and `email` (1024), commit, parent and tree SHAs (64), their URLs and `htmlUrl` (2048), commit dates (32), and their users and files.
+  - `GitTree`: `sha` and entry SHAs (64), entry `path` (4096), entry `mode` (32) and its URLs (2048).
+  - `CheckRun`: `name` (1024) and `detailsUrl` (2048).
+  - `PullRequestComment`: the author's `login` (39) and `type` (32).
+  - `GitHubApp.viewerRepositories`: the account login and repository owner logins (39), repository names (255), repository `htmlUrl` (2048) and the collaborator permission (32).
+- `@shivaedev/github`: One over-cap value fails the whole answer or list page. Issue and comment bodies, commit messages, patches and check-run output stay bounded only by the response byte limit. To migrate, handle `Schema.SchemaError` where an over-cap answer should be skipped, for example with `onDecodeError: "skip"` on a list.
+- `@shivaedev/server`: `appHost` answers CORS for everything it serves through one middleware, and an application route no longer declares its own. It covers `/rpc`, `/api/auth`, application routes, `fetchRoute` handlers, mounted package routes such as webhooks and host routes such as `/health`. An origin in identity's `trustedOrigins` on `SessionPolicy.origin` receives its exact value with credentials. An origin in `SessionPolicy.nativeOrigins` receives it without credentials, with `set-auth-token` exposed and the browser's cookie removed from the request. Either origin's preflight is answered without running the handler, for `GET`, `HEAD`, `PUT`, `PATCH`, `POST` and `DELETE` and the headers it asks for, so a route registered only for `GET` needs no `OPTIONS` route; `/rpc` and `/api/auth` now answer with that same list instead of `POST` or `GET, POST` and a fixed header list. Any other foreign origin's preflight receives 403, and its actual request reaches the handler with no CORS headers. A route that served public CORS, such as `allowedOrigins: ["*"]`, now answers only those origins, and an existing API mounted at `/rpc` without a group no longer answers foreign preflights itself. `nativeClientOrigins` from `@shivaedev/server/nativeClientOrigins.ts` and `trustedOriginsCors` are removed. To migrate an application route that answered CORS itself:
+  1. Delete `HttpMiddleware.cors`, `trustedOriginsCors` and the route's own origin list.
+  2. List each browser origin that calls it in identity's `trustedOrigins`, and each bundled client origin in the auth declaration's `nativeOrigins`.
+  3. Serve the route through `routes` as a native `HttpRouter` route or with `fetchRoute`; drop any `OPTIONS` registration that existed only for preflight.
+- `@shivaedev/identity`: with `nativeOrigins` declared, the mounted auth route admits a request of any method only over loopback or the host's trusted proxy, the transport `/rpc` admits, and refuses any other with 403. It reads the proxy trust from `HostClientAddress`, which `appHost` provides to every application route. A native client that reached `/api/auth` some other way now receives 403; serve the host behind loopback or set its trusted proxy.
+- `@shivaedev/identity`: `HostClientAddress` moved from `@shivaedev/server/HostClientAddress.ts` to `@shivaedev/identity/server/HostClientAddress.ts`, so the auth mount reads the host's proxy trust. Change the import path.
+- `@shivaedev/http`: `makeApiClient` from `apiClient.ts` replaces `makeReadClient` from `readClient.ts` as the one client for outside JSON APIs. It has two calls: `read(url | request)` asks the API for something and answers with an `Option`, where an HTTP 404 is `Option.none()`; `write(request)` changes something at the API, is never cached and fails on an HTTP 404 like any other status. Replace `get(url)` and `query(request)` with `read`, which now always returns an `Option`, and `send(request)` with `write` for writes and token refreshes or with `read` for a GET.
+- `@shivaedev/http`: the `notFound` option is gone, since every `read` answers a 404 with `Option.none()`; drop `notFound: "none"` and keep the `Option` handling, and for a read that used to fail on 404, handle `Option.none()` where it treated the `status` 404 failure.
+- `@shivaedev/http`: `cacheFor: Duration` replaces `capacity` and `timeToLive`. The cache holds at most 256 answers; replace `{ capacity, timeToLive }` with `{ cacheFor: timeToLive }`.
+- `@shivaedev/http`: `timeout` is optional and defaults to 30 seconds; drop `timeout: "30 seconds"`.
+- `@shivaedev/http`: `ReadClient`, `ReadClientError`, `ReadClientFailure` and `ReadClientOptions` are renamed `ApiClient`, `ApiClientError`, `ApiClientFailure` and `ApiClientOptions`, and the failure's tag is `ApiClientError`; update imports and `Effect.catchTag("ReadClientError", …)`.
+- `@shivaedev/github`: `exchangeTimeout` from `exchangeTimeout.ts` is removed; use `withinExchangeBudget` from `@shivaedev/http/withinExchangeBudget.ts`, with `DEFAULT_EXCHANGE_BUDGET` for the same thirty seconds.
+- `@shivaedev/identity`: `betterAuthMount` reads the Better Auth secret only from `BETTER_AUTH_SECRET`. The declaration's options no longer accept `secret`, and passing it fails to compile. Remove `secret` from `defineAuth({ options })` and set `BETTER_AUTH_SECRET`; a story supplies it through the `ConfigProvider` it gives the mount. Applications that set `BETTER_AUTH_SECRET` change nothing. A function typed over the declaration's options, such as `appAuth<const TOptions extends BetterAuthOptions>(options: TOptions)`, or a value typed as `BetterAuthOptions`, no longer compiles with `defineAuth` or `betterAuthMount`. Constrain it to `Omit<BetterAuthOptions, "secret">` instead.
+- `@shivaedev/local-postgres`: `localPostgres` no longer takes `ReadinessOptions`, and the `ReadinessOptions` type is gone. Setup checks readiness up to 30 times, one second apart. Migrate by calling `localPostgres(environment)` without a second argument.
+- `@shivaedev/email`: an unset `NODE_ENV`, `staging` and every value other than `development` or `test` now count as a deployment. Previously only `production` did. In a deployment `mailerLayer()` sends through Resend and requires `EMAIL_FROM` and `RESEND_API_KEY` instead of printing messages with their live links to stdout, the log mailer writes only the redacted log record, and `authEmailQueue` requires `PUBLIC_URL` instead of defaulting to `http://127.0.0.1:5173`. `pnpm dev` from `@shivaedev/server` already sets `NODE_ENV=development` and Vitest sets `test`. Set `NODE_ENV=development` for local processes that relied on an unset `NODE_ENV` meaning development, and pass `NODE_ENV=test` to a child process a test starts with its own environment (`extendEnv: false`). `NODE_ENV` is now read only from the process environment: a `ConfigProvider` that sets it no longer changes the answer, so a test that simulated a deployment that way provides `ProcessConfigProvider` from `@shivaedev/environment/deployment.ts` instead.
+- `@shivaedev/server`: the host follows the same rule. `makePlatformRuntime` honors `developmentCacheKey` only under `NODE_ENV=development` or `test`, so an unset `NODE_ENV` or `staging` no longer shares cached runtimes; local trace storage stays limited to `NODE_ENV=development`. Set `NODE_ENV` explicitly where a process relied on an unset value to cache its runtime.
+- `@shivaedev/email`: `isProduction` from `@shivaedev/email/server/isProduction.ts` is removed; yield `isDeployment` from `@shivaedev/environment/deployment.ts`.
+- `@shivaedev/errors`: word outages in `BoundaryWording`. `rpcBoundary` and `rpcBoundaryHandlers` no longer take `unavailable` or `message`, and `infrastructureRejection` is gone, so the boundary alone builds the `ServiceUnavailable` for a retryable failure. Every boundary reads both texts from `BoundaryWording` in its environment when it answers, so an application words its failures once. Code that called `infrastructureRejection` to test a failure calls `isRetryable(failure)` instead. Migrate the wording by moving the texts to `appModules(modules, { wording: { message, unavailable } })`, or, for a hand-written handler Layer, by providing `Layer.succeed(BoundaryWording, { message, unavailable })` to it.
+- `@shivaedev/contract`: `defineModule`, `query` and `command` no longer take `unavailable`; the application's `BoundaryWording` words every module's outages. Migrate by moving a module's or operation's text to `appModules(modules, { wording: { unavailable } })`.
+- `@shivaedev/react`: `sessionRoot` from `@shivaedev/react/client/sessionRoot.ts` no longer takes `modules` and `signedIn`, so it no longer builds a root for a route tree assembled outside `sessionRouter`. `sessionRouter` builds the root route and hands it the signed-in shell's query. To migrate, drop the two options and add the app's routes through its client modules' `routes(root)`, so `sessionRouter` builds the tree.
+- `@shivaedev/sql`: `makeOrderedChildren` from `@shivaedev/sql/makeOrderedChildren.ts` and `ChildOrderError` from `@shivaedev/sql/orderedChildStatements.ts` are removed. Keep a position column on an ordinary repository and write `append`, `move` and `reorder` as native SQL inside `transact`, locking the parent row with `select ... for update`.
+- `@shivaedev/sql`: `backfillPostgres` and `BackfillInsideTransaction` from `@shivaedev/sql/backfillPostgres.ts` are removed. Run each batch as its own `transact` that takes `advisoryXactLock`, reads the checkpoint, processes the rows and saves the checkpoint, and loop until a batch processes no rows.
+- `@shivaedev/sql`: `deleteGroupsBatched` from `@shivaedev/sql/deleteGroupsBatched.ts` is removed. Delete children and parents with each repository's `delete` or `deleteBatched`, or with native SQL inside `transact`.
+- `@shivaedev/sql`: `compositeRecordKey` from `@shivaedev/sql/compositeRecordKey.ts` is removed. A repository read pinned to the full key, such as `findById`, already listens on the key its writes announce; for a hand-built key, use `recordKey(table, compositeId(values))` from `@shivaedev/changes/keys.ts` with the stored values in `idColumn` order.
+- `@shivaedev/sql`: `inValues` from `@shivaedev/sql/inValues.ts` is removed. Use native `sql.in(column, values)`, or ``sql`${column} in ${sql.in(values)}` `` for a qualified column; both match nothing for an empty list.
+- `@shivaedev/sql`: `Model.Group` from `@shivaedev/sql/Model.ts`, `groupColumns` and `rowMapping` from `@shivaedev/sql/adapters/groupColumns.ts`, and `storageSchema` from `@shivaedev/sql/storageSchema.ts` are removed. Declare one model field per column, and decode rows with the model or field schema directly where you called `storageSchema`.
+- `@shivaedev/sql`: Repositories no longer have `insertFromSelect` or `insertFromSelectOrIgnore`, and `InsertFromSelect`, `SelectWrites` and `makeInsertFromSelect` from `@shivaedev/sql/insertFromSelect.ts` are removed. Run `insert into ... select ... from (${yield* repository.select(query).statement}) as source` with native SQL inside `transact`, announcing the copied rows with `invalidateOnCommit`.
+- `@shivaedev/sql`: `makeRepository` no longer accepts `conflictWhere`. Target a full unique constraint with `conflictColumns`, or write the partial-index `on conflict (...) where ...` statement with native SQL.
+- `@shivaedev/sql`: `encodeGenerated` from `@shivaedev/sql/generatedValues.ts` takes only the model variant, and `makeUpsertDecoder` from `@shivaedev/sql/upsertResult.ts` takes only the model; drop the extra arguments. `InsertMany` takes only the model type parameter, and `ConflictWrites` takes the model and the excluded columns.
+- `@shivaedev/sql`: `PositiveRowCount` and `runPurgeBatches` are no longer exported from `@shivaedev/sql/batchedDelete.ts`; use `deleteBatched`.
+- `@shivaedev/github`: Token services take their secret one way, a Layer built from an Effect `Config` with the package's default variable. An application whose variable has another name passes a different `Config`.
+  - `GitHubToken.fromEnv` → `GitHubToken.layer()`. Another variable: `GitHubToken.layer(Config.option(Config.Redacted("NAME")))`. A fixed token: `GitHubToken.layer(Config.succeed(Option.some(token)))`, anonymous: `Config.succeed(Option.none())`.
+  - `GitHubToken.fromEnvOrCli` → `GitHubToken.layerOrCli()`, which takes the same optional `Config`.
+  - `githubApp(credentials)` → `githubApp(Config.succeed(credentials))`.
+- `@shivaedev/email`: `resendMailerLayer({ apiKey })` → `resendMailerLayer(Config.succeed(apiKey))`. `resendMailerLayer()` still reads `RESEND_API_KEY`; another variable is `resendMailerLayer(Config.Redacted("NAME"))`.
+- `@shivaedev/github`: `githubAppFromEnv` → `githubApp()`, which reads the same variables by default.
+- `@shivaedev/discord`: `DiscordToken.fromEnv` → `DiscordToken.layer()`, which reads `DISCORD_TOKEN` by default; another variable is `DiscordToken.layer(Config.Redacted("NAME"))`. Provide a fixed token with `DiscordToken.layer(Config.succeed(token))` instead of `Layer.succeed(DiscordToken)(token)`.
+- `@shivaedev/errors`: `TransientFailure` is the interface `{ readonly isTransient: true }` instead of the union of `AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests`, and `isTransientFailure` accepts any value carrying that mark instead of instances of those three classes. To make an application's rejection transient, mark the error class instead of listing its tag: `class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing", { message: Schema.String }) { get isTransient(): true { return true; } }`.
+- `@shivaedev/contract`: a query no longer lists `transient` rejection tags, in a declaration or a `run` query, and its wire entry and `clientContract` query carry none; `readsAgain`, `transientRejections` and `@shivaedev/contract/transientRejections.ts` are gone, as is `live`'s `transient` option. Mark the error class instead of listing its tag.
+- `@shivaedev/react`: a `queryRoute` failure handler can no longer be `{ retry: true, show }`; mark the error class instead, and the route offers Retry for it.
+
 ## 0.51.0 - 2026-12-07
 
 ### Added

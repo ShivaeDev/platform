@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.0 - 2026-12-08
+
+### Breaking
+
+- `.changeset/changesets.config.ts` no longer takes `packages`; release planning always reads `packages/*` and `examples/*`. Delete `packages` from `defineConfig`, and move any package outside those folders into one of them.
+- `.changeset/changesets.config.ts` no longer takes `versionFloors`, and `nextVersion` no longer takes a floor. Set a moved package's manifest version to its latest published version instead.
+- `computePlan`, `planDiff`, `validateDiff`, `planRelease`, `readWorkspace` and `readHistory` no longer take a config, and `checkRepository` takes `(root, baseRef?)`. Drop the config argument; only `applyRelease` takes one, for its hooks. `packagePatterns(config)` is replaced by the `packageFolders` constant.
+- `collectReleaseNotes` is gone, and `collectMigrationNotes` moves from `releaseNotes.ts` to `@shivaedev/releases/collectMigrationNotes.ts`. Build release notes from `collectMigrationNotes` and each package's changelog section.
+- `collectChangelog` and `collectPackageNotes` require the package's published dependency names. Pass `[]` for a package without any.
+
+## 0.18.1 - 2026-12-08
+
+### Fixed
+
+- `checkReleaseCoverage` fails a frozen release when a changeset it leaves pending names a package the release publishes, naming the file and asking to let the release PR regenerate. Such a package would otherwise ship the change from main without its note.
+
 ## 0.18.0 - 2026-12-07
 
 ### Changed

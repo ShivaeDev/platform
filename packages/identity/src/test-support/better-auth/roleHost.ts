@@ -15,6 +15,7 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { TestRoles } from "#test/auth/permissions.ts";
+import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { annotationsOf, httpClient, ORIGIN, recorder } from "#test/rpc/harness.ts";
 
 const Api = RpcGroup.make(Rpc.make("Profile", { success: SessionUserSchema }))
@@ -43,7 +44,7 @@ export const roleHost = Effect.fnUntraced(function* () {
 		Layer.provide([handlers, authenticatedUserLayer(), requestTracingLayer(), RpcSerialization.layerJson]),
 	);
 	const app = HttpRouter.toWebHandler(
-		Layer.merge(mounted.routes, rpc).pipe(
+		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(recorded.layer),
 			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
 		),

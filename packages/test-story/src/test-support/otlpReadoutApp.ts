@@ -61,11 +61,7 @@ export function otlpReadoutApp(protobuf: boolean, immediate = false, postgres = 
 					Layer.provide(FetchHttpClient.layer),
 				),
 			).pipe(Scope.provide(scope));
-			const sql = postgres
-				? yield* PgClient.makeClient({ url: Redacted.make(database.url ?? "postgresql://integration-tests-disabled") }).pipe(
-						Effect.provide(Reactivity.layer),
-					)
-				: undefined;
+			const sql = postgres ? yield* PgClient.makeClient({ url: database.url }).pipe(Effect.provide(Reactivity.layer)) : undefined;
 			return { contexts, host, receiver, scope, sql };
 		},
 		inspect: ({ receiver }) => ({ errors: receiver.errors(), queries: receiver.queries(), spans: receiver.spans.map(({ name }) => name) }),

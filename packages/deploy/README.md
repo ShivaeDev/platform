@@ -29,7 +29,7 @@ export default defineRailway((ctx, project) =>
 
 ## Choose the database settings
 
-`databaseService` checks the Postgres image startup metadata before yielding its definition. It takes a name, required `limits.cpu` and `limits.memoryBytes`, optional `limits.diskBytes`, Railway's native `region`, a native `volume(...)` definition and optional `pageCacheTrim`. Limits become `deploy.limitOverride.containers`. The returned `database` remains editable for other Railway settings.
+`databaseService` checks the Postgres image startup metadata before yielding its definition. It takes a name, required `limits.cpu` and `limits.memoryBytes`, Railway's native `region` and a native `volume(...)` definition. Limits become `deploy.limitOverride.containers`. The returned `database` remains editable for other Railway settings.
 
 `resources` declares the database and a standalone volume, the same shape `railway config pull` writes, with no attachment or mount on the service. For a project that already has the volume, copy its name and config from the pulled file:
 
@@ -55,7 +55,7 @@ export const postgresSchedules = {
 
 The command sends each GraphQL call through the `RailwayGraphql` service in `railway/Graphql.ts`. A GraphQL error, an HTTP failure or a call Railway has not answered after thirty seconds fails with `RailwayGraphqlError`. When Railway refuses with an HTTP status and GraphQL errors in the body, the message names the status and Railway's own messages, such as `Railway GraphQL failed: HTTP 400: Volume instance not found`. `checkPostgresSchedules` and `applyPostgresSchedules` in `railway/postgresSchedules.ts` are Effects that need `RailwayGraphql.layer({ token })` and an `HttpClient`.
 
-Set `RAILWAY_TOKEN` (or `RAILWAY_API_TOKEN`), `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_POSTGRES_VOLUME_INSTANCE_ID`, then run the command from the app root. `--config` selects the TypeScript module exporting `postgresSchedules`; it defaults to `.railway/postgres-schedules.ts`.
+Set `RAILWAY_API_TOKEN` to a Railway account or workspace token, `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_ID` and `RAILWAY_POSTGRES_VOLUME_INSTANCE_ID`, then run the command from the app root. `--config` selects the TypeScript module exporting `postgresSchedules`; it defaults to `.railway/postgres-schedules.ts`.
 
 ```sh
 node node_modules/@shivaedev/deploy/dist/cli.js
@@ -68,7 +68,7 @@ Railway bills container `memory.current`, which includes the Linux file cache. A
 
 The start command launches a background loop that checks `/sys/fs/cgroup/memory.current` every 30 seconds. When usage exceeds 262,144,000 bytes (250 MiB), or 900 seconds have passed since the last trim, it runs `find "$PGDATA" -type f -exec dd iflag=nocache count=0 status=none if={} \;`. Each invocation asks Linux to discard clean cached pages for that file with `posix_fadvise(DONTNEED)`; dirty pages remain. The first check also trims when the system epoch is already beyond the fallback interval.
 
-Override `pageCacheTrim.thresholdBytes`, `pageCacheTrim.checkIntervalSeconds` or `pageCacheTrim.fallbackIntervalSeconds`. The loop runs in the background while the shell immediately executes Railway's own startup chain:
+The loop runs in the background while the shell immediately executes Railway's own startup chain:
 
 ```sh
 /usr/bin/tini -g -- /usr/local/bin/wrapper.sh postgres -p 5432 -c "listen_addresses=*"

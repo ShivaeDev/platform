@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
-import { Effect, Redacted, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { passwordUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -18,7 +18,7 @@ const SessionBody = Schema.Struct({ user: SessionUserSchema });
 const postgres = makePostgresTestLayer({
 	maxConnections: 1,
 	migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });
 
 export const passwordAuth = storyKit({

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/github` from 0.23.0 to 0.23.1.
+- Update `@shivaedev/jobs` from 0.50.0 to 0.51.0.
+- Update `@shivaedev/sql` from 0.62.0 to 0.62.1.
+
+## 0.15.0 - 2026-12-08
+
+### Breaking
+
+- `webhookReceiptRetention` no longer takes `name`, `cron` or `batchSize`. Delete them; the schedule is always `webhook-receipts-retention`, daily at 04:23 UTC, and it deletes in batches of 1000.
+- `@shivaedev/webhooks/server/ReceiptBatchSize.ts` is gone with `batchSize`. Delete its imports; no batch size is configurable.
+- `webhookRoute` no longer takes `receiptsSchema`, `webhookReceiptRetention` no longer takes `schema`, and `webhookReceipts` no longer takes `{ schema }`. Delete them and provide the schema once around the host with `Layer.succeed(WebhookReceiptsSchema, schema)` from `@shivaedev/webhooks/server/WebhookReceiptsSchema.ts`; the component, the route and `webhookReceiptRetention` read it. The component's name is always `webhook-receipts`.
+- `webhookRoute` no longer takes `maxBodySize`. Delete it; the route reads bodies up to the host's `maxBodySize`.
+
 ## 0.14.5 - 2026-12-07
 
 ### Changed

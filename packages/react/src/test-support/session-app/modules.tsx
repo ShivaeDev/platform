@@ -1,4 +1,4 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { permission } from "@shivaedev/access/permission.ts";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
@@ -15,6 +15,7 @@ import {
 	MarketingPage,
 	SignIn,
 	SignOutButton,
+	StartPage,
 	WorkspacePage,
 } from "#test/session-app/screens.tsx";
 
@@ -22,7 +23,7 @@ export const ReadReports = permission("reports.read");
 
 export const accountModule = clientModule({}, () => ({
 	routes: (root) => [
-		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in" }),
+		createRoute({ component: SignIn, getParentRoute: () => root, path: "/sign-in", staticData: { signedOut: true } }),
 		createRoute({ component: () => <SignIn title="Join" />, getParentRoute: () => root, path: "/join", staticData: { signedOut: true } }),
 	],
 }));
@@ -82,6 +83,37 @@ export const reportsModule = clientModule({}, () => ({
 
 export const diaryModule = clientModule({ diary: Diary }, ({ diary }) => ({
 	routes: (root) => [createRoute({ component: () => <DiaryView diary={diary} />, getParentRoute: () => root, path: "/diary" })],
+}));
+
+export const journalModule = clientModule({ diary: Diary, tally: Counter }, ({ diary, tally }) => ({
+	routes: (root) => [
+		createRoute({
+			component: () => <h1>Ledger</h1>,
+			getParentRoute: () => root,
+			...queryRoute(() => tally.count.query()),
+			path: "/ledger",
+			staticData: { permission: ReadReports },
+		}),
+		createRoute({ component: StartPage, getParentRoute: () => root, path: "/start", staticData: { signedIn: true } }),
+		createRoute({
+			component: () => <h1>Journal</h1>,
+			getParentRoute: () => root,
+			...queryRoute(() => diary.entries.query()),
+			path: "/journal",
+			staticData: { signedIn: true },
+		}),
+	],
+}));
+
+export const vaultModule = clientModule({ tally: Counter }, ({ tally }) => ({
+	routes: (root) => {
+		const layout = createRoute({ getParentRoute: () => root, id: "_vault", ...queryRoute(() => tally.count.query()) });
+		return [
+			layout.addChildren([
+				createRoute({ component: () => <h1>Vault</h1>, getParentRoute: () => layout, path: "/vault", staticData: { permission: ReadReports } }),
+			]),
+		];
+	},
 }));
 
 export const brokenModule = clientModule({}, () => ({
@@ -151,6 +183,18 @@ export const deskModule = clientModule({}, () => ({
 			desk.addChildren([
 				createRoute({ component: () => <h1>Desk notes</h1>, getParentRoute: () => desk, path: "/notes" }),
 				createRoute({ component: () => <h1>Desk report</h1>, getParentRoute: () => desk, path: "/admin/reports/$id" }),
+			]),
+		];
+	},
+}));
+
+export const ledgerModule = clientModule({}, () => ({
+	routes: (root) => {
+		const ledger = createRoute({ component: Outlet, getParentRoute: () => root, path: "/ledger", staticData: { signedIn: true } });
+		return [
+			ledger.addChildren([
+				createRoute({ component: () => <h1>Ledger index</h1>, getParentRoute: () => ledger, path: "/" }),
+				createRoute({ component: () => <h1>Ledger entry</h1>, getParentRoute: () => ledger, path: "/entries/$entryId" }),
 			]),
 		];
 	},

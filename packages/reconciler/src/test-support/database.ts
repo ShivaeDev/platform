@@ -1,4 +1,4 @@
-import { Effect, Redacted } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -11,5 +11,5 @@ export const database = makePostgresTestLayer({
 		yield* sql`create table failures (name text not null, cause text not null)`;
 		yield* sql`insert into tasks (id, title) values (1, 'initial')`;
 	}),
-	url: Redacted.make(testDatabase.url ?? "postgresql://integration-tests-disabled"),
+	url: testDatabase.url,
 });

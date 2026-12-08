@@ -1,7 +1,7 @@
 import { Config, ConfigProvider, Effect, Option, Result, Schema } from "effect";
 import * as NetAddress from "effect/net/NetAddress";
-import { TrustedProxy } from "@shivaedev/identity/server/adapters/trustedProxy.ts";
-import { clientIpHeaderConfig } from "@shivaedev/identity/server/clientAddress.ts";
+import { TrustedProxy } from "@shivaedev/http/server/adapters/trustedProxy.ts";
+import { clientIpHeaderConfig } from "@shivaedev/http/server/clientAddress.ts";
 import { TrustedProxyRequired } from "#TrustedProxyRequired.ts";
 
 interface Options {

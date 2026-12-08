@@ -17,7 +17,7 @@ unusedRepository.it(
 	[],
 	function* ({ cli }) {
 		const result = yield* cli("lint");
-		const exitCode = result.status;
+		const exitCode = result.exitCode;
 		expect(exitCode).toBe(1);
 		expect(result.stdout).toContain("error code/unused");
 		expect(result.stdout).toContain("packages/app/src/orphan.ts");
@@ -35,7 +35,7 @@ unusedRepository.it(
 
 unusedRepository.it("resolves script file arguments from their declaring manifests across workspaces", [crossWorkspaceEntries], function* ({ cli }) {
 	const result = yield* cli("lint");
-	const exitCode = result.status;
+	const exitCode = result.exitCode;
 	expect(exitCode).toBe(1);
 	expect(result.stdout).toContain("Unused file. Remove it or reach it from a declared entry point: packages/app/src/orphan.ts");
 	for (const path of [
@@ -52,7 +52,7 @@ unusedRepository.it("resolves script file arguments from their declaring manifes
 
 unusedRepository.it("reports unused and missing package dependencies in workspace members", [dependencyDebt], function* ({ cli }) {
 	const result = yield* cli("lint");
-	const exitCode = result.status;
+	const exitCode = result.exitCode;
 	expect(exitCode).toBe(1);
 	expect(result.stdout).toContain("Unused dependency. Remove it from the package manifest if it is no longer needed: left-pad");
 	expect(result.stdout).toContain("Missing package dependency. Declare it in the importing package's manifest: missing-package");
@@ -60,10 +60,10 @@ unusedRepository.it("reports unused and missing package dependencies in workspac
 
 unusedRepository.it("passes with existing findings recorded by the normal baseline command", [], function* ({ cli, read }) {
 	const recorded = yield* cli("baseline", "write");
-	expect(recorded.status).toBe(0);
+	expect(recorded.exitCode).toBe(0);
 	expect(read("packages/app/quality-baseline.jsonl")).toContain('"rule":"code/unused"');
 	const result = yield* cli("lint");
-	expect(result.status).toBe(0);
+	expect(result.exitCode).toBe(0);
 	expect(result.stdout).toContain("quality: passed.");
 });
 
@@ -76,7 +76,7 @@ unusedRepository.it("counts imports through the application's declared dependenc
 
 unusedRepository.it("refuses a permanent exception while keeping the unused file visible", [exceptionRequested], function* ({ cli }) {
 	const result = yield* cli("lint");
-	const exitCode = result.status;
+	const exitCode = result.exitCode;
 	expect(exitCode).toBe(1);
 	expect(result.stdout).toContain("names a rule that takes no exceptions");
 	expect(result.stdout).toContain("Unused file. Remove it or reach it from a declared entry point: packages/app/src/orphan.ts");
@@ -84,14 +84,14 @@ unusedRepository.it("refuses a permanent exception while keeping the unused file
 
 unusedRepository.it("refuses options that would hide unused code", [optionsRequested], function* ({ cli }) {
 	const result = yield* cli("lint");
-	const exitCode = result.status;
+	const exitCode = result.exitCode;
 	expect(exitCode).toBe(2);
 	expect(result.stderr).toContain("this rule takes no options");
 });
 
 unusedRepository.it("keeps manifest Knip suppressions from hiding Quality findings", [dependencyDebt, nativeSuppressions], function* ({ cli }) {
 	const result = yield* cli("lint");
-	const exitCode = result.status;
+	const exitCode = result.exitCode;
 	expect(exitCode).toBe(1);
 	expect(result.stdout).toContain("Unused file. Remove it or reach it from a declared entry point: packages/app/src/orphan.ts");
 	expect(result.stdout).toContain("Unused export. Remove the export or use it from an entry point: unused");
@@ -118,7 +118,7 @@ unusedRepository.it(
 
 unusedRepository.it("reports a package import alias that nothing imports", [unusedSubpathImport], function* ({ cli }) {
 	const result = yield* cli("lint");
-	const exitCode = result.status;
+	const exitCode = result.exitCode;
 	expect(exitCode).toBe(1);
 	expect(result.stdout).toContain(
 		"Unused subpath import. Remove the `#` entry from the package manifest's imports or import a module through it: #forgotten.tsx",

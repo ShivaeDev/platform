@@ -1,4 +1,5 @@
 import { expect } from "@effect/vitest";
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bridge } from "#test/bridge.ts";
 
@@ -56,4 +57,32 @@ bridge.it("a tool call that asks for progress hears it before the answer", [], f
 
 	expect(progress).toStrictEqual([0]);
 	expect(reply).toMatchObject({ content: [{ text: "alice", type: "text" }], isError: false });
+});
+
+const MEBIBYTE = 1024 * 1024;
+
+bridge.it("a tool call carrying a 512 KiB question reaches alice's tool", [], function* ({ callCarrying, calls, start }) {
+	yield* start("alice");
+
+	const answer = yield* callCarrying("session-1", "large-call", MEBIBYTE / 2);
+
+	yield* outcomes([
+		["answer", () => Effect.succeed(answer), "answered"],
+		[
+			"tool calls",
+			() => Effect.map(calls(), (made) => made.map(({ callId, session }) => ({ callId, session }))),
+			[{ callId: "large-call", session: "alice" }],
+		],
+	]);
+});
+
+bridge.it("a tool call over 1 MiB is answered 413 before alice's tool runs", [], function* ({ callCarrying, calls, start }) {
+	yield* start("alice");
+
+	const answer = yield* callCarrying("session-1", "oversized-call", MEBIBYTE);
+
+	yield* outcomes([
+		["answer", () => Effect.succeed(answer), "payload too large"],
+		["tool calls", () => calls(), []],
+	]);
 });
