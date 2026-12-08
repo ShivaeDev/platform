@@ -18,11 +18,6 @@ const UNRUNNABLE = [
 	["a source folder that does not exist", [config('{ sources: ["srcc"] }')], 'source "srcc" does not exist'],
 	["a baseline that is not JSON Lines", [config("{}"), { content: "[]", path: "quality-baseline.jsonl" }], "quality-baseline.jsonl is invalid"],
 	[
-		"only a baseline in the earlier format",
-		[config("{}"), { content: "{}\n", path: "quality/baseline.json" }],
-		"Run `quality baseline migrate --from quality/baseline.json` to move it to quality-baseline.jsonl",
-	],
-	[
 		"a local rule whose check throws",
 		[
 			{

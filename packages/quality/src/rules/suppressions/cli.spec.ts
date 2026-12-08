@@ -18,13 +18,7 @@ const EMPTY_PATTERN_OFF = {
 	path: "biome.json",
 };
 
-const EXPLICIT_ANY_OFF = {
-	content:
-		'{\n\t"extends": ["@shivaedev/quality/biome/preset.json"],\n\t"overrides": [{ "includes": ["src/vitest.ts"], "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } } }]\n}\n',
-	path: "biome.json",
-};
-
-const EMPTY_PATTERN_DECLARED = {
+const EMPTY_PATTERN_OPTION = {
 	content:
 		'export default {\n\trules: {\n\t\t"suppressions/biome-overrides": {\n\t\t\toptions: {\n\t\t\t\tdeclared: [\n\t\t\t\t\t{\n\t\t\t\t\t\tincludes: ["src/vitest.ts"],\n\t\t\t\t\t\treason: "Vitest reads the fixture\'s first parameter and needs an object pattern.",\n\t\t\t\t\t\trule: "lint/correctness/noEmptyPattern",\n\t\t\t\t\t},\n\t\t\t\t],\n\t\t\t},\n\t\t},\n\t},\n};\n',
 	path: "quality.config.ts",
@@ -58,27 +52,15 @@ repositoryStory.it(
 );
 
 repositoryStory.it(
-	"quality lint accepts a declared Biome override and rejects biome.json once it turns another rule off instead, reporting the declaration as stale",
-	[qualityInstalled(), repositoryHas(EMPTY_PATTERN_DECLARED, EMPTY_PATTERN_OFF, CLEAN), biomeFormatted()],
-	function* ({ outcome, runs, stdout, writes }) {
-		yield* assertThat((yield* runs("lint")).outcome, (actual) => actual.toBe("passed"));
-
-		yield* writes(EXPLICIT_ANY_OFF);
+	"quality lint stops as invalid when the config still declares a Biome override through suppressions/biome-overrides options",
+	[qualityInstalled(), repositoryHas(EMPTY_PATTERN_OPTION, EMPTY_PATTERN_OFF, CLEAN), biomeFormatted()],
+	function* ({ outcome, runs, stderr }) {
 		yield* runs("lint");
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["exit", () => outcome(), "rejected"],
-				[
-					"stale declaration",
-					() => stdout(),
-					expect.stringContaining('Declares "lint/correctness/noEmptyPattern" for "src/vitest.ts", which no Biome config weakens.'),
-				],
-				[
-					"undeclared override",
-					() => stdout(),
-					expect.stringContaining('Weakens "lint/suspicious/noExplicitAny" for "src/vitest.ts" without a declaration.'),
-				],
+				["exit", () => outcome(), "invalid"],
+				["option issue", () => stderr(), expect.stringContaining("this rule takes no options")],
 			]),
 		);
 	},

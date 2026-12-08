@@ -5,7 +5,7 @@ import { levels, violation } from "#test/violations.ts";
 
 const known = levels({ "local/todo": "error", "structure/max-lines": "error" });
 
-const context = { baseline: "quality-baseline.jsonl", checked: 12, descriptions: new Map(), registry: "quality/registry.json" };
+const context = { baseline: "quality-baseline.jsonl", checked: 12, descriptions: new Map(), exceptions: "quality.config.ts exceptions" };
 
 describe("recap", () => {
 	it("counts each rule's errors and names its first three files once each", () => {
@@ -35,7 +35,7 @@ describe("recap", () => {
 			[
 				"quality lint failed with 3 stale entries:",
 				"  error quality-baseline.jsonl (2 stale entries): src/b.ts, src/c.ts",
-				"  error quality/registry.json (1 stale entry): src/a.ts",
+				"  error quality.config.ts exceptions (1 stale entry): src/a.ts",
 			].join("\n"),
 		);
 	});

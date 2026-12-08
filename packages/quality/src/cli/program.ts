@@ -8,8 +8,6 @@ import { ci } from "#cli/ci.ts";
 import { fix } from "#cli/fix.ts";
 import { fixRule } from "#cli/fixRule.ts";
 import { lint } from "#cli/lint.ts";
-import { migrateBaseline } from "#cli/migrateBaseline.ts";
-import { migrateExceptions } from "#cli/migrateExceptions.ts";
 import { pruneBaseline, tightenBaseline } from "#cli/shrink.ts";
 import { USAGE } from "#cli/usage.ts";
 import { SetupFailure } from "#failure.ts";
@@ -55,10 +53,6 @@ const dispatch = Effect.fn("Cli.dispatch")(function* (args: readonly string[], {
 			return yield* pruneBaseline(cwd, command.config, command.against);
 		case "BaselineTighten":
 			return yield* tightenBaseline(cwd, command.config, command.staged);
-		case "ExceptionsMigrate":
-			return yield* migrateExceptions(cwd, command.config, command.from);
-		case "BaselineMigrate":
-			return yield* migrateBaseline(cwd, command.config, command.from);
 		case "HooksInstall":
 			return yield* installHook({ config: command.config, cwd, force: command.force, launch });
 		case "HooksUninstall":

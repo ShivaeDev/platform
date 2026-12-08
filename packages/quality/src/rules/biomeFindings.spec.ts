@@ -12,15 +12,9 @@ const SECOND_UNTYPED_FUNCTION = {
 	path: "src/parse.ts",
 };
 
-const WARNING_OVERRIDE = {
+const EXCEPTED_FINDING = {
 	content:
-		'{ "extends": ["@shivaedev/quality/biome/preset.json"], "overrides": [{ "includes": ["src/parse.ts"], "linter": { "rules": { "suspicious": { "noExplicitAny": "warn" } } } }] }\n',
-	path: "biome.json",
-};
-
-const DECLARED_WARNING = {
-	content:
-		'export default {\n\trules: {\n\t\t"suppressions/biome-overrides": { options: { declared: [{ includes: ["src/parse.ts"], reason: "The legacy parser returns untyped JSON.", rule: "lint/suspicious/noExplicitAny" }] } },\n\t},\n};\n',
+		'export default {\n\texceptions: [{ files: ["src/parse.ts"], reason: "The legacy parser returns untyped JSON.", rules: ["biome/lint/suspicious/noExplicitAny"] }],\n};\n',
 	path: "quality.config.ts",
 };
 
@@ -134,8 +128,8 @@ repositoryStory.it(
 );
 
 repositoryStory.it(
-	"quality lint passes a Biome finding that a declared override turns down to a warning",
-	[qualityInstalled(), repositoryHas(WARNING_OVERRIDE, DECLARED_WARNING, UNTYPED_PARSER), biomeFormatted()],
+	"quality lint passes a Biome finding that a config exception names",
+	[qualityInstalled(), repositoryHas(EXCEPTED_FINDING, UNTYPED_PARSER), biomeFormatted()],
 	function* ({ outcome, runs }) {
 		yield* runs("lint");
 
