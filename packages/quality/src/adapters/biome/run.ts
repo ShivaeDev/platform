@@ -1,8 +1,8 @@
 import { createRequire } from "node:module";
 import { relative } from "node:path";
 import process from "node:process";
-import { Effect, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Effect } from "effect";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
 import { withExceptionConfig } from "#biome/withExceptionConfig.ts";
 import { childStarted } from "#engine/childStarted.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
@@ -40,16 +40,10 @@ export const runBiome = Effect.fn("Biome.runBiome")(function* (
 			[...exceptions, ...toolOwned],
 			(configArgs) =>
 				Effect.gen(function* () {
-					const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-					const child = yield* spawner.spawn(
-						ChildProcess.make(process.execPath, [BIN, ...args, ...configArgs, "--colors=off"], { cwd: root, stdin: "ignore" }),
-					);
+					const running = yield* startCommand(process.execPath, [BIN, ...args, ...configArgs, "--colors=off"], { cwd: root });
 					yield* childStarted();
-					const [stdout, stderr, code] = yield* Effect.all(
-						[Stream.mkString(Stream.decodeText(child.stdout)), Stream.mkString(Stream.decodeText(child.stderr)), child.exitCode],
-						{ concurrency: "unbounded" },
-					);
-					return { code: Number(code), stderr, stdout };
+					const { exitCode, stderr, stdout } = yield* running.result;
+					return { code: exitCode, stderr, stdout };
 				}),
 			nonEffectFolders,
 			liftAdapters,

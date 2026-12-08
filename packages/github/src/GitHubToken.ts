@@ -1,5 +1,5 @@
-import { Config, Context, Effect, Layer, Option, Redacted, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Config, Context, Effect, Layer, Option, Redacted } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { type GitHubAppError, type GitHubRateLimited, GitHubTokenError } from "#errors.ts";
 
 type Token = Option.Option<Redacted.Redacted<string>>;
@@ -19,18 +19,13 @@ export class GitHubToken extends Context.Service<GitHubToken, Token | Effect.Eff
 			if (Option.isSome(token)) {
 				return token;
 			}
-			return yield* Effect.scoped(
-				Effect.gen(function* () {
-					const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-					const child = yield* spawner.spawn(ChildProcess.make("gh", ["auth", "token"], { stderr: "ignore" }));
-					const output = yield* child.stdout.pipe(Stream.decodeText, Stream.mkString);
-					const exit = yield* child.exitCode;
-					if (Number(exit) !== 0) {
-						return yield* Effect.fail(new GitHubTokenError({ reason: "refused" }, { cause: exit }));
-					}
-					return Option.some(Redacted.make(output.trim()));
-				}).pipe(Effect.catchTag("PlatformError", (cause) => Effect.fail(new GitHubTokenError({ reason: "command" }, { cause })))),
+			const result = yield* runCommand("gh", ["auth", "token"]).pipe(
+				Effect.catchTag("PlatformError", (cause) => Effect.fail(new GitHubTokenError({ reason: "command" }, { cause }))),
 			);
+			if (result.exitCode !== 0) {
+				return yield* Effect.fail(new GitHubTokenError({ reason: "refused" }, { cause: result.exitCode }));
+			}
+			return Option.some(Redacted.make(result.stdout.trim()));
 		}),
 	);
 }

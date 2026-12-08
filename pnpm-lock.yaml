@@ -767,6 +767,9 @@ importers:
 
   packages/browser-check:
     dependencies:
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       playwright:
         specifier: 'catalog:'
         version: 1.65.1
@@ -1226,6 +1229,9 @@ importers:
 
   packages/github:
     dependencies:
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/errors':
         specifier: workspace:*
         version: link:../errors
@@ -1271,6 +1277,10 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4(patch_hash=dc0b222e3d5e9b87e514afd158e172ebaae0b5577abd0b518518940b0801cad7))(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/heavy-lock:
+    dependencies:
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
@@ -1970,6 +1980,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
@@ -2386,6 +2399,9 @@ importers:
 
   packages/vitest-rerun:
     dependencies:
+      '@shivaedev/command':
+        specifier: workspace:*
+        version: link:../command
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
