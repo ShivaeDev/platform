@@ -20,7 +20,7 @@ export interface FeatureScreen {
 	readonly uninterruptible: boolean;
 }
 function Feature({ state }: { readonly state: FeatureScreen }) {
-	const list = useQuery(state.client.api.list.query(), { notice: ({ refreshing }) => ({ message: refreshing ? "Refresh failed" : "Load failed" }) });
+	const list = useQuery(state.client.api.list.query());
 	return (
 		<main>
 			<h1>Notes</h1>

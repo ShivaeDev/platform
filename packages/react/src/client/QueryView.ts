@@ -1,5 +1,5 @@
 import { type Cause, Option } from "effect";
-import { createContext, createElement, Fragment, type ReactNode, useContext } from "react";
+import { createElement, Fragment, type ReactNode } from "react";
 import { rethrowQueryDefect } from "#client/adapters/rethrowQueryDefect.ts";
 import type { Unhandled } from "#client/failures.ts";
 import type { QueryState } from "#client/resultState.ts";
@@ -11,11 +11,6 @@ export interface FailureLayout {
 	readonly message: ReactNode;
 	readonly retry?: () => void;
 	readonly retrying: boolean;
-}
-
-export interface QueryViewRenderers {
-	readonly failure: (failure: FailureLayout) => ReactNode;
-	readonly loading: (query: QueryState<unknown, unknown>) => ReactNode;
 }
 
 function failureParagraph({ message, retry, retrying }: Omit<FailureLayout, "error" | "heading">): ReactNode {
@@ -37,22 +32,8 @@ export function FailureMessage({ heading, ...failure }: Omit<FailureLayout, "err
 		: createElement(Fragment, null, createElement("h1", null, heading), failureParagraph(failure));
 }
 
-export const defaultQueryViewRenderers: QueryViewRenderers = {
-	failure: (failure) => createElement(FailureMessage, failure),
-	loading: (query) => createElement("p", { role: "status" }, query.refreshing ? "Refreshing…" : "Loading…"),
-};
-
-const QueryViewContext = createContext<QueryViewRenderers>(defaultQueryViewRenderers);
-
-// The application chooses once how every QueryView lays out loading and a failure; the notice host words the failure, and a view may still pass
-// its own renderers.
-export function QueryViewDefaults({ children, failure, loading }: Partial<QueryViewRenderers> & { readonly children: ReactNode }): ReactNode {
-	const inherited = useContext(QueryViewContext);
-	return createElement(
-		QueryViewContext.Provider,
-		{ value: { failure: failure ?? inherited.failure, loading: loading ?? inherited.loading } },
-		children,
-	);
+function defaultLoading(query: QueryState<unknown, unknown>): ReactNode {
+	return createElement("p", { role: "status" }, query.refreshing ? "Refreshing…" : "Loading…");
 }
 
 type FailureRenderer<A, E> = (error: E, query: QueryState<A, E>) => ReactNode;
@@ -66,16 +47,15 @@ export type QueryViewProps<A, E> = {
 
 export function QueryView<A, E>(props: QueryViewProps<A, E>): ReactNode {
 	const { content, query } = props;
-	const defaults = useContext(QueryViewContext);
 	const word = useFailureWording();
-	const loading = props.loading ?? defaults.loading;
+	const loading = props.loading ?? defaultLoading;
 	const error = Option.flatMap(query.cause, (cause) => {
 		rethrowQueryDefect(cause);
 		return Option.map(query.refusal, (refusal) => ({ cause, refusal }));
 	});
 	function failure({ cause, refusal }: { readonly cause: Cause.Cause<E>; readonly refusal: Exclude<E, { readonly _tag: "RpcClientError" }> }) {
 		return props.failure === undefined
-			? defaults.failure({ error: refusal, message: word(cause), retry: query.refresh, retrying: query.pending })
+			? createElement(FailureMessage, { message: word(cause), retry: query.refresh, retrying: query.pending })
 			: props.failure(refusal, query);
 	}
 	return createElement(

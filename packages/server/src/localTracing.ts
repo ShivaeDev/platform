@@ -8,11 +8,12 @@ import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export interface LocalTracingOptions {
 	readonly clock?: Clock.Clock;
-	readonly flushInterval?: number;
 	readonly indexedAttributes?: readonly string[];
 	readonly path?: string;
-	readonly retainedRuns?: number;
 }
+
+const RETAINED_RUNS = 5;
+const FLUSH_INTERVAL = "1 second";
 
 // Untraced: the recorder is still being built, so a span here would reach the application's own tracer as one of its spans.
 const storePath = Effect.fnUntraced(function* (chosen: string | undefined) {
@@ -35,13 +36,7 @@ function whileBusy<A, E, R>(effect: Effect.Effect<A, E, R>) {
 	return Effect.retry(effect, { schedule: busyStoreWait, while: (error) => error instanceof TraceStoreBusy });
 }
 
-export function localTracing({
-	clock = Clock.Clock.defaultValue(),
-	path: chosen,
-	indexedAttributes = [],
-	retainedRuns = 5,
-	flushInterval = 1000,
-}: LocalTracingOptions = {}) {
+export function localTracing({ clock = Clock.Clock.defaultValue(), path: chosen, indexedAttributes = [] }: LocalTracingOptions = {}) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const policy = yield* RedactionPolicy;
@@ -49,7 +44,7 @@ export function localTracing({
 			const startedAtMillis = yield* Clock.currentTimeMillis;
 			const path = yield* storePath(chosen);
 			const database = yield* Effect.acquireRelease(
-				whileBusy(localTraceDatabase(path, retainedRuns, indexedAttributes, startedAtMillis)).pipe(Effect.provideService(Clock.Clock, clock)),
+				whileBusy(localTraceDatabase(path, RETAINED_RUNS, indexedAttributes, startedAtMillis)).pipe(Effect.provideService(Clock.Clock, clock)),
 				(db) => db.close,
 			);
 			let pending: LocalTraceRow[] = [];
@@ -74,7 +69,7 @@ export function localTracing({
 				});
 			}
 			yield* Effect.addFinalizer(() => flush(database.finish).pipe(Effect.provideService(Clock.Clock, clock)));
-			yield* Effect.sleep(flushInterval).pipe(
+			yield* Effect.sleep(FLUSH_INTERVAL).pipe(
 				Effect.andThen(Effect.suspend(() => (pending.length === 0 ? Effect.void : Effect.uninterruptible(flush(database.write))))),
 				Effect.forever,
 				Effect.provideService(Clock.Clock, clock),

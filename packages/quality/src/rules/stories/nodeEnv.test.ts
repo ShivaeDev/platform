@@ -2,8 +2,6 @@ import { nodeEnv } from "#rules/stories/nodeEnv.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const OWNER = { glob: "src/deployment.ts", reason: "This module decides whether the process is a deployment." };
-
 for (const [imports, read] of [
 	['import { Config } from "effect";', 'Config.String("NODE_ENV").pipe(Config.withDefault("development"));'],
 	['import * as Config from "effect/Config";', 'Config.string("NODE_ENV");'],
@@ -13,12 +11,12 @@ for (const [imports, read] of [
 	["", "const { NODE_ENV: mode } = process.env;"],
 ] as const) {
 	ruleStory.it(
-		`boundaries/node-env reports ${read} outside the configured owner`,
+		`boundaries/node-env reports ${read} in every file`,
 		[repositoryHas({ content: `${imports}\n${read}`, path: "src/mailer.ts" }, { content: `${imports}\n${read}`, path: "src/deployment.ts" })],
 		function* ({ check, locations }) {
-			yield* check(nodeEnv, { owners: [OWNER] });
+			yield* check(nodeEnv);
 
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/mailer.ts:2"]));
+			yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/deployment.ts:2", "src/mailer.ts:2"]));
 		},
 	);
 }
@@ -31,7 +29,7 @@ ruleStory.it(
 
 		yield* assertThat(yield* messages(), (actual) =>
 			actual.toEqual([
-				"Reads NODE_ENV outside its owner. Yield isDeployment from @shivaedev/environment/deployment.ts instead: it counts only NODE_ENV=development or test as development, so a deployment that leaves NODE_ENV unset or names it staging is treated as a deployment.",
+				"Reads NODE_ENV. Yield isDeployment from @shivaedev/environment/deployment.ts instead: it counts only NODE_ENV=development or test as development, so a deployment that leaves NODE_ENV unset or names it staging is treated as a deployment.",
 			]),
 		);
 	},

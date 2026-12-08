@@ -29,7 +29,7 @@ host.it(
 
 host.it(
 	"a trusted proxy's rightmost untrusted forwarded address becomes the client address",
-	[fetchRoutes, configuration({ trustedProxy: "127.0.0.1" })],
+	[fetchRoutes, environment({ "TRUSTED_PROXY": "127.0.0.1" })],
 	function* ({ postToFetchRoute }) {
 		expect(yield* postToFetchRoute("forwarded", { "x-forwarded-for": "198.51.100.99, 203.0.113.20, 127.0.0.1" })).toMatchObject({
 			client: { address: "203.0.113.20", source: "forwarded" },
@@ -42,7 +42,7 @@ const customHeader = environment({ "AUTH_CLIENT_IP_HEADER": "cf-connecting-ip" }
 
 host.it(
 	"a trusted proxy's address in the auth client-IP header becomes the client address",
-	[fetchRoutes, configuration({ trustedProxy: "127.0.0.1" }), customHeader],
+	[fetchRoutes, environment({ "TRUSTED_PROXY": "127.0.0.1" }), customHeader],
 	function* ({ postToFetchRoute }) {
 		expect(yield* postToFetchRoute("custom", { "cf-connecting-ip": "203.0.113.30", "x-forwarded-for": "198.51.100.99" })).toMatchObject({
 			client: { address: "203.0.113.30", source: "forwarded" },

@@ -49,8 +49,8 @@ function canonical(name: string): string {
 	return name.startsWith("public.") ? name.slice("public.".length) : name;
 }
 
-export function authTables(queries: readonly SqlText[], owns: (file: string) => boolean): ReadonlySet<string> {
-	const declared = queries.flatMap((query) => definitions(query).map((definition) => ({ ...definition, owner: owns(query.file) })));
+export function authTables(queries: readonly SqlText[], owns: (query: SqlText) => boolean): ReadonlySet<string> {
+	const declared = queries.flatMap((query) => definitions(query).map((definition) => ({ ...definition, owner: owns(query) })));
 	const protectedTables = [...declared.filter(({ auth, owner }) => auth || owner).map(({ name }) => canonical(name))];
 
 	return new Set([...protectedTables, ...protectedTables.filter((name) => !name.includes(".")).map((name) => `public.${name}`)]);

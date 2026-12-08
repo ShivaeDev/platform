@@ -5,13 +5,8 @@ import { config } from "#testing/adapters/tree.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const RULE_OPTIONS = [
-	["files/named-after-export", "toolOwned", "src/"],
-	["files/other-names", "toolOwned", "src/"],
-	["files/folder-names", "toolOwned", "src/"],
 	["files/other-names", "content", "src/"],
 	["files/folder-names", "content", "src/"],
-	["boundaries/http-status", "edge", "src/**"],
-	["boundaries/auth-sql", "owners", "src/**"],
 	["tests/follow", "suites", "src/"],
 	["tests/colocated", "suites", "src/"],
 ] as const;
@@ -47,7 +42,7 @@ exceptionStory.it(
 	[
 		repositoryHas(
 			config(
-				'{ rules: { "files/named-after-export": { options: { toolOwned: [{ glob: "src/", reason: "The generator owns these names." }, { glob: "gone/", reason: "A second generator owns these names." }] } } }, sources: ["src"] }',
+				'{ rules: { "files/other-names": { options: { content: [{ glob: "src/", reason: "Content uses its own identifiers." }, { glob: "gone/", reason: "Content uses its own identifiers." }] } } }, sources: ["src"] }',
 			),
 			SOURCE,
 		),
@@ -58,7 +53,7 @@ exceptionStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["exit", () => outcome(), "invalid"],
-				["problem", () => stderr(), expect.stringContaining('toolOwned.1.glob: "gone/" matches no current file')],
+				["problem", () => stderr(), expect.stringContaining('content.1.glob: "gone/" matches no current file')],
 			]),
 		);
 	},

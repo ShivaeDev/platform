@@ -19,7 +19,7 @@ const create = Effect.fn("ReleaseStory.create")(function* () {
 	yield* git(root, "add", ".");
 	yield* git(root, "commit", "-m", "Workspace before release");
 	const installed = yield* command(root, ["install", "--frozen-lockfile"]);
-	if (installed.status !== 0) {
+	if (installed.exitCode !== 0) {
 		return yield* Effect.fail(new Error(`Cannot install the release workspace: ${installed.stdout}\n${installed.stderr}`));
 	}
 	return { root };

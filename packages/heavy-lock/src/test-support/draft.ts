@@ -29,7 +29,10 @@ export function draft(engine: Lock, tell: (line: string) => void) {
 							.writeFileString(path, contents.slice(0, 10), options)
 							.pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never)),
 				};
-				writing = yield* tryAcquire(engine.lock, makeHolder(name)).pipe(Effect.provideService(FileSystem.FileSystem, boundary), Effect.forkScoped);
+				writing = yield* tryAcquire(engine.lock, yield* makeHolder(name)).pipe(
+					Effect.provideService(FileSystem.FileSystem, boundary),
+					Effect.forkScoped,
+				);
 				yield* Deferred.await(started);
 			}),
 	};

@@ -2,7 +2,6 @@ import { type Effect, type Layer, Option } from "effect";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { useState } from "react";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
-import type { QueryRetentionOptions } from "@shivaedev/contract/queryRetention.ts";
 import { useQuery } from "#client/resultState.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { NoteRoute } from "#test/recent-queries/NoteRoute.tsx";
@@ -51,14 +50,12 @@ export function App({
 	client,
 	controls,
 	persist,
-	retention,
 	signedIn = "alice",
 	warm,
 }: {
 	readonly client: Client;
 	readonly controls: Controls;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
-	readonly retention: QueryRetentionOptions;
 	// Launches before the auth owner has answered.
 	readonly checking?: boolean;
 	readonly signedIn?: string | null;
@@ -82,7 +79,6 @@ export function App({
 			identify={(id) => id}
 			pending={pending}
 			persist={persist}
-			queryRetention={retention}
 			recheck={() => undefined}
 			session={user}
 			signedOut={<p>Signed out</p>}

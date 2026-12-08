@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Deferred, Effect } from "effect";
@@ -7,7 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type BiomeRun, runBiome } from "#adapters/biome/run.ts";
 import { services } from "#adapters/runMain.ts";
 import { crashBiome } from "#test/crashBiome.ts";
-import { isolatedEnvironment } from "#testing/adapters/git.ts";
+import { git } from "#testing/adapters/git.ts";
 import { defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface CacheEngine {
@@ -54,7 +53,7 @@ export const biomeCacheStory = storyKit({
 	*create() {
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
 		const root = defaultTree();
-		execFileSync("git", ["init", "--quiet"], { cwd: root, env: isolatedEnvironment(root) });
+		yield* git(root, "init", "--quiet");
 		const engine: CacheEngine = { crash: undefined, results: [], root };
 		return engine;
 	},
@@ -76,16 +75,7 @@ export const biomeCacheStory = storyKit({
 		}),
 		crashSignal: () => Effect.sync(() => engine.crash),
 		repositoryFiles: () =>
-			Effect.sync(() =>
-				execFileSync("git", ["ls-files", "--others", "--exclude-standard"], {
-					cwd: engine.root,
-					encoding: "utf8",
-					env: isolatedEnvironment(engine.root),
-				})
-					.trim()
-					.split("\n")
-					.toSorted(),
-			),
+			Effect.map(git(engine.root, "ls-files", "--others", "--exclude-standard"), (listed) => listed.trim().split("\n").toSorted()),
 		results: () => Effect.sync(() => engine.results),
 		runs: Effect.fn("BiomeCache.runs")(function* () {
 			story.tell("Quality checks src/value.ts with Biome");

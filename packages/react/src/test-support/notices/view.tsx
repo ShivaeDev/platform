@@ -1,6 +1,6 @@
 import { Cause, Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
+import type * as Atom from "effect/reactivity/Atom";
 import { StrictMode } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
@@ -16,7 +16,6 @@ export interface NoticeScreen {
 	readonly editor: boolean;
 	readonly expiresIn?: number | undefined;
 	readonly host: boolean;
-	readonly queryFailure: boolean;
 	readonly screens: boolean;
 	readonly session: string;
 	readonly uninterruptible: boolean;
@@ -46,14 +45,12 @@ export function NoticeCard(notice: Notice) {
 		</article>
 	);
 }
-const load = Atom.make(Effect.fail("Load unavailable"));
 function commandFailed() {
 	return { message: "Command failed" };
 }
 function Operations({ state }: { readonly state: NoticeScreen }) {
 	const { client } = state;
-	const list = useQuery(client.api.list.query(), { notice: ({ refreshing }) => ({ message: refreshing ? "Refresh failed" : "Load failed" }) });
-	useQuery(load, { notice: () => (state.queryFailure ? { message: "Initial load failed" } : undefined) });
+	const list = useQuery(client.api.list.query());
 	const failures = { Rejected: commandFailed };
 	const notices = {
 		onSuccess: (removed: { readonly title: string; readonly expectedVersion: number }) => ({

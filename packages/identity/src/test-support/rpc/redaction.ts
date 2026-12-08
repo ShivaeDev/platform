@@ -33,10 +33,10 @@ function secretsIn(value: unknown) {
 
 export const redaction = storyKit({
 	clock: "test",
-	create: () => {
+	*create() {
 		const reported: Cause.Cause<unknown>[] = [];
 		const exits: Exit.Exit<void, unknown>[] = [];
-		return { ...recorder(), exits, reported };
+		return { ...(yield* recorder), exits, reported };
 	},
 	name: "RPC redaction",
 	stages: [],

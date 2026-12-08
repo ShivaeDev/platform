@@ -1,11 +1,11 @@
 import { Duration, Effect, Fiber, Layer, Logger, Queue, Random, References, Stream } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
+import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { DiscordGateway } from "#gateway/service.ts";
 import type { GatewayDispatch } from "#gatewayProtocol.ts";
-import type { spanRecorder } from "#test/spanRecorder.ts";
 
 type Fake = Effect.Success<ReturnType<typeof fakeDiscord>>;
 
@@ -15,7 +15,7 @@ export function gatewayVerbs(
 		gatewayClient: typeof DiscordGateway.Service;
 		jitter: { draw: number };
 		logs: { annotations: Record<string, unknown>; message: unknown }[];
-		recording: ReturnType<typeof spanRecorder>;
+		recording: SpanRecorder;
 	},
 	tell: (line: string) => void,
 ) {

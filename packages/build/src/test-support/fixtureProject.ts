@@ -1,8 +1,8 @@
 import { createRequire } from "node:module";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Effect, FileSystem, Path, type PlatformError, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Effect, FileSystem, Path, type PlatformError } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 
 const PACKAGE = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -109,14 +109,9 @@ export const generatedOncePerFile = Effect.fn("BuildStory.generatedOncePerFile")
 });
 
 const runIn = Effect.fn("BuildStory.runIn")(function* (root: string, lock: string, executable: string, args: readonly string[]) {
-	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-	const child = yield* spawner.spawn(ChildProcess.make(executable, args, { cwd: root, env: { "HEAVY_PROCESS_LOCK": lock }, extendEnv: true }));
-	const [stdout, stderr, code] = yield* Effect.all(
-		[Stream.mkString(Stream.decodeText(child.stdout)), Stream.mkString(Stream.decodeText(child.stderr)), child.exitCode],
-		{ concurrency: "unbounded" },
-	);
-	return { code: Number(code), stderr: stderr.trim(), stdout: stdout.trim() };
-}, Effect.scoped);
+	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root, env: { "HEAVY_PROCESS_LOCK": lock }, extendEnv: true });
+	return { code: exitCode, stderr: stderr.trim(), stdout: stdout.trim() };
+});
 
 export const typeCheck = Effect.fn("BuildStory.typeCheck")(function* (root: string, lock: string) {
 	const { code, stderr, stdout } = yield* runIn(root, lock, `${PACKAGE}node_modules/.bin/tsc`, [

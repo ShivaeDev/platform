@@ -26,7 +26,6 @@ export type HostCoreOptions<
 		readonly port?: number;
 		readonly socketPath?: string;
 		readonly host?: string;
-		readonly trustedProxy?: string;
 		readonly maxBodySize?: number;
 		readonly sensitiveKeys?: readonly string[];
 		readonly disablePreemptiveShutdown?: boolean;

@@ -1,12 +1,12 @@
-import { spawn } from "node:child_process";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ConfigProvider, Console, type Context, Deferred, Effect, Fiber } from "effect";
+import { ConfigProvider, Console, type Context, Deferred, Effect, Fiber, FileSystem } from "effect";
 import { ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { exitCode, explained, services } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
-import { answerOf, type CliAnswer, cliVerbs, closedWith } from "#test/cliAnswers.ts";
+import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { capturing, type Output, qualityArgs } from "#testing/adapters/cli.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";
 import { config, defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
@@ -25,20 +25,24 @@ export interface Lifecycle {
 	readonly started: Deferred.Deferred<RunningTool>;
 }
 
-function closedReaderRun(engine: Lifecycle, args: readonly string[]): Promise<CliAnswer> {
-	return new Promise((resolve) => {
-		const child = spawn("node", qualityArgs(args), { cwd: engine.root, env: isolatedEnvironment(engine.root), stdio: ["ignore", "pipe", "pipe"] });
-		child.stdout.destroy();
-		let stderr = "";
-		child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-			stderr += chunk;
-		});
-		child.on("close", (code, signal) => {
-			engine.answer = answerOf({ exitCode: closedWith(code, signal), stderr, stdout: "" });
-			resolve(engine.answer);
-		});
+// The reader closes its end of the pipe and leaves the FIFO only as it exits, and quality starts once the FIFO reports that exit, so quality writes into a pipe with no reader. The shell prints quality's own exit status, which the pipeline's status hides.
+const CLOSED_READER = 'exec 3>&1; mkfifo "$0"; { cat "$0" >/dev/null; "$@" 3>&-; echo "$?" >&3; } | { exec <&- 4>"$0"; }';
+
+const closedReaderRun = Effect.fn("QualityLifecycle.closedReaderRun")(function* (engine: Lifecycle, args: readonly string[]) {
+	const fifo = join(yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({ prefix: "quality-closed-reader-" }), "reader");
+	const run = yield* runCommand("sh", ["-c", CLOSED_READER, fifo, "node", ...qualityArgs(args)], {
+		cwd: engine.root,
+		env: isolatedEnvironment(engine.root),
 	});
-}
+	const status = run.stdout.trim();
+	if (run.exitCode !== 0 || !/^\d+$/u.test(status)) {
+		return yield* Effect.die(
+			new Error(`The closed reader pipeline ended with ${run.exitCode} and printed ${JSON.stringify(run.stdout)}: ${run.stderr}`),
+		);
+	}
+	engine.answer = answerOf({ exitCode: Number(status), stderr: run.stderr, stdout: "" });
+	return engine.answer;
+}, Effect.scoped);
 
 function runningTool(engine: Lifecycle): Effect.Effect<RunningTool> {
 	return Deferred.await(engine.started);
@@ -83,7 +87,7 @@ export const qualityLifecycle = storyKit({
 			}),
 			outcome: () => Effect.map(cli.outcome(), (outcome) => (outcome === "exited 130" ? "interrupted" : outcome)),
 			pipesToClosedReader: (...args: readonly string[]) =>
-				Effect.promise(() => {
+				Effect.suspend(() => {
 					story.tell(`the author pipes quality ${args.join(" ")} into a reader that has already exited`);
 					return closedReaderRun(engine, args);
 				}),

@@ -8,11 +8,12 @@ import {
 	type SearchSerializer,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ComponentType, createElement, type ErrorInfo, type ReactNode } from "react";
+import { type ComponentType, createElement, type ReactNode } from "react";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
+import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
@@ -34,7 +35,6 @@ export interface SessionRouting extends SessionRootOptions {
 	readonly forbidden?: ReactNode;
 	readonly home?: RouteComponent;
 	readonly loadFailure?: ComponentType<FailureLayout>;
-	readonly onCatch?: ((error: unknown, errorInfo: ErrorInfo) => void) | undefined;
 	readonly parseSearch?: SearchParser;
 	readonly shell?: ComponentType<{ readonly children: ReactNode }>;
 	readonly stringifySearch?: SearchSerializer;
@@ -59,7 +59,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	home,
 	loadFailure = FailureMessage,
 	notFound,
-	onCatch,
 	parseSearch,
 	registry,
 	session = () => undefined,
@@ -82,11 +81,11 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			session,
 		},
 		defaultErrorComponent: RouteLoadFailure,
+		defaultOnCatch: (error) => reportBrowserError("error", error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
 		InnerWrap: sessionShell({ connection, forbidden, loadFailure, session, shell }),
 		...(history === undefined ? {} : { history }),
-		...(onCatch === undefined ? {} : { defaultOnCatch: onCatch }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
 		routeTree: root.addChildren([

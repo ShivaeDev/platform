@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { existingApi, migratedExistingApi } from "#test/app-host/existingApi.ts";
 import { forwarded } from "#test/app-host/options.ts";
-import { configuration, host, postgresHost, startupFails } from "#test/app-host/story.ts";
+import { configuration, environment, host, postgresHost, startupFails } from "#test/app-host/story.ts";
 
 host.it(
 	"an existing request handler runs with scoped application services and no native RPC",
@@ -59,7 +59,7 @@ for (const [trustedProxy, status] of [
 ] as const) {
 	host.it(
 		`browser reports through the proxy use host trust ${trustedProxy} without native RPC`,
-		[existingApi, configuration({ host: "0.0.0.0", trustedProxy }), forwarded],
+		[existingApi, configuration({ host: "0.0.0.0" }), environment({ "TRUSTED_PROXY": trustedProxy }), forwarded],
 		function* ({ reportBrowserError }) {
 			expect(yield* reportBrowserError("Legacy browser error", { headers: { origin: "https://app.example" } })).toMatchObject({ status });
 		},

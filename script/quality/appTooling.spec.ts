@@ -5,18 +5,18 @@ import { appTooling } from "#quality/test-support/appTooling.ts";
 
 appTooling.it("typechecks React and browser code with the shared app preset", [], function* ({ typecheck }) {
 	const result = yield* typecheck();
-	expect(result.status, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
+	expect(result.exitCode, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
 });
 
 appTooling.it("builds with the application's Vite plugins", [], function* ({ build, readBuild }) {
 	const result = yield* build();
-	expect(result.status, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
+	expect(result.exitCode, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
 	expect(yield* readBuild()).toContain("Application plugin");
 });
 
 appTooling.it("runs DOM stories while leaving slow stories out of the default run", [], function* ({ runTests }) {
 	const result = yield* runTests();
-	expect(result.status, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
+	expect(result.exitCode, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
 	expect(result.stdout).toContain("runs DOM stories");
 });
 

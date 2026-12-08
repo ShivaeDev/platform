@@ -1,9 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { NodeServices } from "@effect/platform-node";
+import { Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const cli = fileURLToPath(new URL("../cli.ts", import.meta.url));
@@ -22,27 +24,24 @@ export const schedulesCli = storyKit({
 			"RAILWAY_SERVICE_ID": "service-1",
 		},
 	}),
+	layer: NodeServices.layer,
 	name: "Postgres schedules CLI",
 	stages: ["environment"],
 	verbs: (engine, story) => ({
-		run: (args: string[]) => {
-			story.tell(`run the schedules CLI with ${args.length === 0 ? "no arguments" : args.join(" ")}`);
-			const directory = mkdtempSync(join(tmpdir(), "postgres-schedules-cli-"));
-			try {
+		run: (args: string[]) =>
+			Effect.gen(function* () {
+				story.tell(`run the schedules CLI with ${args.length === 0 ? "no arguments" : args.join(" ")}`);
+				const directory = yield* Effect.acquireRelease(
+					Effect.sync(() => mkdtempSync(join(tmpdir(), "postgres-schedules-cli-"))),
+					(created) => Effect.sync(() => rmSync(created, { force: true, recursive: true })),
+				);
 				const config = join(directory, "schedules.ts");
 				writeFileSync(config, declaration);
-				execFileSync(process.execPath, ["--conditions=@shivaedev/source", cli, "--config", config, ...args], {
+				const result = yield* runCommand(process.execPath, ["--conditions=@shivaedev/source", cli, "--config", config, ...args], {
 					env: engine.environment,
-					stdio: "pipe",
-					timeout: 20_000,
-				});
-				return "succeeded";
-			} catch (error) {
-				return String(Reflect.get(new Object(error), "stderr") ?? error);
-			} finally {
-				rmSync(directory, { force: true, recursive: true });
-			}
-		},
+				}).pipe(Effect.timeout("20 seconds"));
+				return result.exitCode === 0 ? "succeeded" : result.stderr;
+			}).pipe(Effect.scoped),
 	}),
 });
 

@@ -24,7 +24,7 @@ export const emailHost = Effect.fnUntraced(function* (window?: Duration.Input, m
 });
 
 const makeEmailHost = Effect.fnUntraced(function* (window: Duration.Input | undefined, messages: AuthEmail[], windows: BetterAuthEmails["windows"]) {
-	const recorded = recorder();
+	const recorded = yield* recorder;
 	const delivery = { available: true, held: false };
 	const started = yield* Deferred.make<void>();
 	const release = yield* Deferred.make<void>();

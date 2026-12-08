@@ -2,14 +2,14 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { Config, Effect, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Config, Effect } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { isolatedGitCommand } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { setupInstaller } from "#test/setupInstaller.ts";
 import { hoistedPieces, starterModules } from "#test/starterModules.ts";
 import { workspacePnpm } from "#test/workspacePnpm.ts";
 
-export function appFolder(
+export const appFolder = Effect.fn("CreateAppStory.appFolder")(function* (
 	root: string,
 	{
 		installationExit = 0,
@@ -38,7 +38,7 @@ export function appFolder(
 		{ mode: 0o755 },
 	);
 	if (realSetup || linkedPackageScripts) {
-		const pnpm = workspacePnpm();
+		const pnpm = yield* workspacePnpm();
 		const modules = starterModules();
 		const quality = fileURLToPath(new URL("../../../quality/src/cli.ts", import.meta.url));
 		const skills = fileURLToPath(new URL("../../../skills/src/cli.ts", import.meta.url));
@@ -70,30 +70,27 @@ export function appFolder(
 	if (!gitAvailable) {
 		symlinkSync(process.execPath, join(bin, "node"));
 	}
-}
+});
 
-export function runCli(root: string, cli: string, gitAvailable: boolean, args: readonly string[], environment: readonly string[] = [], cwd = root) {
+export const runCli = Effect.fn("CreateAppStory.runCli")(function* (
+	root: string,
+	cli: string,
+	gitAvailable: boolean,
+	args: readonly string[],
+	environment: readonly string[] = [],
+	cwd = root,
+) {
 	const bin = join(root, "bin");
-	const path = Effect.runSync(Config.String("PATH"));
-	return Effect.scoped(
-		Effect.gen(function* () {
-			const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-			const [command, ...rest] = isolatedGitCommand([
-				"env",
-				`PATH=${gitAvailable ? `${bin}:${path}` : bin}`,
-				"NODE_OPTIONS=",
-				...environment,
-				process.execPath,
-				"--conditions=@shivaedev/source",
-				cli,
-				...args,
-			]);
-			const child = yield* spawner.spawn(ChildProcess.make(command, rest, { cwd }));
-			const [stdout, stderr, status] = yield* Effect.all(
-				[Stream.mkString(Stream.decodeText(child.stdout)), Stream.mkString(Stream.decodeText(child.stderr)), child.exitCode],
-				{ concurrency: "unbounded" },
-			);
-			return { status: Number(status), stderr, stdout };
-		}),
-	);
-}
+	const path = yield* Config.String("PATH");
+	const [command, ...rest] = isolatedGitCommand([
+		"env",
+		`PATH=${gitAvailable ? `${bin}:${path}` : bin}`,
+		"NODE_OPTIONS=",
+		...environment,
+		process.execPath,
+		"--conditions=@shivaedev/source",
+		cli,
+		...args,
+	]);
+	return yield* runCommand(command, rest, { cwd });
+});

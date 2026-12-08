@@ -1,18 +1,10 @@
-import { matchesGlob } from "node:path";
-import { Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import ts from "typescript";
-import { GlobDeclarations, globPatterns, validateGlobs } from "#config/globs.ts";
 import { defineRule } from "#rule.ts";
-import { matchesAny } from "#rules/stories/matchesAny.ts";
 import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
-	"Branches on an HTTP error status outside the HTTP edge. Handle the typed domain error here and translate it to an HTTP status in the configured edge module.";
-
-const HttpStatusOptions = Schema.Struct({
-	edge: GlobDeclarations,
-});
+	"Branches on an HTTP error status. Handle the typed domain error here. An HTTP adapter that translates transport statuses into domain errors is the one place for this branch, and it takes an exception that says so.";
 
 const COMPARISONS = new Set([
 	ts.SyntaxKind.EqualsEqualsToken,
@@ -59,12 +51,7 @@ function statusBranch(node: ts.Node): boolean {
 }
 
 export const httpStatus = defineRule({
-	check: ({ sources, options }) =>
-		sources
-			.filter((file) => !matchesAny(file.path, globPatterns(options.edge)))
-			.flatMap((file) => syntaxFindings(file, (source) => nodesWhere(source, statusBranch), MESSAGE)),
+	check: ({ sources }) => sources.flatMap((file) => syntaxFindings(file, (source) => nodesWhere(source, statusBranch), MESSAGE)),
 	description: "HTTP status numbers belong at the repository's HTTP edge; domain code handles typed errors.",
 	id: "boundaries/http-status",
-	options: Schema.toStandardSchemaV1(HttpStatusOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
-	validate: (context) => validateGlobs(context, matchesGlob),
 });
