@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { Effect, PlatformError } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
+import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
 import { runCommand } from "#server/runCommand.ts";
 import { containerReady } from "#test/containerReady.ts";
 import { postgres } from "#test/postgres.ts";
@@ -24,7 +25,7 @@ export function nativePostgres({ dockerAvailable }: { readonly dockerAvailable: 
 				const url = new URL(String(args[index]));
 				url.port = "5432";
 				args[index] = url.toString();
-				return ChildProcess.make("docker", ["exec", "--env", "PGPASSWORD", container, "psql", ...args], command.options);
+				return rewriteCommand(command, { args: ["exec", "--env", "PGPASSWORD", container, "psql", ...args], command: "docker" });
 			};
 			const real = engine.realSpawner;
 			engine.realSpawner = ChildProcessSpawner.make((command) => {

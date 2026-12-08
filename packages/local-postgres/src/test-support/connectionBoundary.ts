@@ -1,5 +1,6 @@
 import { Effect, Predicate } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
+import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
 import { containerReady } from "#test/containerReady.ts";
 import { scriptedProcess } from "#test/scriptedProcess.ts";
 
@@ -36,7 +37,7 @@ export function connectionBoundary(name: string, real: ChildProcessSpawner.Child
 			faults.restarted = true;
 		}
 		if (command.command !== "psql") {
-			return Effect.map(real.spawn(ChildProcess.make(command.command, redirected(args), command.options)), (handle) => ({
+			return Effect.map(real.spawn(rewriteCommand(command, { args: redirected(args) })), (handle) => ({
 				...handle,
 				exitCode: handle.exitCode.pipe(
 					Effect.tap((code) =>
@@ -55,7 +56,7 @@ export function connectionBoundary(name: string, real: ChildProcessSpawner.Child
 		const url = new URL(client[index] ?? "");
 		url.port = "5432";
 		client[index] = url.toString();
-		return real.spawn(ChildProcess.make("docker", ["exec", "--env", "PGPASSWORD", name, "psql", ...client], command.options));
+		return real.spawn(rewriteCommand(command, { args: ["exec", "--env", "PGPASSWORD", name, "psql", ...client], command: "docker" }));
 	});
 	return { faults, redirected, spawner };
 }

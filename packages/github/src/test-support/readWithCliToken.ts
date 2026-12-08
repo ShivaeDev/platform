@@ -2,7 +2,8 @@ import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { ConfigProvider, Effect, FileSystem, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
+import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { GitHub } from "#github/service.ts";
@@ -27,7 +28,7 @@ export const readWithCliToken = Effect.fnUntraced(function* (
 	const tokenLayer = GitHubToken.layerOrCli().pipe(
 		Layer.provide(
 			Layer.succeed(ChildProcessSpawner.ChildProcessSpawner)(
-				ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setEnv(command, { "PATH": directory }))),
+				ChildProcessSpawner.make((command) => spawner.spawn(rewriteCommand(command, { env: { "PATH": directory } }))),
 			),
 		),
 		Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(variables))),

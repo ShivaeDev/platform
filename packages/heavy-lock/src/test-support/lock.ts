@@ -3,8 +3,9 @@ import { dirname, join } from "node:path";
 import process from "node:process";
 import { ConfigProvider, Effect, FileSystem, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
+import { rewriteCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
 import { decodeHolder, type Holder } from "#holder.ts";
 import { reclaim, release, tryAcquire } from "#lockFile.ts";
 import type { CliRun } from "#test/cliProcess.ts";
@@ -88,7 +89,7 @@ export const configured = Effect.fn("LockStory.configured")(function* <A, E, R>(
 	const path = engine.env.PATH;
 	// The story's PATH reaches the processes the Effect API spawns, as the CLI's child gets it in its environment.
 	const spawning =
-		path === undefined ? spawner : ChildProcessSpawner.make((command) => spawner.spawn(command.pipe(ChildProcess.setEnv({ "PATH": path }))));
+		path === undefined ? spawner : ChildProcessSpawner.make((command) => spawner.spawn(rewriteCommand(command, { env: { "PATH": path } })));
 	return yield* effect.pipe(
 		Effect.provideService(ConfigProvider.ConfigProvider, provider),
 		Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawning),

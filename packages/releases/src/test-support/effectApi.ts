@@ -1,7 +1,7 @@
-import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Cause, Deferred, Effect, Exit, Fiber, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
+import { nodeCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
 import { checkRepository } from "#check.ts";
 import { planRelease } from "#planner.ts";
 import { readHistory } from "#readHistory.ts";
@@ -71,7 +71,7 @@ export function effectApi(root: string, tell: (line: string) => void) {
 						if (command._tag !== "StandardCommand" || command.command !== "git" || command.args[0] !== "ls-tree") {
 							return yield* spawner.spawn(command);
 						}
-						git = yield* spawner.spawn(ChildProcess.make(process.execPath, [pendingGit], { stdin: "pipe" }));
+						git = yield* spawner.spawn(nodeCommand([pendingGit], { stdin: "pipe" }));
 						return ChildProcessSpawner.makeHandle({
 							...git,
 							stdout: git.stdout.pipe(Stream.tap(() => Deferred.succeed(started, undefined))),

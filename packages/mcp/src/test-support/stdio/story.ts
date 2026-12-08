@@ -7,8 +7,9 @@ import { NodeServices } from "@effect/platform-node";
 import { Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import type { McpClientError } from "effect/ai/McpClientError";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { nodeCommand } from "@shivaedev/test-kits/process/adapters/commands.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Answer } from "#test/Answer.ts";
 import { connect, tool } from "#test/requests/client.ts";
@@ -31,11 +32,7 @@ const start = Effect.fnUntraced(function* (protocol: typeof McpProtocol.v2025_11
 		Effect.provideServiceEffect(
 			McpClient.Transport,
 			McpClient.stdio({
-				command: ChildProcess.make(process.execPath, [
-					"--conditions=@shivaedev/source",
-					fileURLToPath(new URL("./process.ts", import.meta.url)),
-					file,
-				]),
+				command: nodeCommand(["--conditions=@shivaedev/source", fileURLToPath(new URL("./process.ts", import.meta.url)), file]),
 				protocol,
 			}),
 		),
