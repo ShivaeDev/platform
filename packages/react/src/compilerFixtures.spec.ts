@@ -25,7 +25,7 @@ const invalidFixtures = {
 } as const;
 
 compilerStory.it(
-	"hooks that take bound commands, a custom operation, fixed payload fields, an undoable change and handlers for an app-defined rejection compile cleanly",
+	"hooks that take bound commands, a custom operation, fixed payload fields and handlers for an app-defined rejection compile cleanly",
 	[],
 	function* ({ compileValid }) {
 		expect(yield* compileValid()).toBe("compiled cleanly");

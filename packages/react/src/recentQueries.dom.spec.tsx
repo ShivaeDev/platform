@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { policy, recentQueries, signedIn } from "#test/recent-queries/story.tsx";
+import { recentQueries, signedIn } from "#test/recent-queries/story.tsx";
 
 for (const source of ["screen", "loader"] as const) {
 	recentQueries.it(
@@ -54,27 +54,25 @@ recentQueries.it(
 	},
 );
 
-for (const options of [{}, { timeToLive: "2 seconds" }] as const) {
-	recentQueries.it(
-		`returning after ${options.timeToLive ?? "five minutes"} starts with an empty load`,
-		[policy(options), signedIn],
-		function* ({ answer, leave, open, pass, shown, untilRetained }) {
-			yield* open();
-			yield* answer("Expired note");
-			yield* leave();
-			yield* untilRetained();
-			yield* pass(options.timeToLive ?? "5 minutes");
+recentQueries.it(
+	"returning after five minutes starts with an empty load",
+	[signedIn],
+	function* ({ answer, leave, open, pass, shown, untilRetained }) {
+		yield* open();
+		yield* answer("Expired note");
+		yield* leave();
+		yield* untilRetained();
+		yield* pass("5 minutes");
 
-			yield* open();
+		yield* open();
 
-			expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 
-			yield* answer("Current note");
+		yield* answer("Current note");
 
-			expect(yield* shown()).toStrictEqual({ stale: false, title: "Current note" });
-		},
-	);
-}
+		expect(yield* shown()).toStrictEqual({ stale: false, title: "Current note" });
+	},
+);
 
 for (const signedOut of [false, true]) {
 	recentQueries.it(
@@ -103,42 +101,26 @@ for (const signedOut of [false, true]) {
 }
 
 recentQueries.it(
-	"exceeding the idle query limit evicts the oldest query and keeps a recent query",
-	[policy({ capacity: 2 }), signedIn],
+	"leaving a 101st idle query evicts the oldest of them and keeps a recent one",
+	[signedIn],
 	function* ({ answer, leave, open, shown }) {
-		for (const id of ["one", "two", "three"]) {
-			yield* open(id);
-			yield* answer(`Note ${id}`);
+		for (let note = 0; note <= 100; note += 1) {
+			yield* open(`n${note}`);
+			yield* answer(`Note ${note}`);
 			yield* leave();
 		}
 
-		yield* open("one");
+		yield* open("n0");
 
 		expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
 
-		yield* answer("New note one");
+		yield* answer("New note 0");
 		yield* leave();
-		yield* open("three");
+		yield* open("n100");
 
-		expect(yield* shown()).toStrictEqual({ stale: true, title: "Note three" });
+		expect(yield* shown()).toStrictEqual({ stale: true, title: "Note 100" });
 	},
 );
-
-for (const options of [{ capacity: 0 }, { timeToLive: 0 }]) {
-	recentQueries.it(
-		`disabling retention with ${JSON.stringify(options)} starts each visit empty`,
-		[policy(options), signedIn],
-		function* ({ answer, leave, open, shown }) {
-			yield* open();
-			yield* answer("Unkept note");
-			yield* leave();
-
-			yield* open();
-
-			expect(yield* shown()).toStrictEqual({ stale: false, title: "Loading" });
-		},
-	);
-}
 
 recentQueries.it(
 	"reopening cancels the old expiry and leaving again starts a new window",

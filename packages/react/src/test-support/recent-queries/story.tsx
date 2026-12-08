@@ -1,7 +1,6 @@
 import { Deferred, type Duration, Effect, type Layer, Queue } from "effect";
 import { STORED_WRITE_WINDOW } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import type { QueryStorageProvider, StoredQuery } from "@shivaedev/contract/QueryStorage.ts";
-import type { QueryRetentionOptions } from "@shivaedev/contract/queryRetention.ts";
 import { QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { memoryQueryStorage } from "@shivaedev/test-kits/contract/memoryQueryStorage.ts";
@@ -29,7 +28,6 @@ export const recentQueries = storyKit({
 	*create() {
 		const host = yield* openClient;
 		const controls: Controls = {};
-		const retention: QueryRetentionOptions = {};
 		const screen = new Screen(() => undefined);
 		const view = yield* screen.open();
 		const run = Effect.runPromiseWith(yield* Effect.context());
@@ -38,12 +36,12 @@ export const recentQueries = storyKit({
 		const device: { persist?: Layer.Layer<QueryStorageProvider>; reloads: number; stored?: ReturnType<typeof memoryQueryStorage>["users"] } = {
 			reloads: 0,
 		};
-		return { controls, device, host, loader, retention, run, screen, view, warmIds };
+		return { controls, device, host, loader, run, screen, view, warmIds };
 	},
 	inspect: ({ host, view }) => ({ reads: host.reads, screen: view.container.innerHTML }),
 	name: "recent query screens",
-	stages: ["policy", "warm", "device", "screen"],
-	verbs: ({ controls, device, host, loader, retention, run, screen, view, warmIds }, story) => {
+	stages: ["warm", "device", "screen"],
+	verbs: ({ controls, device, host, loader, run, screen, view, warmIds }, story) => {
 		screen.tell = story.tell;
 		function settled() {
 			return settleScreen(view.container, () => view.container.querySelector('[data-pending="true"]') !== null, story.tell);
@@ -106,9 +104,7 @@ export const recentQueries = storyKit({
 			reload: () => {
 				device.reloads += 1;
 				return screen.act("the page reloads", () =>
-					view.render(
-						<App client={host.client} controls={controls} key={device.reloads} persist={device.persist} retention={retention} warm={warmIds} />,
-					),
+					view.render(<App client={host.client} controls={controls} key={device.reloads} persist={device.persist} warm={warmIds} />),
 				);
 			},
 			replaceWarm: (previous: string, next: string) =>
@@ -154,7 +150,7 @@ export const recentQueries = storyKit({
 				}),
 			stored: () => Effect.sync(() => Object.fromEntries([...(device.stored ?? [])].map(([user, entries]) => [user, storedTitles(entries)]))),
 			subscriptions: () => Effect.sync(() => host.subscriptions.open),
-			untilRetained: () => untilTimer(retention.timeToLive ?? "5 minutes"),
+			untilRetained: () => untilTimer("5 minutes"),
 			writeWindowPasses: () =>
 				untilTimer(STORED_WRITE_WINDOW).pipe(
 					Effect.andThen(screen.act(`the ${STORED_WRITE_WINDOW} write window passes`, () => run(passes(STORED_WRITE_WINDOW, Effect.void)))),
@@ -163,11 +159,6 @@ export const recentQueries = storyKit({
 	},
 });
 
-export function policy(options: QueryRetentionOptions) {
-	return recentQueries.trait("policy", `query retention is ${JSON.stringify(options)}`, ({ retention }) =>
-		Effect.sync(() => Object.assign(retention, options)),
-	);
-}
 export function warm(...ids: readonly string[]) {
 	return recentQueries.trait("warm", `the session keeps note ${ids.join(" and ")} warm`, ({ warmIds }) => Effect.sync(() => warmIds.push(...ids)));
 }
@@ -190,20 +181,15 @@ export function storedOnDevice(...entries: readonly (readonly [user: string, id:
 	);
 }
 export const persisted = storedOnDevice();
-export const signedIn = recentQueries.trait("screen", "alice is signed in at Home", ({ controls, device, host, retention, view, warmIds }) =>
-	view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} warm={warmIds} />),
+export const signedIn = recentQueries.trait("screen", "alice is signed in at Home", ({ controls, device, host, view, warmIds }) =>
+	view.render(<App client={host.client} controls={controls} persist={device.persist} warm={warmIds} />),
 );
-export const signedOutAnswer = recentQueries.trait(
-	"screen",
-	"the session check answers signed out",
-	({ controls, device, host, retention, view, warmIds }) =>
-		view.render(<App client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />),
+export const signedOutAnswer = recentQueries.trait("screen", "the session check answers signed out", ({ controls, device, host, view, warmIds }) =>
+	view.render(<App client={host.client} controls={controls} persist={device.persist} signedIn={null} warm={warmIds} />),
 );
 export const checkPending = recentQueries.trait(
 	"screen",
 	"the app launches before the session check answers",
-	({ controls, device, host, retention, view, warmIds }) =>
-		view.render(
-			<App checking client={host.client} controls={controls} persist={device.persist} retention={retention} signedIn={null} warm={warmIds} />,
-		),
+	({ controls, device, host, view, warmIds }) =>
+		view.render(<App checking client={host.client} controls={controls} persist={device.persist} signedIn={null} warm={warmIds} />),
 );

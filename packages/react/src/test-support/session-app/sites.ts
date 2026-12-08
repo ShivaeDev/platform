@@ -22,7 +22,6 @@ export const ROUTINGS = {
 	"no routing options": {},
 	"refused routes hidden behind its not-found page": { hidden: true, notFound: NotFound },
 	"refused routes hidden with no not-found page of its own": { hidden: true },
-	"route errors reported to the app": {},
 } satisfies Record<string, SessionRouting>;
 
 export type Routing = keyof typeof ROUTINGS;

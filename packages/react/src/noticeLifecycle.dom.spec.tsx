@@ -154,18 +154,6 @@ noticesStory.it(
 	},
 );
 
-noticesStory.it(
-	"a query's failed first load publishes once, even across renders",
-	[noticeScreen({ queryFailure: true })],
-	function* ({ notices, renderAgain }) {
-		expect(yield* notices()).toStrictEqual(["Initial load failed"]);
-
-		yield* renderAgain();
-
-		expect(yield* notices()).toStrictEqual(["Initial load failed"]);
-	},
-);
-
 noticesStory.it("a failed command publishes the notice its failures handler words", [noticeScreen()], function* ({ notices, remove }) {
 	yield* remove("blocked");
 
