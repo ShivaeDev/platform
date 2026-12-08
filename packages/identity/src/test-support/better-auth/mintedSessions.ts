@@ -48,10 +48,6 @@ export const mintedSessions = storyKit({
 		const accountRpc = RpcServer.layerHttp({ group: ProviderAccounts, path: "/accounts", protocol: "http" }).pipe(
 			Layer.provide([providerAccountHandlers, authenticatedUserWithProviderAccountsLayer(), RpcSerialization.layerNdjson]),
 		);
-		const provider = mounted.admittedSessions(
-			(headers) => mounted.auth.api.getSession({ headers }),
-			(headers) => mounted.auth.api.listUserAccounts({ headers }),
-		);
 		const context = yield* Layer.build(
 			appHost({
 				config: { host: "127.0.0.1", port: 0 },
@@ -60,7 +56,7 @@ export const mintedSessions = storyKit({
 					Layer.provideMerge(Layer.mergeAll(permissionLayer(ToolsPermission), permissionLayer(ManagementPermission), authenticatedUserLayer())),
 				),
 				routes: Layer.mergeAll(mounted.routes, adminRoutes(activity), accountRpc),
-				sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: trustedOrigins({ allow: [], missing: "allow" }), provider }),
+				sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: trustedOrigins({ allow: [], missing: "allow" }) }),
 			}),
 		);
 		const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));

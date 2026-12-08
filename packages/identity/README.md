@@ -211,21 +211,26 @@ A window holds at most 366 days. An inverted or longer range fails with `DayWind
 
 Declare authentication middleware for actor-only boundaries. When a request acts on an account's data, declare its subject on the contract instead of accepting an owner id and checking it in each handler.
 
-Provide one `SessionPolicy` Layer as the host's `sessions` input. Middleware, permission routes and session resolution read that service from the Effect environment. For a Better Auth provider, adapt its existing session lookup. The lookup returns Better Auth's Promise, so the module lives in `adapters/`:
+Provide one `SessionPolicy` Layer as the host's `sessions` input. Middleware, permission routes and session resolution read that service from the Effect environment. With Better Auth, [mount it](#mount-better-auth) and spread the mount's `sessions` into the policy; they hold the one session provider, the declared roles and the bundled-client origins:
 
 ```ts
-// src/server/adapters/sessions.ts
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { betterAuthSessions } from "@shivaedev/identity/server/adapters/betterAuthSessions.ts";
+import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
-import { auth } from "./auth.ts";
+import { AppAuth } from "#server/AppAuth.ts";
 
-export const sessions = Layer.succeed(SessionPolicy, {
-	origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }),
-	provider: betterAuthSessions((headers) => auth.api.getSession({ headers })),
+export const authentication = Effect.gen(function* () {
+	const mounted = yield* betterAuthMount(AppAuth);
+	const sessions = Layer.succeed(SessionPolicy, {
+		...mounted.sessions,
+		origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }),
+	});
+	return { routes: mounted.routes, sessions };
 });
 ```
+
+Another provider implements `SessionProvider` from `server/session.ts`: a `get(headers)` Effect that answers an optional session whose `user` carries at least an `id`, and fails only with `AuthUnavailable`.
 
 `trustedOrigins({ allow, missing })` accepts an exact allowlist and supports `missing: "reject"` or `"allow"`; a custom `OriginPolicy` can decide from the RPC name or transport headers. A denied policy fails with `Forbidden` before provider lookup and logs a warning that names the refused origin and the RPC, so an origin missing from the allowlist shows in the server's logs. On `appHost`, that same `allow` list admits sibling browser origins through the HTTP RPC guard and credentialed CORS on RPC and mounted auth routes. Responses reflect the exact Origin with `Access-Control-Allow-Credentials: true`; undeclared origins get no credentialed CORS. Wildcards and patterns are not expanded. A custom policy without a `trustedOrigins` list does not enable credentialed CORS.
 
@@ -246,7 +251,7 @@ Identity owns the browser origin declaration; there is no separate host CORS all
 
 CORS does not change cookie attributes. HTTPS sibling subdomains on the same registrable domain are usually same-site and can keep the existing SameSite setting. A frontend on another registrable domain is cross-site: the app must configure Better Auth's `advanced.defaultCookieAttributes` with `{ sameSite: "none", secure: true }` and serve the API over HTTPS for its cookie to accompany cross-site requests. Browser third-party-cookie restrictions still apply.
 
-The application's `auth` owns its storage and session configuration. A null lookup becomes a missing session. When the lookup returns Better Auth’s `session.expiresAt` as a `Date`, identity also rejects the session at or after that instant using Effect’s current clock. A thrown or rejected lookup is logged in redacted form and fails with the generic `AuthUnavailable` message. It remains a failure even on an RPC with optional authentication.
+The mount's provider reads Better Auth's session with the cookie cache bypassed. No session becomes a missing session, and identity also rejects a session at or after its `session.expiresAt`, using Effect’s current clock. A failed lookup is logged in redacted form and fails with the generic `AuthUnavailable` message. It remains a failure even on an RPC with optional authentication.
 
 ### Local owners and machine callers
 
@@ -299,7 +304,7 @@ export const AppAuth = defineAuth({
 
 ### Mount Better Auth
 
-`betterAuthMount(AppAuth, host?)` returns the Better Auth instance and a native route Layer for `/api/auth/*`. Its second argument holds only what the host adds: `emails`, `databaseHooks`, `onPasswordReset`, `roleSeed`, `signIn`, `preset` and `accountPreferences`. Its scoped acquisition waits for the auth context and the provider’s schema check before returning; a provider initialization or schema-check failure logs the redacted cause and fails with `AuthUnavailable`. Building a Layer from this acquisition therefore completes only when authentication is ready. Merge `routes` into the HTTP host and use `auth.api.getSession` with `betterAuthSessions` for the application's RPC session provider.
+`betterAuthMount(AppAuth, host?)` returns the Better Auth instance and a native route Layer for `/api/auth/*`. Its second argument holds only what the host adds: `emails`, `databaseHooks`, `onPasswordReset`, `roleSeed`, `signIn`, `preset` and `accountPreferences`. Its scoped acquisition waits for the auth context and the provider’s schema check before returning; a provider initialization or schema-check failure logs the redacted cause and fails with `AuthUnavailable`. Building a Layer from this acquisition therefore completes only when authentication is ready. Merge `routes` into the HTTP host and spread `sessions` into the application's `SessionPolicy`.
 
 ```ts
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -569,7 +574,7 @@ The list goes where the session policy is made:
 
 `localOwner` refuses the same malformed origins at start with a config error, and `NativeOrigins` is a branded type, so a hand-built policy holds only a decoded list.
 
-Always take the provider from the mount's `sessions`, or wrap a custom lookup in `admittedSessions`, even without a sign-in policy: both apply the mount's credential selection to the same request-local identity, profile and role middleware used by cookies. A same-origin request or a request without an Origin carrying the session cookie uses only that cookie, even if invalid or revoked; its bearer header cannot switch accounts or rescue it. Otherwise the signed bearer is resolved by Better Auth. Missing, unsigned, tampered, expired and revoked bearer sessions produce `Unauthorized` at protected RPCs.
+Always take the provider from the mount's `sessions`, even without a sign-in policy: it applies the mount's credential selection to the same request-local identity, profile and role middleware used by cookies. A same-origin request or a request without an Origin carrying the session cookie uses only that cookie, even if invalid or revoked; its bearer header cannot switch accounts or rescue it. Otherwise the signed bearer is resolved by Better Auth. Missing, unsigned, tampered, expired and revoked bearer sessions produce `Unauthorized` at protected RPCs.
 
 A native client keeps its signed credential behind identity's credential port and hands its storage to one Layer. `SessionCredential` from `@shivaedev/identity/client/SessionCredential.ts` is shaped like `SessionMemory`: `read`, `write` and `clear` Effects that fail with `SessionCredentialUnavailable`. The application's Layer wraps the OS-backed secure storage of its shell's plugin, such as iOS Keychain or Android Keystore-backed storage, in its own `adapters/`; never use localStorage, sessionStorage or IndexedDB. For a Capacitor shell with a secure-storage plugin:
 
@@ -631,7 +636,7 @@ The preset disables email/password sign-in and sign-up, password reset and chang
 
 Without a preset, the mount keeps the application's existing sign-in configuration.
 
-Give the mount a sign-in policy as its second argument, and resolve RPC sessions through `admittedSessions` so a removal ends access on the next request:
+Give the mount a sign-in policy as its second argument, and spread the mount's `sessions` into the policy so a removal ends access on the next request:
 
 ```ts
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -661,13 +666,13 @@ const authentication = Effect.gen(function* () {
 
 At sign-in the mount installs the policy into Better Auth's own hooks. `user.validateUserInfo` checks the provider account from the provider's verified profile before Better Auth creates a user, so a refused sign-up leaves no user behind. Sign-ups without a provider account, such as email and password, are refused while a policy is set. `databaseHooks.session.create.before` checks the stored accounts of a returning user before Better Auth creates the session. A refused OAuth sign-in redirects to the error URL with `error=sign_in_refused`, and a refused API call answers HTTP 403 with code `sign_in_refused`. When the rule fails, the sign-in is refused with `sign_in_unavailable` and no user is created. The application's own `databaseHooks.session.create.before` runs before the policy's, and a session it refuses stays refused.
 
-A removal takes effect on the user's next request through `admittedSessions`: the list is read from Config at every check, the user is refused with `Unauthorized`, and Better Auth's internal adapter deletes every stored session of that user. With environment variables, the list changes when the application restarts with the new value; a Config provider whose values change at runtime applies a removal without a restart. The rule's answer for each provider account is reused for `recheckInterval`, five minutes by default, so a rule that turns false refuses the user on their first request after that interval. A failing rule, or a list that no longer decodes, answers `AuthUnavailable` and keeps the session.
+A removal takes effect on the user's next request through the mount's session provider: the list is read from Config at every check, the user is refused with `Unauthorized`, and Better Auth's internal adapter deletes every stored session of that user. With environment variables, the list changes when the application restarts with the new value; a Config provider whose values change at runtime applies a removal without a restart. The rule's answer for each provider account is reused for `recheckInterval`, five minutes by default, so a rule that turns false refuses the user on their first request after that interval. A failing rule, or a list that no longer decodes, answers `AuthUnavailable` and keeps the session.
 
 `revokeUnadmitted` checks every stored user against the current policy, deletes the sessions of each user it no longer admits and succeeds with `{ users, sessions }`, the number of users and sessions it revoked. Run it at startup, as above, or from an administrative command. It fails with the rule's error or with a `ConfigError`.
 
 `mounted.admitsUser(userId)` checks the same sign-in policy against the user's stored provider accounts, without caching rule verdicts or deleting browser sessions. Use it to admit an already authenticated user through another transport, such as MCP. It returns an Effect of boolean, fails with `AuthUnavailable` if admission cannot be checked, and admits all users when no sign-in policy is configured.
 
-Without `signIn`, the mount installs no sign-in policy hooks and `revokeUnadmitted` revokes nothing. `admittedSessions(lookup)` returns an Effect `SessionProvider`; use it as the `provider` in the `SessionPolicy` Layer. Its policy check runs in the request fiber, preserving request spans, log annotations and interruption. `mounted.sessions` supplies this provider with the mount's roles and the default Better Auth lookup. Supply the application's Config provider to the server Layer so request-time account checks read the same configuration as startup.
+Without `signIn`, the mount installs no sign-in policy hooks and `revokeUnadmitted` revokes nothing. `mounted.sessions.provider` is an Effect `SessionProvider`, and `mounted.sessions` puts it beside the mount's roles and bundled-client origins. Its policy check runs in the request fiber, preserving request spans, log annotations and interruption. Supply the application's Config provider to the server Layer so request-time account checks read the same configuration as startup.
 
 ### Once per feature: identity and typed refusals
 
@@ -732,11 +737,11 @@ export const AccountHandlers = Account.toLayer({
 export const AccountServer = Layer.merge(AccountHandlers, authenticatedUserLayer());
 ```
 
-Here `sessions` is the application's policy Layer from the previous example, with a Better Auth lookup that returns all four user fields. The host provides it once to middleware and routes; custom hosts provide it with `Layer.provide(sessions)`. Merge `authenticatedUserLayer()` alongside the handler Layer when using `appHost`; the host continues to supply its id-only and optional middleware. A missing session fails with typed `Unauthorized`; rejected origins fail with `Forbidden`, and provider failures remain `AuthUnavailable`. The profile contains id, name, email and `emailVerified`, plus an optional role and permissions when the provider supplies them, without exposing the rest of the provider's user record. Handlers do not query the provider's user table.
+Here `sessions` is the application's policy Layer built from the mount's `sessions`. The host provides it once to middleware and routes; custom hosts provide it with `Layer.provide(sessions)`. Merge `authenticatedUserLayer()` alongside the handler Layer when using `appHost`; the host continues to supply its id-only and optional middleware. A missing session fails with typed `Unauthorized`; rejected origins fail with `Forbidden`, and provider failures remain `AuthUnavailable`. The profile contains id, name, email and `emailVerified`, plus an optional role and permissions when the provider supplies them, without exposing the rest of the provider's user record. Handlers do not query the provider's user table.
 
 #### Reading provider account IDs
 
-Pass Better Auth's account lookup as the second argument to the mount's `admittedSessions` to combine provider accounts with its sign-in policy and credential selection. Without a mount, `betterAuthSessions` accepts the same two lookups. Declare `AuthenticatedUserWithProviderAccounts` on account-reading RPCs and merge `authenticatedUserWithProviderAccountsLayer()` alongside their handlers. This boundary decodes the user profile and requires a `providerAccounts` Effect from the configured provider.
+Every session from the mount's provider carries `user.providerAccounts`, read through Better Auth's account lookup with the same credential selection and sign-in policy, so an application adds no lookup of its own. Declare `AuthenticatedUserWithProviderAccounts` on account-reading RPCs and merge `authenticatedUserWithProviderAccountsLayer()` alongside their handlers. This boundary decodes the user profile and requires a `providerAccounts` Effect from the configured provider.
 
 ```ts
 import { Layer } from "effect";
@@ -746,14 +751,9 @@ import { AuthenticatedUserWithProviderAccounts } from "@shivaedev/identity/middl
 import { AuthUnavailable, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "@shivaedev/identity/server/session.ts";
 
-// src/server/adapters/sessions.ts: the lookups return Better Auth's Promises.
 const sessions = Layer.succeed(SessionPolicy, {
-	origin: trustedOrigins({ allow: ["https://app.example"], missing: "reject" }),
 	...mounted.sessions,
-	provider: mounted.admittedSessions(
-		(headers) => mounted.auth.api.getSession({ headers }),
-		(headers) => mounted.auth.api.listUserAccounts({ headers }),
-	),
+	origin: trustedOrigins({ allow: ["https://app.example"], missing: "reject" }),
 });
 
 const githubAccount = Effect.gen(function* () {
@@ -1055,12 +1055,11 @@ The application host installs `CommandGuard` from `@shivaedev/contract/CommandGu
 Set `streamRevalidationInterval` in the `SessionPolicy` Layer to an Effect `Duration.Input` to change the interval for middleware using that policy:
 
 ```ts
-// src/server/adapters/sessions.ts
 import { Layer } from "effect";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 const sessions = Layer.succeed(SessionPolicy, {
+	...mounted.sessions,
 	origin: trustedOrigins({ allow: ["https://app.example.com"], missing: "reject" }),
-	provider: betterAuthSessions((headers) => auth.api.getSession({ headers })),
 	streamRevalidationInterval: "5 seconds",
 });
 ```
@@ -1275,50 +1274,49 @@ Register the Effect with a worker schedule, as the starter does at midnight UTC.
 
 Import the module that defines the name; there is no package-root entry. Paths below follow `@shivaedev/identity/`.
 
-| Module                                            | Names and purpose                                                                                                                                                                                                                                                             |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `identity.ts`                                     | `RequestId`, `Identity`, `OptionalIdentity`, `SessionUser`, `SessionUserWithProviderAccounts`, `SessionUserSchema`: request-local services and the shared user schema.                                                                                                        |
-| `middleware.ts`                                   | `RequestTracing`, `Authenticated`, `AuthenticatedUser`, `AuthenticatedUserWithProviderAccounts`, `MaybeAuthenticated`, `IdentityFailures`: native RPC middleware declarations and their shared failure schema.                                                                |
-| `server/providerFailure.ts`                       | `providerFailure(cause)`: log a redacted provider failure and fail with `AuthUnavailable`.                                                                                                                                                                                    |
-| `permission.ts`                                   | `permissionMiddleware`, `hasPermission`: native permission middleware declarations and predicates over resolved grants.                                                                                                                                                       |
-| `server/permissionLayer.ts`                       | `permissionLayer`: permission middleware Layers.                                                                                                                                                                                                                              |
-| `server/adapters/permissionRoute.ts`              | `permissionRoute`: HTTP route guards.                                                                                                                                                                                                                                         |
-| `server/session.ts`                               | `authenticatedLayer`, `maybeAuthenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer`, `withSessionUser`, `resolveSession`: session middleware implementations and the identity boundary.                                                   |
-| `server/adapters/betterAuthSessions.ts`           | `betterAuthSessions(getSession, getProviderAccounts?)`: a session provider from Better Auth lookups.                                                                                                                                                                          |
-| `server/trustedOrigins.ts`                        | `trustedOrigins({ allow, missing })`: an exact Origin allowlist.                                                                                                                                                                                                              |
-| `server/NativeOrigins.ts`                         | `NativeOrigins`: the validated, branded list of exact bundled-client origins that the mount puts on `SessionPolicy`.                                                                                                                                                          |
-| `server/adapters/local.ts`                        | `localRpcGuard`, `loopbackOnly`, `sameOrigin`, `trustedProxyPeer`: loopback and proxy guards.                                                                                                                                                                                 |
-| `server/trustedProxyRanges.ts`                    | `trustedProxyRanges(trustedProxy?)`: normalized proxy ranges.                                                                                                                                                                                                                 |
-| `server/transportHeaders.ts`                      | `transportHeaders(rpcHeaders)`: the headers used for a transport-level decision.                                                                                                                                                                                              |
-| `server/tracing.ts`                               | `requestTracingLayer({ sensitive? })`: the `RequestTracing` implementation.                                                                                                                                                                                                   |
-| `server/resolveChanges.ts`                        | `resolveChanges`: authorized change subscriptions for custom change handlers.                                                                                                                                                                                                 |
-| `server/better-auth/define.ts`                    | `defineAuth({ options, roles?, defaultRole?, nativeOrigins? })`, `AuthDeclaration`: the one declaration of an application's Better Auth options, roles, default role and bundled-client origins.                                                                              |
-| `server/better-auth/mount.ts`                     | `betterAuthMount(declaration, { accountPreferences?, databaseHooks?, emails?, onPasswordReset?, preset?, roleSeed?, signIn? })`, returning `{ auth, profiles, routes, sessions, admittedSessions, admitsUser, revokeUnadmitted }`: native auth routes and the sign-in policy. |
-| `server/better-auth/provisionAdmin.ts`            | `provisionAdmin(declaration, role)`: find or create the configured administrator and assign the role.                                                                                                                                                                         |
-| `server/better-auth/adapters/database.ts`         | `betterAuthDatabase()`: Better Auth storage on the application PostgreSQL client.                                                                                                                                                                                             |
-| `server/better-auth/emails.ts`                    | `AuthEmail`, `BetterAuthEmails`: typed delivery messages, app routes and per-account delivery windows for the mount.                                                                                                                                                          |
-| `server/better-auth/allowedAccounts.ts`           | `ProviderAccounts`, `AllowedAccounts`, `allowedAccounts`: provider-account list Schemas and the non-empty `AUTH_ALLOWED_ACCOUNTS` Config.                                                                                                                                     |
-| `server/better-auth/adapters/accountRoleSeed.ts`  | `accountRoleSeed(declaration, role, accounts)`: grant a configured role at boot and sign-in through `assignRole`.                                                                                                                                                             |
-| `server/better-auth/adapters/signInGate.ts`       | `SignInPolicy`: the `accounts`, `rule` and `recheckInterval` of a sign-in policy.                                                                                                                                                                                             |
-| `server/better-auth/adapters/revokeUnadmitted.ts` | `RevokedSessions`: the `{ users, sessions }` counts of a revocation.                                                                                                                                                                                                          |
-| `server/better-auth/userProfiles.ts`              | Public profile lookups for other users.                                                                                                                                                                                                                                       |
-| `server/better-auth/sweepExpiredSessions.ts`      | `sweepExpiredSessions`: delete expired sessions through the application's SQL client and return the number removed.                                                                                                                                                           |
-| `Account.ts`                                      | `Account`: the defined module whose `delete` command deletes the signed-in person's account after confirming their password.                                                                                                                                                  |
-| `server/AccountDeletion.ts`                       | `AccountDeletion`: the port the account module's `delete` command calls.                                                                                                                                                                                                      |
-| `server/better-auth/accountDeletion.ts`           | `accountDeletion(declaration, { handOver? })`, `AccountHandOver`: the Better Auth `AccountDeletion` Layer and the shape of the application's hand-over service.                                                                                                               |
-| `server/better-auth/accountData.ts`               | `accountData(declaration)`, returning `{ check, exportAccount, eraseOwnedRows }`: a person's account export, owned-row erasure and the coverage check, from the owned models the host reports.                                                                                |
-| `server/account-data/UncoveredUserColumns.ts`     | `UncoveredUserColumns`: the coverage failure naming each column that refers to a person without an owned model to cover it.                                                                                                                                                   |
-| `server/account-data/OwnedModelsUncollected.ts`   | `OwnedModelsUncollected`: the failure of export, erase and check when no collector records the owned models.                                                                                                                                                                  |
-| `server/account-data/OwnedTableCycle.ts`          | `OwnedTableCycle`: the erase failure naming owned tables whose `RESTRICT` or `NO ACTION` keys form a cycle.                                                                                                                                                                   |
-| `server/better-auth/userReference.ts`             | `userReference`: the default auth user table and id column for application foreign keys.                                                                                                                                                                                      |
-| `server/better-auth/testDatabase.ts`              | `authTestDatabase`: test-only identity/session readouts and faults for the default PostgreSQL auth schema.                                                                                                                                                                    |
+| Module                                            | Names and purpose                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity.ts`                                     | `RequestId`, `Identity`, `OptionalIdentity`, `SessionUser`, `SessionUserWithProviderAccounts`, `SessionUserSchema`: request-local services and the shared user schema.                                                                                                            |
+| `middleware.ts`                                   | `RequestTracing`, `Authenticated`, `AuthenticatedUser`, `AuthenticatedUserWithProviderAccounts`, `MaybeAuthenticated`, `IdentityFailures`: native RPC middleware declarations and their shared failure schema.                                                                    |
+| `server/providerFailure.ts`                       | `providerFailure(cause)`: log a redacted provider failure and fail with `AuthUnavailable`.                                                                                                                                                                                        |
+| `permission.ts`                                   | `permissionMiddleware`, `hasPermission`: native permission middleware declarations and predicates over resolved grants.                                                                                                                                                           |
+| `server/permissionLayer.ts`                       | `permissionLayer`: permission middleware Layers.                                                                                                                                                                                                                                  |
+| `server/adapters/permissionRoute.ts`              | `permissionRoute`: HTTP route guards.                                                                                                                                                                                                                                             |
+| `server/session.ts`                               | `authenticatedLayer`, `maybeAuthenticatedLayer`, `authenticatedUserLayer`, `authenticatedUserWithProviderAccountsLayer`, `withSessionUser`, `resolveSession`: session middleware implementations and the identity boundary.                                                       |
+| `server/trustedOrigins.ts`                        | `trustedOrigins({ allow, missing })`: an exact Origin allowlist.                                                                                                                                                                                                                  |
+| `server/NativeOrigins.ts`                         | `NativeOrigins`: the validated, branded list of exact bundled-client origins that the mount puts on `SessionPolicy`.                                                                                                                                                              |
+| `server/adapters/local.ts`                        | `localRpcGuard`, `loopbackOnly`, `sameOrigin`, `trustedProxyPeer`: loopback and proxy guards.                                                                                                                                                                                     |
+| `server/trustedProxyRanges.ts`                    | `trustedProxyRanges(trustedProxy?)`: normalized proxy ranges.                                                                                                                                                                                                                     |
+| `server/transportHeaders.ts`                      | `transportHeaders(rpcHeaders)`: the headers used for a transport-level decision.                                                                                                                                                                                                  |
+| `server/tracing.ts`                               | `requestTracingLayer({ sensitive? })`: the `RequestTracing` implementation.                                                                                                                                                                                                       |
+| `server/resolveChanges.ts`                        | `resolveChanges`: authorized change subscriptions for custom change handlers.                                                                                                                                                                                                     |
+| `server/better-auth/define.ts`                    | `defineAuth({ options, roles?, defaultRole?, nativeOrigins? })`, `AuthDeclaration`: the one declaration of an application's Better Auth options, roles, default role and bundled-client origins.                                                                                  |
+| `server/better-auth/mount.ts`                     | `betterAuthMount(declaration, { accountPreferences?, databaseHooks?, emails?, onPasswordReset?, preset?, roleSeed?, signIn? })`, returning `{ auth, profiles, routes, sessions, admitsUser, revokeUnadmitted }`: native auth routes, the session provider and the sign-in policy. |
+| `server/better-auth/provisionAdmin.ts`            | `provisionAdmin(declaration, role)`: find or create the configured administrator and assign the role.                                                                                                                                                                             |
+| `server/better-auth/adapters/database.ts`         | `betterAuthDatabase()`: Better Auth storage on the application PostgreSQL client.                                                                                                                                                                                                 |
+| `server/better-auth/emails.ts`                    | `AuthEmail`, `BetterAuthEmails`: typed delivery messages, app routes and per-account delivery windows for the mount.                                                                                                                                                              |
+| `server/better-auth/allowedAccounts.ts`           | `ProviderAccounts`, `AllowedAccounts`, `allowedAccounts`: provider-account list Schemas and the non-empty `AUTH_ALLOWED_ACCOUNTS` Config.                                                                                                                                         |
+| `server/better-auth/adapters/accountRoleSeed.ts`  | `accountRoleSeed(declaration, role, accounts)`: grant a configured role at boot and sign-in through `assignRole`.                                                                                                                                                                 |
+| `server/better-auth/adapters/signInGate.ts`       | `SignInPolicy`: the `accounts`, `rule` and `recheckInterval` of a sign-in policy.                                                                                                                                                                                                 |
+| `server/better-auth/adapters/revokeUnadmitted.ts` | `RevokedSessions`: the `{ users, sessions }` counts of a revocation.                                                                                                                                                                                                              |
+| `server/better-auth/userProfiles.ts`              | Public profile lookups for other users.                                                                                                                                                                                                                                           |
+| `server/better-auth/sweepExpiredSessions.ts`      | `sweepExpiredSessions`: delete expired sessions through the application's SQL client and return the number removed.                                                                                                                                                               |
+| `Account.ts`                                      | `Account`: the defined module whose `delete` command deletes the signed-in person's account after confirming their password.                                                                                                                                                      |
+| `server/AccountDeletion.ts`                       | `AccountDeletion`: the port the account module's `delete` command calls.                                                                                                                                                                                                          |
+| `server/better-auth/accountDeletion.ts`           | `accountDeletion(declaration, { handOver? })`, `AccountHandOver`: the Better Auth `AccountDeletion` Layer and the shape of the application's hand-over service.                                                                                                                   |
+| `server/better-auth/accountData.ts`               | `accountData(declaration)`, returning `{ check, exportAccount, eraseOwnedRows }`: a person's account export, owned-row erasure and the coverage check, from the owned models the host reports.                                                                                    |
+| `server/account-data/UncoveredUserColumns.ts`     | `UncoveredUserColumns`: the coverage failure naming each column that refers to a person without an owned model to cover it.                                                                                                                                                       |
+| `server/account-data/OwnedModelsUncollected.ts`   | `OwnedModelsUncollected`: the failure of export, erase and check when no collector records the owned models.                                                                                                                                                                      |
+| `server/account-data/OwnedTableCycle.ts`          | `OwnedTableCycle`: the erase failure naming owned tables whose `RESTRICT` or `NO ACTION` keys form a cycle.                                                                                                                                                                       |
+| `server/better-auth/userReference.ts`             | `userReference`: the default auth user table and id column for application foreign keys.                                                                                                                                                                                          |
+| `server/better-auth/testDatabase.ts`              | `authTestDatabase`: test-only identity/session readouts and faults for the default PostgreSQL auth schema.                                                                                                                                                                        |
 
 ### Install, setup and limits
 
-Install `@shivaedev/identity` with `effect` as its peer. Everything outside `server/better-auth/` works with only `effect` installed, including the Promise-based `betterAuthSessions` adapter. Better Auth mounts and test fixtures need the optional peer `better-auth` and the application’s PostgreSQL `SqlClient`; `sweepExpiredSessions` needs only the application's Effect SQL client. Browser code imports `identity.ts`, `middleware.ts`, `permission.ts` and the client contracts in `generated/`. The package's build writes `src/generated` and `dist/generated` before compiling, so the published archive holds them although the repository does not commit them.
+Install `@shivaedev/identity` with `effect` as its peer. Everything outside `server/better-auth/` works with only `effect` installed. Better Auth mounts and test fixtures need the optional peer `better-auth` and the application’s PostgreSQL `SqlClient`; `sweepExpiredSessions` needs only the application's Effect SQL client. Browser code imports `identity.ts`, `middleware.ts`, `permission.ts` and the client contracts in `generated/`. The package's build writes `src/generated` and `dist/generated` before compiling, so the published archive holds them although the repository does not commit them.
 
 - The package needs Node 24 or newer.
-- Keep the auth provider's configuration, cookie settings and resource authorization in the application. The session adapter takes a session lookup and an optional provider-account lookup and returns a session result; it does not write provider refresh cookies into RPC responses.
+- Keep the auth provider's configuration, cookie settings and resource authorization in the application. The session provider that `betterAuthMount` returns reads the session and its provider accounts through the mount and returns a session result; it does not write provider refresh cookies into RPC responses.
 - Without an `HttpServerRequest`, `transportHeaders` falls back to the supplied RPC headers. An application using another transport must decide what headers it can trust.
 - When composing a native RPC server directly, add `RequestTracing` last on the group so it wraps authentication too; see the [native-server example](https://github.com/ShivaeDev/platform/blob/main/docs/framework/request-context.md#request-id-identity-and-logging). Middleware outside that tracing boundary is responsible for its own diagnostics.
 
