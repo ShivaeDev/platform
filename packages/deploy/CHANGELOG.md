@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1 - 2026-12-08
+
+### Changed
+
+- Update `@shivaedev/http` from 0.14.0 to 0.15.0.
+
 ## 0.11.0 - 2026-12-07
 
 ### Breaking

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-08
+
+### Breaking
+
+- `makeRunRegistry` no longer takes `capacity` or `timeToLive`. Delete them; the registry keeps at most 10,000 attempts, evicting the oldest, for 24 hours after each attempt's latest set.
+- the `RunRetention` type is gone from `@shivaedev/agent/runRegistry.ts`. Delete its imports.
+
 ## 0.5.0 - 2026-12-07
 
 ### Added

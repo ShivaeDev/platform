@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 - 2026-12-08
+
+### Fixed
+
+- The OAuth discovery documents that `betterAuthMcp` serves, `/.well-known/oauth-protected-resource/<path>` and `/.well-known/oauth-authorization-server/<issuer path>`, now answer with `cache-control: no-store`, so applications no longer add that header themselves.
+
 ## 0.13.0 - 2026-12-07
 
 ### Breaking

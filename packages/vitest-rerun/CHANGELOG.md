@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.3 - 2026-12-08
+
+### Changed
+
+- starts its child processes through `@shivaedev/command`. A child that is neither given input nor run interactively finds stdin closed instead of an open pipe nobody writes to.
+
 ## 0.17.2 - 2026-12-07
 
 ### Changed

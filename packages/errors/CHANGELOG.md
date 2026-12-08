@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.0 - 2026-12-08
+
+### Added
+
+- `isRetryable(failure)` from `infrastructure.ts` tells whether a failure states `isRetryable` as `true`.
+- an error class marks itself transient with a `get isTransient(): true` getter, as `AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests` now do, and `isTransientFailure(value)` reads that mark, so an application's own rejection that a second read can change is transient everywhere it appears.
+
+### Breaking
+
+- word outages in `BoundaryWording`. `rpcBoundary` and `rpcBoundaryHandlers` no longer take `unavailable` or `message`, and `infrastructureRejection` is gone, so the boundary alone builds the `ServiceUnavailable` for a retryable failure. Every boundary reads both texts from `BoundaryWording` in its environment when it answers, so an application words its failures once. Code that called `infrastructureRejection` to test a failure calls `isRetryable(failure)` instead. Migrate the wording by moving the texts to `appModules(modules, { wording: { message, unavailable } })`, or, for a hand-written handler Layer, by providing `Layer.succeed(BoundaryWording, { message, unavailable })` to it.
+- `TransientFailure` is the interface `{ readonly isTransient: true }` instead of the union of `AuthUnavailable`, `ServiceUnavailable` and `TooManyRequests`, and `isTransientFailure` accepts any value carrying that mark instead of instances of those three classes. To make an application's rejection transient, mark the error class instead of listing its tag: `class ReportSyncing extends Schema.TaggedError<ReportSyncing>()("ReportSyncing", { message: Schema.String }) { get isTransient(): true { return true; } }`.
+
 ## 0.17.0 - 2026-12-07
 
 ### Added
