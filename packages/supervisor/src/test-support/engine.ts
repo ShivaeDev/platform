@@ -1,19 +1,19 @@
 import process from "node:process";
-import { Clock, Effect, Exit, Fiber, Queue, Random, Schema, Scope } from "effect";
+import { Clock, Effect, Exit, Fiber, Queue, Schema, Scope } from "effect";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { jsonReadiness, withoutReadiness } from "#readiness.ts";
 import { type Output, spawn } from "#spawn.ts";
 import { supervise } from "#supervisor.ts";
 import { fixture } from "#test/fixture.ts";
 
 const Ready = Schema.Struct({ dependency: Schema.NullOr(Schema.String), pid: Schema.Int });
-// Pinning Effect's random draw at the middle of its range makes a jittered restart wait exactly its base delay.
-const middleDraw = Random.Random.of({ nextDoubleUnsafe: () => 0.5, nextIntUnsafe: () => 0 });
 function launch(
 	name: string,
 	onOutput: (output: Output) => Effect.Effect<void>,
 	env: Record<string, string>,
 	timeout: number,
 	handshake: boolean | "wait",
+	draw: number,
 ) {
 	return supervise(
 		spawn({
@@ -34,7 +34,7 @@ function launch(
 			stopTimeout: 50,
 		}),
 		{ backoff: { initial: 100, maximum: 200 }, name, readinessTimeout: timeout },
-	).pipe(Effect.provideService(Random.Random, middleDraw));
+	).pipe(Effect.provide(randomDraw(draw)));
 }
 type Launch = ReturnType<typeof launch>;
 export interface Child {
@@ -49,7 +49,8 @@ export interface Child {
 	readonly scope: Scope.Closeable;
 }
 export const makeEngine = Effect.gen(function* () {
-	return { children: new Map<string, Child>(), scope: yield* Scope.fork(yield* Effect.scope) };
+	// Effect's random draw starts at the middle of its range, where a jittered restart waits exactly its base delay.
+	return { children: new Map<string, Child>(), draw: 0.5, scope: yield* Scope.fork(yield* Effect.scope) };
 });
 export type Engine = Effect.Success<typeof makeEngine>;
 export const begin = Effect.fnUntraced(function* (
@@ -92,6 +93,7 @@ export const begin = Effect.fnUntraced(function* (
 			},
 			options.timeout ?? 5000,
 			options.handshake ?? true,
+			engine.draw,
 		);
 	});
 	const fiber = yield* Effect.forkIn(opening.pipe(Scope.provide(scope)), scope);

@@ -1,6 +1,6 @@
 # @shivaedev/errors
 
-Shared expected failures and secret-safe failure reporting for Effect applications. Every layer of an application declares, returns and reads the same tagged error classes, and every boundary that reports a failure masks secrets the same way.
+Shared expected failures, transient-failure retry backoff and secret-safe failure reporting for Effect applications. Every layer of an application declares, returns and reads the same tagged error classes, retries a failure that may pass on the same jittered, capped backoff, and masks secrets the same way at every boundary that reports a failure.
 
 ## Why you want this
 
@@ -63,7 +63,7 @@ import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 const report = readReport.pipe(Effect.retry({ schedule: backoff("1 second", "30 seconds"), while: isTransientFailure }));
 ```
 
-A story that asserts exact waits provides a `Random` that always draws `0.5`, which makes each wait exactly its delay.
+A story that asserts exact waits provides `randomDraw(0.5)` from `@shivaedev/test-story/server/randomDraw.ts`, which makes each wait exactly its delay.
 
 ### Unexpected failures at the handler edge
 

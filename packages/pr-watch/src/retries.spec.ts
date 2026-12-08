@@ -2,7 +2,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { reads, replies } from "#test/github.ts";
-import { baselineSaved, githubAnswers, heartbeatsOff, openPr, watching } from "#test/traits.ts";
+import { baselineSaved, githubAnswers, heartbeatsOff, lowestDraw, openPr, watching } from "#test/traits.ts";
 import { watch } from "#test/watch.ts";
 
 const unavailable = replies.status(HttpStatus.fromLiteral("ServiceUnavailable"));
@@ -168,6 +168,18 @@ watch.it(
 		yield* timePasses("17 minutes");
 
 		expect(yield* cooldownLengths()).toStrictEqual(["120 s", "240 s", "300 s", "300 s", "300 s"]);
+	},
+);
+
+watch.it(
+	"at the lowest random draw outage retries wait four fifths as long, at the five-minute cap too",
+	[openPr(1), watching(1), heartbeatsOff, lowestDraw, githubAnswers(reads.detail(1), badGateway)],
+	function* ({ cooldownLengths, startWatch, timePasses }) {
+		yield* startWatch();
+
+		yield* timePasses("14 minutes");
+
+		expect(yield* cooldownLengths()).toStrictEqual(["96 s", "192 s", "240 s", "240 s", "240 s"]);
 	},
 );
 

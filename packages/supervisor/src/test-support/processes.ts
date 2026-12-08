@@ -11,7 +11,7 @@ export const processes = storyKit({
 	inspect: (engine) => Object.fromEntries([...engine.children].map(([name, value]) => [name, { logs: value.logs, pids: value.pids }])),
 	layer: NodeServices.layer,
 	name: "Local process supervision",
-	stages: [],
+	stages: ["randomness"],
 	verbs: (engine, story) => ({
 		alive,
 		awaitReady: (name: string, pid: number) => awaitReady(engine, name, pid),
@@ -75,3 +75,9 @@ export const processes = storyKit({
 			),
 	}),
 });
+
+export const lowestDraw = processes.trait("randomness", "Effect's random source draws its lowest value", (engine) =>
+	Effect.sync(() => {
+		engine.draw = 0;
+	}),
+);

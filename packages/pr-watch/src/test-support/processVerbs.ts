@@ -1,5 +1,6 @@
 import { Clock, Duration, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { program } from "#program.ts";
 import { type Engine, programArguments } from "#test/engine.ts";
 import { clockTime, cooldown, healthOf, heartbeat } from "#test/readouts.ts";
@@ -15,6 +16,7 @@ export function processVerbs(engine: Engine, tell: (line: string) => void) {
 	function run(extra: readonly string[]) {
 		return program(programArguments(engine, ...extra), engine.output.emit, diagnosticTo(engine)).pipe(
 			Effect.provide(engine.context),
+			Effect.provide(randomDraw(engine.draw)),
 			Effect.onExit((exit) => Effect.sync(() => engine.output.recordExit(exit))),
 		);
 	}

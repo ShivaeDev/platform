@@ -1,5 +1,6 @@
-import { Duration, Effect, Random } from "effect";
+import { Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { backoff } from "#backoff.ts";
@@ -15,12 +16,11 @@ export const retries = storyKit({
 			story.tell(
 				`a call that keeps failing retries on a backoff from ${Duration.format(Duration.fromInputUnsafe(first))} up to ${Duration.format(Duration.fromInputUnsafe(maximum))}`,
 			);
-			const random = Random.Random.of({ nextDoubleUnsafe: () => state.draw, nextIntUnsafe: () => 0 });
 			const call = Effect.suspend(() => {
 				state.attempts += 1;
 				return Effect.fail("unreachable");
 			});
-			return call.pipe(Effect.retry(backoff(first, maximum)), Effect.provideService(Random.Random, random), Effect.forkScoped, Effect.asVoid);
+			return call.pipe(Effect.retry(backoff(first, maximum)), Effect.provide(randomDraw(state.draw)), Effect.forkScoped, Effect.asVoid);
 		},
 		waitsPass: (...waits: readonly Duration.Input[]) =>
 			Effect.forEach(

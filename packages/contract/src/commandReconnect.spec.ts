@@ -143,3 +143,16 @@ commands.it(
 		expect(yield* answer()).toBe("counter: 3");
 	},
 );
+
+commands.it(
+	"a socket the server keeps refusing tries again after half a second, then twice as long each time up to five seconds",
+	[connected()],
+	function* ({ opened, reconnectWaitsPass, refuseConnections }) {
+		const waits = ["500 millis", "1 second", "2 seconds", "4 seconds", "5 seconds", "5 seconds"] as const;
+		yield* refuseConnections();
+
+		yield* reconnectWaitsPass(...waits);
+
+		expect(yield* opened()).toBe(`${waits.length + 1} socket handshakes`);
+	},
+);

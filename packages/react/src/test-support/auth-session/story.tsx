@@ -4,10 +4,10 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
 import { appResume, ResumeSource } from "@shivaedev/contract/resume.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { sessionClient } from "#test/auth-session/client.ts";
 import { type Frame, SessionView } from "#test/auth-session/view.tsx";
-import { middleDraw } from "#test/middleDraw.ts";
 import { screenKit } from "#test/screenKit.ts";
 
 interface State {
@@ -15,6 +15,7 @@ interface State {
 	readonly clock: Clock.Clock;
 	readonly frames: Frame[];
 	readonly nativeResumes: Set<() => void>;
+	readonly randomness: { draw: number };
 	view?: Rendered;
 }
 function view(state: State) {
@@ -36,11 +37,16 @@ export const sessions = storyKit(
 				},
 				window,
 			});
+			// Effect's random draw starts at the middle of its range, where a jittered retry waits exactly its base delay. The runtime reads the
+			// draw when the screen first uses it, after the traits.
+			const randomness = { draw: 0.5 };
+			const draws = Layer.suspend(() => randomDraw(randomness.draw));
 			return {
-				client: sessionClient(Atom.runtime(Layer.mergeAll(Layer.succeed(Clock.Clock, clock), Layer.succeed(ResumeSource, resume), middleDraw))),
+				client: sessionClient(Atom.runtime(Layer.mergeAll(Layer.succeed(Clock.Clock, clock), Layer.succeed(ResumeSource, resume), draws))),
 				clock,
 				frames: [],
 				nativeResumes,
+				randomness,
 			};
 		},
 		(state, screen) => ({
@@ -75,6 +81,11 @@ export const sessions = storyKit(
 				),
 		}),
 	),
+);
+export const lowestDraw = sessions.trait("screen", "Effect's random source draws its lowest value", ({ state }) =>
+	Effect.sync(() => {
+		state.randomness.draw = 0;
+	}),
 );
 export function sessionLoading() {
 	return sessions.trait("screen", "the session read is pending", function* ({ screen, state }) {

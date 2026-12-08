@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { processes } from "#test/processes.ts";
+import { lowestDraw, processes } from "#test/processes.ts";
 
 processes.it(
 	"crashes restart after increasing backoff capped at the application's maximum",
@@ -17,6 +17,26 @@ processes.it(
 			yield* backoffPasses(delay);
 			server = yield* started("server");
 			expect(server.at - crashedAt).toBeGreaterThanOrEqual(delay);
+			yield* release(server.pid);
+			yield* awaitReady("server", server.pid);
+		}
+	},
+);
+
+processes.it(
+	"at the lowest random draw each restart waits four fifths of its backoff, at the maximum too",
+	[lowestDraw],
+	function* ({ awaitReady, backoff, backoffPasses, begin, crash, release, running, started }) {
+		yield* begin("server");
+		let server = yield* started("server");
+		yield* release(server.pid);
+		yield* running("server");
+		for (const delay of [80, 160]) {
+			yield* crash(server.pid);
+
+			expect(yield* backoff("server")).toBe(delay);
+			yield* backoffPasses(delay);
+			server = yield* started("server");
 			yield* release(server.pid);
 			yield* awaitReady("server", server.pid);
 		}

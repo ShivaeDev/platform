@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { sessionLoading, sessionReady, sessions } from "#test/auth-session/story.tsx";
+import { lowestDraw, sessionLoading, sessionReady, sessions } from "#test/auth-session/story.tsx";
 
 sessions.it("the initial session read makes the screen busy until it answers", [sessionLoading()], function* ({ answer, shown }) {
 	expect(shown().busy).toBe("true");
@@ -77,6 +77,20 @@ sessions.it(
 			["screen", () => Effect.sync(shown), { busy: "false", text: expect.stringContaining("AliceUnverifiedReadyRename") }],
 			["session requests", sessionRequests, ["get-session", "get-session", "get-session"]],
 		]);
+	},
+);
+
+sessions.it(
+	"at the lowest random draw a failed launch check asks again after 800 milliseconds",
+	[lowestDraw, sessionLoading()],
+	function* ({ passes, reject, sessionRequests }) {
+		yield* reject();
+		yield* passes("799 millis");
+		expect(yield* sessionRequests()).toStrictEqual(["get-session"]);
+
+		yield* passes("1 millis");
+
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
 	},
 );
 

@@ -1,9 +1,10 @@
 import { Clock, Effect, Queue } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { authSession } from "#client/authSession.ts";
-import { middleDraw } from "#test/middleDraw.ts";
 
+// At the middle of Effect's random range a jittered retry waits exactly its base delay.
 export const makeAuth = Effect.fnUntraced(function* (runtime: Atom.RuntimeFactory) {
 	const checked = yield* Queue.unbounded<void>();
 	const started = yield* Queue.unbounded<void>();
@@ -31,7 +32,7 @@ export const makeAuth = Effect.fnUntraced(function* (runtime: Atom.RuntimeFactor
 				error: state.reachable ? null : { code: "FAILED_TO_GET_SESSION" },
 			};
 		}),
-		{ runtime: runtime(middleDraw) },
+		{ runtime: runtime(randomDraw(0.5)) },
 	);
 	const signOut = Atom.fn<void>()(() => Effect.tryPromise({ catch: (error) => error, try: () => signOutResponse.promise }));
 	return { checked, pending, session, signOut, signOutResponse, started, state };

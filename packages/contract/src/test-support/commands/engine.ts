@@ -4,6 +4,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 import { liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { clientActivity } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
@@ -35,6 +36,8 @@ export const commandEngine = Effect.gen(function* () {
 	const host = yield* rpcSocketHost(served.group, served.handlers);
 	const runtime = yield* storyRuntime;
 	runtime.addGlobalLayer(Layer.succeed(SocketClock, yield* Clock.Clock));
+	// At the middle of Effect's random range each jittered reconnect waits exactly its base delay.
+	runtime.addGlobalLayer(randomDraw(0.5));
 	const events = yield* Queue.unbounded<string>();
 	runtime.addGlobalLayer(
 		Layer.succeed(RpcClient.ConnectionHooks, {
