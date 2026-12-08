@@ -11,12 +11,10 @@ import type { CommandOptions } from "#server/runCommand.ts";
 
 export const LOCAL_SERVER = "postgresql://postgres:postgres@127.0.0.1:55432";
 
-export interface ReadinessOptions {
-	readonly attempts?: number;
-	readonly delayMillis?: number;
-}
+const READINESS_ATTEMPTS = 30;
+const READINESS_DELAY = "1 second";
 
-export function localPostgres(environment: DockerEnvironment, { attempts = 30, delayMillis = 1000 }: ReadinessOptions = {}) {
+export function localPostgres(environment: DockerEnvironment) {
 	function localDocker(args: readonly string[], options?: CommandOptions) {
 		return docker(environment, args, options);
 	}
@@ -29,7 +27,7 @@ export function localPostgres(environment: DockerEnvironment, { attempts = 30, d
 		server.pathname = "/postgres";
 		yield* Effect.fromResult(assertLocalDatabase(server.toString(), ["postgres"]));
 		function waitForVersion() {
-			return sql(server, "SHOW server_version").pipe(Effect.retry({ schedule: Schedule.spaced(delayMillis), times: attempts - 1 }));
+			return sql(server, "SHOW server_version").pipe(Effect.retry({ schedule: Schedule.spaced(READINESS_DELAY), times: READINESS_ATTEMPTS - 1 }));
 		}
 		function confirmVersion(observed: string) {
 			return /^18\.6(?:\s|$)/u.test(observed)
