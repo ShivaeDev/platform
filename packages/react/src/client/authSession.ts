@@ -62,11 +62,10 @@ function resuming<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, answer:
 				return;
 			}
 			get.refresh(check);
-			if (AsyncResult.isSuccess(result)) {
-				started = get.once(check);
-			} else {
+			if (!AsyncResult.isSuccess(result)) {
 				get.refresh(answer);
 			}
+			started = get.once(check);
 		});
 	});
 }

@@ -150,6 +150,18 @@ sessions.it(
 	},
 );
 
+sessions.it(
+	"a burst of resume events before alice's session answered restarts the launch check once",
+	[sessionLoading()],
+	function* ({ resumes, sessionRequests }) {
+		yield* resumes("visibilitychange");
+		yield* resumes("pageshow");
+		yield* resumes("online");
+
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+	},
+);
+
 sessions.it("a resume while the launch check is still on the wire asks again at once", [sessionLoading()], function* ({ resumes, sessionRequests }) {
 	yield* resumes("pageshow");
 
