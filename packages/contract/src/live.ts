@@ -22,7 +22,6 @@ export interface LiveStatus<E> {
 }
 export interface LiveOptions<E, R> {
 	readonly resume?: Atom.Atom<unknown>;
-	readonly retryDelay?: import("effect").Duration.Input;
 	readonly stream: Stream.Stream<SubscriptionEvent, E, R>;
 }
 
@@ -95,7 +94,7 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 					reread,
 					(failure, retry) =>
 						update({ connection: shownAsFailed(failure, retry) ? "failed" : "reconnecting", failure, needsResync: true, rereading: false }),
-					{ delay: options.retryDelay, resume: resumed },
+					{ resume: resumed },
 				);
 			}),
 		)
