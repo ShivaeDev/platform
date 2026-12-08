@@ -1039,7 +1039,7 @@ The helper adds no ledger entries and does not change `migratePostgres`'s single
 
 ### PostgreSQL migrations: one discovered folder
 
-Migrations live in a `migrations` folder beside the code that registers them: an application's in `src/server/migrations/`, a feature module's in `src/modules/<name>/server/migrations/`. Name each file with a four-digit zero-padded sequential number, an underscore and a snake_case name, such as `0007_add_note_tags.ts`. A TypeScript migration exports its SQL Effect as the default export:
+Migrations live in a `migrations` folder beside the code that registers them: an application's in `src/server/migrations/`, a feature module's in `src/modules/<name>/server/migrations/`. Name each file with a four-digit zero-padded sequential number, an underscore and a snake_case name, such as `0007_add_note_tags.ts`. Every migration is a TypeScript file that exports its SQL Effect as the default export:
 
 ```ts
 import { Effect } from "effect";
@@ -1081,7 +1081,20 @@ insert into roles (name) values ('admin'), ('member');
 
 The statements apply together: if one fails, the run fails with native `MigrationError`, and the earlier statements and the ledger entry roll back with the batch. Quotes, dollar quotes and statements that return rows, such as a bare `select`, run unchanged. The text cannot hold statements that PostgreSQL refuses inside a function or a transaction, such as `COMMIT`, `VACUUM` or `CREATE INDEX CONCURRENTLY`, and cannot hold psql meta-commands or `COPY ... FROM STDIN`; keep nontransactional DDL in schema components.
 
-A migration that is only SQL can be a `.sql` file in the same folder, such as `0008_seed_roles.sql`. `loadMigrationsIn` reads each numbered `.sql` file while it discovers the folder and runs its text with `sqlScript`, so the same limits apply, and the file's number and name enter the ledger exactly like a TypeScript migration's. TypeScript and `.sql` migrations share one sequence and apply in number order. Two files with the same number, such as `0001_create_labels.ts` beside `0001_create_labels.sql`, fail the run with native `MigrationError` (`kind: "Duplicates"`) before any migration runs; its message names both files and, when one is a `.sql` file, says to move a `.sql` that a `.ts` migration reads out of the folder or to delete the `.ts`. Every numbered `.sql` file in the folder runs as its own migration, so a `.ts` migration that reads its SQL from a file keeps that file outside the `migrations` folder, and a `.ts` that only runs a `.sql` file can be replaced by the `.sql` file.
+A migration whose SQL lives in a `.sql` file stays a `.ts` migration that reads the file and runs its text with `sqlScript`. A migration body needs native `FileSystem` for that, so it provides it itself:
+
+```ts
+import { NodeServices } from "@effect/platform-node";
+import { Effect, FileSystem } from "effect";
+import { sqlScript } from "@shivaedev/sql/sqlScript.ts";
+
+export default Effect.gen(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	yield* sqlScript(yield* fs.readFileString(import.meta.filename.replace(/\.ts$/u, ".sql")));
+}).pipe(Effect.provide(NodeServices.layer));
+```
+
+`loadMigrationsIn` runs only the TypeScript files, so a `.sql` file in the folder, such as `0008_seed_roles.sql` beside `0008_seed_roles.ts`, runs only when a migration reads it. Two TypeScript migrations with the same number, such as `0001_create_labels.ts` beside `0001_seed_labels.ts`, fail the run with native `MigrationError` (`kind: "Duplicates"`) before any migration runs; its message names both files and asks for a number of their own.
 
 Use sequential numbers, not timestamps. Effect's Migrator skips any migration whose ID is not greater than the latest applied ID. A timestamped migration from a branch that merges late could therefore be silently skipped by native Migrator on an already-migrated database. Two branches that choose the same sequential number instead fail loudly with Effect's duplicate-ID `MigrationError` (`kind: "Duplicates"`), forcing the second branch to renumber and re-check. This package also rejects gaps below the latest applied ID, as described below.
 
@@ -1155,8 +1168,8 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/transact.ts`: `transact(effect, options?)` or `effect.pipe(transact(options?))` — Optional `onSqlError` mapper; without it `SqlError` stays in the error channel; requires `SqlClient` and `Reactivity`.
 - `@shivaedev/sql/transact.ts`: `invalidateOnCommit(keys, options?)` — Records keys for its client, or invalidates immediately outside a transaction.
 - `@shivaedev/sql/advisoryXactLock.ts`: `advisoryXactLock(key)`, `AdvisoryLockOutsideTransaction` — PostgreSQL transaction lock on a bigint or string hashed with `hashtextextended(key, 0)`; requires an active transaction on the current `SqlClient`.
-- `@shivaedev/sql/migration.ts`: `MIGRATIONS_FOLDER`, `MIGRATION_FILE_PATTERN` — Migration folder name and four-digit sequential snake_case filename pattern for `.ts` and `.sql` migrations.
-- `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`; numbered `.sql` files run through `sqlScript`.
+- `@shivaedev/sql/migration.ts`: `MIGRATIONS_FOLDER`, `MIGRATION_FILE_PATTERN` — Migration folder name and four-digit sequential snake_case filename pattern for `.ts` migrations and the `.sql` files they read.
+- `@shivaedev/sql/loadMigrationsIn.ts`: `loadMigrationsIn(directory)` — Discover migrations in the `migrations` folder in `directory`, the folder that contains `migrations`, with native `FileSystem` and `Path`; only `.ts` files run, and a `.sql` file runs when a migration reads it through `sqlScript`.
 - `@shivaedev/sql/sqlScript.ts`: `sqlScript(text)` — Run SQL text with several statements as one statement through a `DO` block; requires `SqlClient`.
 - `@shivaedev/sql/migrations.ts`: `migratePostgres(options)` — Native loader, required `lockTimeout`, optional `components`, `release` and ledger `table`, default `effect_sql_migrations`.
 - `@shivaedev/sql/backfillPostgres.ts`: `backfillPostgres({ batchSize, lock, loadProgress, select, process, saveProgress })` — Bounded transactions with application-owned checkpoints; returns the rows processed in this invocation. `BackfillInsideTransaction` rejects an enclosing transaction.

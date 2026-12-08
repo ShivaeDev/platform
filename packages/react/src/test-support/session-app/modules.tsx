@@ -145,3 +145,15 @@ export const pathlessHomeModule = clientModule({}, () => ({
 		return [layout.addChildren([home])];
 	},
 }));
+
+export const deskModule = clientModule({}, () => ({
+	routes: (root) => {
+		const desk = createRoute({ getParentRoute: () => root, id: "_desk" });
+		return [
+			desk.addChildren([
+				createRoute({ component: () => <h1>Desk notes</h1>, getParentRoute: () => desk, path: "/notes" }),
+				createRoute({ component: () => <h1>Desk report</h1>, getParentRoute: () => desk, path: "/admin/reports/$id" }),
+			]),
+		];
+	},
+}));

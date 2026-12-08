@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 - 2026-12-07
+
+### Added
+
+- the generator writes the `transient` tags of a query written with `run` into its wire entry, so the browser reads the query again on its own when one of those failures clears.
+- `generate` carries a template literal, alone or in a union with string literals such as `` "root" | "trash" | `node-${string}` ``, as the one schema the module's imports export whose `Type` has exactly those members, also inside `Schema.NullOr` and `Schema.optionalKey`, and refuses it with the union to export when no schema or more than one matches. A union of a branded type with literals, such as `ItemId | "none"`, is refused the same way unless one exported schema has exactly that union as its `Type`.
+- `vite build` prerenders an application's marketing pages. When `src/client/prerender.ts` exports `prerender = prerenderPages(...)` from `@shivaedev/react/client/prerender.ts`, the plugin bundles it for Node after the browser bundle is written, then writes each page into a copy of the built `index.html` under `dist/prerendered`, with a `manifest.json`. A marketing page that breaks a rule fails the build and names the route. The bundle imports `effect`, `react` and `react-dom` from the application, so `@shivaedev/build` gains no dependency on `@shivaedev/react`.
+
+### Fixed
+
+- `generate` carries the application's own alias of a brand, such as `type Price = { cents: number } & Brand.Brand<"Price">`, as the exported schema whose `Type` it is assignable to and from, such as `Schema.Struct({ cents: Schema.Number }).pipe(Schema.brand("Price"))`. Before, it refused such an alias with "export one schema for the brand Price", though that schema was exported. An alias whose fields differ is still refused with the brand's name, and two equivalent exported schemas are still refused with both names.
+- `generate` carries a brand over an object or `unknown`, such as `Schema.Unknown.pipe(Schema.refine(isComputed), Schema.brand("StoredComputed"))`, `Schema.Unknown.pipe(Schema.brand("Blob"))` or `Schema.Struct({ ... }).pipe(Schema.brand("Price"))`, as the one schema the module's imports export for it, and refuses it with the brand's name when none or more than one matches. It wrote a struct with an `"~effect/Brand"` field for these brands instead, a wire that type-checked but never encoded a real value.
+
 ## 0.14.5 - 2026-12-07
 
 ### Changed

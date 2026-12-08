@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.51.0 - 2026-12-07
+
+### Added
+
+- depends on `@shivaedev/agent`, `@shivaedev/agent-claude-code`, `@shivaedev/agent-codex`, `@shivaedev/agent-opencode`, `@shivaedev/agent-pi`, `@shivaedev/discord`, `@shivaedev/events`, `@shivaedev/reconciler` and `@shivaedev/supervisor`, so it carries every runtime piece of the framework. An application on platform imports them without listing them; remove any of them from its own dependencies. Platform forwards their provider SDKs `@anthropic-ai/claude-agent-sdk`, `@modelcontextprotocol/sdk` and `@earendil-works/pi-coding-agent` as optional peers.
+- depends on `@shivaedev/command`.
+
+### Breaking
+
+- `@shivaedev/admin`: the `Users` module requires identity's `AccountDeletion`. Provide `accountDeletion(AppAuth)` from `@shivaedev/identity/server/better-auth/accountDeletion.ts` in the users registration's `services`; a host whose `Account` registration already provides it needs nothing more. `UsersView` takes a required `deleteUser` prop: pass the page's bound command, `deleteUser={users.delete}`.
+- `@shivaedev/identity`: the `AccountDeletion` port gains `erase(user)`, and `UserDirectory` gains `deleteUser`. Another implementation of either port adds them.
+- `@shivaedev/agent-opencode`: A second submission of an operation ID this Layer already attempted fails with `ProtocolFailure` "operation already attempted; reconcile instead". Before, a retry was accepted until the first submission was acknowledged. Call `reconcile(operationId)` instead of resubmitting.
+- `@shivaedev/agent-claude-code`: A second submission of an operation ID this instance already attempted fails with `ProtocolFailure` "operation already attempted; reconcile instead". Before, it awaited the first submission's acknowledgement. Call `reconcile(operationId)` instead of resubmitting.
+- `@shivaedev/agent-claude-code`: A run's event replay and transcript are dropped when the run's scope closes. Afterwards, reads on its receipt fail with `ProtocolFailure` and `inspect` returns missing evidence. Its acknowledgement stays reconcilable for the backend instance's lifetime.
+- `@shivaedev/server`: `appHost` now types the `SessionPolicy` its `sessions` Layer provides. A host given no `sessions`, including a loopback host or one without a native RPC group, leaves `SessionPolicy` among its Layer's requirements when an application route reads it, for example through `trustedOriginsCors`. Such a host used to typecheck and then fail the request at runtime. To migrate, pass the application's `sessions` Layer to `appHost`, or drop the route's dependency on `SessionPolicy`.
+- `@shivaedev/agent-claude-code`: The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.332 to 0.3.333. Install `@anthropic-ai/claude-agent-sdk@0.3.333`. The SDK now sends MCP servers that Claude Code runs or connects to over stdin by default (`mcpServersDelivery: 'initialize'`), which needs Claude Code 2.1.326 or newer. The tool server this package binds runs in process and is not affected. Application code that starts the SDK itself with such servers and an older Claude Code through `pathToClaudeCodeExecutable` sets `mcpServersDelivery: 'argv'` or updates that Claude Code.
+- `@shivaedev/discord`: `DiscordGateway.layer` requires `DiscordRest`, because the gateway reads Discord's session start limit before it identifies. Provide the REST Layer to the gateway: `DiscordGateway.layer.pipe(Layer.provideMerge(layer))`.
+- `@shivaedev/server`: `browserErrorRoute(trustedProxy?, options?)` is now `browserErrorRoute(options?)`, and `browserTraceRoute()` takes no argument. Both read the host's proxy trust and client-IP header from `HostClientAddress`. When you compose them yourself, provide it with `Layer.succeed(HostClientAddress, { trustedProxy })` instead of passing the proxy.
+- `@shivaedev/mcp`: `mcpStdio` returns the server as an Effect instead of a Layer and writes its logs to stderr for the whole run, including toolkit Layer construction. A Layer that fails at startup logs its failure on stderr and fails with `StdioServerFailed`, so `NodeRuntime.runMain` exits with code 1 and no longer prints the failure on stdout, the JSON-RPC stream. Drop `Layer.launch` and `Effect.provideService(Logger.LogToStderr, true)` from the entry point: `mcpStdio(options).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain)`.
+- `@shivaedev/react`: `useLeaveSession()` now returns `leaving(effect)`, which marks the history entry before `effect` runs and clears the mark if it fails, so a session check that finds the session ended before the request answers still lands on `/` (or on sign-in with nothing to return to when `/` needs a session) even though that ending interrupts the request and a refused request no longer leaves the mark behind. Wrap the request that ends the session instead of calling `leave()` after it answers: `leaving(account.delete.run(input))`.
+
 ## 0.50.0 - 2026-12-07
 
 ### Changed

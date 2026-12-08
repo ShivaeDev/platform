@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/github",
-	"version": "0.21.0",
+	"version": "0.22.0",
 	"description": "Typed GitHub REST requests, conditional reads and resource budgets for Effect applications",
 	"keywords": [
 		"effect"
@@ -49,6 +49,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/command": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/service": "workspace:*",

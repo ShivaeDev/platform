@@ -1,5 +1,5 @@
 import { Config, Console, Effect } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { reportLint } from "#cli/lint.ts";
 import { loadConfig } from "#config/load.ts";
 import { passes } from "#engine/evaluate.ts";
@@ -15,13 +15,8 @@ const COMMIT_AGAIN =
 
 const runScript = Effect.fnUntraced(
 	function* (root: string, manager: string, script: string) {
-		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-		const child = yield* spawner.spawn(
-			ChildProcess.make(manager, ["run", script], { cwd: root, stderr: "inherit", stdin: "inherit", stdout: "inherit" }),
-		);
-		return Number(yield* child.exitCode);
+		return (yield* runCommand(manager, ["run", script], { cwd: root, inherit: true, interactive: true })).exitCode;
 	},
-	Effect.scoped,
 	Effect.mapError((error) => new SetupFailure({ cause: error, message: `cannot run a pre-commit script: ${error.message}` })),
 );
 

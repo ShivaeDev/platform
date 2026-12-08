@@ -35,6 +35,20 @@ function writeScript({ folder, fs, schema }: FolderEngine, name: string, text: s
 	return fs.writeFileString(`${folder}/${name}`, text.replaceAll("folder_labels", `${schema}.folder_labels`));
 }
 
+// The .ts reads its same-numbered .sql file the way an application's migration does, and imports sqlScript from this package's source.
+function writeScriptReader({ folder, fs }: FolderEngine, name: string) {
+	return fs.writeFileString(
+		`${folder}/${name}`,
+		`import { NodeServices } from "@effect/platform-node";
+import { Effect, FileSystem } from "effect";
+import { sqlScript } from ${JSON.stringify(new URL("../sqlScript.ts", import.meta.url).href)};
+export default Effect.gen(function* () {
+ const fs = yield* FileSystem.FileSystem;
+ yield* sqlScript(yield* fs.readFileString(import.meta.filename.replace(/\\.ts$/u, ".sql")));
+}).pipe(Effect.provide(NodeServices.layer));\n`,
+	);
+}
+
 function migrateFolder({ directory, schema }: FolderEngine) {
 	return migratePostgres({
 		loader: loadMigrationsIn(directory).pipe(Effect.provide(NodeServices.layer)),
@@ -70,6 +84,10 @@ export const discoveredMigrations = storyKit({
 		addScript: (name: string, text: string) => {
 			story.tell(`${name} is added to the migrations folder`);
 			return writeScript(engine, name, text);
+		},
+		addScriptReader: (name: string) => {
+			story.tell(`${name} is added to the migrations folder and runs the .sql file of the same name through sqlScript`);
+			return writeScriptReader(engine, name);
 		},
 		labels: () =>
 			Effect.map(engine.sql<{ readonly label: string }>`select label from ${engine.sql(`${engine.schema}.folder_labels`)} order by label`, (rows) =>
