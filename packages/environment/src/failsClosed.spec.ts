@@ -20,3 +20,7 @@ for (const [value, mode] of cases) {
 		},
 	);
 }
+
+environment.it("a Vitest process, which sets NODE_ENV=test, reads as test without a trait", [], function* ({ processReads }) {
+	expect(yield* processReads()).toStrictEqual({ deployment: false, mode: "test" });
+});

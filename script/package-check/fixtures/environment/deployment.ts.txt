@@ -3,7 +3,11 @@ import { ConfigProvider, Effect } from "effect"
 
 const read = (environment: Record<string, string>) =>
   Effect.runSync(
-    Effect.all([isDeployment, runtimeMode]).pipe(Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown(environment))),
+    Effect.all([isDeployment, runtimeMode]).pipe(
+      Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown(environment)),
+      // The current ConfigProvider never decides the runtime mode, even when it names development.
+      Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ NODE_ENV: "development" }))),
+    ),
   )
 for (const environment of [{}, { NODE_ENV: "staging" }, { NODE_ENV: "production" }]) {
   if (read(environment)[0] !== true) {
