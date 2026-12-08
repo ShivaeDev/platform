@@ -68,9 +68,8 @@ it("exposes a missing sync Effect, and a missing pending signal, in the sync err
 	expectTypeOf(screenDriver(options).within("section").sync()).toEqualTypeOf<Effect.Effect<void, MissingScreenPending | MissingScreenSync>>();
 });
 
-it("names fields by label in field verbs and other targets by role", () => {
+it("names fields by label in field verbs and takes either target shape elsewhere", () => {
 	const driver = screenDriver({ ...options, pending: () => false });
-	const field = { label: "Password" } as const;
 	const button = { name: "Save", role: "button" } as const;
 	expectTypeOf(driver.enter).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.value).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
@@ -79,10 +78,8 @@ it("names fields by label in field verbs and other targets by role", () => {
 	expectTypeOf(driver.select).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.selection).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.click).parameter(0).toEqualTypeOf<ScreenTarget>();
-	expectTypeOf(driver.click).parameter(0).not.toExtend<typeof field>();
-	expectTypeOf(driver.enter).parameter(0).not.toExtend<typeof button>();
-	// @ts-expect-error A label names a field, so click-style verbs refuse it.
-	driver.click(field);
+	expectTypeOf(driver.find).parameter(0).toEqualTypeOf<ScreenTarget>();
+	expectTypeOf(driver.pressKey).parameter(0).toEqualTypeOf<ScreenTarget>();
 	// @ts-expect-error A field verb names its field by label, not by role.
 	driver.enter(button, "alice");
 });

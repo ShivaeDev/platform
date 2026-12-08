@@ -19,16 +19,16 @@ screens.it(
 screens.it(
 	"adding a note after alice's session expires shows Sign in to continue and keeps the draft",
 	[notesScreen()],
-	function* ({ alert, draft, enter, expireSession, settle, submit }) {
+	function* ({ alert, controlValue, enterControl, expireSession, settle, submitControl }) {
 		yield* expireSession();
-		yield* enter("Keep this draft");
+		yield* enterControl({ label: "New note" }, "Keep this draft");
 
-		yield* submit();
+		yield* submitControl();
 		yield* settle();
 
 		yield* outcomes([
 			["alert", alert, "Sign in to continue"],
-			["draft", draft, "Keep this draft"],
+			["draft", () => controlValue({ label: "New note" }), "Keep this draft"],
 		]);
 	},
 );
@@ -36,10 +36,10 @@ screens.it(
 screens.it(
 	"a refused sign-out says it failed after one sign-out request",
 	[notesScreen("Could not sign out")],
-	function* ({ alert, click, settle, signOutCalls }) {
+	function* ({ alert, clickControl, settle, signOutCalls }) {
 		expect(yield* signOutCalls()).toBe("no sign-out requests");
 
-		yield* click("Sign out");
+		yield* clickControl({ name: "Sign out", role: "button" });
 		yield* settle();
 
 		yield* outcomes([

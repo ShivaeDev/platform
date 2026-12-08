@@ -19,11 +19,11 @@ notesApp.it(
 notesApp.it(
 	"Back to notes from a missing note returns to alice's notes list",
 	[signedInAccount(), notesHostScreen("/notes/12345")],
-	function* ({ followLink, heading, settle, shownNotes }) {
+	function* ({ clickControl, heading, settle, shownNotes }) {
 		yield* settle();
 		expect(yield* heading()).toBe("Note not found");
 
-		yield* followLink("Back to notes");
+		yield* clickControl({ name: "Back to notes", role: "link" });
 		yield* settle();
 
 		yield* outcomes([

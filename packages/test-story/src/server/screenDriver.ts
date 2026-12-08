@@ -11,9 +11,9 @@ import { screenWaits } from "#server/screenWaits.ts";
 import { targetName } from "#server/targetName.ts";
 import type { ScreenClock } from "#server/watchedClock.ts";
 
-export type ScreenTarget = string | { readonly role: string; readonly name: string | RegExp };
-
 export type ScreenFieldTarget = string | { readonly label: string | RegExp };
+
+export type ScreenTarget = ScreenFieldTarget | { readonly role: string; readonly name: string | RegExp };
 
 export interface ScreenDriverOptions {
 	readonly act?: ScreenAct;

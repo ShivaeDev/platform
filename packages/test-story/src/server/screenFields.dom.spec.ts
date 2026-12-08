@@ -1,6 +1,7 @@
 import { expect } from "@effect/vitest";
-import { refusal, refusalOf } from "#test/attempt.ts";
+import { attempt, refusal, refusalOf } from "#test/attempt.ts";
 import { interactionScreen } from "#test/interactionScreen.tsx";
+import { fieldAndButtonShareName, fieldsShareLabel, screenApp } from "#test/screenApp.ts";
 
 const FOCUS = { name: "Focus", role: "status" } as const;
 
@@ -39,7 +40,7 @@ interactionScreen.it("tells each field verb by the field's label", [], function*
 	]);
 });
 
-const MISSING = "The screen has 0 elements labelled Passcode.";
+const MISSING = 'The screen has 0 matches for field labelled "Passcode".';
 
 interactionScreen.it("enter refuses a label no visible field has", [], function* ({ enter }) {
 	expect(yield* refusal(enter({ label: "Passcode" }, "correct horse"))).toBe(`died: ${MISSING}`);
@@ -55,4 +56,30 @@ interactionScreen.it("blur refuses a label no visible field has", [], function* 
 
 interactionScreen.it("focus refuses a label no visible field has", [], function* ({ focus }) {
 	expect(yield* refusal(focus({ label: "Passcode" }))).toBe(`died: ${MISSING}`);
+});
+
+interactionScreen.it("presses a key on the Password field by its label", [], function* ({ pressKey, text }) {
+	expect(text({ name: "Keys", role: "status" })).toBe("None");
+
+	yield* pressKey({ label: "Password" }, "Enter");
+
+	expect(text({ name: "Keys", role: "status" })).toBe("down Enter, up Enter");
+});
+
+interactionScreen.it("refuses a role and name that reach a native form field and names its label", [], function* ({ pressKey }) {
+	expect(yield* attempt(pressKey({ name: "Name", role: "textbox" }, "Enter"))).toBe(
+		'died: The screen\'s textbox named "Name" is a native form field.\nhelp: Name this field with { label: "Name" }; role and name reach every other element.',
+	);
+});
+
+screenApp.it("enters a value in the Search field although a Search button shares its name", [fieldAndButtonShareName], function* ({ enter, value }) {
+	expect(value({ label: "Search" })).toBe("");
+
+	yield* enter({ label: "Search" }, "cats");
+
+	expect(value({ label: "Search" })).toBe("cats");
+});
+
+screenApp.it("refuses a label that two fields share", [fieldsShareLabel], function* ({ enter }) {
+	expect(yield* refusal(enter({ label: "Note" }, "Buy milk"))).toBe('died: The screen has 2 matches for field labelled "Note".');
 });

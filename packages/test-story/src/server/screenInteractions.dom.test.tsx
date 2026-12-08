@@ -27,9 +27,9 @@ interactionScreen.it(
 	function* ({ pressKey, text, narration }) {
 		expect(text({ name: "Keys", role: "status" })).toBe("None");
 
-		yield* pressKey({ name: "Name", role: "textbox" }, "Enter", { ctrlKey: true });
+		yield* pressKey({ label: "Name" }, "Enter", { ctrlKey: true });
 
-		expect(narration()).toContain('press "Enter" on textbox named "Name"');
+		expect(narration()).toContain('press "Enter" on field labelled "Name"');
 		expect(text({ name: "Keys", role: "status" })).toBe("down Enter with Control, up Enter with Control");
 	},
 );

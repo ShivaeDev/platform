@@ -25,7 +25,7 @@ notesApp.it(
 notesApp.it(
 	"a note alice adds on screen is stored for her account",
 	[signedInAccount(), notesHostScreen("/")],
-	function* ({ addsNote, draft, findControl, settle, shownNotes, storedNotes }) {
+	function* ({ addsNote, controlValue, findControl, settle, shownNotes, storedNotes }) {
 		yield* settle();
 		expect(yield* storedNotes).toStrictEqual([]);
 
@@ -34,7 +34,7 @@ notesApp.it(
 
 		yield* outcomes([
 			["notes", shownNotes, ["First note"]],
-			["draft", draft, ""],
+			["draft", () => controlValue({ label: "New note" }), ""],
 			["stored notes", () => storedNotes, [{ email: "alice@app.test", title: "First note", version: 0 }]],
 		]);
 	},
@@ -43,20 +43,20 @@ notesApp.it(
 notesApp.it(
 	"saving an edited note on screen stores its trimmed title as the next version",
 	[signedInAccount(), notesHostScreen("/")],
-	function* ({ addsNote, click, draft, enter, findControl, heading, openListedNote, saveState, settle, storedNotes }) {
+	function* ({ addsNote, clickControl, controlValue, enterControl, findControl, heading, saveState, settle, storedNotes }) {
 		yield* settle();
 		yield* addsNote("First note");
 		yield* findControl({ name: "First note", role: "link" });
-		yield* openListedNote();
+		yield* clickControl({ name: "First note", role: "link" });
 		yield* settle();
 		expect(yield* heading()).toBe("Edit note");
-		yield* enter("  Revised note  ");
+		yield* enterControl({ label: "Title" }, "  Revised note  ");
 
-		yield* click("Save note");
+		yield* clickControl({ name: "Save note", role: "button" });
 		yield* settle();
 
 		yield* outcomes([
-			["draft", draft, "Revised note"],
+			["draft", () => controlValue({ label: "Title" }), "Revised note"],
 			["save state", saveState, "All changes saved"],
 			["stored notes", () => storedNotes, [{ email: "alice@app.test", title: "Revised note", version: 1 }]],
 		]);
@@ -66,15 +66,15 @@ notesApp.it(
 notesApp.it(
 	"deleting a note on screen removes it from storage and returns to an empty list",
 	[signedInAccount(), notesHostScreen("/")],
-	function* ({ addsNote, click, findControl, openListedNote, route, settle, shownNotes, storedNotes }) {
+	function* ({ addsNote, clickControl, findControl, route, settle, shownNotes, storedNotes }) {
 		yield* settle();
 		yield* addsNote("First note");
 		yield* findControl({ name: "First note", role: "link" });
-		yield* openListedNote();
+		yield* clickControl({ name: "First note", role: "link" });
 		yield* settle();
 		expect(yield* storedNotes).toStrictEqual([{ email: "alice@app.test", title: "First note", version: 0 }]);
 
-		yield* click("Delete note");
+		yield* clickControl({ name: "Delete note", role: "button" });
 		yield* settle();
 
 		yield* outcomes([
@@ -88,11 +88,11 @@ notesApp.it(
 notesApp.it(
 	"signing out on screen deletes alice's stored session and shows sign-in",
 	[signedInAccount(), notesHostScreen("/")],
-	function* ({ click, heading, route, settle, storedSessions }) {
+	function* ({ clickControl, heading, route, settle, storedSessions }) {
 		yield* settle();
 		expect(yield* storedSessions).toStrictEqual([{ email: "alice@app.test" }]);
 
-		yield* click("Sign out");
+		yield* clickControl({ name: "Sign out", role: "button" });
 		yield* settle();
 
 		yield* outcomes([

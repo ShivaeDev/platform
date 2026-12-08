@@ -75,7 +75,7 @@ export function notesMemberScreens(baseUrl: string) {
 				refreshes: () => Effect.andThen(driver.click({ name: "Refresh", role: "button" }), idle.settle()),
 				savedNotes: () =>
 					Effect.andThen(
-						driver.find({ name: "New note", role: "textbox" }),
+						driver.find({ label: "New note" }),
 						Effect.sync(() => {
 							const titles = [...member.root.querySelectorAll('table[aria-label="Saved notes"] tbody a')].map((link) => link.textContent);
 							return titles.length === 0 && member.root.textContent.includes("No notes yet") ? ["no notes yet"] : titles;

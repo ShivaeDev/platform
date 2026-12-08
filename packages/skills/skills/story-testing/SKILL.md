@@ -70,7 +70,7 @@ Good: a verb submits a title, a readout returns the displayed title, and the spe
 
 ## Reach the screen the way its user does
 
-A screen verb names its target as a user perceives it, so the story fails when that name breaks. Name a form field by its label, such as `enter({ label: "Password" }, password)`, including password, date and time inputs, which have no role. Name everything else by role and accessible name, such as `click({ role: "button", name: "Save" })`. Do not look up a label's `for` id or select a field by its type in the kit; the screen driver already resolves labels.
+A screen verb names its target as a user perceives it, so the story fails when that name breaks. Each element has one name in every verb: a native form control by its label, such as `enter({ label: "Password" }, password)` or `find({ label: "Due date" })`, including password, date and time inputs, which have no role; everything else by role and accessible name, such as `click({ role: "button", name: "Save" })`. Do not look up a label's `for` id or select a field by its type in the kit; the screen driver already resolves labels.
 
 ## Lay out the story so the action stands out
 
