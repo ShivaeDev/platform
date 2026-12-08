@@ -59,10 +59,10 @@ export function postgresSchedulesCommand() {
 			try: () => import(pathToFileURL(configPath).href),
 		});
 		const declaration: PostgresScheduleDeclaration = decodeDeclaration(module.postgresSchedules);
-		const token = yield* Config.Redacted("RAILWAY_TOKEN").pipe(Config.orElse(() => Config.Redacted("RAILWAY_API_TOKEN")));
+		const token = yield* Config.Redacted("RAILWAY_TOKEN");
 		const environmentId = yield* Config.String("RAILWAY_ENVIRONMENT_ID");
-		const serviceId = option(args, "--service-id") ?? (yield* Config.String("RAILWAY_SERVICE_ID"));
-		const volumeInstanceId = option(args, "--volume-instance-id") ?? (yield* Config.String("RAILWAY_POSTGRES_VOLUME_INSTANCE_ID"));
+		const serviceId = yield* Config.String("RAILWAY_SERVICE_ID");
+		const volumeInstanceId = yield* Config.String("RAILWAY_POSTGRES_VOLUME_INSTANCE_ID");
 		const target = { environmentId, serviceId, volumeInstanceId };
 		const report = yield* (args.includes("--apply") ? applyPostgresSchedules : checkPostgresSchedules)(target, declaration).pipe(
 			Effect.provide(RailwayGraphql.layer({ token })),
