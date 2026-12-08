@@ -1,15 +1,32 @@
 import { expect } from "vitest";
-import { failureScreen, failures } from "#test/failure-defaults/story.tsx";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { openedAt, reportApps } from "#test/query-failures/story.tsx";
 
-failures.it(
-	"a query view without a failure renderer words a server outage with the failure host's wording",
-	[
-		failureScreen(
-			{ hostWording: (failure) => ({ message: `${failure.kind}: ${failure.message}` }), outline: true },
-			"with an outline that is down, whose failure host shows the kind",
-		),
-	],
-	function* ({ outline }) {
-		expect(yield* outline()).toStrictEqual(["unavailable: Outlines are down for maintenance Retry"]);
+for (const [answer, shown] of [
+	["ReportLocked", "The report is locked for the audit"],
+	["Conflict", "The report changed while it was read"],
+	["ReportArchived", "Something went wrong. Try again."],
+] as const) {
+	reportApps.it(
+		`a query view's own failure renderer words a refresh that fails with ${answer} as the failure would read in place`,
+		[openedAt("/report/worded")],
+		function* ({ pressRefresh, screenFailure, serverAnswers }) {
+			yield* serverAnswers(answer);
+
+			yield* pressRefresh();
+
+			expect(yield* screenFailure()).toStrictEqual([shown]);
+		},
+	);
+}
+
+reportApps.it(
+	"a route whose first read fails with the app's own ReportLocked, which its handlers keep silent, shows the rejection's message on its failure screen",
+	[openedAt("/report/quiet", "its default failure wording", "ReportLocked")],
+	function* ({ notices, screenFailure }) {
+		yield* outcomes([
+			["failure screen", () => screenFailure(), ["The report is locked for the audit"]],
+			["notices", () => notices(), []],
+		]);
 	},
 );
