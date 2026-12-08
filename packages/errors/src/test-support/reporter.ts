@@ -1,5 +1,6 @@
 import { inspect } from "node:util";
-import { Cause, Context, Effect, ErrorReporter, Logger, References } from "effect";
+import { Cause, Context, Effect, ErrorReporter, Logger } from "effect";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { redactingLogger } from "#adapters/redactingLogger.ts";
 import { redactingErrorReporter } from "#redactCause.ts";
@@ -14,9 +15,9 @@ interface Report {
 }
 
 export const reporter = storyKit({
-	create: () => {
+	*create() {
 		const reports: Report[] = [];
-		const logged: string[] = [];
+		const logged = yield* logRecorder;
 		return { logged, reports };
 	},
 	name: "redacting error reporter and logger",
@@ -36,15 +37,13 @@ export const reporter = storyKit({
 		return {
 			logFault: (message: string, fault: unknown) => {
 				story.tell("the application logs a failure with a password annotation through the redacting logger");
-				const lines = Logger.make(({ cause, fiber, message: logged }) => {
-					state.logged.push(inspect({ annotations: fiber.getRef(References.CurrentLogAnnotations), cause, message: logged }, { depth: null }));
-				});
 				return Effect.logError(message, Cause.fail(fault)).pipe(
 					Effect.annotateLogs({ password: "annotation-plaintext", requestId: "request-7" }),
-					Effect.provide(Logger.layer([redactingLogger(lines)])),
+					Effect.provide(Logger.layer([redactingLogger(state.logged.logger)])),
 				);
 			},
-			loggedLines: () => Effect.sync(() => [...state.logged]),
+			loggedLines: () =>
+				Effect.sync(() => state.logged.logs.map(({ annotations, cause, message }) => inspect({ annotations, cause, message }, { depth: null }))),
 			recordedReports: () => Effect.sync(() => [...state.reports]),
 			reportFault: (kind: "failure" | "defect", value: unknown) => {
 				story.tell(`the application reports a ${kind} with request details`);

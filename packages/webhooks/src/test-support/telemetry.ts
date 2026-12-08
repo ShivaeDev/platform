@@ -1,6 +1,6 @@
 import { Cause, Exit } from "effect";
 import { PRIVATE_FIELD, WEBHOOK_SECRET } from "#test/fixture.ts";
-import type { InboxState } from "#test/host.ts";
+import { type InboxState, loggedLines } from "#test/host.ts";
 
 function spans(state: InboxState) {
 	return state.telemetry.spans.map(({ name, attributes, events, status }) => ({
@@ -14,7 +14,7 @@ function spans(state: InboxState) {
 export function secretsSeenIn(state: InboxState) {
 	const places = {
 		"exported telemetry": state.receiver?.requests.map(({ body }) => body.toString()).join("\n") ?? "",
-		"logs": JSON.stringify(state.logs),
+		"logs": JSON.stringify(loggedLines(state)),
 		"spans": JSON.stringify(spans(state)),
 		"the answer": JSON.stringify(state.answers),
 	};

@@ -1,6 +1,7 @@
 import { Cause, Context, type Deferred, Effect, Exit, type Fiber, Option } from "effect";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { type Channel, type ChannelOptions, makeChannel } from "#channel.ts";
-import { type Change, Current, captureLogs, type FakeDatabase, label, makeDatabase } from "#test/fakeDatabase.ts";
+import { type Change, Current, type FakeDatabase, label, makeDatabase } from "#test/fakeDatabase.ts";
 
 type Configured = ChannelOptions<Change, Current, string>;
 
@@ -20,7 +21,7 @@ export interface Engine {
 	readonly guardAsked: string[];
 	readonly hookCalls: string[];
 	inFlight: Fiber.Fiber<void, unknown> | undefined;
-	readonly logs: ReturnType<typeof captureLogs>;
+	readonly logs: LogRecorder;
 	readonly observed: string[];
 	readonly options: Options;
 	order: Exit.Exit<unknown, unknown> | undefined;
@@ -36,12 +37,13 @@ export function labels(changes: readonly Change[]) {
 	return changes.map(label);
 }
 
-export function createEngine(): Engine {
+export const createEngine = Effect.gen(function* () {
+	const logs = yield* logRecorder;
 	const published: string[][] = [];
 	const timeline: string[] = [];
 	const options: Options = {};
 	let channel: Channel<Change, Current, string> | undefined;
-	return {
+	const engine: Engine = {
 		callbackNotes: [],
 		channel: () => {
 			channel ??= makeChannel<Change, Current, string>({
@@ -62,7 +64,7 @@ export function createEngine(): Engine {
 		guardAsked: [],
 		hookCalls: [],
 		inFlight: undefined,
-		logs: captureLogs(),
+		logs,
 		observed: [],
 		options,
 		order: undefined,
@@ -73,7 +75,8 @@ export function createEngine(): Engine {
 		timeline,
 		transactionEnding: undefined,
 	};
-}
+	return engine;
+});
 
 export function database(engine: Engine, name: string) {
 	const owner = engine.owners.get(name);

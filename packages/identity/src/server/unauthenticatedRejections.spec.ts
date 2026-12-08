@@ -47,7 +47,7 @@ for (const fault of ["fails", "crashes"] as const) {
 rejections.it("a declared rejection is logged once at INFO", [nameTaken], function* ({ save, requestLogs }) {
 	yield* save();
 
-	expect(yield* requestLogs()).toStrictEqual([{ level: "Info", message: ["RPC failure"], stacks: [] }]);
+	expect(yield* requestLogs()).toStrictEqual([{ level: "Info", message: "RPC failure", stacks: [] }]);
 });
 
 for (const fault of ["fails", "crashes"] as const) {
@@ -60,7 +60,7 @@ for (const fault of ["fails", "crashes"] as const) {
 			expect(yield* requestLogs()).toStrictEqual([
 				{
 					level: "Error",
-					message: ["RPC defect"],
+					message: "RPC defect",
 					stacks: [expect.stringMatching(/Error: Storage failed with password=<redacted>\n\s+at .*saveFixture/u)],
 				},
 			]);

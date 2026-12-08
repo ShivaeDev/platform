@@ -13,6 +13,7 @@ import { contract } from "#contract.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
 import { query } from "#operation.ts";
+import { ResumeSource } from "#resume.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 export class ReadFailed extends Schema.TaggedError<ReadFailed>()("ReadFailed", {}) {}
@@ -68,13 +69,15 @@ export const completionEngine = Effect.gen(function* () {
 		Effect.sync(() => AtomRegistry.make()),
 		(current) => Effect.sync(() => current.dispose()),
 	);
+	runtime.addGlobalLayer(
+		Layer.succeed(ResumeSource, (resume) => {
+			resumes.add(resume);
+			return () => resumes.delete(resume);
+		}),
+	);
 	const connection = makeClient(
 		{ records: Records },
 		{
-			resume: (resume) => {
-				resumes.add(resume);
-				return () => resumes.delete(resume);
-			},
 			runtime,
 			url: `http://127.0.0.1:${server.address.port}/rpc`,
 			webSocketConstructor: layerWebSocketConstructor,

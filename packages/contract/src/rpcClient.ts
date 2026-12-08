@@ -11,12 +11,10 @@ import { ConnectionScope, connectionProtocol } from "#connectionProtocol.ts";
 import { commandConnections } from "#connectionReadiness.ts";
 import { type LiveSyncRpc, liveSyncRpc } from "#liveSyncRpc.ts";
 import { reflections } from "#reflection.ts";
-import type { ResumeWindow } from "#resume.ts";
 import { CommandInvalidation } from "#serverMetadata.ts";
 import { socketProtocol } from "#socketProtocol.ts";
 import { withClientProtocol } from "#withClientProtocol.ts";
 
-declare const window: ResumeWindow | undefined;
 declare const location: { readonly href: string } | undefined;
 
 export interface RpcSource {
@@ -35,8 +33,6 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 			bearerToken: options.bearerToken,
 			headers: options.headers,
 			identity,
-			resume: options.resume,
-			resumeWindow: options.resumeWindow ?? (typeof window === "undefined" ? undefined : window),
 			url: (options.url ?? pageRpcUrl()).replace(/^http/u, "ws"),
 			webSocketConstructor: options.webSocketConstructor,
 		});

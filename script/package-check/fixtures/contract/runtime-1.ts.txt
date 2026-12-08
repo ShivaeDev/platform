@@ -1,4 +1,5 @@
 import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect';
+import * as Atom from 'effect/reactivity/Atom';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import { type Rpc, RpcClient, type RpcGroup, type RpcMessage, RpcSerialization, RpcServer } from 'effect/rpc';
@@ -9,6 +10,7 @@ import { contract } from '@shivaedev/contract/contract.ts';
 import { makeClient } from '@shivaedev/contract/makeClient.ts';
 import { makeLiveServer } from '@shivaedev/contract/makeLiveServer.ts';
 import { query } from '@shivaedev/contract/operation.ts';
+import { ResumeSource } from '@shivaedev/contract/resume.ts';
 import { querySubscription } from '@shivaedev/contract/querySubscription.ts';
 
 const workspace = collection('workspace', Schema.String);
@@ -29,10 +31,12 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
    return server.subscribe(subscription, () => read);
   })))
  );
- const api = makeClient({ workspace: Api }, { protocol: memoryProtocol(Api).pipe(Layer.provide(handlers)), resume: listener => {
+ const runtime = Atom.context();
+ runtime.addGlobalLayer(Layer.succeed(ResumeSource, listener => {
   resumeListener = listener;
   return () => { resumeListener = undefined; };
- } }).api.workspace;
+ }));
+ const api = makeClient({ workspace: Api }, { protocol: memoryProtocol(Api).pipe(Layer.provide(handlers)), runtime }).api.workspace;
  const registry = yield* Effect.acquireRelease(Effect.sync(() => AtomRegistry.make()), current => Effect.sync(() => current.dispose()));
  const atom = api.read.query();
  registry.mount(atom);

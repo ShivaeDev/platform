@@ -10,6 +10,10 @@ command.it(
 	},
 );
 
+command.it("a started command answers whether its process still runs", [], function* ({ runningUntilExit }) {
+	expect(yield* runningUntilExit()).toStrictEqual({ afterExit: false, beforeExit: true, exitCode: 0 });
+});
+
 command.it("a started command hands out its stdout and stderr as separate streams of lines", [], function* ({ lines }) {
 	expect(yield* lines("process.stdout.write('one\\ntwo\\r\\nthree'); process.stderr.write('warned\\n'); process.exitCode = 2;")).toStrictEqual({
 		exitCode: 2,

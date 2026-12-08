@@ -1,10 +1,11 @@
-import { Cause, Deferred, Effect, ErrorReporter, Layer, Logger, Predicate, Schema } from "effect";
+import { Cause, Deferred, Effect, ErrorReporter, Layer, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
 import { rpcBoundary } from "#rpcBoundary.ts";
@@ -62,23 +63,24 @@ function wording(unavailable: string) {
 	return Layer.succeed(BoundaryWording, { unavailable });
 }
 
+function warningsOf(logs: readonly RecordedLog[]) {
+	return logs
+		.filter(({ level }) => level === "Warn")
+		.map(({ cause, message }) => ({
+			failures: cause.reasons.flatMap((reason) =>
+				Cause.isFailReason(reason) && Predicate.hasProperty(reason.error, "_tag") ? [String(reason.error._tag)] : [],
+			),
+			message: [message].flat().join(" "),
+		}));
+}
+
 export const postgresBoundary = storyKit({
 	around: withIsolatedDatabase,
 	*create() {
 		const recording = recordingReporter();
 		const sql = yield* SqlClient.SqlClient;
-		const warnings: { readonly message: string; readonly failures: readonly string[] }[] = [];
-		const logger = Logger.make(({ cause, logLevel, message }) => {
-			if (logLevel === "Warn") {
-				warnings.push({
-					failures: cause.reasons.flatMap((reason) =>
-						Cause.isFailReason(reason) && Predicate.hasProperty(reason.error, "_tag") ? [String(reason.error._tag)] : [],
-					),
-					message: [message].flat().join(" "),
-				});
-			}
-		});
-		const observed = Layer.mergeAll(ErrorReporter.layer([recording.reporter]), Logger.layer([logger]));
+		const logs = yield* logRecorder;
+		const observed = Layer.mergeAll(ErrorReporter.layer([recording.reporter]), logs.layer);
 		const client = yield* RpcTest.makeClient(Notes).pipe(Effect.provide(handlers.pipe(Layer.provide(observed))));
 		const worded = yield* RpcTest.makeClient(Worded).pipe(
 			Effect.provide(wordedHandlers.pipe(Layer.provide([observed, wording("Notes couldn't save just now. Try again in a minute.")]))),
@@ -87,13 +89,13 @@ export const postgresBoundary = storyKit({
 			Effect.provide(secretWordedHandlers.pipe(Layer.provide([observed, wording("Notes couldn't reach password=hunter2 just now.")]))),
 		);
 		const answers: unknown[] = [];
-		return { answers, client, reports: recording.reports, secretWorded, sql, warnings, worded };
+		return { answers, client, logs, reports: recording.reports, secretWorded, sql, worded };
 	},
 	layer: database,
 	name: "RPC boundary on PostgreSQL",
 	runIf: testDatabase,
 	stages: ["rows"],
-	verbs: ({ answers, client, reports, secretWorded, warnings, worded }, story) => {
+	verbs: ({ answers, client, logs, reports, secretWorded, worded }, story) => {
 		function call(request: Effect.Effect<void, unknown>) {
 			return request.pipe(
 				Effect.match({ onFailure: (rejection) => rejection, onSuccess: () => "renamed" }),
@@ -103,7 +105,7 @@ export const postgresBoundary = storyKit({
 		}
 		return {
 			answer: () => Effect.sync(() => answers.at(-1)),
-			loggedWarnings: () => Effect.sync(() => [...warnings]),
+			loggedWarnings: () => Effect.sync(() => warningsOf(logs.logs)),
 			recordedReports: () => Effect.sync(() => [...reports]),
 			renameShopping: (title: string) => {
 				story.tell(`the client renames Shopping to ${title}`);

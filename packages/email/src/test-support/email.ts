@@ -1,4 +1,4 @@
-import { Clock, Config, ConfigProvider, Effect, Layer, Logger, Option, Redacted } from "effect";
+import { Clock, Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -8,6 +8,7 @@ import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { mailerLayer } from "#server/mailerLayer.ts";
@@ -27,7 +28,7 @@ export const email = storyKit({
 				Layer.provide(Layer.succeed(JobsClientFactory, producer.clientFactory)),
 			),
 		);
-		const logs: unknown[] = [];
+		const logs = yield* logRecorder;
 		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Layer.Layer<never> } = {
 			environment: {},
 			mailer: "inbox",
@@ -43,7 +44,7 @@ export const email = storyKit({
 			testing: makePgBossTesting({ clock }),
 		};
 	},
-	inspect: (engine) => ({ logs: engine.logs }),
+	inspect: (engine) => ({ logs: engine.logs.logs.map(({ message }) => message) }),
 	layer: postgres,
 	name: "transactional email over PostgreSQL and Resend HTTP",
 	runIf: testDatabase,
@@ -56,7 +57,7 @@ export const email = storyKit({
 					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer() }[engine.mailer]),
 					Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
-					Layer.provide(Logger.layer([Logger.make(({ message }) => engine.logs.push(message))])),
+					Layer.provide(engine.logs.layer),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(engine.environment))),
 				),
 			).pipe(Effect.provide(engine.process)),
@@ -80,7 +81,7 @@ export const email = storyKit({
 				story.tell("the one-second fallback retry delay passes");
 				return engine.testing.timePasses("1 second");
 			},
-			logs: () => Effect.sync(() => JSON.stringify(engine.logs)),
+			logs: () => Effect.map(engine.logs.messages(), (messages) => JSON.stringify(messages)),
 			nextEmail: () => engine.mail.nextEmail,
 			nextLink: () => Effect.flatMap(engine.mail.nextEmail, emailLink),
 			providerRequests: () =>

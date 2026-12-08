@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Cause, Context, Effect, Exit, Layer, Logger, Option, Predicate } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Option, Predicate } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -9,6 +9,7 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { host } from "#test/command-changes/host.ts";
@@ -64,14 +65,7 @@ export const commandChanges = storyKit({
 				yield* notify(keys);
 			}),
 		);
-		const logs: string[] = [];
-		const logger = Logger.layer([
-			Logger.make((entry) => {
-				if (entry.logLevel === "Error") {
-					logs.push(String(Array.isArray(entry.message) ? entry.message[0] : entry.message));
-				}
-			}),
-		]);
+		const logs = yield* logRecorder;
 		const fixture = viewerFixture();
 		const publications: Array<readonly unknown[]> = [];
 		const observer = yield* ChangeObserver;
@@ -90,7 +84,7 @@ export const commandChanges = storyKit({
 				handlers: fixture.application,
 				services: Layer.succeedContext(observed),
 				sessions: fixture.sessions,
-			}).pipe(Layer.provide(logger)),
+			}).pipe(Layer.provide(logs.layer)),
 		);
 		const server = Context.get(application, HttpServer.HttpServer);
 		if (!NetAddress.isInetAddress(server.address)) {
@@ -113,7 +107,10 @@ export const commandChanges = storyKit({
 	runIf: testDatabase,
 	stages: ["publication"],
 	verbs: (engine, story) => ({
-		errorMessages: () => Effect.sync(() => engine.logs),
+		errorMessages: () =>
+			Effect.sync(() =>
+				engine.logs.logs.filter((log) => log.level === "Error").map(({ message }) => String(Array.isArray(message) ? message[0] : message)),
+			),
 		hintsThrough: (location: "local" | "remote", id: number) =>
 			Effect.gen(function* () {
 				const words: string[] = [];

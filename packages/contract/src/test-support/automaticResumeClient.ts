@@ -7,11 +7,10 @@ import { compareQueries } from "#compareQueries.ts";
 import { makeClient } from "#makeClient.ts";
 import { querySubscription } from "#querySubscription.ts";
 import { CurrentViewer } from "#readPolicy.ts";
-import type { ResumeSource } from "#resume.ts";
 import { Notes } from "#test/notes.ts";
 import type { notesServer } from "#test/notesServer.ts";
 
-export function automaticResumeClient(server: Effect.Success<typeof notesServer>, runtime: Atom.RuntimeFactory, resume?: ResumeSource) {
+export function automaticResumeClient(server: Effect.Success<typeof notesServer>, runtime: Atom.RuntimeFactory) {
 	const opened = Effect.runSync(SubscriptionRef.make(0));
 	const active = Effect.runSync(SubscriptionRef.make(0));
 	const ended = Effect.runSync(Effect.flatMap(Deferred.make<void>(), Ref.make));
@@ -37,7 +36,7 @@ export function automaticResumeClient(server: Effect.Success<typeof notesServer>
 	);
 	const handlers = Layer.merge(application, changes.pipe(Layer.provide(application)));
 	const protocol = layerMemoryProtocol(Notes).pipe(Layer.provide(Layer.merge(handlers, server.guard)));
-	const connection = makeClient({ notes: Notes }, { protocol, runtime, ...(resume === undefined ? {} : { resume }) });
+	const connection = makeClient({ notes: Notes }, { protocol, runtime });
 	return {
 		active,
 		api: connection.api.notes,

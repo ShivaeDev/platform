@@ -96,7 +96,7 @@ export const mount = storyKit({
 	around: withControlledDate,
 	clock: storyClock,
 	*create() {
-		return { ...emptyMount(), store: yield* Layer.build(memoryStore) };
+		return { ...(yield* emptyMount), store: yield* Layer.build(memoryStore) };
 	},
 	inspect: (engine) => ({ authDown: engine.authDown, urls: engine.urls }),
 	layer: NodeServices.layer,

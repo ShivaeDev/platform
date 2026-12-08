@@ -65,10 +65,10 @@ export function makeClient(contracts: Contracts, options: ClientOptions = {}): L
 		requests: new Map(list.flatMap((contract) => [...contract.requests])),
 	};
 	const { activity, connection } = rpcClient("@shivaedev/contract/Contracts", source, options);
-	const { registry, resume, resumeWindow } = options;
+	const { registry } = options;
 	const bound = Object.entries(contracts).map(([key, { declaration }]) => {
 		const owner = bindingOwner(declaration.keyScope, registry);
-		const automatic = automaticLive(connection.Client, activity, declaration.name, owner, resume, resumeWindow);
+		const automatic = automaticLive(connection.Client, activity, declaration.name, owner);
 		const operations = clientOperations(connection.Client, activity, automatic, owner);
 		return { api: [key, bindOperations(declaration, operations, automatic.subscription)] as const, owner, sync: operations.sync };
 	});

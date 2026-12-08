@@ -6,13 +6,13 @@ import { type Change, Current, makeDatabase } from "#test/fakeDatabase.ts";
 import { verbs } from "#test/verbs.ts";
 
 export const changes = storyKit({
-	create: createEngine,
+	create: () => createEngine,
 	inspect: (engine) => ({
 		committed: Object.fromEntries([...engine.owners].map(([name, owner]) => [name, owner.committed])),
 		committedSink: engine.committedSink,
 		guardAsked: engine.guardAsked,
 		hookCalls: engine.hookCalls,
-		loggedErrors: engine.logs.errors.length,
+		loggedErrors: engine.logs.logs.filter(({ level }) => level === "Error").length,
 		observed: engine.observed,
 		published: engine.published,
 	}),

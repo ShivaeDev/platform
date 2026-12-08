@@ -1,7 +1,8 @@
-import { DateTime, Deferred, type Duration, Effect, Fiber, Layer, Logger, Option, References, Schema } from "effect";
+import { DateTime, Deferred, type Duration, Effect, Fiber, Layer, Option, References, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import type { FakeHttpHold } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -33,18 +34,10 @@ export const readApis = storyKit({
 	*create() {
 		const engine = yield* createClientEngine();
 		engine.replies.body = { body: { name: "paper" } };
-		const logs: unknown[] = [];
+		const logs = yield* logRecorder;
 		const tracing = yield* spanRecorder;
 		const spans = tracing.spans;
-		const recording = Layer.mergeAll(
-			Logger.layer([
-				Logger.make(({ fiber, message, cause }) => {
-					logs.push({ annotations: fiber.getRef(References.CurrentLogAnnotations), cause, message });
-				}),
-			]),
-			Layer.succeed(References.MinimumLogLevel, "All"),
-			tracing.layer,
-		);
+		const recording = Layer.mergeAll(logs.layer, Layer.succeed(References.MinimumLogLevel, "All"), tracing.layer);
 		const breaker = yield* CircuitBreaker.make({ openDuration: "30 seconds", tripPolicy: CircuitBreaker.consecutive(2) }).pipe(
 			Effect.provide(CircuitBreaker.layerStoreMemory()),
 		);
@@ -179,8 +172,8 @@ export const readApis = storyKit({
 					story.tell(`the ${String(deadline)} read deadline passes`);
 					return yield* passes(deadline, Fiber.join(reading));
 				}),
-			recordedLogs: () => Effect.sync(() => logs),
-			recordedLogText: () => Effect.sync(() => JSON.stringify(logs)),
+			recordedLogs: () => Effect.sync(() => logs.logs.map(({ annotations, cause, message }) => ({ annotations, cause, message }))),
+			recordedLogText: () => Effect.sync(() => JSON.stringify(logs.logs.map(({ annotations, cause, message }) => ({ annotations, cause, message })))),
 			recordedSpans: () => Effect.sync(() => spans.map(({ attributes }) => Object.fromEntries(attributes))),
 			refreshesOauthToken: () => {
 				story.tell("the oauth client refreshes its access token");

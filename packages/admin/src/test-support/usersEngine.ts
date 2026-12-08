@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Logger, Option, References, Schema, Tracer } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Schema, Tracer } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { Model } from "effect/schema";
 import * as Socket from "effect/socket/Socket";
@@ -18,6 +18,7 @@ import { collectRepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { liveChannel, liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { adminRegistry } from "#registry.ts";
@@ -25,11 +26,6 @@ import { registerAdmin } from "#server/registerAdmin.ts";
 import { Access } from "#test/Access.ts";
 import { Users } from "#Users.ts";
 import { UsersPage } from "#users/Page.ts";
-
-export interface LogRecord {
-	readonly annotations: Readonly<Record<string, unknown>>;
-	readonly message: unknown;
-}
 
 class Note extends Model.Class<Note>("AdminUsersNote")({ id: Schema.Number, title: Schema.String, userId: owner(Schema.String) }) {}
 
@@ -74,13 +70,8 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 	}
 	const models = yield* Layer.build(collectRepositoryModels);
 	yield* makeRepository(Note, { tableName: "notes" }).pipe(Effect.provideContext(models));
-	const logs: LogRecord[] = [];
+	const recorder = yield* logRecorder;
 	const { spans, tracer } = yield* spanRecorder;
-	const logger = Logger.layer([
-		Logger.make((options) => {
-			logs.push({ annotations: options.fiber.getRef(References.CurrentLogAnnotations), message: options.message });
-		}),
-	]);
 	const registration = registerAdmin(adminRegistry(UsersPage), { users: Users });
 	// Every caller's transport shares one change channel, so a change made through one is pushed to the others.
 	const channel = Layer.succeedContext(yield* Layer.build(liveChannel()));
@@ -91,7 +82,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 			Layer.provide(accountDeletion({ options: authOptions }).pipe(Layer.provide(memoryStore))),
 			Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
 			Layer.provide(Layer.succeedContext(models)),
-			Layer.provide(logger),
+			Layer.provide(recorder.layer),
 		),
 		{ channel, protocol: "websocket" },
 	);
@@ -148,7 +139,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 		authenticates,
 		clientAs,
 		deletePastTheApp,
-		logs,
+		logs: recorder.logs,
 		noteOwners: Effect.map(noteOwners(undefined), (rows) => rows.map(({ userId }) => userId)),
 		protocolAs,
 		register,

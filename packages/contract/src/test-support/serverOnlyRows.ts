@@ -1,4 +1,4 @@
-import { Cause, Context, Effect, ErrorReporter, Layer, Logger, Redacted, Schema } from "effect";
+import { Cause, Context, Effect, ErrorReporter, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -6,6 +6,7 @@ import { Model } from "effect/schema";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { contract } from "#contract.ts";
 import { query } from "#operation.ts";
@@ -69,7 +70,6 @@ function opened(this: Readonly<Record<string, unknown>>, key: string, value: unk
 
 interface Recorded {
 	readonly bodies: string[];
-	readonly logs: string[];
 	readonly reports: string[];
 }
 
@@ -90,13 +90,9 @@ function recordingBodies(recorded: Recorded) {
 	).pipe(Layer.provide(FetchHttpClient.layer));
 }
 
-function recordingDiagnostics(recorded: Recorded) {
+function recordingDiagnostics(recorded: Recorded, logs: LogRecorder) {
 	return Layer.mergeAll(
-		Logger.layer([
-			Logger.make(({ cause, message }) => {
-				recorded.logs.push(`${JSON.stringify(message)}${cause.reasons.length === 0 ? "" : `\n${Cause.pretty(cause)}`}`);
-			}),
-		]),
+		logs.layer,
 		ErrorReporter.layer([
 			ErrorReporter.make(({ error }) => {
 				recorded.reports.push(error.message);
@@ -108,9 +104,10 @@ function recordingDiagnostics(recorded: Recorded) {
 export const serverOnlyRows = storyKit({
 	clock: "test",
 	*create() {
-		const recorded: Recorded = { bodies: [], logs: [], reports: [] };
+		const recorded: Recorded = { bodies: [], reports: [] };
+		const logs = yield* logRecorder;
 		const services = yield* Layer.build(appHost({ config: { port: 0 }, group: Api, handlers, policy: "loopback" })).pipe(
-			Effect.provide(recordingDiagnostics(recorded)),
+			Effect.provide(recordingDiagnostics(recorded, logs)),
 		);
 		const server = Context.get(services, HttpServer.HttpServer);
 		if (!NetAddress.isInetAddress(server.address)) {
@@ -120,16 +117,20 @@ export const serverOnlyRows = storyKit({
 			Layer.provide([recordingBodies(recorded), RpcSerialization.layerNdjson]),
 		);
 		const client = yield* RpcClient.make(Api, { flatten: true }).pipe(Effect.provide(protocol));
-		return { client, recorded };
+		return { client, logs, recorded };
 	},
 	name: "server-only rows over RPC",
 	stages: [],
-	verbs: ({ client, recorded }, story) => ({
+	verbs: ({ client, logs, recorded }, story) => ({
 		call: (operation: Operation) => {
 			story.tell(`the HTTP client calls ${operation}, ${CALLED[operation]}`);
 			return answered(client(`credentials.${operation}`, undefined), (value) => JSON.stringify(value, opened));
 		},
 		sentBodiesHoldTheDigest: () => Effect.sync(() => recorded.bodies.some((body) => body.includes(SECRET))),
-		serverDiagnostics: () => Effect.sync(() => [...recorded.logs, ...recorded.reports]),
+		serverDiagnostics: () =>
+			Effect.sync(() => [
+				...logs.logs.map(({ cause, message }) => `${JSON.stringify(message)}${cause.reasons.length === 0 ? "" : `\n${Cause.pretty(cause)}`}`),
+				...recorded.reports,
+			]),
 	}),
 });

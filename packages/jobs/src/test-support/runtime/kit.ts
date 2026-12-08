@@ -1,5 +1,6 @@
 import { Clock, Deferred, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
@@ -8,7 +9,17 @@ import { failureOf } from "#test/failureOf.ts";
 import { FakeClient } from "#test/fakeClient.ts";
 import type { JobRequest } from "#test/JobRequest.ts";
 import { delivered, finished } from "#test/runtime/delivery.ts";
-import { described, type Fetched, type Options, provided, type RuntimeEngine, runningIn, runtimeEngine, startRuntime } from "#test/runtime/engine.ts";
+import {
+	described,
+	type Fetched,
+	loggedLines,
+	type Options,
+	provided,
+	type RuntimeEngine,
+	runningIn,
+	runtimeEngine,
+	startRuntime,
+} from "#test/runtime/engine.ts";
 import { scriptedClient } from "#test/runtime/scriptedClient.ts";
 import { spanTree } from "#test/spanTree.ts";
 import { ApplicationLog, type Registration, untilWork } from "#test/workers.ts";
@@ -16,9 +27,9 @@ import { ApplicationLog, type Registration, untilWork } from "#test/workers.ts";
 export const runtime = storyKit({
 	clock: "test",
 	*create() {
-		return runtimeEngine(yield* Clock.Clock, yield* spanRecorder);
+		return runtimeEngine(yield* Clock.Clock, yield* spanRecorder, yield* logRecorder);
 	},
-	inspect: (engine) => ({ calls: engine.client.calls, logs: engine.logs, settled: engine.client.settled, startups: [...engine.startups] }),
+	inspect: (engine) => ({ calls: engine.client.calls, logs: loggedLines(engine), settled: engine.client.settled, startups: [...engine.startups] }),
 	name: "jobs runtime over a recording pg-boss client",
 	stages: ["client", "runtime"],
 	verbs: (engine, story) => ({
@@ -79,7 +90,7 @@ export const runtime = storyKit({
 		failureMessage: (name: string) => Effect.sync(() => engine.failureMessages.get(name) ?? "no failure"),
 		handled: (queue: string) => Effect.sync(() => engine.work.handled(queue)),
 		interrupted: () => Effect.sync(() => engine.work.interrupted.map(({ id }) => id)),
-		logged: () => Effect.sync(() => engine.logs.map(({ level, message }) => ({ level, message }))),
+		logged: () => Effect.sync(() => loggedLines(engine)),
 		open: (gate: string) => {
 			story.tell(`the ${gate} gate opens`);
 			return Deferred.succeed(engine.work.gate(gate).opened, undefined);

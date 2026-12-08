@@ -73,7 +73,7 @@ readApis.it(
 			[
 				"request log",
 				recordedLogs,
-				[{ annotations: { method: "POST", source: "withings", url: `${url}/oauth2/token` }, message: ["Outside API request"] }],
+				[{ annotations: { method: "POST", source: "withings", url: `${url}/oauth2/token` }, message: "Outside API request" }],
 			],
 			["logged form body", recordedLogText, expect.not.stringContaining("private")],
 		]);

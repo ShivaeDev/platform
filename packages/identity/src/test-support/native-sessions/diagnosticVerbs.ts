@@ -10,7 +10,7 @@ export function diagnosticVerbs(host: Host, accounts: Map<string, Account>, tell
 			Effect.sync(() => {
 				const { credential, token } = account(name);
 				const secrets = { credential, "encoded credential": encodeURIComponent(credential ?? ""), token };
-				const outputs = { logs: JSON.stringify(host.logs), spans: JSON.stringify(host.receiver.spans) };
+				const outputs = { logs: JSON.stringify(host.logs.map(({ message }) => message)), spans: JSON.stringify(host.receiver.spans) };
 				return Object.entries(outputs).flatMap(([output, text]) =>
 					Object.entries(secrets)
 						.filter(([, secret]) => secret !== undefined && secret !== null && secret !== "" && text.includes(secret))
@@ -19,7 +19,7 @@ export function diagnosticVerbs(host: Host, accounts: Map<string, Account>, tell
 			}),
 		diagnosticMentions: (text: string) =>
 			Effect.sync(() =>
-				Object.entries({ logs: JSON.stringify(host.logs), spans: JSON.stringify(host.receiver.spans) })
+				Object.entries({ logs: JSON.stringify(host.logs.map(({ message }) => message)), spans: JSON.stringify(host.receiver.spans) })
 					.filter(([, output]) => output.includes(text))
 					.map(([output]) => output),
 			),

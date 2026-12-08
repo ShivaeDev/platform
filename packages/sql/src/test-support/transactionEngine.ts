@@ -3,9 +3,10 @@ import { Context, Data, Effect, type Fiber, Layer, type Queue } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
+import { StoryLogs } from "#test/engines.ts";
 import { sqlReasonOf } from "#test/outcome.ts";
 import { postgresLayer } from "#test/postgres.ts";
-import { RecordedLogs } from "#test/RecordedLogs.ts";
 
 export class Rejected extends Data.TaggedError("Rejected")<{ readonly message: string }> {}
 export class Unavailable extends Data.TaggedError("Unavailable")<{ readonly message: string }> {}
@@ -23,7 +24,7 @@ export interface TransactionEngine {
 	readonly database: Database;
 	readonly endings: string[];
 	liveOrders: Queue.Dequeue<ReadonlyArray<number | bigint>> | undefined;
-	readonly logs: RecordedLogs["Service"];
+	readonly logs: readonly RecordedLog[];
 	readonly main: SqlClient.SqlClient;
 	readonly other: SqlClient.SqlClient;
 	readonly reactivity: Reactivity.Reactivity;
@@ -63,7 +64,7 @@ export function transactionEngine(database: Database) {
 			database,
 			endings: [],
 			liveOrders: undefined,
-			logs: yield* RecordedLogs,
+			logs: (yield* StoryLogs).logs,
 			main,
 			other,
 			reactivity: yield* Reactivity.Reactivity,

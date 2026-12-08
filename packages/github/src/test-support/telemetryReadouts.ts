@@ -15,7 +15,7 @@ export function rateLimitEvents(recording: Recording) {
 function captured(recording: Recording, failures: readonly unknown[]): Record<Place, unknown> {
 	return {
 		failures,
-		logs: recording.logs,
+		logs: recording.logs.map(({ annotations, message }) => ({ annotations, message })),
 		"span events": recording.spans.flatMap(({ events }) => events.map(([name, , fields]) => ({ fields, name }))),
 		spans: recording.spans.map(({ attributes, events, status }) => ({
 			attributes: [...attributes],

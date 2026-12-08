@@ -12,6 +12,7 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
 import { mcpRoutes } from "#routes.ts";
 import { admissionPolicy } from "#test/admissionPolicy.ts";
@@ -68,7 +69,7 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 	);
 	const grants = betterAuthOauthGrants({ admitsUser: mounted.admitsUser, auth: mounted.auth });
 	const tokens = tokenSigner();
-	const jwks = jwksEndpoint(mounted.auth, tokens.jwk);
+	const jwks = jwksEndpoint(mounted.auth, tokens.jwk, yield* logRecorder);
 	const oauth = yield* betterAuthMcp({
 		auth: mounted.auth,
 		...(inProcess ? { jwks: jwks.keys } : {}),
