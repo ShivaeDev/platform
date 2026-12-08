@@ -11,7 +11,7 @@ export function appViteConfig(
 	plugins: PluginOption[],
 	conditions: string[] = [],
 	proxyPaths: string[] = [],
-	{ webPort = vitePort("VITE_PORT", 5173), apiPort = vitePort("PORT", 3000), ...build }: AppViteOptions = {},
+	{ webPort = 5173, apiPort = vitePort("PORT", 3000), ...build }: AppViteOptions = {},
 ) {
 	return {
 		plugins: [...plugins, ...buildPlugin(build)],
