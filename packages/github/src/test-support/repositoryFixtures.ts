@@ -13,7 +13,7 @@ const issue = {
 	user,
 };
 const file = { additions: 2, changes: 3, deletions: 1, filename: "new.ts", "previous_filename": "old.ts", sha: "file-sha", status: "renamed" };
-const commit = {
+export const fixtureCommit = {
 	author: null,
 	commit: { author: null, committer: null, message: "Ship widgets", tree: { sha: "tree-sha", url: "https://api.github.com/tree" } },
 	committer: null,
@@ -31,7 +31,7 @@ export const repositoryFixtures = new Map<string, unknown>([
 	[`${ROOT}/pulls/3/files?per_page=100&page=2`, [{ ...file, filename: "binary.png", "previous_filename": undefined, status: "added" }]],
 	[
 		`${ROOT}/compare/main...feature%2Fwidgets`,
-		{ "ahead_by": 1, "behind_by": 0, commits: [commit], files: [file], status: "ahead", "total_commits": 1 },
+		{ "ahead_by": 1, "behind_by": 0, commits: [fixtureCommit], files: [file], status: "ahead", "total_commits": 1 },
 	],
 	[
 		`${ROOT}/git/trees/feature%2Fwidgets?recursive=1`,
@@ -42,7 +42,7 @@ export const repositoryFixtures = new Map<string, unknown>([
 			url: "https://api.github.com/tree",
 		},
 	],
-	[`${ROOT}/commits?per_page=100&sha=feature%2Fwidgets`, [commit]],
-	[`${ROOT}/commits/feature%2Fwidgets`, { ...commit, files: [file], stats: { additions: 2, deletions: 1, total: 3 } }],
+	[`${ROOT}/commits?per_page=100&sha=feature%2Fwidgets`, [fixtureCommit]],
+	[`${ROOT}/commits/feature%2Fwidgets`, { ...fixtureCommit, files: [file], stats: { additions: 2, deletions: 1, total: 3 } }],
 	[`${ROOT}/collaborators/alice/permission`, { permission: "write", "role_name": "maintain", user }],
 ]);

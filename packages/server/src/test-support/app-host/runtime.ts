@@ -61,13 +61,15 @@ export function runtimeVerbs(state: HostState, tell: (line: string) => void) {
 			tell("withCurrentServices runs inside another and overrides one of the outer services");
 			return response("/runtime/nested").pipe(Effect.flatMap(decodeJson));
 		},
-		productionRuntimes: () => {
-			tell("two production runtimes are made with one cache key under NODE_ENV=production and both answer native RPC");
+		productionRuntimes: (nodeEnvironment: string | undefined) => {
+			tell(
+				`two production runtimes are made with one cache key ${nodeEnvironment === undefined ? "without NODE_ENV" : `under NODE_ENV=${nodeEnvironment}`} and both answer native RPC`,
+			);
 			return io(async () => {
 				const { stdout } = await promisify(execFile)(
 					process.execPath,
 					["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#test/runtimeProduction.ts"))],
-					{ env: { "NODE_ENV": "production" } },
+					{ env: nodeEnvironment === undefined ? {} : { "NODE_ENV": nodeEnvironment } },
 				);
 				return stdout.trim();
 			});

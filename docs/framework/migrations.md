@@ -17,7 +17,7 @@ export default Effect.gen(function* () {
 
 The module's registration writes `migrations: migrationsIn(import.meta.dirname)` from `@shivaedev/server/migrationsIn.ts`, which loads the `migrations` folder beside it with Node's file system provided. Adding a migration means adding one file, with the next four-digit number and a snake_case name; there is no import list. The first run returns `[[1, "create_orders"]]`, and running again returns `[]`.
 
-Only `.ts` files are migrations. SQL kept in a `.sql` file runs when a `.ts` migration reads it and passes its text to `sqlScript` from `@shivaedev/sql/sqlScript.ts`, as [the sql guide](../../packages/sql/README.md#postgresql-migrations-one-discovered-folder) shows; a `.sql` file nothing reads never runs.
+Author migrations as `.ts` files. SQL kept in a `.sql` file runs when a `.ts` migration reads it and passes its text to `sqlScript` from `@shivaedev/sql/sqlScript.ts`, as [the sql guide](../../packages/sql/README.md#postgresql-migrations-one-discovered-folder) shows; a `.sql` file nothing reads never runs.
 
 ## What the runner owns
 
