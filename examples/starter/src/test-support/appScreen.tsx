@@ -1,9 +1,8 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { Deferred, Effect } from "effect";
-import { act } from "react";
+import { Effect } from "effect";
 import type { RootOptions } from "react-dom/client";
-import { type AppConnection, clientApp } from "@shivaedev/react/client/app.ts";
+import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
@@ -14,7 +13,6 @@ import { modules } from "#generated/client/modules.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { createCookieHost } from "#test-support/createCookieHost.ts";
 import type { RunningHost } from "#test-support/host.ts";
-import { recordedApp } from "#test-support/recordedApp.ts";
 import { acquireScreen, type ScreenSurface } from "#test-support/screenState.ts";
 
 export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
@@ -33,12 +31,9 @@ export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
 		url,
 		webSocketConstructor: layerWebSocketConstructor,
 	});
-	const connected = Deferred.makeUnsafe<AppConnection>();
-	const watched = yield* connectionActivity(
-		recordedApp(clientApp(modules, { protocol: observed.protocol, url }), (made) => Deferred.doneUnsafe(connected, Effect.succeed(made))),
-	);
+	const watched = yield* connectionActivity(clientApp(modules, { protocol: observed.protocol, url }));
 	const app = watched.app;
-	const surface: ScreenSurface = { activity: watched.activity, transport: host.fetch.pending, view: undefined };
+	const surface = { activity: watched.activity, transport: host.fetch.pending, view: undefined } satisfies ScreenSurface;
 	const view = yield* acquireScreen(surface, options.renderOptions);
 	const history = createMemoryHistory({ initialEntries: [options.route] });
 	function pending() {
@@ -50,6 +45,5 @@ export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
 		);
 	}
 	yield* view.render(<App app={app} auth={host.auth} history={history} />);
-	const connection = yield* Effect.promise(() => act(() => Effect.runPromise(Deferred.await(connected))));
-	return { ...host, ...surface, account, connection, history, observed, pending, view };
+	return { ...host, ...surface, account, history, observed, pending, view };
 });

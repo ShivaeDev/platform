@@ -8,12 +8,12 @@ import { acquireScreen, screenView } from "#test-support/screenState.ts";
 
 export const deleteControls = Effect.fnUntraced(function* (engine: Screen) {
 	const view = yield* acquireScreen(engine);
-	const { live } = connectedIn(engine, view.registry);
-	const notes = yield* Effect.promise(() => loadQuery(view.registry, live.notes.list.query(), { abortController: new AbortController() }));
+	const { notes: client } = yield* connectedIn(engine, view.registry);
+	const notes = yield* Effect.promise(() => loadQuery(view.registry, client.list.query(), { abortController: new AbortController() }));
 	yield* view.render(
 		<Notices>
 			{notes.map((note) => (
-				<DeleteControl client={live.notes} key={note.id} note={note} />
+				<DeleteControl client={client} key={note.id} note={note} />
 			))}
 		</Notices>,
 	);
