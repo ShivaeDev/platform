@@ -1,4 +1,5 @@
-import { Effect, Fiber, Scope } from "effect";
+import { Effect, Fiber, Logger, Scope } from "effect";
+import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
 import { batchHandler } from "#server/adapters/batchHandler.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { jobEngine } from "#server/adapters/jobEngine.ts";
@@ -22,6 +23,8 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 ) {
 	const scope = yield* Effect.scope;
 	const execute = Effect.runPromiseWith(yield* Effect.context<R>());
+	// Handlers, attempt logs and retry wakes all run in fibers forked from a batch, so masking its loggers covers every job log line.
+	const maskedLoggers = new Set([...(yield* Logger.CurrentLoggers)].map((logger) => redactingLogger(logger)));
 	const workerScope = yield* Scope.fork(scope);
 	const fibers = yield* Scope.fork(workerScope);
 	const engine = jobEngine(client, schema);
@@ -47,7 +50,7 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 		catch: (error) => toPgBossError("register", error, name),
 		try: () =>
 			client.work(name, { ...options, includeMetadata: true }, (jobs) =>
-				execute(handle(jobs).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join))),
+				execute(handle(jobs).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join), Effect.provideService(Logger.CurrentLoggers, maskedLoggers))),
 			),
 	});
 	registrationEffect = Effect.tryPromise({ catch: (error) => toPgBossError("register", error, name), try: () => registration });

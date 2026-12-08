@@ -1,5 +1,6 @@
 import { Clock, Context, Effect, ErrorReporter, Exit, Layer, Logger, Option, References, Tracer } from "effect";
-import { redact, redactRecord } from "@shivaedev/errors/redact.ts";
+import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
+import { redactRecord } from "@shivaedev/errors/redact.ts";
 import { RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
 
 // Railway's receiver accepts traces only, so diagnostics use the same span exporter.
@@ -9,8 +10,8 @@ export const traceDiagnostics = Layer.unwrap(
 		const clock = yield* Clock.Clock;
 		const policy = yield* RedactionPolicy;
 		// Request values can repeat sensitive error fields under otherwise public payload keys.
-		function exportPolicy(fiber: Logger.Options<unknown>["fiber"]) {
-			const sensitive = redactionForRpc(policy, fiber.getRef(References.CurrentLogAnnotations)["rpc.method"]);
+		function exportPolicy(annotations: Readonly<Record<string, unknown>>) {
+			const sensitive = redactionForRpc(policy, annotations["rpc.method"]);
 			return (key: string) => key === "rpc.payload" || sensitive(key);
 		}
 		function span(name: string, fiber: Logger.Options<unknown>["fiber"], timestamp: bigint) {
@@ -25,22 +26,26 @@ export const traceDiagnostics = Layer.unwrap(
 				startTime: timestamp,
 			});
 		}
-		const logger = Logger.make((options) => {
-			const timestamp = clock.currentTimeNanosUnsafe();
-			const entry = span("effect.log", options.fiber, timestamp);
-			const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
-			const sensitive = exportPolicy(options.fiber);
-			entry.event("log", timestamp, {
-				...redactRecord(annotations, sensitive),
-				"log.message": redact(options.message, sensitive),
-				"log.severity": options.logLevel,
-			});
-			entry.end(timestamp, options.cause.reasons.length === 0 ? Exit.void : Exit.failCause(options.cause));
-		});
+		const logger = redactingLogger(
+			Logger.make((options) => {
+				const timestamp = clock.currentTimeNanosUnsafe();
+				const entry = span("effect.log", options.fiber, timestamp);
+				entry.event("log", timestamp, {
+					...options.fiber.getRef(References.CurrentLogAnnotations),
+					"log.message": options.message,
+					"log.severity": options.logLevel,
+				});
+				entry.end(timestamp, options.cause.reasons.length === 0 ? Exit.void : Exit.failCause(options.cause));
+			}),
+			exportPolicy,
+		);
 		const reporter = ErrorReporter.make(({ attributes, cause, fiber, severity, timestamp }) => {
 			const entry = span("effect.error", fiber, timestamp);
 			for (const [key, value] of Object.entries(
-				redactRecord({ ...fiber.getRef(References.CurrentLogAnnotations), ...attributes, "error.severity": severity }, exportPolicy(fiber)),
+				redactRecord(
+					{ ...fiber.getRef(References.CurrentLogAnnotations), ...attributes, "error.severity": severity },
+					exportPolicy(fiber.getRef(References.CurrentLogAnnotations)),
+				),
 			)) {
 				entry.attribute(key, value);
 			}
