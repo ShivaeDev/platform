@@ -5,6 +5,7 @@ import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
+import { Outage } from "#test/Outage.ts";
 import { toolHandlers } from "#toolHandlers.ts";
 
 export const Access = permission("admin.tools");
@@ -13,10 +14,15 @@ export class Refused extends Schema.TaggedError<Refused>()("Refused", { message:
 const Request = Schema.Struct({ count: Schema.Number, flags: Schema.Array(Schema.Boolean), message: Schema.String });
 export const AdminAnswer = Schema.Struct({ caller: Schema.String, received: Request });
 export const UserAnswer = Schema.Struct({ caller: Schema.String });
-export const UserTools = Toolkit.make(Tool.make("whoami", { dependencies: [Identity], success: UserAnswer }));
+export const UserTools = Toolkit.make(Tool.make("whoami", { dependencies: [Identity], failure: Outage, success: UserAnswer }));
 export const AdminTools = Toolkit.make(
-	Tool.make("adminOnly", { dependencies: [Identity], parameters: Schema.Struct({ request: Schema.optional(Request) }), success: AdminAnswer }),
-	Tool.make("refuse", { failure: Refused }),
+	Tool.make("adminOnly", {
+		dependencies: [Identity],
+		failure: Outage,
+		parameters: Schema.Struct({ request: Schema.optional(Request) }),
+		success: AdminAnswer,
+	}),
+	Tool.make("refuse", { failure: Schema.Union([Refused, ServiceUnavailable, InternalServerError]) }),
 );
 class LedgerUnavailable extends Schema.TaggedError<LedgerUnavailable>()("LedgerUnavailable", { message: Schema.String }) {
 	get isRetryable() {
@@ -25,8 +31,11 @@ class LedgerUnavailable extends Schema.TaggedError<LedgerUnavailable>()("LedgerU
 }
 class AuditBroken extends Schema.TaggedError<AuditBroken>()("AuditBroken", { message: Schema.String }) {}
 export const SECRET = "postgres://ledger:hunter2@db.internal";
-const Outage = Schema.Union([ServiceUnavailable, InternalServerError]);
-export const OutageTools = Toolkit.make(Tool.make("ledger", { failure: Outage }), Tool.make("audit", { failure: Outage }));
+export const OutageTools = Toolkit.make(
+	Tool.make("ledger", { failure: Outage }),
+	Tool.make("audit", { failure: Outage }),
+	Tool.make("reconcile", { failure: Outage }),
+);
 export const audiences = [
 	{
 		tools: McpServer.toolkit(UserTools).pipe(
@@ -51,6 +60,7 @@ export const audiences = [
 				toolHandlers(OutageTools, {
 					audit: () => Effect.fail(new AuditBroken({ message: `audit log at ${SECRET} is corrupt` })),
 					ledger: () => Effect.fail(new LedgerUnavailable({ message: `${SECRET} refused the connection` })),
+					reconcile: () => Effect.die(new Error(`${SECRET} returned a row the ledger cannot decode`)),
 				}),
 			),
 		),

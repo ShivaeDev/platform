@@ -25,3 +25,14 @@ mcp.it(
 		expect(JSON.stringify(answer)).not.toContain(SECRET);
 	},
 );
+
+mcp.it(
+	"a reconcile tool that dies on an undecodable row answers ada's client with the application's message and no connection string",
+	[connectedAs("ada", "admin")],
+	function* ({ call }) {
+		const answer = yield* call("ada", "reconcile");
+
+		expect(answer).toStrictEqual({ failed: expect.stringContaining(STORY_WORDING.message) });
+		expect(JSON.stringify(answer)).not.toContain(SECRET);
+	},
+);

@@ -1,5 +1,6 @@
 import { Effect, Layer, Schema } from "effect";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { Answer } from "#test/Answer.ts";
 import { toolHandlers } from "#toolHandlers.ts";
@@ -7,7 +8,7 @@ import { toolHandlers } from "#toolHandlers.ts";
 const ConfirmTools = Toolkit.make(
 	Tool.make("deleteNote", {
 		dependencies: [Identity, McpSchema.McpRequestContext],
-		failure: McpSchema.InputRequired,
+		failure: Schema.Union([McpSchema.InputRequired, ServiceUnavailable, InternalServerError]),
 		parameters: Schema.Struct({ note: Schema.String }),
 		success: Answer,
 	}),

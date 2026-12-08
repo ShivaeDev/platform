@@ -176,6 +176,17 @@ export default defineConfig({
 				owners: [{ glob: "packages/environment/src/deployment.ts", reason: "This module is the one reading of NODE_ENV, and it fails closed." }],
 			},
 		},
+		"effect/tool-handlers": {
+			options: {
+				owners: [
+					{ glob: "packages/mcp/src/toolHandlers.ts", reason: "This module wraps every MCP tool handler in the RPC error boundary." },
+					{
+						glob: "packages/service/src/test-support/**",
+						reason: "Service fixtures prove that a native tool's dependencies carry a service's requirement tuple, which toolHandlers keeps.",
+					},
+				],
+			},
+		},
 	},
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

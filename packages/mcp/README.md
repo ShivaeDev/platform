@@ -30,21 +30,25 @@ import { McpServer, Tool, Toolkit } from "effect/ai";
 import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
 
 const ManageTools = permission("admin.tools");
 const Roles = roleSet(role("user", []), role("admin", [ManageTools.any]));
 const Caller = Schema.Struct({ id: Schema.String });
+const Outage = Schema.Union([ServiceUnavailable, InternalServerError]);
 const UserTools = Toolkit.make(
 	Tool.make("whoami", {
 		success: Caller,
+		failure: Outage,
 		dependencies: [Identity],
 	}),
 );
 const AdminTools = Toolkit.make(
 	Tool.make("adminIdentity", {
 		success: Caller,
+		failure: Outage,
 		dependencies: [Identity],
 	}),
 );
@@ -66,15 +70,15 @@ const adminTools = McpServer.toolkit(AdminTools).pipe(
 
 A handler that provides a request-scoped `defineService` Layer declares that service's requirements through the tuple the service was defined with, as in `dependencies: [Identity, ...NOTES_REQUIREMENTS]`; the [service README](https://github.com/ShivaeDev/platform/blob/main/packages/service/README.md#provide-a-service-inside-a-handler) shows the definition and the handler.
 
-Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `failure: YourErrorSchema` to a tool and return that failure in its Effect handler; native MCP error results carry the declared failure.
+Application roles and grants come from `@shivaedev/access`; identity resolves the current stored role and checks those grants. An audience without a permission is available to every signed-in caller. Add `YourErrorSchema` to a tool's failure union and return that failure in its Effect handler; native MCP error results carry the declared failure.
 
-A handler may fail with anything, as an RPC handler may. A declared failure reaches the caller unchanged. A retryable infrastructure failure, such as a refused database connection, answers as `ServiceUnavailable` and anything else undeclared as `InternalServerError`, both from `@shivaedev/errors/taxonomy.ts`, so declare both on the tool, as in `failure: Schema.Union([ServiceUnavailable, InternalServerError])`. Either answer carries the application's `BoundaryWording` instead of the failure's own message. The application words its outages once, through `appModules(modules, { wording })` from `@shivaedev/server/appModules.ts`: the `services` it returns provide that wording to every route of the host, MCP tools included.
+A handler may fail with anything, as an RPC handler may. A declared failure reaches the caller unchanged. A retryable infrastructure failure, such as a refused database connection, answers as `ServiceUnavailable` and anything else undeclared, defects included, as `InternalServerError`, both from `@shivaedev/errors/taxonomy.ts`. Every tool declares both, as in `failure: Schema.Union([YourErrorSchema, ServiceUnavailable, InternalServerError])`; `toolHandlers` does not compile for a tool that leaves either out, because Effect's `McpServer` would answer it with its own fixed text. Either answer carries the application's `BoundaryWording` instead of the failure's own message. The application words its outages once, through `appModules(modules, { wording })` from `@shivaedev/server/appModules.ts`: the `services` it returns provide that wording to every route of the host, MCP tools included.
 
 Give a tool a `Schema.Struct` success, even for one string. Effect then advertises its `outputSchema` and answers with `structuredContent`, which a client decodes with `callTool({ schema, tool })`. A plain `Schema.String` success answers one text block with no output schema and no `structuredContent`, so the client's schema cannot read it.
 
 ### Ask the caller before acting
 
-A tool that needs a confirmation or more input fails with Effect's `McpSchema.InputRequired`, naming its input requests and a `requestState`; declare `failure: McpSchema.InputRequired` and `McpSchema.McpRequestContext` among its dependencies. The client answers by calling the tool again with `inputResponses` and that `requestState`, and the handler reads both from `McpRequestContext`. The client must declare the capability it answers with, such as `elicitation: { form: {} }`.
+A tool that needs a confirmation or more input fails with Effect's `McpSchema.InputRequired`, naming its input requests and a `requestState`; declare `McpSchema.InputRequired` in its failure union and `McpSchema.McpRequestContext` among its dependencies. The client answers by calling the tool again with `inputResponses` and that `requestState`, and the handler reads both from `McpRequestContext`. The client must declare the capability it answers with, such as `elicitation: { form: {} }`.
 
 Each answer is a new request that authenticates on its own, so the handler sees the `Identity` of whoever sends it. The `requestState` comes back from the client unsigned: treat it as untrusted input and authorize the action against the current `Identity` when you perform it, never against a caller recorded in the state.
 

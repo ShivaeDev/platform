@@ -214,6 +214,8 @@ A handler that builds a service's Layer for each call leaves the service's requi
 ```ts
 import { Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { count } from "#notes/count.ts";
 import { NoteRepository } from "#notes/NoteRepository.ts";
@@ -227,14 +229,20 @@ export const Notes = defineService({
 	requires: NOTES_REQUIREMENTS,
 });
 
-const NoteTools = Toolkit.make(Tool.make("countNotes", { dependencies: [...NOTES_REQUIREMENTS], success: Schema.Number }));
+const NoteTools = Toolkit.make(
+	Tool.make("countNotes", {
+		dependencies: [...NOTES_REQUIREMENTS],
+		failure: Schema.Union([ServiceUnavailable, InternalServerError]),
+		success: Schema.Number,
+	}),
+);
 
-export const noteTools = NoteTools.toLayer({
+export const noteTools = toolHandlers(NoteTools, {
 	countNotes: () => Effect.flatMap(Notes, (notes) => notes.count()).pipe(Effect.provide(Notes.layer)),
 });
 ```
 
-A tool that also reads another service lists it beside the spread, such as `[Identity, ...NOTES_REQUIREMENTS]`. Leaving one of the service's requirements out of the dependencies is a compile error in `toLayer`.
+A tool that also reads another service lists it beside the spread, such as `[Identity, ...NOTES_REQUIREMENTS]`. Leaving one of the service's requirements out of the dependencies is a compile error in `toolHandlers` from `@shivaedev/mcp/toolHandlers.ts`.
 
 ### Preserve a generic method's signature
 

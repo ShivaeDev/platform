@@ -2,6 +2,7 @@ import { type FileHandle, open, writeFile } from "node:fs/promises";
 import { Context, Deferred, Effect, Layer, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { Answer } from "#test/Answer.ts";
+import { Outage } from "#test/Outage.ts";
 import { toolHandlers } from "#toolHandlers.ts";
 
 export class ResourceFile extends Context.Service<ResourceFile, string>()("@shivaedev/mcp/test/ResourceFile") {}
@@ -11,9 +12,9 @@ export function resourceFile(file: string) {
 }
 
 const Tools = Toolkit.make(
-	Tool.make("readResource", { dependencies: [ResourceFile], success: Answer }),
-	Tool.make("holdResource", { dependencies: [ResourceFile], success: Answer }),
-	Tool.make("resourceState", { parameters: Schema.Struct({ released: Schema.Boolean }), success: Answer }),
+	Tool.make("readResource", { dependencies: [ResourceFile], failure: Outage, success: Answer }),
+	Tool.make("holdResource", { dependencies: [ResourceFile], failure: Outage, success: Answer }),
+	Tool.make("resourceState", { failure: Outage, parameters: Schema.Struct({ released: Schema.Boolean }), success: Answer }),
 );
 
 const readResource = Effect.gen(function* () {

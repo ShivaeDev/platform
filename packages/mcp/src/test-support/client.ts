@@ -34,7 +34,7 @@ function callFailure(
 		return Effect.succeed({ refused: "tool not found", tool });
 	}
 	// Only these tools declare failures; any other tool error is a client failure the stories read as such.
-	if (["audit", "ledger", "refuse"].includes(tool) && reason instanceof McpClientError.ToolError) {
+	if (["audit", "ledger", "reconcile", "refuse"].includes(tool) && reason instanceof McpClientError.ToolError) {
 		const [content] = reason.result.content;
 		if (reason.result.content.length === 1 && content?.type === "text") {
 			return Effect.succeed({ failed: content.text });

@@ -8,7 +8,7 @@ for (const [title, name, role, tools] of [
 		"ada's client, connected as an admin, discovers whoami, adminOnly, refuse, ledger and audit",
 		"ada",
 		"admin",
-		["whoami", "adminOnly", "refuse", "ledger", "audit"],
+		["whoami", "adminOnly", "refuse", "ledger", "audit", "reconcile"],
 	],
 ] as const) {
 	mcp.it(title, [connectedAs(name, role)], function* ({ listTools }) {
@@ -48,7 +48,7 @@ mcp.it(
 	"once ada steps down to user, her connected client discovers only whoami",
 	[connectedAs("ada", "admin")],
 	function* ({ listTools, stepsDown }) {
-		expect(yield* listTools("ada")).toStrictEqual(["whoami", "adminOnly", "refuse", "ledger", "audit"]);
+		expect(yield* listTools("ada")).toStrictEqual(["whoami", "adminOnly", "refuse", "ledger", "audit", "reconcile"]);
 
 		yield* stepsDown("ada");
 

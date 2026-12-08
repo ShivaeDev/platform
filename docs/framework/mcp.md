@@ -7,14 +7,16 @@ import { Effect, Layer, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { HttpRouter } from "effect/http";
 import { permission } from "@shivaedev/access/permission.ts";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { mcpRoutes } from "@shivaedev/mcp/routes.ts";
 import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
 
 const ManageTools = permission("admin.tools");
 const Caller = Schema.Struct({ id: Schema.String });
-const UserTools = Toolkit.make(Tool.make("whoami", { success: Caller, dependencies: [Identity] }));
-const AdminTools = Toolkit.make(Tool.make("adminIdentity", { success: Caller, dependencies: [Identity] }));
+const Outage = Schema.Union([ServiceUnavailable, InternalServerError]);
+const UserTools = Toolkit.make(Tool.make("whoami", { success: Caller, failure: Outage, dependencies: [Identity] }));
+const AdminTools = Toolkit.make(Tool.make("adminIdentity", { success: Caller, failure: Outage, dependencies: [Identity] }));
 const userTools = McpServer.toolkit(UserTools).pipe(
 	Layer.provide(
 		toolHandlers(UserTools, {
@@ -42,4 +44,4 @@ Grant `ManageTools.any` to the administrator role in the application's `RoleSet`
 
 Pass `Layer.mergeAll(mounted.routes, oauth.routes, routes)` as `appHost`'s `routes` with its own cookie session policy Layer; the MCP routes resolve their OAuth policy from the explicitly provided `oauth.sessions` Layer. `mounted` comes from identity's `betterAuthMount`; `oauth` comes from `betterAuthMcp` in `@shivaedev/mcp/adapters/betterAuth.ts`. The [complete OAuth setup](../../packages/mcp/README.md#connect-oauth-to-identity-and-the-host) includes provider registration, the JWT plugin, roles, discovery routes, login and consent URLs, and the host.
 
-Tools use native `Tool` failure schemas and Effect handlers. Identity and service requirements remain explicit. The endpoint supports MCP `2026-07-28` over request-scoped Streamable HTTP; clients must support this protocol.
+Tools use native `Tool` failure schemas, each declaring `ServiceUnavailable` and `InternalServerError`, and Effect handlers behind `toolHandlers`, which answers an outage with the application's wording. Identity and service requirements remain explicit. The endpoint supports MCP `2026-07-28` over request-scoped Streamable HTTP; clients must support this protocol.
