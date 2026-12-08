@@ -1,13 +1,14 @@
 import { Effect, Schema, Stream } from "effect";
+import { Login, Name, Url, Word } from "#answerStrings.ts";
 import { decodePages } from "#decodePages.ts";
 import { GitHubClients } from "#GitHubClients.ts";
 import { repository as repositoryPath } from "#repositoryPaths.ts";
 
 export const InstalledRepository = Schema.Struct({
-	htmlUrl: Schema.String,
+	htmlUrl: Url,
 	id: Schema.Number,
-	name: Schema.String,
-	owner: Schema.Struct({ login: Schema.String }),
+	name: Name,
+	owner: Schema.Struct({ login: Login }),
 	private: Schema.Boolean,
 }).pipe(Schema.encodeKeys({ htmlUrl: "html_url" }));
 
@@ -16,9 +17,9 @@ export interface ViewerRepositoryAccess {
 	readonly readable: readonly (typeof InstalledRepository.Type & { readonly installationId: number })[];
 }
 
-const Account = Schema.Struct({ login: Schema.String });
+const Account = Schema.Struct({ login: Login });
 const Installation = Schema.Struct({ id: Schema.Number });
-const Permission = Schema.Struct({ permission: Schema.String });
+const Permission = Schema.Struct({ permission: Word });
 
 const installationAccess = Effect.fnUntraced(function* (installationId: number, login: string) {
 	const clients = yield* GitHubClients;

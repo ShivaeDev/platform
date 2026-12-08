@@ -16,3 +16,7 @@ customIssuerMcp.it(
 rootIssuerMcp.it("discovery follows a root issuer to its token endpoint over HTTP", [], function* ({ tokenEndpointOfItsAuthorizationServer }) {
 	expect(yield* tokenEndpointOfItsAuthorizationServer()).toBe("/api/auth/oauth2/token");
 });
+
+customIssuerMcp.it("both discovery documents tell caches not to store them", [], function* ({ discoveryCaching }) {
+	expect(yield* discoveryCaching()).toStrictEqual(["authorization server metadata: no-store", "protected resource metadata: no-store"]);
+});

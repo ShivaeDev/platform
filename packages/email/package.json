@@ -51,6 +51,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/service": "workspace:*",
