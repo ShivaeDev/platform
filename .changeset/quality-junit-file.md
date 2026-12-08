@@ -1,7 +1,7 @@
 ---
-"@shivaedev/quality": minor
+"@shivaedev/quality": patch
 ---
 
-### Added
+### Fixed
 
-- `@shivaedev/quality`: `quality ci --coverage` writes a `file` attribute on each test in `coverage/junit.xml`, so a failed test's report names its file.
+- `@shivaedev/quality`: `quality ci --coverage` names each test's file in `coverage/junit.xml`, so a failed test's report shows where it lives.
