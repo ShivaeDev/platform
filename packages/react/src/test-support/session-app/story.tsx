@@ -11,6 +11,7 @@ import type { SessionUser } from "#client/module.ts";
 import { type Screen, screenWarnings } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
+import { type ErrorReport, recordErrorReports } from "#test/session-app/errorReports.ts";
 import { Host } from "#test/session-app/Host.tsx";
 import { accountModule, brokenModule, countModule, diaryModule, notesModule, ReadReports, reportsModule } from "#test/session-app/modules.tsx";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
@@ -24,6 +25,7 @@ interface State {
 	readonly clock: Clock.Clock;
 	connection?: AppConnection;
 	readonly deletionAnswer: PromiseWithResolvers<"deleted" | "refused">;
+	readonly errorReports: ErrorReport[];
 	readonly headings: string[];
 	history?: RouterHistory | "browser";
 	signedOut: boolean;
@@ -74,6 +76,7 @@ export const sessionApps = storyKit(
 			checks: 0,
 			clock,
 			deletionAnswer: Promise.withResolvers(),
+			errorReports: [],
 			headings: [],
 			signedOut: false,
 			signOutResponse: Promise.withResolvers<void>(),
@@ -93,6 +96,7 @@ export const sessionApps = storyKit(
 				),
 			diary: () => Effect.sync(() => opened(state).container.querySelector('output[aria-label="Diary"]')?.textContent ?? "no diary"),
 			diaryReads: () => Effect.sync(() => state.backend.diaryReads),
+			errorReports: () => Effect.sync(() => [...state.errorReports]),
 			failure: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[role='alert']")].map((alert) => alert.textContent)),
 			follow: (link: string) => settled(state, screen, () => driver(state, screen).click({ name: link, role: "link" })),
 			goesBack: () =>
@@ -221,6 +225,7 @@ export function openedAt(
 				return state.connection;
 			},
 		};
+		yield* recordErrorReports(state.errorReports);
 		const signOut = Atom.fn<void>()(() => Effect.promise(() => state.signOutResponse.promise));
 		if (options.history === undefined) {
 			state.history = createMemoryHistory({ initialEntries: [path] });

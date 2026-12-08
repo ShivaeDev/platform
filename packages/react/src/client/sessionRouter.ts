@@ -18,6 +18,7 @@ import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
+import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes, marketingLocation } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
@@ -119,6 +120,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			session,
 		},
 		defaultErrorComponent: RouteLoadFailure,
+		defaultOnCatch: (error) => reportBrowserError("error", error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
 		InnerWrap: SessionShell,

@@ -130,10 +130,13 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"a route's error shows the route's error screen",
+	"a route's render error shows the route's error screen and reaches the platform's error route once",
 	[openedAt("/broken", undefined, { caught: "a broken screen" })],
-	function* ({ heading }) {
-		expect(yield* heading()).toBe("Broken");
+	function* ({ errorReports, heading }) {
+		yield* outcomes([
+			["heading", () => heading(), "Broken"],
+			["reports", () => errorReports(), [{ kind: "error", message: "Broken screen", url: window.location.href }]],
+		]);
 	},
 );
 
