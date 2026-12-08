@@ -1,6 +1,7 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -23,7 +24,7 @@ const Api = RpcGroup.make(
 		success: Schema.String,
 	}),
 );
-const handlers = Api.toLayer({
+const handlers = rpcHandlers(Api, {
 	diagnose: (payload) =>
 		Effect.gen(function* () {
 			const diagnostic = { ...payload, sealed: Redacted.value(payload.sealed) };

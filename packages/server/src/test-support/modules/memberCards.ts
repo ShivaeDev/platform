@@ -8,6 +8,7 @@ import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import type { AppModule } from "#AppModule.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 // The stored model marks address sensitive once; the queues, handlers and RPC schemas carry no sensitivity.
 class Member extends Model.Class<Member>("Member")({
@@ -82,7 +83,7 @@ const memberJobs = jobModule(MemberJobs.layer, {
 
 export const memberCardsModule = {
 	group: MemberCardsApi,
-	handlers: MemberCardsApi.toLayer({
+	handlers: rpcHandlers(MemberCardsApi, {
 		audit: enqueue(AuditMember),
 		bill: enqueue(BillMember),
 		charge: enqueue(ChargeMember),

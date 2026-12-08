@@ -3,6 +3,7 @@ import { RpcMiddleware } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -51,7 +52,8 @@ const { url } = testDatabase;
 
 export const database = makePostgresTestLayer({ migrations, url });
 
-export const handlers = Pots.application.toLayer(
+export const handlers = rpcHandlers(
+	Pots.application,
 	Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		function audience(id: number) {

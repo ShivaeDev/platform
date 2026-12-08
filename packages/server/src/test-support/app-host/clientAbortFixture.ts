@@ -5,6 +5,7 @@ import { SqlClient } from "effect/sql";
 import { LiveHint } from "@shivaedev/contract/live.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 export interface ClientAbortState {
 	applicationName: string;
@@ -64,7 +65,7 @@ export function abortHandlers(state: ClientAbortState) {
 			}),
 		),
 	);
-	return AbortApi.toLayer({
+	return rpcHandlers(AbortApi, {
 		commit: () =>
 			Effect.gen(function* () {
 				const sql = yield* SqlClient.SqlClient;

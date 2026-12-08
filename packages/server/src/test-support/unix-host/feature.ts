@@ -3,6 +3,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { collection, invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 const notes = collection("unix-notes", Schema.String);
 export class Note extends Context.Service<Note, Ref.Ref<string>>()("@shivaedev/server/test/UnixNote") {
@@ -12,7 +13,7 @@ export const Api = contract("notes", {
 	commands: [command("save", { invalidates: () => [], payload: { text: Schema.String } })],
 	queries: [query("read", { readPolicy: () => Effect.succeed(true), reads: () => [notes.list], success: Schema.String })],
 });
-export const handlers = Api.application.toLayer({
+export const handlers = rpcHandlers(Api.application, {
 	"notes.read": () => Effect.flatMap(Note, Ref.get),
 	"notes.save": ({ text }) =>
 		Effect.gen(function* () {

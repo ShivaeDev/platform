@@ -29,7 +29,7 @@ function findings(file: SourceFile): readonly Finding[] {
 		findingAt(
 			source,
 			node,
-			`Imports ${specifier(node)?.text}, the boundary appHost applies to every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures; the host answers every other failure in the application's BoundaryWording.`,
+			`Imports ${specifier(node)?.text}, the boundary appHost applies to every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures; the host answers every other failure with ServiceUnavailable when it is retryable and InternalServerError otherwise, in the application's BoundaryWording.`,
 		),
 	);
 }

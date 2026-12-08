@@ -2,6 +2,7 @@ import { Deferred, Effect, Queue, Schema } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { collection, invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -45,7 +46,8 @@ export interface ReadGate {
 }
 
 export function handlers(reads: ReadGate) {
-	return Entries.application.toLayer(
+	return rpcHandlers(
+		Entries.application,
 		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			function insert(title: string) {

@@ -1,6 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -19,7 +20,7 @@ function innerError(field: typeof Field.Type, value: string) {
 	}
 	return error;
 }
-const handlers = Api.toLayer({
+const handlers = rpcHandlers(Api, {
 	nestedErrors: ({ field, kind, value }) =>
 		Effect.gen(function* () {
 			const inner = innerError(field, value);

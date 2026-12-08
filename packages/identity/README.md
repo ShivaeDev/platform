@@ -11,10 +11,11 @@ import { Effect, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { Authenticated } from "@shivaedev/identity/middleware.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
 export const Account = RpcGroup.make(Rpc.make("WhoAmI", { success: Schema.String })).middleware(Authenticated);
 
-export const Handlers = Account.toLayer({
+export const Handlers = rpcHandlers(Account, {
 	WhoAmI: () =>
 		Effect.gen(function* () {
 			const identity = yield* Identity;
@@ -683,10 +684,11 @@ import { Effect, Option, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { OptionalIdentity } from "@shivaedev/identity/identity.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
 export const Greetings = RpcGroup.make(Rpc.make("Greeting", { success: Schema.String })).middleware(MaybeAuthenticated);
 
-export const GreetingHandlers = Greetings.toLayer({
+export const GreetingHandlers = rpcHandlers(Greetings, {
 	Greeting: () =>
 		Effect.map(OptionalIdentity, (identity) =>
 			Option.match(identity, {
@@ -723,6 +725,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
 export const Account = RpcGroup.make(
 	Rpc.make("Whoami", {
@@ -730,7 +733,7 @@ export const Account = RpcGroup.make(
 	}),
 ).middleware(AuthenticatedUser);
 
-export const AccountHandlers = Account.toLayer({
+export const AccountHandlers = rpcHandlers(Account, {
 	Whoami: () => Effect.map(SessionUser, (user) => user),
 });
 
@@ -976,10 +979,11 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permission.ts";
 import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
 class ToolsPermission extends permissionMiddleware<ToolsPermission>()("app/ToolsPermission", UseTools) {}
 const Tools = RpcGroup.make(Rpc.make("tools", { success: Schema.String }).middleware(ToolsPermission));
-const handlers = Tools.toLayer({ tools: () => Effect.map(SessionUser, (user) => user.email) }).pipe(
+const handlers = rpcHandlers(Tools, { tools: () => Effect.map(SessionUser, (user) => user.email) }).pipe(
 	Layer.provideMerge(permissionLayer(ToolsPermission)),
 );
 ```
@@ -1009,7 +1013,7 @@ The host's generated `$changes` handler accepts `{ queries: [{ query: "get", pay
 
 Declared-key publication retries twice, after 50 ms and 100 ms, without rerunning the handler. Exhausted retries preserve the committed result. On a database-backed host, they mark local live streams for Resync and attempt a broadcast Resync on the PostgreSQL change channel. If that broadcast also fails, the server logs that other hosts may remain stale. There is no durable replay: a remote host whose listener remains healthy cannot discover a notification that never reached PostgreSQL. A client reconnect reconciles its streams.
 
-Hosted applications let `appHost` own `$changes`: neither a defined module's handlers nor handlers built with `Api.application.toLayer(...)` serve it. A custom change handler accepts query references and resolves them inside `Stream.unwrap`, after authentication has provided `Identity`:
+Hosted applications let `appHost` own `$changes`: neither a defined module's handlers nor handlers built with `rpcHandlers(Api.application, ...)` from `@shivaedev/server/rpcHandlers.ts` serve it. A custom host that serves `$changes` itself, without `appHost`, builds its handlers with the native `toLayer`. A custom change handler accepts query references and resolves them inside `Stream.unwrap`, after authentication has provided `Identity`:
 
 ```ts
 import { Effect, Stream } from "effect";

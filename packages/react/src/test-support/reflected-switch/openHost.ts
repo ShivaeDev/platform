@@ -4,6 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { ReflectedSwitch } from "#test/reflected-switch/ReflectedSwitch.ts";
 
 interface Stored {
@@ -21,7 +22,7 @@ export const openHost = Effect.gen(function* () {
 		appHost({
 			config: { port: 0 },
 			group: ReflectedSwitch,
-			handlers: ReflectedSwitch.application.toLayer({
+			handlers: rpcHandlers(ReflectedSwitch.application, {
 				"switch.get": () =>
 					Effect.gen(function* () {
 						const enabled = stored.enabled;

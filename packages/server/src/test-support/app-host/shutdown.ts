@@ -4,6 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 const Watching = RpcGroup.make(Rpc.make("watch", { stream: true, success: Schema.String }));
 
@@ -14,7 +15,7 @@ export const shutdownHost = storyKit({
 		const lifecycle: string[] = [];
 		const ready = Promise.withResolvers<void>();
 		const clientController = new AbortController();
-		const handlers = Watching.toLayer({
+		const handlers = rpcHandlers(Watching, {
 			watch: () => Stream.make("ready").pipe(Stream.concat(Stream.never), Stream.ensuring(Effect.sync(() => lifecycle.push("stream finalized")))),
 		});
 		const runtime = ManagedRuntime.make(

@@ -5,6 +5,7 @@ import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { contract } from "#contract.ts";
 import { query } from "#operation.ts";
@@ -28,7 +29,7 @@ function policyStory(host: "native" | "application") {
 					}),
 				],
 			});
-			const handlers = Reads.toLayer({
+			const handlers = rpcHandlers(Reads, {
 				"reads.$changes": () => Stream.empty,
 				"reads.read": () =>
 					Effect.sync(() => {

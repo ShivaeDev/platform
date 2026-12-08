@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import { Authenticated, RequestTracing } from "@shivaedev/identity/middleware.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/app-host/fixture.ts";
 import { AuthenticatedPing, Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { host } from "#test/app-host/story.ts";
@@ -11,7 +12,7 @@ export const defectiveRpc = host.trait("configured", "an untraced loopback RPC h
 		return appHost({
 			config: state.config,
 			group: Ping,
-			handlers: Ping.toLayer({ ping: () => Effect.die(new Error("password=hidden-defect-password")) }),
+			handlers: rpcHandlers(Ping, { ping: () => Effect.die(new Error("password=hidden-defect-password")) }),
 			policy: "loopback",
 		});
 	}
@@ -38,7 +39,7 @@ export const traceEcho = host.trait("configured", "a loopback handler returns it
 		return appHost({
 			config: state.config,
 			group: Ping,
-			handlers: Ping.toLayer({ ping: () => Effect.map(Effect.currentParentSpan, (span) => span.traceId).pipe(Effect.orDie) }),
+			handlers: rpcHandlers(Ping, { ping: () => Effect.map(Effect.currentParentSpan, (span) => span.traceId).pipe(Effect.orDie) }),
 			policy: "loopback",
 		});
 	}

@@ -7,6 +7,7 @@ import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import type { AppModule } from "#AppModule.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { ToolsPermission } from "#test/permissions.ts";
 
 export class TitleSource extends Context.Service<TitleSource, (title: string) => Effect.Effect<string>>()(
@@ -70,7 +71,7 @@ function seedTitle(table: string, title: string) {
 export const notesModule = {
 	admin: registerAdmin(adminRegistry(NotesPage), { notes: NotesAdmin }),
 	group: NotesApi,
-	handlers: NotesApi.toLayer({ "notes.read": () => Notes }),
+	handlers: rpcHandlers(NotesApi, { "notes.read": () => Notes }),
 	migrations: {
 		components: [seedTitle("module_notes", "A note")],
 		loader: Migrator.fromRecord({
@@ -85,7 +86,7 @@ export const notesModule = {
 export const tasksModule = {
 	admin: registerAdmin(adminRegistry(TasksPage), { tasks: TasksAdmin }),
 	group: TasksApi,
-	handlers: TasksApi.toLayer({ "tasks.read": () => Tasks }),
+	handlers: rpcHandlers(TasksApi, { "tasks.read": () => Tasks }),
 	migrations: {
 		components: [seedTitle("module_tasks", "A task")],
 		loader: Migrator.fromRecord({

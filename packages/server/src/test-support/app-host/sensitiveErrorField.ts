@@ -1,6 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -12,7 +13,7 @@ const Api = RpcGroup.make(
 		success: Schema.Void,
 	}),
 );
-const handlers = Api.toLayer({
+const handlers = rpcHandlers(Api, {
 	errorField: ({ field, kind, value }) => {
 		const error = new Error(field === "message" ? value : "public detail", field === "cause" ? { cause: value } : undefined);
 		if (field === "name" || field === "stack") {

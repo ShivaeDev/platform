@@ -4,6 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { Model } from "effect/schema";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { contract } from "#contract.ts";
@@ -43,7 +44,7 @@ const Api = contract("credentials", {
 
 const stored = Effect.sync(() => new Credential({ digest: Redacted.make(SECRET), id: 1, owner: "alice" }));
 
-const handlers = Api.application.toLayer({
+const handlers = rpcHandlers(Api.application, {
 	"credentials.castRow": () => Effect.map(stored, (row): typeof PublicCredential.Type => row),
 	"credentials.sensitiveRedactedRow": () =>
 		Effect.sync(() => new SensitiveRedactedCredential({ digest: Redacted.make(SECRET), id: 1, owner: "alice" })),

@@ -1,6 +1,7 @@
 import { Effect, Layer, Schema, SchemaGetter } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { host } from "#test/app-host/story.ts";
 
 const UnionFailure = Schema.Struct({ contact: Schema.String.annotate({ sensitive: true }) }).pipe(
@@ -10,7 +11,7 @@ const UnionFailure = Schema.Struct({ contact: Schema.String.annotate({ sensitive
 	}),
 );
 const unionApi = RpcGroup.make(Rpc.make("unionFailure", { error: UnionFailure, payload: { value: Schema.String }, success: Schema.Void }));
-const unionHandlers = unionApi.toLayer({ unionFailure: ({ value }) => Effect.fail({ contact: value }) });
+const unionHandlers = rpcHandlers(unionApi, { unionFailure: ({ value }) => Effect.fail({ contact: value }) });
 export const unionEncoding = host.trait("configured", "sensitive fields encode into a union of wire objects", (state) => {
 	state.build = () => appHost({ config: state.config, group: unionApi, handlers: unionHandlers, policy: "loopback", services: Layer.empty });
 });

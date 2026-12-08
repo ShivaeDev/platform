@@ -5,6 +5,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { Ping } from "#test/app-host/ping.ts";
 
 class Greeting extends Context.Service<Greeting, string>()("@shivaedev/server/readiness/Greeting") {}
@@ -62,7 +63,8 @@ export function constructionHeldIn(held: Held) {
 	return readiness.trait("starting", `the host starts while its ${held} are still being constructed`, function* (state) {
 		const hold = Deferred.succeed(state.held, undefined).pipe(Effect.andThen(Deferred.await(state.release)));
 		const services = Layer.effect(Greeting, Effect.as(held === "services" ? hold : Effect.void, "Ready"));
-		const handlers = Ping.toLayer(
+		const handlers = rpcHandlers(
+			Ping,
 			Effect.gen(function* () {
 				if (held === "handlers") {
 					yield* hold;

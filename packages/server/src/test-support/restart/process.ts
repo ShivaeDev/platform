@@ -5,6 +5,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { awaitHostStart, reportHostReady } from "@shivaedev/test-kits/host/processChild.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { RestartNotes } from "#test/restart/Notes.ts";
 
 NodeRuntime.runMain(
@@ -14,7 +15,7 @@ NodeRuntime.runMain(
 			appHost({
 				config: { port: Number(process.argv[2]) },
 				group: RestartNotes,
-				handlers: RestartNotes.application.toLayer({
+				handlers: rpcHandlers(RestartNotes.application, {
 					"restartNotes.get": ({ id, tab }) => Effect.map(Clock.currentTimeMillis, (readAt) => ({ id, pid: process.pid, readAt, tab })),
 				}),
 				policy: "loopback",

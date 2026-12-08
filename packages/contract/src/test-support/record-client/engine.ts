@@ -9,6 +9,7 @@ import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { type DelegationRule, Subject } from "@shivaedev/identity/subject.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { clientActivity } from "#clientActivity.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
@@ -43,7 +44,7 @@ export const recordClientEngine = Effect.gen(function* () {
 	}
 	const reactivity = yield* Reactivity.make;
 	const handlers = Layer.mergeAll(
-		Journal.application.toLayer({
+		rpcHandlers(Journal.application, {
 			"journal.entries": () => Effect.map(Subject, ({ id }) => entries(id)),
 			"journal.owner": () => Stream.fromEffect(Effect.map(Subject, ({ id }) => id)),
 			"journal.write": ({ entry }) =>
@@ -53,14 +54,14 @@ export const recordClientEngine = Effect.gen(function* () {
 					}),
 				),
 		}),
-		Shelf.application.toLayer({
+		rpcHandlers(Shelf.application, {
 			"shelf.shelve": ({ title }) =>
 				Effect.sync(() => {
 					stored.titles = [...stored.titles, title];
 				}),
 			"shelf.titles": () => Effect.sync(() => stored.titles),
 		}),
-		Tally.application.toLayer({
+		rpcHandlers(Tally.application, {
 			"tally.bump": () =>
 				Effect.sync(() => {
 					stored.count += 1;

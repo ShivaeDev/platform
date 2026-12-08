@@ -3,6 +3,7 @@ import { HttpServerRequest } from "effect/http";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { AuthenticatedUserWithProviderAccounts } from "#middleware.ts";
 
@@ -33,7 +34,7 @@ export const Api = contract("native", {
 	],
 }).middleware(AuthenticatedUserWithProviderAccounts);
 
-export const handlers = Api.application.toLayer({
+export const handlers = rpcHandlers(Api.application, {
 	"native.accounts": () => Effect.flatMap(SessionUserWithProviderAccounts, (user) => user.providerAccounts),
 	"native.profile": ({ owner }) =>
 		Effect.gen(function* () {

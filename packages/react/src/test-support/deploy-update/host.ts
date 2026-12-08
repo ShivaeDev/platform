@@ -4,6 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
 export const App = contract("deployFixture", {
 	queries: [query("read", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String })],
@@ -14,7 +15,7 @@ export async function startHost(buildVersion: string | undefined, port = 0) {
 		appHost({
 			config: { ...(buildVersion === undefined ? {} : { buildVersion }), gracefulShutdownTimeout: "100 millis", port },
 			group: App,
-			handlers: App.application.toLayer({ "deployFixture.read": () => Effect.succeed("Application ready") }),
+			handlers: rpcHandlers(App.application, { "deployFixture.read": () => Effect.succeed("Application ready") }),
 			policy: "loopback",
 			services: Layer.empty,
 		}),

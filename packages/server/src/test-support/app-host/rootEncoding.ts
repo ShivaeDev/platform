@@ -1,6 +1,7 @@
 import { Cause, Effect, Layer, Schema, SchemaGetter } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { host } from "#test/app-host/story.ts";
 
 export function rootEncoding(source: "schema" | "host", shape: "scalar" | "record") {
@@ -43,7 +44,7 @@ const defects = RpcGroup.make(
 		success: Schema.Void,
 	}),
 );
-const defectHandlers = defects.toLayer({
+const defectHandlers = rpcHandlers(defects, {
 	hiddenDefect: ({ interrupt, value }) => Effect.failCause(interrupt ? Cause.combine(Cause.die(value), Cause.interrupt(123)) : Cause.die(value)),
 });
 export const rootDefect = host.trait("configured", "an RPC declares its whole defect value sensitive", (state) => {

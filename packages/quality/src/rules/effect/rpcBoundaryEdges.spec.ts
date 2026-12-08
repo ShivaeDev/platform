@@ -22,7 +22,7 @@ for (const statement of [
 				{
 					file: "src/notes/handlers.ts",
 					line: 2,
-					message: `Imports ${module}, the boundary appHost applies to every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures; the host answers every other failure in the application's BoundaryWording.`,
+					message: `Imports ${module}, the boundary appHost applies to every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures; the host answers every other failure with ServiceUnavailable when it is retryable and InternalServerError otherwise, in the application's BoundaryWording.`,
 				},
 			]);
 		},

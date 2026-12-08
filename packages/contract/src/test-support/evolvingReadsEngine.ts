@@ -7,6 +7,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
@@ -61,34 +62,32 @@ export const evolvingReadsEngine = Effect.gen(function* () {
 				),
 			),
 	});
-	const handlers = EvolvingTimelines.application
-		.toLayer({
-			"evolving.addRecord": ({ body, id, listId }) =>
-				sql`insert into records values (${id}, ${listId}, ${body})`.pipe(
-					Effect.asVoid,
-					Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
-				),
-			"evolving.barrier": () =>
-				sql<{ body: string }>`select body from records order by id`.pipe(
-					Effect.map((rows) => rows.map(({ body }) => body)),
-					Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
-				),
-			"evolving.create": create,
-			"evolving.edit": edit,
-			"evolving.join": ({ id, scope }) =>
-				sql`insert into lists values (${id}, ${scope})`.pipe(
-					Effect.asVoid,
-					Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
-				),
-			"evolving.leave": ({ id, scope }) =>
-				sql`update lists set scope = 'departed' where id = ${id} and scope = ${scope}`.pipe(
-					Effect.asVoid,
-					Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
-				),
-			"evolving.pushed": ({ scope }) => Effect.flatMap(TimelineData, (current) => current.load(scope)),
-			"evolving.timeline": ({ scope }) => Effect.flatMap(TimelineData, (current) => current.load(scope)),
-		})
-		.pipe(Layer.provide(data));
+	const handlers = rpcHandlers(EvolvingTimelines.application, {
+		"evolving.addRecord": ({ body, id, listId }) =>
+			sql`insert into records values (${id}, ${listId}, ${body})`.pipe(
+				Effect.asVoid,
+				Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
+			),
+		"evolving.barrier": () =>
+			sql<{ body: string }>`select body from records order by id`.pipe(
+				Effect.map((rows) => rows.map(({ body }) => body)),
+				Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
+			),
+		"evolving.create": create,
+		"evolving.edit": edit,
+		"evolving.join": ({ id, scope }) =>
+			sql`insert into lists values (${id}, ${scope})`.pipe(
+				Effect.asVoid,
+				Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
+			),
+		"evolving.leave": ({ id, scope }) =>
+			sql`update lists set scope = 'departed' where id = ${id} and scope = ${scope}`.pipe(
+				Effect.asVoid,
+				Effect.catchTag("SqlError", () => Effect.fail(new Unavailable())),
+			),
+		"evolving.pushed": ({ scope }) => Effect.flatMap(TimelineData, (current) => current.load(scope)),
+		"evolving.timeline": ({ scope }) => Effect.flatMap(TimelineData, (current) => current.load(scope)),
+	}).pipe(Layer.provide(data));
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },

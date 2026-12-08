@@ -6,6 +6,7 @@ import { Rpc, RpcClient, RpcSerialization } from "effect/rpc";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { CommandSignal, type CommandState } from "#commandSignal.ts";
 import { contract } from "#contract.ts";
@@ -37,13 +38,11 @@ function perform<E>(result: Outcome, rejection: E) {
 }
 const missing = new NotFound({ message: "Note is missing" });
 
-const handlers = Api.application
-	.toLayer({
-		"boundary.follow": ({ outcome }) => Rpc.fork(Stream.concat(Stream.succeed("first note"), Stream.fromEffect(perform(outcome, missing)))),
-		"boundary.read": ({ outcome }) => perform(outcome, missing),
-		"boundary.save": ({ outcome }) => perform(outcome, new Conflict({ field: "title", message: "Title is taken" })),
-	})
-	.pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
+const handlers = rpcHandlers(Api.application, {
+	"boundary.follow": ({ outcome }) => Rpc.fork(Stream.concat(Stream.succeed("first note"), Stream.fromEffect(perform(outcome, missing)))),
+	"boundary.read": ({ outcome }) => perform(outcome, missing),
+	"boundary.save": ({ outcome }) => perform(outcome, new Conflict({ field: "title", message: "Title is taken" })),
+}).pipe(Layer.provide(Layer.succeed(BoundaryWording, { message: "Notes unavailable" })));
 
 export const boundaryStory = storyKit({
 	clock: "test",

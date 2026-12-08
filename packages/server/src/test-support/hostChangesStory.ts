@@ -11,6 +11,7 @@ import { query } from "@shivaedev/contract/operation.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { hintWords } from "#test/rpc/followHints.ts";
 
 class Greeting extends Context.Service<Greeting, string>()("@shivaedev/server/test/ChangesGreeting") {}
@@ -49,7 +50,7 @@ const openHost = Effect.fn("Test.openHost")(function* (live: boolean, custom = f
 					config: { port: 0 },
 					group: Api,
 					handlers: Layer.mergeAll(
-						Api.application.toLayer({ "idle.greet": ({ name }) => Effect.map(Greeting, (greeting) => `${greeting}, ${name}`) }),
+						rpcHandlers(Api.application, { "idle.greet": ({ name }) => Effect.map(Greeting, (greeting) => `${greeting}, ${name}`) }),
 						custom ? customHandlers : Layer.empty,
 						Layer.succeed(Observed, (effect) =>
 							Effect.andThen(Deferred.succeed(started, undefined), Effect.provideService(effect, Greeting, "Hello")),

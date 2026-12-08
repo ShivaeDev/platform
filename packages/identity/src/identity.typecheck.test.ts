@@ -4,6 +4,7 @@ import { Rpc, RpcGroup, RpcTest } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import type { MissingReadPolicy, QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
 import { AuthUnavailable, type Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, type ProviderAccountValue, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
 import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts } from "#middleware.ts";
 import type { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -24,14 +25,14 @@ const missing: Layer.Layer<never> = IdOnly.toLayer({
 void missing;
 
 const AdminTools = Rpc.make("AdminTools", { success: Schema.String });
-const adminHandlers: Layer.Layer<never> = RpcGroup.make(AdminTools.middleware(ToolsPermission)).toLayer({
+const adminHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(ToolsPermission)), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
-const ownerHandlers: Layer.Layer<never> = RpcGroup.make(AdminTools.middleware(ManagementPermission)).toLayer({
+const ownerHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(ManagementPermission)), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
 // @ts-expect-error Role checks run in middleware, so an RPC without it has no profile to read.
-const unguardedAdmin: Layer.Layer<never> = RpcGroup.make(AdminTools).toLayer({
+const unguardedAdmin: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
 void [adminHandlers, ownerHandlers, unguardedAdmin];

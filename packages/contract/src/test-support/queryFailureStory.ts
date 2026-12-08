@@ -4,6 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcClient, RpcMiddleware, RpcSerialization } from "effect/rpc";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeClient } from "#makeClient.ts";
 import { ClientOffline, Guard, Records } from "#test/queryFailureContract.ts";
@@ -17,9 +18,10 @@ export const queryFailureStory = storyKit({
 			appHost({
 				config: { port: 0 },
 				group: Records,
-				handlers: Records.application
-					.toLayer({ "query-failures.get": () => Effect.succeed("One"), "query-failures.list": () => Effect.succeed("One, Two") })
-					.pipe(Layer.provideMerge(Layer.succeed(Guard, (effect) => effect))),
+				handlers: rpcHandlers(Records.application, {
+					"query-failures.get": () => Effect.succeed("One"),
+					"query-failures.list": () => Effect.succeed("One, Two"),
+				}).pipe(Layer.provideMerge(Layer.succeed(Guard, (effect) => effect))),
 				policy: "loopback",
 			}),
 		);

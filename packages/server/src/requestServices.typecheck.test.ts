@@ -11,6 +11,7 @@ import { Subject, selfSubject } from "@shivaedev/identity/subject.ts";
 import { appHost as databaseHost } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 
 class Global extends Context.Service<Global, string>()("@shivaedev/server/test/request-types/Global") {}
 class Request extends Context.Service<Request, string>()("@shivaedev/server/test/request-types/Request") {}
@@ -51,11 +52,11 @@ const subjectRequest = Layer.effect(
 	Request,
 	Effect.map(Subject, (subject) => subject.id),
 );
-const ownHandlers = Own.application.toLayer({ "own.day": () => Request });
+const ownHandlers = rpcHandlers(Own.application, { "own.day": () => Request });
 const subjectHost = appHost({ group: Own, handlers: ownHandlers, requestServices: subjectRequest, services: Layer.empty, sessions });
 const reportHost = appHost({
 	group: Own.merge(Report),
-	handlers: Layer.mergeAll(ownHandlers, Report.application.toLayer({ "report.day": () => Effect.succeed("report") })),
+	handlers: Layer.mergeAll(ownHandlers, rpcHandlers(Report.application, { "report.day": () => Effect.succeed("report") })),
 	requestServices: subjectRequest,
 	services: Layer.empty,
 	sessions,
@@ -67,7 +68,7 @@ const signedInGroup = RpcGroup.make(
 const openHost = appHost({
 	...module,
 	group: signedInGroup,
-	handlers: signedInGroup.toLayer({ open: () => Effect.succeed("open"), read: () => Request }),
+	handlers: rpcHandlers(signedInGroup, { open: () => Effect.succeed("open"), read: () => Request }),
 	migrations: undefined,
 	policy: "loopback",
 });

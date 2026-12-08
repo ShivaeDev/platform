@@ -6,6 +6,7 @@ import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { type DelegationRule, Subject } from "@shivaedev/identity/subject.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
+import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { coaching, Journal, type NotYourClient } from "#test/bound-subject/Journal.ts";
 
 const Coaching = Context.Service<typeof coaching.service, DelegationRule<NotYourClient>>(coaching.service);
@@ -30,7 +31,7 @@ export const openHost = Effect.gen(function* () {
 		appHost({
 			config: { port: 0 },
 			group: Journal,
-			handlers: Journal.application.toLayer({
+			handlers: rpcHandlers(Journal.application, {
 				"journal.entries": () => Effect.map(Subject, ({ id }) => `${id}: ${(journals.get(id) ?? []).join(", ")}`),
 				"journal.write": ({ entry }) =>
 					Effect.flatMap(Subject, ({ id }) =>

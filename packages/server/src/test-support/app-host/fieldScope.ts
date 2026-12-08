@@ -2,6 +2,7 @@ import { Effect, Layer, Option, Schema } from "effect";
 import { Rpc, RpcGroup, RpcMiddleware } from "effect/rpc";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
 import { appHost } from "#appHost.ts";
+import { rpcHandlers } from "#rpcHandlers.ts";
 import { ambiguous, scoped } from "#test/app-host/fieldScopeApi.ts";
 import { host } from "#test/app-host/story.ts";
 
@@ -17,7 +18,7 @@ const containedState = Effect.fnUntraced(function* (fail: boolean, message: stri
 	}
 	return value;
 });
-const scopedHandlers = scoped.toLayer({
+const scopedHandlers = rpcHandlers(scoped, {
 	containedState: ({ fail }) => containedState(fail, "contained state"),
 	optionalState: ({ fail }) => containedState(fail, "optional state").pipe(Effect.map(Option.some)),
 	privateState: ({ fail }) =>
@@ -29,7 +30,7 @@ const scopedHandlers = scoped.toLayer({
 			Effect.andThen(fail ? Effect.fail({ _tag: "Blocked" as const, state: "active" as const }) : Effect.succeed({ state: "active" as const })),
 		),
 });
-const ambiguousHandlers = ambiguous.toLayer({
+const ambiguousHandlers = rpcHandlers(ambiguous, {
 	ambiguousState: ({ fail }) =>
 		fail ? Effect.fail({ _tag: "Blocked" as const, state: "active" as const }) : Effect.succeed({ state: "private-state" as const }),
 });
@@ -62,7 +63,7 @@ export function conflictingFields(kind: "nested" | "record" | "encoded" | "selfE
 		}) {}
 		const api = group.middleware(PublicStateMiddleware);
 		const handlers = Layer.merge(
-			api.toLayer({ conflictingState: () => Effect.never }),
+			rpcHandlers(api, { conflictingState: () => Effect.never }),
 			Layer.succeed(PublicStateMiddleware, (effect) => effect),
 		);
 		state.build = () => appHost({ config: state.config, group: api, handlers, policy: "loopback", services: Layer.empty });
