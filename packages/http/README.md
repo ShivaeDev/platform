@@ -192,7 +192,7 @@ HEAD responses and statuses 204, 205 and 304 read as empty bytes or text, regard
 
 ### Reading request bodies on a native route
 
-For a native Node HTTP route, use `readBoundedBody()` from `server/boundedBody.ts` with Effect's `HttpIncomingMessage.MaxBodySize`. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
+An Effect handler is a native `HttpRouter` route; it reads its body with `readBoundedBody()` from `server/boundedBody.ts` and Effect's `HttpIncomingMessage.MaxBodySize`. A library's Fetch API handler mounts through `fetchRoute` from [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#fetch-api-routes) instead, which bounds the body the same way. It reads the native `HttpServerRequest.HttpServerRequest` from the Effect environment and returns an `ArrayBuffer` without decoding the bytes:
 
 ```ts
 import { ByteSize, Effect } from "effect";
