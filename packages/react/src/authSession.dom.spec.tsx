@@ -135,6 +135,21 @@ for (const event of ["online", "pageshow", "visibilitychange"] as const) {
 	});
 }
 
+sessions.it(
+	"a burst of resume events after alice's session answered sends one check while it is on the wire",
+	[sessionReady()],
+	function* ({ answer, nativeAppResumes, resumes, sessionRequests }) {
+		yield* resumes("visibilitychange");
+		yield* resumes("pageshow");
+		yield* resumes("online");
+		yield* nativeAppResumes();
+
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+		yield* answer();
+		expect(yield* sessionRequests()).toStrictEqual(["get-session", "get-session"]);
+	},
+);
+
 sessions.it("a resume while the launch check is still on the wire asks again at once", [sessionLoading()], function* ({ resumes, sessionRequests }) {
 	yield* resumes("pageshow");
 
