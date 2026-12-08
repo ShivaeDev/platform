@@ -74,13 +74,9 @@ export const vite = storyKit({
 				}
 			}
 		}),
-		builds: (...serverOnly: readonly string[]) => {
-			story.tell(
-				serverOnly.length === 0
-					? "the application runs vite build"
-					: `the application runs vite build with ${serverOnly.join(", ")} listed as server-only`,
-			);
-			return viteBuild(engine.viteRoot, serverOnly);
+		builds: () => {
+			story.tell("the application runs vite build");
+			return viteBuild(engine.viteRoot);
 		},
 		buildsWithTheAppConfig: (options: AppViteOptions = {}) => {
 			story.tell(`the application runs vite build with appViteConfig and ${JSON.stringify(options)}`);

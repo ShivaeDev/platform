@@ -1,10 +1,10 @@
 import { Context, Effect, Layer } from "effect";
 import { OtlpExporter } from "effect/observability";
 import type { Rpc, RpcGroup } from "effect/rpc";
-import { redactingDiagnostics } from "#adapters/redactingDiagnostics.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { otlpTracing } from "#otlpTracing.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
+import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export type HostSensitivePolicy = Effect.Success<ReturnType<typeof hostSensitiveKeys>>;
 

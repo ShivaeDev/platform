@@ -130,7 +130,10 @@ for (const reads of [
 					[
 						{ level: "Info", message: "Worker ready to take jobs" },
 						{ level: "Error", message: "Job attempt hit its 1s deadline" },
-						{ level: "Error", message: expect.stringMatching(/^settle reports failed with Operation timed out/u) },
+						{
+							level: "Error",
+							message: expect.stringMatching(/^PgBossError: pg-boss settle for queue reports failed: TimeoutError: Operation timed out/u),
+						},
 					],
 				],
 				[
@@ -164,7 +167,10 @@ runtime.it(
 				[
 					{ level: "Info", message: "Worker ready to take jobs" },
 					{ level: "Error", message: "Job attempt hit its 1s deadline" },
-					{ level: "Error", message: expect.stringMatching(/^settle reports failed with Operation timed out/u) },
+					{
+						level: "Error",
+						message: expect.stringMatching(/^PgBossError: pg-boss settle for queue reports failed: TimeoutError: Operation timed out/u),
+					},
 				],
 			],
 		]);

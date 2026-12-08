@@ -18,14 +18,14 @@ export default defineRailway((ctx, project) =>
 			limits: { cpu: 2, memoryBytes: 1_073_741_824 },
 			volume: volume("postgres-data"),
 		});
-		const web = webService("web", { start: "pnpm start" }, database);
-		const worker = workerService("worker", { start: "pnpm worker" }, database);
+		const web = webService("web", { start: "pnpm start", env: { DATABASE_URL: database.env.DATABASE_URL } });
+		const worker = workerService("worker", { start: "pnpm worker", env: { DATABASE_URL: database.env.DATABASE_URL } });
 		return project(ctx.projectName ?? "my-app", { resources: [...resources, web, worker] });
 	}),
 );
 ```
 
-`defineRailway` runs the Effect config when Railway evaluates it and provides Effect's fetch `HttpClient`. `databaseService` returns an Effect that reads the image startup metadata from the registry through the `@shivaedev/http` read client. It fails with `PostgresImageRefused` from `railway/PostgresImageRefused.ts` if the startup chain changed or a registry request fails, including one that has not answered after thirty seconds. It yields `database`, which web and worker services reference, and `resources`, which holds the database and its volume for the project.
+`defineRailway` runs the Effect config when Railway evaluates it and provides Effect's fetch `HttpClient`. `databaseService` returns an Effect that reads the image startup metadata from the registry through the `@shivaedev/http` read client. It fails with `PostgresImageRefused` from `railway/PostgresImageRefused.ts` if the startup chain changed or a registry request fails, including one that has not answered after thirty seconds. It yields `database`, whose `env.DATABASE_URL` web and worker services reference in their own `env`, and `resources`, which holds the database and its volume for the project.
 
 ## Choose the database settings
 
@@ -82,11 +82,11 @@ Applications declare their Postgres server settings once through server’s `pos
 
 Changing Postgres settings through SQL takes the database out of Railway's support scope for support tickets; the dashboard, Data tab, metrics and backups remain available.
 
-Pass the database as the optional third argument to `webService` and `workerService` to supply its native `DATABASE_URL` reference. Explicit `variables.DATABASE_URL` or `env.DATABASE_URL` overrides that reference, including an empty string; `env` wins over `variables`. Spread `resources` into the project alongside the services. Existing two-argument calls still work without a database.
+Each service names the databases it reads in its own `env`, as `DATABASE_URL: database.env.DATABASE_URL`. Spread `resources` into the project alongside the services.
 
 ## Choose the service settings
 
-Both service functions take a service name and Railway's `ServiceConfigInput`. Keep commands, build settings, credentials and resource limits in the application. Alongside optional database wiring, the helpers add the settings below.
+Both service functions take a service name and Railway's `ServiceConfigInput`. Keep commands, build settings, credentials and resource limits in the application. The helpers add the settings below.
 
 `webService` defaults `deploy.preDeployCommand` to `["pnpm migrate"]`, `env.TRUSTED_PROXY` to `"100.64.0.0/10"` and `env.AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Additional `env` or `variables` entries coexist with those defaults. Explicit entries replace defaults; Railway's `env` takes precedence over `variables`.
 
@@ -106,31 +106,25 @@ export default defineRailway((ctx, project) =>
 			limits: { cpu: 2, memoryBytes: 1_073_741_824 },
 			volume: volume("postgres-data"),
 		});
-		const web = webService(
-			"api",
-			{
-				build: { builder: "RAILPACK", buildCommand: "pnpm build" },
-				start: "pnpm serve",
-				preDeploy: "pnpm db:migrate",
-				env: {
-					AUTH_CLIENT_IP_HEADER: "x-forwarded-for",
-					TRUSTED_PROXY: "10.0.0.0/8",
-					PUBLIC_URL: ctx.shared.PUBLIC_URL,
-				},
-				deploy: {
-					limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } },
-				},
+		const web = webService("api", {
+			build: { builder: "RAILPACK", buildCommand: "pnpm build" },
+			start: "pnpm serve",
+			preDeploy: "pnpm db:migrate",
+			env: {
+				AUTH_CLIENT_IP_HEADER: "x-forwarded-for",
+				TRUSTED_PROXY: "10.0.0.0/8",
+				PUBLIC_URL: ctx.shared.PUBLIC_URL,
+				DATABASE_URL: database.env.DATABASE_URL,
 			},
-			database,
-		);
-		const worker = workerService(
-			"jobs",
-			{
-				start: "pnpm jobs",
-				deploy: { drainingSeconds: 120 },
+			deploy: {
+				limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } },
 			},
-			database,
-		);
+		});
+		const worker = workerService("jobs", {
+			start: "pnpm jobs",
+			deploy: { drainingSeconds: 120 },
+			env: { DATABASE_URL: database.env.DATABASE_URL },
+		});
 		return project(ctx.projectName ?? "my-app", {
 			resources: [...resources, web, worker],
 		});

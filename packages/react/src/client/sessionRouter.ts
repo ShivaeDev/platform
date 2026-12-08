@@ -1,30 +1,26 @@
 import {
 	type AnyRoute,
-	type AnyRouter,
 	createRoute,
 	createRouter,
 	type RouteComponent,
 	type RouterHistory,
-	rootRouteId,
 	type SearchParser,
 	type SearchSerializer,
-	useRouter,
-	useRouterState,
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ComponentType, createElement, Fragment, type ReactNode } from "react";
-import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
+import { type ComponentType, createElement, type ReactNode } from "react";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
-import { LoadFailureContext, RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
+import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
-import { claimsHome, homeRoutes, marketingLocation } from "#client/marketingRoutes.ts";
+import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
-import { type ShellBrand, ShellQueryProvider } from "#client/shellQuery.ts";
+import { sessionShell } from "#client/sessionShell.ts";
+import type { ShellBrand } from "#client/shellQuery.ts";
 import { Forbidden } from "#Forbidden.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
@@ -54,41 +50,6 @@ export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends Sh
 
 export const SIGN_IN = "/sign-in";
 
-function PassThrough({ children }: { readonly children: ReactNode }): ReactNode {
-	return createElement(Fragment, null, children);
-}
-
-interface Shell {
-	readonly forbidden: ReactNode;
-	readonly loadFailure: ComponentType<FailureLayout>;
-	readonly session: () => RegisteredSession | null | undefined;
-	readonly shell: ComponentType<{ readonly children: ReactNode }>;
-}
-
-const shells = new WeakMap<AnyRouter, Shell>();
-
-// The router renders its InnerWrap again whenever the provider above it renders, so the boundary reads the session as it is now.
-function SessionShell(props: { readonly children: ReactNode }) {
-	const router = useRouter<AnyRouter>();
-	const { forbidden, loadFailure, session, shell } = shells.get(router) ?? {
-		forbidden: null,
-		loadFailure: FailureMessage,
-		session: () => undefined,
-		shell: PassThrough,
-	};
-	// The first render has no matches until its load finishes, so it reads the routes the location will match, and a prerendered page hydrates without the shell.
-	const bare = useRouterState({
-		router,
-		select: (state) =>
-			state.matches.length > 0
-				? state.matches.some((match) => match.staticData.marketing === true || (match.routeId === rootRouteId && match.status === "error"))
-				: marketingLocation(router, state.location.pathname),
-	});
-	const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell, null, props.children));
-	const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, page);
-	return createElement(PermissionBoundary, { children, fallback: forbidden, session: session() });
-}
-
 export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
 	auth,
 	connection,
@@ -101,7 +62,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	parseSearch,
 	registry,
 	session = () => undefined,
-	shell = PassThrough,
+	shell,
 	stringifySearch,
 }: SessionRouterOptions<TRoute, TShell>) {
 	const signedIn = session() !== null && session() !== undefined;
@@ -123,7 +84,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultOnCatch: (error) => reportBrowserError("error", error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: SessionShell,
+		InnerWrap: sessionShell({ connection, forbidden, loadFailure, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
@@ -135,7 +96,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			),
 		]),
 	});
-	shells.set(router, { forbidden, loadFailure, session, shell });
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;
 }

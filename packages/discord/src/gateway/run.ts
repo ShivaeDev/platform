@@ -5,7 +5,7 @@ import { DiscordGatewayClosed } from "#errors.ts";
 import { GatewayTransport } from "#GatewayTransport.ts";
 import { gatewayConnection } from "#gatewayConnection.ts";
 import type { GatewayDispatch, GatewaySession } from "#gatewayProtocol.ts";
-import { request } from "#request.ts";
+import { DiscordRest } from "#rest/service.ts";
 
 const MAX_BACKOFF = Duration.minutes(1);
 // Each failed reconnect doubles the wait, jittered so bots that lost Discord together do not return in step.
@@ -19,7 +19,8 @@ const GatewayBot = Schema.Struct({
 
 // Discord enforces the session start limit itself, so a failed read must not keep the bot offline.
 const awaitSessionStart = Effect.gen(function* () {
-	const { sessionStartLimit } = yield* request("GET", "/gateway/bot", GatewayBot);
+	const rest = yield* DiscordRest;
+	const { sessionStartLimit } = yield* rest.request("GET", "/gateway/bot").pipe(Effect.flatMap(Schema.decodeUnknownEffect(GatewayBot)));
 	if (sessionStartLimit.remaining === 0) {
 		yield* Effect.logWarning("Discord session starts are used up; identifying after their reset").pipe(
 			Effect.annotateLogs("resetAfterMillis", sessionStartLimit.resetAfter),

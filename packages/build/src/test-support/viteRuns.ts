@@ -26,7 +26,7 @@ function terminalOf(lines: string[]): Logger {
 
 const CONDITIONS = ["@shivaedev/source", "module", "browser", "development|production"];
 
-function configFor(root: string, terminal: string[], serverOnly: readonly string[]): InlineConfig {
+function configFor(root: string, terminal: string[]): InlineConfig {
 	return {
 		build: { minify: false, write: false },
 		clearScreen: false,
@@ -35,7 +35,7 @@ function configFor(root: string, terminal: string[], serverOnly: readonly string
 		logLevel: "warn",
 		// Dependency discovery reloads the page once it has optimized what the first request found, which no story is about.
 		optimizeDeps: { include: [], noDiscovery: true },
-		plugins: [buildPlugin({ serverOnly })],
+		plugins: [buildPlugin()],
 		resolve: { conditions: CONDITIONS },
 		root,
 		server: { fs: { strict: false }, host: "127.0.0.1", port: 0 },
@@ -46,9 +46,9 @@ function attempt<A>(start: () => Promise<A>) {
 	return Effect.tryPromise({ catch: (cause) => ({ failed: cause instanceof Error ? cause.message : String(cause) }), try: start });
 }
 
-export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: string, serverOnly: readonly string[]) {
+export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: string) {
 	const terminal: string[] = [];
-	return yield* attempt(() => build(configFor(root, terminal, serverOnly))).pipe(
+	return yield* attempt(() => build(configFor(root, terminal))).pipe(
 		Effect.as("built" as const),
 		Effect.catch((failure) => Effect.succeed(failure)),
 	);
@@ -87,7 +87,7 @@ export interface DevServer {
 export const viteDevServer = Effect.fn("BuildStory.viteDevServer")(function* (root: string) {
 	const terminal: string[] = [];
 	const server = yield* Effect.acquireRelease(
-		attempt(() => createServer(configFor(root, terminal, []))),
+		attempt(() => createServer(configFor(root, terminal))),
 		(started) => Effect.promise(() => started.close()),
 	);
 	yield* attempt(() => server.listen());

@@ -136,32 +136,23 @@ exceptionStory.it(
 	CLI_TIMEOUT,
 );
 
-for (const [registry, selectedConfig] of [
-	["quality/registry.json", undefined],
-	["old-exceptions.json", "custom.config.ts"],
-] as const) {
-	const repair =
-		selectedConfig === undefined
-			? `quality exceptions migrate --from ${registry}`
-			: `quality exceptions migrate --config ${selectedConfig} --from ${registry}`;
-	exceptionStory.it(
-		`quality lint refuses ${registry} and asks to migrate its exceptions in the selected config`,
-		[
-			repositoryHas({ ...config(JSON.stringify({ registry, sources: ["src"] })), path: selectedConfig ?? "quality.config.ts" }, DOCUMENTED, {
-				content: JSON.stringify([{ file: DOCUMENTED.path, reason: REASON, rule: "comments/no-jsdoc" }]),
-				path: registry,
-			}),
-		],
-		function* ({ outcome, runs, stderr }) {
-			yield* runs("lint", ...(selectedConfig === undefined ? [] : ["--config", selectedConfig]));
+exceptionStory.it(
+	"quality lint refuses a config that still names a registry file, because exceptions live only in quality.config.ts",
+	[
+		repositoryHas(config(JSON.stringify({ registry: "quality/registry.json", sources: ["src"] })), DOCUMENTED, {
+			content: JSON.stringify([{ file: DOCUMENTED.path, reason: REASON, rule: "comments/no-jsdoc" }]),
+			path: "quality/registry.json",
+		}),
+	],
+	function* ({ outcome, runs, stderr }) {
+		yield* runs("lint");
 
-			yield* withMatchers((expect) =>
-				outcomes([
-					["exit", () => outcome(), "invalid"],
-					["repair", () => stderr(), expect.stringContaining(repair)],
-				]),
-			);
-		},
-		CLI_TIMEOUT,
-	);
-}
+		yield* withMatchers((expect) =>
+			outcomes([
+				["exit", () => outcome(), "invalid"],
+				["problem", () => stderr(), expect.stringMatching(/quality\.config\.ts is invalid:[\s\S]*registry/u)],
+			]),
+		);
+	},
+	CLI_TIMEOUT,
+);

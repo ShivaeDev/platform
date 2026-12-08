@@ -3,7 +3,7 @@ import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const REPAIR =
-	"Run it with runCommand or commandOutput from @shivaedev/command/runCommand.ts, or startCommand when the caller works or sends signals while the child runs; inherit and interactive share the terminal. A long-lived child, such as a server, a watcher or a supervised worker, takes a config exception that says why.";
+	"Run it with runCommand or commandOutput from @shivaedev/command/runCommand.ts, or startCommand when the caller works or sends signals while the child runs; inherit and interactive share the terminal. A long-lived child, such as a server, a watcher or a supervised worker, runs through startCommand too and reads its stdout and stderr line streams while it runs.";
 
 const rejected = [
 	{
