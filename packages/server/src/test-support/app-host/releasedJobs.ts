@@ -1,4 +1,4 @@
-import { type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Logger, Option, Schema, Scope } from "effect";
+import { type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Option, Schema, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type { PgBossClient } from "@shivaedev/jobs/server/adapters/client.ts";
@@ -9,6 +9,7 @@ import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { type LogRecorder, logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { migrationLoader } from "#test/app-host/migrationLoader.ts";
@@ -30,9 +31,7 @@ interface RunningHost {
 	readonly context: Context.Context<Layer.Success<ReturnType<typeof hostLayer>>>;
 	disposal?: Fiber.Fiber<void>;
 	readonly drains: Deferred.Deferred<void>;
-	readonly held: Deferred.Deferred<void>;
-	readonly logs: string[];
-	readonly ready: Deferred.Deferred<void>;
+	readonly logs: LogRecorder;
 	releaseCheck?: Fiber.Fiber<void, unknown>;
 	readonly scope: Scope.Closeable;
 	readonly time: Effect.Success<ReturnType<typeof hostTime>>;
@@ -117,22 +116,10 @@ function jobOf(state: State, id: string) {
 
 const startHost = Effect.fnUntraced(function* (state: State, release: string, options: HostOptions) {
 	const scope = yield* Scope.fork(yield* Scope.Scope);
-	const logs: string[] = [];
+	const logs = yield* logRecorder;
 	const drains = yield* Deferred.make<void>();
-	const ready = yield* Deferred.make<void>();
-	const held = yield* Deferred.make<void>();
 	const time = yield* hostTime();
 	let client: PgBossClient | undefined;
-	const recorder = Logger.make(({ message }) => {
-		const line = (Array.isArray(message) ? message : [message]).map(String).join(" ");
-		logs.push(line);
-		if (line === "Worker ready to take jobs") {
-			Deferred.doneUnsafe(ready, Exit.void);
-		}
-		if (line.startsWith("Workers wait for database release")) {
-			Deferred.doneUnsafe(held, Exit.void);
-		}
-	});
 	const context = yield* Layer.buildWithScope(
 		hostLayer(
 			state,
@@ -142,16 +129,25 @@ const startHost = Effect.fnUntraced(function* (state: State, release: string, op
 				client = created;
 			},
 			drains,
-		).pipe(Layer.provide([time.layer, Logger.layer([recorder])])),
+		).pipe(Layer.provide([time.layer, logs.layer])),
 		scope,
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die(new Error("The host must listen on TCP"));
 	}
-	const host: RunningHost = { client: () => client, context, drains, held, logs, ready, scope, time, url: `http://127.0.0.1:${server.address.port}` };
+	const host: RunningHost = { client: () => client, context, drains, logs, scope, time, url: `http://127.0.0.1:${server.address.port}` };
 	state.hosts.set(release, host);
 });
+
+// pg-boss and the host log a line as several arguments, which a reader sees joined by spaces.
+function lineOf({ message }: RecordedLog) {
+	return (Array.isArray(message) ? message : [message]).map(String).join(" ");
+}
+
+function linesOf(host: RunningHost, prefix: string) {
+	return host.logs.logs.map(lineOf).filter((line) => line.startsWith(prefix));
+}
 
 function hostOf(state: State, release: string) {
 	const host = state.hosts.get(release);
@@ -250,14 +246,13 @@ export const releasedJobs = storyKit({
 				return Option.isSome(started) ? `running on ${yield* started.value}` : "waiting";
 			}),
 		lifecycle: () => Effect.sync(() => [...state.lifecycle]),
-		readinessLines: (release: string) => Effect.sync(() => hostOf(state, release).logs.filter((line) => line.startsWith("Worker "))),
+		readinessLines: (release: string) => Effect.sync(() => linesOf(hostOf(state, release), "Worker ")),
 		readinessOnceTakingJobs: (release: string) =>
 			Effect.suspend(() => {
 				const host = hostOf(state, release);
-				return Deferred.await(host.ready).pipe(
-					Effect.timeoutOrElse({ duration: "10 seconds", orElse: () => Effect.die(new Error(`The ${release} host never took jobs`)) }),
-					Effect.andThen(Effect.sync(() => host.logs.filter((line) => line.startsWith("Worker ")))),
-				);
+				return host.logs
+					.untilLogged((log) => lineOf(log) === "Worker ready to take jobs", { name: `the ${release} host takes jobs`, timeout: "10 seconds" })
+					.pipe(Effect.orDie, Effect.andThen(Effect.sync(() => linesOf(host, "Worker "))));
 			}),
 		releaseCheckCompletes: (release: string) =>
 			Effect.suspend(() => {
@@ -276,14 +271,16 @@ export const releasedJobs = storyKit({
 				yield* Deferred.await(host.drains);
 			});
 		},
-		releaseLines: (release: string) => Effect.sync(() => hostOf(state, release).logs.filter((line) => line.startsWith("Workers"))),
+		releaseLines: (release: string) => Effect.sync(() => linesOf(hostOf(state, release), "Workers")),
 		releaseLinesOnceHeld: (release: string) =>
 			Effect.suspend(() => {
 				const host = hostOf(state, release);
-				return Deferred.await(host.held).pipe(
-					Effect.timeoutOrElse({ duration: "10 seconds", orElse: () => Effect.die(new Error(`The ${release} host never said its workers wait`)) }),
-					Effect.andThen(Effect.sync(() => host.logs.filter((line) => line.startsWith("Workers")))),
-				);
+				return host.logs
+					.untilLogged((log) => lineOf(log).startsWith("Workers wait for database release"), {
+						name: `the ${release} host says its workers wait`,
+						timeout: "10 seconds",
+					})
+					.pipe(Effect.orDie, Effect.andThen(Effect.sync(() => linesOf(host, "Workers"))));
 			}),
 		workingQueues: (release: string) =>
 			Effect.sync(() => [...new Set((hostOf(state, release).client()?.getWipData?.() ?? []).map((worker) => worker.name))]),

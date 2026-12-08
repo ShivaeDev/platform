@@ -6,12 +6,12 @@ export function browserErrorReadouts(state: HostState) {
 	return {
 		browserReportLogs: () =>
 			Effect.sync(() =>
-				state.logs
+				state.logs.logs
 					.filter((entry) => entry.annotations["browser.kind"] !== undefined)
 					.map((entry) => ({
 						annotations: entry.annotations,
 						level: entry.level,
-						text: `${String(entry.message)}\n${Cause.pretty(entry.cause ?? Cause.empty)}`,
+						text: `${String(entry.message)}\n${Cause.pretty(entry.cause)}`,
 					})),
 			),
 		browserReportSpans: () =>

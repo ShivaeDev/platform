@@ -2,7 +2,6 @@ import * as NodeWs from "@effect/platform-node/NodeWS";
 import { Effect } from "effect";
 import * as Socket from "effect/socket/Socket";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { io, logged } from "#test/app-host/state.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 
 export const socketBody = storyKit({
@@ -12,7 +11,7 @@ export const socketBody = storyKit({
 		let connection: { raw: NodeWs.WebSocket; reader: Socket.Reader } | undefined;
 		let closed = false;
 		function warnings() {
-			return state.logs
+			return state.logs.logs
 				.filter(({ level }) => level === "Warn")
 				.map(({ annotations, message }) => ({ annotations, message: [message].flat().join(" ") }));
 		}
@@ -36,7 +35,9 @@ export const socketBody = storyKit({
 				}),
 			// The host logs as its reader fails, which can come after the client sees the close.
 			recordedWarnings: () =>
-				(closed ? io(() => logged(state, () => warnings().length > 0)) : Effect.void).pipe(Effect.andThen(Effect.sync(warnings))),
+				(closed ? state.logs.untilLogged(({ level }) => level === "Warn", { name: "the host warns" }) : Effect.void).pipe(
+					Effect.andThen(Effect.sync(warnings)),
+				),
 			sendSocketFragments: (fragments: readonly string[]) =>
 				Effect.sync(() => {
 					story.tell("the client sends one RPC message in continuation frames");

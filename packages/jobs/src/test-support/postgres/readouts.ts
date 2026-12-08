@@ -4,6 +4,7 @@ import { deadLetterQueueName } from "#server/health.ts";
 import type { Job } from "#server/job.ts";
 import type { DatabaseEngine, StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { admin, anyRuntime, errorOf, labelOf, runningIn } from "#test/postgres/engine.ts";
+import { annotationsOf, messageOf, runtimeOf, timelineLines } from "#test/postgres/runtimeLogs.ts";
 import { deadLetterSources, idOf, lookup } from "#test/postgres/verbs.ts";
 import { spanTree } from "#test/spanTree.ts";
 
@@ -43,7 +44,7 @@ export function readouts(engine: DatabaseEngine) {
 		applicationLoggedJob: (as: string) =>
 			Effect.sync(() => {
 				const { id, queue } = idOf(engine, as);
-				return engine.timeline.includes(`${queue.name} ran ${id}`);
+				return engine.timeline.some(({ line }) => line === `${queue.name} ran ${id}`);
 			}),
 		attemptCounts: (queue: Pick<QueueDefinition, "name">) =>
 			Effect.sync(() => {
@@ -92,37 +93,41 @@ export function readouts(engine: DatabaseEngine) {
 		jobOutput: (as: string) => Effect.map(lookup(engine, as), (job) => (Option.isSome(job) ? job.value.output : "missing")),
 		logContext: (line: string) =>
 			Effect.sync(() => {
-				const entry = engine.logs.find(({ message }) => message === line);
+				const entry = engine.logs.logs.find((log) => messageOf(log) === line);
 				if (entry === undefined) {
 					return "not logged";
 				}
 				const span = engine.trace.spans.find(({ spanId }) => spanId === entry.spanId);
-				return { annotations: entry.annotations, span: span === undefined ? "no recorded span" : `the ${span.name} span` };
+				return { annotations: annotationsOf(entry), span: span === undefined ? "no recorded span" : `the ${span.name} span` };
 			}),
 		logged: (runtime?: string) =>
 			Effect.sync(() =>
-				engine.logs.filter((entry) => runtime === undefined || entry.runtime === runtime).map(({ level, message }) => ({ level, message })),
+				engine.logs.logs
+					.filter((log) => runtime === undefined || runtimeOf(log) === runtime)
+					.map((log) => ({ level: log.level, message: messageOf(log) })),
 			),
 		loggedClientErrors: () =>
 			Effect.sync(() =>
-				engine.logs.flatMap(({ message }) =>
-					typeof message === "object" && message !== null && Reflect.get(message, "event") === "pg_boss_error"
-						? [Reflect.get(message, "message")]
-						: [],
-				),
+				engine.logs.logs
+					.map(messageOf)
+					.flatMap((message) =>
+						typeof message === "object" && message !== null && Reflect.get(message, "event") === "pg_boss_error"
+							? [Reflect.get(message, "message")]
+							: [],
+					),
 			),
 		mostRunningAtOnce: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => engine.work.peaks.get(queue.name) ?? 0),
 		overlappingAttempts: () => Effect.sync(() => engine.work.overlaps.map((id) => labelOf(engine, id))),
 		recordedJobLog: (as: string) =>
 			Effect.sync(() => {
 				const { id } = idOf(engine, as);
-				return engine.logs
-					.filter(({ annotations, message }) => annotations["job.id"] === id || JSON.stringify(message).includes(id))
-					.map(({ annotations, cause, level, message }) => ({
-						annotations: Object.fromEntries(Object.entries(annotations).map(([key, value]) => [key, relabelled(engine, value)])),
-						failure: loggedFailure(cause),
-						level,
-						message,
+				return engine.logs.logs
+					.filter((log) => log.annotations["job.id"] === id || JSON.stringify(messageOf(log)).includes(id))
+					.map((log) => ({
+						annotations: Object.fromEntries(Object.entries(annotationsOf(log)).map(([key, value]) => [key, relabelled(engine, value)])),
+						failure: loggedFailure(log.cause),
+						level: log.level,
+						message: messageOf(log),
 					}));
 			}),
 		remainingBudgets: (queue: Pick<QueueDefinition, "name">) =>
@@ -210,7 +215,7 @@ export function readouts(engine: DatabaseEngine) {
 						.filter(({ id }) => engine.work.started.some((attempt) => attempt.id === id && queues.includes(attempt.queue)))
 						.map(({ id }) => `${labelOf(engine, id)} finished`),
 				);
-				return engine.timeline.filter((line) => line.startsWith(`${runtime}: `) || finishedHere.has(line));
+				return timelineLines(engine).filter((line) => line.startsWith(`${runtime}: `) || finishedHere.has(line));
 			}),
 		wakes: (runtime: string) => Effect.sync(() => [...(engine.wakes.get(runtime) ?? [])].sort((left, right) => left.localeCompare(right))),
 		workingQueues: (runtime: string) =>

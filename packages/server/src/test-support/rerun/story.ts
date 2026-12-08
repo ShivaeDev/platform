@@ -14,8 +14,8 @@ import { listen } from "#test/rerun/listen.ts";
 
 type Update = Rpc.SuccessChunk<Rpc.ExtractTag<RpcGroup.Rpcs<typeof Api>, "rerun.$changes">>;
 const create = Effect.gen(function* () {
-	const state: RerunState & ReturnType<typeof emptyHost> = {
-		...emptyHost(),
+	const state: RerunState & Effect.Success<typeof emptyHost> = {
+		...(yield* emptyHost),
 		barrier: 0,
 		calls: [],
 		denied: new Set<string>(),
