@@ -5,7 +5,7 @@ import { callbackDiagnostics, nestedUrlDiagnostics } from "#test/app-host/urlDia
 
 const callbackForms = [
 	"/api/auth/callback/github?code=<redacted>&state=<redacted>",
-	"https://blob.example/x?sv=<redacted>&sig=<redacted>&se=<redacted>",
+	"/x?sv=<redacted>&sig=<redacted>&se=<redacted>",
 	"https://example.test/callback?code=<redacted>&state=<redacted>#<redacted>",
 ];
 const nestedForms = [

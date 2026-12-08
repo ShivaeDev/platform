@@ -1,6 +1,12 @@
 import { Clock, Effect, FileSystem } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { type FakeHttpReply, type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import {
+	type FakeHttpHold,
+	type FakeHttpReply,
+	type FakeHttpRequest,
+	type FakeHttpScript,
+	fakeHttpService,
+} from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { Received } from "#test/githubModel.ts";
 import { githubReplies } from "#test/githubReplies.ts";
 import { makeGitHubState } from "#test/githubState.ts";
@@ -38,6 +44,16 @@ export const fakeGitHub = Effect.gen(function* () {
 			rest: { path: "/:path*", reply: answer },
 		},
 	});
+	const routes = ["graphql", "rest"] as const;
+	const transport: { faults: FakeHttpScript[]; holds: FakeHttpHold[] } = { faults: [], holds: [] };
+	const recovers = Effect.gen(function* () {
+		for (const fault of transport.faults.splice(0)) {
+			yield* fault.lift;
+		}
+		for (const hold of transport.holds.splice(0)) {
+			yield* hold.release;
+		}
+	});
 	return {
 		...state,
 		...roundSignals(),
@@ -45,6 +61,21 @@ export const fakeGitHub = Effect.gen(function* () {
 		directory,
 		holdRequest: (path: string) => server.hold("rest", { once: true, params: { path: new URL(path, server.url).pathname.slice(1) } }),
 		requests,
+		transport: {
+			abandoned: server.untilAbandoned(() => true, { name: "a stalled GitHub request abandoned" }),
+			arrivals: server.received,
+			fails: Effect.forEach(routes, (route) => server.scriptFault(route, { kind: "drop" }, { repeat: true })).pipe(
+				Effect.flatMap((faults) => Effect.sync(() => transport.faults.push(...faults))),
+				Effect.asVoid,
+			),
+			recovers,
+			// Every request waits while GitHub stalls, so a pending request is one GitHub never answers.
+			stalled: () => (transport.holds.length === 0 ? 0 : server.requests.filter(({ status }) => status === "pending").length),
+			stalls: Effect.forEach(routes, (route) => server.hold(route)).pipe(
+				Effect.flatMap((holds) => Effect.sync(() => transport.holds.push(...holds))),
+				Effect.asVoid,
+			),
+		},
 	};
 });
 

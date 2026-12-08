@@ -25,7 +25,7 @@ watch.it(
 );
 
 watch.it(
-	"a request that never reaches GitHub prints its network cause and the watch keeps going",
+	"a request whose connection GitHub drops prints its network cause and the watch keeps going",
 	[openPr(1), watching(1), heartbeatsOff],
 	function* ({ errors, howItStopped, startWatch, transportFails }) {
 		yield* transportFails();
