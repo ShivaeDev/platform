@@ -1,4 +1,5 @@
 import { Deferred, Effect, Layer, Schema, Stream } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
 import { compareQueries } from "@shivaedev/contract/compareQueries.ts";
@@ -7,7 +8,7 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { querySubscription } from "@shivaedev/contract/querySubscription.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
-import type { ResumeSource } from "@shivaedev/contract/resume.ts";
+import { ResumeSource } from "@shivaedev/contract/resume.ts";
 import { rerunQuery } from "@shivaedev/server/rerunQuery.ts";
 import { layerMemoryProtocol } from "@shivaedev/test-kits/contract/testing.ts";
 
@@ -54,7 +55,11 @@ export function resumeLiveClient(resume?: ResumeSource) {
 	);
 	const handlers = Layer.merge(application, changes.pipe(Layer.provide(application)));
 	const protocol = layerMemoryProtocol(Notes).pipe(Layer.provide(handlers));
-	const connection = makeClient({ resumeNotes: Notes }, { protocol, ...(resume === undefined ? {} : { resume }) });
+	const runtime = Atom.context();
+	if (resume !== undefined) {
+		runtime.addGlobalLayer(Layer.succeed(ResumeSource, resume));
+	}
+	const connection = makeClient({ resumeNotes: Notes }, { protocol, runtime });
 	return {
 		active: () => subscriptions.filter((subscription) => subscription.active).length,
 		api: connection.api.resumeNotes,

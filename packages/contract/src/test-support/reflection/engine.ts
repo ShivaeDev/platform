@@ -14,6 +14,7 @@ import { clientActivity } from "#clientActivity.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { LiveServer } from "#live-server/service.ts";
 import { makeClient } from "#makeClient.ts";
+import { ResumeSource } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { updateWords } from "#test/answers.ts";
 import { Board } from "#test/reflection/fixture.ts";
@@ -105,7 +106,8 @@ export const reflectionEngine = Effect.gen(function* () {
 		}),
 	);
 	const native = syntheticNative();
-	const tab = makeClient({ board: Board }, { resume: native.source, runtime, url, webSocketConstructor: sockets.layer });
+	runtime.addGlobalLayer(Layer.succeed(ResumeSource, native.source));
+	const tab = makeClient({ board: Board }, { runtime, url, webSocketConstructor: sockets.layer });
 	function run<A, E>(effect: Effect.Effect<A, E, Effect.Services<ReturnType<typeof tab.api.board.touch.run>>>) {
 		return AtomRegistry.getResult(registry, tab.runtime.atom(effect).pipe(Atom.setIdleTTL(0)));
 	}

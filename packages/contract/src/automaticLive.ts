@@ -14,7 +14,7 @@ import { type LiveStatus, live } from "#live.ts";
 import { queryDelivery } from "#queryDelivery.ts";
 import { querySignals, shareQuerySignals } from "#querySignals.ts";
 import { followReflection, type StreamAnchor } from "#reflectedStream.ts";
-import { type ResumeSource, resumeSignal } from "#resume.ts";
+import { resumeSignal } from "#resume.ts";
 import { socketIdentity } from "#rpcClient.ts";
 import type { QueryReference } from "#serverMetadata.ts";
 
@@ -34,7 +34,6 @@ export function automaticLive(
 	operations: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>,
 	activity: ActivityTracker,
 	name: string,
-	resume: ResumeSource,
 	owner?: BindingOwner,
 ) {
 	const service = changesClient(operations);
@@ -44,7 +43,7 @@ export function automaticLive(
 	const paused = pausedByRuntime(service.runtime);
 	const statuses = Atom.make<ReadonlyMap<object, LiveStatus<unknown>>>(new Map());
 	const status = Atom.map(statuses, (current) => aggregateLiveStatus([...current.values()]));
-	const signal = resumeSignal(resume);
+	const signal = resumeSignal(service.runtime);
 	const connection = Atom.make((get) => {
 		const error = ownerFailure(get);
 		if (error !== undefined) {

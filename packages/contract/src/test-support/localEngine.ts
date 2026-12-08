@@ -19,7 +19,7 @@ export const localEngine = Effect.gen(function* () {
 	function run<A, E>(effect: Effect.Effect<A, E, ContractsClient | Reactivity.Reactivity>) {
 		return AtomRegistry.getResult(registry, connection.runtime.atom(effect));
 	}
-	return { api, registry, run, runtime, server };
+	return { api, clientRuntime: connection.runtime, registry, run, runtime, server };
 });
 
 export type LocalEngine = Effect.Success<typeof localEngine>;

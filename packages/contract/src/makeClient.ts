@@ -13,7 +13,6 @@ import type { ActiveClient } from "#clientActivity.ts";
 import { clientOperations } from "#clientOperations.ts";
 import type { Contract, Declared } from "#contract.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
-import { browserResume } from "#resume.ts";
 import { rpcClient } from "#rpcClient.ts";
 
 // Every client made from contracts shares this service identity, so a contract's bound type does not depend on the record it was made from.
@@ -67,10 +66,9 @@ export function makeClient(contracts: Contracts, options: ClientOptions = {}): L
 	};
 	const { activity, connection } = rpcClient("@shivaedev/contract/Contracts", source, options);
 	const { registry } = options;
-	const resume = options.resume ?? browserResume();
 	const bound = Object.entries(contracts).map(([key, { declaration }]) => {
 		const owner = bindingOwner(declaration.keyScope, registry);
-		const automatic = automaticLive(connection.Client, activity, declaration.name, resume, owner);
+		const automatic = automaticLive(connection.Client, activity, declaration.name, owner);
 		const operations = clientOperations(connection.Client, activity, automatic, owner);
 		return { api: [key, bindOperations(declaration, operations, automatic.subscription)] as const, owner, sync: operations.sync };
 	});

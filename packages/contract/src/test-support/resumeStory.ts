@@ -1,11 +1,11 @@
-import { Effect, Ref, SubscriptionRef } from "effect";
+import { Effect, Layer, Ref, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { shareQuerySignals } from "#querySignals.ts";
-import { appResume, resumeSignal } from "#resume.ts";
+import { appResume, ResumeSource, resumeSignal } from "#resume.ts";
 import { failure, streams, times } from "#test/answers.ts";
 import { automaticResumeClient } from "#test/automaticResumeClient.ts";
 import { localEngine } from "#test/localEngine.ts";
@@ -13,6 +13,7 @@ import { Note } from "#test/notes.ts";
 import { type Mark, markQuery, reRead } from "#test/reRead.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
 import { settled } from "#test/settled.ts";
+import { storyRuntime } from "#test/storyRuntime.ts";
 
 export type Resume = "the browser fires visibilitychange while visible" | "the browser fires online while visible" | "the native application resumes";
 type Hidden = "the browser fires visibilitychange while hidden" | "the browser fires online while hidden";
@@ -28,13 +29,14 @@ const resumeEngine = Effect.gen(function* () {
 	const browser = syntheticWindow();
 	const native = syntheticNative();
 	const unwatched: Watching = { automatic: undefined, watched: [] };
+	local.runtime.addGlobalLayer(Layer.succeed(ResumeSource, appResume({ native: native.source, window: browser.window })));
 	return {
 		...local,
 		...unwatched,
 		browser,
 		marked: new Map<number, Mark>(),
 		native,
-		signal: resumeSignal(appResume({ native: native.source, window: browser.window })),
+		signal: resumeSignal(local.clientRuntime),
 		views: new Map<number, Atom.Atom<AsyncResult.AsyncResult<Note, unknown>>>(),
 	};
 });
@@ -160,9 +162,15 @@ export function automaticLive(resume: "native" | "browser") {
 		resume === "native"
 			? "the client's bound queries go live automatically with the native resume source"
 			: "the client's bound queries go live automatically and resume from the global window",
-		(engine) => {
-			engine.automatic = automaticResumeClient(engine.server, engine.runtime, resume === "native" ? engine.native.source : undefined);
-		},
+		(engine) =>
+			Effect.gen(function* () {
+				// Its own runtime holds only the source under test, so no other listener reaches the readouts.
+				const runtime = yield* storyRuntime;
+				if (resume === "native") {
+					runtime.addGlobalLayer(Layer.succeed(ResumeSource, engine.native.source));
+				}
+				engine.automatic = automaticResumeClient(engine.server, runtime);
+			}),
 	);
 }
 

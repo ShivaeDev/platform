@@ -1,7 +1,7 @@
+import { Context } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { combinedSource, windowSource } from "#resumeSources.ts";
-
-export type ResumeSource = (resume: () => void) => () => void;
 
 type ResumeEvent = "online" | "visibilitychange" | "pageshow";
 
@@ -20,24 +20,35 @@ declare const window: ResumeWindow | undefined;
 
 const noResume = combinedSource([]);
 
+function browserResume(): ResumeSource {
+	return typeof window === "undefined" ? noResume : windowSource(window);
+}
+
+export type ResumeSource = (resume: () => void) => () => void;
+
+// One source per application: the client runtimes and the session check read it from Effect's environment, so they resume together.
+export const ResumeSource = Context.Reference<ResumeSource>("@shivaedev/contract/ResumeSource", { defaultValue: browserResume });
+
 export function appResume({ window: target, native }: ResumeOptions): ResumeSource {
 	return combinedSource([...(target === undefined ? [] : [windowSource(target)]), ...(native === undefined ? [] : [native])]);
 }
 
-// Every client and session check that takes no source of its own shares this one, so they resume together on the same events.
-export function browserResume(): ResumeSource {
-	return typeof window === "undefined" ? noResume : windowSource(window);
-}
-
-export function resumeSignal(source: ResumeSource): Atom.Atom<number> {
-	return Atom.readable((get) => {
+export const resumeSignal = Atom.family((runtime: Atom.Atom<AsyncResult.AsyncResult<Context.Context<never>, unknown>>) =>
+	Atom.readable((get) => {
+		const services = get(runtime);
+		if (!AsyncResult.isSuccess(services)) {
+			return 0;
+		}
 		let count = 0;
 		get.addFinalizer(
-			source(() => {
+			Context.get(
+				services.value,
+				ResumeSource,
+			)(() => {
 				count += 1;
 				get.setSelf(count);
 			}),
 		);
 		return count;
-	});
-}
+	}),
+);

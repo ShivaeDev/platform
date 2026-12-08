@@ -14,7 +14,7 @@ export const clientResumeStory = storyKit({
 	*create() {
 		const native = syntheticNative();
 		const browser = syntheticWindow();
-		const engine = yield* queryHeadersEngine({ resume: appResume({ native: native.source, window: browser.window }) });
+		const engine = yield* queryHeadersEngine(appResume({ native: native.source, window: browser.window }));
 		const views = [
 			engine.api.pushed.query(undefined, { headers: { "x-slot": "first" } }),
 			engine.api.pushed.query(undefined, { headers: { "x-slot": "second" } }),

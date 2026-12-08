@@ -2,9 +2,10 @@ import { Deferred, Effect } from "effect";
 import { RpcMessage, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 import { ConnectionReadiness } from "#connectionReadiness.ts";
-import type { ResumeSource } from "#resume.ts";
+import { ResumeSource } from "#resume.ts";
 
-export const resumeSocket = Effect.fnUntraced(function* (resume: ResumeSource) {
+export const resumeSocket = Effect.gen(function* () {
+	const resume = yield* ResumeSource;
 	const socket = yield* Socket.Socket;
 	const connection = yield* ConnectionReadiness;
 	const serialization = yield* RpcSerialization.RpcSerialization;

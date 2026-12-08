@@ -2,7 +2,7 @@ import { Clock, type Duration, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
-import { appResume } from "@shivaedev/contract/resume.ts";
+import { appResume, ResumeSource } from "@shivaedev/contract/resume.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { sessionClient } from "#test/auth-session/client.ts";
@@ -27,7 +27,7 @@ export const sessions = storyKit(
 		"auth session",
 		(clock): State => {
 			const nativeResumes = new Set<() => void>();
-			// The app hands its session check the same source as its client: the page's events and its native shell's resume.
+			// The app provides one source to its runtimes: the page's events and its native shell's resume.
 			const resume = appResume({
 				native: (listener) => {
 					nativeResumes.add(listener);
@@ -35,7 +35,12 @@ export const sessions = storyKit(
 				},
 				window,
 			});
-			return { client: sessionClient(Atom.runtime(Layer.succeed(Clock.Clock, clock)), resume), clock, frames: [], nativeResumes };
+			return {
+				client: sessionClient(Atom.runtime(Layer.mergeAll(Layer.succeed(Clock.Clock, clock), Layer.succeed(ResumeSource, resume)))),
+				clock,
+				frames: [],
+				nativeResumes,
+			};
 		},
 		(state, screen) => ({
 			answer: () => screen.act("the session read answers from stored user data", state.client.answer),

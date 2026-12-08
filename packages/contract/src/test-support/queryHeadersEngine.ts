@@ -7,11 +7,11 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcMiddleware } from "effect/rpc";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
-import type { ClientOptions } from "#ClientOptions.ts";
 import { contract } from "#contract.ts";
 import { liveServerLayer } from "#live-server/layer.ts";
 import { makeClient } from "#makeClient.ts";
 import { query } from "#operation.ts";
+import { ResumeSource } from "#resume.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 export const records = collection("header-records", Schema.Number);
@@ -21,8 +21,11 @@ const Records = contract("header-records", {
 	queries: [query("pushed", { ...definition })],
 }).middleware(Incoming);
 
-export const queryHeadersEngine = Effect.fnUntraced(function* (options: Pick<ClientOptions, "resume"> = {}) {
+export const queryHeadersEngine = Effect.fnUntraced(function* (resume?: ResumeSource) {
 	const runtime = yield* storyRuntime;
+	if (resume !== undefined) {
+		runtime.addGlobalLayer(Layer.succeed(ResumeSource, resume));
+	}
 	const stored = { value: "First" };
 	const subscriptions: string[] = [];
 	const reads: { readonly reader: string; readonly value: string }[] = [];
@@ -59,7 +62,6 @@ export const queryHeadersEngine = Effect.fnUntraced(function* (options: Pick<Cli
 		{ records: Records },
 		{
 			runtime,
-			...options,
 			url: `http://127.0.0.1:${server.address.port}/rpc`,
 			webSocketConstructor: layerWebSocketConstructor,
 		},

@@ -344,12 +344,14 @@ In the browser, hydrate the page the server sent instead of rendering over it, w
 
 #### Resume from a native shell
 
-For a native shell, pass its resume source when making the client whose bindings `connect` returns:
+For a native shell, provide its resume source once, to every atom runtime, before it creates its session check and clients:
 
 ```ts
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
-import { appResume } from "@shivaedev/contract/resume.ts";
+import { appResume, ResumeSource } from "@shivaedev/contract/resume.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
+import { Layer } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { onAppResume, onNetworkReturn } from "./native-lifecycle.ts";
 
 const resume = appResume({
@@ -363,11 +365,12 @@ const resume = appResume({
 	},
 	window,
 });
-const session = authSession(readStoredSession, { resume });
-const connect = () => makeClient({ notes: Notes }, { resume }).api.notes;
+Atom.runtime.addGlobalLayer(Layer.succeed(ResumeSource, resume));
+const session = authSession(readStoredSession);
+const connect = () => makeClient({ notes: Notes }).api.notes;
 ```
 
-`Notes` is the application's contract and `readStoredSession` its session read. The application implements `onAppResume` and `onNetworkReturn`, each returning its unsubscribe function. One source serves the session check and every client, so they all ask again on the same events. `SessionBoundary` mounts the bound connection, and native notifications and the window's visible events reopen the subscription and reconcile its tracked queries. Disposing the session's registry releases the native listeners. Omitting `resume` keeps the browser defaults.
+`Notes` is the application's contract and `readStoredSession` its session read. The application implements `onAppResume` and `onNetworkReturn`, each returning its unsubscribe function. `ResumeSource` is an Effect reference that the session check and each client read from their atom runtime, so one global layer reaches them all and they ask again on the same events. `SessionBoundary` mounts the bound connection, and native notifications and the window's visible events reopen the subscription and reconcile its tracked queries. Disposing the session's registry releases the native listeners. Without the layer, the reference's default watches the browser window.
 
 #### Detect a deployment
 
@@ -1015,7 +1018,7 @@ function Account() {
 
 The example uses `Option` from `effect` and the application's Better Auth client. The mutation stays pending until the refreshed session settles; the query retains its previous data while refreshing and exposes `pending` for `aria-busy`. Compose email verification with `session.refresh` the same way. Reads preserve returned auth errors and use `AuthUnavailable` from `@shivaedev/errors/taxonomy.ts` for rejected promises; a failed refresh fails the composed mutation. A successful `null` session represents sign-out.
 
-A failed check retries itself, whether or not a `SessionBoundary` or `SessionApp` is mounted, so an app that cannot reach its host at launch reaches the signed-in screen once the host answers, with no retry code of its own. The next check goes out 1 second after a failure, then 2, 4 and so on up to every 30 seconds, and at once when the app comes back, on the visible `online`, `visibilitychange` and `pageshow` events of `browserResume()`, which also restarts a check still on the wire and starts the waits over. While the atom waits, it reports the failure as `waiting`, so `useQuery` shows the retained data or the failure with `pending` true and a screen can say it is trying again. `refresh` still settles with one check's outcome; a failed refresh fails a composed mutation, and the atom keeps retrying. A native shell passes `authSession(read, { resume })` the same source it gives `makeClient`, as [resume from a native shell](#resume-from-a-native-shell) shows, so the check also asks again when the app comes back. The retries stop once a check answers or nothing reads the atom. They run on the default atom runtime; pass `{ runtime }` (an `Atom.runtime` result), with or without `remember`, to run them on another one, such as one carrying a story's controlled Clock.
+A failed check retries itself, whether or not a `SessionBoundary` or `SessionApp` is mounted, so an app that cannot reach its host at launch reaches the signed-in screen once the host answers, with no retry code of its own. The next check goes out 1 second after a failure, then 2, 4 and so on up to every 30 seconds, and at once when the app comes back, on the visible `online`, `visibilitychange` and `pageshow` events that the default `ResumeSource` watches, which also restarts a check still on the wire and starts the waits over. While the atom waits, it reports the failure as `waiting`, so `useQuery` shows the retained data or the failure with `pending` true and a screen can say it is trying again. `refresh` still settles with one check's outcome; a failed refresh fails a composed mutation, and the atom keeps retrying. The check reads `ResumeSource` from its runtime, so the source a native shell provides, as [resume from a native shell](#resume-from-a-native-shell) shows, also makes it ask again when the app comes back. The retries stop once a check answers or nothing reads the atom. They run on the default atom runtime; pass `{ runtime }` (an `Atom.runtime` result), with or without `remember`, to run them on another one, such as one carrying a story's controlled Clock.
 
 `session.refresh` uses the native `AtomRegistry` service supplied by action atoms and atom runtimes. For an Effect run outside an atom, provide the registry that renders the session with `Effect.provideService(AtomRegistry.AtomRegistry, registry)`. Keep the session atom in the auth owner's registry, above any session boundary whose subtree it replaces. The application owns when to refresh; the session atom does not subscribe to Better Auth's hook or store.
 
@@ -1042,15 +1045,15 @@ Changing the `fields` schema or the operation's `runtime` replaces either hook's
 Keep the signal and query identities stable:
 
 ```ts
-import { browserResume, resumeSignal } from "@shivaedev/contract/resume.ts";
-import { Effect } from "effect";
+import { resumeSignal } from "@shivaedev/contract/resume.ts";
+import { Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 
-const resume = resumeSignal(browserResume());
+const resume = resumeSignal(Atom.runtime(Layer.empty));
 const query = Atom.makeRefreshOnSignal(resume)(Atom.make(Effect.succeed("ready")));
 ```
 
-`resumeSignal(source)` changes each time its source calls back. `browserResume()` calls back on visible `visibilitychange`, `online` and `pageshow` events, and hidden browser events do not refresh the query. A native shell passes the same `appResume({ window, native })` source it gives `makeClient`, where `native` subscribes a callback and returns its unsubscribe function. Registry disposal removes the listeners. This module uses the shared [contract resume implementation](https://github.com/ShivaeDev/platform/blob/main/packages/contract/src/resume.ts).
+`resumeSignal(runtime)` changes each time the `ResumeSource` in that runtime calls back, and returns the same atom for the same runtime. The default source calls back on visible `visibilitychange`, `online` and `pageshow` events, and hidden browser events do not refresh the query; a native shell's global layer adds its own events. Registry disposal removes the listeners. This module uses the shared [contract resume implementation](https://github.com/ShivaeDev/platform/blob/main/packages/contract/src/resume.ts).
 
 Use native stale-while-revalidate policy when a resume should refresh only stale data:
 
