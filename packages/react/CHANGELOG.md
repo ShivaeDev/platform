@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.72.0 - 2026-12-09
+
+### Breaking
+
+- A client module's admin pages now route under one admin layout route that `SessionApp` builds, so the application's admin shell stays mounted while the viewer moves between admin pages, across modules too. Move each admin page's route from `routes(root)` into `admin: { pages, routes: (layout) => [...] }` with `getParentRoute: () => layout`, drop the admin shell each page rendered around itself, and pass the shell once as `adminShell` beside `shell` in the session routing. A redirect from `/admin` stays in `routes(root)`.
+
 ## 0.71.0 - 2026-12-09
 
 ### Changed

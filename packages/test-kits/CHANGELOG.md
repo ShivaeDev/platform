@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0 - 2026-12-09
+
+### Breaking
+
+- The jobs testing controller's `waitForIdle` gives up after 20 seconds on the caller's Effect clock and fails with `PgBossWaitError`, whose message names each unfinished job in the registered queues with its state and stored failure. Its error type is now `PgBossTestingError | PgBossWaitError`; a kit that wrapped `waitForIdle` in its own timeout or diagnostic guard can delete it.
+- The GitHub fake no longer has its own `deliverWebhook`; it returns a `webhookSource` for the one `deliverWebhook` in `@shivaedev/test-kits/webhooks/deliver.ts`, which returns the native response and can send an unsigned delivery. Replace `provider.deliverWebhook(url, { body, event, deliveryId })` with `deliverWebhook({ url, source: provider.webhookSource, body, headers: { "x-github-delivery": deliveryId, "x-github-event": event } })`, pass `body` as a string, provide an `HttpClient`, and read `status` from the response.
+
 ## 0.29.0 - 2026-12-09
 
 ### Breaking

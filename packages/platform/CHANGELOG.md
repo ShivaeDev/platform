@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.58.0 - 2026-12-09
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.33.2 to 0.33.3.
+- Update `@shivaedev/react` from 0.71.0 to 0.72.0.
+- Update `@shivaedev/server` from 0.56.2 to 0.56.3.
+
+### Breaking
+
+- `@shivaedev/react`: A client module's admin pages now route under one admin layout route that `SessionApp` builds, so the application's admin shell stays mounted while the viewer moves between admin pages, across modules too. Move each admin page's route from `routes(root)` into `admin: { pages, routes: (layout) => [...] }` with `getParentRoute: () => layout`, drop the admin shell each page rendered around itself, and pass the shell once as `adminShell` beside `shell` in the session routing. A redirect from `/admin` stays in `routes(root)`.
+
 ## 0.57.0 - 2026-12-09
 
 ### Changed
