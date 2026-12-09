@@ -1,10 +1,7 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { automatic } from "#test/automatic/automatic.ts";
 import { notesShown, workerCommitted } from "#test/automatic/traits.ts";
-
-expectNoReactWarnings();
 
 automatic.it(
 	"a worker's commit refreshes only the changed note's live query, with no app wiring",

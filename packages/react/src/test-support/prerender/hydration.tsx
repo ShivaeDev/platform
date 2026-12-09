@@ -2,8 +2,8 @@ import { RegistryContext } from "@effect/atom-react";
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clientApp } from "#client/app.ts";
@@ -13,8 +13,6 @@ import { HydrateHost, type SessionAnswer } from "#test/prerender/HydrateHost.tsx
 import { appModule, marketingModule } from "#test/prerender/modules.tsx";
 import { sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { Notices } from "#test/session-app/screens.tsx";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
 interface State {
 	readonly check: SessionAnswer;
@@ -35,7 +33,7 @@ function opened(state: State) {
 function acted(line: string, tell: (line: string) => void, run: () => void) {
 	tell(line);
 	return Effect.promise(() =>
-		act(async () => {
+		reactAct(async () => {
 			run();
 			await new Promise<void>((resolve) => {
 				queueMicrotask(resolve);
@@ -126,7 +124,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 	}
 	yield* Effect.acquireRelease(
 		Effect.promise(() =>
-			act(async () => {
+			reactAct(async () => {
 				if (served === "prerendered") {
 					state.root = hydrateRoot(container, element, { onRecoverableError });
 				} else {
@@ -140,7 +138,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 		),
 		() =>
 			Effect.sync(() => {
-				act(() => {
+				reactAct(() => {
 					state.root?.unmount();
 				});
 				registry.dispose();

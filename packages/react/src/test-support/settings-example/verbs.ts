@@ -1,5 +1,5 @@
 import { Deferred, Effect } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import type { Settings } from "#test/settings-example/contract.ts";
 import { type Engine, screen } from "#test/settings-example/engine.ts";
 import { request } from "#test/settings-example/request.ts";
@@ -13,7 +13,7 @@ const delivered = Effect.fn("SettingsExample.delivered")(function* (engine: Engi
 	if (screen(engine, name).container.querySelector('[role="alert"]')?.textContent) {
 		return;
 	}
-	yield* Effect.promise(() => act(() => Effect.runPromise(Effect.all(results)).then(() => undefined)));
+	yield* Effect.promise(() => reactAct(() => Effect.runPromise(Effect.all(results)).then(() => undefined)));
 	for (const view of views) {
 		yield* view.driver.settle();
 	}

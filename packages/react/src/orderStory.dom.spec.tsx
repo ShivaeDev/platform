@@ -1,10 +1,7 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app } from "#test/order-example/app.ts";
 import { aliceHasOrder, orderListIsOpen } from "#test/order-example/traits.ts";
-
-expectNoReactWarnings();
 
 app.it(
 	"a save through the HTTP API commits and publishes an orders change",

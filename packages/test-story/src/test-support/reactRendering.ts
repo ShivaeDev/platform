@@ -3,10 +3,11 @@ import { Clock, Deferred, Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { createElement, act as reactAct } from "react";
+import { createElement } from "react";
 import { act, type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { reactAct } from "#client/reactAct.ts";
 
 interface State {
 	acquired: number;
@@ -39,8 +40,6 @@ function ResultProbe({ value }: { readonly value: Atom.Atom<AsyncResult.AsyncRes
 		AsyncResult.getOrElse(useAtomValue(value), () => ""),
 	);
 }
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
 export const testing = storyKit({
 	clock: "test",

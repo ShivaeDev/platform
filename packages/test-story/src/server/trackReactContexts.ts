@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-// React's development build marks a context with the renderer that last provided it, and a server render can finish with a provider's value still on the context, so a later browser render on the same worker reports two renderers or reads a value no provider gave it.
+// React marks a context with the renderer that last provided it, and a server render can finish with a provider's value still on the context, so a later browser render on the same worker reports two renderers or reads a value no provider gave it.
 export function trackReactContexts(react: typeof React) {
 	const createContext = react.createContext;
 	const contexts: { readonly context: WeakRef<object>; readonly fallback: unknown }[] = [];

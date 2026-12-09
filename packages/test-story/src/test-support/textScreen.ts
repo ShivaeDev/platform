@@ -6,7 +6,6 @@ import { storyKit } from "#server/storyKit.ts";
 export const textScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const view = yield* render(createElement("main"));
 		return { view };
 	},

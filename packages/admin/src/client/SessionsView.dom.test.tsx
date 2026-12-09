@@ -1,10 +1,7 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTimeElement } from "#test/browserTime.ts";
 import { anotherPageOfSessions, sessionsScreen, sessionsViewOpen, unprivilegedViewer } from "#test/sessionsScreen.tsx";
-
-expectNoReactWarnings();
 
 const alice = {
 	current: true,

@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { type Duration, Effect, Queue } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -109,7 +109,7 @@ export const reconnectSessions = storyKit({
 			visitSignIn: () => screen.act("the route moves to sign-in before the refetch answers", () => history.push("/sign-in")),
 			waitForLive: () =>
 				screenDriver({
-					act,
+					act: reactAct,
 					clock,
 					pending: () => view.container.querySelector('[data-live="live"][data-pending="false"]') === null,
 					root: view.container,

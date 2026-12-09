@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
-import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
 import type { Screen } from "#test/Screen.ts";

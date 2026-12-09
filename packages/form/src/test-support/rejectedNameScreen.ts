@@ -1,13 +1,12 @@
 import { Effect, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useField, useSubmit } from "#react.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
 function makeNameForm() {
 	return form(Schema.Struct({ name: Schema.NonEmptyString }), {
@@ -48,11 +47,11 @@ export const rejectedNameScreen = storyKit({
 	name: "rejected name screen",
 	stages: ["screen"],
 	verbs: ({ model, view }, story) => {
-		const driver = screenDriver({ act, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, root: view.container, tell: story.tell });
 		function perform(line: string, action: () => void | Promise<void>) {
 			return Effect.promise(async () => {
 				story.tell(line);
-				await act(action);
+				await reactAct(action);
 			});
 		}
 		return {

@@ -1,7 +1,7 @@
 import { Deferred, Effect, Result } from "effect";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { type Application, orderId } from "#test/order-example/applicationEngine.ts";
-import { reactAct } from "#test/order-example/screens.ts";
 import { screenVerbs, settleOrders } from "#test/order-example/screenVerbs.ts";
 
 export function outcomeOf<A, E>(effect: Effect.Effect<A, E>) {

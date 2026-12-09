@@ -1,6 +1,6 @@
 import { Effect, Option, Ref, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
@@ -8,6 +8,7 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { layerLiveMemoryProtocol } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { useAction, useQuery } from "#client/resultState.ts";
@@ -70,7 +71,7 @@ export const notesScreen = storyKit({
 	verbs: ({ activity, pending, view }, story) =>
 		screenDriver({
 			act: async (action) => {
-				await act(action);
+				await reactAct(action);
 			},
 			activity: activityScreenSignal(activity),
 			pending,

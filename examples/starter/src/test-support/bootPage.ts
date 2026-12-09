@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { act } from "react";
 import { vi } from "vitest";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { themeStorage } from "#client/adapters/themeStorage.ts";
@@ -39,7 +39,6 @@ export const bootPage = storyKit({
 		const system = { dark: false };
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
-				Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 				const original = globalThis.matchMedia;
 				const media = vi.spyOn(globalThis, "matchMedia").mockImplementation((query) => {
 					const list = original(query);
@@ -78,8 +77,8 @@ export const bootPage = storyKit({
 				tell("the bundle runs and starts the app in the page's root");
 				const auth = appAuth({ baseUrl: location.origin, sessionHeld: engine.sessionHeld.value }).auth;
 				yield* Effect.acquireRelease(
-					Effect.promise(() => act(() => startApp(rootElement(), auth))),
-					(root) => Effect.sync(() => act(() => root.unmount())),
+					Effect.promise(() => reactAct(async () => startApp(rootElement(), auth))),
+					(root) => Effect.sync(() => reactAct(() => root.unmount())),
 				);
 			}),
 		documentMarks: () => Effect.sync(() => [...document.documentElement.attributes].map(({ name, value }) => `${name}="${value}"`)),

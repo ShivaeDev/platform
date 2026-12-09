@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { reactAct } from "#client/reactAct.ts";
 import { type MemberScreen, memberScreens } from "#server/adapters/memberScreens.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
@@ -13,11 +13,11 @@ const mount = Effect.fnUntraced(function* (member: MemberScreen, kind: DialogKin
 		Effect.sync(() => createRoot(container)),
 		(mounted) =>
 			Effect.promise(async () => {
-				await act(() => mounted.unmount());
+				await reactAct(() => mounted.unmount());
 			}),
 	);
 	yield* Effect.promise(async () => {
-		await act(() => root.render(<MemberPreferences kind={kind} member={member} portalTarget={portalTarget} />));
+		await reactAct(() => root.render(<MemberPreferences kind={kind} member={member} portalTarget={portalTarget} />));
 	});
 	screens.set(member.name, container);
 });
@@ -36,7 +36,7 @@ export const memberDialogs = storyKit({
 			}
 			return screenDriver({
 				act: async (action) => {
-					await act(action);
+					await reactAct(action);
 				},
 				root,
 				tell: story.tell,
@@ -51,14 +51,13 @@ export const memberDialogs = storyKit({
 
 export function twoMembers(kind: DialogKind, portalTarget: PortalTarget = "member") {
 	return memberDialogs.trait("members", `ada and grace have open ${kind} preferences under ${portalTarget}`, function* ({ screens }) {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const members = memberScreens({
 			baseUrl: "http://localhost:3000",
 			mount: (member) => mount(member, kind, screens, portalTarget),
 			verbs: (member, tell) =>
 				screenDriver({
 					act: async (action) => {
-						await act(action);
+						await reactAct(action);
 					},
 					root: member.root,
 					tell,

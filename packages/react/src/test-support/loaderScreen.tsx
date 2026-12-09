@@ -3,8 +3,6 @@ import { loaderHost } from "#test/loaderHost.ts";
 import type { Engine } from "#test/loaderScreenState.ts";
 import { loaderVerbs } from "#test/loaderVerbs.ts";
 
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
 export const loaderScreen = storyKit({
 	clock: "test",
 	*create() {

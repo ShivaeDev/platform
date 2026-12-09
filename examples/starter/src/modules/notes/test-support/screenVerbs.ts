@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { boundNotes, connections, type Screen } from "#modules/notes/test-support/screenState.ts";
@@ -11,7 +11,7 @@ import { settleScreen } from "#test-support/settleScreen.ts";
 export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 	function driver() {
 		const { activity, sync } = connections(engine);
-		return screenDriver({ act, activity: activity(), root: screenView(engine).container, sync, tell });
+		return screenDriver({ act: reactAct, activity: activity(), root: screenView(engine).container, sync, tell });
 	}
 	return {
 		cachedTitle: () =>
@@ -22,7 +22,7 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		finishWordCount: (count: number) =>
 			Effect.promise(async () => {
 				tell(`the worker finishes counting ${count} words`);
-				await act(() => engine.client.finishNote(1, count));
+				await reactAct(() => engine.client.finishNote(1, count));
 			}),
 		listReads: () => Effect.sync(() => countWords(engine.client.reads.list, "list read")),
 		noteReads: () => Effect.sync(() => countWords(engine.client.reads.note, "note read")),
@@ -30,7 +30,7 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		reviseNote: (title: string) =>
 			Effect.promise(async () => {
 				tell(`another session revises the note to ${JSON.stringify(title)} and sends a live hint`);
-				await act(() => engine.client.reviseNote(1, title));
+				await reactAct(() => engine.client.reviseNote(1, title));
 			}),
 		route: () => Effect.sync(() => engine.router?.state.location.pathname ?? "no route"),
 		// A login screen renders without the app, so nothing connects and only the screen itself settles.
@@ -44,7 +44,7 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		startWordCount: (count: number) =>
 			Effect.promise(async () => {
 				tell(`the worker finishes counting ${count} words while the server read is held`);
-				await act(() => engine.client.finishNote(1, count));
+				await reactAct(() => engine.client.finishNote(1, count));
 			}),
 		submitNewNote: () => driver().submit(),
 		sync: () => driver().sync(),
@@ -55,8 +55,8 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 				if (router === undefined) {
 					throw new Error("The routed app is not open");
 				}
-				await act(() => router.navigate({ to: "/" }));
+				await reactAct(() => router.navigate({ to: "/" }));
 			}),
-		waitForList: () => Effect.promise(() => act(() => Effect.runPromise(engine.client.listWaiting()))),
+		waitForList: () => Effect.promise(() => reactAct(() => Effect.runPromise(engine.client.listWaiting()))),
 	};
 }

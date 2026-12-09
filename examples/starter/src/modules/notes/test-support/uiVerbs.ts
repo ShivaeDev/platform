@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 
 export function notesUiVerbs(engine: ScreenSurface, tell: (line: string) => void) {
@@ -21,7 +21,7 @@ export function notesUiVerbs(engine: ScreenSurface, tell: (line: string) => void
 			Effect.promise(async () => {
 				tell("sort the notes by title");
 				const button = titleHeader().querySelector("button");
-				await act(async () => button?.click());
+				await reactAct(async () => button?.click());
 			}),
 		titleSort: () => Effect.sync(() => titleHeader().getAttribute("aria-sort") ?? "unsorted"),
 	};

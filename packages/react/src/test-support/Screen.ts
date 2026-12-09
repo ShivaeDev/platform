@@ -1,11 +1,10 @@
 import { Effect } from "effect";
-import { act, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
 import { type Rendered, render, act as renderedAct } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenSignal } from "@shivaedev/test-story/server/screenSignal.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
 export class Screen {
 	readonly roots: Rendered[] = [];
@@ -14,7 +13,7 @@ export class Screen {
 		this.tell = tell;
 	}
 	driver(root: HTMLElement, activity?: ScreenSignal) {
-		return screenDriver({ act, ...(activity === undefined ? {} : { activity }), root, tell: this.tell });
+		return screenDriver({ act: reactAct, ...(activity === undefined ? {} : { activity }), root, tell: this.tell });
 	}
 	open(node: ReactNode = null, options?: RootOptions) {
 		return render(node, options).pipe(Effect.tap((view) => Effect.sync(() => this.roots.push(view))));

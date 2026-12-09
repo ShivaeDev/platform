@@ -8,8 +8,6 @@ import { storyKit } from "#server/storyKit.ts";
 import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
 import { ThemedScreen, ThemeName } from "#test/ThemedScreen.tsx";
 
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
 const prerenderedThemedScreen = Effect.promise(async () => {
 	const loaded = new Promise<string>((resolve) => {
 		setTimeout(() => resolve("Loaded on the server"), 0);
@@ -42,16 +40,15 @@ export const warningScreen = storyKit({
 		}
 		return {
 			alert: () => Effect.sync(() => screen().querySelector('[role="alert"]')?.textContent ?? "no alert"),
-			expectCaughtError: warnings.expectCaughtError,
 			field: () => Effect.sync(() => screen().querySelector("input")?.value ?? "no field"),
 			openCleanScreen: () => open("render a screen without warnings", <h1>Screen ready</h1>),
-			openFailedScreen: (failure: Error, onCaughtError = warnings.onCaughtError) =>
+			openFailedScreen: (failure: Error) =>
 				open(
 					`render a screen that throws ${failure.name}: ${failure.message} inside a catch boundary`,
 					<FailureBoundary>
 						<BrokenScreen failure={failure} />
 					</FailureBoundary>,
-					{ onCaughtError },
+					{ onCaughtError: warnings.onCaughtError },
 				),
 			openThemedScreen: () =>
 				open("render a screen that provides the theme context", <ThemedScreen loaded={Promise.resolve("Loaded in the browser")} />),

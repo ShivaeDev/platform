@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { idleRegistry } from "#test/idleRegistry.ts";
 import { type Engine, opened, type RouteHost, sessionRegistry, settle } from "#test/loaderScreenState.ts";
 
@@ -12,12 +12,12 @@ export function routeVerbs(engine: Engine<RouteHost>, story: { tell: (line: stri
 		idleWindowPasses: () =>
 			Effect.promise(async () => {
 				story.tell("the session registry's idle window passes, shown by an idle atom being swept");
-				await act(() => idleRegistry(sessionRegistry(engine)));
+				await reactAct(() => idleRegistry(sessionRegistry(engine)));
 			}),
 		leave: () =>
 			Effect.promise(async () => {
 				story.tell("navigate away from the note route");
-				await act(async () => {
+				await reactAct(async () => {
 					await opened(engine).router.navigate({ to: "/" });
 				});
 			}),
@@ -25,14 +25,14 @@ export function routeVerbs(engine: Engine<RouteHost>, story: { tell: (line: stri
 		returnToNote: () =>
 			Effect.promise(async () => {
 				story.tell("return to the note route");
-				await act(async () => {
+				await reactAct(async () => {
 					await opened(engine).router.navigate({ to: "/note" });
 				});
 			}),
 		routeMounts: () =>
 			Effect.promise(async () => {
 				story.tell("the router mounts the note route");
-				await act(async () => engine.mount.resolve());
+				await reactAct(async () => engine.mount.resolve());
 			}).pipe(Effect.andThen(settle(engine, story.tell))),
 		screenWork: () => Effect.sync(() => (opened(engine).pending() ? "pending" : "settled")),
 		shownTitle: () => Effect.sync(() => opened(engine).view.container.querySelector("h1")?.textContent),
@@ -63,7 +63,7 @@ export function loaderVerbs(engine: Engine, story: { tell: (line: string) => voi
 		rename: (title: string) =>
 			Effect.promise(async () => {
 				story.tell(`rename the note to ${title}, which invalidates it`);
-				await act(async () => {
+				await reactAct(async () => {
 					await Effect.runPromise(AtomRegistry.getResult(sessionRegistry(engine), host.rename(title)));
 				});
 			}),
@@ -80,7 +80,7 @@ export function findLink(engine: Engine<RouteHost>, target: "Home" | "Note") {
 const clickLink = Effect.fnUntraced(function* (engine: Engine<RouteHost>, target: "Home" | "Note", tell: (line: string) => void) {
 	tell(`click the ${target} link`);
 	const link = yield* findLink(engine, target);
-	yield* Effect.promise(() => act(async () => link.click()));
+	yield* Effect.promise(() => reactAct(async () => link.click()));
 	yield* settle(engine, tell);
 });
 
@@ -92,13 +92,13 @@ export function refresh(engine: Engine, tell: (line: string) => void) {
 		if (button === null) {
 			throw new Error("Missing Refresh button");
 		}
-		await act(async () => button.click());
+		await reactAct(async () => button.click());
 	});
 }
 
 export function respond(engine: Engine<RouteHost>, title: string, tell: (line: string) => void) {
 	return Effect.promise(async () => {
 		tell(`the server answers ${title}`);
-		await act(async () => engine.host.respond(title));
+		await reactAct(async () => engine.host.respond(title));
 	}).pipe(Effect.andThen(settle(engine, tell)));
 }

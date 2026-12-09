@@ -10,11 +10,11 @@ import type { EffectTest, RunRequirement } from "@shivaedev/test/types.ts";
 import { declareGenre } from "#server/adapters/declareGenre.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
+import { guardConsoleErrors } from "#server/consoleErrorGuard.ts";
 import { freshDocument, inDom } from "#server/domDocument.ts";
 import { failOnAtomFinalizerLog } from "#server/failOnAtomFinalizerLog.ts";
 import { type Genre, genreOf } from "#server/genre.ts";
 import { type AnyEffect, hooked } from "#server/hooked.ts";
-import { failOnReactWarnings, ReactWarningGuard } from "#server/reactWarningGuard.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { kitRuns, skipNotice } from "#server/runCondition.ts";
 import type { StoryTestOptions } from "#server/storyOptions.ts";
@@ -63,11 +63,11 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 				yield* freshDocument;
 				// Registered first, this runs after the kit's own finalizers, so the next story or test file loads against a fresh window.
 				yield* Effect.addFinalizer(() => freshDocument);
-				const guard = inDom() ? yield* failOnReactWarnings : undefined;
 				if (outbound !== undefined) {
 					yield* routeOutbound(outbound, { passthrough: definition.outboundPassthrough === true });
 				}
-				return yield* Effect.provideService(definition.around?.(effect) ?? effect, ReactWarningGuard, guard);
+				const story = definition.around?.(effect) ?? effect;
+				return yield* inDom() ? guardConsoleErrors(story) : story;
 			}).pipe(Effect.provide(storyCrypto(0)), withWatchedClock),
 		clock: definition.clock,
 		layer: definition.layer ?? Layer.empty,

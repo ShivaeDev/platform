@@ -4,7 +4,7 @@ import { TestClock } from "effect/testing";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
-import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";

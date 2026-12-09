@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ActionState, type QueryState, useAction, useQuery } from "#client/resultState.ts";
 import { UnstableSession } from "#test/UnstableSession.tsx";
 
@@ -45,7 +46,7 @@ export const resultSession = Effect.fnUntraced(function* <A, E>(view: Rendered, 
 	return {
 		current,
 		execute: () =>
-			act(async () => {
+			reactAct(async () => {
 				const state = current();
 				if ("dispatch" in state) {
 					state.dispatch();

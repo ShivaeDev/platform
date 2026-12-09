@@ -10,7 +10,6 @@ import { drivenScreen } from "#test/drivenScreen.ts";
 export const eventScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const pending = yield* SubscriptionRef.make(true);
 		const observing = yield* Deferred.make<void>();
 		const view = yield* render(createElement("main", { key: 0 }, createElement("output", { "aria-label": "Loading" }, "Loading")));

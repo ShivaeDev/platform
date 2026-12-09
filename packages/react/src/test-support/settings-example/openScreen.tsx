@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import type { Screen } from "#test/Screen.ts";
@@ -18,7 +18,7 @@ export function openScreen(screen: Screen, url: string, token: string, entityId:
 				client,
 				driver: screenDriver({
 					act: async (action) => {
-						await act(action);
+						await reactAct(action);
 					},
 					pending: () =>
 						root.registry.get(client.status).connection !== "live"

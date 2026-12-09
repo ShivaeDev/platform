@@ -1,9 +1,9 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
-import { act } from "react";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import { authAction } from "@shivaedev/react/client/authAction.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
@@ -53,7 +53,7 @@ export const signOut = storyKit({
 	stages: ["screen"],
 	verbs: (engine, story) => {
 		const driver = screenDriver({
-			act,
+			act: reactAct,
 			pending: () => screenView(engine).container.querySelector('[role="status"]') !== null,
 			root: () => screenView(engine).container,
 			tell: story.tell,
@@ -63,7 +63,7 @@ export const signOut = storyKit({
 			return engine.render(false);
 		});
 		const responseArrives = Effect.promise(() =>
-			act(async () => {
+			reactAct(async () => {
 				story.tell("the sign-out response arrives");
 				engine.response.resolve({ data: {}, error: null });
 				await engine.response.promise;

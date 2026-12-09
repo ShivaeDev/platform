@@ -36,7 +36,6 @@ export interface Screen extends ScreenSurface {
 }
 
 export const createScreen = Effect.fn("ScreenStory.createScreen")(function* () {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	const engine: Screen = {
 		auth: undefined,
 		client: yield* notesClient(),

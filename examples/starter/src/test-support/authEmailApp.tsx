@@ -1,6 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { ConfigProvider, DateTime, Effect, Layer, Schema } from "effect";
-import { act } from "react";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
@@ -12,6 +11,7 @@ import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { accountModule } from "#client/accountModule.tsx";
@@ -65,7 +65,7 @@ export const authEmailApp = storyKit({
 	verbs: (engine, story) => {
 		const { host, mail, testing, surface, auth } = engine;
 		const driver = screenDriver({
-			act,
+			act: reactAct,
 			pending: () => surface.view?.registry.get(auth.actions.resetPassword).waiting ?? false,
 			root: () => screenView(surface).container,
 			tell: story.tell,
@@ -129,7 +129,7 @@ export const authEmailApp = storyKit({
 						registry: view.registry,
 					});
 					yield* view.render(<RouterProvider router={router} />);
-					yield* Effect.promise(() => act(() => router.load()));
+					yield* Effect.promise(() => reactAct(() => router.load()));
 					yield* driver.settle();
 				}),
 			requestsConfirmation: () => {

@@ -1,6 +1,7 @@
 import { Deferred, Effect, Fiber, Queue, Stream } from "effect";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
@@ -10,7 +11,6 @@ import { readPageHost } from "#test/readPageHost.ts";
 export const activityPage = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const host = yield* readPageHost;
 		const view = yield* mountApp({
 			create: Effect.sync(() => activityPageClient(host.url)),
@@ -27,13 +27,13 @@ export const activityPage = storyKit({
 	verbs: ({ client, raw, host, view, writer }, story) => {
 		const activity = clientActivity(client);
 		const pending = activityScreenSignal(activity);
-		const driver = screenDriver({ act, activity: pending, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, activity: pending, root: view.container, tell: story.tell });
 		const idle = activityScreenSignal(activity, isClientIdle);
 		function startWaiting(signal: typeof pending) {
 			return Effect.gen(function* () {
 				const observing = yield* Deferred.make<void>();
 				const observed = Object.assign(signal.pipe(Stream.tap(() => Deferred.succeed(observing, undefined))), { current: signal.current });
-				const settling = screenDriver({ act, pending: observed, root: view.container, tell: story.tell });
+				const settling = screenDriver({ act: reactAct, pending: observed, root: view.container, tell: story.tell });
 				const fiber = yield* settling.settle().pipe(Effect.forkScoped({ startImmediately: true }));
 				yield* Effect.raceFirst(Deferred.await(observing), Fiber.join(fiber));
 				return { finish: Fiber.join(fiber), state: Effect.sync(() => (fiber.pollUnsafe() === undefined ? "waiting" : "settled")) };
@@ -47,15 +47,15 @@ export const activityPage = storyKit({
 			holdRefresh: () => Effect.sync(host.holdRead),
 			holdSave: () => Effect.sync(host.holdWrite),
 			readMissing: () => raw["page.get"]({ id: 99 }).pipe(Effect.match({ onFailure: (error) => error._tag, onSuccess: (title) => title })),
-			refreshStarted: () => Effect.promise(() => act(() => Effect.runPromise(Queue.take(host.reading)))),
+			refreshStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.reading)))),
 			releaseRefresh: () => Effect.sync(host.releaseRead),
 			releaseSave: () => Effect.sync(host.releaseWrite),
 			releaseSecondPage: () => Deferred.succeed(host.held, "hint"),
 			saved: () => Effect.sync(() => driver.text("[data-saved]")),
-			saveStarted: () => Effect.promise(() => act(() => Effect.runPromise(Queue.take(host.writing)))),
+			saveStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.writing)))),
 			secondTitle: () => Effect.sync(() => driver.text("[data-second]")),
 			shown: () =>
-				screenDriver({ act, activity: idle, root: view.container, tell: story.tell })
+				screenDriver({ act: reactAct, activity: idle, root: view.container, tell: story.tell })
 					.settle()
 					.pipe(Effect.andThen(Effect.sync(() => driver.text("output")))),
 			startRead: () =>

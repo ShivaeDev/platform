@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { act } from "react";
 import { loadQuery } from "@shivaedev/react/adapters/loadQuery.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { Notices } from "#client/Notices.tsx";
 import { DeleteControl } from "#modules/notes/test-support/DeleteControl.tsx";
 import { connectedIn, type Screen } from "#modules/notes/test-support/screenState.ts";
@@ -36,7 +36,7 @@ export function deleteControlVerbs(engine: Screen, tell: (line: string) => void)
 				if (button.disabled) {
 					throw new Error(`Cannot delete ${title} while its control is disabled`);
 				}
-				await act(async () => button.click());
+				await reactAct(async () => button.click());
 			}),
 		deleteState: (title: string) =>
 			Effect.sync(() => {

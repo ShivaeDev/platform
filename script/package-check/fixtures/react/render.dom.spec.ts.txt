@@ -1,14 +1,12 @@
 import { Deferred, Effect, Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { expect, it } from "vitest";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { act as renderedAct, expectNoReactWarnings, render, type Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { act, render, type Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-expectNoReactWarnings();
 
 it("renders with the packed testing entry and releases the registry when the scope closes", () =>
   Effect.runPromise(Effect.gen(function* () {
@@ -26,12 +24,12 @@ it("renders with the packed testing entry and releases the registry when the sco
       const view: Rendered = yield* render(createElement(Component));
       expect(view.registry.get(resource)).toBe("ready");
       const screen = screenDriver({
-        act,
+        act: reactAct,
         pending: AtomRegistry.toStream(view.registry, Atom.map(query, (result) => result.waiting)),
         root: view.container,
         tell: () => undefined,
       });
-      yield* renderedAct(Deferred.succeed(answer, "settled"));
+      yield* act(Deferred.succeed(answer, "settled"));
       yield* screen.settle();
       expect(screen.text("output")).toBe("settled");
       yield* view.render(createElement("output", null, "rerendered"));

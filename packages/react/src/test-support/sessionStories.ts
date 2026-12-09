@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { act } from "react";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { orderDatabase, testDatabase } from "#test/order-example/postgres.ts";
@@ -34,7 +34,7 @@ function sessionVerbs(state: State, screen: Screen) {
 		const view = opened(state);
 		return screenDriver({
 			act: async (action) => {
-				await act(action);
+				await reactAct(action);
 			},
 			pending: view.pending,
 			root: view.container,

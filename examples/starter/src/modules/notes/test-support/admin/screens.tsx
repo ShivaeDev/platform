@@ -1,12 +1,12 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { DateTime, Effect } from "effect";
-import { act } from "react";
 import { isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
@@ -39,7 +39,7 @@ export const adminScreens = storyKit({
 	stages: ["accounts", "notes", "screen"],
 	verbs: (engine, story) => {
 		const ui = uiScreenVerbs(engine, story.tell);
-		const controls = screenDriver({ act, root: () => screenView(engine).container, tell: story.tell });
+		const controls = screenDriver({ act: reactAct, root: () => screenView(engine).container, tell: story.tell });
 		function container() {
 			return screenView(engine).container;
 		}

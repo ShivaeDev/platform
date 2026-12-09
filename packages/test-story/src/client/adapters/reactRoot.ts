@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
+import { actEnvironment } from "#client/adapters/actEnvironment.ts";
 
 type ReactModules = readonly [
 	typeof import("@effect/atom-react"),
@@ -25,6 +26,7 @@ export const mount = Effect.fnUntraced(function* (options: RootOptions | undefin
 	const container = document.createElement("div");
 	document.body.append(container);
 	const root = createRoot(container, options);
+	const act = actEnvironment(react.act);
 	let mounted = true;
 	function paint(node: ReactNode, transition: boolean) {
 		const element = react.createElement(RegistryContext.Provider, { value: registry }, node);
@@ -42,13 +44,13 @@ export const mount = Effect.fnUntraced(function* (options: RootOptions | undefin
 		container,
 		registry,
 		render: (node: ReactNode, settings?: { readonly transition?: boolean }) =>
-			Effect.promise(() => react.act(async () => paint(node, settings?.transition ?? false))),
+			Effect.promise(() => act(async () => paint(node, settings?.transition ?? false))),
 		unmount: Effect.suspend(() => {
 			if (!mounted) {
 				return Effect.void;
 			}
 			mounted = false;
-			return Effect.promise(() => react.act(async () => root.unmount())).pipe(Effect.ensuring(Effect.sync(release)));
+			return Effect.promise(() => act(async () => root.unmount())).pipe(Effect.ensuring(Effect.sync(release)));
 		}),
 	};
 });

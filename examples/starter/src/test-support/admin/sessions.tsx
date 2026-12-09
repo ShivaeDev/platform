@@ -1,7 +1,7 @@
 import { DateTime, Effect } from "effect";
-import { act } from "react";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ScreenDriver, screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
@@ -73,7 +73,7 @@ export const adminSessionsOpen = adminSessions.trait(
 		});
 		Object.assign(engine, screen);
 		engine.driver = screenDriver({
-			act,
+			act: reactAct,
 			activity: screen.activity(),
 			pending: screen.pending,
 			root: screen.view.container,

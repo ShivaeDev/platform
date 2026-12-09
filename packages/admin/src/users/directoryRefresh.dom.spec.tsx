@@ -1,8 +1,5 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { directoryScreen, mappedDirectoryScreen } from "#test/directoryScreen.tsx";
-
-expectNoReactWarnings();
 
 for (const [screen, mapping] of [
 	[directoryScreen, "default"],

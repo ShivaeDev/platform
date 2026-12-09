@@ -4,7 +4,7 @@ import { Deferred, Effect, Equal } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
-import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { routerApp } from "#test/routerApp.ts";
 import { type NoteFailure, type NoteMissing, routerClient } from "#test/routerClient.ts";

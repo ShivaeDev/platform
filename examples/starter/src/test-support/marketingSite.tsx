@@ -1,7 +1,7 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
-import { act } from "react";
 import { clientApp } from "@shivaedev/react/client/app.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { App } from "#client/App.tsx";
 import { accountModule } from "#client/accountModule.tsx";
@@ -53,7 +53,7 @@ export function openedAt(path: string, viewer: "alice" | undefined, history: Sit
 			// The screen outlives this trait's scope, so the router still listens when the address goes back.
 			yield* Effect.acquireRelease(
 				Effect.sync(() => window.history.replaceState(null, "", path)),
-				() => Effect.promise(() => act(async () => window.history.replaceState(null, "", "/"))),
+				() => Effect.promise(() => reactAct(async () => window.history.replaceState(null, "", "/"))),
 			);
 		}
 		const view = yield* acquireScreen(engine);

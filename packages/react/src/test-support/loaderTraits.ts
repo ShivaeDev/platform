@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { atomRemoved, idleRegistry } from "#test/idleRegistry.ts";
 import { loaderRoute } from "#test/loaderRoute.tsx";
 import { loaderScreen } from "#test/loaderScreen.tsx";
@@ -37,8 +37,8 @@ export function noteLoadedButNotMounted(title: string) {
 		engine.mountGate.wait = () => engine.mount.promise;
 		yield* loaderRoute(engine);
 		yield* Effect.promise(async () => {
-			await act(async () => engine.host.respond(title));
-			await act(() => engine.loaded.promise);
+			await reactAct(async () => engine.host.respond(title));
+			await reactAct(() => engine.loaded.promise);
 		});
 	});
 }
@@ -54,8 +54,8 @@ export function noteLeftAfterShowing(title: string) {
 			const registry = sessionRegistry(engine);
 			const swept = atomRemoved(registry, engine.host.atom);
 			yield* Effect.promise(async () => {
-				await act(async () => home.click());
-				await act(() => swept);
+				await reactAct(async () => home.click());
+				await reactAct(() => swept);
 			});
 			yield* settle(engine, () => undefined);
 		},

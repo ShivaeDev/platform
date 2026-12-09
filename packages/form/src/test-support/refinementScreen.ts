@@ -1,13 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useSubmit } from "#react.ts";
 import { Passwords } from "#test/schemaMessages.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
 function makePasswords() {
 	return form(Passwords, { initialValues: { confirmation: "second", password: "first" }, onSubmit: Effect.succeed });
@@ -33,7 +32,7 @@ export const refinementScreen = storyKit({
 		submit: () =>
 			Effect.promise(async () => {
 				story.tell("submit the mismatched passwords");
-				await act(() => {
+				await reactAct(() => {
 					const button = view.container.querySelector("button");
 					if (button === null) {
 						throw new Error("The Save button is missing");

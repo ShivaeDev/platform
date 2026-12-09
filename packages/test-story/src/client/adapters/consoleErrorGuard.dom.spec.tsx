@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { guardScreen, ScreenFailure } from "#test/guardScreen.tsx";
 
 guardScreen.it(
-	"a screen failure declared to the warnings guard shows the screen's alert and passes the story",
+	"a screen failure declared to the console error guard shows the screen's alert and passes the story",
 	[],
 	function* ({ alert, expectCaughtError, openScreen }) {
 		const onCaughtError = yield* expectCaughtError((error) => error instanceof ScreenFailure);
@@ -14,7 +14,7 @@ guardScreen.it(
 );
 
 guardScreen.it.fails(
-	"the warnings guard fails a story whose screen throws an error it was not told to expect",
+	"the console error guard fails a story whose screen throws an error it was not told to expect",
 	[],
 	function* ({ expectCaughtError, openScreen }) {
 		const onCaughtError = yield* expectCaughtError((error) => error instanceof ScreenFailure);
@@ -25,7 +25,7 @@ guardScreen.it.fails(
 );
 
 guardScreen.it.fails(
-	"the warnings guard fails a story whose expected screen failure renders a React warning",
+	"the console error guard fails a story whose expected screen failure renders a React warning",
 	[],
 	function* ({ expectCaughtError, openScreen }) {
 		const onCaughtError = yield* expectCaughtError((error) => error instanceof ScreenFailure);
@@ -35,7 +35,7 @@ guardScreen.it.fails(
 );
 
 guardScreen.it.fails(
-	"the warnings guard fails a story whose expected screen failure never happens",
+	"the console error guard fails a story whose expected screen failure never happens",
 	[],
 	function* ({ expectCaughtError, heading, openScreen }) {
 		const onCaughtError = yield* expectCaughtError((error) => error instanceof ScreenFailure);
@@ -52,6 +52,14 @@ guardScreen.it("an update outside React's act leaves the story to its screen's o
 	expect(yield* status()).toBe("updated");
 });
 
-guardScreen.it.fails("the warnings guard fails a story that leaves console.error replaced", [], function* ({ holdsConsoleError }) {
+guardScreen.it.fails(
+	"the console error guard fails a story that calls React's act outside test-story's act environment",
+	[],
+	function* ({ updatesInUnmarkedAct }) {
+		yield* updatesInUnmarkedAct();
+	},
+);
+
+guardScreen.it.fails("the console error guard fails a story that leaves console.error replaced", [], function* ({ holdsConsoleError }) {
 	yield* holdsConsoleError();
 });

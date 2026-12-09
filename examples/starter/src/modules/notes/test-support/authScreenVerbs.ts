@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { relaunchApp } from "#modules/notes/test-support/screenSetup.tsx";
@@ -21,7 +21,7 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		}
 		return auth().auth.session.refresh.pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
 	}
-	const quietly = screenDriver({ act, root: () => screenView(engine).container, tell: () => undefined });
+	const quietly = screenDriver({ act: reactAct, root: () => screenView(engine).container, tell: () => undefined });
 	return {
 		authenticated: () =>
 			Effect.sync(() =>
@@ -54,13 +54,13 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		refreshSession: () =>
 			Effect.promise(async () => {
 				tell("the app's auth client refreshes the session");
-				await act(() => Effect.runPromise(refresh()));
+				await reactAct(() => Effect.runPromise(refresh()));
 			}),
 		refreshSessionOutcome: () =>
 			Effect.promise(async () => {
 				tell("the app's auth client checks the session and reports its outcome");
 				let outcome: string | undefined;
-				await act(async () => {
+				await reactAct(async () => {
 					outcome = await Effect.runPromise(
 						refresh().pipe(Effect.match({ onFailure: (failure) => ("_tag" in failure ? failure._tag : failure.code), onSuccess: () => "checked" })),
 					);
@@ -75,7 +75,7 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 		releaseSessionCheck: () =>
 			Effect.promise(async () => {
 				tell("the held session check answers");
-				await act(() => Promise.resolve(auth().releaseSessionCheck()));
+				await reactAct(() => Promise.resolve(auth().releaseSessionCheck()));
 			}),
 		sessionCheckStatus: () => Effect.sync(() => (engine.view?.container.textContent.includes("Checking your session") ? "shown" : "not shown")),
 		sessionChecks: () =>

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import { act } from "react";
 import type { draftPersistence } from "@shivaedev/form/adapters/draftPersistence.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { CreateDraftProbe, DirectDraftProbe } from "#test/CreateDraftProbe.tsx";
@@ -38,12 +38,12 @@ export const persistedCreateView = Effect.fnUntraced(function* (
 	return {
 		...view,
 		change: (value: string) =>
-			act(async () => {
+			reactAct(async () => {
 				await Effect.runPromise(driver.enter('input[name="name"]', value));
 			}),
 		form,
 		save: () =>
-			act(async () => {
+			reactAct(async () => {
 				await Effect.runPromise(driver.submit());
 			}),
 		saving: () => held.created?.saving ?? false,

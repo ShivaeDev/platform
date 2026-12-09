@@ -2,7 +2,23 @@ import { createRequire } from "node:module";
 import * as Effect from "effect/Effect";
 import { GlobalWindow } from "happy-dom";
 import WindowBrowserContext from "happy-dom/lib/window/WindowBrowserContext.js";
+import type * as React from "react";
 import { type Environment, populateGlobal } from "vitest/runtime";
+
+function optionalReact(load: NodeJS.Require): typeof React | undefined {
+	try {
+		load.resolve("react");
+	} catch {
+		return undefined;
+	}
+	const react: typeof React = load("react");
+	if (!("_currentValue" in react.createContext(undefined))) {
+		throw new Error(
+			`React ${react.version} has no _currentValue on a context, so test-story cannot reset contexts between stories.\nhelp: test-story reads React's context fields; update trackReactContexts for this React release.`,
+		);
+	}
+	return react;
+}
 
 const domEnvironment: Environment = {
 	name: "test-story-dom",
@@ -16,7 +32,8 @@ const domEnvironment: Environment = {
 			["fetch", "AbortController", "AbortSignal", "Headers", "Request", "Response"].map((name) => [name, Reflect.get(global, name)]),
 		);
 		const { trackReactContexts }: typeof import("#server/trackReactContexts.ts") = load("#server/trackReactContexts.ts");
-		const contexts = trackReactContexts(load("react"));
+		const react = optionalReact(load);
+		const contexts = react === undefined ? undefined : trackReactContexts(react);
 		const restoreOutbound = await Effect.runPromise(installOutbound({}, true));
 		const url = happyDOM.url ?? "http://localhost:3000";
 		const win = new GlobalWindow({
@@ -39,12 +56,14 @@ const domEnvironment: Environment = {
 			win.document.open();
 			win.document.close();
 			new WindowBrowserContext(win).getBrowserContext()?.cookieContainer.clearCookies();
-			contexts.reset();
+			contexts?.reset();
 			win.localStorage.clear();
 			win.sessionStorage.clear();
 		}
 		Object.defineProperty(global, Symbol.for("test-story.dom"), { configurable: true, value: freshDocument });
-		Object.defineProperty(global, Symbol.for("test-story.react-contexts"), { configurable: true, value: contexts.reset });
+		if (contexts !== undefined) {
+			Object.defineProperty(global, Symbol.for("test-story.react-contexts"), { configurable: true, value: contexts.reset });
+		}
 		return {
 			async teardown(target) {
 				try {
@@ -61,7 +80,7 @@ const domEnvironment: Environment = {
 					Reflect.deleteProperty(target, Symbol.for("test-story.dom"));
 					Reflect.deleteProperty(target, Symbol.for("test-story.react-contexts"));
 					restoreOutbound();
-					contexts.restore();
+					contexts?.restore();
 				}
 			},
 		};

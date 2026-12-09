@@ -5,8 +5,6 @@ import { workspaceServer } from "#test/pageHost.ts";
 import { WorkspaceScreen } from "#test/WorkspaceScreen.tsx";
 import { WorkspaceAccess, type WorkspaceRole } from "#test/workspaces.ts";
 
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
 export const pageScreens = storyKit({
 	clock: "test",
 	create: () => Effect.map(workspaceServer, ({ url }): { screen: Rendered | undefined; url: string } => ({ screen: undefined, url })),

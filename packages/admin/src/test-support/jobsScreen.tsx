@@ -1,9 +1,9 @@
 import { Deferred, Effect, Option } from "effect";
 import { TestClock } from "effect/testing";
-import { act } from "react";
 import { activityScreenSignal, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -15,15 +15,13 @@ import { queues as declarations, Mail } from "#test/jobsPages.ts";
 import { type JobsScreenEngine, jobsReadouts, screenOf } from "#test/jobsScreenReadouts.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
 function driverFor(engine: JobsScreenEngine, tell: (line: string) => void, settled?: typeof isClientIdle) {
-	return screenDriver({ act, activity: activityScreenSignal(engine.activity, settled), root: () => screenOf(engine), tell });
+	return screenDriver({ act: reactAct, activity: activityScreenSignal(engine.activity, settled), root: () => screenOf(engine), tell });
 }
 
 // The reopened subscriptions push over the socket after the clock step, so the step and the wait for their pushes share one act.
 function inScreenAct<A, E>(step: (clock: TestClock.TestClock) => Effect.Effect<A, E>) {
-	return TestClock.testClockWith((clock) => screenAct(act, step(clock)));
+	return TestClock.testClockWith((clock) => screenAct(reactAct, step(clock)));
 }
 
 export const jobsScreen = storyKit({

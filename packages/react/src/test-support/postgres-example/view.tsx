@@ -2,16 +2,15 @@ import { RegistryContext } from "@effect/atom-react";
 import { Effect } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { createRoot } from "react-dom/client";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import type { AtomServices } from "#AtomServices.ts";
 import { makeClient } from "#test/postgres-example/makeClient.ts";
 import { OrderEditor } from "#test/postgres-example/OrderEditor.tsx";
 
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
 async function interact(action: () => void) {
-	await act(async () => action());
+	await reactAct(async () => action());
 }
 
 export async function mountView(url: string, token = "alice-session") {
@@ -31,13 +30,13 @@ export async function mountView(url: string, token = "alice-session") {
 	document.body.append(container);
 	const root = createRoot(container);
 	async function close() {
-		await act(async () => root.unmount());
+		await reactAct(async () => root.unmount());
 		releaseQuery();
 		registry.dispose();
 		container.remove();
 	}
 	try {
-		await act(async () => root.render(createElement(RegistryContext.Provider, { value: registry }, createElement(OrderEditor, { client }))));
+		await reactAct(async () => root.render(createElement(RegistryContext.Provider, { value: registry }, createElement(OrderEditor, { client }))));
 	} catch (error) {
 		await close();
 		throw error;

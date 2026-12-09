@@ -1,8 +1,8 @@
 import { Effect } from "effect";
-import { act } from "react";
 import { activityScreenSignal, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { browserZone } from "#test/browserZone.ts";
@@ -20,7 +20,7 @@ function screenOf(engine: Engine) {
 }
 
 function driverFor(engine: Engine, tell: (line: string) => void, settled?: typeof isClientIdle) {
-	return screenDriver({ act, activity: activityScreenSignal(engine.activity, settled), root: () => screenOf(engine), tell });
+	return screenDriver({ act: reactAct, activity: activityScreenSignal(engine.activity, settled), root: () => screenOf(engine), tell });
 }
 
 export const sessionsScreen = storyKit({
@@ -68,7 +68,6 @@ export const sessionsScreen = storyKit({
 export const unprivilegedViewer = sessionsScreen.trait("viewer", "bob has no sessions permission", (engine) => engine.as("bob"));
 
 const openView = Effect.fnUntraced(function* (engine: Engine) {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	engine.screen = yield* render(<SessionsScreenApp engine={engine} />);
 	yield* driverFor(engine, () => undefined).settle();
 });

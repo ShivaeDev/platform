@@ -3,12 +3,12 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { SqlClient } from "effect/sql";
-import { act } from "react";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -35,7 +35,6 @@ export const notesApp = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const host = yield* createCookieHost();
 		const authStorage = yield* authTestDatabase;
 		const signIn = heldSignIn(host.fetch);
@@ -60,7 +59,7 @@ export const notesApp = storyKit({
 	runIf: testDatabase,
 	stages: ["account", "transport", "screen"],
 	verbs: (engine, story) => {
-		const quietly = screenDriver({ act, root: () => screenView(engine).container, tell: () => undefined });
+		const quietly = screenDriver({ act: reactAct, root: () => screenView(engine).container, tell: () => undefined });
 		return {
 			...uiScreenVerbs(engine, story.tell),
 			...engine.members.verbs(story.tell),

@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import * as Clock from "effect/Clock";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -29,7 +29,7 @@ export const timersStory = storyKit({
 	stages: [],
 	verbs: ({ clock, onSelect, pending, runtime, screen, selections, view }, story) => {
 		screen.tell = story.tell;
-		const driver = screenDriver({ act, clock, pending, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, clock, pending, root: view.container, tell: story.tell });
 		function pointer(type: string, line: string) {
 			return screen.act(line, () => {
 				const button = view.container.querySelector("button");
@@ -45,7 +45,7 @@ export const timersStory = storyKit({
 				Effect.promise(async () => {
 					story.tell("advance to the next registered timer");
 					let advanced = false;
-					await act(async () => {
+					await reactAct(async () => {
 						advanced = await Effect.runPromise(clock.advanceNext);
 					});
 					return advanced ? "timer ran" : "no timer";

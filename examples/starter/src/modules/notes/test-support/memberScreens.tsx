@@ -2,12 +2,12 @@ import { RegistryContext } from "@effect/atom-react";
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { activityScreenSignal, type ClientActivity, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { sessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import { RouterProvider } from "@shivaedev/react/RouterProvider.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { memberScreens } from "@shivaedev/test-story/server/adapters/memberScreens.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { accountModule } from "#client/accountModule.tsx";
@@ -45,11 +45,11 @@ export function notesMemberScreens(baseUrl: string) {
 				Effect.sync(() => createRoot(member.root)),
 				(rendered) =>
 					Effect.promise(async () => {
-						await act(() => rendered.unmount());
+						await reactAct(() => rendered.unmount());
 					}),
 			);
 			yield* Effect.promise(async () => {
-				await act(() => {
+				await reactAct(() => {
 					root.render(
 						<RegistryContext.Provider value={member.registry}>
 							<RouterProvider router={router} />
@@ -63,8 +63,8 @@ export function notesMemberScreens(baseUrl: string) {
 			if (activity === undefined) {
 				throw new Error(`No client for ${member.name}`);
 			}
-			const driver = screenDriver({ act, activity: activityScreenSignal(activity), root: member.root, tell });
-			const idle = screenDriver({ act, activity: activityScreenSignal(activity, isClientIdle), root: member.root, tell });
+			const driver = screenDriver({ act: reactAct, activity: activityScreenSignal(activity), root: member.root, tell });
+			const idle = screenDriver({ act: reactAct, activity: activityScreenSignal(activity, isClientIdle), root: member.root, tell });
 			return {
 				addsNote: (title: string) =>
 					Effect.gen(function* () {

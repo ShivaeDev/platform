@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ScreenFieldTarget, screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
@@ -7,7 +7,7 @@ import { settleScreen } from "#test-support/settleScreen.ts";
 export function uiScreenVerbs(engine: ScreenSurface, tell: (line: string) => void) {
 	const driver = screenDriver({
 		act: async (action) => {
-			await act(action);
+			await reactAct(action);
 		},
 		root: () => screenView(engine).container.ownerDocument.body,
 		tell,

@@ -1,9 +1,9 @@
 import { RegistryContext } from "@effect/atom-react";
 import { Effect, Option, Ref } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Access } from "#test/Access.ts";
 import { CollectionView } from "#test/CollectionView.tsx";
@@ -18,7 +18,7 @@ const openScreen = Effect.fnUntraced(function* (engine: Engine) {
 		</RegistryContext.Provider>,
 	);
 	yield* Effect.promise(() =>
-		act(async () => {
+		reactAct(async () => {
 			await Effect.runPromiseExit(AtomRegistry.getResult(engine.registry, engine.query));
 		}),
 	);
@@ -37,7 +37,6 @@ export const collectionScreen = storyKit({
 	verbs: (engine, story) => ({
 		open: () => {
 			story.tell("the caller opens the session-scoped collection page in its owning registry");
-			Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 			return openScreen(engine);
 		},
 		shown: () => engine.screen?.container.textContent,

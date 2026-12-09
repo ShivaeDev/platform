@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { act } from "react";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { type ScreenTarget, screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { background } from "#test/attempt.ts";
@@ -11,7 +11,6 @@ import { WaitPage } from "#test/WaitPage.tsx";
 export const waitScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const previous = window.location.href;
 		window.location.href = "http://localhost:3000/app";
 		yield* Effect.addFinalizer(() =>
@@ -30,7 +29,7 @@ export const waitScreen = storyKit({
 			clock,
 			screenDriver({
 				act: async (action) => {
-					await act(action);
+					await reactAct(action);
 				},
 				...(reportsPending ? { pending: () => false } : {}),
 				root: view.container,
@@ -64,7 +63,7 @@ export const duplicateText = waitScreen.trait("screen", "two visible readouts ca
 export const openDialog = waitScreen.trait("screen", "Preferences is open in a portal", ({ view }) =>
 	screenDriver({
 		act: async (action) => {
-			await act(action);
+			await reactAct(action);
 		},
 		root: view.container,
 		tell: () => undefined,

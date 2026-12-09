@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { boundNotes, type Screen } from "#modules/notes/test-support/screenState.ts";
 import { screenView } from "#test-support/screenState.ts";
@@ -27,7 +27,7 @@ export function notesRefreshVerbs(engine: Screen, tell: (line: string) => void) 
 				const { registry } = screenView(engine);
 				const signals = querySignals(boundNotes(engine).list.query());
 				const before = registry.get(signals).completed;
-				await act(async () => {
+				await reactAct(async () => {
 					engine.client.releaseList();
 					await Effect.runPromise(
 						until(AtomRegistry.toStream(registry, signals), ({ completed }) => completed > before, { name: "released notes list" }),

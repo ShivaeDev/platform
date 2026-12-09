@@ -1,5 +1,5 @@
 import type { Effect } from "effect";
-import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { queryStories } from "#test/queryStories.ts";
 import { queryVerbs } from "#test/queryVerbs.ts";
 import { queryView } from "#test/queryView.ts";

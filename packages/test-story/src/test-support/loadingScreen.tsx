@@ -1,13 +1,11 @@
 import { Clock, Effect } from "effect";
-import { act } from "react";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { type ScreenDriverOptions, screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { refusal } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 import { type LoadingIndicator, LoadingPage } from "#test/LoadingPage.tsx";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
 interface State {
 	budgets: Pick<ScreenDriverOptions, "loadingTimeoutMs" | "timeoutMs">;
@@ -25,7 +23,7 @@ function readyAfter(state: State) {
 			Effect.sleep(state.delay).pipe(
 				Effect.andThen(
 					Effect.sync(() => {
-						act(ready);
+						reactAct(ready);
 					}),
 				),
 				Effect.provideService(Clock.Clock, state.clock.boundary),
@@ -59,7 +57,7 @@ export const loadingScreen = storyKit({
 		if (!(root instanceof HTMLElement)) {
 			throw new Error("The loading screen has no root");
 		}
-		const driver = screenDriver({ ...state.budgets, act, root, tell: story.tell });
+		const driver = screenDriver({ ...state.budgets, act: reactAct, root, tell: story.tell });
 		let elapsed = 0;
 		function timed<A>(action: Effect.Effect<A>) {
 			return Effect.gen(function* () {

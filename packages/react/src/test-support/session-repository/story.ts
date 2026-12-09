@@ -3,13 +3,14 @@ import { Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -24,7 +25,6 @@ const layer = makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: 
 type Mode = "get" | "compared";
 
 const create = Effect.gen(function* () {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	const host = yield* openHost((yield* PostgresTestDatabase).url);
 	const run = Effect.runPromiseWith(yield* Effect.context());
 	return { host, run, screens: new Map<string, Effect.Success<ReturnType<typeof openScreen>>>() };
@@ -44,7 +44,7 @@ const openScreen = Effect.fnUntraced(function* (address: string, account: string
 	);
 	const query = client.api.api[mode].query({ id: 1 });
 	yield* screen.render(createElement(Note, { query }));
-	yield* Effect.promise(() => act(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, query)))));
+	yield* Effect.promise(() => reactAct(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, query)))));
 	return { query, screen };
 });
 
@@ -78,7 +78,7 @@ export const sessionRepository = storyKit({
 		workerWrites: (title: string) => {
 			story.tell(`a worker repository commits ${title} without a request identity or explicit invalidation`);
 			return Effect.promise(() =>
-				act(async () => {
+				reactAct(async () => {
 					await Effect.runPromise(host.write(title));
 					const answers = Promise.all([...screens].map(([account, current]) => awaitAnswer(account, current, title)));
 					const completed = Effect.promise(() => answers);

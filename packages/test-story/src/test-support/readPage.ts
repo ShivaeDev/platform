@@ -3,10 +3,11 @@ import { Deferred, Effect, Fiber, PubSub, Queue } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { browserReads } from "#server/browserReads.ts";
 import { domFetch } from "#server/domFetch.ts";
 import { screenDriver } from "#server/screenDriver.ts";
@@ -18,7 +19,6 @@ import { makePageClient, ReadPageView } from "#test/readPageView.ts";
 export const readPage = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const { url, held, opened } = yield* readPageHost;
 		const openings = yield* PubSub.subscribe(opened);
 		const transport = readPageTransport();
@@ -29,7 +29,7 @@ export const readPage = storyKit({
 		const writer = yield* makeClient({ read: ReadPage }, { url, webSocketConstructor: layerWebSocketConstructor }).client;
 		const view = yield* render(createElement(ReadPageView, { client, fetch, sessionPending }));
 		const screen = screenDriver({
-			act,
+			act: reactAct,
 			activity: activityScreenSignal(clientActivity(client), isClientIdle),
 			pending: AtomRegistry.toStream(view.registry, sessionPending),
 			root: view.container,
@@ -77,7 +77,7 @@ export const readPage = storyKit({
 		nextResult: () =>
 			Effect.promise(async () => {
 				let result: string | undefined;
-				await act(async () => {
+				await reactAct(async () => {
 					result = await Effect.runPromise(Queue.take(updates));
 				});
 				return result;

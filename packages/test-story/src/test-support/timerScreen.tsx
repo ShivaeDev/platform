@@ -1,8 +1,8 @@
 import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { screenPending } from "@shivaedev/react/screenPending.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
@@ -12,7 +12,6 @@ import { TimerSearch } from "#test/TimerSearch.tsx";
 export const timerScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const clock = yield* watchedClock;
 		const runtime = Atom.runtime(Layer.succeed(Clock.Clock, clock));
 		const view = yield* mountApp({ create: Effect.succeed(runtime), render: (owner) => <TimerSearch runtime={owner} /> });
@@ -23,12 +22,12 @@ export const timerScreen = storyKit({
 	name: "timer screen",
 	stages: [],
 	verbs: ({ clock, pending, view }, story) => {
-		const driver = screenDriver({ act, clock, pending, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, clock, pending, root: view.container, tell: story.tell });
 		return {
 			...driver,
 			beginPress: () =>
 				Effect.promise(async () => {
-					await act(() => {
+					await reactAct(() => {
 						story.tell("press the diary row");
 						const button = view.container.querySelector("button");
 						if (button === null) {
@@ -41,7 +40,7 @@ export const timerScreen = storyKit({
 			row: () => Effect.sync(() => driver.text("button")),
 			timePasses: (millis: number) =>
 				Effect.promise(() =>
-					act(async () => {
+					reactAct(async () => {
 						story.tell(`${millis} ms pass`);
 						await Effect.runPromise(clock.adjust(millis));
 					}),

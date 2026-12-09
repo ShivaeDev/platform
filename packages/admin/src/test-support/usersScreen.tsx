@@ -1,6 +1,5 @@
 import { username } from "better-auth/plugins";
 import { Effect, Option, Stream } from "effect";
-import { act } from "react";
 import {
 	activityScreenSignal,
 	type ClientActivity,
@@ -11,6 +10,7 @@ import {
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { UsersView } from "#client/UsersView.ts";
@@ -30,8 +30,6 @@ type Engine = Effect.Success<typeof usersEngine> & {
 	readonly sessions: Map<string, Headers>;
 };
 
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
 function driverFor(engine: Engine, tell: (line: string) => void, settled?: (state: ClientActivityState) => boolean) {
 	// The view's client exists only once the screen opens, after the verbs are made.
 	function signal() {
@@ -39,7 +37,7 @@ function driverFor(engine: Engine, tell: (line: string) => void, settled?: (stat
 	}
 	return screenDriver({
 		act: async (action) => {
-			await act(action);
+			await reactAct(action);
 		},
 		activity: Object.assign(Stream.unwrap(Effect.sync(signal)), { current: Effect.suspend(() => signal().current) }),
 		pending: () => screenOf(engine).querySelector('[role="status"]') !== null,

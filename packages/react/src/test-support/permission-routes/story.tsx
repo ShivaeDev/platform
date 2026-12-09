@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { isServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
-import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { permissionApp } from "#test/permission-routes/app.tsx";
 import type { Role } from "#test/permission-routes/feature.ts";

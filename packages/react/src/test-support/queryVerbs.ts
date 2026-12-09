@@ -1,7 +1,7 @@
 import { Cause, Deferred, Effect, Exit } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import type { QueryOptions } from "#client/resultState.ts";
 import { queryReadouts } from "#test/queryReadouts.ts";
 import { native, type State, view } from "#test/queryState.ts";
@@ -30,7 +30,7 @@ export function queryVerbs(state: State, screen: Screen) {
 			settle(label, `read ${label} fails as Unavailable: ${message}`, Exit.fail({ _tag: "Unavailable", message })),
 		interruptedReads: () =>
 			Effect.promise(async () => {
-				await act(async () => undefined);
+				await reactAct(async () => undefined);
 				return [...state.reads.interrupted];
 			}),
 		invalidate: (label: string) => {

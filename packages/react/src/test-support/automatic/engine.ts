@@ -32,7 +32,6 @@ export interface Engine {
 }
 
 export function* open() {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	const clock = yield* watchedClock;
 	const database = yield* PostgresTestDatabase;
 	const delivered = yield* notifications;
