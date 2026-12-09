@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2026-12-09
+
+### Added
+
+- `backoff(first, maximum)` from `backoff.ts` is the schedule for asking again after a transient failure. Each wait doubles from `first` until it reaches `maximum`, and every wait, including the waits at `maximum`, lasts between four fifths and six fifths of its delay.
+
 ## 0.20.0 - 2026-12-08
 
 ### Breaking

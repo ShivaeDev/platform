@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.4 - 2026-12-09
+
+### Changed
+
+- Generated apps pin pnpm 12.26.0. An existing app adopts it by setting `packageManager` to `pnpm@12.26.0`.
+- Generated apps' notes kits run an Effect inside React's `act` with test-story's `act(effect)` instead of `reactAct` around `Effect.runPromise`, so a kit has one pattern per job: `act(effect)` for an Effect and `reactAct` for a plain callback.
+
 ## 0.54.3 - 2026-12-08
 
 ### Changed

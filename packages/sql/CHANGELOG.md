@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.63.0 - 2026-12-09
+
+### Changed
+
+- the PostgreSQL change listener reconnects on `backoff` from one second up to ten seconds, where it used to wait one second each time.
+
+### Breaking
+
+- `PostgresChangesOptions` no longer takes `retryDelay`. Remove the option; the listener now reconnects on the shared `backoff`.
+
 ## 0.62.1 - 2026-12-08
 
 ### Changed

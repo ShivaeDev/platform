@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.1 - 2026-12-09
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.20.0 to 0.21.0.
+- Update `@shivaedev/http` from 0.16.1 to 0.16.2.
+
 ## 0.26.0 - 2026-12-08
 
 ### Breaking

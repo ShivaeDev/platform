@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 - 2026-12-09
+
+### Breaking
+
+- `@shivaedev/access/requirePermission.ts` is removed; enforcing a grant during a request belongs to `@shivaedev/identity`. Replace `yield* requirePermission(yield* SessionUser, permission)` with `yield* requirePermission(permission)` from `@shivaedev/identity/server/requirePermission.ts`, which reads `SessionUser` from the environment and fails with the same `Forbidden`.
+- a role set's `hasPermission(role, permission)` is replaced by `grants(role)`, which returns the grants the role declares. Replace `Access.hasPermission(role, permission)` with `hasPermission(Access.grants(role), permission)`, using `hasPermission` from `@shivaedev/access/permission.ts`.
+- a role set's `requireAccess(user, permission, ownerId)` is removed, because it judged the role's declared grants instead of the session's resolved ones. Replace `yield* Access.requireAccess({ id, role }, permission, ownerId)` with `yield* requireAccess(permission, ownerId)` from `@shivaedev/identity/server/requireAccess.ts`, which reads `SessionUser` and no longer needs `Access.resolve(user.role)` first. `Access.canAccess(user, permission, ownerId)` stays as the boolean check.
+
 ## 0.7.7 - 2026-12-08
 
 ### Changed
