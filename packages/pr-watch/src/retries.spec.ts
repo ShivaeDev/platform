@@ -55,6 +55,32 @@ watch.it(
 	},
 );
 
+watch.it(
+	"the retry after an unanswered request also fails as a network error after 30 seconds and closes its connection",
+	[openPr(1), watching(1), heartbeatsOff],
+	function* ({ errors, heldGitHubConnections, stalledRequestWaits, startWatch, timePasses, transportStalls }) {
+		yield* transportStalls();
+		yield* startWatch();
+		yield* stalledRequestWaits("30 seconds");
+		yield* timePasses("1 minute");
+		expect(yield* errors()).toStrictEqual(["GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/"]);
+
+		yield* stalledRequestWaits("30 seconds");
+
+		yield* outcomes([
+			[
+				"errors",
+				() => errors(),
+				[
+					"GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/",
+					"GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/",
+				],
+			],
+			["connections GitHub still holds", () => heldGitHubConnections(), 0],
+		]);
+	},
+);
+
 for (const status of [HttpStatus.fromLiteral("Unauthorized"), HttpStatus.fromLiteral("Forbidden"), HttpStatus.fromLiteral("NotFound")]) {
 	watch.it(
 		`HTTP ${status} on PR 1's detail stops the watch at once`,
