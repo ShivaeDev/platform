@@ -6,7 +6,7 @@ import type { WaitResult } from "#waitResult.ts";
 
 export function waitVerbs(engine: Engine, tell: (line: string) => void) {
 	const { process } = engine;
-	const settled = process.settledUnless(() => engine.io.control.stalled > 0);
+	const settled = process.settledUnless(() => engine.github.transport.stalled() > 0);
 	function print(result: WaitResult) {
 		return Effect.sync(() => {
 			engine.wait.printed.push(result);

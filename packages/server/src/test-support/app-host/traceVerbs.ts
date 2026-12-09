@@ -61,6 +61,10 @@ function reasonWords(reason: Cause.Reason<unknown>) {
 
 export function traceVerbs(state: HostState, tell: (line: string) => void) {
 	return {
+		blobStorageUrl: () =>
+			state.blobStorageUrl === undefined
+				? Effect.die(new Error("Configure the host with callbackDiagnostics before reading its blob storage URL"))
+				: Effect.succeed(state.blobStorageUrl),
 		collectorAnswers: (count: number) => {
 			tell(`the native OTLP HTTP client posts ${count} exports in a row to the collector`);
 			return io(() => collectorAnswers(state, count));

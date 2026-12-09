@@ -38,6 +38,8 @@ export const fakeGitHub = Effect.gen(function* () {
 			rest: { path: "/:path*", reply: answer },
 		},
 	});
+	const routes = ["graphql", "rest"] as const;
+	let stalling = false;
 	return {
 		...state,
 		...roundSignals(),
@@ -45,6 +47,20 @@ export const fakeGitHub = Effect.gen(function* () {
 		directory,
 		holdRequest: (path: string) => server.hold("rest", { once: true, params: { path: new URL(path, server.url).pathname.slice(1) } }),
 		requests,
+		transport: {
+			abandoned: server.untilAbandoned(() => true, { name: "a stalled GitHub request abandoned" }),
+			arrivals: server.received,
+			fails: Effect.forEach(routes, (route) => server.scriptFault(route, { kind: "drop" }, { repeat: true })).pipe(Effect.asVoid),
+			// Every request waits while GitHub stalls, so a pending request is one GitHub never answers.
+			stalled: () => (stalling ? server.requests.filter(({ status }) => status === "pending").length : 0),
+			stalls: Effect.forEach(routes, (route) => server.hold(route)).pipe(
+				Effect.andThen(
+					Effect.sync(() => {
+						stalling = true;
+					}),
+				),
+			),
+		},
 	};
 });
 

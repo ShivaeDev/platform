@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { Clock, ConfigProvider, Context, Effect, Layer } from "effect";
+import { Clock, ConfigProvider, Context, Effect, Layer, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Options } from "#model.ts";
 import type { WatchEvent } from "#outputEvent.ts";
@@ -33,7 +33,8 @@ export const makeEngine = Effect.gen(function* () {
 	);
 	const context = yield* Layer.build(Layer.fresh(layer));
 	const process = makeWatchProcess(clock);
-	io.control.changed = process.changed;
+	// A request that arrives while GitHub stalls is one the watch now waits on.
+	yield* Effect.forkScoped(Stream.runForEach(github.transport.arrivals, () => Effect.sync(process.changed)));
 	const options: { -readonly [TKey in keyof Options]: Options[TKey] } = {
 		apiUrl: github.apiUrl,
 		fleet: false,
