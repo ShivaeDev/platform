@@ -1,11 +1,9 @@
 import { isInaccessible } from "dom-accessibility-api";
 import { accessibility, isRendered } from "#server/screenAccessibility.ts";
 import { screenDialogs } from "#server/screenDialogs.ts";
-import type { ScreenTarget } from "#server/screenDriver.ts";
+import type { ScreenRoleTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { screenText } from "#server/screenText.ts";
 import { targetName } from "#server/targetName.ts";
-
-type RoleTarget = Extract<ScreenTarget, { readonly role: string }>;
 
 const FIELDS = "input,textarea,select";
 
@@ -40,7 +38,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			})
 			.filter(({ role }) => role !== null);
 	}
-	function roles(target: RoleTarget) {
+	function roles(target: ScreenRoleTarget) {
 		const matches = candidates().filter(({ role, name }) => role === target.role && matchesText(name, target.name));
 		const field = matches.find(({ element }) => element.matches(FIELDS));
 		if (field !== undefined) {
@@ -54,7 +52,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 		return query(FIELDS).filter((element) => isRendered(element) && !isInaccessible(element) && matchesText(accessibility(element).name, label));
 	}
 	return {
-		dialogElement: (target: string | RoleTarget) => {
+		dialogElement: (target: string | ScreenRoleTarget) => {
 			const matches = screenDialogs(root()).filter((dialog) => {
 				if (!isRendered(dialog) || isInaccessible(dialog)) {
 					return false;
@@ -100,7 +98,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			return ("label" in target ? fields(target.label) : roles(target).map(({ element }) => element)).filter((element) => element.isConnected);
 		},
 		query,
-		roleElement: (target: RoleTarget) => {
+		roleElement: (target: ScreenRoleTarget) => {
 			const matches = roles(target);
 			const found = matches[0];
 			if (matches.length === 1 && found) {
