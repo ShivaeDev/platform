@@ -74,14 +74,13 @@ Use permissions in application decisions instead of comparing role names.
 
 `canAccess(user, permission, ownerId)` returns a boolean for a record. Pass the default permission and the record's owner ID: the default grant requires the acting user's ID to match, while its `.any` override permits either owner. Ownership alone grants nothing. Signed-out callers get `false`.
 
-`requireAccess(user, permission, ownerId)` enforces that same ownership policy as an Effect. Signed-out callers fail with `Unauthorized`; signed-in callers without access fail with `Forbidden`.
+Enforcing ownership during a request belongs to `@shivaedev/identity`: its `requireAccess(permission, ownerId)` applies the same policy to the session user's resolved grants and fails with `Forbidden`.
 
 ```ts
 const canRead = Access.canAccess(user, ReadUsers, "bob");
-const enforceRead = Access.requireAccess(user, ReadUsers, "bob");
 ```
 
-Use the ownership APIs when an action targets a record; the grant APIs do not check an owner.
+Use the ownership check when an action targets a record; the grant checks do not check an owner.
 
 ### Install
 

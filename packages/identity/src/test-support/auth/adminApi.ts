@@ -8,9 +8,10 @@ import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
 import { permissionRoute } from "#server/adapters/permissionRoute.ts";
+import { requireAccess } from "#server/requireAccess.ts";
 import { requirePermission } from "#server/requirePermission.ts";
 import { withSessionUser } from "#server/session.ts";
-import { ManagementPermission, ManageTools, TestRoles, ToolsPermission, UseTools } from "#test/auth/permissions.ts";
+import { ManagementPermission, ManageTools, ToolsPermission, UseTools } from "#test/auth/permissions.ts";
 
 export const AdminApi = RpcGroup.make(
 	Rpc.make("readRecord", {
@@ -46,9 +47,7 @@ export function adminHandlers(state: { handlerRequests: string[] }) {
 				if (record === undefined) {
 					return yield* Effect.die("Missing record fixture");
 				}
-				const user = yield* SessionUser;
-				const { role } = yield* TestRoles.resolve(user.role).pipe(Effect.mapError(() => new AuthUnavailable({ message: "Unknown role" })));
-				yield* TestRoles.requireAccess({ id: user.id, role }, UseTools, record.id);
+				yield* requireAccess(UseTools, record.id);
 				return record.id;
 			}),
 	});

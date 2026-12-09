@@ -1,8 +1,6 @@
 import { Effect, Schema } from "effect";
-import { Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hasPermission, type Permission } from "#permission.ts";
-import { forbidden, MissingPermission } from "#refusal.ts";
 import type { User } from "#roleSet.ts";
 import { Access, AccessWithReaderTwice, AssignRoles, ReadAllUsers, ReadJobDetails, ReadJobs, ReadUsers } from "#test/policy.ts";
 
@@ -21,12 +19,6 @@ function grantNames(permissions: readonly Permission[]): readonly string[] {
 }
 
 function failureOf(error: unknown) {
-	if (error instanceof Unauthorized) {
-		return "unauthorized";
-	}
-	if (error instanceof Forbidden) {
-		return "forbidden";
-	}
 	if (error instanceof Schema.SchemaError) {
 		return "rejected as an undeclared role";
 	}
@@ -35,10 +27,6 @@ function failureOf(error: unknown) {
 
 function outcomeOf<A, E>(effect: Effect.Effect<A, E>) {
 	return Effect.catch(effect, (error) => Effect.succeed(failureOf(error)));
-}
-
-function allowed(effect: Effect.Effect<void, Forbidden | Unauthorized>) {
-	return outcomeOf(Effect.as(effect, "allowed"));
 }
 
 function grantedOf(grants: readonly Permission[]) {
@@ -51,25 +39,13 @@ function signedInUser(engine: AccessEngine) {
 		: Effect.succeed(engine.user);
 }
 
-function permissionUser(engine: AccessEngine) {
-	return Effect.flatMap(signedInUser(engine), (user) => engine.access.resolve(user.role));
-}
-
 export const accessStory = storyKit({
 	create: (): AccessEngine => ({ access: Access, user: undefined }),
 	name: "application access",
 	stages: ["policy", "session"],
 	verbs: (engine) => ({
-		allowedGrants: () => Effect.map(permissionUser(engine), (user) => grantedOf(user.permissions)),
 		checkRead: (owner: Owner) => Effect.sync(() => engine.access.canAccess(engine.user, ReadUsers, owner)),
 		decodeRole: (stored: string) => outcomeOf(Schema.decodeUnknownEffect(engine.access.Role)(stored)),
-		enforceRead: (owner: Owner) => allowed(engine.access.requireAccess(engine.user, ReadUsers, owner)),
-		// What the person is shown, then the grant the refusal's cause names for logs and code.
-		refusalOf: (permission: Permission) =>
-			Effect.sync(() => {
-				const refusal = forbidden(permission);
-				return [refusal.message, refusal.cause instanceof MissingPermission ? grantNames([refusal.cause.permission])[0] : "no cause"];
-			}),
 		resolve: (stored: string) => outcomeOf(engine.access.resolve(stored)),
 		resolvedGrants: () =>
 			Effect.gen(function* () {
