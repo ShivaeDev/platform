@@ -55,14 +55,14 @@ export default appTestConfig();
 
 An application whose browser still imports contracts or operation files of the old operation form lists the folders that hold them, as in `{ oldFormFolders: ["src/modules/billing"] }` in the fourth argument of `appViteConfig`, and the bundle check [excuses only those files](#folders-still-on-the-old-operation-form). The option is temporary: it exists for applications still on the old operation form and goes away with that form.
 
-The application's `package.json` runs the generator before anything that reads the files without Vite, and `prepare` makes `pnpm install` write them in a fresh checkout:
+The application's `package.json` names the generator once, `prepare` makes `pnpm install` write the files in a fresh checkout, and `quality lint` runs `generate` before it reads the sources, so `pnpm ready`, `quality ci` and the commit hook type-check fresh files without the type check generating again:
 
 ```json
 {
 	"scripts": {
 		"generate": "shivaedev-build generate",
 		"prepare": "pnpm generate",
-		"typecheck": "pnpm generate && tsc --noEmit"
+		"typecheck": "tsc --noEmit"
 	}
 }
 ```
