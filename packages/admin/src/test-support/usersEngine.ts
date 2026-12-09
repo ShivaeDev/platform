@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Option, Schema, Tracer } from "effect";
+import { Effect, Layer, Option, Schema, Tracer } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { Model } from "effect/schema";
 import * as Socket from "effect/socket/Socket";
@@ -7,8 +7,6 @@ import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUserSchema } from "@shivaedev/identity/identity.ts";
 import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
-import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
-import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import type { AuthTableOptions } from "@shivaedev/identity/server/better-auth/tables.ts";
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -24,12 +22,11 @@ import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { adminRegistry } from "#registry.ts";
 import { registerAdmin } from "#server/registerAdmin.ts";
 import { Access } from "#test/Access.ts";
+import { storyAuth } from "#test/storyAuth.ts";
 import { Users } from "#Users.ts";
 import { UsersPage } from "#users/Page.ts";
 
 class Note extends Model.Class<Note>("AdminUsersNote")({ id: Schema.Number, title: Schema.String, userId: owner(Schema.String) }) {}
-
-const DOM_PAGE_ORIGIN = "http://localhost:3000";
 
 const NoteOwner = Schema.Struct({ userId: Schema.String });
 
@@ -45,12 +42,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 			additionalFields: { role: { ...mapping.user?.additionalFields?.role, defaultValue: "user", input: false, type: "string" as const } },
 		},
 	};
-	yield* migrateBetterAuth({ options: authOptions });
-	const { auth, sessions } = yield* betterAuthMount({ options: authOptions }, { origin: { allow: [DOM_PAGE_ORIGIN], missing: "allow" } }).pipe(
-		Effect.provide(memoryStore),
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "admin-user-story-secret-at-least-32-characters" } }))),
-	);
-	const context = yield* Effect.promise(() => auth.$context);
+	const { auth, context, sessions } = yield* storyAuth({ options: authOptions });
 	function register(id: string, role: typeof Access.Role.Type, createdAt?: Date) {
 		return Effect.promise(() =>
 			context.internalAdapter.createUser(
