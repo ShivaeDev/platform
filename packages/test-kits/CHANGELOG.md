@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.1 - 2026-12-09
+
+### Fixed
+
+- `fakeGitHubApp` and `githubAppCredentials()` now sign webhook deliveries with a random 43-character secret instead of the 14-character `"webhook-secret"`, so a receiver that refuses webhook secrets shorter than 20 characters verifies deliveries signed through `webhookSource`.
+
 ## 0.30.0 - 2026-12-09
 
 ### Breaking
