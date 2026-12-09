@@ -1,6 +1,8 @@
 import { defineConfig } from "@shivaedev/quality/config.ts";
 
 export default defineConfig({
+	// The deployment kit spawns this script by path, so no import reaches it.
+	entries: ["src/test-support/deployApplication.ts"],
 	exceptions: [
 		{
 			files: ["src/test-support/bootPage.ts"],

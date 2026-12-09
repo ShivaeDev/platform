@@ -43,7 +43,7 @@ function applicationFiles(unused: boolean): readonly SeedFile[] {
 		{ content: "export default 1;", path: "src/server/migrations/0001_accounts.ts" },
 		{ content: "export default 2;", path: "src/server/migrations/2_invoices.ts" },
 		{ content: 'import { helper } from "./test-support/helper.ts"; console.log(helper);', path: "src/app.test.ts" },
-		{ content: "export const helper = 1;", path: "src/test-support/helper.ts" },
+		{ content: `export const helper = 1;${unused ? " export const unusedVerb = 2;" : ""}`, path: "src/test-support/helper.ts" },
 		{ content: 'import { screen } from "../src/test-support/screen.ts"; console.log(screen);', path: "screens/capture.ts" },
 		{ content: "export const screen = 1;", path: "src/test-support/screen.ts" },
 		{ content: 'export default { root: process.cwd(), test: { include: ["screens/capture.ts"] } };', path: "vitest.screens.config.ts" },
@@ -56,7 +56,13 @@ function applicationFiles(unused: boolean): readonly SeedFile[] {
 		{ content: "", path: "node_modules/shadcn/tailwind.css" },
 		...installed("tailwindcss"),
 		...installed("tw-animate-css"),
-		...(unused ? [{ content: "export const abandoned = 1;", path: "src/abandoned.ts" }, ...installed("unused-tool")] : []),
+		...(unused
+			? [
+					{ content: "export const abandoned = 1;", path: "src/abandoned.ts" },
+					{ content: "export const abandonedKit = 1;", path: "src/test-support/abandonedKit.ts" },
+					...installed("unused-tool"),
+				]
+			: []),
 	];
 }
 
