@@ -77,6 +77,7 @@ it("names fields by label in field verbs and takes either target shape elsewhere
 	expectTypeOf(driver.focus).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.select).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.selection).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.fieldError).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.click).parameter(0).toEqualTypeOf<ScreenTarget>();
 	expectTypeOf(driver.find).parameter(0).toEqualTypeOf<ScreenTarget>();
 	expectTypeOf(driver.pressKey).parameter(0).toEqualTypeOf<ScreenTarget>();
