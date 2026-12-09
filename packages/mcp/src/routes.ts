@@ -2,11 +2,10 @@ import { Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import * as ProblemDetails from "effect/http/ProblemDetails";
-import type { Permission } from "@shivaedev/access/permission.ts";
+import { hasPermission, type Permission } from "@shivaedev/access/permission.ts";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
-import { hasPermission } from "@shivaedev/identity/permission.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
 
@@ -68,7 +67,7 @@ function registrations<E, R>(claims: Claims) {
 		if (permission === undefined) {
 			return tools;
 		}
-		const permitted = McpServer.visibility(() => Effect.map(SessionUser, (user) => hasPermission(user, permission)));
+		const permitted = McpServer.visibility(() => Effect.map(SessionUser, (user) => hasPermission(user.permissions, permission)));
 		return tools.pipe(Layer.provide(permitted.layer));
 	};
 }

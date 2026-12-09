@@ -1,5 +1,5 @@
 import { permission } from "@shivaedev/access/permission.ts";
-import { permissionMiddleware } from "@shivaedev/identity/permission.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 
 export const ReadUsers = permission("users.read");
 export const ReadJobs = permission("jobs.read");

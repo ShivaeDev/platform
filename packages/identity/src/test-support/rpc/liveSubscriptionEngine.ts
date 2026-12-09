@@ -4,6 +4,7 @@ import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
@@ -17,7 +18,6 @@ import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
-import { hasPermission } from "#permission.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
 import { liveSubscriptionProvider, ReadDocuments } from "#test/rpc/liveSubscriptionProvider.ts";
@@ -38,7 +38,7 @@ export const liveSubscriptionEngine = Effect.fnUntraced(function* () {
 		queries: [
 			query("get", {
 				readPolicy: (_payload, viewer) =>
-					Effect.map(SessionUser, (user) => Option.isSome(viewer) && state.readable && hasPermission(user, ReadDocuments)),
+					Effect.map(SessionUser, (user) => Option.isSome(viewer) && state.readable && hasPermission(user.permissions, ReadDocuments)),
 				reads: () => [documents.item("alice")],
 				success: Schema.String,
 			}),

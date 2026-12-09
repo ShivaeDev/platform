@@ -8,8 +8,10 @@ import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
 import { permissionRoute } from "#server/adapters/permissionRoute.ts";
+import { requireAccess } from "#server/requireAccess.ts";
+import { requirePermission } from "#server/requirePermission.ts";
 import { withSessionUser } from "#server/session.ts";
-import { ManagementPermission, TestRoles, ToolsPermission, UseTools } from "#test/auth/permissions.ts";
+import { ManagementPermission, ManageTools, ToolsPermission, UseTools } from "#test/auth/permissions.ts";
 
 export const AdminApi = RpcGroup.make(
 	Rpc.make("readRecord", {
@@ -20,6 +22,7 @@ export const AdminApi = RpcGroup.make(
 	Rpc.make("adminTools", { success: Schema.String }).middleware(ToolsPermission),
 	Rpc.make("adminFeed", { stream: true, success: Schema.String }).middleware(ToolsPermission),
 	Rpc.make("ownerTools", { success: Schema.String }).middleware(ManagementPermission),
+	Rpc.make("purgeTools", { success: Schema.String }).middleware(ToolsPermission),
 );
 export function adminHandlers(state: { handlerRequests: string[] }) {
 	return rpcHandlers(AdminApi, {
@@ -30,6 +33,11 @@ export function adminHandlers(state: { handlerRequests: string[] }) {
 				return `Admin tools for ${user.email}`;
 			}),
 		ownerTools: () => Effect.map(SessionUser, (user) => `Owner tools for ${user.email}`),
+		purgeTools: () =>
+			Effect.andThen(
+				requirePermission(ManageTools),
+				Effect.map(SessionUser, (user) => `Tools purged by ${user.email}`),
+			),
 		readRecord: ({ id }) =>
 			Effect.gen(function* () {
 				const sql = yield* SqlClient.SqlClient;
@@ -39,9 +47,7 @@ export function adminHandlers(state: { handlerRequests: string[] }) {
 				if (record === undefined) {
 					return yield* Effect.die("Missing record fixture");
 				}
-				const user = yield* SessionUser;
-				const { role } = yield* TestRoles.resolve(user.role).pipe(Effect.mapError(() => new AuthUnavailable({ message: "Unknown role" })));
-				yield* TestRoles.requireAccess({ id: user.id, role }, UseTools, record.id);
+				yield* requireAccess(UseTools, record.id);
 				return record.id;
 			}),
 	});

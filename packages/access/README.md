@@ -55,17 +55,17 @@ const decodeRole = Schema.decodeUnknownEffect(Access.Role);
 
 `AppRole` is `"member" | "operator" | "guest"`. An unknown stored name fails in the typed `SchemaError` channel. `yield* Access.resolve(stored)` decodes the same Schema and returns `{ role, permissions }`, with only the grants declared for that role, decoded through the exported `Permission` Schema. `@shivaedev/identity` accepts the role set as the `roles` option of its session policy and its Better Auth mount.
 
-### Check grants and enforce actions
+### Check grants
 
-`Access.hasPermission(role, permission)` evaluates the role's grants. The standalone `hasPermission(grants, permission)` from `@shivaedev/access/permission.ts` evaluates resolved grants with the same rule. `requirePermission(user, permission)` from `@shivaedev/access/requirePermission.ts` enforces it for a signed-in user carrying `permissions`; missing grants fail with `Forbidden`. The session boundary authenticates the user before this check. `forbidden(permission)` and `unauthorized()` from `@shivaedev/access/refusal.ts` construct these shared failures from `@shivaedev/errors/taxonomy.ts`. Their messages are written for the person using the application, `You do not have permission to do this.` and `Sign in to continue`, because the client shows them as they arrive. A `Forbidden` from `forbidden(permission)` carries a `MissingPermission` as its `cause`, whose `permission` names the grant that was missing, for logs and for code.
+`hasPermission(grants, permission)` from `@shivaedev/access/permission.ts` is the one rule that decides whether grants cover a permission: an `any` grant covers both strengths, and an `own` grant covers only `own`. `Access.grants(role)` returns the grants a role declares, so `hasPermission(Access.grants(role), permission)` answers for a role, and `hasPermission(user.permissions, permission)` answers for grants already resolved onto a session. Enforcing a grant during a request belongs to `@shivaedev/identity`: its permission middleware and its `requirePermission(permission)` call this same rule over the session user's grants. `forbidden(permission)` and `unauthorized()` from `@shivaedev/access/refusal.ts` construct the shared failures from `@shivaedev/errors/taxonomy.ts`. Their messages are written for the person using the application, `You do not have permission to do this.` and `Sign in to continue`, because the client shows them as they arrive. A `Forbidden` from `forbidden(permission)` carries a `MissingPermission` as its `cause`, whose `permission` names the grant that was missing, for logs and for code.
 
 ```ts
-import { requirePermission } from "@shivaedev/access/requirePermission.ts";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 
 const user = { id: "alice", role: "operator" } as const;
 const resolved = yield* Access.resolve(user.role);
-const showAssignment = Access.hasPermission(user.role, AssignRoles);
-const enforceAssignment = requirePermission(resolved, AssignRoles);
+const showAssignment = hasPermission(Access.grants(user.role), AssignRoles);
+const resolvedAssignment = hasPermission(resolved.permissions, AssignRoles);
 ```
 
 Use permissions in application decisions instead of comparing role names.
@@ -74,14 +74,13 @@ Use permissions in application decisions instead of comparing role names.
 
 `canAccess(user, permission, ownerId)` returns a boolean for a record. Pass the default permission and the record's owner ID: the default grant requires the acting user's ID to match, while its `.any` override permits either owner. Ownership alone grants nothing. Signed-out callers get `false`.
 
-`requireAccess(user, permission, ownerId)` enforces that same ownership policy as an Effect. Signed-out callers fail with `Unauthorized`; signed-in callers without access fail with `Forbidden`.
+Enforcing ownership during a request belongs to `@shivaedev/identity`: its `requireAccess(permission, ownerId)` applies the same policy to the session user's resolved grants and fails with `Forbidden`.
 
 ```ts
 const canRead = Access.canAccess(user, ReadUsers, "bob");
-const enforceRead = Access.requireAccess(user, ReadUsers, "bob");
 ```
 
-Use the ownership APIs when an action targets a record; the grant APIs do not check an owner.
+Use the ownership check when an action targets a record; the grant checks do not check an owner.
 
 ### Install
 

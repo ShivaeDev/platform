@@ -953,6 +953,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(vitest@5.1.2)
+      '@shivaedev/access':
+        specifier: workspace:*
+        version: link:../access
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
