@@ -16,7 +16,6 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
-import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { AdminApi, adminHandlers, adminRoutes } from "#test/auth/adminApi.ts";
 import { countQueries } from "#test/auth/countQueries.ts";
 import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/permissions.ts";
@@ -52,7 +51,7 @@ export const startAdminHost = Effect.gen(function* () {
 		profiles,
 		sessions: authSessions,
 		routes,
-	} = yield* betterAuthMount(declaration, { origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }) }).pipe(
+	} = yield* betterAuthMount(declaration, { origin: { allow: ["http://localhost:3000"], missing: "allow" } }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
 	);

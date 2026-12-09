@@ -23,7 +23,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 const Account = RpcGroup.make(/* ... */).middleware(Authenticated).middleware(RequestTracing);
 
-const mounted = yield* betterAuthMount(AppAuth, { origin: trustedOrigins({ allow: [appOrigin], missing: "reject" }) });
+const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: [appOrigin], missing: "reject" } });
 const Middleware = Layer.mergeAll(authenticatedLayer(), requestTracingLayer()).pipe(Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)));
 ```
 
@@ -49,7 +49,7 @@ An application-owned middleware that reads any header for a security decision ca
 
 ## Origin policy
 
-A policy is a function of `{ origin: Option<string>, rpc, headers }`. Pass it to `betterAuthMount` as `origin`, which is also where Better Auth reads the browser origins it trusts; without one the mount admits the configured public origin and requests without an Origin, or in development the host's own loopback authority. `trustedOrigins({ allow, missing })` matches origins exactly and requires you to decide what happens when the header is missing. The literal `Origin: null` is a present value; it only passes if you list it.
+A policy is a function of `{ origin: Option<string>, rpc, headers }`. `betterAuthMount` builds it from the `{ allow, missing, sameOrigin? }` options you pass as `origin`, which is also where Better Auth reads the browser origins it trusts; without them the mount admits the configured public origin and requests without an Origin, or in development the host's own loopback authority. `allow` matches origins exactly, and `missing` makes you decide what happens when the header is missing. The literal `Origin: null` is a present value; it only passes if you list it.
 
 The Origin check is CSRF protection for cookie sessions. Browsers send `Origin` on the POST requests native RPC uses over HTTP. The choices:
 

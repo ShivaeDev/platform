@@ -218,20 +218,19 @@ Provide one `SessionPolicy` Layer as the host's `sessions` input. Middleware, pe
 import { Effect, Layer } from "effect";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 export const authentication = Effect.gen(function* () {
-	const mounted = yield* betterAuthMount(AppAuth, { origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }) });
+	const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: ["http://localhost:3000"], missing: "allow" } });
 	return { routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) };
 });
 ```
 
-The mount's `origin` is the one place an application lists its browser origins. The mount gives that policy to `sessions.origin`, and Better Auth's CSRF and callback checks trust its `allow` list too, so the declaration's options refuse `trustedOrigins` at compile time. Without `origin`, the mount uses the policy most applications want: with `PUBLIC_URL` configured, `trustedOrigins({ allow: [publicOrigin], missing: "allow" })`; without it, in development and tests, `trustedOrigins({ allow: [], missing: "allow", sameOrigin: true })`, which admits the host's own loopback authority.
+The mount's `origin` is the one place an application lists its browser origins. It takes the options of `trustedOrigins`, `{ allow, missing, sameOrigin? }`, builds the policy it gives to `sessions.origin`, and adds the same `allow` list to Better Auth's CSRF and callback checks, so the declaration's options refuse `trustedOrigins` at compile time. Without `origin`, the mount uses the options most applications want: with `PUBLIC_URL` configured, `{ allow: [publicOrigin], missing: "allow" }`; without it, in development and tests, `{ allow: [], missing: "allow", sameOrigin: true }`, which admits the host's own loopback authority.
 
 Another provider implements `SessionProvider` from `server/session.ts`: a `get(headers)` Effect that answers an optional session whose `user` carries at least an `id`, and fails only with `AuthUnavailable`.
 
-`trustedOrigins({ allow, missing })` accepts an exact allowlist and supports `missing: "reject"` or `"allow"`; a custom `OriginPolicy` can decide from the RPC name or transport headers. A denied policy fails with `Forbidden` before provider lookup and logs a warning that names the refused origin and the RPC, so an origin missing from the allowlist shows in the server's logs. On `appHost`, that same `allow` list admits sibling browser origins through the HTTP RPC guard and credentialed CORS on RPC and mounted auth routes. Responses reflect the exact Origin with `Access-Control-Allow-Credentials: true`; undeclared origins get no credentialed CORS. Wildcards and patterns are not expanded. A custom policy without a `trustedOrigins` list does not enable credentialed CORS.
+`allow` is an exact allowlist and `missing` is `"reject"` or `"allow"`. The mount takes options rather than a policy function because Better Auth must hear the same list; `trustedOrigins({ allow, missing })` builds that policy for a `SessionPolicy` an application assembles without the mount, and a custom `OriginPolicy` there can decide from the RPC name or transport headers. A denied policy fails with `Forbidden` before provider lookup and logs a warning that names the refused origin and the RPC, so an origin missing from the allowlist shows in the server's logs. On `appHost`, that same `allow` list admits sibling browser origins through the HTTP RPC guard and credentialed CORS on RPC and mounted auth routes. Responses reflect the exact Origin with `Access-Control-Allow-Credentials: true`; undeclared origins get no credentialed CORS. Wildcards and patterns are not expanded. A custom policy without a `trustedOrigins` list does not enable credentialed CORS.
 
 To also accept the transport guard's same-origin requests, pass `sameOrigin: true`. This admits direct loopback HTTP and the forwarded HTTP or HTTPS authority only from a peer that the host's `HostClientAddress` trusts, which `appHost` provides from `TRUSTED_PROXY`; outside `appHost` nothing is trusted, so only direct loopback HTTP is admitted. Session resolution supplies that peer from the HTTP request, including the WebSocket upgrade; RPC message headers cannot supply it. Missing Origins still follow `missing`. Leave `sameOrigin` absent when an explicit public-origin allowlist should be the only authority.
 
@@ -239,7 +238,7 @@ For a separate frontend, declare its origin in the mount's browser origin policy
 
 ```ts
 const mounted = yield* betterAuthMount(AppAuth, {
-	origin: trustedOrigins({ allow: ["https://app.example.com", "https://www.example.com"], missing: "allow", sameOrigin: true }),
+	origin: { allow: ["https://app.example.com", "https://www.example.com"], missing: "allow", sameOrigin: true },
 });
 const host = appHost({ group, handlers, routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) });
 ```
@@ -636,12 +635,11 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { Effect, Layer } from "effect";
 import { allowedAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 const authentication = Effect.gen(function* () {
 	const mounted = yield* betterAuthMount(AppAuth, {
-		origin: trustedOrigins({ allow: ["https://app.example"], missing: "reject" }),
+		origin: { allow: ["https://app.example"], missing: "reject" },
 		preset: "provider-only",
 		signIn: { accounts: allowedAccounts, recheckInterval: "5 minutes", rule: inOrganization },
 	});
@@ -786,7 +784,7 @@ import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts
 const UseTools = permission("tools.use");
 const Access = roleSet(role("member", []), role("operator", [UseTools]));
 const AppAuth = defineAuth({ defaultRole: "member", options: authOptions, roles: Access });
-const mounted = yield* betterAuthMount(AppAuth, { origin: trustedOrigins({ allow: ["https://app.example.com"], missing: "reject" }) });
+const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: ["https://app.example.com"], missing: "reject" } });
 const sessions = Layer.succeed(SessionPolicy, mounted.sessions);
 ```
 

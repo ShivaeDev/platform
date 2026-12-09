@@ -226,11 +226,10 @@ To let a separate frontend call HTTP RPC with the user's session cookie, declare
 ```ts
 import { Layer } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 const mounted = yield* betterAuthMount(AppAuth, {
-	origin: trustedOrigins({ allow: ["https://app.example.com", "https://www.example.com"], missing: "allow", sameOrigin: true }),
+	origin: { allow: ["https://app.example.com", "https://www.example.com"], missing: "allow", sameOrigin: true },
 });
 const Server = appHost({ group: Api, handlers: Handlers, routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) });
 ```

@@ -10,7 +10,6 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { emptyMount, type MountEngine, PROVIDER_SECRETS, type ProviderView, startMountHost } from "#test/better-auth/mountHost.ts";
 import { storyClock } from "#test/clock.ts";
 
@@ -246,7 +245,7 @@ export function nativeOrigins(origins: readonly string[]) {
 
 export function browserOrigins(allow: readonly string[]) {
 	return mount.trait("configured", `identity's browser origin policy, given to the mount, allows ${allow.join(", ")}`, (engine) => {
-		engine.origin = trustedOrigins({ allow, missing: "allow" });
+		engine.origin = { allow, missing: "allow" };
 	});
 }
 

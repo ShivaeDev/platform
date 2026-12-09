@@ -102,7 +102,7 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 		} satisfies AppModule,
 	]);
 	yield* migratePostgres({ loader: modules.migrations.loader, lockTimeout: "5 seconds" });
-	const mounted = yield* betterAuthMount({ options }, { accountPreferences: true, origin: () => true }).pipe(
+	const mounted = yield* betterAuthMount({ options }, { accountPreferences: true }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(

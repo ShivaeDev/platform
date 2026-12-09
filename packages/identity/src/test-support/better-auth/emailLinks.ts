@@ -47,7 +47,7 @@ export const emailLinks = storyKit({
 			plugins: [testUtils()],
 		};
 		yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-		const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options }, { origin: () => true })
+		const mounted = yield* betterAuthMount({ nativeOrigins: ["capacitor://localhost"], options })
 			.pipe(Effect.provide(memoryStore))
 			.pipe(
 				Effect.provide(

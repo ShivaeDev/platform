@@ -31,7 +31,7 @@ export const admittedHost = Effect.fn("AdmittedStory.admittedHost")(function* (e
 				socialProviders: { github: { clientId: "story-client", clientSecret: "story-secret" } },
 			},
 		},
-		{ origin: () => true, signIn: { accounts: allowedAccounts } },
+		{ signIn: { accounts: allowedAccounts } },
 	).pipe(Effect.provide(memoryStore));
 	const context = yield* Layer.build(
 		appHost({

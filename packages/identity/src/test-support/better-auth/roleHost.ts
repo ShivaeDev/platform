@@ -32,7 +32,7 @@ export const roleHost = Effect.fnUntraced(function* () {
 		plugins: [testUtils()],
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: TestRoles }, { origin: () => true })
+	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: TestRoles }, { origin: { allow: [ORIGIN], missing: "allow" } })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(

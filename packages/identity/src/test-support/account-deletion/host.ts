@@ -79,7 +79,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 	};
 	yield* migrateBetterAuth({ options });
 	const store = Layer.succeed(Store, yield* Store.pipe(Effect.provide(memoryStore)));
-	const mounted = yield* betterAuthMount({ options }, { origin: () => true }).pipe(
+	const mounted = yield* betterAuthMount({ options }).pipe(
 		Effect.provide(store),
 		Effect.provide(
 			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "account-deletion-story-secret-with-32-characters" } })),

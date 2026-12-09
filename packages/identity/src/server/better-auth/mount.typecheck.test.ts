@@ -17,6 +17,9 @@ export const declaredOrigins = defineAuth({ options: { trustedOrigins: ["https:/
 // @ts-expect-error Better Auth's trusted origins come from the mount's browser origin policy.
 export const inlineOrigins = betterAuthMount({ options: { trustedOrigins: ["https://app.example.test"] } });
 
+// @ts-expect-error A predicate would admit origins Better Auth never hears of, so the mount takes the allow list it shares.
+export const predicateOrigins = betterAuthMount({ options: {} }, { origin: () => true });
+
 export function appAuth<const TOptions extends Omit<BetterAuthOptions, "secret" | "trustedOrigins">>(options: TOptions) {
 	return betterAuthMount(defineAuth({ options }));
 }

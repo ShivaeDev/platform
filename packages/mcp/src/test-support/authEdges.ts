@@ -30,7 +30,7 @@ const create = Effect.fnUntraced(function* () {
 		options: {},
 	};
 	function initialize() {
-		return betterAuthMcp({ auth, origin: () => true, resource: "https://auth.test/mcp" }).pipe(
+		return betterAuthMcp({ mounted: { auth, sessions: { origin: () => true } }, resource: "https://auth.test/mcp" }).pipe(
 			Effect.provide(
 				Layer.succeed(OauthGrants, {
 					list: () => Effect.succeed([]),

@@ -44,7 +44,7 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 		session: { cookieCache: { enabled: false }, disableSessionRefresh: true },
 	};
 	yield* migrateBetterAuth({ defaultRole: "viewer", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access }, { origin: () => true })
+	const mounted = yield* betterAuthMount({ defaultRole: "viewer", options, roles: Access })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(

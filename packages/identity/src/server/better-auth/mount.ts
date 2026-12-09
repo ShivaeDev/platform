@@ -33,15 +33,15 @@ import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
-import type { OriginPolicy } from "#server/origin.ts";
 import { providerFailure } from "#server/providerFailure.ts";
+import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
 export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
 	readonly databaseHooks?: BetterAuthDatabaseHooks<R> | undefined;
 	readonly emails?: BetterAuthEmails<R> | undefined;
 	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
-	readonly origin?: OriginPolicy | undefined;
+	readonly origin?: TrustedOriginsOptions | undefined;
 	readonly preset?: "provider-only";
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
 	readonly signIn?: SignInPolicy<E, R> | undefined;

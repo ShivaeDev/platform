@@ -10,7 +10,7 @@ import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { type LogRecorder, logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { PEER_IP_HEADER } from "#server/better-auth/clientIpHeaders.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
-import type { OriginPolicy } from "#server/origin.ts";
+import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
 export const FORWARDED_HEADERS = ["x-forwarded-for", "x-real-ip"] as const;
 
@@ -29,7 +29,7 @@ export interface MountEngine {
 	hostClient: ClientAddressOptions;
 	readonly logs: readonly RecordedLog[];
 	nativeOrigins?: readonly string[];
-	origin?: OriginPolicy;
+	origin?: TrustedOriginsOptions;
 	readonly providerLogs: Array<{ level: string; message: string }>;
 	providerView?: ProviderView;
 	readonly rateLimit: BetterAuthRateLimitOptions;

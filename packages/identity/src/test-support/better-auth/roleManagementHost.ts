@@ -44,7 +44,7 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		session: { cookieCache: { enabled: false } },
 	};
 	yield* migrateBetterAuth({ defaultRole: "user", options });
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Access }, { origin: () => true })
+	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Access })
 		.pipe(Effect.provide(memoryStore))
 		.pipe(
 			Effect.provide(
