@@ -2,7 +2,6 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { Clock, Effect, Layer } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Atom from "effect/reactivity/Atom";
-import { act } from "react";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browserSessionMemory.ts";
@@ -13,6 +12,7 @@ import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { sessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import { RouterProvider } from "@shivaedev/react/RouterProvider.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { App } from "#client/App.tsx";
 import type { AuthActions } from "#client/adapters/auth.ts";
@@ -42,7 +42,7 @@ export const openRoute = Effect.fn("ScreenStory.openRoute")(function* (engine: S
 		}
 		view.registry.mount(notes[LiveConnection].connection);
 		yield* screenDriver({
-			act,
+			act: reactAct,
 			pending: () => view.registry.get(notes[LiveConnection].status).connection !== "live",
 			root: view.container,
 			tell: () => undefined,
@@ -115,7 +115,7 @@ export const openApp = Effect.fn("ScreenStory.openApp")(function* (engine: Scree
 	const app = yield* screenApp(engine);
 	yield* view.render(<App app={app} auth={fixture.auth} history={history} />);
 	yield* screenDriver({
-		act,
+		act: reactAct,
 		pending: () => fixture.sessionPending(view.registry),
 		root: view.container,
 		tell: () => undefined,
@@ -168,7 +168,7 @@ export const openNotes = Effect.fn("ScreenStory.openNotes")(function* (engine: S
 	notes.list.query();
 	view.registry.mount(notes[LiveConnection].connection);
 	yield* screenDriver({
-		act,
+		act: reactAct,
 		pending: () => view.registry.get(notes[LiveConnection].status).connection !== "live",
 		root: view.container,
 		tell: () => undefined,

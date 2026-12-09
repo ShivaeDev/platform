@@ -1,14 +1,13 @@
 import { Deferred, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { sharedDraftStorage } from "#test/adapters/sharedDraftStorage.ts";
+import { browserPersistence } from "#test/browserPersistence.ts";
 import type { DraftFields } from "#test/draftFields.ts";
-import { browserPersistence, draftStorage } from "#test/draftStorage.ts";
 import { persistedDraftView } from "#test/persistedDraftView.tsx";
 import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
 
-draftStorage();
 type Editor = "first" | "second";
 type View = Effect.Success<ReturnType<typeof persistedDraftView>>;
 

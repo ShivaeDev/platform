@@ -1,5 +1,5 @@
 import { Effect, Fiber, SubscriptionRef } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 
@@ -14,6 +14,6 @@ export const settleOnSignal = Effect.fnUntraced(function* <A>(
 		Effect.tap(() => SubscriptionRef.set(waiting, false)),
 		Effect.forkScoped({ startImmediately: true }),
 	);
-	yield* screenDriver({ ...options, act, pending: SubscriptionRef.changes(waiting) }).settle();
+	yield* screenDriver({ ...options, act: reactAct, pending: SubscriptionRef.changes(waiting) }).settle();
 	return yield* Fiber.join(completion);
 });

@@ -3,9 +3,9 @@ import { Effect, Layer } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
-import { act } from "react";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
 import { connect } from "#test/automatic/connect.ts";
@@ -56,12 +56,12 @@ export const openScreen = Effect.fnUntraced(function* (url: string, runtime: Ato
 		...view,
 		addresses,
 		click: async (label: string) => {
-			await act(() => button(label).click());
+			await reactAct(() => button(label).click());
 		},
 		client,
 		closePrimary: view.unmount,
 		drop: async () => {
-			await act(() => {
+			await reactAct(() => {
 				for (const socket of sockets) {
 					socket.close(4000);
 				}
@@ -105,7 +105,7 @@ export const openScreen = Effect.fnUntraced(function* (url: string, runtime: Ato
 		},
 		reconnected: reconnected.promise,
 		rename: async (title: string) => {
-			await act(() => {
+			await reactAct(() => {
 				const input = view.container.querySelector<HTMLInputElement>('[aria-label="Title"]');
 				const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
 				if (input === null || setter === undefined) {
@@ -114,7 +114,7 @@ export const openScreen = Effect.fnUntraced(function* (url: string, runtime: Ato
 				setter.call(input, title);
 				input.dispatchEvent(new Event("input", { bubbles: true }));
 			});
-			await act(() => button("Rename").click());
+			await reactAct(() => button("Rename").click());
 		},
 		separateContainer: () => {
 			const root = separate[0];

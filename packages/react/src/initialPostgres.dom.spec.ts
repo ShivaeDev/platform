@@ -1,10 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { denied, held, initialPostgres } from "#test/initial-postgres/story.tsx";
-
-expectNoReactWarnings();
 
 initialPostgres.it(
 	"opening a live screen displays its decoded PostgreSQL result with one request",

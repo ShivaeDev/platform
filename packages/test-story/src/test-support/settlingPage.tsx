@@ -1,7 +1,6 @@
 import { Deferred, Effect, Fiber, Queue, Stream, SubscriptionRef } from "effect";
-import { act } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
-import { expectNoReactWarnings } from "#client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { mountApp } from "#server/mountApp.ts";
@@ -12,8 +11,6 @@ import { createSettlingApp } from "#test/createSettlingApp.ts";
 import { readPageHost } from "#test/readPageHost.ts";
 import { SettlingApp } from "#test/SettlingApp.tsx";
 import { settlingSignals } from "#test/settlingSignals.ts";
-
-expectNoReactWarnings();
 
 const settlementState = Effect.fnUntraced(function* (
 	fiber: Fiber.Fiber<void>,
@@ -30,7 +27,6 @@ const settlementState = Effect.fnUntraced(function* (
 export const settlingPage = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const host = yield* readPageHost;
 		const files = yield* fakeHttpService({
 			routes: {
@@ -49,7 +45,7 @@ export const settlingPage = storyKit({
 		const { app } = view;
 		const activity = activityScreenSignal(clientActivity(app.client), isClientIdle);
 		const screen = screenDriver({
-			act,
+			act: reactAct,
 			activity,
 			pending: SubscriptionRef.changes(app.pending),
 			root: view.container,
@@ -87,7 +83,7 @@ export const settlingPage = storyKit({
 				Effect.gen(function* () {
 					const signals = yield* settlingSignals(app.pending, activity, transport.pending);
 					const driver = screenDriver({
-						act,
+						act: reactAct,
 						activity: signals.activity,
 						pending: signals.pending,
 						root: view.container,

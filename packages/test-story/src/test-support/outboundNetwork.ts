@@ -1,42 +1,50 @@
 import { Effect } from "effect";
-import { afterAll, beforeAll } from "vitest";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { storyKit } from "#server/storyKit.ts";
-import { outbound } from "#test/outbound.ts";
+import { fakeUrl } from "#test/outbound.ts";
 
-let restoreNetwork: (() => void) | undefined;
+interface Dispatcher {
+	readonly dispatch: (options: { readonly origin: string | URL }, handler: unknown) => boolean;
+}
 
-// The previous dispatcher stands in for the network, so no story needs a live third party.
-beforeAll(async () => {
-	await fetch("data:,");
-	const slots = ["undici.globalDispatcher.1", "undici.globalDispatcher.2"].flatMap((name) => {
-		const key = Symbol.for(name);
-		const previous: unknown = Reflect.get(globalThis, key);
-		if (typeof previous !== "object" || previous === null || !("dispatch" in previous) || typeof previous.dispatch !== "function") {
-			return [];
-		}
-		const dispatch = previous.dispatch.bind(previous);
-		Object.defineProperty(globalThis, key, {
-			value: {
-				dispatch(options: { readonly origin: string | URL }, handler: unknown) {
-					return dispatch({ ...options, origin: outbound["api.github.com"] }, handler);
-				},
-			},
+function isDispatcher(value: unknown): value is Dispatcher {
+	return typeof value === "object" && value !== null && "dispatch" in value && typeof value.dispatch === "function";
+}
+
+// Node's own dispatcher stands in for the network while a story runs, so no story needs a live third party. The outbound guard calls it
+// through its dispatch method, so patching that method reaches beneath the guard.
+const networkStandIn = Effect.acquireRelease(
+	Effect.promise(async () => {
+		await fetch("data:,");
+		const dispatchers = new Set(
+			["undici.globalDispatcher.1", "undici.globalDispatcher.2"].map((name) => Reflect.get(globalThis, Symbol.for(name))).filter(isDispatcher),
+		);
+		return [...dispatchers].map((dispatcher) => {
+			const own = Object.getOwnPropertyDescriptor(dispatcher, "dispatch");
+			const dispatch = dispatcher.dispatch.bind(dispatcher);
+			Object.defineProperty(dispatcher, "dispatch", {
+				configurable: true,
+				value: (options: { readonly origin: string | URL }, handler: unknown) => dispatch({ ...options, origin: fakeUrl }, handler),
+			});
+			return { dispatcher, own };
 		});
-		return [{ key, previous }];
-	});
-	restoreNetwork = () => {
-		for (const { key, previous } of slots) {
-			Object.defineProperty(globalThis, key, { value: previous });
-		}
-	};
-});
-afterAll(() => restoreNetwork?.());
+	}),
+	(patched) =>
+		Effect.sync(() => {
+			for (const { dispatcher, own } of patched) {
+				if (own === undefined) {
+					Reflect.deleteProperty(dispatcher, "dispatch");
+				} else {
+					Object.defineProperty(dispatcher, "dispatch", own);
+				}
+			}
+		}),
+);
 
 function networkKit(passthrough: boolean) {
 	return storyKit({
 		clock: "test",
-		create: () => ({}),
+		create: () => (passthrough ? Effect.as(networkStandIn, {}) : Effect.succeed({})),
 		name: passthrough ? "network enabled" : "contained Node",
 		outbound: {},
 		outboundPassthrough: passthrough,

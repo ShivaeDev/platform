@@ -2,11 +2,11 @@ import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Deferred, Effect, Queue, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { connect } from "#test/compared-postgres/connect.ts";
@@ -25,7 +25,6 @@ const layer = makePostgresTestLayer({
 });
 
 const create = Effect.gen(function* () {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	const database = yield* PostgresTestDatabase;
 	const host = yield* openHost(database.url);
 	const wire = transport();
@@ -38,7 +37,7 @@ const create = Effect.gen(function* () {
 	);
 	const screen = yield* openScreen(client);
 	const query = client.api.api.list.query(undefined);
-	yield* Effect.promise(() => act(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, query)))));
+	yield* Effect.promise(() => reactAct(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, query)))));
 	const other: { screen?: Effect.Success<ReturnType<typeof openScreen>> } = {};
 	return { client, host, other, query, screen, wire, writer, writerRegistry };
 });
@@ -52,7 +51,7 @@ const commit = Effect.fnUntraced(function* (engine: Engine, id: number, title: s
 
 function displayed(engine: Engine, title: string) {
 	return Effect.promise(() =>
-		act(async () => {
+		reactAct(async () => {
 			await Effect.runPromise(
 				until(
 					AtomRegistry.toStream(engine.screen.registry, engine.query),
@@ -80,7 +79,7 @@ export const comparedPostgres = storyKit({
 		clientRequests: () => Effect.sync(() => [...engine.wire.requests]),
 		commit: (id: number, title: string) => {
 			story.tell(`a repository command commits note ${id} as ${title}`);
-			return Effect.promise(() => act(async () => void (await Effect.runPromise(commit(engine, id, title)))));
+			return Effect.promise(() => reactAct(async () => void (await Effect.runPromise(commit(engine, id, title)))));
 		},
 		commitRepeatedly: (count: number) => {
 			story.tell(`a repository command commits ${count} successive titles while socket acknowledgements are held`);
@@ -92,7 +91,7 @@ export const comparedPostgres = storyKit({
 		},
 		denied: () =>
 			Effect.promise(() =>
-				act(async () => {
+				reactAct(async () => {
 					await Effect.runPromise(
 						until(AtomRegistry.toStream(engine.screen.registry, engine.query), (result) => AsyncResult.isFailure(result), {
 							name: "subscription denied",
@@ -114,7 +113,7 @@ export const comparedPostgres = storyKit({
 				engine.host.control.policy = engine.host.hold;
 			}),
 		reads: () => SubscriptionRef.get(engine.host.reads),
-		releaseRerun: () => Effect.promise(() => act(async () => void (await Effect.runPromise(Deferred.succeed(engine.host.released, undefined))))),
+		releaseRerun: () => Effect.promise(() => reactAct(async () => void (await Effect.runPromise(Deferred.succeed(engine.host.released, undefined))))),
 		rerunStarted: () => Deferred.await(engine.host.entered),
 		results: () => Effect.sync(() => [...engine.wire.results]),
 		resultValues: () =>
@@ -125,7 +124,7 @@ export const comparedPostgres = storyKit({
 			),
 		resume: () => {
 			story.tell("the socket resumes sending the held native RPC acknowledgements");
-			return Effect.promise(() => act(async () => engine.wire.resume()));
+			return Effect.promise(() => reactAct(async () => engine.wire.resume()));
 		},
 		shown: () => Effect.sync(() => engine.screen.container.querySelector("output")?.textContent),
 		sockets: () => Effect.sync(engine.wire.sockets),
@@ -139,7 +138,7 @@ export function stalledTransport() {
 		"the socket withholds the acknowledgement for Visible held, stalling server delivery",
 		function* (engine) {
 			engine.wire.stall();
-			yield* Effect.promise(() => act(async () => void (await Effect.runPromise(commit(engine, 1, "Visible held")))));
+			yield* Effect.promise(() => reactAct(async () => void (await Effect.runPromise(commit(engine, 1, "Visible held")))));
 			yield* Deferred.await(engine.wire.acknowledgementHeld);
 			yield* displayed(engine, "Visible held");
 		},

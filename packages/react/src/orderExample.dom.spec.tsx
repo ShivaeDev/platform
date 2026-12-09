@@ -1,5 +1,4 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { app } from "#test/order-example/app.ts";
 import {
@@ -12,8 +11,6 @@ import {
 	refreshedBesideDirtyEdit,
 	saveHeldWithNewerEdit,
 } from "#test/order-example/traits.ts";
-
-expectNoReactWarnings();
 
 const lamps = hasOrder("lamps", { name: "Desk lamps", ownerId: "bob", quantity: 200 });
 

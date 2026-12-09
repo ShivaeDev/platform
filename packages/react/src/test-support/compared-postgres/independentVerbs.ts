@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { openScreen } from "#test/compared-postgres/openScreen.ts";
 import type { Engine } from "#test/compared-postgres/story.ts";
@@ -13,7 +13,7 @@ export function independentVerbs(engine: Engine) {
 			}),
 		independentShows: (title: string) =>
 			Effect.promise(() =>
-				act(async () => {
+				reactAct(async () => {
 					const screen = engine.other.screen;
 					if (screen === undefined) {
 						throw new Error("Open the independent screen first");
@@ -32,7 +32,7 @@ export function independentVerbs(engine: Engine) {
 				const screen = yield* openScreen(engine.client, "independent");
 				engine.other.screen = screen;
 				yield* Effect.promise(() =>
-					act(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, engine.client.api.api.independent.query())))),
+					reactAct(async () => void (await Effect.runPromise(AtomRegistry.getResult(screen.registry, engine.client.api.api.independent.query())))),
 				);
 			}),
 	};

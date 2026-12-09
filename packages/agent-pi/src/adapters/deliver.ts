@@ -1,11 +1,12 @@
-import type { AgentSession, PromptOptions } from "@earendil-works/pi-coding-agent";
+import type { PromptOptions } from "@earendil-works/pi-coding-agent";
 import { Effect } from "effect";
 import type { BackendFailure } from "@shivaedev/agent/failures.ts";
 import { protocolFailure, rejected } from "#failure.ts";
+import type { PiSession } from "#PiSdk.ts";
 
 type PromptDisposition = Parameters<NonNullable<PromptOptions["preflightResult"]>>[0];
 
-export function deliver(session: AgentSession, text: string, delivery: "followUp" | "steer"): Effect.Effect<PromptDisposition, BackendFailure> {
+export function deliver(session: PiSession, text: string, delivery: "followUp" | "steer"): Effect.Effect<PromptDisposition, BackendFailure> {
 	return Effect.callback<PromptDisposition, BackendFailure>((resume) => {
 		let accepted = false;
 		session

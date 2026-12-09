@@ -1,4 +1,5 @@
-import type { AgentSessionEvent, CreateAgentSessionOptions, PromptOptions } from "@earendil-works/pi-coding-agent";
+import type { AgentSessionEvent, PromptOptions } from "@earendil-works/pi-coding-agent";
+import type { PiModelRuntime, PiResourceLoader, PiSessionOptions } from "#PiSdk.ts";
 
 interface SessionScript {
 	readonly abortFails: boolean;
@@ -8,8 +9,8 @@ interface SessionScript {
 	readonly prompted: () => void;
 	readonly refusal: "rejected" | "unknown" | undefined;
 }
-export function scriptedSession(options: CreateAgentSessionOptions, script: SessionScript) {
-	if (options.sessionManager === undefined) {
+export function scriptedSession(options: PiSessionOptions<PiModelRuntime, PiResourceLoader> | undefined, script: SessionScript) {
+	if (options?.sessionManager === undefined) {
 		throw new Error("adapter supplied no session manager");
 	}
 	const manager = options.sessionManager;

@@ -1,12 +1,10 @@
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { browserPersistence } from "#test/browserPersistence.ts";
 import type { ViewEditor } from "#test/draftFields.ts";
-import { browserPersistence, draftStorage } from "#test/draftStorage.ts";
 import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { suspendedDraftView } from "#test/suspendedDraftView.tsx";
-
-draftStorage();
 
 interface State {
 	firstForm?: NonNullable<ViewEditor["form"]>;

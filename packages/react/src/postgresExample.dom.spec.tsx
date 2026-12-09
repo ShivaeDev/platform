@@ -1,10 +1,7 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { integration } from "#test/postgres-example/integration.ts";
 import { commitIsHeld, editorsAreOpen, liveRefreshBesideDirtyName, writerCommitHeld } from "#test/postgres-example/liveTraits.ts";
-
-expectNoReactWarnings();
 
 const saved = { name: "Office chairs", quantity: "450", server: "Office chairs / 450", status: "Saved" };
 

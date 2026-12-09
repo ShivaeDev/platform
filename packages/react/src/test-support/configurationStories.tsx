@@ -3,12 +3,9 @@ import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ConfigurationView } from "#test/ConfigurationView.tsx";
 import { type ConfigurationProps, type Current, firstRuntime, Name, NormalizedName, secondRuntime } from "#test/configurationModel.ts";
-import { draftStorage } from "#test/draftStorage.ts";
 import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
-
-draftStorage();
 
 type Change = "inline callbacks" | "the schema" | "the runtime" | "removing the failures handler";
 

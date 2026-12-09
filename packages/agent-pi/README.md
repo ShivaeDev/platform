@@ -44,6 +44,8 @@ The version-one session reference contains the native session-file path. Save `r
 
 Start requests accept an optional `provider/model-id` and thinking effort. Model listing and selection use `ModelRuntime.getAvailable`, so only models available with credentials participate. With no model, the first available model is selected and listed as the default. Supported thinking levels are `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`; other values are rejected before opening a session.
 
+Custom SDK adapters provide `PiSdk` from `@shivaedev/agent-pi/PiSdk.ts` while the `pi()` Layer builds, for example with `Layer.succeed(PiSdk, { use })`. Its `use(fn)` hands `fn` a `PiSdkPort`: `createAgentSession`, `DefaultResourceLoader`, `getAgentDir`, `ModelRuntime.create` and `SessionManager`'s `create` and `open`, the parts of the Pi SDK the adapter calls. The port is generic over the model runtime and resource loader it creates, because the adapter hands each one back only to the SDK that made it. The default loads the optional Pi peer on first use and fails with `BackendUnavailable` when it is missing.
+
 `queuedInput.queue` uses Pi's `followUp` delivery; `steering.steer` uses `steer`. Text parts join with newlines. `interruption`, `sessions`, `queuedInput`, `steering` and `models` are supported. `imageInput` and `transcript` are explicitly unsupported and fail capability negotiation.
 
 ### Installation and limits

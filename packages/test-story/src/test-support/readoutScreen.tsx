@@ -1,15 +1,12 @@
-import { act } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { ReadoutsPage } from "#test/ReadoutsPage.tsx";
 
-expectNoReactWarnings();
-
 export const readoutScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const view = yield* render(<ReadoutsPage />);
 		return { view };
 	},
@@ -19,7 +16,7 @@ export const readoutScreen = storyKit({
 	verbs: ({ view }, story) =>
 		screenDriver({
 			act: async (action) => {
-				await act(action);
+				await reactAct(action);
 			},
 			root: view.container,
 			tell: story.tell,

@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import type { CreateAgentSessionOptions, DefaultResourceLoader, ModelRuntime } from "@earendil-works/pi-coding-agent";
+import type { DefaultResourceLoader, ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { Queue } from "effect";
-import { vi } from "vitest";
+import type { PiModelRuntime, PiResourceLoader, PiSdkPort } from "#PiSdk.ts";
 import { scriptedSession } from "#test/scriptedSession.ts";
 
 type DefaultResourceLoaderOptions = NonNullable<ConstructorParameters<typeof DefaultResourceLoader>[0]>;
@@ -45,23 +45,12 @@ export function makePeer(directory: string, prompted: Queue.Queue<void>): Peer {
 		sessions: [],
 	};
 }
-const boundary = vi.hoisted((): { peer: Peer | undefined } => ({ peer: undefined }));
-function current() {
-	if (boundary.peer === undefined) {
-		throw new Error("no scripted Pi peer is installed");
-	}
-	return boundary.peer;
-}
-export function installPeer(peer: Peer) {
-	boundary.peer = peer;
-}
-
-vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => {
-	const sdk = await importOriginal<typeof import("@earendil-works/pi-coding-agent")>();
+export function scriptedSdk(
+	sdk: Pick<PiSdkPort<PiModelRuntime, PiResourceLoader>, "getAgentDir" | "SessionManager">,
+	peer: Peer,
+): PiSdkPort<PiModelRuntime, PiResourceLoader> {
 	return {
-		...sdk,
-		createAgentSession: (options: CreateAgentSessionOptions) => {
-			const peer = current();
+		createAgentSession: (options) => {
 			const opened = scriptedSession(options, {
 				abortFails: peer.abortFails,
 				handled: peer.handled,
@@ -72,24 +61,25 @@ vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => {
 				},
 				refusal: peer.refusal,
 			});
-			current().sessions.push(opened);
+			peer.sessions.push(opened);
 			return Promise.resolve({ session: opened.session });
 		},
 		DefaultResourceLoader: class {
 			readonly loaded;
 			constructor(options: DefaultResourceLoaderOptions) {
 				this.loaded = { options, reloaded: false };
-				current().resources.push(this.loaded);
+				peer.resources.push(this.loaded);
 			}
 			reload() {
 				this.loaded.reloaded = true;
 				return Promise.resolve();
 			}
 		},
-		ModelRuntime: { create: () => Promise.resolve({ getAvailable: () => Promise.resolve(current().models) }) },
+		getAgentDir: sdk.getAgentDir,
+		ModelRuntime: { create: () => Promise.resolve({ getAvailable: () => Promise.resolve(peer.models) }) },
 		SessionManager: {
-			create: (cwd: string) => sdk.SessionManager.create(cwd, join(current().directory, "sessions")),
+			create: (cwd: string) => sdk.SessionManager.create(cwd, join(peer.directory, "sessions")),
 			open: sdk.SessionManager.open,
 		},
 	};
-});
+}

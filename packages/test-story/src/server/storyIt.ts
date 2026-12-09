@@ -10,6 +10,7 @@ import type { EffectTest, RunRequirement } from "@shivaedev/test/types.ts";
 import { declareGenre } from "#server/adapters/declareGenre.ts";
 import type { LooseDefinition, LooseTrait } from "#server/adapters/seed.ts";
 import { start } from "#server/adapters/start.ts";
+import { guardConsoleErrors } from "#server/consoleErrorGuard.ts";
 import { freshDocument, inDom } from "#server/domDocument.ts";
 import { failOnAtomFinalizerLog } from "#server/failOnAtomFinalizerLog.ts";
 import { type Genre, genreOf } from "#server/genre.ts";
@@ -60,10 +61,13 @@ export function storyIt(definition: LooseDefinition): LooseIt {
 			Effect.gen(function* () {
 				yield* failOnAtomFinalizerLog;
 				yield* freshDocument;
+				// Registered first, this runs after the kit's own finalizers, so the next story or test file loads against a fresh window.
+				yield* Effect.addFinalizer(() => freshDocument);
 				if (outbound !== undefined) {
 					yield* routeOutbound(outbound, { passthrough: definition.outboundPassthrough === true });
 				}
-				return yield* definition.around?.(effect) ?? effect;
+				const story = definition.around?.(effect) ?? effect;
+				return yield* inDom() ? guardConsoleErrors(story) : story;
 			}).pipe(Effect.provide(storyCrypto(0)), withWatchedClock),
 		clock: definition.clock,
 		layer: definition.layer ?? Layer.empty,

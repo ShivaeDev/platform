@@ -1,7 +1,7 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { connect } from "#test/automatic/connect.ts";
 import { busy, type Engine } from "#test/automatic/engine.ts";
 import { settleScreen } from "#test/settleScreen.ts";
@@ -18,7 +18,7 @@ export function automaticVerbs(engine: Engine) {
 			const read = engine.screen.nextResult(id, container?.());
 			const run = Effect.runPromiseWith(yield* Effect.context());
 			yield* Effect.promise(() =>
-				act(async () => {
+				reactAct(async () => {
 					await run(change);
 					await read;
 				}),
@@ -32,7 +32,7 @@ export function automaticVerbs(engine: Engine) {
 			(registry) => {
 				const client = websocket ? connect(url, layerWebSocketConstructor, engine.runtime) : connect(url, undefined, engine.runtime);
 				return Effect.promise(() =>
-					act(async () => Effect.runPromise(AtomRegistry.getResult(registry, client.runtime.atom(client.api.rename.run({ id, title }))))),
+					reactAct(async () => Effect.runPromise(AtomRegistry.getResult(registry, client.runtime.atom(client.api.rename.run({ id, title }))))),
 				);
 			},
 			(registry) => Effect.sync(() => registry.dispose()),
@@ -41,7 +41,7 @@ export function automaticVerbs(engine: Engine) {
 	function worker(id: number, title: string, rollback: boolean) {
 		return Effect.gen(function* () {
 			const run = Effect.runPromiseWith(yield* Effect.context());
-			return yield* Effect.promise(() => act(async () => run(engine.worker.write(id, title, rollback))));
+			return yield* Effect.promise(() => reactAct(async () => run(engine.worker.write(id, title, rollback))));
 		}).pipe(
 			Effect.flatMap((result) =>
 				result === (rollback ? "Failure" : "Success") ? Effect.void : Effect.die(new Error(`The worker reported ${result}`)),

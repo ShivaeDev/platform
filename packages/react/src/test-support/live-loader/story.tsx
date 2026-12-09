@@ -1,6 +1,5 @@
 import { Effect } from "effect";
-import { act } from "react";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { HAND_OVER_WINDOW } from "#adapters/queryHandoff.ts";
@@ -9,9 +8,6 @@ import { liveLoaderHost } from "#test/live-loader/host.ts";
 import { loaderRoute } from "#test/loaderRoute.tsx";
 import type { Engine } from "#test/loaderScreenState.ts";
 import { respond, routeVerbs } from "#test/loaderVerbs.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 type LiveHost = Effect.Success<ReturnType<typeof liveLoaderHost>>;
 
@@ -66,8 +62,8 @@ export function liveNoteLoadedButNotMounted(title: string) {
 		engine.mountGate.wait = () => engine.mount.promise;
 		yield* loaderRoute(engine);
 		yield* Effect.promise(async () => {
-			await act(async () => engine.host.respond(title));
-			await act(() => engine.loaded.promise);
+			await reactAct(async () => engine.host.respond(title));
+			await reactAct(() => engine.loaded.promise);
 		});
 	});
 }

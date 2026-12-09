@@ -1,7 +1,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
-import { act } from "react";
 import { memoryQueryStorage } from "@shivaedev/test-kits/contract/memoryQueryStorage.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { App } from "#client/App.tsx";
@@ -18,7 +18,7 @@ const openStoredApp = Effect.fn("StoredNotes.openStoredApp")(function* (engine: 
 	const app = yield* screenApp(engine);
 	yield* view.render(<App app={app} auth={fixture.auth} history={createMemoryHistory({ initialEntries: ["/"] })} persist={storage.layer} />);
 	yield* screenDriver({
-		act,
+		act: reactAct,
 		pending: () => fixture.sessionPending(view.registry) || view.container.querySelector('section[aria-label="Saved notes"]') === null,
 		root: view.container,
 		tell: () => undefined,
@@ -44,13 +44,13 @@ export const storedNotes = storyKit({
 		},
 		releaseNotesList: () => {
 			story.tell("the host answers the notes list");
-			return Effect.sync(() => act(() => engine.client.releaseList())).pipe(Effect.andThen(settleQuery(engine)));
+			return Effect.sync(() => reactAct(() => engine.client.releaseList())).pipe(Effect.andThen(settleQuery(engine)));
 		},
 		reload: () =>
 			Effect.gen(function* () {
 				story.tell("the page hides and reloads while the host holds the notes list");
 				yield* Effect.sync(() =>
-					act(() => {
+					reactAct(() => {
 						Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
 						document.dispatchEvent(new Event("visibilitychange"));
 						Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });

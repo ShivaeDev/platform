@@ -1,5 +1,5 @@
 import { Deferred, Effect } from "effect";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { answerWord } from "#test/postgres-example/hintWords.ts";
 import { apiSave, type LiveEngine, view } from "#test/postgres-example/liveEngine.ts";
 import { settleScreen } from "#test/settleScreen.ts";
@@ -13,7 +13,7 @@ export function liveVerbs(engine: LiveEngine, tell: (line: string) => void) {
 	}
 	function pushed(action: () => Promise<void>) {
 		return Effect.promise(() =>
-			act(async () => {
+			reactAct(async () => {
 				const hints = Promise.all([...engine.views.values()].map((screen) => screen.nextHint()));
 				await action();
 				await hints;

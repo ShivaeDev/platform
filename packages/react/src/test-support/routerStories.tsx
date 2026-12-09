@@ -4,10 +4,11 @@ import { Deferred, Effect, Equal } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { routerApp } from "#test/routerApp.ts";
 import { type NoteFailure, type NoteMissing, routerClient } from "#test/routerClient.ts";
-import { type Screen, screenWarnings } from "#test/Screen.ts";
+import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
 
@@ -155,7 +156,7 @@ function* openRoute(
 	);
 	const root = yield* screen.open(
 		null,
-		expectedFailure ? { onCaughtError: screenWarnings.expectCaughtError((error) => Equal.equals(error, expectedFailure)) } : undefined,
+		expectedFailure ? { onCaughtError: yield* expectCaughtError((error) => Equal.equals(error, expectedFailure)) } : undefined,
 	);
 	state.root = root;
 	const router = routerApp(registry, state.client, initial, viewerPage);

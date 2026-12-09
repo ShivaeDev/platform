@@ -1,19 +1,13 @@
 import { Effect } from "effect";
-import { act, createElement, Fragment } from "react";
+import { createElement, Fragment } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
-import type { ScreenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type Application, orderId } from "#test/order-example/applicationEngine.ts";
 import { Editor, OrderList } from "#test/order-example/Editor.tsx";
 import { makeClient } from "#test/order-example/makeClient.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
-export const reactAct: ScreenAct = async (action) => {
-	await act(action);
-};
 
 export const openScreens = Effect.fn("Orders.openScreens")(function* (
 	engine: Application,

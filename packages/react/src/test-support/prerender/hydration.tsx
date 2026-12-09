@@ -2,8 +2,9 @@ import { RegistryContext } from "@effect/atom-react";
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clientApp } from "#client/app.ts";
 import { prerenderPages } from "#client/prerender.ts";
@@ -12,11 +13,6 @@ import { HydrateHost, type SessionAnswer } from "#test/prerender/HydrateHost.tsx
 import { appModule, marketingModule } from "#test/prerender/modules.tsx";
 import { sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { Notices } from "#test/session-app/screens.tsx";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-
-// The story renders the server's markup and hydrates it in one process, which React's development build reports once per shared context; a browser never runs both renderers.
-const ONE_PROCESS = "Detected multiple renderers concurrently rendering the same context provider";
 
 interface State {
 	readonly check: SessionAnswer;
@@ -37,7 +33,7 @@ function opened(state: State) {
 function acted(line: string, tell: (line: string) => void, run: () => void) {
 	tell(line);
 	return Effect.promise(() =>
-		act(async () => {
+		reactAct(async () => {
 			run();
 			await new Promise<void>((resolve) => {
 				queueMicrotask(resolve);
@@ -93,7 +89,7 @@ function inNodeLikeTheBuild<A, E>(effect: Effect.Effect<A, E>) {
 const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: string, served: "prerendered" | "app shell") {
 	const container = document.createElement("div");
 	if (served === "prerendered") {
-		const pages = yield* inNodeLikeTheBuild(prerenderPages([marketingModule, appModule], { auth, notices: Notices }));
+		const pages = yield* inServerRender(inNodeLikeTheBuild(prerenderPages([marketingModule, appModule], { auth, notices: Notices })));
 		container.innerHTML = pages.find((page) => page.path === path)?.body ?? "";
 	}
 	document.body.append(container);
@@ -110,10 +106,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 	yield* Effect.acquireRelease(
 		Effect.sync(() => {
 			console.error = (...args: unknown[]) => {
-				const message = args.map(String).join(" ");
-				if (!message.includes(ONE_PROCESS)) {
-					state.problems.push(message);
-				}
+				state.problems.push(args.map(String).join(" "));
 			};
 		}),
 		() =>
@@ -131,7 +124,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 	}
 	yield* Effect.acquireRelease(
 		Effect.promise(() =>
-			act(async () => {
+			reactAct(async () => {
 				if (served === "prerendered") {
 					state.root = hydrateRoot(container, element, { onRecoverableError });
 				} else {
@@ -145,7 +138,7 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 		),
 		() =>
 			Effect.sync(() => {
-				act(() => {
+				reactAct(() => {
 					state.root?.unmount();
 				});
 				registry.dispose();

@@ -1,10 +1,10 @@
 import { Effect, Option } from "effect";
-import { act } from "react";
 import { clientActivity, isClientSettled } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { AuthTableOptions } from "@shivaedev/identity/server/better-auth/tables.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -18,7 +18,6 @@ import { makeUsersEngine } from "#test/usersEngine.ts";
 import { UsersPage } from "#users/Page.ts";
 
 const openDirectory = Effect.fnUntraced(function* (mapping: AuthTableOptions) {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	const engine = yield* makeUsersEngine(mapping);
 	const protocol = yield* engine.protocolAs("alice");
 	const runtime = yield* clientRuntime;
@@ -33,13 +32,13 @@ const openDirectory = Effect.fnUntraced(function* (mapping: AuthTableOptions) {
 		/>,
 	);
 	const driver = screenDriver({
-		act,
+		act: reactAct,
 		pending: () => !isClientSettled(Effect.runSync(activity.current)) || view.container.querySelector('[role="status"]') !== null,
 		root: view.container,
 		tell: () => undefined,
 	});
 	yield* driver.settle();
-	yield* screenAct(act, until(activity, ({ liveHints }) => liveHints > 0, { name: "users live subscription" }).pipe(Effect.asVoid));
+	yield* screenAct(reactAct, until(activity, ({ liveHints }) => liveHints > 0, { name: "users live subscription" }).pipe(Effect.asVoid));
 	return { activity, driver, engine, view };
 });
 
@@ -59,7 +58,7 @@ function directoryKit(mapping: AuthTableOptions) {
 					const before = yield* activity.current;
 					const client = yield* engine.clientAs("alice");
 					yield* screenAct(
-						act,
+						reactAct,
 						client["admin.users.changeRole"]({ role, userId }).pipe(
 							Effect.andThen(until(activity, ({ liveHints }) => liveHints > before.liveHints, { name: "users role change hint" })),
 						),

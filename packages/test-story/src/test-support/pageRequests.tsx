@@ -1,7 +1,7 @@
 import { Effect, Exit, Option, Scope, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
-import { act } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
@@ -9,9 +9,6 @@ import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { background } from "#test/attempt.ts";
 import { ErrorPage } from "#test/ErrorPage.tsx";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 export const pageRequests = storyKit({
 	clock: "test",
@@ -46,7 +43,7 @@ export const pageRequests = storyKit({
 	name: "page requests",
 	stages: [],
 	verbs: ({ host, originalFetch, originalUrl, page, provider, scope, view }, story) => {
-		const screen = screenDriver({ act, root: view.container, tell: story.tell, transport: page.pending });
+		const screen = screenDriver({ act: reactAct, root: view.container, tell: story.tell, transport: page.pending });
 		const settling = background();
 		return {
 			...screen,

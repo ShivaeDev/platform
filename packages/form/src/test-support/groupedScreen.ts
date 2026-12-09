@@ -1,16 +1,14 @@
 import { Effect, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { act, createElement } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { createElement } from "react";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useSubmit } from "#react.ts";
 import { RequiredNumber } from "#test/RequiredNumber.ts";
 import { useFieldAt } from "#useFieldAt.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 function makeFood() {
 	return form(Schema.Struct({ energy: Schema.Struct({ expected: RequiredNumber, high: RequiredNumber, low: RequiredNumber }) }), {
@@ -51,7 +49,7 @@ export const groupedScreen = storyKit({
 	name: "grouped food inputs",
 	stages: ["screen"],
 	verbs: (view, story) => {
-		const driver = screenDriver({ act, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, root: view.container, tell: story.tell });
 		return {
 			enterLow: (value: string) => driver.enter({ label: "energy.low" }, value),
 			feedback: () => Effect.sync(() => view.container.querySelector('[data-error="energy.low"]')?.textContent),

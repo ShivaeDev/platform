@@ -15,7 +15,6 @@ export interface ScreenSurface {
 }
 
 export const acquireScreen = Effect.fn("ScreenStory.acquireScreen")(function* (engine: ScreenSurface, options?: RootOptions) {
-	Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 	// Registered before the render so the scope forgets the session only after the screen unmounts.
 	yield* Effect.addFinalizer(() => Effect.provide(forgetSession, browserSessionMemory));
 	engine.view = yield* render(null, options);

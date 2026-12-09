@@ -1,5 +1,4 @@
 import { DateTime, Effect } from "effect";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { CodePreviewLine } from "#modules/notes/client/CodePreview.tsx";
 import { authScreenVerbs } from "#modules/notes/test-support/authScreenVerbs.ts";
@@ -23,8 +22,6 @@ import { notesUiVerbs } from "#modules/notes/test-support/uiVerbs.ts";
 import { screenView } from "#test-support/screenState.ts";
 import { themeScreenVerbs } from "#test-support/themeScreenVerbs.tsx";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
-
-expectNoReactWarnings();
 
 export const screens = storyKit({
 	clock: Effect.runSync(DateTime.now),

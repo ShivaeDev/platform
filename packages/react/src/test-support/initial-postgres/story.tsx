@@ -1,12 +1,12 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Deferred, Effect, Queue, SubscriptionRef } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { act } from "react";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loadQuery } from "#adapters/loadQuery.ts";
 import { migrations } from "#test/compared-postgres/feature.ts";
@@ -25,7 +25,6 @@ export const initialPostgres = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const database = yield* PostgresTestDatabase;
 		const host = yield* openHost(database.url);
 		const wire = transport();
@@ -56,7 +55,7 @@ export const initialPostgres = storyKit({
 		firstReadEntered: () => Deferred.await(engine.host.entered),
 		idleWindowPasses: () => {
 			story.tell("the screen registry's idle window passes, shown by an idle atom being swept");
-			return Effect.promise(() => act(() => idleRegistry(engine.screen.registry)));
+			return Effect.promise(() => reactAct(() => idleRegistry(engine.screen.registry)));
 		},
 		loadRoute: () => {
 			story.tell("the route loader loads the live query in the screen's registry");

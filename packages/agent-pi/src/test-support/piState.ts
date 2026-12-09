@@ -6,9 +6,11 @@ import { requireFeatures } from "@shivaedev/agent/agent.ts";
 import { Backend } from "@shivaedev/agent/backend.ts";
 import type { BackendFailure } from "@shivaedev/agent/failures.ts";
 import type { Receipt } from "@shivaedev/agent/run.ts";
+import { loadSdk } from "#adapters/loadSdk.ts";
 import type { PiOptions } from "#PiOptions.ts";
+import { PiSdk } from "#PiSdk.ts";
 import { pi } from "#pi.ts";
-import { installPeer, makePeer } from "#test/peer.ts";
+import { makePeer, scriptedSdk } from "#test/peer.ts";
 
 export const piState = Effect.fnUntraced(function* () {
 	const directory = yield* Effect.acquireRelease(
@@ -17,11 +19,12 @@ export const piState = Effect.fnUntraced(function* () {
 	);
 	const scope = yield* Effect.acquireRelease(Scope.make(), (owned) => Scope.close(owned, Exit.void));
 	const peer = makePeer(directory, yield* Queue.unbounded<void>());
-	installPeer(peer);
+	const scripted = scriptedSdk(yield* loadSdk, peer);
+	const sdk = Layer.succeed(PiSdk)({ use: (use) => use(scripted) });
 	const options: { value: PiOptions } = { value: { skills: [join(directory, "skills")] } };
 	function connect() {
 		return Effect.gen(function* () {
-			const context = yield* Layer.build(pi(options.value));
+			const context = yield* Layer.build(pi(options.value).pipe(Layer.provide(sdk)));
 			const backend = yield* Backend.pipe(Effect.provide(context));
 			const agent = yield* requireFeatures(["sessions", "queuedInput", "steering", "interruption", "models"]).pipe(Effect.provide(context));
 			return { agent, backend };

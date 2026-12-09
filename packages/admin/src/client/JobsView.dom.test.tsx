@@ -1,11 +1,8 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jobsScreen, jobsViewOpen, jobsViewOpenWithNames } from "#test/jobsScreen.tsx";
 import { mailFails, scheduledRunFails, secretMailFails, signedInAs } from "#test/jobsStory.ts";
-
-expectNoReactWarnings();
 
 jobsScreen.it(
 	"a jobs reader can select a worker-only schedule by its display label and see its failed run",

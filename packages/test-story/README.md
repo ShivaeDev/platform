@@ -986,7 +986,7 @@ socialApp.it("GitHub sign-in creates Alice's session", [], function* ({ aliceSig
 });
 ```
 
-`domFetch` defaults to the current window and its cookie jar. The DOM environment keeps one window per test file, and every story starts with no cookies, `localStorage` or `sessionStorage`, so a story never sees the session an earlier story left. The page location and document carry over; run stories using that window serially and let the application's cleanup restore the page location and close its host. Cookies follow hostnames, not listener ports, so a different loopback port alone does not isolate accounts within one story.
+`domFetch` defaults to the current window and its cookie jar. The DOM environment keeps one window per test worker, shared by the test files that worker runs. Every story starts and ends on a blank document at the environment's address, with the document requests and timers an earlier story left aborted, no cookies, `localStorage` or `sessionStorage`, and every React context back at its default with no renderer mark, which a server render otherwise leaves behind. A story never sees the page, session or context value an earlier story or file left, and a test file loads against the environment's address. Run stories using that window serially and let the application's cleanup close its host. Cookies follow hostnames, not listener ports, so a different loopback port alone does not isolate accounts within one story.
 
 #### Several members on one host
 
@@ -1008,13 +1008,13 @@ sharedLists.it("grace sees ada's addition", [signedInMembers("ada", "grace")], f
 
 ### Rendering React components
 
-Use `render`, `act`, `captureReactWarnings` and `expectNoReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in happy-dom tests. Wait for engine signals and use the [screen driver's `settle()`](#driving-a-screen) before asserting rendered results. Install the optional peers when using this module:
+Use `render`, `act` and `captureReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in happy-dom tests, and `reactAct` from `@shivaedev/test-story/client/reactAct.ts` wherever a kit would call React's `act`. Wait for engine signals and use the [screen driver's `settle()`](#driving-a-screen) before asserting rendered results. Install the optional peers when using this module:
 
 ```sh
 pnpm add --save-dev react react-dom @effect/atom-react @types/react @types/react-dom happy-dom
 ```
 
-`render(node, options?)` is an Effect that needs a `Scope`: `yield* render(node)` attaches a React root with its own native atom registry, and closing the scope unmounts it. The view's `render(nextNode, { transition? })` is an Effect that renders into the same root and registry inside React's `act`, and inside `startTransition` when `transition` is true. Its `unmount` Effect disposes the root, registry and container; yield it only to observe the screen after an unmount mid-story, because a second unmount, including the scope's, does nothing. `act(effect)` runs an Effect inside React's `act`, for a step that changes what React renders. `captureReactWarnings` acquires a scoped readout of console warnings and caught React errors; `expectNoReactWarnings()` registers a Vitest guard instead. The [React render testing guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#render-tests-in-happy-dom) shows the helpers with a native RPC component and explains the act wait and error declarations.
+`render(node, options?)` is an Effect that needs a `Scope`: `yield* render(node)` attaches a React root with its own native atom registry, and closing the scope unmounts it. The view's `render(nextNode, { transition? })` is an Effect that renders into the same root and registry inside React's `act`, and inside `startTransition` when `transition` is true. Its `unmount` Effect disposes the root, registry and container; yield it only to observe the screen after an unmount mid-story, because a second unmount, including the scope's, does nothing. `act(effect)` runs an Effect inside React's `act`, for a step that changes what React renders. `captureReactWarnings` acquires a scoped readout of console warnings and caught React errors. `reactAct` and `act` set React's `IS_REACT_ACT_ENVIRONMENT` only while they run, as React Testing Library does, so an update a live screen receives between steps draws no missing-`act` warning; a kit sets no such flag itself. Every DOM story runs under a console error guard: it fails when it logs any console error, when an error boundary catches an error it did not declare, or when an error it declared never arrives. Declare one with `yield* expectCaughtError(matches)` from `@shivaedev/test-story/server/consoleErrorGuard.ts` in a verb or story body, which reads the story's guard from its environment, and pass the handler it returns as the root's `onCaughtError`. A kit that renders the server's markup in the story's own process wraps that render in `inServerRender(effect)` from `@shivaedev/test-story/server/domDocument.ts`. It puts React's contexts back the way a separate server process would leave them, so the browser render that follows reports no second renderer. The [React render testing guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#render-tests-in-happy-dom) shows the helpers with a native RPC component and explains the act wait and error declarations.
 
 ### Mounting a fresh app
 
@@ -1124,7 +1124,7 @@ Every verb except `dialog` takes a selector or a `ScreenTarget` object, and each
 
 `accessible(element)` uses the same computation on an `Element` the kit already holds and tells no story line.
 
-For React, pass `act: async (action) => { await act(action); }` using React's `act`. The adapter wraps each action and flushes renderer work before checking the pending signal, including while waiting for an asynchronous response. The driver itself has no renderer dependency.
+For React, pass `act: reactAct` from `@shivaedev/test-story/client/reactAct.ts`. The adapter wraps each action and flushes renderer work before checking the pending signal, including while waiting for an asynchronous response. The driver itself has no renderer dependency.
 
 Settlement has a live-time limit of 3 seconds, configurable with the driver's `timeoutMs` or per call with `settle({ timeoutMs })`, and fails with the current screen text and advice when that limit expires. Use the DOM environment above and scoped `routeOutbound` routing to reach `fakeHttpService`; the driver does not install another transport. The driver acts on happy-dom over loopback HTTP; it does not drive a real browser.
 

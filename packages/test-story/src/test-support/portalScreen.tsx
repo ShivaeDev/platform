@@ -1,18 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Deferred, Effect, Fiber } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { act } from "react";
 import { createPortal } from "react-dom";
-import { expectNoReactWarnings, render } from "#client/adapters/react.ts";
+import { render } from "#client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
-
-expectNoReactWarnings();
 
 export const portalScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const view = yield* render(null);
 		const response = yield* Deferred.make<string>();
 		const sampled = yield* Deferred.make<void>();
@@ -58,7 +55,7 @@ export const portalScreen = storyKit({
 		let waiting = false;
 		const screen = screenDriver({
 			act: async (action) => {
-				await act(async () => {
+				await reactAct(async () => {
 					const completed = action();
 					if (waiting) {
 						Deferred.doneUnsafe(sampled, Effect.void);

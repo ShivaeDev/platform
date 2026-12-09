@@ -3,8 +3,9 @@ import { Cause, Deferred, Effect, Layer, Option, Schema } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { act, createElement } from "react";
+import { createElement } from "react";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type QueryOptions, useQuery } from "#client/resultState.ts";
 import { statusWords } from "#test/outcomeWords.ts";
 import { QueryFeedbackScreen } from "#test/QueryFeedbackScreen.tsx";
@@ -77,7 +78,7 @@ export const queryView = Effect.fnUntraced(function* (view: Rendered, atom: Quer
 	return {
 		container,
 		invalidate: async (invalidation: Atom.AtomResultFn<void, void>) => {
-			await act(async () => registry.set(invalidation, undefined));
+			await reactAct(async () => registry.set(invalidation, undefined));
 		},
 		registry,
 		render,

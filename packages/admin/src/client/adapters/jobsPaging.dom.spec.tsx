@@ -1,11 +1,8 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jobsScreen, jobsViewOpen } from "#test/jobsScreen.tsx";
 import { mailFails, signedInAs } from "#test/jobsStory.ts";
-
-expectNoReactWarnings();
 
 const ids = Array.from({ length: 12 }, (_, index) => index + 1);
 

@@ -1,11 +1,8 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTime } from "#test/browserTime.ts";
 import { jobsScreen, jobsViewOpen } from "#test/jobsScreen.tsx";
 import { mailFails, privateWaits, secretMailFails, signedInAs, statisticsRefreshed, syncWaits } from "#test/jobsStory.ts";
-
-expectNoReactWarnings();
 
 const utcInstant = expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u);
 

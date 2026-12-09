@@ -1,17 +1,14 @@
 import { Effect, Fiber } from "effect";
-import { act } from "react";
-import { expectNoReactWarnings, render } from "#client/adapters/react.ts";
+import { render } from "#client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { domFetch } from "#server/domFetch.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
 import { FetchPage } from "#test/FetchPage.tsx";
 
-expectNoReactWarnings();
-
 export const fetchScreen = storyKit({
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const requests = new Map(
 			["first", "second"].map((name) => [
 				name,
@@ -45,7 +42,7 @@ export const fetchScreen = storyKit({
 	name: "document fetch screen",
 	stages: [],
 	verbs: ({ fetch, requests, view }, story) => {
-		const driver = screenDriver({ act, pending: fetch.pending, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, pending: fetch.pending, root: view.container, tell: story.tell });
 		function request(name: string) {
 			const held = requests.get(name);
 			if (held === undefined) {

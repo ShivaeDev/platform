@@ -1,11 +1,7 @@
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loaderHost } from "#test/loaderHost.ts";
 import type { Engine } from "#test/loaderScreenState.ts";
 import { loaderVerbs } from "#test/loaderVerbs.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 export const loaderScreen = storyKit({
 	clock: "test",

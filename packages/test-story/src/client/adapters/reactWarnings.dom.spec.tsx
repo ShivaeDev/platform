@@ -29,39 +29,10 @@ warningScreen.it("a clean screen records no warnings", [], function* ({ openClea
 	]);
 });
 
-warningScreen.it(
-	"a caught error matching its declaration shows the boundary's alert and is left out of the warnings",
-	[],
-	function* ({ alert, expectCaughtError, openFailedScreen, warnings }) {
-		const failure = new Error("Expected screen failure");
-
-		yield* openFailedScreen(
-			failure,
-			expectCaughtError((error) => error === failure),
-		);
-
-		yield* outcomes([
-			["alert", () => alert(), "Expected screen failure"],
-			["warnings", () => warnings(), { caughtErrors: [], consoleErrors: [] }],
-		]);
-	},
-);
-
 warningScreen.it("an undeclared caught error is recorded without being printed", [], function* ({ openFailedScreen, warnings }) {
 	const failure = new TypeError("Unexpected screen failure");
 
 	yield* openFailedScreen(failure);
-
-	expect(yield* warnings()).toStrictEqual({ caughtErrors: [failure], consoleErrors: [] });
-});
-
-warningScreen.it("a caught error that does not match its declaration is recorded", [], function* ({ expectCaughtError, openFailedScreen, warnings }) {
-	const failure = new TypeError("Unexpected screen failure");
-
-	yield* openFailedScreen(
-		failure,
-		expectCaughtError((error) => error instanceof RangeError),
-	);
 
 	expect(yield* warnings()).toStrictEqual({ caughtErrors: [failure], consoleErrors: [] });
 });

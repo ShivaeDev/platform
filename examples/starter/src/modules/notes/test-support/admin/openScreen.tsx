@@ -1,10 +1,7 @@
 import { Effect } from "effect";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import type { AdminScreen } from "#modules/notes/test-support/admin/screens.tsx";
 import { appScreen } from "#test-support/appScreen.tsx";
-
-expectNoReactWarnings();
 
 export const openScreen = Effect.fn("AdminScreen.openScreen")(function* (engine: AdminScreen, route: string, role: typeof AppAccess.Role.Type) {
 	const screen = yield* appScreen({

@@ -1,5 +1,4 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTime } from "#test/browserTime.ts";
 import {
@@ -13,8 +12,6 @@ import {
 	usersScreen,
 	viewOpen,
 } from "#test/usersScreen.tsx";
-
-expectNoReactWarnings();
 
 const alice = {
 	email: "alice@app.test",

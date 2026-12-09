@@ -1,8 +1,7 @@
 import { DateTime, Effect } from "effect";
-import { act } from "react";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ScreenDriver, screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
@@ -11,8 +10,6 @@ import { appScreen } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
-
-expectNoReactWarnings();
 
 interface Engine extends ScreenSurface {
 	driver?: ScreenDriver;
@@ -76,7 +73,7 @@ export const adminSessionsOpen = adminSessions.trait(
 		});
 		Object.assign(engine, screen);
 		engine.driver = screenDriver({
-			act,
+			act: reactAct,
 			activity: screen.activity(),
 			pending: screen.pending,
 			root: screen.view.container,

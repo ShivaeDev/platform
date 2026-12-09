@@ -2,7 +2,7 @@ import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { screenPending } from "#screenPending.ts";
@@ -38,7 +38,7 @@ export const handlers = storyKit({
 	stages: ["screen"],
 	verbs: ({ pending, run, screen, view }, story) => {
 		screen.tell = story.tell;
-		const driver = screenDriver({ act, pending, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, pending, root: view.container, tell: story.tell });
 		return {
 			click: (name: string) => driver.click({ name, role: "button" }),
 			passes: (millis: number) => screen.act(`${millis} milliseconds pass`, () => run(TestClock.adjust(millis))),

@@ -3,14 +3,11 @@ import { Effect } from "effect";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { type ClientModule, clientModule } from "@shivaedev/react/client/module.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { accountModule } from "#client/accountModule.tsx";
 import { routing } from "#client/routing.tsx";
 import { appAuth } from "#test-support/appAuth.ts";
 import { acquireScreen, type ScreenSurface } from "#test-support/screenState.ts";
 import { screens } from "#test-support/screens.ts";
-
-expectNoReactWarnings();
 
 const plainModule = clientModule({}, () => ({
 	routes: (root) => [createRoute({ component: () => <h1>Module home</h1>, getParentRoute: () => root, path: "/" })],

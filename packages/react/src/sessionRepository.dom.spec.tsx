@@ -1,9 +1,6 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { mountedSessions, sessionRepository } from "#test/session-repository/story.ts";
-
-expectNoReactWarnings();
 
 for (const mode of ["get"] as const) {
 	sessionRepository.it(

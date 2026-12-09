@@ -1,9 +1,6 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { comparedPostgres, stalledTransport } from "#test/compared-postgres/story.ts";
-
-expectNoReactWarnings();
 
 comparedPostgres.it(
 	"a PostgreSQL repository commit pushes its compared result into the rendered query without a client read",

@@ -1,6 +1,6 @@
 import { Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
-import { act } from "react";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { type Engine, live } from "#test/automatic/engine.ts";
 import { automaticVerbs } from "#test/automatic/verbs.ts";
@@ -32,7 +32,7 @@ export function screenVerbs(engine: Engine, story: { tell: (line: string) => voi
 				yield* until(engine.clock.sleepStarts, (interval) => Duration.toMillis(interval) > 20, {
 					name: "the live subscription's retry timer",
 				});
-				yield* Effect.promise(() => act(async () => run(TestClock.adjust("2 seconds"))));
+				yield* Effect.promise(() => reactAct(async () => run(TestClock.adjust("2 seconds"))));
 				yield* live(engine);
 			});
 		},
@@ -40,7 +40,7 @@ export function screenVerbs(engine: Engine, story: { tell: (line: string) => voi
 			story.tell(`rename note 1 to ${title} from the screen`);
 			const read = engine.screen.nextResult(1);
 			return Effect.promise(() => engine.screen.rename(title)).pipe(
-				Effect.andThen(Effect.promise(() => act(() => read))),
+				Effect.andThen(Effect.promise(() => reactAct(() => read))),
 				Effect.andThen(verbs.settle()),
 			);
 		},

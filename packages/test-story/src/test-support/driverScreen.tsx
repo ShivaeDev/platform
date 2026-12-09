@@ -1,13 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { act, useState } from "react";
-import { expectNoReactWarnings, render } from "#client/adapters/react.ts";
+import { useState } from "react";
+import { render } from "#client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 export const driverScreen = storyKit({
 	clock: "test",
@@ -53,7 +51,7 @@ export const driverScreen = storyKit({
 	verbs: ({ pending, deliver, view }, story) => ({
 		...screenDriver({
 			act: async (action) => {
-				await act(action);
+				await reactAct(action);
 			},
 			pending: () => view.registry.get(pending),
 			root: view.container,

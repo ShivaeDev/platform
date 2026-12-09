@@ -1,9 +1,10 @@
 import { Deferred, Effect, Exit } from "effect";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CommandName, type Mode, ownershipClient } from "#test/action-ownership/client.ts";
 import { OwnershipView } from "#test/action-ownership/view.tsx";
-import { type Screen, screenWarnings } from "#test/Screen.ts";
+import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 
 interface State {
@@ -89,7 +90,7 @@ export const inlineRunControl = ownership.trait(
 	function* ({ screen, state }) {
 		state.mode = "inline run";
 		state.view = yield* screen.open(<OwnershipView {...state} />, {
-			onCaughtError: screenWarnings.expectCaughtError((error) => error instanceof Error && error.message.startsWith("useAction")),
+			onCaughtError: yield* expectCaughtError((error) => error instanceof Error && error.message.startsWith("useAction")),
 		});
 	},
 );

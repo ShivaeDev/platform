@@ -5,14 +5,16 @@ import { makeRunRegistry } from "@shivaedev/agent/runRegistry.ts";
 import { openSession } from "#adapters/openSession.ts";
 import { protocolFailure } from "#failure.ts";
 import type { PiOptions } from "#PiOptions.ts";
+import { PiSdk } from "#PiSdk.ts";
 import { textOf } from "#textOf.ts";
 
 export const makeOperations = Effect.fnUntraced(function* (options: PiOptions) {
+	const sdk = yield* PiSdk;
 	const registry = yield* makeRunRegistry<Effect.Success<ReturnType<typeof openSession>>>("pi", {
 		unknownReason: "Pi has no operation-id lookup; missing local evidence does not prove non-acceptance",
 	});
 	const submit = Effect.fnUntraced(function* (request: StartRequest, resume: string | undefined) {
-		const run = yield* openSession(options, request, resume);
+		const run = yield* openSession(options, request, resume).pipe(Effect.provideService(PiSdk, sdk));
 		yield* run.prompt(textOf(request.input), "steer").pipe(
 			Effect.tapError((error) =>
 				error._tag === "Rejected"

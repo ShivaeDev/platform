@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { act } from "react";
 import { vi } from "vitest";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { ThemeToggle } from "#client/ThemeToggle.tsx";
 import { acquireScreen, type ScreenSurface, screenView } from "#test-support/screenState.ts";
 
@@ -44,7 +44,7 @@ export function themeScreenVerbs(engine: ScreenSurface, tell: (line: string) => 
 				if (select === null) {
 					throw new Error("Missing theme selector");
 				}
-				await act(() => {
+				await reactAct(() => {
 					select.value = theme;
 					select.dispatchEvent(new Event("change", { bubbles: true }));
 				});
@@ -64,7 +64,7 @@ export function themeScreenVerbs(engine: ScreenSurface, tell: (line: string) => 
 		systemTheme: (dark: boolean) =>
 			Effect.promise(async () => {
 				tell(`the system changes to ${dark ? "dark" : "light"}`);
-				await act(() => {
+				await reactAct(() => {
 					systemDark = dark;
 					for (const media of queries) {
 						media.dispatchEvent(new Event("change"));

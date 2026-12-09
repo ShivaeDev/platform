@@ -1,9 +1,6 @@
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { bobIsSteward, bobSignedIn, cannotAssignRoles, usersScreen, viewOpen } from "#test/usersScreen.tsx";
-
-expectNoReactWarnings();
 
 usersScreen.it(
 	"alice deletes bob: his notes are erased, his signed-in session stops authenticating, he leaves the page and an audit line names alice and bob",

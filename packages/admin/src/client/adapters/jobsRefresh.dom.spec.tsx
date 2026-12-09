@@ -1,11 +1,8 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jobsScreen, jobsViewOpen } from "#test/jobsScreen.tsx";
 import { mailFails, signedInAs } from "#test/jobsStory.ts";
-
-expectNoReactWarnings();
 
 jobsScreen.it(
 	"after a lost connection, refresh keeps the last jobs while the view reconnects, then shows newly failed mail from PostgreSQL",

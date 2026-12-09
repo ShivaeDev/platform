@@ -1,15 +1,12 @@
-import { act } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "#client/reactAct.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { InteractionPage } from "#test/InteractionPage.tsx";
 
-expectNoReactWarnings();
-
 export const interactionScreen = storyKit({
 	clock: "test",
 	*create() {
-		Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 		const view = yield* render(<InteractionPage />);
 		return { view };
 	},
@@ -19,7 +16,7 @@ export const interactionScreen = storyKit({
 	verbs: ({ view }, story) => {
 		const lines: string[] = [];
 		const driver = screenDriver({
-			act,
+			act: reactAct,
 			root: view.container,
 			tell: (line) => {
 				lines.push(line);
@@ -30,7 +27,7 @@ export const interactionScreen = storyKit({
 		if (!previousRoot) {
 			throw new Error("The interaction screen has no main region.");
 		}
-		const previous = screenDriver({ act, root: previousRoot, tell: story.tell });
+		const previous = screenDriver({ act: reactAct, root: previousRoot, tell: story.tell });
 		return {
 			...driver,
 			detachesScreen: () => {

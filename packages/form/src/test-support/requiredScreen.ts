@@ -1,14 +1,12 @@
 import { Effect } from "effect";
-import { act, createElement } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { createElement } from "react";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useField } from "#react.ts";
 import { RequiredFields, requiredConfig } from "#test/requiredFields.ts";
-
-Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 function RequiredScreen({ order }: { readonly order: ReturnType<typeof makeRequiredForm> }) {
 	const name = useField(order, "name");
@@ -37,7 +35,7 @@ export const requiredScreen = storyKit({
 	name: "required name screen",
 	stages: ["screen"],
 	verbs: (view, story) => {
-		const driver = screenDriver({ act, root: view.container, tell: story.tell });
+		const driver = screenDriver({ act: reactAct, root: view.container, tell: story.tell });
 		return {
 			focusName: () => driver.focus({ label: "Name" }),
 			leaveName: () => driver.blur({ label: "Name" }),
