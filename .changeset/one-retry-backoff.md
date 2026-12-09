@@ -13,7 +13,7 @@
 ### Added
 
 - `@shivaedev/errors`: `backoff(first, maximum)` from `backoff.ts` is the schedule for asking again after a transient failure. Each wait doubles from `first` until it reaches `maximum`, and every wait, including the waits at `maximum`, lasts between four fifths and six fifths of its delay.
-- `@shivaedev/test-story`: `randomDraw(draw)` from `server/randomDraw.ts` is a Layer of Effect's `Random` whose every double draw is `draw`, while `Random.nextInt` still draws from the `Random` it replaces, so a story can state the exact waits of a jittered schedule.
+- `@shivaedev/test-story`: `randomDraw(draw)` from `server/randomDraw.ts` is a Layer of Effect's `Random` whose every double draw is `draw`, so a story can state the exact waits of a jittered schedule. `nextIntBetween`, `nextBetween`, `nextBoolean`, `choice` and `shuffle` read the double draw, so they read `draw` too; only `Random.nextInt` still draws from the `Random` it replaces.
 
 ### Changed
 
