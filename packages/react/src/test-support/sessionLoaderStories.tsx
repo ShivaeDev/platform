@@ -1,9 +1,10 @@
 import { Deferred, Effect } from "effect";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loaderSession, Unavailable } from "#test/loaderSession.ts";
-import { type Screen, screenWarnings } from "#test/Screen.ts";
+import type { Screen } from "#test/Screen.ts";
 import { SessionLoaderApp } from "#test/SessionLoaderApp.tsx";
 import { screenKit } from "#test/screenKit.ts";
 import { settleScreen } from "#test/settleScreen.ts";
@@ -55,7 +56,7 @@ export const sessionLoaders = storyKit(
 function* openLoading({ screen, state }: { readonly screen: Screen; readonly state: State }, mode: Mode, failure: Failure) {
 	const expected =
 		mode === "route"
-			? { onCaughtError: screenWarnings.expectCaughtError((error) => error instanceof (failure === "Unauthorized" ? Unauthorized : Unavailable)) }
+			? { onCaughtError: yield* expectCaughtError((error) => error instanceof (failure === "Unauthorized" ? Unauthorized : Unavailable)) }
 			: undefined;
 	state.view = yield* screen.open(<SessionLoaderApp mode={mode} session={state.session} />, expected);
 	yield* screen.driver(current(state).container).click({ name: "Load private data", role: "button" });

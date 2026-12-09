@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { act } from "react";
 import { vi } from "vitest";
+import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { themeStorage } from "#client/adapters/themeStorage.ts";
 import { prerender } from "#client/prerender.ts";
@@ -106,7 +107,7 @@ export const bootPage = storyKit({
 		prerenderedPageLoads: (path: string) =>
 			Effect.gen(function* () {
 				tell(`the browser loads the page the build prerendered for ${path}, before the bundle arrives`);
-				const page = (yield* inNodeLikeTheBuild(prerender)).find((candidate) => candidate.path === path);
+				const page = (yield* inServerRender(inNodeLikeTheBuild(prerender))).find((candidate) => candidate.path === path);
 				if (page === undefined) {
 					return yield* Effect.die(new Error(`The build prerenders no page at ${path}`));
 				}

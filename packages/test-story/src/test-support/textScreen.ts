@@ -1,9 +1,7 @@
 import { createElement, type ReactNode } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
-
-expectNoReactWarnings();
 
 export const textScreen = storyKit({
 	clock: "test",

@@ -1,13 +1,11 @@
 import { Effect, Fiber } from "effect";
 import { act } from "react";
-import { expectNoReactWarnings, render } from "#client/adapters/react.ts";
+import { render } from "#client/adapters/react.ts";
 import { domFetch } from "#server/domFetch.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
 import { FetchPage } from "#test/FetchPage.tsx";
-
-expectNoReactWarnings();
 
 export const fetchScreen = storyKit({
 	*create() {

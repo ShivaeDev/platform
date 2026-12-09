@@ -19,6 +19,7 @@ export const socialHost = Effect.fn("SocialStory.socialHost")(function* (discove
 	const storage = yield* authTestDatabase;
 	const options = {
 		database: pool,
+		logger: { disabled: true },
 		plugins: [
 			genericOAuth({
 				config: [

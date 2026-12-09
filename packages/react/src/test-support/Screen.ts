@@ -1,12 +1,11 @@
 import { Effect } from "effect";
 import { act, type ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
-import { expectNoReactWarnings, type Rendered, render, act as renderedAct } from "@shivaedev/test-story/client/adapters/react.ts";
+import { type Rendered, render, act as renderedAct } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenSignal } from "@shivaedev/test-story/server/screenSignal.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-export const screenWarnings = expectNoReactWarnings();
 
 export class Screen {
 	readonly roots: Rendered[] = [];

@@ -1,13 +1,10 @@
 import { Effect } from "effect";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { type MemberScreen, memberScreens } from "#server/adapters/memberScreens.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { type DialogKind, MemberPreferences, type PortalTarget } from "#test/MemberPreferences.tsx";
-
-expectNoReactWarnings();
 
 const mount = Effect.fnUntraced(function* (member: MemberScreen, kind: DialogKind, screens: Map<string, HTMLElement>, portalTarget: PortalTarget) {
 	const container = document.createElement("div");

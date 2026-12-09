@@ -4,6 +4,7 @@ import { TestClock } from "effect/testing";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { querySignals } from "@shivaedev/contract/querySignals.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -13,7 +14,7 @@ import { connect } from "#test/connection/connect.ts";
 import { Api } from "#test/connection/feature.ts";
 import { noteHandlers } from "#test/connection/noteHandlers.ts";
 import { UnprovidedStatus, View } from "#test/connection/View.tsx";
-import { Screen, screenWarnings } from "#test/Screen.ts";
+import { Screen } from "#test/Screen.ts";
 
 export const connections = storyKit({
 	clock: "test",
@@ -113,11 +114,8 @@ export const connections = storyKit({
 				})),
 			statusWithoutProvider: () =>
 				Effect.sync(() => story.tell("a screen outside any connection provider reads the connection status")).pipe(
-					Effect.andThen(
-						screen.open(<UnprovidedStatus />, {
-							onCaughtError: screenWarnings.expectCaughtError((error) => error instanceof Error && error.message.startsWith("useConnectionStatus")),
-						}),
-					),
+					Effect.andThen(expectCaughtError((error) => error instanceof Error && error.message.startsWith("useConnectionStatus"))),
+					Effect.flatMap((onCaughtError) => screen.open(<UnprovidedStatus />, { onCaughtError })),
 					Effect.map((root) => root.container.querySelector('[role="alert"]')?.textContent ?? "no refusal"),
 				),
 		};

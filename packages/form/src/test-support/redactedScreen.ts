@@ -1,7 +1,7 @@
 import { Effect, Redacted, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { act, createElement } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
@@ -9,7 +9,6 @@ import { useField, useSubmit } from "#react.ts";
 import { useFieldAt } from "#useFieldAt.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 type Secret = "password" | "recovery" | "token" | "vault.pin";
 

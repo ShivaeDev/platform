@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { act } from "react";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { HAND_OVER_WINDOW } from "#adapters/queryHandoff.ts";
@@ -11,7 +10,6 @@ import type { Engine } from "#test/loaderScreenState.ts";
 import { respond, routeVerbs } from "#test/loaderVerbs.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 type LiveHost = Effect.Success<ReturnType<typeof liveLoaderHost>>;
 

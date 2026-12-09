@@ -1,14 +1,14 @@
 import type { Effect } from "effect";
+import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
 import { queryStories } from "#test/queryStories.ts";
 import { queryVerbs } from "#test/queryVerbs.ts";
 import { queryView } from "#test/queryView.ts";
-import { screenWarnings } from "#test/Screen.ts";
 
 type Steps = (verbs: ReturnType<typeof queryVerbs>) => Generator<Effect.Effect<unknown, unknown, never>, void>;
 
 function feedbackAfter(line: string, steps: Steps | undefined, defect?: Error) {
 	return queryStories.trait("screen", `query feedback inside an application shell and error boundary: ${line}`, function* ({ screen, state }) {
-		const root = yield* screen.open(null, defect ? { onCaughtError: screenWarnings.expectCaughtError((error) => error === defect) } : undefined);
+		const root = yield* screen.open(null, defect ? { onCaughtError: yield* expectCaughtError((error) => error === defect) } : undefined);
 		state.reads.next("first");
 		state.view = yield* queryView(root, state.reads.queries("first"), {}, true);
 		if (steps) {

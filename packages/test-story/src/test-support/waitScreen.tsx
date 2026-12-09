@@ -1,14 +1,12 @@
 import { Effect } from "effect";
 import { act } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { type ScreenTarget, screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { background } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 import { drivenScreen } from "#test/drivenScreen.ts";
 import { WaitPage } from "#test/WaitPage.tsx";
-
-expectNoReactWarnings();
 
 export const waitScreen = storyKit({
 	clock: "test",

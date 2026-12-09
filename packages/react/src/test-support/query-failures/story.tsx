@@ -4,6 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
 import { timesWords } from "#test/outcomeWords.ts";
@@ -11,7 +12,7 @@ import { type Answer, type LocalAnswer, type ReportBackend, reportProtocol } fro
 import { Host, type Wording } from "#test/query-failures/Host.tsx";
 import { reportsModule } from "#test/query-failures/reportsModule.tsx";
 import { OwnFailureScreen } from "#test/query-failures/screens.tsx";
-import { type Screen, screenWarnings } from "#test/Screen.ts";
+import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 
 interface State {
@@ -178,7 +179,7 @@ export function openedAt(
 				wording={WORDINGS[wording]}
 			/>,
 			// The route's error boundary catches the failed first read, as React reports to every boundary.
-			firstAnswer === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(() => true) },
+			firstAnswer === undefined ? undefined : { onCaughtError: yield* expectCaughtError(() => true) },
 		);
 		yield* settle(state, screen);
 	});

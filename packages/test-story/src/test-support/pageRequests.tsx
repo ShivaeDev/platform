@@ -1,7 +1,7 @@
 import { Effect, Exit, Option, Scope, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { act } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
@@ -11,7 +11,6 @@ import { background } from "#test/attempt.ts";
 import { ErrorPage } from "#test/ErrorPage.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 export const pageRequests = storyKit({
 	clock: "test",

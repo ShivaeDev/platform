@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { Effect } from "effect";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterEach } from "vitest";
 import { storyKit } from "#server/storyKit.ts";
 import { noteLifetime } from "#test/lifetimeLog.ts";
 
@@ -22,34 +22,20 @@ function endpoint(name: string) {
 
 const fake = endpoint("fake");
 const real = endpoint("real");
-export const outbound: Record<string, string> = {};
-let realPort = 0;
-
-beforeAll(async () => {
-	for (const server of [fake, real]) {
-		server.listen(0);
-		await once(server, "listening");
-	}
-	const fakeAddress = fake.address();
-	const realAddress = real.address();
-	if (fakeAddress === null || typeof fakeAddress === "string" || realAddress === null || typeof realAddress === "string") {
-		throw new Error("outbound test servers need TCP addresses");
-	}
-	const fakeUrl = `http://127.0.0.1:${fakeAddress.port}`;
-	Object.assign(outbound, { "127.0.0.1": fakeUrl, "api.github.com": fakeUrl, "github.com": fakeUrl });
-	realPort = realAddress.port;
-});
-
-afterAll(async () => {
-	await Promise.all(
-		[fake, real].map(
-			(server) =>
-				new Promise<void>((resolve, reject) => {
-					server.close((error) => (error ? reject(error) : resolve()));
-				}),
-		),
-	);
-});
+// The servers live as long as the worker: with one module graph per worker, a file-level hook would start them only for the first file.
+for (const server of [fake, real]) {
+	server.listen(0);
+	await once(server, "listening");
+	server.unref();
+}
+const fakeAddress = fake.address();
+const realAddress = real.address();
+if (fakeAddress === null || typeof fakeAddress === "string" || realAddress === null || typeof realAddress === "string") {
+	throw new Error("outbound test servers need TCP addresses");
+}
+export const fakeUrl = `http://127.0.0.1:${fakeAddress.port}`;
+export const outbound: Record<string, string> = { "127.0.0.1": fakeUrl, "api.github.com": fakeUrl, "github.com": fakeUrl };
+const realPort = realAddress.port;
 
 interface Reply {
 	readonly body: string;

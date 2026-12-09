@@ -2,15 +2,12 @@ import { Deferred, Effect, Queue } from "effect";
 import { act, createElement } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { until } from "#server/until.ts";
 import { reflectedPageHost } from "#test/reflectedPageHost.ts";
 import { ReflectedPageView, reflectedPageClient } from "#test/reflectedPageView.ts";
-
-expectNoReactWarnings();
 
 export const reflectedPage = storyKit({
 	clock: "test",

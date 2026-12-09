@@ -22,3 +22,18 @@ warningScreen.it(
 		]);
 	},
 );
+
+warningScreen.it(
+	"a server render and a browser render in one story leave no two-renderer warning once the kit marks the server render",
+	[],
+	function* ({ openThemedScreen, serverRendersThemedScreen, shown, warnings }) {
+		yield* serverRendersThemedScreen();
+
+		yield* openThemedScreen();
+
+		yield* outcomes([
+			["the screen", () => shown(), "dark themeLoaded in the browser"],
+			["the warnings", () => warnings(), { caughtErrors: [], consoleErrors: [] }],
+		]);
+	},
+);

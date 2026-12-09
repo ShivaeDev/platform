@@ -1,10 +1,8 @@
 import { act } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { ReadoutsPage } from "#test/ReadoutsPage.tsx";
-
-expectNoReactWarnings();
 
 export const readoutScreen = storyKit({
 	clock: "test",

@@ -1,7 +1,6 @@
 import { Deferred, Effect, Fiber, Queue, Stream, SubscriptionRef } from "effect";
 import { act } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
-import { expectNoReactWarnings } from "#client/adapters/react.ts";
 import { domPage } from "#server/domPage.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { mountApp } from "#server/mountApp.ts";
@@ -12,8 +11,6 @@ import { createSettlingApp } from "#test/createSettlingApp.ts";
 import { readPageHost } from "#test/readPageHost.ts";
 import { SettlingApp } from "#test/SettlingApp.tsx";
 import { settlingSignals } from "#test/settlingSignals.ts";
-
-expectNoReactWarnings();
 
 const settlementState = Effect.fnUntraced(function* (
 	fiber: Fiber.Fiber<void>,

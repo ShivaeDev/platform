@@ -3,11 +3,9 @@ import { Deferred, Effect, Fiber } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { act } from "react";
 import { createPortal } from "react-dom";
-import { expectNoReactWarnings, render } from "#client/adapters/react.ts";
+import { render } from "#client/adapters/react.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
-
-expectNoReactWarnings();
 
 export const portalScreen = storyKit({
 	clock: "test",

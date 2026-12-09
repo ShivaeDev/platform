@@ -1,14 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
 import { act, createElement } from "react";
-import { expectNoReactWarnings, render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { form } from "#form.ts";
 import { useSubmit } from "#react.ts";
 import { Passwords } from "#test/schemaMessages.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 function makePasswords() {
 	return form(Passwords, { initialValues: { confirmation: "second", password: "first" }, onSubmit: Effect.succeed });

@@ -2,20 +2,20 @@ import { Effect } from "effect";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
 import { prerender } from "react-dom/static";
-import { afterAll } from "vitest";
 import { captureReactWarnings, type Rendered, render } from "#client/adapters/react.ts";
+import { inServerRender } from "#server/domDocument.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
 import { ThemedScreen, ThemeName } from "#test/ThemedScreen.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
-const originalError = console.error;
-// Each story releases its warning capture, so console.error is the original once the file's stories have run.
-afterAll(() => {
-	if (console.error !== originalError) {
-		throw new Error("A React warning capture still holds console.error after the file's stories ran");
-	}
+const prerenderedThemedScreen = Effect.promise(async () => {
+	const loaded = new Promise<string>((resolve) => {
+		setTimeout(() => resolve("Loaded on the server"), 0);
+	});
+	const { prelude } = await prerender(<ThemedScreen loaded={loaded} />);
+	return new Response(prelude).text();
 });
 
 export const warningScreen = storyKit({
@@ -57,15 +57,14 @@ export const warningScreen = storyKit({
 				open("render a screen that provides the theme context", <ThemedScreen loaded={Promise.resolve("Loaded in the browser")} />),
 			openUnthemedScreen: () => open("render a screen that reads the theme context outside any provider", <ThemeName />),
 			openWarningScreen: () => open("render a controlled field without onChange", <input value="Uneditable screen field" />),
-			prerendersThemedScreen: () =>
-				Effect.promise(async () => {
-					story.tell("prerender the screen that provides the theme context, as a build does");
-					const loaded = new Promise<string>((resolve) => {
-						setTimeout(() => resolve("Loaded on the server"), 0);
-					});
-					const { prelude } = await prerender(<ThemedScreen loaded={loaded} />);
-					return new Response(prelude).text();
-				}),
+			prerendersThemedScreen: () => {
+				story.tell("prerender the screen that provides the theme context, as a build does");
+				return prerenderedThemedScreen;
+			},
+			serverRendersThemedScreen: () => {
+				story.tell("the server renders the screen that provides the theme context before the browser starts");
+				return inServerRender(prerenderedThemedScreen);
+			},
 			shown: () => Effect.sync(() => screen().textContent),
 			warnings: () => Effect.sync(() => warnings.read()),
 		};

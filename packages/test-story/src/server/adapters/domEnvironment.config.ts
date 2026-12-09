@@ -44,6 +44,7 @@ const domEnvironment: Environment = {
 			win.sessionStorage.clear();
 		}
 		Object.defineProperty(global, Symbol.for("test-story.dom"), { configurable: true, value: freshDocument });
+		Object.defineProperty(global, Symbol.for("test-story.react-contexts"), { configurable: true, value: contexts.reset });
 		return {
 			async teardown(target) {
 				try {
@@ -58,6 +59,7 @@ const domEnvironment: Environment = {
 						Object.defineProperty(target, key, descriptor);
 					}
 					Reflect.deleteProperty(target, Symbol.for("test-story.dom"));
+					Reflect.deleteProperty(target, Symbol.for("test-story.react-contexts"));
 					restoreOutbound();
 					contexts.restore();
 				}

@@ -1230,11 +1230,9 @@ The spec drives one action and states what the screen shows. With `#test/*` mapp
 
 ```tsx
 import { expect } from "vitest";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { notesScreen } from "#test/notesScreen.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 notesScreen.it("a command's change reaches the rendered notes through the live subscription", [], function* ({ click, settle, text }) {
 	yield* settle();
@@ -1249,17 +1247,17 @@ notesScreen.it("a command's change reaches the rendered notes through the live s
 
 `settle()` waits for the engine's pending work and flushes the resulting React render. Release held server responses with a Deferred or another engine completion signal, then settle the screen before reading it. Keep each verb to one action and let a missing target fail; the driver's `click` and `enter` require a rendered control. Keep expectations in the spec.
 
-`yield* render(node, options?)` returns the attached `container`, its fresh native `registry`, a `render(nextNode)` Effect that updates the same root and registry, and an `unmount` Effect that releases the root, registry and container. The options are React's own `RootOptions`, passed to `createRoot`, including `onCaughtError`, `onUncaughtError` and `onRecoverableError`. The view belongs to the calling `Scope`, which unmounts it on success, failure or interruption, so a kit yields `unmount` only to show the screen after it closes. The screen driver's `act` adapter keeps component interactions and settling inside React's `act`. `expectNoReactWarnings()` registers a Vitest hook that fails a test if it logged to `console.error`.
+`yield* render(node, options?)` returns the attached `container`, its fresh native `registry`, a `render(nextNode)` Effect that updates the same root and registry, and an `unmount` Effect that releases the root, registry and container. The options are React's own `RootOptions`, passed to `createRoot`, including `onCaughtError`, `onUncaughtError` and `onRecoverableError`. The view belongs to the calling `Scope`, which unmounts it on success, failure or interruption, so a kit yields `unmount` only to show the screen after it closes. The screen driver's `act` adapter keeps component interactions and settling inside React's `act`. Every DOM story fails if it logged to `console.error`; `expectNoReactWarnings()` from `@shivaedev/test-story/client/adapters/react.ts` registers the same check as Vitest hooks for a test that is not a story.
 
 The kit runs the module's real operations, read policies included, and replaces only the service they yield and the session. `moduleHandlers` requires exactly the services the operations yield beyond the middleware, so the compiler names one the kit forgets. The fake middleware provides the viewer the default `signedIn` policy checks and the `Identity` the operations may yield; without a viewer, the list answers `QueryReadDenied`. The starter's [notes screen kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/client.ts) fakes its middleware the same way. A story about persistence or the real session runs the operations through the application host, as the starter's application kit does.
 
-For a boundary fallback test, keep the warnings guard and declare the caught error inside the test. `expectCaughtError(predicate)` returns an `onCaughtError` handler that accepts matching errors without logging them. The guard fails if the handler receives any other error or the expected error never arrives. Other console errors and React warnings still fail the guard.
+For a boundary fallback story, declare the caught error inside the story. `yield* expectCaughtError(predicate)` from `@shivaedev/test-story/server/reactWarningGuard.ts` returns an `onCaughtError` handler that accepts matching errors without logging them. The guard fails if the handler receives any other error or the expected error never arrives. Other console errors and React warnings still fail the guard.
 
 ```tsx
-const warnings = expectNoReactWarnings();
+import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
 
 screenStories.it("shows the route failure", [], function* ({ alert, openRouteFailure }) {
-	const onCaughtError = warnings.expectCaughtError((error) => error instanceof RouteFailure);
+	const onCaughtError = yield* expectCaughtError((error) => error instanceof RouteFailure);
 
 	yield* openRouteFailure({ onCaughtError });
 
@@ -1269,7 +1267,7 @@ screenStories.it("shows the route failure", [], function* ({ alert, openRouteFai
 
 The kit's `openRouteFailure` verb renders the screen with the given root options and acquires the view with `Effect.acquireRelease`, as `render` above describes; `alert` reads the rendered alert.
 
-Story kits can acquire `captureReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in their `create` effect with `const warnings = yield* captureReactWarnings`. The scope owns the capture and restores `console.error` when it closes, including after a failed story. Pass `warnings.onCaughtError` to `render` to capture boundary errors, or `warnings.expectCaughtError(predicate)` to exclude a declared error. Both handlers silence caught errors; the capture also silences and records `console.error` calls. `warnings.read()` returns `{ consoleErrors, caughtErrors }`, with each console call's arguments and the unexpected caught errors. It asserts nothing, leaving the story spec to state its expectation. The Vitest guard uses the same capture mechanism and additionally checks that every declared error occurred.
+Story kits can acquire `captureReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in their `create` effect with `const warnings = yield* captureReactWarnings`. The scope owns the capture and restores `console.error` when it closes, including after a failed story. Pass `warnings.onCaughtError` to `render` to capture boundary errors, or `warnings.expectCaughtError(predicate)` to exclude a declared error. Both handlers silence caught errors; the capture also silences and records `console.error` calls. `warnings.read()` returns `{ consoleErrors, caughtErrors }`, with each console call's arguments and the unexpected caught errors. It asserts nothing, leaving the story spec to state its expectation. A kit's capture takes `console.error` from the story's guard while it holds it; the guard checks that every error declared with `expectCaughtError` occurred.
 
 A screen kit tells its screen driver when the screen has finished its work with `screenPending({ router })` from `@shivaedev/react/screenPending.ts`. The Effect reads the `AtomRegistry` from its environment and returns a function that reports `true` while a native `AsyncResult` that something still reads is waiting, or while the optional TanStack router loads a route, and `false` otherwise. A result left waiting by a component that has unmounted does not count, even while the registry's idle window keeps its atom. A mounted live query counts until its first answer arrives; after that its open subscription keeps nothing pending, so the screen settles while the live query stays mounted. Each call reads the registry and router at that moment, so pass it as the driver's `pending` option instead of listing the screen's queries by hand:
 

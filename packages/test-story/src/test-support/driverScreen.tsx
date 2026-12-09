@@ -2,12 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { act, useState } from "react";
-import { expectNoReactWarnings, render } from "#client/adapters/react.ts";
+import { render } from "#client/adapters/react.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
-expectNoReactWarnings();
 
 export const driverScreen = storyKit({
 	clock: "test",

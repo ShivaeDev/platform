@@ -1,14 +1,11 @@
 import { Deferred, Effect, Fiber, Queue, Stream } from "effect";
 import { act, createElement } from "react";
 import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { mountApp } from "#server/mountApp.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { ActivityPageView, activityPageClient } from "#test/activityPageView.ts";
 import { readPageHost } from "#test/readPageHost.ts";
-
-expectNoReactWarnings();
 
 export const activityPage = storyKit({
 	clock: "test",

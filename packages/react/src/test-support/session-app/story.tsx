@@ -4,9 +4,10 @@ import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
+import { expectCaughtError } from "@shivaedev/test-story/server/reactWarningGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
-import { type Screen, screenWarnings } from "#test/Screen.ts";
+import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { authOwner, CHECKS, type Viewer } from "#test/session-app/authOwner.tsx";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
@@ -241,10 +242,7 @@ export function openedAt(
 			routing: ROUTINGS[routing].routing,
 			signOut,
 		});
-		const open = screen.open(
-			node,
-			options.caught === undefined ? undefined : { onCaughtError: screenWarnings.expectCaughtError(CAUGHT[options.caught]) },
-		);
+		const open = screen.open(node, options.caught === undefined ? undefined : { onCaughtError: yield* expectCaughtError(CAUGHT[options.caught]) });
 		if ("stops" in site || "stops" in ROUTINGS[routing]) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
