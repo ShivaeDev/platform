@@ -80,7 +80,7 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 			return driveWorkers(
 				engine,
 				Effect.suspend(() => testingOf(engine, name).waitForIdle),
-			).pipe(Effect.timeout("20 seconds"));
+			);
 		},
 		untilInterrupted: (queue: Pick<QueueDefinition, "name">, count: number) => {
 			tell(`wait until ${count} ${queue.name} attempts were interrupted`);

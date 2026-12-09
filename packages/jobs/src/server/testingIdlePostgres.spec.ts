@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { enqueued, idleWaitStarted, running, waiting } from "#test/postgres/traits.ts";
+import { enqueued, enqueuedUntil, idleWaitStarted, running, waiting } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Reports = defineQueue({
@@ -76,5 +76,24 @@ database.it(
 			{ data: { id: 1 }, job: "later report", queue: "reports", starts: "later", state: "created" },
 			{ data: { id: 2 }, job: "ready email", queue: "emails", starts: "by now", state: "created" },
 		]);
+	},
+);
+
+database.it(
+	"an idle wait that passes its 20 second budget fails with PgBossWaitError naming each unfinished job with its state and failure",
+	[
+		running("app", [worker(Reports, { waitsFor: "report" }), worker(Emails, { fails: "smtp down" })], { controller: "test retries" }),
+		enqueued(Reports, { id: 1 }, { as: "report" }),
+		enqueuedUntil(Emails, { id: 2 }, { as: "email", retryLimit: 0 }, "failed"),
+		waiting("report"),
+	],
+	function* ({ budgetWaitResult, startIdleBudgetWait, timePasses }) {
+		yield* startIdleBudgetWait("app");
+		yield* timePasses("20 seconds");
+
+		expect(yield* budgetWaitResult("app")).toStrictEqual({
+			error: "PgBossWaitError",
+			message: "Gave up after 20s waiting until every registered queue is idle; last seen: emails email failed (smtp down), reports report active",
+		});
 	},
 );

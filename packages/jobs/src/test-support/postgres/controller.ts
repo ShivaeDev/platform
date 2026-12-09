@@ -10,6 +10,10 @@ import { idOf, testingOf } from "#test/postgres/verbs.ts";
 
 type Tell = (line: string) => void;
 
+function labelled(engine: DatabaseEngine, text: string) {
+	return [...engine.labels].reduce((replaced, [id, label]) => replaced.replaceAll(id, label), text);
+}
+
 export const watchChange = Effect.fnUntraced(function* (engine: DatabaseEngine, name: string, since: "now" | "the mark") {
 	const testing = testingOf(engine, name);
 	const from = since === "now" ? yield* testing.revision : (engine.revisionMarks.get(name) ?? (yield* testing.revision));
@@ -150,6 +154,18 @@ export function controllerVerbs(engine: DatabaseEngine, tell: Tell) {
 				engine.budgetWaits.set(name, fiber);
 				yield* untilTimer(within);
 			}),
+		startIdleBudgetWait: (name: string) =>
+			Effect.gen(function* () {
+				tell(`the controller of ${name} starts waiting for every registered queue to go idle`);
+				const wait = Effect.suspend(() => testingOf(engine, name).waitForIdle).pipe(
+					Effect.match({
+						onFailure: (error) => ({ error: error.name, message: labelled(engine, failureOf(error)) }),
+						onSuccess: () => "idle",
+					}),
+				);
+				engine.budgetWaits.set(name, yield* Effect.forkScoped(wait));
+				yield* untilTimer("20 seconds");
+			}),
 		startJobBudgetWait: (name: string, as: string, state: JobWithMetadata["state"], within: Duration.Input) =>
 			Effect.gen(function* () {
 				tell(`the controller of ${name} starts waiting for ${as} to become ${state}`);
@@ -179,9 +195,7 @@ export function controllerVerbs(engine: DatabaseEngine, tell: Tell) {
 			tell(`wait until the idle wait of ${name} settles`);
 			return Effect.suspend(() => {
 				const fiber = engine.idleWaits.get(name);
-				return fiber === undefined
-					? Effect.die(new Error(`${name} started no idle wait`))
-					: driveWorkers(engine, Fiber.join(fiber)).pipe(Effect.timeout("20 seconds"));
+				return fiber === undefined ? Effect.die(new Error(`${name} started no idle wait`)) : driveWorkers(engine, Fiber.join(fiber));
 			});
 		},
 		watchForChange: (name: string, since: "now" | "the mark" = "now") => {

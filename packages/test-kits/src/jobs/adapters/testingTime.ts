@@ -1,12 +1,12 @@
 import { Duration, Effect } from "effect";
 import type { TestClock } from "effect/testing";
 import { testingOperation } from "#jobs/adapters/testingOperation.ts";
-import type { PgBossTestingError } from "#jobs/error.ts";
+import type { PgBossTestingError, PgBossWaitError } from "#jobs/error.ts";
 
 export function testingTime(
 	clock: TestClock.TestClock | undefined,
 	jobs: { readonly setTime: (time: number) => Promise<void>; readonly tick: (milliseconds: number) => Promise<void> } | undefined,
-	idle: Effect.Effect<void, PgBossTestingError>,
+	idle: Effect.Effect<void, PgBossTestingError | PgBossWaitError>,
 ) {
 	return {
 		timePasses: (duration: Duration.Input) =>

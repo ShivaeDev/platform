@@ -33,7 +33,7 @@ expectTypeOf<Effect.Success<typeof snapshot>[number]["queue"]>().toEqualTypeOf<"
 expectTypeOf<Effect.Success<typeof snapshot>[number]["data"]>().toEqualTypeOf<
 	{ readonly id: number; readonly label: string } | { readonly note: string }
 >();
-expectTypeOf<Effect.Error<ReturnType<typeof makePgBossTesting>["waitForIdle"]>>().toEqualTypeOf<PgBossTestingError>();
+expectTypeOf<Effect.Error<ReturnType<typeof makePgBossTesting>["waitForIdle"]>>().toEqualTypeOf<PgBossTestingError | PgBossWaitError>();
 
 const testing = makePgBossTesting();
 const emptyReadout = testing.jobs({ name: "scheduled", schema: Schema.Null });
@@ -48,4 +48,4 @@ const triggered = testing.trigger(defineSchedule({ cron: "17 3 * * *", name: "sc
 expectTypeOf<Effect.Success<typeof triggered>>().toEqualTypeOf<string | null>();
 expectTypeOf<Effect.Error<typeof triggered>>().toEqualTypeOf<PgBossTestingError>();
 
-import type { PgBossTestingError } from "#jobs/error.ts";
+import type { PgBossTestingError, PgBossWaitError } from "#jobs/error.ts";
