@@ -60,6 +60,10 @@ export function LoadingPage({
 	return (
 		<main aria-busy={(indicator === "root busy" && !ready) || undefined}>
 			{loading}
+			<label>
+				Search
+				<input />
+			</label>
 			<section className="controls">{control}</section>
 			<p>{saved ? "Saved" : "Unsaved"}</p>
 		</main>

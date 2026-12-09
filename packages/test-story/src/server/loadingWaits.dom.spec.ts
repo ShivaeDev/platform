@@ -78,3 +78,15 @@ loadingScreen.it("respects an explicit timeout even while loading", [loading("st
 		["before the loading deadline", () => elapsed(), lessThan(500)],
 	]);
 });
+
+for (const [wait, verb] of [
+	["find", "findSearchByRole"],
+	["gone", "searchByRoleGone"],
+] as const) {
+	loadingScreen.it(`${wait} refuses a role and name for a native field at once while loading`, [loading("status"), stuckLoading], function* (screen) {
+		yield* outcomes([
+			[wait, () => screen[verb](), 'died: The screen\'s textbox named "Search" is a native form field.'],
+			["elapsed", () => screen.elapsed(), lessThan(1)],
+		]);
+	});
+}

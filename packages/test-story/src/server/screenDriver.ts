@@ -41,7 +41,7 @@ export class MissingScreenSync extends Data.TaggedError("MissingScreenSync") {
 export type ScreenDriver<E = never> = Omit<ReturnType<typeof makeScreenActions>, "settle" | "sync"> & {
 	settle: (options?: { readonly timeoutMs?: number }) => Effect.Effect<void, E>;
 	sync: (options?: { readonly timeoutMs?: number }) => Effect.Effect<void, E | MissingScreenSync>;
-	dialog: (target: ScreenTarget) => ScreenDriver<E>;
+	dialog: (target: string | Extract<ScreenTarget, { readonly role: string }>) => ScreenDriver<E>;
 	within: (container: ScreenTarget | HTMLElement) => ScreenDriver<E>;
 };
 
