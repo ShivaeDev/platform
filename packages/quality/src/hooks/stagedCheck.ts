@@ -28,9 +28,7 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 	const staged = pathsOf(yield* gitOrFail(config.root, ["diff", "--cached", "--name-only", "--relative", "--diff-filter=d", "-z"]));
 	const unstaged = new Set(pathsOf(yield* gitOrFail(config.root, ["diff", "--name-only", "--relative", "-z"])));
 	const edited = staged.filter((path) => unstaged.has(path));
-	yield* Console.log(
-		`quality: checking ${staged.length === 1 ? "the staged file" : `the ${staged.length} staged files`} with Biome only, as preCommit is "staged".`,
-	);
+	yield* Console.log(`quality: checking ${staged.length === 1 ? "the staged file" : `the ${staged.length} staged files`} with Biome.`);
 	const report =
 		staged.length === 0
 			? { diagnostics: [] }

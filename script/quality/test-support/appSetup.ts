@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { runQuality } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { commits, hookRepository, hookText, withWorktree } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
+import { git } from "@shivaedev/quality/testing/adapters/git.ts";
+import { commits, hookRepository, hookText, withWorktree, writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 export const appSetup = storyKit({
 	create: () =>
 		Effect.acquireRelease(
-			Effect.map(hookRepository({ scripts: { typecheck: "exit 3" } }), (repository) => ({ cwd: repository.root, repository })),
+			Effect.map(hookRepository(), (repository) => ({ cwd: repository.root, repository })),
 			({ repository }) => Effect.sync(() => rmSync(repository.root, { force: true, recursive: true })),
 		),
 	layer: NodeServices.layer,
@@ -26,6 +27,11 @@ export const appSetup = storyKit({
 			return runQuality(engine.cwd, "setup");
 		},
 	}),
+});
+
+export const stagesUnformatted = appSetup.trait("repository", "the author stages src/full.ts, which Biome would format", function* (engine) {
+	writes(engine.repository.root, "src/full.ts", "export function full(): number {\nreturn 1;\n}\n");
+	yield* git(engine.repository.root, "add", "--", "src/full.ts");
 });
 
 export const unversionedApp = appSetup.trait("repository", "the application has no Git repository", (engine) => {

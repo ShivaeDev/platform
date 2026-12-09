@@ -1,12 +1,12 @@
-import { chmodSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { chmodSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { builtRepository } from "#test/checkoutVerbs.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git } from "#testing/adapters/git.ts";
 import { withBareWorktree, withQualityAt, withScripts, withWorktree, writes } from "#testing/adapters/hookRepository.ts";
-import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
+import type { SeedFile } from "#testing/adapters/tree.ts";
 
 function pathsOf(files: readonly SeedFile[]): string {
 	return files.map((file) => file.path).join(", ");
@@ -41,23 +41,6 @@ export function projectHas(...files: readonly SeedFile[]) {
 	return checkoutStory.trait("checkout", `the author writes ${pathsOf(files)} without committing`, (engine) => writeAll(engine.root, files));
 }
 
-export function gitExcludes(patterns: string) {
-	return checkoutStory.trait("checkout", "Git's shared info/exclude ignores generated files", (engine) => {
-		writes(builtRepository(engine).root, ".git/info/exclude", patterns);
-	});
-}
-
-const RootManifest = Schema.fromJsonString(Schema.Struct({ packageManager: Schema.String }));
-
-// The version is this repository's own pnpm, which the tests run under, so pnpm needs no download to honour the field.
-export function pnpmDeclared() {
-	const { packageManager } = Schema.decodeUnknownSync(RootManifest)(readFileSync(join(packageRoot, "..", "..", "package.json"), "utf8"));
-	const [pnpm] = packageManager.split("+");
-	return checkoutStory.trait("checkout", `package.json declares ${pnpm} as its packageManager`, (engine) => {
-		withScripts(engine.root, engine.layout.scripts, pnpm);
-	});
-}
-
 export function noPackageManifest() {
 	return checkoutStory.trait("checkout", "the project has no package.json", (engine) => rmSync(join(engine.root, "package.json")));
 }
@@ -86,19 +69,24 @@ export interface WorktreeSetup {
 	readonly dependencies?: boolean;
 	readonly files?: readonly SeedFile[];
 	readonly scripts?: Readonly<Record<string, string>>;
+	readonly staged?: readonly SeedFile[];
 }
 
-export function linkedWorktree(name: string, { dependencies = true, files = [], scripts }: WorktreeSetup = {}) {
+export function linkedWorktree(name: string, { dependencies = true, files = [], scripts, staged = [] }: WorktreeSetup = {}) {
 	const changes = [
 		dependencies ? "its dependencies installed" : "no dependencies installed",
 		...(files.length === 0 ? [] : [`${pathsOf(files)} written`]),
+		...(staged.length === 0 ? [] : [`${pathsOf(staged)} written and staged`]),
 		...(scripts === undefined ? [] : [`package.json scripts ${JSON.stringify(scripts)}`]),
 	];
 	return checkoutStory.trait("checkout", `a linked worktree .worktrees/${name} has ${changes.join(", ")}`, function* (engine) {
 		const repository = builtRepository(engine);
 		const at = join(repository.root, ".worktrees", name);
 		const folder = join(yield* (dependencies ? withWorktree : withBareWorktree)(repository, name, at), repository.folder);
-		writeAll(folder, files);
+		writeAll(folder, [...files, ...staged]);
+		if (staged.length > 0) {
+			yield* git(folder, "add", "--", ...staged.map((file) => file.path));
+		}
 		if (scripts !== undefined) {
 			withScripts(folder, scripts);
 		}
@@ -112,12 +100,6 @@ export function hookInstalled() {
 		if (run.exitCode !== 0) {
 			return yield* Effect.die(new Error(`quality hooks install failed: ${run.stderr}`));
 		}
-	});
-}
-
-export function stagedPreCommit() {
-	return checkoutStory.trait("repository", 'quality.config.ts sets preCommit: "staged"', (engine) => {
-		engine.layout.preCommit = "staged";
 	});
 }
 

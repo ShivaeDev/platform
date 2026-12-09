@@ -71,14 +71,14 @@ for (const { rules, recorded } of [
 }
 
 repositoryStory.it(
-	"the commit check rejects a newly flagged finding that was never written to the baseline",
+	"quality lint rejects a newly flagged finding that was never written to the baseline",
 	[qualityInstalled(), repositoryHas(...UPGRADED), committed()],
 	function* ({ outcome, runs, stdout }) {
-		yield* runs("hooks", "pre-commit");
+		yield* runs("lint");
 
 		yield* withMatchers((expect) =>
 			outcomes([
-				["commit check", () => outcome(), "rejected"],
+				["lint", () => outcome(), "rejected"],
 				["unwritten finding", () => stdout(), expect.stringContaining("nesting/max-depth")],
 			]),
 		);

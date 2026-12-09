@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { CLI_EXIT } from "@shivaedev/quality/testing/adapters/cli.ts";
 import { chainingPreCommit, pushDestination, RECORDING_COMMIT_MESSAGE, RECORDING_PUSH } from "#quality/test-support/globalHookFixtures.ts";
-import { globalHook, hookStory } from "#quality/test-support/hookStory.ts";
+import { CHECKED_NOTHING, globalHook, hookStory } from "#quality/test-support/hookStory.ts";
 
 hookStory.it(
 	"keeps commit-msg and pre-push guards running with their arguments and input",
@@ -16,7 +16,7 @@ hookStory.it(
 		const pushed = yield* git.push();
 		expect(pushed.exitCode).toBe(CLI_EXIT.passed);
 		expect(recorded.hookLog("pre-push")).toMatch(/^(?<destination>.+\/remote.git)\n\k<destination>\nHEAD [a-f0-9]{40} refs\/heads\/main 0{40}\n$/u);
-		expect(recorded.qualityLog()).toBe("quality\n");
+		expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 	},
 );
 
@@ -59,7 +59,7 @@ hookStory.it(
 		expect(pushedAfter.exitCode).toBe(CLI_EXIT.passed);
 		expect(recorded.hookLog("commit-msg")).toBe(".git/COMMIT_EDITMSG\nChecked\n.git/COMMIT_EDITMSG\nChecked\n");
 		expect(recorded.hookLog("pre-push")).toMatch(/refs\/heads\/main[\s\S]+refs\/heads\/main/u);
-		expect(recorded.qualityLog()).toBe("quality\n");
+		expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 	},
 );
 
@@ -74,7 +74,7 @@ for (const localPath of [true, false]) {
 				expect((yield* git.config("--local", "--unset-all", "core.hooksPath")).exitCode).toBe(CLI_EXIT.passed);
 			}
 			expect((yield* git.commit()).exitCode).toBe(CLI_EXIT.passed);
-			expect(recorded.qualityLog()).toBe("quality\n");
+			expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 		},
 	);
 }

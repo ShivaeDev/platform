@@ -6,15 +6,18 @@ import type { RunSet } from "#engine/session.ts";
 // A full run adds the package walk and the typed halves, which hold more at once than the fast rules.
 const LIMITS: Readonly<Record<RunSet, number>> = { fast: 2048, full: 3072 };
 
-// Only a lint and the pre-commit hook's lint can run the fast set; every other command that scans runs every rule.
+// Only a lint can run the fast set, and the pre-commit hook runs no rule of its own; every other command that scans runs every rule.
 export const heapLimit = Effect.fn("Cli.heapLimit")(function* (args: readonly string[]) {
 	const parsed = parseCommand(args);
 	if (parsed._tag === "Usage") {
 		return LIMITS.fast;
 	}
 	const { command } = parsed;
-	if (command._tag === "Lint" || command._tag === "HooksPreCommit") {
-		return LIMITS[yield* runSet(command._tag === "Lint" ? command.set : undefined)];
+	if (command._tag === "Lint") {
+		return LIMITS[yield* runSet(command.set)];
+	}
+	if (command._tag === "HooksPreCommit") {
+		return LIMITS.fast;
 	}
 	return LIMITS.full;
 });

@@ -7,7 +7,7 @@ const everyRule = Config.all({
 	remote: Config.String("CLAUDE_CODE_REMOTE").pipe(Config.withDefault("")),
 }).pipe(Config.map(({ ci, remote }) => ci !== "" || remote === "true"));
 
-// CI and Claude Code cloud sessions run every rule, so a consumer's CI job and cloud commit hook keep the deep rules without changing a script.
+// CI and Claude Code cloud sessions run every rule, so a consumer's CI job and a cloud agent's lint keep the deep rules without changing a script.
 export const runSet = Effect.fn("Cli.runSet")(function* (requested: RunSet | undefined) {
 	if (requested !== undefined) {
 		return requested;

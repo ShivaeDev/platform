@@ -5,16 +5,21 @@ import { Effect } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { runQualityWith } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { isolatedEnvironment } from "@shivaedev/quality/testing/adapters/git.ts";
+import { git as gitIn, isolatedEnvironment } from "@shivaedev/quality/testing/adapters/git.ts";
 import { hookPath } from "@shivaedev/quality/testing/adapters/hookPath.ts";
-import { checksLog, hookMode, hookRepository, logs, withScripts, writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
+import { checksLog, hookMode, hookRepository, logs, writes } from "@shivaedev/quality/testing/adapters/hookRepository.ts";
 import { removeSeededTrees, seedTree } from "@shivaedev/quality/testing/adapters/tree.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+
+// Quality's hook names the files it checks on every run, so the commits' output shows each of its runs.
+const QUALITY_RAN = /^quality: checking .* with Biome\.$/gmu;
+
+export const CHECKED_NOTHING = "quality: checking the 0 staged files with Biome.";
 
 export const hookStory = storyKit({
 	*create() {
 		yield* Effect.addFinalizer(() => Effect.sync(removeSeededTrees));
-		const repository = yield* hookRepository({ folder: "app", scripts: { typecheck: logs("quality") } });
+		const repository = yield* hookRepository({ folder: "app" });
 		const global = join(seedTree([]), "global config");
 		writes(global, "gitconfig", "");
 		return { ...repository, global };
@@ -29,9 +34,13 @@ export const hookStory = storyKit({
 			story.tell(`${command} ${args.join(" ")}`);
 			return runCommand(command, args, { cwd, env }).pipe(Effect.timeout("30 seconds"), TestClock.withLive);
 		}
+		const commitOutputs: string[] = [];
 		return {
 			git: {
-				commit: () => run("git", ["commit", "--allow-empty", "-m", "Checked"]),
+				commit: () =>
+					run("git", ["commit", "--allow-empty", "-m", "Checked"]).pipe(
+						Effect.tap((result) => Effect.sync(() => commitOutputs.push(`${result.stdout}\n${result.stderr}`))),
+					),
 				config: (...args: string[]) => run("git", ["config", ...args]),
 				push: () => run("git", ["push", join(repository.global, "remote.git"), "HEAD:refs/heads/main"]),
 				runHook: (name: string, args: readonly string[], input: string) => {
@@ -66,15 +75,16 @@ export const hookStory = storyKit({
 				globalLog: () => checksLog(repository.root),
 				hookLog: (name: string) =>
 					existsSync(join(repository.root, `${name}.log`)) ? readFileSync(join(repository.root, `${name}.log`), "utf8") : "",
-				qualityLog: () => checksLog(join(repository.root, repository.folder)),
+				qualityChecks: () => [...commitOutputs.join("\n").matchAll(QUALITY_RAN)].map(([line]) => line),
 			},
 		};
 	},
 });
 
 export function qualityFails() {
-	return hookStory.trait("git", "Quality's typecheck fails", (repository) => {
-		withScripts(join(repository.root, repository.folder), { typecheck: `${logs("quality")}; exit 3` });
+	return hookStory.trait("git", "the author stages app/src/full.ts, which Biome would format, so Quality's check fails", function* (repository) {
+		writes(join(repository.root, repository.folder), "src/full.ts", "export function full(): number {\nreturn 1;\n}\n");
+		yield* gitIn(repository.root, "add", "--", join(repository.folder, "src/full.ts"));
 	});
 }
 

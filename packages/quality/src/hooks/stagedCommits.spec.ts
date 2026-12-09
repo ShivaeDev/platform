@@ -9,7 +9,6 @@ import {
 	packageScripts,
 	projectHas,
 	relinks,
-	stagedPreCommit,
 	stages,
 	stagesLink,
 } from "#test/linkedWorktree.ts";
@@ -30,8 +29,8 @@ const HELD_EDITED = { content: "export function held(): number {\n\treturn 2;\n}
 const SCRIPTS = { "quality:commit": logs("repository checked"), "typecheck": logs("typechecked") };
 
 checkoutStory.it(
-	"a staged pre-commit refuses a staged file that Biome would format, names it and says how to go on",
-	[stagedPreCommit(), stages(UNFORMATTED), hookInstalled()],
+	"the pre-commit hook refuses a staged file that Biome would format, names it and says how to go on",
+	[stages(UNFORMATTED), hookInstalled()],
 	function* ({ commitErrors, commitOutcome, commits, history }) {
 		yield* commits("Unformatted");
 
@@ -48,8 +47,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit checks the staged content, so a file staged clean commits although its copy on disk, an unstaged change and an untracked file have Biome faults",
-	[stagedPreCommit(), stages(FORMATTED), projectHas(UNFORMATTED, FULL_UNFORMATTED, STRAY), hookInstalled()],
+	"the pre-commit hook checks the staged content, so a file staged clean commits although its copy on disk, an unstaged change and an untracked file have Biome faults",
+	[stages(FORMATTED), projectHas(UNFORMATTED, FULL_UNFORMATTED, STRAY), hookInstalled()],
 	function* ({ commitOutcome, commits, reads }) {
 		yield* commits("Staged clean");
 
@@ -62,8 +61,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit refuses a file staged with a Biome fault and fixed on disk afterwards, and leaves the fixed copy on disk",
-	[stagedPreCommit(), stages(UNFORMATTED), projectHas(FORMATTED), hookInstalled()],
+	"the pre-commit hook refuses a file staged with a Biome fault and fixed on disk afterwards, and leaves the fixed copy on disk",
+	[stages(UNFORMATTED), projectHas(FORMATTED), hookInstalled()],
 	function* ({ commitOutcome, commits, reads }) {
 		yield* commits("Fixed after staging");
 
@@ -76,8 +75,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit whose checkout of staged content fails after writing some files refuses the commit and puts every working copy back",
-	[stagedPreCommit(), checkoutFails(VENDOR_STAGED.path), stages(UNFORMATTED, VENDOR_STAGED), projectHas(FORMATTED, VENDOR_EDITED), hookInstalled()],
+	"the pre-commit hook whose checkout of staged content fails after writing some files refuses the commit and puts every working copy back",
+	[checkoutFails(VENDOR_STAGED.path), stages(UNFORMATTED, VENDOR_STAGED), projectHas(FORMATTED, VENDOR_EDITED), hookInstalled()],
 	function* ({ commitErrors, commitOutcome, commits, reads }) {
 		yield* commits("Checkout fails");
 
@@ -94,8 +93,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit that cannot put one working copy back still puts back the others and prints the command that recovers the one it could not",
-	[stagedPreCommit(), stages(HELD_STAGED, UNFORMATTED), projectHas(HELD_EDITED, FORMATTED)],
+	"the pre-commit hook that cannot put one working copy back still puts back the others and prints the command that recovers the one it could not",
+	[stages(HELD_STAGED, UNFORMATTED), projectHas(HELD_EDITED, FORMATTED)],
 	function* ({ commitCheckWhileFolderReplaces, reads, stderr }) {
 		yield* commitCheckWhileFolderReplaces(HELD_EDITED.path);
 
@@ -116,8 +115,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit killed while Biome checks the staged content has printed the commands that get the working copy back",
-	[stagedPreCommit(), stages(UNFORMATTED), projectHas(FORMATTED)],
+	"the pre-commit hook killed while Biome checks the staged content has printed the commands that get the working copy back",
+	[stages(UNFORMATTED), projectHas(FORMATTED)],
 	function* ({ commitCheckKilledWhileBiomeRuns, reads, runsPrintedRecovery }) {
 		yield* commitCheckKilledWhileBiomeRuns();
 
@@ -131,8 +130,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit leaves a file deleted after staging deleted",
-	[stagedPreCommit(), stages(FORMATTED), deletes(FORMATTED.path), hookInstalled()],
+	"the pre-commit hook leaves a file deleted after staging deleted",
+	[stages(FORMATTED), deletes(FORMATTED.path), hookInstalled()],
 	function* ({ commitOutcome, commits, reads }) {
 		yield* commits("Deleted after staging");
 
@@ -145,15 +144,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit puts back a staged link pointed elsewhere afterwards, without writing through to the staged target",
-	[
-		stagedPreCommit(),
-		stages(FORMATTED),
-		projectHas(OTHER),
-		stagesLink("src/current.ts", "value.ts"),
-		relinks("src/current.ts", "other.ts"),
-		hookInstalled(),
-	],
+	"the pre-commit hook puts back a staged link pointed elsewhere afterwards, without writing through to the staged target",
+	[stages(FORMATTED), projectHas(OTHER), stagesLink("src/current.ts", "value.ts"), relinks("src/current.ts", "other.ts"), hookInstalled()],
 	function* ({ commitOutcome, commits, linkTarget, reads }) {
 		yield* commits("Link moved after staging");
 
@@ -167,8 +159,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit keeps a mode change made after staging",
-	[stagedPreCommit(), stages(FORMATTED), makesExecutable(FORMATTED.path), hookInstalled()],
+	"the pre-commit hook keeps a mode change made after staging",
+	[stages(FORMATTED), makesExecutable(FORMATTED.path), hookInstalled()],
 	function* ({ commitOutcome, commits, mode }) {
 		yield* commits("Made executable after staging");
 
@@ -181,8 +173,8 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit runs neither quality lint nor the typecheck and quality:commit scripts",
-	[stagedPreCommit(), packageScripts(SCRIPTS), stages(FOUR_LINES), hookInstalled()],
+	"the pre-commit hook runs neither quality lint nor the typecheck and quality:commit scripts",
+	[packageScripts(SCRIPTS), stages(FOUR_LINES), hookInstalled()],
 	function* ({ commitOutcome, commits, scriptLog }) {
 		yield* commits("Over the line limit");
 
@@ -195,18 +187,15 @@ checkoutStory.it(
 );
 
 checkoutStory.it(
-	"a staged pre-commit in a Claude Code cloud session runs the full checks",
-	[stagedPreCommit(), packageScripts(SCRIPTS), stages(FOUR_LINES), inCloudSession(), hookInstalled()],
-	function* ({ commitErrors, commitOutcome, commits, scriptLog }) {
+	"the pre-commit hook in a Claude Code cloud session also runs only Biome on the staged files, without quality lint or the typecheck and quality:commit scripts",
+	[packageScripts(SCRIPTS), stages(FOUR_LINES), inCloudSession(), hookInstalled()],
+	function* ({ commitOutcome, commits, scriptLog }) {
 		yield* commits("Over the line limit");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["commit", () => commitOutcome(), "rejected"],
-				["finding", () => commitErrors(), expect.stringContaining("src/value.ts  4 lines exceeds the 3-line limit.")],
-				["script log", () => scriptLog(), ["typechecked", "repository checked"]],
-			]),
-		);
+		yield* outcomes([
+			["commit", () => commitOutcome(), "committed"],
+			["script log", () => scriptLog(), []],
+		]);
 	},
 	CLI_TIMEOUT,
 );
