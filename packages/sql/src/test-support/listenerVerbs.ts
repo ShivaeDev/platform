@@ -22,7 +22,7 @@ export function startFeed(engine: ChangeFeedEngine, channel: string, client: Pos
 			}),
 		),
 		Effect.provideService(Scope.Scope, engine.feedScope),
-		// At the middle of Effect's random range the jittered reconnect waits exactly its base delay; heartbeat tokens still draw at random.
+		// At the middle of Effect's random range the jittered reconnect waits exactly its base delay.
 		Effect.provide(randomDraw(0.5)),
 	);
 }
@@ -68,7 +68,7 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				return Exit.isSuccess(yield* Fiber.await(closing)) ? "closed" : "failed to close";
 			}),
 		listenerLog: () => Effect.sync(() => engine.logs.map(logLine)),
-		listens: () => Effect.sync(() => controls.history.filter((step) => step === "listen").length),
+		listenTimes: () => Effect.sync(() => controls.listenTimes.map((at) => `${(at - (controls.listenTimes[0] ?? at)) / 1000} s`)),
 		loseListener: () =>
 			Effect.suspend(() => {
 				tell("PostgreSQL drops the listener's connection and refuses every LISTEN after it");

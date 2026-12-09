@@ -1,5 +1,5 @@
 import type * as PgClient from "@effect/sql-pg/PgClient";
-import { Effect, Queue, Scope } from "effect";
+import { Clock, Effect, Queue, Scope } from "effect";
 import type { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import type { PostgresChangeClient, PostgresNotification } from "#postgresChanges.ts";
@@ -7,6 +7,7 @@ import type { PostgresChangeClient, PostgresNotification } from "#postgresChange
 export interface ListenerControls {
 	cleanupStalls: boolean;
 	readonly history: string[];
+	readonly listenTimes: number[];
 	live: Queue.Queue<PostgresNotification, SqlError> | undefined;
 	readonly payloads: string[];
 	refusing: boolean;
@@ -68,13 +69,15 @@ export function instrumentedClient(
 			if (key !== "listen") {
 				return Reflect.get(target, key, receiver);
 			}
-			return (channel: string) => {
-				controls.history.push("listen");
-				if (controls.refusing) {
-					return Effect.die(new Error("PostgreSQL refuses the connection"));
-				}
-				return instrument(client.listen(channel), controls, events, release);
-			};
+			return (channel: string) =>
+				Effect.flatMap(Clock.currentTimeMillis, (now) => {
+					controls.history.push("listen");
+					controls.listenTimes.push(now);
+					if (controls.refusing) {
+						return Effect.die(new Error("PostgreSQL refuses the connection"));
+					}
+					return instrument(client.listen(channel), controls, events, release);
+				});
 		},
 	});
 }

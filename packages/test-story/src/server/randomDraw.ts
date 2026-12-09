@@ -1,6 +1,6 @@
 import { Effect, Layer, Random } from "effect";
 
-// Jitter reads only the double draw, so integer draws stay with the surrounding source: a pinned story still draws unique tokens and ids.
+// Jitter reads only the double draw, so Random.nextInt keeps the surrounding source and a pinned story still draws distinct integers.
 export function randomDraw(draw: number) {
 	return Layer.effect(
 		Random.Random,
