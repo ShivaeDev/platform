@@ -8,14 +8,16 @@ import { type ActiveClient, Activity, clientActivity } from "@shivaedev/contract
 import { type BindingComposition, composeBindings, liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import { type ClientContract, type ContractClients, type Contracts, type ContractsClient, makeClient } from "@shivaedev/contract/makeClient.ts";
 import { refuseSecondShell } from "#client/adapters/refuseSecondShell.ts";
-import type { AdminNavigation, BindContracts, ClientModule, ModuleParts, RootRoute, ShellQuery } from "#client/module.ts";
+import type { AdminLayoutRoute, AdminNavigation, BindContracts, ClientModule, ModuleParts, RootRoute, ShellQuery } from "#client/module.ts";
 
-export type ModuleRoute<TModules extends readonly ClientModule[]> = TModules[number] extends ClientModule<infer TRoute> ? TRoute : never;
+export type ModuleRoute<TModules extends readonly ClientModule[]> =
+	TModules[number] extends ClientModule<infer TRoute, ShellQuery, infer TAdminRoute> ? TRoute | TAdminRoute : never;
 
 export type ModuleShell<TModules extends readonly ClientModule[]> = TModules[number] extends ClientModule<AnyRoute, infer TShell> ? TShell : never;
 
 export interface AppConnection<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> extends ActiveClient, BindingComposition {
 	readonly adminPages: readonly AdminNavigation[];
+	readonly adminRoutes: (layout: AdminLayoutRoute) => readonly TRoute[];
 	readonly modules: readonly ModuleParts<TRoute, TShell>[];
 	readonly routes: (root: RootRoute) => readonly TRoute[];
 	readonly runtime: Atom.AtomRuntime<ContractsClient>;
@@ -49,6 +51,7 @@ function connectModules(modules: readonly ClientModule[], options: ClientAppOpti
 		{
 			[Activity]: clientActivity(made),
 			adminPages: parts.flatMap((part) => part.admin?.pages ?? []),
+			adminRoutes: (layout: AdminLayoutRoute) => parts.flatMap((part) => part.admin?.routes?.(layout) ?? []),
 			modules: parts,
 			routes: (root: RootRoute) => parts.flatMap((part) => part.routes?.(root) ?? []),
 			runtime: made.runtime,

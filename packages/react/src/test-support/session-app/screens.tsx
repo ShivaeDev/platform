@@ -155,6 +155,24 @@ export function StartPage(): ReactElement {
 	);
 }
 
+let adminShellMounts = 0;
+
+export function CountingAdminShell({ children }: { readonly children: ReactNode }): ReactElement {
+	const [mount] = useState(() => {
+		adminShellMounts += 1;
+		return adminShellMounts;
+	});
+	return (
+		<section aria-label="Administration" data-admin-shell={mount}>
+			<nav>
+				<Link to="/admin/reports">Reports page</Link>
+				<Link to="/admin/audit">Audit page</Link>
+			</nav>
+			{children}
+		</section>
+	);
+}
+
 export function NotFound(): ReactElement {
 	return <h1>Page not found</h1>;
 }

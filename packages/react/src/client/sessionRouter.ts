@@ -14,6 +14,7 @@ import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
+import { adminLayoutRoute } from "#client/adminLayoutRoute.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
@@ -32,6 +33,7 @@ declare module "@tanstack/react-router" {
 }
 
 export interface SessionRouting extends SessionRootOptions {
+	readonly adminShell?: ComponentType<{ readonly children: ReactNode }>;
 	readonly home?: RouteComponent;
 	readonly loadFailure?: ComponentType<FailureLayout>;
 	readonly notices?: ComponentType<{ readonly children: ReactNode }>;
@@ -51,6 +53,7 @@ export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends Sh
 export const SIGN_IN = "/sign-in";
 
 export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
+	adminShell,
 	auth,
 	connection,
 	history,
@@ -66,7 +69,9 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 }: SessionRouterOptions<TRoute, TShell>) {
 	const signedIn = session() !== null && session() !== undefined;
 	const root = sessionRoot({ notFound, shell: signedIn ? connection.modules.find((part) => part.shell !== undefined)?.shell : undefined });
-	const routes = connection.routes(root);
+	const layout = adminLayoutRoute(root, adminShell);
+	const adminRoutes = connection.adminRoutes(layout);
+	const routes = [...connection.routes(root), ...(adminRoutes.length === 0 ? [] : [layout.addChildren([...adminRoutes])])];
 	refuseGuardedMarketing(routes);
 	refuseSharedPaths(routes);
 	const topLevel = homeRoutes(
