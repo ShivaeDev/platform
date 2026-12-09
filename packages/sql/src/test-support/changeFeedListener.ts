@@ -7,7 +7,9 @@ import type { PostgresChangeClient, PostgresNotification } from "#postgresChange
 export interface ListenerControls {
 	cleanupStalls: boolean;
 	readonly history: string[];
+	live: Queue.Queue<PostgresNotification, SqlError> | undefined;
 	readonly payloads: string[];
+	refusing: boolean;
 }
 
 export const listenerEvents = Effect.gen(function* () {
@@ -39,6 +41,7 @@ const instrument = Effect.fnUntraced(function* (
 	}
 	yield* Queue.offer(events.listeners, undefined);
 	const forwarded = yield* Queue.unbounded<PostgresNotification, SqlError>();
+	controls.live = forwarded;
 	yield* Effect.forever(
 		Effect.gen(function* () {
 			const notification = yield* Queue.take(notifications);
@@ -67,6 +70,9 @@ export function instrumentedClient(
 			}
 			return (channel: string) => {
 				controls.history.push("listen");
+				if (controls.refusing) {
+					return Effect.die(new Error("PostgreSQL refuses the connection"));
+				}
 				return instrument(client.listen(channel), controls, events, release);
 			};
 		},

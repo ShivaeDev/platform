@@ -27,7 +27,6 @@ export interface PostgresChangesOptions {
 	readonly heartbeatTimeout?: Duration.Input;
 	readonly listenerClient?: Pick<PostgresChangeClient, "listen">;
 	readonly resync: Effect.Effect<number>;
-	readonly retryDelay?: Duration.Input;
 	readonly synced: (token: SyncToken) => Effect.Effect<void>;
 }
 

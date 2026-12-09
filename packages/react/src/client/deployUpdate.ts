@@ -1,8 +1,9 @@
-import { Effect, Schedule, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 
 export function deployUpdate(
 	options: ClientOptions & {
@@ -14,7 +15,7 @@ export function deployUpdate(
 	const version = Atom.make<string | undefined>(undefined);
 	const connection = client.runtime.atom((get) =>
 		client.api.hostVersion.watch.run().pipe(
-			Stream.retry(Schedule.spaced("500 millis")),
+			Stream.retry(backoff("500 millis", "5 seconds")),
 			Stream.runForEach((next) => Effect.sync(() => get.set(version, next))),
 		),
 	);

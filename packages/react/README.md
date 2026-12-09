@@ -393,7 +393,7 @@ function UpdateNotice() {
 }
 ```
 
-`BUILD_VERSION` is supplied by the application. Build IDs are opaque strings: a differing host ID means the loaded bundle has been superseded, including after a rollback. A host restart announces its ID through RPC after reconnect; there is no health polling. When to reload, and the wording and confirmation around it, belong to the application.
+`BUILD_VERSION` is supplied by the application. Build IDs are opaque strings: a differing host ID means the loaded bundle has been superseded, including after a rollback. A host restart announces its ID through RPC after reconnect; there is no health polling. When the version watch fails, it subscribes again after half a second, then twice as long each time up to five seconds, each wait jittered as [`backoff` from `@shivaedev/errors/backoff.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/errors/README.md#retrying-a-transient-failure) describes, so the open tabs of one deploy do not ask again in step. When to reload, and the wording and confirmation around it, belong to the application.
 
 #### Mount the notice host
 

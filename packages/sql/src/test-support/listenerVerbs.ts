@@ -1,7 +1,9 @@
-import { Cause, Deferred, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
+import { Cause, Deferred, Duration, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type PostgresChangeClient, type PostgresNotification, postgresChanges } from "#postgresChanges.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { instrumentedClient } from "#test/changeFeedListener.ts";
@@ -20,6 +22,8 @@ export function startFeed(engine: ChangeFeedEngine, channel: string, client: Pos
 			}),
 		),
 		Effect.provideService(Scope.Scope, engine.feedScope),
+		// At the middle of Effect's random range the jittered reconnect waits exactly its base delay.
+		Effect.provide(randomDraw(0.5)),
 	);
 }
 
@@ -64,6 +68,22 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				return Exit.isSuccess(yield* Fiber.await(closing)) ? "closed" : "failed to close";
 			}),
 		listenerLog: () => Effect.sync(() => engine.logs.map(logLine)),
+		listens: () => Effect.sync(() => controls.history.filter((step) => step === "listen").length),
+		loseListener: () =>
+			Effect.suspend(() => {
+				tell("PostgreSQL drops the listener's connection and refuses every LISTEN after it");
+				controls.refusing = true;
+				return controls.live === undefined ? Effect.void : Queue.failCause(controls.live, Cause.die(new Error("connection lost")));
+			}),
+		reconnectWaitsPass: (...waits: readonly Duration.Input[]) =>
+			Effect.forEach(
+				waits,
+				(wait) => {
+					tell(`a reconnect wait of ${Duration.format(Duration.fromInputUnsafe(wait))} passes`);
+					return untilTimer(wait).pipe(Effect.andThen(TestClock.adjust(wait)));
+				},
+				{ discard: true },
+			),
 		startFeedListeningOn: (channel: string) =>
 			Effect.suspend(() => {
 				tell(`the change feed starts listening on ${JSON.stringify(channel)}`);
