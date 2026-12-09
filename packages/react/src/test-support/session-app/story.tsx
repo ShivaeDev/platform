@@ -79,6 +79,10 @@ export const sessionApps = storyKit(
 		(state, screen) => ({
 			adminShellMount: () =>
 				Effect.sync(() => opened(state).container.querySelector("[data-admin-shell]")?.getAttribute("data-admin-shell") ?? "no admin shell"),
+			adminShellPages: () =>
+				Effect.sync(() =>
+					[...opened(state).container.querySelectorAll('[data-admin-shell] nav[aria-label="Admin pages"] a')].map((link) => link.textContent),
+				),
 			appComesBack: () =>
 				settled(state, screen, () =>
 					screen.act("the native app comes back to the foreground", () => {

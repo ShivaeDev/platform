@@ -1,13 +1,10 @@
-import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
+import { Link, useRouterState } from "@tanstack/react-router";
+import type { AdminShellProps } from "@shivaedev/react/client/adminLayoutRoute.ts";
 import { matchAdminPage } from "@shivaedev/react/client/matchAdminPage.ts";
 import type { AdminNavigation } from "@shivaedev/react/client/module.ts";
 
 // The router renders this once around every admin page, so it stays mounted while the viewer moves between pages.
-export function AdminShell({ children }: { readonly children: ReactNode }) {
-	const can = useCan();
-	const pages = useRouteContext({ from: "__root__", select: (context) => context.adminPages });
+export function AdminShell({ children, pages }: AdminShellProps) {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const title = matchAdminPage(pages, pathname)?.route.title ?? "Administration";
 	return (
@@ -19,11 +16,9 @@ export function AdminShell({ children }: { readonly children: ReactNode }) {
 					</Link>
 				</div>
 				<nav aria-label="Administration" className="flex flex-wrap gap-2 lg:flex-col">
-					{pages
-						.filter((page) => can(page.route.permission))
-						.map((page) => (
-							<AdminLink key={page.id} page={page} />
-						))}
+					{pages.map((page) => (
+						<AdminLink key={page.id} page={page} />
+					))}
 				</nav>
 			</aside>
 			<main className="min-w-0 space-y-6">

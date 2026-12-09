@@ -21,6 +21,7 @@ import {
 } from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
+export const ManageAccess = permission("access.manage");
 
 export const accountModule = clientModule({}, () => ({
 	routes: (root) => [
@@ -84,8 +85,14 @@ export const reportsModule = clientModule({}, () => ({
 
 export const auditModule = clientModule({}, () => ({
 	admin: {
-		pages: [{ id: "audit", route: { path: "/admin/audit", permission: ReadReports, title: "Audit" } }],
-		routes: (layout) => [createRoute({ component: () => <h1>Audit</h1>, getParentRoute: () => layout, path: "/admin/audit" })],
+		pages: [
+			{ id: "audit", route: { path: "/admin/audit", permission: ReadReports, title: "Audit" } },
+			{ id: "access", route: { path: "/admin/access", permission: ManageAccess, title: "Access" } },
+		],
+		routes: (layout) => [
+			createRoute({ component: () => <h1>Audit</h1>, getParentRoute: () => layout, path: "/admin/audit" }),
+			createRoute({ component: () => <h1>Access</h1>, getParentRoute: () => layout, path: "/admin/access" }),
+		],
 	},
 }));
 
