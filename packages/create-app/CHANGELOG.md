@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.54.5 - 2026-12-09
+
+### Changed
+
+- The starter's Users, Jobs, Sessions and note statistics pages render under the shared admin layout, and its `AdminShell`, now `src/client/AdminShell.tsx`, reads the page title from the location.
+- A generated app's `typecheck` script no longer runs `pnpm generate` first. `quality lint` already generates before it reads the sources, so `pnpm ready`, CI and the commit hook generated twice; installing still generates through `prepare`. Run `pnpm generate` or `pnpm lint` before a bare `pnpm typecheck` after changing an operation's `run`.
+- The starter declares its spawned deployment script `src/test-support/deployApplication.ts` in `quality.config.ts` `entries`, and drops its unused `allowed` answer helper. It also declares the foundation kits that feature-module stories build on (`accountDeletion.ts`, `answers.ts`, `deploymentProcesses.ts` and `stylesheets.ts` in `src/test-support/`), because a `--minimal` app has no feature module to reach them.
+- Generated apps pin `@vitejs/plugin-react` 6.3.1. An existing app adopts it by setting `@vitejs/plugin-react` to `6.3.1` in its `pnpm-workspace.yaml` catalog.
+
 ## 0.54.4 - 2026-12-09
 
 ### Changed

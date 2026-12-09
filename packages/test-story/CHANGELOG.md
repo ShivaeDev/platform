@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.64.0 - 2026-12-09
+
+### Added
+
+- The screen driver's `fieldError({ label })` reads the error a native field shows: the visible text its `aria-errormessage` names while it is invalid, otherwise its accessible description. A kit that found the field's error through its label's `for` attribute can delete that lookup.
+
 ## 0.63.0 - 2026-12-09
 
 ### Added
