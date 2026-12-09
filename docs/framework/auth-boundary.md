@@ -1,6 +1,6 @@
 # BetterAuth at the native RPC boundary
 
-The native RPC stack resolves sessions through BetterAuth's own `auth.api.getSession`. The application mounts BetterAuth with `betterAuthMount` and spreads the mount's `sessions` into its `SessionPolicy`: Identity's session middleware calls the mount's provider and provides a small request-local Effect service to handlers. Domain repositories do not need to know how authentication sessions are stored, and an Effect SQL adapter for auth is not a prerequisite.
+The native RPC stack resolves sessions through BetterAuth's own `auth.api.getSession`. The application mounts BetterAuth with `betterAuthMount` and provides the mount's `sessions` as its `SessionPolicy`: Identity's session middleware calls the mount's provider and provides a small request-local Effect service to handlers. Domain repositories do not need to know how authentication sessions are stored, and an Effect SQL adapter for auth is not a prerequisite.
 
 ```ts
 import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";

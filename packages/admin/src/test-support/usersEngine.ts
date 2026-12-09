@@ -29,6 +29,8 @@ import { UsersPage } from "#users/Page.ts";
 
 class Note extends Model.Class<Note>("AdminUsersNote")({ id: Schema.Number, title: Schema.String, userId: owner(Schema.String) }) {}
 
+const DOM_PAGE_ORIGIN = "http://localhost:3000";
+
 const NoteOwner = Schema.Struct({ userId: Schema.String });
 
 export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOptions = {}) {
@@ -44,7 +46,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 		},
 	};
 	yield* migrateBetterAuth({ options: authOptions });
-	const { auth } = yield* betterAuthMount({ options: authOptions }).pipe(
+	const { auth, sessions } = yield* betterAuthMount({ options: authOptions }, { origin: { allow: [DOM_PAGE_ORIGIN], missing: "allow" } }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "admin-user-story-secret-at-least-32-characters" } }))),
 	);
@@ -95,7 +97,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 	}
 	function protocolAs(id: string) {
 		return Effect.gen(function* () {
-			const policy = { origin: () => true, provider: { get: () => currentUser(id) }, roles: Access };
+			const policy = { ...sessions, provider: { get: () => currentUser(id) }, roles: Access };
 			const served = yield* rpcSocketHost(host.group, host.handlers.pipe(Layer.provide(Layer.succeed(SessionPolicy, policy)))).pipe(
 				Effect.provideService(Tracer.Tracer, tracer),
 			);

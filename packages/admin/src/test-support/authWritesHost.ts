@@ -39,7 +39,7 @@ const viewer = { email: "admin@app.test", emailVerified: true, id: "admin", name
 
 const application = Effect.gen(function* () {
 	yield* migrateBetterAuth(auth);
-	const { routes } = yield* betterAuthMount(auth).pipe(
+	const { routes, sessions } = yield* betterAuthMount(auth).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(
@@ -55,11 +55,7 @@ const application = Effect.gen(function* () {
 		handlers: registration.handlers,
 		routes,
 		services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth).pipe(Layer.provide(memoryStore))),
-		sessions: Layer.succeed(SessionPolicy, {
-			origin: () => true,
-			provider: { get: () => Effect.succeed(Option.some({ user: viewer })) },
-			roles: Access,
-		}),
+		sessions: Layer.succeed(SessionPolicy, { ...sessions, provider: { get: () => Effect.succeed(Option.some({ user: viewer })) } }),
 	};
 });
 

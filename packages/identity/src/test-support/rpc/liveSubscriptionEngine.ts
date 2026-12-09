@@ -57,7 +57,6 @@ export const liveSubscriptionEngine = Effect.fnUntraced(function* () {
 			services: Layer.merge(Layer.succeed(LiveServer, live), Layer.succeed(Reactivity.Reactivity, reactivity)),
 			sessions: Layer.succeed(SessionPolicy, {
 				...provider.sessions,
-				origin: () => true,
 				provider: {
 					get: (headers) =>
 						Effect.suspend(() =>
