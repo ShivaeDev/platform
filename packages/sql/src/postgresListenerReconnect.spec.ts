@@ -11,3 +11,18 @@ changeFeed.it(
 		expect(yield* listens()).toBe(waits.length + 1);
 	},
 );
+
+changeFeed.it(
+	"a listener that reconnected and confirmed its heartbeat waits one second again after its next loss",
+	[feedListens()],
+	function* ({ listens, loseListener, reconnectWaitsPass, reconnectsAfter }) {
+		const firstOutage = ["1 second", "2 seconds"] as const;
+		const secondOutage = ["1 second", "2 seconds"] as const;
+		yield* loseListener();
+		yield* reconnectWaitsPass(...firstOutage);
+		yield* reconnectsAfter("4 seconds");
+		yield* loseListener();
+		yield* reconnectWaitsPass(...secondOutage);
+		expect(yield* listens()).toBe(firstOutage.length + secondOutage.length + 2);
+	},
+);

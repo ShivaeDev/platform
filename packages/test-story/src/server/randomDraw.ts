@@ -1,6 +1,9 @@
-import { Layer, Random } from "effect";
+import { Effect, Layer, Random } from "effect";
 
-// Jitter reads only the double draw; integer draws answer zero so a story that pins the draw has no other random input.
+// Jitter reads only the double draw, so integer draws stay with the surrounding source: a pinned story still draws unique tokens and ids.
 export function randomDraw(draw: number) {
-	return Layer.succeed(Random.Random, Random.Random.of({ nextDoubleUnsafe: () => draw, nextIntUnsafe: () => 0 }));
+	return Layer.effect(
+		Random.Random,
+		Effect.map(Random.Random, (source) => Random.Random.of({ nextDoubleUnsafe: () => draw, nextIntUnsafe: () => source.nextIntUnsafe() })),
+	);
 }
