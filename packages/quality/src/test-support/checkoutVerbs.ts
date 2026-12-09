@@ -19,7 +19,6 @@ export interface CommitAnswer {
 export interface CheckoutLayout {
 	configless: boolean;
 	folder: string;
-	preCommit: "staged" | undefined;
 	scripts: Readonly<Record<string, string>>;
 }
 
@@ -106,11 +105,6 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 				engine.answer = answerOf(run);
 			}),
 		commitErrors: () => Effect.sync(() => committed(engine).stderr),
-		commitErrorsAfter: (line: string) =>
-			Effect.sync(() => {
-				const lines = linesOf(committed(engine).stderr);
-				return lines.slice(lines.lastIndexOf(line) + 1);
-			}),
 		commitOutcome: () => Effect.sync(() => committed(engine).outcome),
 		commits: (message: string) =>
 			Effect.suspend(() => {

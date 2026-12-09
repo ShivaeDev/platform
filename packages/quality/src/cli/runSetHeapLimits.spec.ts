@@ -13,7 +13,7 @@ heapLimitRun.it(
 			["quality lint in a cloud session", () => limitFor(["lint"], { "CLAUDE_CODE_REMOTE": "true" }), 3072],
 			["quality lint --fast in CI", () => limitFor(["lint", "--fast"], { "CI": "true" }), 2048],
 			["quality hooks pre-commit", () => limitFor(["hooks", "pre-commit"]), 2048],
-			["quality hooks pre-commit in a cloud session", () => limitFor(["hooks", "pre-commit"], { "CLAUDE_CODE_REMOTE": "true" }), 3072],
+			["quality hooks pre-commit in a cloud session", () => limitFor(["hooks", "pre-commit"], { "CLAUDE_CODE_REMOTE": "true" }), 2048],
 			["quality fix", () => limitFor(["fix"]), 3072],
 			["quality baseline write", () => limitFor(["baseline", "write"]), 3072],
 		]);

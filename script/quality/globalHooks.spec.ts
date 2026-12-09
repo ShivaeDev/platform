@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { globalHook, hookStory, includedGlobalConfig, qualityFails } from "#quality/test-support/hookStory.ts";
+import { CHECKED_NOTHING, globalHook, hookStory, includedGlobalConfig, qualityFails } from "#quality/test-support/hookStory.ts";
 
 hookStory.it(
 	"blocks a commit when an included global guard fails",
@@ -11,7 +11,7 @@ hookStory.it(
 		const exitCode = (yield* git.commit()).exitCode;
 		expect(exitCode).toBe(1);
 		expect(recorded.globalLog()).toBe("global\n");
-		expect(recorded.qualityLog()).toBe("quality\n");
+		expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 		expect(installed.stdout).toContain("chaining global pre-commit hook");
 		expect((yield* hooks.run("status")).stdout).toContain("chaining global pre-commit hook");
 		expect(recorded.globalConfig()).toBe(before);
@@ -28,7 +28,7 @@ hookStory.it(
 		const exitCode = (yield* git.commit()).exitCode;
 		expect(exitCode).toBe(1);
 		expect(recorded.globalLog()).toBe("global\n");
-		expect(recorded.qualityLog()).toBe("quality\n");
+		expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 		expect(installed.stdout).toContain("chaining global pre-commit hook");
 		expect((yield* hooks.run("status")).stdout).toContain("chaining global pre-commit hook");
 		expect(recorded.globalConfig()).toBe(before);
@@ -45,7 +45,7 @@ hookStory.it(
 		expect(exitCode).toBe(1);
 		expect(commit.stderr).toContain("quality: pre-commit failed");
 		expect(recorded.globalLog()).toBe("global\n");
-		expect(recorded.qualityLog()).toBe("quality\n");
+		expect(recorded.qualityChecks()).toStrictEqual(["quality: checking the staged file with Biome."]);
 	},
 );
 
@@ -57,7 +57,7 @@ hookStory.it("does not chain itself when the global path points at Quality", [],
 	expect((yield* hooks.run("install")).stdout).toContain("no executable global pre-commit hook to chain");
 	const committed = yield* git.commit();
 	expect(committed.exitCode).toBe(0);
-	expect(recorded.qualityLog()).toBe("quality\n");
+	expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 });
 
 hookStory.it("keeps a later local hooks path when uninstalling", [], function* ({ git, hooks }) {
@@ -78,7 +78,7 @@ hookStory.it("runs Quality and the global guard without changing global config",
 	expect((yield* hooks.run("status")).exitCode).toBe(0);
 	const committed = yield* git.commit();
 	expect(committed.exitCode).toBe(0);
-	expect(recorded.qualityLog()).toBe("quality\n");
+	expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 	expect(recorded.globalLog()).toBe("global\n");
 	expect(recorded.globalConfig()).toBe(before);
 });
@@ -88,14 +88,14 @@ hookStory.it("blocks a commit when the global guard fails and still runs Quality
 	const exitCode = (yield* git.commit()).exitCode;
 	expect(exitCode).toBe(1);
 	expect(recorded.globalLog()).toBe("global\n");
-	expect(recorded.qualityLog()).toBe("quality\n");
+	expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 });
 
 hookStory.it("runs Quality alone without a global hooks path", [], function* ({ git, hooks, recorded }) {
 	expect((yield* hooks.run("install")).stdout).toContain("no executable global pre-commit hook to chain");
 	const committed = yield* git.commit();
 	expect(committed.exitCode).toBe(0);
-	expect(recorded.qualityLog()).toBe("quality\n");
+	expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 	expect(recorded.globalLog()).toBe("");
 });
 
@@ -103,7 +103,7 @@ hookStory.it("ignores a non-executable global hook", [globalHook(7, false)], fun
 	expect((yield* hooks.run("install")).stdout).toContain("no executable global pre-commit hook to chain");
 	const committed = yield* git.commit();
 	expect(committed.exitCode).toBe(0);
-	expect(recorded.qualityLog()).toBe("quality\n");
+	expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 	expect(recorded.globalLog()).toBe("");
 });
 
@@ -115,7 +115,7 @@ hookStory.it(
 		const committed = yield* git.commit();
 		expect(committed.exitCode).toBe(0);
 		expect(recorded.globalLog()).toBe("global\n");
-		expect(recorded.qualityLog()).toBe("quality\n");
+		expect(recorded.qualityChecks()).toStrictEqual([CHECKED_NOTHING]);
 	},
 );
 
@@ -141,7 +141,7 @@ hookStory.it("restores global hooks on uninstall", [globalHook()], function* ({ 
 	const exitCode = (yield* git.config("--local", "--get", "core.hooksPath")).exitCode;
 	expect(exitCode).toBe(1);
 	expect((yield* git.commit()).exitCode).toBe(0);
-	expect(recorded.qualityLog()).toBe("");
+	expect(recorded.qualityChecks()).toStrictEqual([]);
 	expect(recorded.globalLog()).toBe("global\n");
 	expect(recorded.globalConfig()).toBe(before);
 });

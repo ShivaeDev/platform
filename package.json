@@ -19,7 +19,6 @@
 		"lint:quality": "node --conditions=@shivaedev/source packages/quality/src/cli.ts lint && node --conditions=@shivaedev/source packages/quality/src/cli.ts lint --config examples/starter/quality.config.ts",
 		"pr-watch": "node --conditions=@shivaedev/source packages/pr-watch/src/cli.ts",
 		"prepare": "pnpm --recursive --no-sort --if-present --filter=!@shivaedev/starter generate",
-		"quality:commit": "pnpm changelog:check && node --conditions=@shivaedev/source packages/quality/src/cli.ts lint --config examples/starter/quality.config.ts",
 		"ready": "pnpm lint && pnpm typecheck",
 		"releases": "node --conditions=@shivaedev/source packages/releases/src/cli.ts",
 		"setup": "pnpm install --frozen-lockfile && pnpm hooks && node --conditions=@shivaedev/source packages/quality/src/cli.ts baseline install-driver && pnpm db:setup",

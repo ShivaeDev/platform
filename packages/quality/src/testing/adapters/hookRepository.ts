@@ -19,7 +19,6 @@ export interface HookSetup {
 	readonly configless?: boolean;
 	readonly files?: readonly SeedFile[];
 	readonly folder?: string;
-	readonly preCommit?: "staged" | undefined;
 	readonly scripts?: Readonly<Record<string, string>>;
 }
 
@@ -46,13 +45,10 @@ const CLEAN: SeedFile = { content: "export function full(): number {\n\treturn 1
 
 const BIN = `#!/bin/sh\nexec node ${shellWords(qualityArgs([]))} "$@"\n`;
 
-function config(preCommit: "staged" | undefined): SeedFile {
-	const mode = preCommit === undefined ? "" : ` preCommit: "${preCommit}",`;
-	return {
-		content: `export default {${mode} rules: { "structure/max-lines": { options: { source: 3 } } }, sources: ["src"] };\n`,
-		path: "quality.config.ts",
-	};
-}
+const CONFIG: SeedFile = {
+	content: 'export default { rules: { "structure/max-lines": { options: { source: 3 } } }, sources: ["src"] };\n',
+	path: "quality.config.ts",
+};
 
 export function writes(root: string, path: string, content: string): void {
 	mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -73,7 +69,6 @@ export const hookRepository = Effect.fn("QualityTesting.hookRepository")(functio
 	configless = false,
 	files = configless ? DEFAULT_FILES : [CLEAN],
 	folder = "",
-	preCommit,
 	scripts = {},
 }: HookSetup = {}) {
 	const root = seedTree(
@@ -81,7 +76,7 @@ export const hookRepository = Effect.fn("QualityTesting.hookRepository")(functio
 			...(configless
 				? []
 				: [
-						config(preCommit),
+						CONFIG,
 						{ content: "node_modules/\n", path: ".gitignore" },
 						{ content: '{ "extends": ["@shivaedev/quality/biome/preset.json"] }\n', path: "biome.json" },
 					]),

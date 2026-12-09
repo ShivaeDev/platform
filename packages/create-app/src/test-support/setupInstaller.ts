@@ -1,8 +1,9 @@
 import { dirname } from "node:path";
 
-function sourceBin(cli: string, stubbedQualityExit?: number) {
+// The Quality bin records what the commit gate saw; a stubbed gate then exits without running Quality.
+function sourceBin(cli: string, gate?: { readonly stubbedExit: number | undefined }) {
 	const preCommit =
-		stubbedQualityExit === undefined
+		gate === undefined
 			? ""
 			: `if (process.argv[2] === "hooks" && process.argv[3] === "pre-commit") {
   const fs = process.getBuiltinModule("node:fs");
@@ -10,8 +11,7 @@ function sourceBin(cli: string, stubbedQualityExit?: number) {
   fs.writeFileSync(".git/initial-gate.json", JSON.stringify({
     staged: spawnSync("git", ["diff", "--cached", "--name-only"], { encoding: "utf8" }).stdout
   }));
-  process.exit(${stubbedQualityExit});
-}
+${gate.stubbedExit === undefined ? "" : `  process.exit(${gate.stubbedExit});\n`}}
 `;
 	return `#!/usr/bin/env node
 const { spawnSync } = process.getBuiltinModule("node:child_process");
@@ -30,7 +30,7 @@ export function setupInstaller(
 	{ scriptsOnly = false, stubbedQualityExit }: { readonly scriptsOnly?: boolean; readonly stubbedQualityExit?: number | undefined } = {},
 ) {
 	// pnpm rebuilds the seeded install before a package script, so it must keep the workspace Quality engine.
-	const qualityBin = sourceBin(quality, stubbedQualityExit);
+	const qualityBin = sourceBin(quality, { stubbedExit: stubbedQualityExit });
 	const skillsBin = sourceBin(skills);
 	return `#!/usr/bin/env node
 const { spawnSync } = require("node:child_process");
@@ -100,12 +100,6 @@ if (args[0] === "install") {
     if (result.error) throw result.error;
     process.exit(result.status ?? 1);
   }
-  process.exit(0);
-}
-if (args[0] === "run" && args[1] === "typecheck") {
-  fs.writeFileSync(".git/initial-gate.json", JSON.stringify({
-    staged: spawnSync("git", ["diff", "--cached", "--name-only"], { encoding: "utf8" }).stdout
-  }));
   process.exit(0);
 }
 const result = spawnSync(${JSON.stringify(pnpm)}, args, { stdio: "inherit" });

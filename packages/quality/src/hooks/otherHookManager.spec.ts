@@ -1,7 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { committedIn, hookManagerRuns, separateGitDir, untrackedIn, worktreeTopHas } from "#test/hookManager.ts";
-import { linkedWorktree, projectIn, stagedPreCommit } from "#test/linkedWorktree.ts";
+import { linkedWorktree, projectIn } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
@@ -65,7 +65,7 @@ for (const [where, layout] of [
 
 	checkoutStory.it(
 		`the staged check from another hook manager's pre-commit hook in a linked worktree, with the project ${where}, rejects an edit that git commit --all stages only in the index git hands the hook`,
-		[...layout, stagedPreCommit(), linkedWorktree("feature", { files: [UNFORMATTED] }), hookManagerRuns("hooks pre-commit")],
+		[...layout, linkedWorktree("feature", { files: [UNFORMATTED] }), hookManagerRuns("hooks pre-commit")],
 		function* ({ commitErrors, commitOutcome, commitsEditsIn }) {
 			yield* commitsEditsIn("feature", "Unformatted");
 

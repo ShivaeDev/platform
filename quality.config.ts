@@ -174,6 +174,5 @@ export default defineConfig({
 		unreadable,
 		workspaceSection,
 	],
-	preCommit: "staged",
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

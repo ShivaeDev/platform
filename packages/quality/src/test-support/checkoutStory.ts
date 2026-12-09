@@ -11,7 +11,7 @@ function emptyCheckout(): CheckoutEngine {
 		answer: undefined,
 		commit: undefined,
 		environment: {},
-		layout: { configless: false, folder: "", preCommit: undefined, scripts: {} },
+		layout: { configless: false, folder: "", scripts: {} },
 		ownQuality: undefined,
 		repository: undefined,
 		root: "",

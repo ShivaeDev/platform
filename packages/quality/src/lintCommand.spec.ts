@@ -16,6 +16,7 @@ const UNRUNNABLE = [
 		"rules.structure/max-line: no built-in or local rule has this id",
 	],
 	["a source folder that does not exist", [config('{ sources: ["srcc"] }')], 'source "srcc" does not exist'],
+	["a config that still sets the removed preCommit setting", [config('{ preCommit: "staged" }')], "preCommit"],
 	["a baseline that is not JSON Lines", [config("{}"), { content: "[]", path: "quality-baseline.jsonl" }], "quality-baseline.jsonl is invalid"],
 	[
 		"a local rule whose check throws",
