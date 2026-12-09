@@ -127,6 +127,30 @@ sessionApps.it(
 );
 
 sessionApps.it(
+	"the app's admin shell receives exactly the admin pages the viewer may open",
+	[openedAt("/admin/reports", "alice, who may read reports", { routing: "an admin shell around its admin pages" })],
+	function* ({ adminShellPages, follow, heading }) {
+		yield* outcomes([["admin shell pages", () => adminShellPages(), ["Audit page", "Reports page"]]]);
+		yield* follow("Audit page");
+		yield* outcomes([
+			["heading", () => heading(), "Audit"],
+			["admin shell pages", () => adminShellPages(), ["Audit page", "Reports page"]],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a viewer who may only manage access sees only the access page in the app's admin shell",
+	[openedAt("/admin/access", "bob, who may manage access", { routing: "an admin shell around its admin pages" })],
+	function* ({ adminShellPages, heading }) {
+		yield* outcomes([
+			["heading", () => heading(), "Access"],
+			["admin shell pages", () => adminShellPages(), ["Access page"]],
+		]);
+	},
+);
+
+sessionApps.it(
 	"a signed-out visitor to a guarded admin page goes to sign-in with the page to return to",
 	[openedAt("/admin/reports", undefined, { routing: "its own not-found page" })],
 	function* ({ heading, path, returnTo }) {

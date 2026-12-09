@@ -8,11 +8,12 @@ import { authSession } from "#client/authSession.ts";
 import type { SessionUser } from "#client/module.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { CheckedHost, Host } from "#test/session-app/Host.tsx";
-import { ReadReports } from "#test/session-app/modules.tsx";
+import { ManageAccess, ReadReports } from "#test/session-app/modules.tsx";
 
 export const VIEWERS = {
 	alice: { user: { id: "alice", permissions: [] } },
 	"alice, who may read reports": { user: { id: "alice", permissions: [ReadReports] } },
+	"bob, who may manage access": { user: { id: "bob", permissions: [ManageAccess] } },
 } satisfies Record<string, SessionUser>;
 
 export type Viewer = keyof typeof VIEWERS;
