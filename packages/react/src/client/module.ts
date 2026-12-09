@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ContractClients, Contracts, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
+import type { adminLayoutRoute } from "#client/adminLayoutRoute.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { sessionRoot } from "#client/sessionRoot.ts";
 
@@ -28,6 +29,13 @@ export interface AdminNavigation {
 	readonly route: { readonly path: string; readonly detail?: string; readonly permission: Permission; readonly title: string };
 }
 
+export type AdminLayoutRoute = ReturnType<typeof adminLayoutRoute>;
+
+export interface AdminParts<TRoute extends AnyRoute = AnyRoute> {
+	readonly pages: readonly AdminNavigation[];
+	readonly routes?: (layout: AdminLayoutRoute) => readonly TRoute[];
+}
+
 export interface ShellQuery {
 	readonly loader: (context: never) => Promise<unknown>;
 	readonly matchQuery: (match: AnyRouteMatch) => { readonly atom: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> };
@@ -35,8 +43,8 @@ export interface ShellQuery {
 	readonly useQuery: (...args: never) => unknown;
 }
 
-export interface ModuleParts<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> {
-	readonly admin?: { readonly pages: readonly AdminNavigation[] };
+export interface ModuleParts<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery, TAdminRoute extends AnyRoute = TRoute> {
+	readonly admin?: AdminParts<TAdminRoute>;
 	readonly footer?: ReactNode;
 	readonly menu?: readonly ReactNode[];
 	readonly overlays?: readonly ReactNode[];
@@ -52,14 +60,19 @@ export interface ModuleConnection {
 	readonly runtime: Atom.AtomRuntime<ContractsClient>;
 }
 
-export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> {
-	readonly connect: (clientsFor: BindContracts, connection: ModuleConnection) => ModuleParts<TRoute, TShell>;
+export interface ClientModule<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery, TAdminRoute extends AnyRoute = TRoute> {
+	readonly connect: (clientsFor: BindContracts, connection: ModuleConnection) => ModuleParts<TRoute, TShell, TAdminRoute>;
 	readonly contracts: Contracts;
 }
 
-export function clientModule<const TContracts extends Contracts, TRoute extends AnyRoute = never, TShell extends ShellQuery = never>(
+export function clientModule<
+	const TContracts extends Contracts,
+	TRoute extends AnyRoute = never,
+	TShell extends ShellQuery = never,
+	TAdminRoute extends AnyRoute = never,
+>(
 	contracts: TContracts,
-	connect: (clients: ContractClients<TContracts>, connection: ModuleConnection) => ModuleParts<TRoute, TShell>,
-): ClientModule<TRoute, TShell> {
+	connect: (clients: ContractClients<TContracts>, connection: ModuleConnection) => ModuleParts<TRoute, TShell, TAdminRoute>,
+): ClientModule<TRoute, TShell, TAdminRoute> {
 	return { connect: (clientsFor, connection) => connect(clientsFor(contracts), connection), contracts };
 }

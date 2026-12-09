@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import type { SessionRouting } from "@shivaedev/react/client/sessionRouter.ts";
+import { AdminShell } from "#client/AdminShell.tsx";
 import { Home } from "#client/Home.tsx";
 import { Notices } from "#client/Notices.tsx";
 import { Shell } from "#client/Shell.tsx";
@@ -19,6 +20,7 @@ function NotFound(): ReactElement {
 }
 
 export const routing = {
+	adminShell: AdminShell,
 	home: Home,
 	notFound: NotFound,
 	notices: Notices,

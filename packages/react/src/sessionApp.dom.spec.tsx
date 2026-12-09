@@ -109,6 +109,24 @@ sessionApps.it(
 );
 
 sessionApps.it(
+	"the app's admin shell stays mounted while the viewer moves between two modules' admin pages",
+	[openedAt("/admin/reports", "alice, who may read reports", { routing: "an admin shell around its admin pages" })],
+	function* ({ adminShellMount, follow, heading }) {
+		const opened = yield* adminShellMount();
+		yield* follow("Audit page");
+		yield* outcomes([
+			["heading", () => heading(), "Audit"],
+			["admin shell mount", () => adminShellMount(), opened],
+		]);
+		yield* follow("Reports page");
+		yield* outcomes([
+			["heading", () => heading(), "Reports"],
+			["admin shell mount", () => adminShellMount(), opened],
+		]);
+	},
+);
+
+sessionApps.it(
 	"a signed-out visitor to a guarded admin page goes to sign-in with the page to return to",
 	[openedAt("/admin/reports", undefined, { routing: "its own not-found page" })],
 	function* ({ heading, path, returnTo }) {

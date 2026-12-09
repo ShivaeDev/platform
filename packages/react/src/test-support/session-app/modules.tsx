@@ -73,13 +73,20 @@ export const notesModule = clientModule({}, () => ({
 export const reportsModule = clientModule({}, () => ({
 	admin: {
 		pages: [{ id: "reports", route: { detail: "/admin/reports/$id", path: "/admin/reports", permission: ReadReports, title: "Reports" } }],
+		routes: (layout) => [
+			createRoute({ component: () => <h1>Admin index</h1>, getParentRoute: () => layout, path: "/admin" }),
+			createRoute({ component: () => <h1>Reports</h1>, getParentRoute: () => layout, path: "/admin/reports" }),
+			createRoute({ component: () => <h1>New report</h1>, getParentRoute: () => layout, path: "/admin/reports/new" }),
+			createRoute({ component: () => <h1>Report</h1>, getParentRoute: () => layout, path: "/admin/reports/{$reportId}" }),
+		],
 	},
-	routes: (root) => [
-		createRoute({ component: () => <h1>Admin index</h1>, getParentRoute: () => root, path: "/admin" }),
-		createRoute({ component: () => <h1>Reports</h1>, getParentRoute: () => root, path: "/admin/reports" }),
-		createRoute({ component: () => <h1>New report</h1>, getParentRoute: () => root, path: "/admin/reports/new" }),
-		createRoute({ component: () => <h1>Report</h1>, getParentRoute: () => root, path: "/admin/reports/{$reportId}" }),
-	],
+}));
+
+export const auditModule = clientModule({}, () => ({
+	admin: {
+		pages: [{ id: "audit", route: { path: "/admin/audit", permission: ReadReports, title: "Audit" } }],
+		routes: (layout) => [createRoute({ component: () => <h1>Audit</h1>, getParentRoute: () => layout, path: "/admin/audit" })],
+	},
 }));
 
 export const diaryModule = clientModule({ diary: Diary }, ({ diary }) => ({

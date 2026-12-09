@@ -1,18 +1,15 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
+import { matchAdminPage } from "@shivaedev/react/client/matchAdminPage.ts";
 import type { AdminNavigation } from "@shivaedev/react/client/module.ts";
 
-export function AdminShell({
-	pages,
-	title,
-	children,
-}: {
-	readonly pages: readonly AdminNavigation[];
-	readonly title: string;
-	readonly children: ReactNode;
-}) {
+// The router renders this once around every admin page, so it stays mounted while the viewer moves between pages.
+export function AdminShell({ children }: { readonly children: ReactNode }) {
 	const can = useCan();
+	const pages = useRouteContext({ from: "__root__", select: (context) => context.adminPages });
+	const pathname = useRouterState({ select: (state) => state.location.pathname });
+	const title = matchAdminPage(pages, pathname)?.route.title ?? "Administration";
 	return (
 		<div className="mx-auto grid min-h-screen w-full max-w-7xl content-start gap-6 p-4 sm:p-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
 			<aside className="space-y-5">
