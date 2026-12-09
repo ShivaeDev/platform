@@ -1,10 +1,12 @@
 import { Effect } from "effect";
 import type { ReactNode } from "react";
 import type { RootOptions } from "react-dom/client";
+import { prerender } from "react-dom/static";
 import { afterAll } from "vitest";
 import { captureReactWarnings, type Rendered, render } from "#client/adapters/react.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
+import { ThemedScreen } from "#test/ThemedScreen.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
@@ -51,7 +53,14 @@ export const warningScreen = storyKit({
 					</FailureBoundary>,
 					{ onCaughtError },
 				),
+			openThemedScreen: () => open("render a screen that provides the theme context", <ThemedScreen />),
 			openWarningScreen: () => open("render a controlled field without onChange", <input value="Uneditable screen field" />),
+			prerendersThemedScreen: () =>
+				Effect.promise(async () => {
+					story.tell("prerender the screen that provides the theme context, as a build does");
+					const { prelude } = await prerender(<ThemedScreen />);
+					return new Response(prelude).text();
+				}),
 			shown: () => Effect.sync(() => screen().textContent),
 			warnings: () => Effect.sync(() => warnings.read()),
 		};

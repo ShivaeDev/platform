@@ -15,6 +15,8 @@ const domEnvironment: Environment = {
 		const native = Object.fromEntries(
 			["fetch", "AbortController", "AbortSignal", "Headers", "Request", "Response"].map((name) => [name, Reflect.get(global, name)]),
 		);
+		const { trackReactRendererMarks }: typeof import("#server/trackReactRendererMarks.ts") = load("#server/trackReactRendererMarks.ts");
+		const rendererMarks = trackReactRendererMarks(load("react"));
 		const restoreOutbound = await Effect.runPromise(installOutbound({}, true));
 		const url = happyDOM.url ?? "http://localhost:3000";
 		const win = new GlobalWindow({
@@ -37,6 +39,7 @@ const domEnvironment: Environment = {
 			win.document.open();
 			win.document.close();
 			new WindowBrowserContext(win).getBrowserContext()?.cookieContainer.clearCookies();
+			rendererMarks.clear();
 			win.localStorage.clear();
 			win.sessionStorage.clear();
 		}
@@ -56,6 +59,7 @@ const domEnvironment: Environment = {
 					}
 					Reflect.deleteProperty(target, Symbol.for("test-story.dom"));
 					restoreOutbound();
+					rendererMarks.restore();
 				}
 			},
 		};
