@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
@@ -52,9 +53,9 @@ export function authScreenVerbs(engine: Screen, tell: (line: string) => void) {
 				auth().recover();
 			}),
 		refreshSession: () =>
-			Effect.promise(async () => {
+			Effect.suspend(() => {
 				tell("the app's auth client refreshes the session");
-				await reactAct(() => Effect.runPromise(refresh()));
+				return act(refresh());
 			}),
 		refreshSessionOutcome: () =>
 			Effect.promise(async () => {

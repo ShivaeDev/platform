@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
@@ -57,6 +58,6 @@ export function noteScreenVerbs(engine: Screen, tell: (line: string) => void) {
 				}
 				await reactAct(() => router.navigate({ to: "/" }));
 			}),
-		waitForList: () => Effect.promise(() => reactAct(() => Effect.runPromise(engine.client.listWaiting()))),
+		waitForList: () => act(engine.client.listWaiting()),
 	};
 }
