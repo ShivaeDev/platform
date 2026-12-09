@@ -29,7 +29,6 @@ export const ANDROID_ORIGIN = "https://localhost";
 export const REVALIDATION_INTERVAL = Duration.millis(50);
 export interface HostOptions {
 	readonly accountPreferences?: boolean;
-	readonly originCheck?: boolean;
 	readonly publicUrl?: string | undefined;
 	readonly siblingOrigins?: readonly string[] | undefined;
 	readonly trustedProxy?: string | undefined;
@@ -37,12 +36,12 @@ export interface HostOptions {
 
 export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	nativeOrigins: readonly string[] | undefined,
-	{ accountPreferences = false, originCheck = false, publicUrl, siblingOrigins, trustedProxy }: HostOptions = {},
+	{ accountPreferences = false, publicUrl, siblingOrigins, trustedProxy }: HostOptions = {},
 ) {
 	const pool = yield* betterAuthDatabase();
 	const options = {
-		// Better Auth skips its origin check under test unless asked, and the origin stories ask for it.
-		...(originCheck ? { advanced: { disableOriginCheck: false } } : {}),
+		// Better Auth skips its origin check under test unless asked; the host keeps it on so stories see the answers a deployment gives.
+		advanced: { disableOriginCheck: false },
 		"baseURL": "http://127.0.0.1",
 		database: pool,
 		emailAndPassword: { autoSignIn: false, enabled: true },

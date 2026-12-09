@@ -554,7 +554,7 @@ const mounted = yield* betterAuthMount(AppAuth);
 const host = appHost({ group, handlers, routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) });
 ```
 
-Spread `mounted.sessions` into the policy even when you supply your own provider: `nativeOrigins` reaches the session origin check and the host only through it, and a policy without it admits no bundled origin.
+Provide `mounted.sessions` as the policy, spreading it under any field you add, such as your own provider: `nativeOrigins` and the browser origins reach the session origin check and the host only through it, and a policy without it admits no bundled origin.
 
 The list goes where the session policy is made:
 
@@ -628,7 +628,7 @@ The preset disables email/password sign-in and sign-up, password reset and chang
 
 Without a preset, the mount keeps the application's existing sign-in configuration.
 
-Give the mount a sign-in policy as its second argument, and spread the mount's `sessions` into the policy so a removal ends access on the next request:
+Give the mount a sign-in policy as its second argument, and provide `mounted.sessions` as the policy so a removal ends access on the next request:
 
 ```ts
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";

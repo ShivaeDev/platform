@@ -18,7 +18,6 @@ export const origins = storyKit({
 	after: {
 		*configured(state) {
 			state.host = yield* startHost(state.nativeOrigins, {
-				originCheck: true,
 				publicUrl: state.publicUrl,
 				siblingOrigins: state.siblingOrigins,
 				trustedProxy: state.trustedProxy,
