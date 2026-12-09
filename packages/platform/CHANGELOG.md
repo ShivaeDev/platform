@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.59.0 - 2026-12-09
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.33.3 to 0.33.4.
+- Update `@shivaedev/react` from 0.72.0 to 0.73.0.
+- Update `@shivaedev/server` from 0.56.3 to 0.56.4.
+
+### Breaking
+
+- `@shivaedev/react`: `SessionRouting`'s `adminShell` now receives `AdminShellProps` from `@shivaedev/react/client/adminLayoutRoute.ts`: `children` and `pages`, the modules' admin pages the viewer may open, checked against the same permissions the admin guards apply. A shell that read `adminPages` from the root route context and filtered it with `useCan` takes `pages` from its props instead and drops both: `function AdminShell({ children, pages }: AdminShellProps)`.
+
 ## 0.58.0 - 2026-12-09
 
 ### Changed
