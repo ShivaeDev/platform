@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.3 - 2026-12-09
+
+### Changed
+
+- The story-testing skill says that a kit waits for a log line with `logRecorder`'s `untilLogged`, never with a logger of its own.
+- The story-testing skill names each element the same way in every verb: a native form control by its label, everything else by role and accessible name, and forbids looking up a label's id or a field's type in the kit.
+
 ## 0.10.2 - 2026-12-08
 
 ### Changed

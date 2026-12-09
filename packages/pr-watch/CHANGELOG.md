@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.22 - 2026-12-09
+
+### Changed
+
+- retries during a GitHub outage wait on `backoff` from the poll interval up to five minutes, so each wait is jittered, at five minutes too.
+
 ## 0.13.21 - 2026-12-08
 
 ### Changed

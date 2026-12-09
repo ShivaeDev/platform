@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.57.0 - 2026-12-09
+
+### Changed
+
+- Update `@shivaedev/access` from 0.7.7 to 0.8.0.
+- Update `@shivaedev/admin` from 0.33.1 to 0.33.2.
+- Update `@shivaedev/agent-claude-code` from 0.9.1 to 0.10.0.
+- Update `@shivaedev/agent-opencode` from 0.7.3 to 0.7.4.
+- Update `@shivaedev/agent-pi` from 0.8.2 to 0.9.0.
+- Update `@shivaedev/contract` from 0.66.1 to 0.66.2.
+- Update `@shivaedev/discord` from 0.9.1 to 0.9.2.
+- Update `@shivaedev/email` from 0.11.5 to 0.11.6.
+- Update `@shivaedev/errors` from 0.20.0 to 0.21.0.
+- Update `@shivaedev/events` from 0.5.3 to 0.5.4.
+- Update `@shivaedev/form` from 0.23.1 to 0.23.2.
+- Update `@shivaedev/github` from 0.26.0 to 0.26.1.
+- Update `@shivaedev/http` from 0.16.1 to 0.16.2.
+- Update `@shivaedev/identity` from 0.53.1 to 0.54.0.
+- Update `@shivaedev/jobs` from 0.52.1 to 0.53.0.
+- Update `@shivaedev/mcp` from 0.14.3 to 0.15.0.
+- Update `@shivaedev/rate-limit` from 0.9.6 to 0.9.7.
+- Update `@shivaedev/react` from 0.70.0 to 0.71.0.
+- Update `@shivaedev/server` from 0.56.1 to 0.56.2.
+- Update `@shivaedev/sql` from 0.62.1 to 0.63.0.
+- Update `@shivaedev/supervisor` from 0.5.3 to 0.5.4.
+- Update `@shivaedev/webhooks` from 0.15.4 to 0.15.5.
+
+### Breaking
+
+- `@shivaedev/identity`: an app lists its browser origins once, as `{ allow, missing, sameOrigin? }` options on `betterAuthMount(auth, { origin })`; the mount builds the `trustedOrigins` policy it returns on `sessions.origin`, and Better Auth's CSRF and callback checks trust the same `allow` list. The declaration's Better Auth options no longer accept `trustedOrigins`. To migrate, delete `trustedOrigins` from the options you pass to `defineAuth` (and from any `Omit<BetterAuthOptions, "secret">` constraint, which becomes `Omit<BetterAuthOptions, "secret" | "trustedOrigins">`), move the options of the `trustedOrigins({ allow, missing, sameOrigin })` call you put on `SessionPolicy.origin` into the mount's options as `origin: { allow, missing, sameOrigin }`, and provide `mounted.sessions` as the `SessionPolicy` instead of spreading it beside your own `origin`. An app whose policy was `PUBLIC_URL`'s origin with `missing: "allow"`, or in development `sameOrigin: true` with an empty list, can drop `origin` entirely: that is the mount's default. A sibling or callback origin that only Better Auth trusted before now goes in the `allow` list, which also gives it credentialed CORS and RPC admission.
+- `@shivaedev/identity`: `nativeTrustedOrigins` is removed from `server/better-auth/adapters/bearerSessions.ts`. Delete the call and list the browser origins it combined in the mount's `origin` options; the mount adds the declaration's `nativeOrigins` to Better Auth's trusted origins itself.
+- `@shivaedev/mcp`: `betterAuthMcp` takes the whole mount as `mounted` instead of `auth` and `origin`, and its OAuth endpoints admit the mount's `sessions.origin`. Replace `betterAuthMcp({ auth: mounted.auth, origin, resource })` with `betterAuthMcp({ mounted, resource })` and move any origins you passed as `origin` into the mount's `origin` options.
+- `@shivaedev/react`: a `NoticeHost` rendered inside another `NoticeHost` throws while it renders, so an app has one host and every notice shows in one place; a page the build prerendered still hydrates under the app's one host. An app that still mounts a host in its `shell` beside the one it passes `SessionApp` as `notices` removes the one in the `shell`.
+- `@shivaedev/access`: `@shivaedev/access/requirePermission.ts` is removed; enforcing a grant during a request belongs to `@shivaedev/identity`. Replace `yield* requirePermission(yield* SessionUser, permission)` with `yield* requirePermission(permission)` from `@shivaedev/identity/server/requirePermission.ts`, which reads `SessionUser` from the environment and fails with the same `Forbidden`.
+- `@shivaedev/access`: a role set's `hasPermission(role, permission)` is replaced by `grants(role)`, which returns the grants the role declares. Replace `Access.hasPermission(role, permission)` with `hasPermission(Access.grants(role), permission)`, using `hasPermission` from `@shivaedev/access/permission.ts`.
+- `@shivaedev/access`: a role set's `requireAccess(user, permission, ownerId)` is removed, because it judged the role's declared grants instead of the session's resolved ones. Replace `yield* Access.requireAccess({ id, role }, permission, ownerId)` with `yield* requireAccess(permission, ownerId)` from `@shivaedev/identity/server/requireAccess.ts`, which reads `SessionUser` and no longer needs `Access.resolve(user.role)` first. `Access.canAccess(user, permission, ownerId)` stays as the boolean check.
+- `@shivaedev/identity`: `hasPermission(user, permission)` is removed from identity. Replace it with `hasPermission(user.permissions, permission)` from `@shivaedev/access/permission.ts`, the one rule that permission middleware, `requirePermission` and the role set use.
+- `@shivaedev/identity`: `@shivaedev/identity/permission.ts` is renamed to `@shivaedev/identity/permissionMiddleware.ts`; change the import path of `permissionMiddleware`.
+- `@shivaedev/identity`: `RoleTables["roles"]` now picks `grants` and `Role` from the access policy instead of `hasPermission` and `Role`. A hand-built value passes the role set itself, or supplies `grants(role)`.
+- `@shivaedev/sql`: `PostgresChangesOptions` no longer takes `retryDelay`. Remove the option; the listener now reconnects on the shared `backoff`.
+- `@shivaedev/jobs`: The `pg-boss` peer moves from 12.40.0 to 12.40.1. Install `pg-boss@12.40.1`. Its schema stays at version 48, so no migration runs.
+- `@shivaedev/agent-claude-code`: The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.333 to 0.3.334. Install `@anthropic-ai/claude-agent-sdk@0.3.334`.
+- `@shivaedev/agent-pi`: `@shivaedev/agent-pi/adapters/runtime.ts` moves to `@shivaedev/agent-pi/adapters/openRuntime.ts`, and `loadSdk` moves from it to `@shivaedev/agent-pi/adapters/loadSdk.ts`. To migrate, import `openRuntime` and `loadSdk` from their new modules.
+
 ## 0.56.1 - 2026-12-08
 
 ### Changed

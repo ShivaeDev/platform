@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 - 2026-12-09
+
+### Breaking
+
+- `betterAuthMcp` takes the whole mount as `mounted` instead of `auth` and `origin`, and its OAuth endpoints admit the mount's `sessions.origin`. Replace `betterAuthMcp({ auth: mounted.auth, origin, resource })` with `betterAuthMcp({ mounted, resource })` and move any origins you passed as `origin` into the mount's `origin` options.
+
 ## 0.14.3 - 2026-12-08
 
 ### Changed

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.96.0 - 2026-12-09
+
+### Changed
+
+- Quality runs knip 6.50.0.
+- `effect/failure-honesty` points a reconnect loop that must not stop at `backoff` from `@shivaedev/errors/backoff.ts` instead of `Schedule.spaced(...)`.
+
+### Breaking
+
+- `testProjects()` now sets `isolate: false`, so the test files a forked worker runs share one module graph instead of re-evaluating every import per file. To migrate, keep module-level state and Vitest hooks out of kits and the modules they load, and move them into the kit's `create` or the story's scope. A module evaluates once per worker, so a hook or `vi.mock` it registers reaches only the first test file that loads it, and a test that passed only because each file started from fresh modules now sees what an earlier file on its worker left behind.
+
 ## 0.95.1 - 2026-12-08
 
 ### Changed

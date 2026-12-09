@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.66.2 - 2026-12-09
+
+### Changed
+
+- the live socket reconnects on `backoff`, from half a second up to five seconds. Each wait now doubles, where it used to grow by half. Live query retries keep their schedule, now drawn from `backoff`.
+
 ## 0.66.1 - 2026-12-08
 
 ### Fixed

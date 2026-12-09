@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 - 2026-12-09
+
+### Changed
+
+- gateway reconnects wait on `backoff` from one second up to one minute. The jitter now also applies at the cap, so a wait there lasts between 48 and 72 seconds instead of exactly one minute. REST retries keep their half-second start.
+
 ## 0.9.1 - 2026-12-08
 
 ### Changed

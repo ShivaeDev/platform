@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 - 2026-12-09
+
+### Added
+
+- `PiSdk` from `@shivaedev/agent-pi/PiSdk.ts` is the Pi SDK port the adapter reads from its environment, so an application or kit can provide its own SDK with `Layer.succeed(PiSdk, { use })`; the default loads the optional Pi peer.
+
+### Breaking
+
+- `@shivaedev/agent-pi/adapters/runtime.ts` moves to `@shivaedev/agent-pi/adapters/openRuntime.ts`, and `loadSdk` moves from it to `@shivaedev/agent-pi/adapters/loadSdk.ts`. To migrate, import `openRuntime` and `loadSdk` from their new modules.
+
 ## 0.8.2 - 2026-12-08
 
 ### Changed

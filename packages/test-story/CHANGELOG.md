@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.63.0 - 2026-12-09
+
+### Added
+
+- `logRecorder` gives each recorded line the `spanId` of the span it was written in and the labels and start times of its Effect log spans as `logSpans`.
+- `logRecorder`'s `untilLogged(matches, { name, timeout })` waits up to a live-time deadline until a recorded line matches, ends at once with a matching line that is already recorded, and fails with `SignalNotReceived` when the recorder's scope closes first. A kit that must act the moment a line is logged uses it instead of a logger of its own.
+- `randomDraw(draw)` from `server/randomDraw.ts` is a Layer of Effect's `Random` whose every double draw is `draw`, so a story can state the exact waits of a jittered schedule. `nextIntBetween`, `nextBetween`, `nextBoolean`, `choice` and `shuffle` read the double draw, so they read `draw` too; only `Random.nextInt` still draws from the `Random` it replaces.
+- Every screen driver verb except `dialog` takes a label target, `{ label: "Password" }`, which reaches one visible native input, textarea or select by its computed accessible name and ignores buttons and other elements that share it. It reaches password, date and time inputs, which have no ARIA role, so a kit no longer looks up a label's `for` id. A missing, hidden or ambiguous label fails with its match count.
+- `inServerRender(effect)` from `@shivaedev/test-story/server/domDocument.ts` resets React's contexts after a kit renders the server's markup in the story's process, so the browser render that follows in the same story reports no second renderer.
+- `reactAct` from `@shivaedev/test-story/client/reactAct.ts` is React's `act` with the act environment set only while it runs.
+
+### Breaking
+
+- A role and name target no longer reaches a native input, textarea or select; it fails at once, without waiting out `find`'s or `gone`'s budget, with a help line that names the field's label. Replace `find({ role: "textbox", name: "Email" })`, `pressKey({ role: "textbox", name: "Email" }, key)` and other role and name targets for native form controls with `{ label: "Email" }`. Role and name targets for every other element, including custom `role="combobox"` or `role="checkbox"` buttons, are unchanged.
+- The field verbs `enter`, `value`, `select`, `selection`, `focus` and `blur` take a selector or a label target only, typed as `ScreenFieldTarget`. Replace `enter({ role: "textbox", name: "Email" }, value)` with `enter({ label: "Email" }, value)`; a regular expression name becomes a regular expression label.
+- every DOM story now fails when it logs any console error, when an error boundary catches an error it did not declare, when an error it declared never arrives, or when it leaves `console.error` replaced. Declare an expected boundary error with `yield* expectCaughtError(matches)` from `@shivaedev/test-story/server/consoleErrorGuard.ts`, an Effect that reads the story's guard, and pass the handler it returns as the root's `onCaughtError`. To migrate, replace `expectNoReactWarnings().expectCaughtError(matches)` with that handler. Better Auth logs a failed sign-in through its default logger, so an app's DOM stories that drive a failed sign-in against an in-process host now fail until the app's test host disables that logger with `logger: { disabled: true }` or routes it away from `console.error`.
+- `expectNoReactWarnings()` is removed from `@shivaedev/test-story/client/adapters/react.ts`. To migrate, remove it; every DOM story is guarded.
+- the capture from `captureReactWarnings` no longer has `expectCaughtError`, which accepted a declared error without checking that it arrived. To migrate, declare the error with `yield* expectCaughtError(matches)` from `@shivaedev/test-story/server/consoleErrorGuard.ts`.
+- React's `IS_REACT_ACT_ENVIRONMENT` is true only while test-story's `act`, a rendered view's `render` and `unmount`, or the new `reactAct` run, the way React Testing Library sets it, so an update a live screen receives between steps draws no missing-`act` warning. To migrate, delete the kit code that sets the flag and call `reactAct` from `@shivaedev/test-story/client/reactAct.ts` wherever a kit called React's `act`, including the screen driver's `act` option; React's own `act` called while the flag is unset logs a console error that fails the story.
+- every DOM story starts and ends on a blank document at the environment's address, with the document requests and timers an earlier story left aborted, `localStorage` and `sessionStorage` cleared, and every React context back at its default value with no renderer mark. A story no longer sees the page, address, storage or pending document work an earlier story or test file left in the shared window, a context read outside its provider no longer returns a value a server render left behind, and a browser render after a server render on the same worker no longer warns about multiple renderers. To migrate, load the page inside each story instead of once in a kit module.
+
 ## 0.62.0 - 2026-12-08
 
 ### Breaking

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2026-12-09
+
+### Breaking
+
+- The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.333 to 0.3.334. Install `@anthropic-ai/claude-agent-sdk@0.3.334`.
+
 ## 0.9.1 - 2026-12-08
 
 ### Changed

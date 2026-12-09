@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.71.0 - 2026-12-09
+
+### Changed
+
+- `authSession` jitters the waits between failed session checks, so clients that lost the server together ask again at different times. The waits still double from 1 second up to 30 seconds. `deployUpdate` subscribes to the host version again on `backoff` from half a second up to five seconds, where it used to ask every half second, so the open tabs of one deploy no longer ask again in step.
+
+### Fixed
+
+- a `NoticeHost` whose app disposes its atom registry in the same task that unmounts the host closes without throwing "registry is disposed".
+
+### Breaking
+
+- a `NoticeHost` rendered inside another `NoticeHost` throws while it renders, so an app has one host and every notice shows in one place; a page the build prerendered still hydrates under the app's one host. An app that still mounts a host in its `shell` beside the one it passes `SessionApp` as `notices` removes the one in the `shell`.
+
 ## 0.70.0 - 2026-12-08
 
 ### Added
