@@ -1,5 +1,6 @@
+import { computeAccessibleDescription } from "dom-accessibility-api";
 import { screenElements } from "#server/adapters/screenElements.ts";
-import { accessibility, isRendered } from "#server/screenAccessibility.ts";
+import { accessibility, fieldErrorElements, isRendered } from "#server/screenAccessibility.ts";
 import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { targetName } from "#server/targetName.ts";
 
@@ -14,6 +15,13 @@ export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: stri
 			const accessible = accessibility(element);
 			tell(`read the accessibility of ${selector}: ${JSON.stringify(accessible)}`);
 			return accessible;
+		},
+		fieldError: (selector: ScreenFieldTarget) => {
+			const field = elements.element(selector);
+			const messages = fieldErrorElements(field);
+			const error = messages.length === 0 ? computeAccessibleDescription(field) : messages.map(elements.text).join(" ");
+			tell(`read the error on ${targetName(selector)}: ${JSON.stringify(error)}`);
+			return error;
 		},
 		labelledText: (label: string | RegExp) => {
 			const text = elements.text(elements.labelled(label));

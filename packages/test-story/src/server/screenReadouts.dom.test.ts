@@ -22,6 +22,16 @@ readoutScreen.it("reads the whole screen without hidden text", [], ({ text }) =>
 	expect(shown).not.toMatch(/secret|Hidden|Internal/u);
 });
 
+for (const [label, error] of [
+	["Email", "Enter an email address"],
+	["Password", "Too short: use at least 12 characters"],
+	["Nickname", ""],
+] as const) {
+	readoutScreen.it(`reads the error the ${label} field shows through aria-errormessage or its description`, [], ({ fieldError }) => {
+		expect(fieldError({ label })).toBe(error);
+	});
+}
+
 for (const label of ["Ready deliveries", /ready deliveries/iu]) {
 	readoutScreen.it(`reads the table named by ${String(label)} as visible rows of cell text`, [], ({ table }) => {
 		expect(table(label)).toStrictEqual([
