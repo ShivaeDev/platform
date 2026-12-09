@@ -91,7 +91,7 @@ export const authEmailApp = storyKit({
 				}),
 			changesPassword: (password: string) =>
 				Effect.gen(function* () {
-					yield* driver.enter('input[type="password"]', password);
+					yield* driver.enter({ label: "New password" }, password);
 					yield* driver.click({ name: "Change password", role: "button" });
 					yield* driver.settle();
 				}),

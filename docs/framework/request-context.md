@@ -4,7 +4,7 @@ Applications tend to carry their own copies of the same error classes, request i
 
 ## Where the modules run
 
-`@shivaedev/errors/*.ts` and the `identity.ts`, `middleware.ts` and `permission.ts` modules of `@shivaedev/identity` run in the browser and on the server: Schema error classes, `rejectedField`, the redaction policy, `RequestId`, `Identity`, `OptionalIdentity` and the middleware tags an `RpcGroup` declares. The middleware tags live there because the shared `RpcGroup` declaration names them and the client imports that declaration. `@shivaedev/identity/server/**/*.ts` holds the server Layers: session middleware, Better Auth sessions, Origin policy and request tracing; `@shivaedev/server` adds the redacting tracer. Quality's `errors-stay-browser-safe`, `contract-never-imports-server` and `identity-client-stays-browser-safe` import fences keep the shared modules browser-safe.
+`@shivaedev/errors/*.ts` and the `identity.ts`, `middleware.ts` and `permissionMiddleware.ts` modules of `@shivaedev/identity` run in the browser and on the server: Schema error classes, `rejectedField`, the redaction policy, `RequestId`, `Identity`, `OptionalIdentity` and the middleware tags an `RpcGroup` declares. The middleware tags live there because the shared `RpcGroup` declaration names them and the client imports that declaration. `@shivaedev/identity/server/**/*.ts` holds the server Layers: session middleware, Better Auth sessions, Origin policy and request tracing; `@shivaedev/server` adds the redacting tracer. Quality's `errors-stay-browser-safe`, `contract-never-imports-server` and `identity-client-stays-browser-safe` import fences keep the shared modules browser-safe.
 
 ## Errors
 
@@ -23,12 +23,8 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 const Account = RpcGroup.make(/* ... */).middleware(Authenticated).middleware(RequestTracing);
 
-const mounted = yield* betterAuthMount(AppAuth);
-const policy = {
-	...mounted.sessions,
-	origin: trustedOrigins({ allow: [appOrigin, "capacitor://localhost"], missing: "reject" }),
-};
-const Middleware = Layer.mergeAll(authenticatedLayer(), requestTracingLayer()).pipe(Layer.provide(Layer.succeed(SessionPolicy, policy)));
+const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: [appOrigin], missing: "reject" } });
+const Middleware = Layer.mergeAll(authenticatedLayer(), requestTracingLayer()).pipe(Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)));
 ```
 
 The request id is for correlation only; a caller can choose it. Tracing logs declared failures at Info and defects at Error, with the payload in redacted form, and never logs headers or the raw `Cause`. It also replaces each defect in the request's `Cause` with its redacted form, so the client, the server span and every `ErrorReporter` see the same redacted defect. Defects raised outside the tracing boundary, including RPCs that omit tracing on a hand-built server, stay unredacted; for causes reported outside RPC, wrap the reporter with `redactingErrorReporter`.
@@ -53,7 +49,7 @@ An application-owned middleware that reads any header for a security decision ca
 
 ## Origin policy
 
-A policy is a function of `{ origin: Option<string>, rpc, headers }`. Platform does not pick one. `trustedOrigins({ allow, missing })` matches origins exactly and requires you to decide what happens when the header is missing. The literal `Origin: null` is a present value; it only passes if you list it.
+A policy is a function of `{ origin: Option<string>, rpc, headers }`. `betterAuthMount` builds it from the `{ allow, missing, sameOrigin? }` options you pass as `origin`, which is also where Better Auth reads the browser origins it trusts; without them the mount admits the configured public origin and requests without an Origin, or in development the host's own loopback authority. `allow` matches origins exactly, and `missing` makes you decide what happens when the header is missing. The literal `Origin: null` is a present value; it only passes if you list it.
 
 The Origin check is CSRF protection for cookie sessions. Browsers send `Origin` on the POST requests native RPC uses over HTTP. The choices:
 
@@ -66,7 +62,7 @@ The Origin check runs before the provider lookup. A rejected request fails with 
 
 ## Bundled native bearer sessions
 
-A Capacitor or similar WebView loads its page from the app bundle, so same-site host cookies cannot be its session transport. Opt in by naming the bundle origins once in the auth declaration: `defineAuth({ nativeOrigins: ["capacitor://localhost", "https://localhost"], options })`. The mount then installs Better Auth's `bearer({ requireSignature: true })` plugin and adds those origins to Better Auth's `trustedOrigins`; a declaration without them remains cookie-only. Spread `mounted.sessions` into the `SessionPolicy`; it carries the origins to the session check and the host. Keep the mount's provider, including when no sign-in policy is configured: it chooses between the cookie and the bearer credential.
+A Capacitor or similar WebView loads its page from the app bundle, so same-site host cookies cannot be its session transport. Opt in by naming the bundle origins once in the auth declaration: `defineAuth({ nativeOrigins: ["capacitor://localhost", "https://localhost"], options })`. The mount then installs Better Auth's `bearer({ requireSignature: true })` plugin and adds those origins to Better Auth's trusted origins, beside the browser origins of the mount's `origin` policy; a declaration without them remains cookie-only. Provide `mounted.sessions` as the `SessionPolicy`; it carries the origins to the session check and the host. Keep the mount's provider, including when no sign-in policy is configured: it chooses between the cookie and the bearer credential.
 
 The native client signs in through the existing auth routes using `credentials: "omit"`, reads its signed credential from `set-auth-token`, and sends `Authorization: Bearer <signed credential>` on subsequent auth and RPC requests, still omitting cookies. Store the credential in OS-backed secure storage, never web storage (localStorage, sessionStorage or IndexedDB). Browser responses retain HttpOnly cookies and omit both the token header and JSON token fields. Only listed bundled Origins can receive the signed credential header; do not list browser origins in `nativeOrigins`.
 

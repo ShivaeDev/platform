@@ -1,4 +1,5 @@
 import { Clock, Effect, type Exit, Layer, Runtime } from "effect";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { type Engine, waitArguments } from "#test/engine.ts";
 import { clockTime, request } from "#test/readouts.ts";
 import { waitProgram } from "#waitCommand.ts";
@@ -6,7 +7,7 @@ import type { WaitResult } from "#waitResult.ts";
 
 export function waitVerbs(engine: Engine, tell: (line: string) => void) {
 	const { process } = engine;
-	const settled = process.settledUnless(() => engine.io.control.stalled > 0);
+	const settled = process.settledUnless(() => engine.github.transport.held().length > 0);
 	function print(result: WaitResult) {
 		return Effect.sync(() => {
 			engine.wait.printed.push(result);
@@ -39,6 +40,7 @@ export function waitVerbs(engine: Engine, tell: (line: string) => void) {
 				process.state.finished = false;
 				const run = waitProgram(waitArguments(engine, number, extra), print, progress).pipe(
 					Effect.provide(engine.context),
+					Effect.provide(randomDraw(engine.draw)),
 					Effect.onExit(recordExit),
 					Effect.ignore,
 				);

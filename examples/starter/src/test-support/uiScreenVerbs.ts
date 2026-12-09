@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { act } from "react";
-import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { type ScreenFieldTarget, screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
 import { settleScreen } from "#test-support/settleScreen.ts";
 
@@ -18,6 +18,7 @@ export function uiScreenVerbs(engine: ScreenSurface, tell: (line: string) => voi
 		controlText: driver.text,
 		controlTexts: (selector: string) =>
 			Effect.sync(() => [...screenView(engine).container.querySelectorAll(selector)].map((node) => node.textContent)),
+		controlValue: (target: ScreenFieldTarget) => Effect.sync(() => driver.value(target)),
 		enterControl: driver.enter,
 		findControl: driver.find,
 		heading: () => Effect.sync(() => screenView(engine).container.querySelector("h1")?.textContent ?? "no heading"),

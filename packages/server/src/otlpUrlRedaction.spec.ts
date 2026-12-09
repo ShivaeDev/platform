@@ -3,11 +3,6 @@ import { collector } from "#test/app-host/collector.ts";
 import { host } from "#test/app-host/story.ts";
 import { callbackDiagnostics, nestedUrlDiagnostics } from "#test/app-host/urlDiagnostics.ts";
 
-const callbackForms = [
-	"/api/auth/callback/github?code=<redacted>&state=<redacted>",
-	"https://blob.example/x?sv=<redacted>&sig=<redacted>&se=<redacted>",
-	"https://example.test/callback?code=<redacted>&state=<redacted>#<redacted>",
-];
 const nestedForms = [
 	"https://<redacted>@example.test/path?unknown=<redacted>&unknown=<redacted>#<redacted>",
 	"/path?arbitrary=<redacted>#<redacted>",
@@ -21,7 +16,12 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 	host.it(
 		`a ${protocol} export masks query values in the server URL, the client URL and a quoted Referer header`,
 		[collector({ env: { "OTEL_EXPORTER_OTLP_PROTOCOL": protocol } }), callbackDiagnostics],
-		function* ({ close, exportMentions, request }) {
+		function* ({ blobStorageUrl, close, exportMentions, request }) {
+			const forms = [
+				"/api/auth/callback/github?code=<redacted>&state=<redacted>",
+				`${yield* blobStorageUrl()}/x?sv=<redacted>&sig=<redacted>&se=<redacted>`,
+				"https://example.test/callback?code=<redacted>&state=<redacted>#<redacted>",
+			];
 			yield* request("/api/auth/callback/github?code=hidden-callback-code&state=hidden-callback-state", {
 				headers: { referer: 'https://example.test/callback?code="hidden-referer-code"&state="hidden-referer-state"#"hidden-referer-fragment"' },
 			});
@@ -30,7 +30,7 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 
 			yield* outcomes([
 				["leaked secrets", () => exportMentions("hidden-"), []],
-				["masked URLs", () => exportMentions(...callbackForms), callbackForms],
+				["masked URLs", () => exportMentions(...forms), forms],
 			]);
 		},
 	);

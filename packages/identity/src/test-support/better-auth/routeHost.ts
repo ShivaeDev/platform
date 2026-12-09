@@ -28,7 +28,6 @@ export const routeHost = Effect.fnUntraced(function* (basePath: string | undefin
 		},
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		trustedOrigins: ["http://127.0.0.1:*"],
 	};
 	yield* migrateBetterAuth({ defaultRole: "operator", options });
 	const mounted = yield* betterAuthMount({ defaultRole: "operator", nativeOrigins: [NATIVE_ORIGIN], options, roles: TestRoles }).pipe(

@@ -1,7 +1,5 @@
 import { Effect, Schema } from "effect";
-import type { Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { hasPermission as evaluateGrant, type OwnPermission, Permission } from "#permission.ts";
-import { forbidden, unauthorized } from "#refusal.ts";
+import { hasPermission, type OwnPermission, Permission } from "#permission.ts";
 import type { Role as RoleDefinition } from "#role.ts";
 
 export interface User<TName extends string> {
@@ -36,41 +34,27 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 			grantsByName.set(role.name, role.permissions);
 		}
 	}
-	function grantsOf(name: TName): readonly Permission[] {
+	function grants(name: TName): readonly Permission[] {
 		return grantsByName.get(name) ?? [];
-	}
-	function hasPermission(name: TName, permission: Permission): boolean {
-		return evaluateGrant(grantsOf(name), permission);
 	}
 	function canAccess(user: User<TName> | null | undefined, permission: OwnPermission, ownerId: string): boolean {
 		return (
 			user !== null
 			&& user !== undefined
-			&& (hasPermission(user.role, permission.any) || (user.id === ownerId && hasPermission(user.role, permission)))
+			&& (hasPermission(grants(user.role), permission.any) || (user.id === ownerId && hasPermission(grants(user.role), permission)))
 		);
-	}
-	function requireAccess(
-		user: User<TName> | null | undefined,
-		permission: OwnPermission,
-		ownerId: string,
-	): Effect.Effect<void, Forbidden | Unauthorized> {
-		if (user === null || user === undefined) {
-			return Effect.fail(unauthorized());
-		}
-		return canAccess(user, permission, ownerId) ? Effect.void : Effect.fail(forbidden(permission));
 	}
 	function resolve(stored: unknown) {
 		return Effect.gen(function* () {
 			const role = yield* Schema.decodeUnknownEffect(Role)(stored);
-			const permissions = yield* Schema.decodeUnknownEffect(Schema.Array(Permission))(grantsOf(role));
+			const permissions = yield* Schema.decodeUnknownEffect(Schema.Array(Permission))(grants(role));
 			return { permissions, role };
 		});
 	}
 	return {
 		canAccess,
-		hasPermission,
+		grants,
 		Role,
-		requireAccess,
 		resolve,
 	};
 }

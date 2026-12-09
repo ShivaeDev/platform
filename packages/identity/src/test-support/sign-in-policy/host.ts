@@ -58,10 +58,7 @@ export const policyHost = Effect.fnUntraced(function* (
 		accountLookups += 1;
 		return lookup();
 	});
-	const sessions = {
-		origin: () => true,
-		provider: mounted.sessions.provider,
-	};
+	const { sessions } = mounted;
 	const accountRpc =
 		app.providerAccounts === true
 			? RpcServer.layerHttp({ group: ProviderAccounts, path: "/accounts", protocol: "http" }).pipe(

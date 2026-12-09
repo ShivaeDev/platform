@@ -6,7 +6,7 @@ screens.it(
 	"the stock form submits the textarea's summary and the select's chosen status",
 	[formPrimitives],
 	function* ({ clickControl, controlText, enterControl, findControl, submitControl }) {
-		yield* enterControl({ name: "Summary", role: "textbox" }, "Ready for review");
+		yield* enterControl({ label: "Summary" }, "Ready for review");
 		yield* clickControl({ name: "Status", role: "combobox" });
 		yield* findControl({ name: "Published", role: "option" });
 		yield* clickControl({ name: "Published", role: "option" });

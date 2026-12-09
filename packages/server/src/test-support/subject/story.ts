@@ -41,7 +41,13 @@ export const subjectStory = storyKit({
 	after: { configured: ({ state }: { readonly state: HostState & State }) => start(state) },
 	clock: "test",
 	*create() {
-		const state: HostState & State = { ...emptyHost(), handled: [], revoked: new Set<string>(), sessions: true, titles: new Map<string, string>() };
+		const state: HostState & State = {
+			...(yield* emptyHost),
+			handled: [],
+			revoked: new Set<string>(),
+			sessions: true,
+			titles: new Map<string, string>(),
+		};
 		state.build = () => subjectHost(state);
 		yield* Effect.addFinalizer(() => close(state).pipe(Effect.orDie));
 		return { state, streams: new Map<string, Fiber.Fiber<void, unknown>>() };
@@ -142,7 +148,12 @@ export const coachingStory = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	*create() {
-		const state: CoachingState = { ...emptyHost(), coaching: coachingModule, database: yield* PostgresTestDatabase, revoked: new Set<string>() };
+		const state: CoachingState = {
+			...(yield* emptyHost),
+			coaching: coachingModule,
+			database: yield* PostgresTestDatabase,
+			revoked: new Set<string>(),
+		};
 		state.build = () => coachingHost(state);
 		yield* Effect.addFinalizer(() => close(state).pipe(Effect.orDie));
 		return state;

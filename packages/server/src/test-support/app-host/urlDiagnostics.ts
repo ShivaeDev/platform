@@ -1,27 +1,23 @@
 import { Effect } from "effect";
-import { HttpClient, HttpClientResponse, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { host } from "#test/app-host/story.ts";
-import { otlpReceiver } from "#test/otlpReceiver.ts";
 
-export const callbackDiagnostics = host.trait("configured", "a callback traces client URLs and quoted Referer headers", (state) =>
-	Effect.promise(async () => {
-		const blob = await otlpReceiver();
-		state.cleanup.push(blob.close);
-		const client = HttpClient.make((request) =>
-			Effect.promise(async () => HttpClientResponse.fromWeb(request, await fetch(`${blob.url}/x?sv=1&sig=hidden-blob-signature&se=3`))),
-		);
-		state.routes = HttpRouter.add(
-			"GET",
-			"/api/auth/callback/github",
-			Effect.gen(function* () {
-				const request = yield* HttpServerRequest.HttpServerRequest;
-				yield* Effect.annotateCurrentSpan({ "http.request.header.referer": request.headers.referer });
-				yield* client.get("https://blob.example/x?sv=1&sig=hidden-blob-signature&se=3").pipe(Effect.orDie);
-				return HttpServerResponse.text("ok");
-			}),
-		);
-	}),
-);
+export const callbackDiagnostics = host.trait("configured", "a callback traces client URLs and quoted Referer headers", function* (state) {
+	const blob = yield* fakeHttpService({ routes: { blob: { path: "/x", reply: () => ({ body: "blob" }) } } });
+	state.blobStorageUrl = blob.url;
+	state.routes = HttpRouter.add(
+		"GET",
+		"/api/auth/callback/github",
+		Effect.gen(function* () {
+			const request = yield* HttpServerRequest.HttpServerRequest;
+			yield* Effect.annotateCurrentSpan({ "http.request.header.referer": request.headers.referer });
+			const client = yield* HttpClient.HttpClient;
+			yield* client.get(`${blob.url}/x?sv=1&sig=hidden-blob-signature&se=3`).pipe(Effect.orDie);
+			return HttpServerResponse.text("ok");
+		}).pipe(Effect.provide(FetchHttpClient.layer)),
+	);
+});
 export const nestedUrlDiagnostics = host.trait("configured", "a failed route traces nested URLs in spans, events, links and resources", (state) => {
 	const url = "https://hidden-user:hidden-password@example.test/path?unknown=hidden-query&unknown=hidden-repeat#hidden-fragment";
 	const attributes = {

@@ -112,7 +112,7 @@ export const preferencesHost = Effect.fnUntraced(function* (dayStart?: number) {
 			),
 		),
 	);
-	const sessions = Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true });
+	const sessions = Layer.succeed(SessionPolicy, mounted.sessions);
 	const services = yield* Layer.build(
 		appHost({
 			config: { disablePreemptiveShutdown: true, port: 0 },

@@ -1,6 +1,11 @@
 import { Clock, Effect, FileSystem } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { type FakeHttpReply, type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import {
+	type FakeHttpReply,
+	type FakeHttpRequest,
+	type FakeHttpRequestRecord,
+	fakeHttpService,
+} from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { Received } from "#test/githubModel.ts";
 import { githubReplies } from "#test/githubReplies.ts";
 import { makeGitHubState } from "#test/githubState.ts";
@@ -38,6 +43,12 @@ export const fakeGitHub = Effect.gen(function* () {
 			rest: { path: "/:path*", reply: answer },
 		},
 	});
+	const routes = ["graphql", "rest"] as const;
+	let stalling = false;
+	// Every request waits while GitHub stalls, so a pending request is one GitHub never answers.
+	function held() {
+		return stalling ? server.requests.filter(({ status }) => status === "pending") : [];
+	}
 	return {
 		...state,
 		...roundSignals(),
@@ -45,6 +56,24 @@ export const fakeGitHub = Effect.gen(function* () {
 		directory,
 		holdRequest: (path: string) => server.hold("rest", { once: true, params: { path: new URL(path, server.url).pathname.slice(1) } }),
 		requests,
+		transport: {
+			abandoned: (stalled: readonly FakeHttpRequestRecord[]) =>
+				Effect.forEach(
+					stalled,
+					(request) => server.untilAbandoned((abandoned) => abandoned === request, { name: `the held GitHub request ${request.path} abandoned` }),
+					{ discard: true },
+				),
+			arrivals: server.received,
+			fails: Effect.forEach(routes, (route) => server.scriptFault(route, { kind: "drop" }, { repeat: true })).pipe(Effect.asVoid),
+			held,
+			stalls: Effect.forEach(routes, (route) => server.hold(route)).pipe(
+				Effect.andThen(
+					Effect.sync(() => {
+						stalling = true;
+					}),
+				),
+			),
+		},
 	};
 });
 

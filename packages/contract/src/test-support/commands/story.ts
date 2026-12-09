@@ -1,4 +1,4 @@
-import { Effect, Fiber, Queue, Result, Schema, Stream } from "effect";
+import { type Duration, Effect, Fiber, Queue, Result, Schema, Stream } from "effect";
 import { RpcClientError } from "effect/rpc/RpcClientError";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -68,6 +68,23 @@ export const commands = storyKit({
 			story.tell(`${milliseconds} milliseconds pass`);
 			return TestClock.adjust(milliseconds);
 		},
+		reconnectWaitsPass: (...waits: readonly Duration.Input[]) =>
+			Effect.forEach(
+				waits,
+				(wait) => {
+					story.tell(`the client waits ${wait} and tries the socket again`);
+					return untilTimer(wait).pipe(Effect.andThen(TestClock.adjust(wait)), Effect.andThen(engine.host.nextHandshake));
+				},
+				{ discard: true },
+			),
+		refuseConnections: () =>
+			Effect.gen(function* () {
+				story.tell("the server refuses every handshake and the socket drops");
+				// The connected trait's handshake is still queued; taking it lets each later wait see the handshake it causes.
+				yield* engine.host.nextHandshake;
+				yield* engine.host.refuse;
+				yield* engine.host.drop;
+			}),
 		restore: () => {
 			story.tell("the server accepts connections again");
 			return engine.host.accept;

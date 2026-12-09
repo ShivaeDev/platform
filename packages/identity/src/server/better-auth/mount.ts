@@ -6,7 +6,7 @@ import { accountPreferencesStore } from "#server/account-preferences/store.ts";
 import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
-import { nativeTrustedOrigins, withBearerSessions } from "#server/better-auth/adapters/bearerSessions.ts";
+import { withBearerSessions } from "#server/better-auth/adapters/bearerSessions.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
@@ -34,12 +34,14 @@ import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
+import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
 export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
 	readonly databaseHooks?: BetterAuthDatabaseHooks<R> | undefined;
 	readonly emails?: BetterAuthEmails<R> | undefined;
 	readonly onPasswordReset?: BetterAuthPasswordReset<R> | undefined;
+	readonly origin?: TrustedOriginsOptions | undefined;
 	readonly preset?: "provider-only";
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
 	readonly signIn?: SignInPolicy<E, R> | undefined;
@@ -58,7 +60,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
 	const options =
 		declaration.options.database === undefined ? { ...declaration.options, database: yield* betterAuthDatabase() } : declaration.options;
-	const { authOptions, rateLimitEnabled } = yield* mountSettings(options);
+	const { authOptions, origin, rateLimitEnabled } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	const policy = mount.signIn ?? {};
 	if (policy.accounts !== undefined) {
 		yield* policy.accounts;
@@ -89,7 +91,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 			customStorage,
 			enabled: rateLimitEnabled,
 		},
-		trustedOrigins: nativeTrustedOrigins(authOptions.trustedOrigins, nativeOrigins),
 		user: gate.active ? gated.user : configured.user,
 	});
 	const authRoutes = mountRoutes.pipe(
@@ -115,7 +116,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		return yield* admission.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
-	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins };
+	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins, origin };
 	return { admitsUser, auth, profiles, revokeUnadmitted: revoke, routes: authRoutes, sessions };
 });
 

@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import type { screenElements } from "#server/adapters/screenElements.ts";
+import { NativeFieldRoleTarget } from "#server/adapters/screenQueries.ts";
 import { loadingDeadline } from "#server/loadingDeadline.ts";
 import type { ScreenDriverOptions, ScreenTarget } from "#server/screenDriver.ts";
 import { screenLoading } from "#server/screenLoading.ts";
@@ -24,13 +25,18 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 			`The screen did not settle within ${limit}ms.\nhelp: Release held requests and check the app's pending signal and renderer act adapter.\nScreen: ${root().textContent}`,
 		);
 	}
+	function attempt<A>(read: () => A) {
+		return Effect.try({ catch: (error) => error, try: read }).pipe(
+			Effect.catchIf((error): error is NativeFieldRoleTarget => error instanceof NativeFieldRoleTarget, Effect.die),
+		);
+	}
 	function wait<A>(line: string, read: () => A, timeout: number | undefined, expired: () => Effect.Effect<A>) {
 		const limit = timeout ?? timeoutMs;
 		return withLive(
 			Effect.sync(() => tell(line)).pipe(
 				Effect.andThen(
 					Effect.raceFirst(
-						waitForScreen({ ...options, act, pending, root }, Effect.try(read)),
+						waitForScreen({ ...options, act, pending, root }, attempt(read)),
 						loadingDeadline(root, loading, limit, timeout === undefined ? (options.loadingTimeoutMs ?? 10_000) : limit, expired),
 					),
 				),

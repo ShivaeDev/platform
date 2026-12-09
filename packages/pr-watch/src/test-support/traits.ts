@@ -101,6 +101,12 @@ export function heartbeatEvery(seconds: number) {
 
 export const heartbeatsOff = heartbeatEvery(0);
 
+export const lowestDraw = watch.trait("settings", "Effect's random source draws its lowest value", (engine) =>
+	Effect.sync(() => {
+		engine.draw = 0;
+	}),
+);
+
 export const enterpriseBase = watch.trait("settings", "the watcher reads GitHub through an Enterprise /api/v3 REST base", (engine) => {
 	engine.options.apiUrl += "/api/v3";
 });

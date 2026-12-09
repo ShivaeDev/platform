@@ -144,20 +144,13 @@ export function watcherVerbs(engine: Engine, tell: (line: string) => void) {
 		savedSnapshot: (number: number) => savedState(engine).pipe(Effect.map((state) => snapshotPhrase(state?.prs[String(number)]))),
 		stateFileMode: () => engine.io.fs.stat(engine.options.stateFile).pipe(Effect.map((stat) => permissions(stat.mode))),
 		stateFileText: () => engine.io.fs.readFileString(engine.options.stateFile),
-		transportFails: () =>
-			Effect.sync(() => {
-				tell("every HTTP request fails before reaching GitHub");
-				engine.io.control.transport = "fails";
-			}),
-		transportRecovers: () =>
-			Effect.sync(() => {
-				tell("HTTP requests reach GitHub again");
-				engine.io.control.transport = "works";
-			}),
-		transportStalls: () =>
-			Effect.sync(() => {
-				tell("the next HTTP requests never get an answer");
-				engine.io.control.transport = "stalls";
-			}),
+		transportFails: () => {
+			tell("GitHub drops every HTTP request's connection before it answers");
+			return engine.github.transport.fails;
+		},
+		transportStalls: () => {
+			tell("GitHub never answers the next HTTP requests");
+			return engine.github.transport.stalls;
+		},
 	};
 }

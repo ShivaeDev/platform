@@ -1,5 +1,6 @@
 import { Clock, Duration, Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { program } from "#program.ts";
 import { type Engine, programArguments } from "#test/engine.ts";
 import { clockTime, cooldown, healthOf, heartbeat } from "#test/readouts.ts";
@@ -11,10 +12,11 @@ function withArguments(extra: readonly string[]) {
 
 export function processVerbs(engine: Engine, tell: (line: string) => void) {
 	const { process } = engine;
-	const settled = process.settledUnless(() => engine.io.control.stalled > 0 || engine.output.state.callback === "pending");
+	const settled = process.settledUnless(() => engine.github.transport.held().length > 0 || engine.output.state.callback === "pending");
 	function run(extra: readonly string[]) {
 		return program(programArguments(engine, ...extra), engine.output.emit, diagnosticTo(engine)).pipe(
 			Effect.provide(engine.context),
+			Effect.provide(randomDraw(engine.draw)),
 			Effect.onExit((exit) => Effect.sync(() => engine.output.recordExit(exit))),
 		);
 	}
@@ -29,6 +31,7 @@ export function processVerbs(engine: Engine, tell: (line: string) => void) {
 		errorKinds: () => Effect.sync(() => healthOf(engine.lines, "error").map(({ errorTag }) => errorTag)),
 		errors: () => Effect.sync(() => healthOf(engine.lines, "error").map(({ message }) => message)),
 		heartbeats: () => Effect.sync(() => healthOf(engine.lines, "heartbeat").map(heartbeat)),
+		heldGitHubConnections: () => Effect.sync(() => engine.github.transport.held().length),
 		howItStopped: () =>
 			Effect.sync(() => {
 				const stopped = healthOf(engine.lines, "stopped").at(-1);
@@ -64,11 +67,12 @@ export function processVerbs(engine: Engine, tell: (line: string) => void) {
 		stalledRequestWaits: (duration: Duration.Input) =>
 			Effect.gen(function* () {
 				tell(`the unanswered request waits ${String(duration)}`);
-				yield* process.until(() => engine.io.control.stalled > 0);
+				yield* process.until(() => engine.github.transport.held().length > 0);
+				const held = engine.github.transport.held();
 				const clock = yield* Clock.Clock;
 				const target = clock.currentTimeMillisUnsafe() + Duration.toMillis(duration);
 				yield* TestClock.setTime(target);
-				yield* process.until(() => engine.io.control.stalled === 0 || Math.min(...process.state.timers) > target);
+				yield* engine.github.transport.abandoned(held);
 				yield* settled;
 			}),
 		startWatch: (...extra: string[]) =>

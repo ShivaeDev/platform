@@ -1,6 +1,6 @@
 # BetterAuth at the native RPC boundary
 
-The native RPC stack resolves sessions through BetterAuth's own `auth.api.getSession`. The application mounts BetterAuth with `betterAuthMount` and spreads the mount's `sessions` into its `SessionPolicy`: Identity's session middleware calls the mount's provider and provides a small request-local Effect service to handlers. Domain repositories do not need to know how authentication sessions are stored, and an Effect SQL adapter for auth is not a prerequisite.
+The native RPC stack resolves sessions through BetterAuth's own `auth.api.getSession`. The application mounts BetterAuth with `betterAuthMount` and provides the mount's `sessions` as its `SessionPolicy`: Identity's session middleware calls the mount's provider and provides a small request-local Effect service to handlers. Domain repositories do not need to know how authentication sessions are stored, and an Effect SQL adapter for auth is not a prerequisite.
 
 ```ts
 import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";
@@ -43,6 +43,6 @@ Better Auth's hooks refuse a sign-in before it creates a user or session. A remo
 
 Immediate revocation is a property of database-backed sessions with Better Auth's cookie cache disabled, as in the starter; a cookie cache or secondary storage may delay when a revoked session stops working, and no test covers that delay.
 
-The middleware takes an explicit Origin policy, and `trustedOrigins` requires a decision about missing headers; see [Origin policy](./request-context.md#origin-policy). Browser deployment still needs explicit credential and cookie settings, a CSRF review and CORS behavior where applicable. Native clients and server-to-server callers need a deliberate authentication policy; allowing a missing Origin unconditionally would erase the browser boundary.
+The middleware reads the Origin policy the Better Auth mount carries, which Better Auth's own CSRF checks share, and its `missing` option requires a decision about missing headers; see [Origin policy](./request-context.md#origin-policy). Browser deployment still needs explicit credential and cookie settings, a CSRF review and CORS behavior where applicable. Native clients and server-to-server callers need a deliberate authentication policy; allowing a missing Origin unconditionally would erase the browser boundary.
 
 The authenticated application shell supplies `SessionBoundary` with the auth owner's session and `recheck`. When that session changes or ends, the boundary replaces or disposes its registry and subtree, clearing cached query data and drafts; see [client lifetime](./client-lifecycle.md). The middleware resolves identity for a request; the auth owner decides when to end the UI session.

@@ -1,6 +1,6 @@
 import { screenQueries } from "#server/adapters/screenQueries.ts";
 import { isRendered } from "#server/screenAccessibility.ts";
-import type { ScreenTarget } from "#server/screenDriver.ts";
+import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { screenText } from "#server/screenText.ts";
 import { targetName } from "#server/targetName.ts";
 
@@ -19,7 +19,7 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 	}
 	function element(selector: ScreenTarget) {
 		if (typeof selector !== "string") {
-			return rendered(queries.roleElement(selector), targetName(selector));
+			return rendered("label" in selector ? queries.fieldElement(selector.label) : queries.roleElement(selector), targetName(selector));
 		}
 		const matches = queries.query(selector);
 		const found = matches[0];
@@ -30,7 +30,7 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 		}
 		return rendered(found, selector);
 	}
-	function input(selector: ScreenTarget) {
+	function input(selector: ScreenFieldTarget) {
 		const found = element(selector);
 		if (!(found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement)) {
 			throw new Error(
@@ -44,7 +44,7 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 			throw new Error(`The screen's ${targetName(selector)} is disabled.\nhelp: Wait for the app to enable the control before acting on it.`);
 		}
 	}
-	function selectField(selector: ScreenTarget) {
+	function selectField(selector: ScreenFieldTarget) {
 		const field = element(selector);
 		if (!(field instanceof HTMLSelectElement)) {
 			throw new Error(`The screen's ${targetName(selector)} is not a select.\nhelp: Select a rendered select control.`);
@@ -55,7 +55,7 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 		dialog: queries.dialogElement,
 		element,
 		enabled,
-		enter: (selector: ScreenTarget, value: string) => {
+		enter: (selector: ScreenFieldTarget, value: string) => {
 			const field = input(selector);
 			enabled(field, selector);
 			if (field.readOnly) {
@@ -79,7 +79,7 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 		labelled: queries.labelledElement,
 		matches: queries.matches,
 		rendered,
-		select: (selector: ScreenTarget, value: string) => {
+		select: (selector: ScreenFieldTarget, value: string) => {
 			const field = selectField(selector);
 			enabled(field, selector);
 			if (!Array.from(field.options).some((option) => option.value === value)) {

@@ -1,7 +1,8 @@
-import { Clock, Effect, Layer, Schedule } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import { resumeSocket } from "#adapters/resumeSocket.ts";
 import type { ClientOptions } from "#ClientOptions.ts";
 import { connectionProtocol } from "#connectionProtocol.ts";
@@ -29,7 +30,7 @@ export const socketProtocol = Atom.family((options: SocketOptions) => {
 	const socket = Layer.effect(Socket.Socket, resumeSocket).pipe(Layer.provide(authenticated), Layer.provide(RpcSerialization.layerNdjson));
 	const managed = connectionProtocol(
 		RpcClient.layerProtocolSocket({
-			retryPolicy: Schedule.jittered(Schedule.min([Schedule.exponential(500, 1.5), Schedule.spaced(5000)])),
+			retryPolicy: backoff("500 millis", "5 seconds"),
 		}).pipe(Layer.provide(socket), Layer.provide(RpcSerialization.layerNdjson)),
 	);
 	return Layer.effectContext(

@@ -1,7 +1,8 @@
-import { Clock, Deferred, type Duration, Effect, Option, Queue, Random, Scope } from "effect";
+import { Clock, Deferred, Duration, Effect, Option, Pull, Queue, Random, Schedule, Scope } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import { decodeKeys, decodeSync, resyncPayload, SYNC_PREFIX } from "#notifyPayload.ts";
 import { PostgresChangeListener } from "#PostgresChangeListener.ts";
 import { PostgresChangeResync } from "#PostgresChangeResync.ts";
@@ -36,6 +37,16 @@ export const listenForChanges = Effect.fn("Sql.listenForChanges")(function* (
 		);
 	}
 	let lostAt: number | undefined;
+	const stepping = Schedule.toStep(backoff("1 second", "10 seconds"));
+	let step: Effect.Success<typeof stepping> | undefined;
+	const reconnectWait = Effect.fnUntraced(function* (cause: unknown) {
+		step ??= yield* stepping;
+		// The backoff never ends, so its step never reports done; the zero wait only answers the type.
+		const [, wait] = yield* step(yield* Clock.currentTimeMillis, cause).pipe(
+			Pull.catchDone(() => Effect.succeed([undefined, Duration.zero] as const)),
+		);
+		yield* Effect.sleep(wait);
+	});
 	const attempt = Effect.scoped(
 		Effect.gen(function* () {
 			const scope = yield* listenerScope(timeout);
@@ -77,6 +88,7 @@ export const listenForChanges = Effect.fn("Sql.listenForChanges")(function* (
 					lostAt = undefined;
 				}
 				yield* Deferred.succeed(ready, undefined);
+				step = undefined;
 				while (true) {
 					yield* Effect.sleep(options.heartbeatInterval ?? "5 seconds");
 					ack = yield* Deferred.make<void>();
@@ -101,7 +113,7 @@ export const listenForChanges = Effect.fn("Sql.listenForChanges")(function* (
 					}
 					lostAt = yield* Clock.currentTimeMillis;
 					yield* Effect.logWarning("PostgreSQL change listener lost; resynchronizing live streams");
-				}).pipe(Effect.andThen(Effect.sleep(options.retryDelay ?? "1 second"))),
+				}).pipe(Effect.andThen(reconnectWait(cause))),
 			),
 		),
 	).pipe(Effect.forkScoped);

@@ -1,40 +1,27 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { join } from "node:path";
 import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
-import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
+import { type FakeHttpReply, type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 
 export const releases = Effect.fn("CreateAppStory.releases")(function* (root: string) {
 	const archives = new Map<string, Uint8Array>();
-	const server = createServer((request, response) => {
-		if (request.url?.endsWith(".tgz")) {
-			const version = request.url.slice(1, -4);
-			const archive = archives.get(version);
-			if (archive === undefined) {
-				response.writeHead(HttpStatus.fromLiteral("NotFound")).end();
-			} else {
-				response.end(archive);
-			}
-		} else {
-			response.setHeader("content-type", "application/json");
-			const versions = Object.fromEntries(
-				[...archives.keys()].map((version) => [
-					version,
-					{
-						dist: { tarball: `${origin}/${version}.tgz` },
-						name: "@shivaedev/create-app",
-						version,
-					},
-				]),
-			);
-			response.end(JSON.stringify({ name: "@shivaedev/create-app", versions }));
+	function answer({ params }: FakeHttpRequest): FakeHttpReply {
+		if (params.path?.endsWith(".tgz")) {
+			const archive = archives.get(params.path.slice(0, -4));
+			return archive === undefined
+				? { status: HttpStatus.fromLiteral("NotFound") }
+				: { body: archive, headers: { "content-type": "application/octet-stream" } };
 		}
-	});
-	const origin = yield* loopbackServer(server);
+		const versions = Object.fromEntries(
+			[...archives.keys()].map((version) => [version, { dist: { tarball: `${server.url}/${version}.tgz` }, name: "@shivaedev/create-app", version }]),
+		);
+		return { body: { name: "@shivaedev/create-app", versions } };
+	}
+	const server = yield* fakeHttpService({ routes: { registry: { path: "/:path*", reply: answer } } });
 	return {
-		origin,
+		origin: server.url,
 		publish: Effect.fn("CreateAppStory.publish")(function* (version: string, template: string) {
 			const directory = join(root, "release");
 			mkdirSync(join(directory, "package"), { recursive: true });

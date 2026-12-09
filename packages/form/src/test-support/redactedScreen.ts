@@ -83,12 +83,12 @@ export const redactedScreen = storyKit({
 	verbs: ({ model, view }, story) => {
 		const driver = screenDriver({ act, root: view.container, tell: story.tell });
 		return {
-			enter: (name: Secret, value: string) => driver.enter({ name, role: "textbox" }, value),
+			enter: (name: Secret, value: string) => driver.enter({ label: name }, value),
 			held: (name: Secret) =>
 				Effect.sync(() => JSON.stringify(revealed(name === "vault.pin" ? model.fieldAt(["vault", "pin"]).value : model.field(name).value))),
 			message: (name: Secret) => Effect.sync(() => view.container.querySelector(`[data-error="${name}"]`)?.textContent),
 			saved: () => Effect.sync(() => view.container.querySelector("output")?.textContent),
-			shown: (name: Secret) => Effect.sync(() => driver.value({ name, role: "textbox" })),
+			shown: (name: Secret) => Effect.sync(() => driver.value({ label: name })),
 			submit: () => driver.click({ name: "Save", role: "button" }),
 		};
 	},

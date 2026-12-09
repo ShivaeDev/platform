@@ -7,17 +7,13 @@ import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { otlpHttpClient } from "#otlpHttpClient.ts";
 import { close } from "#test/app-host/lifecycle.ts";
 import { requests } from "#test/app-host/requests.ts";
-import { type HostState, io, logged } from "#test/app-host/state.ts";
+import { type HostState, io } from "#test/app-host/state.ts";
 
 function receiverOf(state: HostState) {
 	if (state.receiver === undefined) {
 		throw new Error("Declare a collector before waiting for its exports");
 	}
 	return state.receiver;
-}
-
-function warned(state: HostState) {
-	return state.logs.some(({ level }) => level === "Warn");
 }
 
 export function timeoutVerbs(state: HostState, tell: (line: string) => void) {
@@ -33,7 +29,7 @@ export function timeoutVerbs(state: HostState, tell: (line: string) => void) {
 		},
 		exportDeadlinePasses: () => {
 			tell("the last millisecond of the export timeout passes and the host warns");
-			return TestClock.adjust(1).pipe(Effect.andThen(io(() => logged(state, () => warned(state)))));
+			return TestClock.adjust(1).pipe(Effect.andThen(state.logs.untilLogged(({ level }) => level === "Warn", { name: "the host warns" })));
 		},
 		exportIntervalPasses: (interval: number) => {
 			tell(`the ${interval} ms export interval passes`);

@@ -13,13 +13,13 @@ signedInApp.it("alice opens her notes signed in with the app's cookie session", 
 signedInApp.it(
 	"alice sees her own pushed note without seeing bob's private note",
 	[],
-	function* ({ bobAddsNote, click, enter, shownNotes, settle, waitsForHint }) {
+	function* ({ bobAddsNote, clickControl, enterControl, settle, shownNotes, waitsForHint }) {
 		yield* settle();
 		const hints = yield* waitsForHint();
 		yield* bobAddsNote("Private note");
-		yield* enter("Shopping");
+		yield* enterControl({ label: "New note" }, "Shopping");
 
-		yield* click("Add note");
+		yield* clickControl({ name: "Add note", role: "button" });
 		yield* hints.next;
 		yield* settle();
 

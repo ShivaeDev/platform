@@ -24,7 +24,7 @@ function operationFailure(checker: ts.TypeChecker, operation: FailureOperation, 
 		const names = before.map((part) => part.name);
 		const forever = names.indexOf("forever");
 		if (forever !== -1 && names.indexOf("orDie", forever + 1) !== -1) {
-			return "Forked forever loop dies on failure. Catch a named reason within each iteration with a Schedule that paces retries, or expose an explicit unavailable state and supervise termination.";
+			return "Forked forever loop dies on failure. Catch a named reason within each iteration and wait on backoff(first, maximum) from @shivaedev/errors/backoff.ts before the next one, or expose an explicit unavailable state and supervise termination.";
 		}
 	}
 	return undefined;
@@ -40,7 +40,7 @@ export function failureFindings(checker: ts.TypeChecker, node: ts.CallExpression
 	if (name === "retry" && unboundedRetry(node)) {
 		findings.push({
 			message:
-				"Retry has while without times or schedule. Use a Schedule that paces retries. Use Schedule.spaced(...) without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.",
+				"Retry has while without times or schedule. Use a Schedule that paces retries. Use backoff(first, maximum) from @shivaedev/errors/backoff.ts without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.",
 			node,
 		});
 	}

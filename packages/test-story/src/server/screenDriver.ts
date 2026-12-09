@@ -11,7 +11,14 @@ import { screenWaits } from "#server/screenWaits.ts";
 import { targetName } from "#server/targetName.ts";
 import type { ScreenClock } from "#server/watchedClock.ts";
 
-export type ScreenTarget = string | { readonly role: string; readonly name: string | RegExp };
+export type ScreenFieldTarget = string | { readonly label: string | RegExp };
+
+export interface ScreenRoleTarget {
+	readonly name: string | RegExp;
+	readonly role: string;
+}
+
+export type ScreenTarget = ScreenFieldTarget | ScreenRoleTarget;
 
 export interface ScreenDriverOptions {
 	readonly act?: ScreenAct;
@@ -39,7 +46,7 @@ export class MissingScreenSync extends Data.TaggedError("MissingScreenSync") {
 export type ScreenDriver<E = never> = Omit<ReturnType<typeof makeScreenActions>, "settle" | "sync"> & {
 	settle: (options?: { readonly timeoutMs?: number }) => Effect.Effect<void, E>;
 	sync: (options?: { readonly timeoutMs?: number }) => Effect.Effect<void, E | MissingScreenSync>;
-	dialog: (target: ScreenTarget) => ScreenDriver<E>;
+	dialog: (target: string | ScreenRoleTarget) => ScreenDriver<E>;
 	within: (container: ScreenTarget | HTMLElement) => ScreenDriver<E>;
 };
 
@@ -109,8 +116,8 @@ function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
 				element.focus();
 				element.click();
 			}),
-		enter: (selector: ScreenTarget, value: string) => perform(`enter a value in ${targetName(selector)}`, () => elements.enter(selector, value)),
-		select: (selector: ScreenTarget, value: string) =>
+		enter: (selector: ScreenFieldTarget, value: string) => perform(`enter a value in ${targetName(selector)}`, () => elements.enter(selector, value)),
+		select: (selector: ScreenFieldTarget, value: string) =>
 			perform(`select ${JSON.stringify(value)} in ${targetName(selector)}`, () => elements.select(selector, value)),
 		settle,
 		submit: (selector: ScreenTarget = "form") => perform(`submit ${targetName(selector)}`, () => elements.form(selector).requestSubmit()),

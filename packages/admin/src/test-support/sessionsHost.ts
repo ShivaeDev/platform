@@ -23,6 +23,8 @@ import { clientRuntime } from "#test/clientRuntime.ts";
 
 const Access = roleSet(role("admin", [ManageSessions]), role("user", []));
 
+const DOM_PAGE_ORIGIN = "http://localhost:3000";
+
 export const sessionsHost = Effect.fnUntraced(function* () {
 	const options = {
 		"baseURL": "http://localhost",
@@ -31,7 +33,7 @@ export const sessionsHost = Effect.fnUntraced(function* () {
 		user: { additionalFields: { role: { defaultValue: "user", input: false, type: "string" as const } } },
 	};
 	yield* migrateBetterAuth({ options });
-	const { auth } = yield* betterAuthMount({ options }).pipe(
+	const { auth, sessions } = yield* betterAuthMount({ options }, { origin: { allow: [DOM_PAGE_ORIGIN], missing: "allow" } }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "admin-sessions-story-secret-at-least-32-characters" } })),
@@ -59,7 +61,7 @@ export const sessionsHost = Effect.fnUntraced(function* () {
 	const accounts = [alice, bob];
 	let viewer = alice;
 	const policy = {
-		origin: () => true,
+		...sessions,
 		provider: {
 			get: () =>
 				Effect.tryPromise(() => context.internalAdapter.findSession(viewer.session.token)).pipe(

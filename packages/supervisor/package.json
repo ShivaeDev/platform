@@ -46,7 +46,8 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@shivaedev/command": "workspace:*"
+		"@shivaedev/command": "workspace:*",
+		"@shivaedev/errors": "workspace:*"
 	},
 	"devDependencies": {
 		"@effect/platform-node": "catalog:",

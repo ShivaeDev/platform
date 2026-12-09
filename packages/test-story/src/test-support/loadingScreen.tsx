@@ -74,7 +74,9 @@ export const loadingScreen = storyKit({
 			elapsed: () => Effect.sync(() => elapsed),
 			find: (options?: { readonly timeout?: number }) => timed(refusal(driver.find({ name: "Save", role: "button" }, options))),
 			findScoped: () => timed(refusal(driver.within(".controls").find({ name: "Save", role: "button" }))),
+			findSearchByRole: () => timed(refusal(driver.find({ name: "Search", role: "textbox" }))),
 			findText: () => timed(refusal(driver.findText("Save"))),
+			searchByRoleGone: () => timed(refusal(driver.gone({ name: "Search", role: "textbox" }))),
 			text: () => Effect.sync(() => driver.text()),
 		};
 	},

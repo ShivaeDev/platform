@@ -1,10 +1,10 @@
 import { Context, Effect, Option, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { Model } from "effect/schema";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import type { SessionUserValue } from "@shivaedev/identity/identity.ts";
-import { hasPermission } from "@shivaedev/identity/permission.ts";
 import { contract } from "#contract.ts";
 import { query } from "#operation.ts";
 import { permissionReadPolicy } from "#permissionReadPolicy.ts";
@@ -26,7 +26,7 @@ export const workspaces = collection("workspaces", Schema.Int, { tenant: Schema.
 export const adminPolicy = permissionReadPolicy(ManageWorkspaces, (permission, viewer) =>
 	Effect.map(Permissions, (people) => {
 		const user = Option.isSome(viewer) ? people.get(viewer.value.id) : undefined;
-		return user !== undefined && hasPermission(user, permission);
+		return user !== undefined && hasPermission(user.permissions, permission);
 	}),
 );
 

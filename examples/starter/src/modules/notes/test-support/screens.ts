@@ -6,7 +6,6 @@ import { notesClient } from "#modules/notes/test-support/client.ts";
 import { deleteControls, deleteControlVerbs } from "#modules/notes/test-support/deleteControls.tsx";
 import { notesRefreshVerbs } from "#modules/notes/test-support/refreshVerbs.ts";
 import { requireSetup } from "#modules/notes/test-support/requireSetup.ts";
-import { screenActions } from "#modules/notes/test-support/screenActions.ts";
 import { screenObservations } from "#modules/notes/test-support/screenObservations.ts";
 import {
 	openApp,
@@ -35,7 +34,6 @@ export const screens = storyKit({
 	name: "app screen",
 	stages: ["list", "provider", "screen", "elsewhere"],
 	verbs: (engine, story) => ({
-		...screenActions(engine, story.tell),
 		...uiScreenVerbs(engine, story.tell),
 		...notesUiVerbs(engine, story.tell),
 		...themeScreenVerbs(engine, story.tell),

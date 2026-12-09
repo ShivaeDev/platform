@@ -1,6 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
@@ -8,7 +9,6 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
-import { hasPermission } from "@shivaedev/identity/permission.ts";
 import { roleView } from "#test/socket-policy/role/service.ts";
 
 export class List extends Model.Class<List>("SocketList")({ id: Schema.Number, owner: bucket(Schema.String) }) {}
@@ -43,7 +43,7 @@ export const Api = contract("socketNotes", {
 			success: Schema.Array(Schema.String),
 		}),
 		query("all", {
-			readPolicy: permissionReadPolicy(ManageNotes, (permission) => Effect.map(SessionUser, (user) => hasPermission(user, permission))),
+			readPolicy: permissionReadPolicy(ManageNotes, (permission) => Effect.map(SessionUser, (user) => hasPermission(user.permissions, permission))),
 			reads: () => [],
 			readsCollections: [notes],
 			success: Schema.Array(Schema.String),

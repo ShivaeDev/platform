@@ -1,6 +1,6 @@
 import { screenElements } from "#server/adapters/screenElements.ts";
 import { accessibility, isRendered } from "#server/screenAccessibility.ts";
-import type { ScreenTarget } from "#server/screenDriver.ts";
+import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { targetName } from "#server/targetName.ts";
 
 export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: string) => void, dialogs = true) {
@@ -20,7 +20,7 @@ export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: stri
 			tell(`read the text labelled ${String(label)}: ${JSON.stringify(text)}`);
 			return text;
 		},
-		selection: (selector: ScreenTarget) => {
+		selection: (selector: ScreenFieldTarget) => {
 			const field = elements.selectField(selector);
 			const selection = {
 				options: [...field.options].map((option) => ({
@@ -44,7 +44,7 @@ export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: stri
 			tell(`read ${selector === undefined ? "the screen" : targetName(selector)}: ${JSON.stringify(text)}`);
 			return text;
 		},
-		value: (selector: ScreenTarget) => {
+		value: (selector: ScreenFieldTarget) => {
 			const value = elements.input(selector).value;
 			tell(`read the value in ${targetName(selector)}: ${JSON.stringify(value)}`);
 			return value;

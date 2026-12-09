@@ -3,6 +3,7 @@ import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router"
 import { DateTime, Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { SqlClient } from "effect/sql";
+import { act as reactAct } from "react";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
@@ -10,6 +11,7 @@ import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { App } from "#client/App.tsx";
 import { accountModule } from "#client/accountModule.tsx";
@@ -18,7 +20,6 @@ import { LoginScreen } from "#client/LoginScreen.tsx";
 import { notesModule } from "#modules/notes/client/module.tsx";
 import { heldSignIn } from "#modules/notes/test-support/heldSignIn.ts";
 import { notesMemberScreens } from "#modules/notes/test-support/memberScreens.tsx";
-import { screenActions } from "#modules/notes/test-support/screenActions.ts";
 import { screenObservations } from "#modules/notes/test-support/screenObservations.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { credentials } from "#test-support/authHttp.ts";
@@ -60,17 +61,16 @@ export const notesApp = storyKit({
 	runIf: testDatabase,
 	stages: ["account", "transport", "screen"],
 	verbs: (engine, story) => {
-		const quietly = screenActions(engine, () => undefined);
+		const quietly = screenDriver({ act: reactAct, root: () => screenView(engine).container, tell: () => undefined });
 		return {
-			...screenActions(engine, story.tell),
 			...uiScreenVerbs(engine, story.tell),
 			...engine.members.verbs(story.tell),
 			...screenObservations(engine),
 			addsNote: (title: string) =>
 				Effect.gen(function* () {
 					story.tell(`alice adds the note ${JSON.stringify(title)}`);
-					yield* quietly.enter(title);
-					yield* quietly.click("Add note");
+					yield* quietly.enter({ label: "New note" }, title);
+					yield* quietly.click({ name: "Add note", role: "button" });
 					yield* settleScreen(engine, story.tell);
 				}),
 			arrivesAt: (path: string) => act(routeReached(engine.history, path)).pipe(Effect.andThen(settleScreen(engine, story.tell))),
@@ -92,9 +92,9 @@ export const notesApp = storyKit({
 			signsIn: (password: string) =>
 				Effect.gen(function* () {
 					story.tell(`alice signs in with ${password === alice.password ? "her password" : "a wrong password"}`);
-					yield* quietly.enter(alice.email, "Email");
-					yield* quietly.enter(password, "Password");
-					yield* quietly.click("Sign in");
+					yield* quietly.enter({ label: "Email" }, alice.email);
+					yield* quietly.enter({ label: "Password" }, password);
+					yield* quietly.click({ name: "Sign in", role: "button" });
 				}),
 			storedNotes: Effect.gen(function* () {
 				const sql = yield* SqlClient.SqlClient;

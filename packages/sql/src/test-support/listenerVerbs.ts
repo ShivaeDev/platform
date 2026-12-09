@@ -1,7 +1,9 @@
-import { Cause, Deferred, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
+import { Cause, Deferred, Duration, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type PostgresChangeClient, type PostgresNotification, postgresChanges } from "#postgresChanges.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { instrumentedClient } from "#test/changeFeedListener.ts";
@@ -20,6 +22,8 @@ export function startFeed(engine: ChangeFeedEngine, channel: string, client: Pos
 			}),
 		),
 		Effect.provideService(Scope.Scope, engine.feedScope),
+		// At the middle of Effect's random range the jittered reconnect waits exactly its base delay.
+		Effect.provide(randomDraw(0.5)),
 	);
 }
 
@@ -64,6 +68,32 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				return Exit.isSuccess(yield* Fiber.await(closing)) ? "closed" : "failed to close";
 			}),
 		listenerLog: () => Effect.sync(() => engine.logs.map(logLine)),
+		listenTimes: () => Effect.sync(() => controls.listenTimes.map((at) => `${(at - (controls.listenTimes[0] ?? at)) / 1000} s`)),
+		loseListener: () =>
+			Effect.suspend(() => {
+				tell("PostgreSQL drops the listener's connection and refuses every LISTEN after it");
+				controls.refusing = true;
+				return controls.live === undefined ? Effect.void : Queue.failCause(controls.live, Cause.die(new Error("connection lost")));
+			}),
+		reconnectsAfter: (wait: Duration.Input) =>
+			Effect.gen(function* () {
+				tell(`PostgreSQL accepts LISTEN again, and the listener reconnects after a wait of ${Duration.format(Duration.fromInputUnsafe(wait))}`);
+				controls.refusing = false;
+				yield* untilTimer(wait);
+				yield* TestClock.adjust(wait);
+				yield* Queue.take(events.listeners);
+				// The monitor sleeps to its next heartbeat only after its own heartbeat confirmed the connection.
+				yield* untilTimer(engine.timing.heartbeatInterval);
+			}),
+		reconnectWaitsPass: (...waits: readonly Duration.Input[]) =>
+			Effect.forEach(
+				waits,
+				(wait) => {
+					tell(`a reconnect wait of ${Duration.format(Duration.fromInputUnsafe(wait))} passes`);
+					return untilTimer(wait).pipe(Effect.andThen(TestClock.adjust(wait)));
+				},
+				{ discard: true },
+			),
 		startFeedListeningOn: (channel: string) =>
 			Effect.suspend(() => {
 				tell(`the change feed starts listening on ${JSON.stringify(channel)}`);

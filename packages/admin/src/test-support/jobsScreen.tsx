@@ -55,10 +55,9 @@ export const jobsScreen = storyKit({
 			openJob: (name: string) => Effect.andThen(driver.click({ name: engine.ids.get(name) ?? name, role: "button" }), driver.settle()),
 			previousPage: () => Effect.andThen(driver.click({ name: "Previous", role: "button" }), driver.settle()),
 			reconnects: () => {
-				story.tell("the host accepts the held reconnection and the live retry's longest jittered delay passes");
-				// The live retry doubles a one-second delay with up to a fifth of jitter, so its second attempt can wait 2.4 seconds.
+				story.tell("the host accepts the held reconnection and the live retry's second delay of two seconds passes");
 				return Effect.andThen(
-					inScreenAct((clock) => engine.host.accept.pipe(Effect.andThen(clock.adjust("5 seconds")), Effect.andThen(engine.sync))),
+					inScreenAct((clock) => engine.host.accept.pipe(Effect.andThen(clock.adjust("2 seconds")), Effect.andThen(engine.sync))),
 					driverFor(engine, story.tell, isClientIdle).settle(),
 				);
 			},

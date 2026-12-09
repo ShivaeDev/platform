@@ -1,7 +1,7 @@
 import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
-import { permissionMiddleware } from "#permission.ts";
+import { permissionMiddleware } from "#permissionMiddleware.ts";
 
 export const UseTools = permission("tools.use");
 export const ManageTools = permission("tools.manage");

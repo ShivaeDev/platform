@@ -5,8 +5,8 @@ import { aliceSession, screens } from "#modules/notes/test-support/screens.ts";
 screens.it(
 	"switching to bob's session replaces alice's cached notes and clears her draft",
 	[aliceSession()],
-	function* ({ draft, enter, settle, settleQuery, shownNotes, switchSession }) {
-		yield* enter("Alice's private draft");
+	function* ({ controlValue, enterControl, settle, settleQuery, shownNotes, switchSession }) {
+		yield* enterControl({ label: "New note" }, "Alice's private draft");
 		expect(yield* shownNotes()).toStrictEqual(["Alice's saved note"]);
 
 		yield* switchSession("bob");
@@ -15,7 +15,7 @@ screens.it(
 
 		yield* outcomes([
 			["notes", shownNotes, ["no notes yet"]],
-			["draft", draft, ""],
+			["draft", () => controlValue({ label: "New note" }), ""],
 		]);
 	},
 );

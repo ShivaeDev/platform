@@ -9,14 +9,14 @@ for (const { name, rejected, accepted, message } of [
 		accepted:
 			'export const loop = E.forever(work.pipe(E.retry({ times: 3, schedule: spaced }), E.catchTag("Unavailable", reportUnavailable))).pipe(E.forkScoped);',
 		message:
-			"Forked forever loop dies on failure. Catch a named reason within each iteration with a Schedule that paces retries, or expose an explicit unavailable state and supervise termination.",
+			"Forked forever loop dies on failure. Catch a named reason within each iteration and wait on backoff(first, maximum) from @shivaedev/errors/backoff.ts before the next one, or expose an explicit unavailable state and supervise termination.",
 		name: "a forked forever loop that dies",
 		rejected: "export const loop = E.forever(work).pipe(E.orDie, E.forkScoped);",
 	},
 	{
 		accepted: 'export const read = work.pipe(E.retry({ while: isConflict, schedule: Schedule.spaced("1 second") }));',
 		message:
-			"Retry has while without times or schedule. Use a Schedule that paces retries. Use Schedule.spaced(...) without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.",
+			"Retry has while without times or schedule. Use a Schedule that paces retries. Use backoff(first, maximum) from @shivaedev/errors/backoff.ts without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.",
 		name: "an unpaced conditional retry",
 		rejected: "export const read = work.pipe(E.retry({ while: isConflict }));",
 	},

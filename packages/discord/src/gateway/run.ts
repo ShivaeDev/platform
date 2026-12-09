@@ -1,5 +1,6 @@
 import { Duration, Effect, Pull, Schedule, Schema } from "effect";
 import { Socket } from "effect/socket";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordGatewayClosed } from "#errors.ts";
 import { GatewayTransport } from "#GatewayTransport.ts";
@@ -7,12 +8,7 @@ import { gatewayConnection } from "#gatewayConnection.ts";
 import type { GatewayDispatch, GatewaySession } from "#gatewayProtocol.ts";
 import { DiscordRest } from "#rest/service.ts";
 
-const MAX_BACKOFF = Duration.minutes(1);
-// Each failed reconnect doubles the wait, jittered so bots that lost Discord together do not return in step.
-const BACKOFF = Schedule.exponential("1 second").pipe(
-	Schedule.jittered,
-	Schedule.modifyDelay(({ duration }) => Effect.succeed(Duration.min(duration, MAX_BACKOFF))),
-);
+const BACKOFF = backoff("1 second", "1 minute");
 const GatewayBot = Schema.Struct({
 	sessionStartLimit: Schema.Struct({ remaining: Schema.Number, resetAfter: Schema.Number }).pipe(Schema.encodeKeys({ resetAfter: "reset_after" })),
 }).pipe(Schema.encodeKeys({ sessionStartLimit: "session_start_limit" }));
@@ -57,16 +53,16 @@ export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: 
 			return Effect.succeed(code);
 		}),
 	);
-	let backoff = yield* Schedule.toStepWithSleep(BACKOFF);
+	let reconnectWait = yield* Schedule.toStepWithSleep(BACKOFF);
 	return yield* Effect.forever(
 		Effect.gen(function* () {
 			session.established = false;
 			const code = yield* connection;
 			if (session.established) {
-				backoff = yield* Schedule.toStepWithSleep(BACKOFF);
+				reconnectWait = yield* Schedule.toStepWithSleep(BACKOFF);
 			}
 			yield* Effect.logWarning("Discord gateway connection closed; reconnecting").pipe(Effect.annotateLogs("closeCode", code ?? "none"));
-			yield* backoff(code).pipe(Pull.catchDone(() => Effect.void));
+			yield* reconnectWait(code).pipe(Pull.catchDone(() => Effect.void));
 		}),
 	);
 });

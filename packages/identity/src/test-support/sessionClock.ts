@@ -71,7 +71,7 @@ export const sessionClock = storyKit({
 			return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 				effect.pipe(
 					withSessionUser(HttpHeaders.fromInput(accounts[person].headers), "story.profile"),
-					Effect.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
+					Effect.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 				);
 		}
 		return {

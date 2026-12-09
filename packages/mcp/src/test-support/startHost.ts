@@ -7,7 +7,6 @@ import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapt
 import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
@@ -58,10 +57,12 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 				storeTokens: { hash: hashGrantToken },
 			}),
 		],
-		trustedOrigins: [baseUrl],
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
-	const mounted = yield* betterAuthMount({ defaultRole: "user", options, roles: Roles }, withAdmission ? { signIn: admission.policy } : {}).pipe(
+	const mounted = yield* betterAuthMount(
+		{ defaultRole: "user", options, roles: Roles },
+		{ origin: { allow: [baseUrl, POLICY_ONLY_ORIGIN], missing: "allow" }, ...(withAdmission ? { signIn: admission.policy } : {}) },
+	).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
 			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters" } })),
@@ -71,9 +72,8 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 	const tokens = tokenSigner();
 	const jwks = jwksEndpoint(mounted.auth, tokens.jwk, yield* logRecorder);
 	const oauth = yield* betterAuthMcp({
-		auth: mounted.auth,
 		...(inProcess ? { jwks: jwks.keys } : {}),
-		origin: trustedOrigins({ allow: [baseUrl, POLICY_ONLY_ORIGIN], missing: "allow" }),
+		mounted,
 		resource,
 		roles: Roles,
 	}).pipe(Effect.provide(grants));
@@ -97,7 +97,7 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 				}).pipe(HttpRouter.provideRequest(oauth.sessions)),
 			),
 			services: modules.services,
-			sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true }),
+			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(jwks.logger)),
 	);
 	return {

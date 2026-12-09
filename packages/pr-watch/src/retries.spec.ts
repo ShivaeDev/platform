@@ -2,7 +2,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { reads, replies } from "#test/github.ts";
-import { baselineSaved, githubAnswers, heartbeatsOff, openPr, watching } from "#test/traits.ts";
+import { baselineSaved, githubAnswers, heartbeatsOff, lowestDraw, openPr, watching } from "#test/traits.ts";
 import { watch } from "#test/watch.ts";
 
 const unavailable = replies.status(HttpStatus.fromLiteral("ServiceUnavailable"));
@@ -25,7 +25,7 @@ watch.it(
 );
 
 watch.it(
-	"a request that never reaches GitHub prints its network cause and the watch keeps going",
+	"a request whose connection GitHub drops prints its network cause and the watch keeps going",
 	[openPr(1), watching(1), heartbeatsOff],
 	function* ({ errors, howItStopped, startWatch, transportFails }) {
 		yield* transportFails();
@@ -51,6 +51,32 @@ watch.it(
 		yield* outcomes([
 			["errors", () => errors(), ["GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/"]],
 			["stop", () => howItStopped(), "still running"],
+		]);
+	},
+);
+
+watch.it(
+	"the retry after an unanswered request also fails as a network error after 30 seconds and closes its connection",
+	[openPr(1), watching(1), heartbeatsOff],
+	function* ({ errors, heldGitHubConnections, stalledRequestWaits, startWatch, timePasses, transportStalls }) {
+		yield* transportStalls();
+		yield* startWatch();
+		yield* stalledRequestWaits("30 seconds");
+		yield* timePasses("1 minute");
+		expect(yield* errors()).toStrictEqual(["GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/"]);
+
+		yield* stalledRequestWaits("30 seconds");
+
+		yield* outcomes([
+			[
+				"errors",
+				() => errors(),
+				[
+					"GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/",
+					"GitHub network error at /repos/acme/project/git/matching-refs/heads/gh-readonly-queue/",
+				],
+			],
+			["connections GitHub still holds", () => heldGitHubConnections(), 0],
 		]);
 	},
 );
@@ -168,6 +194,18 @@ watch.it(
 		yield* timePasses("17 minutes");
 
 		expect(yield* cooldownLengths()).toStrictEqual(["120 s", "240 s", "300 s", "300 s", "300 s"]);
+	},
+);
+
+watch.it(
+	"at the lowest random draw outage retries wait four fifths as long, at the five-minute cap too",
+	[openPr(1), watching(1), heartbeatsOff, lowestDraw, githubAnswers(reads.detail(1), badGateway)],
+	function* ({ cooldownLengths, startWatch, timePasses }) {
+		yield* startWatch();
+
+		yield* timePasses("14 minutes");
+
+		expect(yield* cooldownLengths()).toStrictEqual(["96 s", "192 s", "240 s", "240 s", "240 s"]);
 	},
 );
 

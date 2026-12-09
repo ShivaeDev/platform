@@ -83,7 +83,7 @@ export function clientAbortVerbs(state: HostState, tell: (line: string) => void)
 			}),
 		failureLogs: () =>
 			Effect.sync(() =>
-				state.logs
+				state.logs.logs
 					.filter(({ message }) => String(message).includes("RPC failure") || String(message).includes("RPC defect"))
 					.map(({ annotations }) => annotations["rpc.method"]),
 			),
@@ -104,9 +104,13 @@ export function clientAbortVerbs(state: HostState, tell: (line: string) => void)
 		},
 		interruptionLogs: () =>
 			Effect.sync(() =>
-				state.logs
+				state.logs.logs
 					.filter(({ message }) => String(message).includes("RPC interrupted"))
-					.map(({ annotations, level, spans }) => ({ annotations, duration: spans?.["rpc.duration"] === undefined ? "missing" : "recorded", level })),
+					.map(({ annotations, level, logSpans }) => ({
+						annotations,
+						duration: logSpans["rpc.duration"] === undefined ? "missing" : "recorded",
+						level,
+					})),
 			),
 		nextHint: () => {
 			tell("the subscription's next live hint arrives");
