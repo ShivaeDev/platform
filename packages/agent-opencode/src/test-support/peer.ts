@@ -37,16 +37,8 @@ export const scriptedPeer = Effect.gen(function* () {
 	const configurations = yield* Queue.unbounded<string>();
 	const streams = new Set<Queue.Queue<string, Cause.Done>>();
 	let nextSession = 0;
-	let promptRefused = false;
 	let catalogueOversized = false;
-	function record(request: FakeHttpRequest) {
-		const text = request.body.toString();
-		const body: unknown = text === "" ? undefined : JSON.parse(text);
-		Queue.offerUnsafe(requests, { body, directory: request.query.get("directory"), method: request.method, path: pathname(request) });
-		return text;
-	}
-	function catalogue(request: FakeHttpRequest): FakeHttpReply {
-		record(request);
+	function catalogue(): FakeHttpReply {
 		// A valid catalogue past the adapter's 8 MiB read limit, so only the limit can refuse it.
 		const padding = catalogueOversized ? { padding: "x".repeat(9 * 1024 * 1024) } : {};
 		return {
@@ -73,7 +65,7 @@ export const scriptedPeer = Effect.gen(function* () {
 				method: "POST",
 				path: "/peer/config",
 				reply: (request) => {
-					Queue.offerUnsafe(configurations, record(request));
+					Queue.offerUnsafe(configurations, request.body.toString());
 					return { body: {} };
 				},
 			},
@@ -81,8 +73,7 @@ export const scriptedPeer = Effect.gen(function* () {
 			newSession: {
 				method: "POST",
 				path: "/session",
-				reply: (request) => {
-					record(request);
+				reply: () => {
 					nextSession += 1;
 					return { body: { directory: "/project", id: `session-${nextSession}` } };
 				},
@@ -90,31 +81,30 @@ export const scriptedPeer = Effect.gen(function* () {
 			prompt: {
 				method: "POST",
 				path: "/session/:session/prompt_async",
-				reply: (request) => {
-					record(request);
-					return promptRefused
-						? { body: { error: "refused" }, status: HttpStatus.fromLiteral("BadRequest") }
-						: { status: HttpStatus.fromLiteral("NoContent") };
-				},
+				reply: () => ({ status: HttpStatus.fromLiteral("NoContent") }),
 			},
 			read: {
 				path: "/:path*",
-				reply: (request) => {
-					record(request);
-					return { body: { directory: "/project", id: pathname(request).split("/").at(-1) } };
-				},
+				reply: (request) => ({ body: { directory: "/project", id: pathname(request).split("/").at(-1) } }),
 			},
 			write: {
 				method: "POST",
 				path: "/:path*",
-				reply: (request) => {
-					record(request);
-					return { status: HttpStatus.fromLiteral("NoContent") };
-				},
+				reply: () => ({ status: HttpStatus.fromLiteral("NoContent") }),
 			},
 		},
 	});
 	yield* server.stall("alive");
+	yield* Effect.forkScoped(
+		Stream.runForEach(
+			Stream.filter(server.received, (request) => !isEventStream(request) && pathname(request) !== "/peer/alive"),
+			(request) => {
+				const text = request.body.toString();
+				const body: unknown = text === "" ? undefined : JSON.parse(text);
+				return Queue.offer(requests, { body, directory: request.query.get("directory"), method: request.method, path: pathname(request) });
+			},
+		),
+	);
 	return {
 		closeEvents: () =>
 			Effect.sync(() => {
@@ -123,7 +113,7 @@ export const scriptedPeer = Effect.gen(function* () {
 				}
 			}),
 		configuration: Queue.take(configurations),
-		dropsPromptAcknowledgements: server.scriptFault("prompt", { kind: "drop" }, { phase: "after", repeat: true }),
+		dropsPromptAcknowledgements: server.scriptFault("prompt", { kind: "drop" }, { repeat: true }),
 		emit: (session: string, type: string, properties: Readonly<Record<string, unknown>> = {}) =>
 			Effect.sync(() => {
 				const scoped = sessionProperties(session, type, properties);
@@ -142,9 +132,11 @@ export const scriptedPeer = Effect.gen(function* () {
 		oversizedCatalogue: Effect.sync(() => {
 			catalogueOversized = true;
 		}),
-		refusesPrompts: Effect.sync(() => {
-			promptRefused = true;
-		}),
+		refusesPrompts: server.scriptFault(
+			"prompt",
+			{ kind: "status", reply: { body: { error: "refused" }, status: HttpStatus.fromLiteral("BadRequest") } },
+			{ repeat: true },
+		),
 		request: Queue.take(requests),
 		serverStopped: () =>
 			server.untilAbandoned((request) => pathname(request) === "/peer/alive", { name: "the provider process stopped" }).pipe(Effect.as("stopped")),

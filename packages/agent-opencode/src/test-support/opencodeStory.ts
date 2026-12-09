@@ -148,7 +148,9 @@ export const openCode = storyKit({
 export const lostAcknowledgement = openCode.trait("backend", "the peer drops prompt acknowledgements", (engine) =>
 	engine.peer.dropsPromptAcknowledgements.pipe(Effect.asVoid),
 );
-export const refusedPrompt = openCode.trait("backend", "the peer refuses prompt delivery", (engine) => engine.peer.refusesPrompts);
+export const refusedPrompt = openCode.trait("backend", "the peer refuses prompt delivery", (engine) =>
+	engine.peer.refusesPrompts.pipe(Effect.asVoid),
+);
 export const stalledCatalogue = openCode.trait("backend", "the peer never answers the model catalogue", (engine) =>
 	engine.peer.stallsCatalogue.pipe(Effect.asVoid),
 );

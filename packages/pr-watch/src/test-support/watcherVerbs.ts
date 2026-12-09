@@ -148,10 +148,6 @@ export function watcherVerbs(engine: Engine, tell: (line: string) => void) {
 			tell("GitHub drops every HTTP request's connection before it answers");
 			return engine.github.transport.fails;
 		},
-		transportRecovers: () => {
-			tell("GitHub answers HTTP requests again");
-			return engine.github.transport.recovers;
-		},
 		transportStalls: () => {
 			tell("GitHub never answers the next HTTP requests");
 			return engine.github.transport.stalls;

@@ -5,6 +5,7 @@ import { host } from "#test/app-host/story.ts";
 
 export const callbackDiagnostics = host.trait("configured", "a callback traces client URLs and quoted Referer headers", function* (state) {
 	const blob = yield* fakeHttpService({ routes: { blob: { path: "/x", reply: () => ({ body: "blob" }) } } });
+	state.blobStorageUrl = blob.url;
 	state.routes = HttpRouter.add(
 		"GET",
 		"/api/auth/callback/github",

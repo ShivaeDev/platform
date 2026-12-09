@@ -20,6 +20,7 @@ export interface HostState {
 	applicationName?: string;
 	assets?: string | AssetOptions;
 	bindAddress: string;
+	blobStorageUrl?: string;
 	bootFailure?: import("effect").Cause.Cause<unknown>;
 	browserErrors?: BrowserErrorOptions;
 	browserTraces?: boolean;
