@@ -8,6 +8,7 @@ import { verifyWebhook } from "@shivaedev/github/verifyWebhook.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { fakeGitHubApp } from "#github/fake.ts";
+import { deliverWebhook } from "#webhooks/deliver.ts";
 
 const Title = Schema.Struct({ title: Schema.String });
 const Comment = Schema.Struct({ body: Schema.String, id: Schema.Number });
@@ -62,11 +63,15 @@ export const githubConsumer = storyKit({
 		return {
 			deliverIssue: (number: number) => {
 				story.tell("GitHub delivers a signed issue event over HTTP");
-				return provider.deliverWebhook(`${receiver.url}/hooks/github`, {
-					body: Buffer.from(JSON.stringify({ action: "opened", issue: { number } })),
-					deliveryId: "issue-delivery",
-					event: "issues",
-				});
+				return deliverWebhook({
+					body: JSON.stringify({ action: "opened", issue: { number } }),
+					headers: { "x-github-delivery": "issue-delivery", "x-github-event": "issues" },
+					source: provider.webhookSource,
+					url: `${receiver.url}/hooks/github`,
+				}).pipe(
+					Effect.flatMap((response) => Effect.as(response.text, response.status)),
+					Effect.provide(FetchHttpClient.layer),
+				);
 			},
 			minutesPass: (minutes: number) => {
 				story.tell(`${minutes} minutes pass`);

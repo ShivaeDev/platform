@@ -1,8 +1,7 @@
-import { type Duration, Effect } from "effect";
+import { Config, type Duration, Effect, Redacted } from "effect";
 import { type FakeHttpRequest, type FakeHttpRoute, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { appProvider } from "#github/adapters/appProvider.ts";
 import { githubAppCredentials } from "#github/adapters/credentials.ts";
-import { webhookDelivery } from "#github/webhookDelivery.ts";
 
 export interface GitHubAppAccess {
 	readonly appRequest: (request: FakeHttpRequest) => boolean;
@@ -47,12 +46,12 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 	});
 	return {
 		credentials,
-		deliverWebhook: webhookDelivery(credentials.webhookSignature),
 		revoke,
 		server,
 		setTokenLifetime,
 		state,
 		suspend,
 		unsuspend,
+		webhookSource: { key: Config.succeed(Redacted.make(credentials.webhookSecret)) },
 	};
 });
