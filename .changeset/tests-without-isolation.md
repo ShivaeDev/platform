@@ -9,4 +9,4 @@
 
 ### Fixed
 
-- `@shivaedev/test-story`: every DOM story starts on a blank document at the environment's address with the document requests and timers an earlier story left aborted, and with React's renderer marks cleared from every context, so a story no longer sees the page, address or pending document work an earlier story or test file left in the shared window, and a browser render after a server render on the same worker no longer warns about multiple renderers.
+- `@shivaedev/test-story`: every DOM story starts and ends on a blank document at the environment's address, with the document requests and timers an earlier story left aborted and every React context back at its default value with no renderer mark. A story no longer sees the page, address or pending document work an earlier story or test file left in the shared window, a context read outside its provider no longer returns a value a server render left behind, and a browser render after a server render on the same worker no longer warns about multiple renderers.

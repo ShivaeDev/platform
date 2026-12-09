@@ -6,7 +6,7 @@ import { afterAll } from "vitest";
 import { captureReactWarnings, type Rendered, render } from "#client/adapters/react.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
-import { ThemedScreen } from "#test/ThemedScreen.tsx";
+import { ThemedScreen, ThemeName } from "#test/ThemedScreen.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 
@@ -53,12 +53,17 @@ export const warningScreen = storyKit({
 					</FailureBoundary>,
 					{ onCaughtError },
 				),
-			openThemedScreen: () => open("render a screen that provides the theme context", <ThemedScreen />),
+			openThemedScreen: () =>
+				open("render a screen that provides the theme context", <ThemedScreen loaded={Promise.resolve("Loaded in the browser")} />),
+			openUnthemedScreen: () => open("render a screen that reads the theme context outside any provider", <ThemeName />),
 			openWarningScreen: () => open("render a controlled field without onChange", <input value="Uneditable screen field" />),
 			prerendersThemedScreen: () =>
 				Effect.promise(async () => {
 					story.tell("prerender the screen that provides the theme context, as a build does");
-					const { prelude } = await prerender(<ThemedScreen />);
+					const loaded = new Promise<string>((resolve) => {
+						setTimeout(() => resolve("Loaded on the server"), 0);
+					});
+					const { prelude } = await prerender(<ThemedScreen loaded={loaded} />);
 					return new Response(prelude).text();
 				}),
 			shown: () => Effect.sync(() => screen().textContent),

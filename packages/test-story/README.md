@@ -973,7 +973,7 @@ socialApp.it("GitHub sign-in creates Alice's session", [], function* ({ aliceSig
 });
 ```
 
-`domFetch` defaults to the current window and its cookie jar. The DOM environment keeps one window per test worker, shared by the test files that worker runs. Every story starts on a blank document at the environment's address, with the document requests and timers an earlier story left aborted, no cookies, `localStorage` or `sessionStorage`, and no React context still marked by a server render an earlier story ran, so a story never sees the page or session an earlier story or file left. Run stories using that window serially and let the application's cleanup close its host. Cookies follow hostnames, not listener ports, so a different loopback port alone does not isolate accounts within one story.
+`domFetch` defaults to the current window and its cookie jar. The DOM environment keeps one window per test worker, shared by the test files that worker runs. Every story starts and ends on a blank document at the environment's address, with the document requests and timers an earlier story left aborted, no cookies, `localStorage` or `sessionStorage`, and every React context back at its default with no renderer mark, which a server render otherwise leaves behind. A story never sees the page, session or context value an earlier story or file left, and a test file loads against the environment's address. Run stories using that window serially and let the application's cleanup close its host. Cookies follow hostnames, not listener ports, so a different loopback port alone does not isolate accounts within one story.
 
 #### Several members on one host
 

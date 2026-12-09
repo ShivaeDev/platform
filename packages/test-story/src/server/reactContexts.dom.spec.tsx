@@ -1,0 +1,24 @@
+import { expect } from "vitest";
+import { outcomes } from "#server/outcomes.ts";
+import { warningScreen } from "#test/warningScreen.tsx";
+
+// The second story renders what the first one prerendered, because stories and files on a worker share React's modules.
+warningScreen.it("prerenders a screen that provides a context and waits for its data", [], function* ({ prerendersThemedScreen }) {
+	expect(yield* prerendersThemedScreen()).toBe("<h1>dark<!-- --> theme</h1><!--$--><p>Loaded on the server</p><!--/$-->");
+});
+
+warningScreen.it(
+	"the next story reads the context's default outside a provider and renders the provider without a two-renderer warning",
+	[],
+	function* ({ openThemedScreen, openUnthemedScreen, shown, warnings }) {
+		yield* openUnthemedScreen();
+		expect(yield* shown()).toBe("light theme");
+
+		yield* openThemedScreen();
+
+		yield* outcomes([
+			["the screen", () => shown(), "dark themeLoaded in the browser"],
+			["the warnings", () => warnings(), { caughtErrors: [], consoleErrors: [] }],
+		]);
+	},
+);
