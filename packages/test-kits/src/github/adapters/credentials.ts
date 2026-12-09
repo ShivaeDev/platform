@@ -1,10 +1,11 @@
-import { createHmac, generateKeyPairSync, type KeyObject, verify } from "node:crypto";
+import { createHmac, generateKeyPairSync, type KeyObject, randomBytes, verify } from "node:crypto";
 import { Option, Schema } from "effect";
 
 export function githubAppCredentials() {
 	const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
 	const appId = 123_456;
-	const webhookSecret = "webhook-secret";
+	// Strict receivers, following GitHub's advice, refuse a short webhook secret.
+	const webhookSecret = randomBytes(32).toString("base64url");
 	return {
 		appId,
 		appJwtOf: (authorization: string | undefined, nowMillis: number) => appJwtOf(keys.publicKey, authorization, nowMillis),

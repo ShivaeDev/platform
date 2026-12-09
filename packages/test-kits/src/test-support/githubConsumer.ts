@@ -14,6 +14,7 @@ const Title = Schema.Struct({ title: Schema.String });
 const Comment = Schema.Struct({ body: Schema.String, id: Schema.Number });
 const Repository = Schema.Struct({ repository: Schema.Struct({ name: Schema.String }) });
 const Delivery = Schema.Struct({ action: Schema.String, issue: Schema.Struct({ number: Schema.Number }) });
+const ReceiverSecret = Schema.Redacted(Schema.String.check(Schema.isMinLength(20)));
 export const QUERY = 'query Repository($owner: String!) { repository(owner: $owner, name: "widgets") { name } }';
 
 export const githubConsumer = storyKit({
@@ -121,12 +122,8 @@ export const githubConsumer = storyKit({
 					if (request === undefined) {
 						return yield* Effect.die("No webhook delivery arrived");
 					}
-					const payload = yield* verifyWebhook(
-						request.body,
-						request.headers["x-hub-signature-256"]?.toString(),
-						Redacted.make(provider.credentials.webhookSecret),
-						Delivery,
-					);
+					const secret = yield* Schema.decodeUnknownEffect(ReceiverSecret)(yield* provider.webhookSource.key);
+					const payload = yield* verifyWebhook(request.body, request.headers["x-hub-signature-256"]?.toString(), secret, Delivery);
 					return {
 						contentType: request.headers["content-type"],
 						deliveryId: request.headers["x-github-delivery"],
