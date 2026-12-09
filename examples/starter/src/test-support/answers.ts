@@ -28,7 +28,3 @@ export function answerWithReason<A, E, R>(request: Effect.Effect<A, E, R>) {
 export function refusal<A, E, R>(request: Effect.Effect<A, E, R>) {
 	return Effect.match(request, { onFailure: reasonedWords, onSuccess: () => "accepted" });
 }
-
-export function allowed<A, E, R>(request: Effect.Effect<A, E, R>) {
-	return Effect.match(request, { onFailure: refusalWords, onSuccess: () => "allowed" });
-}

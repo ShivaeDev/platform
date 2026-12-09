@@ -13,7 +13,7 @@ import type { ReachableBuilds } from "#reachableBuilds.ts";
 import type { RuleInputs } from "#rule.ts";
 import { scriptPaths } from "#scriptPaths.ts";
 
-const ENTRIES = ["**/*.{test,spec,stories,story}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "src/test-support/**", "*.config.{ts,mts,cts,js,mjs,cjs}"];
+const ENTRIES = ["**/*.{test,spec,stories,story}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "*.config.{ts,mts,cts,js,mjs,cjs}"];
 
 export function declaredEntries(inputs: RuleInputs): readonly string[] {
 	return (inputs.entries ?? []).flatMap((pattern) => {

@@ -1,6 +1,6 @@
 import { Effect, Predicate } from "effect";
 
-export interface SignedInAccount {
+interface SignedInAccount {
 	readonly email: string;
 	readonly name: string;
 	readonly permissions: readonly string[];

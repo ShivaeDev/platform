@@ -12,6 +12,8 @@ import { unreadable } from "#quality/unreadable.ts";
 import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
+	// The starter's deployment kit spawns this script by path, so no import reaches it; the starter's own config declares it too.
+	entries: ["examples/starter/src/test-support/deployApplication.ts"],
 	exceptions: [
 		{
 			"files": [
