@@ -41,7 +41,7 @@ export const openSessionKeysHost = Effect.fnUntraced(function* (provider: Provid
 	const database = yield* PostgresTestDatabase;
 	const lookup = provider.sessions.provider;
 	const sessions = {
-		origin: () => true,
+		...provider.sessions,
 		provider: {
 			get: (headers: Parameters<typeof lookup.get>[0]) => lookup.get(headers).pipe(Effect.map(Option.map((session) => asAdministrator(session)))),
 		},

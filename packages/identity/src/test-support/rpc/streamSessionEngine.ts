@@ -40,7 +40,7 @@ export const streamSessionEngine = Effect.fnUntraced(function* () {
 	} = { failures: 0, subscriptions: [] };
 	const sessions = provider.sessions.provider;
 	const policy = {
-		origin: () => true,
+		...provider.sessions,
 		provider: {
 			get: (headers: Parameters<typeof sessions.get>[0]) =>
 				Effect.suspend(() => {
