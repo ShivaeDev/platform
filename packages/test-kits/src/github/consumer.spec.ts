@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { githubConsumer, QUERY } from "#test/githubConsumer.ts";
 
 githubConsumer.it(
-	"an application exchanges an installation token, reads GitHub, posts a comment and verifies a signed JSON delivery",
+	"an application exchanges an installation token, reads GitHub, posts a comment and verifies a signed JSON delivery against a receiver that demands a secret of at least 20 characters",
 	[],
 	function* ({ readIssue, readRepository, postComment, deliverIssue, verifiedDelivery, requests }) {
 		const issue = yield* readIssue();
