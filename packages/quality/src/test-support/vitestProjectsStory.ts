@@ -97,6 +97,8 @@ export const vitestProjectsStory = storyKit({
 		output: () => Effect.sync(() => ran(engine).output),
 		result: () => Effect.sync(() => (ran(engine).passed ? "passed" : "failed")),
 		runsTests: () => vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects()", []),
+		runsTestsInOneWorker: () =>
+			vitestRun(engine, story, "the author runs the repository's tests with Vitest configured by testProjects() on one worker", ["--maxWorkers=1"]),
 		runsTestsWithCiCoverage: () =>
 			vitestRun(engine, story, "quality ci --coverage runs the repository's tests with its coverage and JUnit arguments", coverageArgs),
 	}),

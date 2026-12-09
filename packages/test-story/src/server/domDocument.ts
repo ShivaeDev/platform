@@ -1,15 +1,9 @@
 import * as Effect from "effect/Effect";
-
-const DOM = Symbol.for("test-story.dom");
+import { DOM_WINDOW, freshDomWindow } from "#server/adapters/freshDomWindow.ts";
 
 export function inDom() {
-	return typeof Reflect.get(globalThis, DOM) === "function";
+	return typeof Reflect.get(globalThis, DOM_WINDOW) === "function";
 }
 
-// The DOM environment keeps one window per file, so each story clears what an earlier story stored in it.
-export const freshDocument = Effect.sync(() => {
-	const clear: unknown = Reflect.get(globalThis, DOM);
-	if (typeof clear === "function") {
-		clear();
-	}
-});
+// The DOM environment keeps one window per worker across its test files, so each story stops the document work and clears what an earlier story left in it.
+export const freshDocument = Effect.promise(freshDomWindow);

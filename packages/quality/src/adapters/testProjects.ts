@@ -44,6 +44,8 @@ export function testProjects(options: TestProjectsOptions = {}): TestUserConfig 
 	const { coverage = false } = options;
 	const output = Effect.runSync(TestOutput.pipe(Effect.provide(TestOutput.layer)));
 	return {
+		// Re-evaluating every shared module once per file cost Tally's suite about a third of its wall time; forks still give each worker its own process.
+		isolate: false,
 		maxWorkers: workerCount(options),
 		...(coverage === false
 			? {}

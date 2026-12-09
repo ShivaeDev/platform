@@ -1,0 +1,22 @@
+import { outcomes } from "#server/outcomes.ts";
+import { assetDocument } from "#test/assetDocument.ts";
+
+// The second story reads what the first one left behind, because stories and files on a worker share one window.
+assetDocument.it("leaves a loaded page and a running document request behind", [], function* ({ heading, leavesRequestRunning, loadsPage }) {
+	yield* loadsPage();
+	yield* leavesRequestRunning();
+
+	yield* outcomes([["the heading", () => heading(), "Page with external assets"]]);
+});
+
+assetDocument.it(
+	"starts the next story on a blank document at the environment's address with no document work running",
+	[],
+	function* ({ address, documentWork, heading }) {
+		yield* outcomes([
+			["the heading", () => heading(), "no heading"],
+			["the address", () => address(), "http://localhost:3000/"],
+			["the document work", () => documentWork(), "idle"],
+		]);
+	},
+);

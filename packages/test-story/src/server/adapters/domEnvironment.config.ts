@@ -16,11 +16,12 @@ const domEnvironment: Environment = {
 			["fetch", "AbortController", "AbortSignal", "Headers", "Request", "Response"].map((name) => [name, Reflect.get(global, name)]),
 		);
 		const restoreOutbound = await Effect.runPromise(installOutbound({}, true));
+		const url = happyDOM.url ?? "http://localhost:3000";
 		const win = new GlobalWindow({
 			...happyDOM,
 			console: global.console,
 			settings: { ...happyDOM.settings, disableErrorCapturing: true, handleDisabledFileLoadingAsSuccess: true },
-			url: happyDOM.url ?? "http://localhost:3000",
+			url,
 		});
 		win.happyDOM.settings.fetch.interceptor = documentTransport(global.fetch);
 		const { keys, originals } = populateGlobal(global, win, { bindFunctions: true });
@@ -30,7 +31,11 @@ const domEnvironment: Environment = {
 		}
 		Object.defineProperty(global, "window", { configurable: true, value: win, writable: true });
 		Object.defineProperty(win.document, "defaultView", { configurable: true, get: () => win });
-		function freshDocument() {
+		async function freshDocument() {
+			await win.happyDOM.abort();
+			win.happyDOM.setURL(url);
+			win.document.open();
+			win.document.close();
 			new WindowBrowserContext(win).getBrowserContext()?.cookieContainer.clearCookies();
 			win.localStorage.clear();
 			win.sessionStorage.clear();
