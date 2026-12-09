@@ -10,7 +10,7 @@ import { host } from "#test/app-host/story.ts";
 const proxied = [collector({ env: { "OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=server-side-token" } }), browserTraces];
 
 host.it(
-	"a browser span exported as OTLP JSON reaches the collector through the host with its sensitive values masked and the server's credentials added",
+	"a browser span exported as OTLP JSON reaches the collector through the host with its sensitive values and URL query values masked and the server's credentials added",
 	proxied,
 	function* ({ exportBrowserSpan, exportMentions, exports }) {
 		yield* exportBrowserSpan();

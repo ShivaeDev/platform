@@ -77,6 +77,7 @@ export function requests(state: HostState, tell: (line: string) => void) {
 						"app.note": "kept-browser-note",
 						password: "hidden-browser-password",
 						"url.full": "https://app.example/notes?token=hidden-browser-url-token",
+						"url.query": "draft=hidden-browser-query",
 					},
 				}),
 			);
