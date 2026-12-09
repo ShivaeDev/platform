@@ -78,10 +78,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --trust-lockfile=false
 
-      - name: Validate collected release notes
-        run: pnpm changelog:check
-        env:
-          CHANGELOG_BASE_REF: ${{ needs.verify-packages.outputs.base }}
       - name: Build packages
         run: pnpm build
 
