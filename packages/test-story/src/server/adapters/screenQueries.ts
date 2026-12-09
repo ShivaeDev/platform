@@ -1,13 +1,14 @@
 import { isInaccessible } from "dom-accessibility-api";
 import { accessibility, isRendered } from "#server/screenAccessibility.ts";
 import { screenDialogs } from "#server/screenDialogs.ts";
-import type { ScreenTarget } from "#server/screenDriver.ts";
+import type { ScreenRoleTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { screenText } from "#server/screenText.ts";
 import { targetName } from "#server/targetName.ts";
 
-type RoleTarget = Extract<ScreenTarget, { readonly role: string }>;
-
 const FIELDS = "input,textarea,select";
+
+// A usage error: waiting cannot fix a role and name aimed at a native field, so waits fail on it at once.
+export class NativeFieldRoleTarget extends Error {}
 
 function matchesText(value: string, expected: string | RegExp) {
 	return typeof expected === "string" ? value === expected : new RegExp(expected.source, expected.flags).test(value);
@@ -37,11 +38,11 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			})
 			.filter(({ role }) => role !== null);
 	}
-	function roles(target: RoleTarget) {
+	function roles(target: ScreenRoleTarget) {
 		const matches = candidates().filter(({ role, name }) => role === target.role && matchesText(name, target.name));
 		const field = matches.find(({ element }) => element.matches(FIELDS));
 		if (field !== undefined) {
-			throw new Error(
+			throw new NativeFieldRoleTarget(
 				`The screen's ${targetName(target)} is a native form field.\nhelp: Name this field with { label: ${JSON.stringify(field.name)} }; role and name reach every other element.`,
 			);
 		}
@@ -51,16 +52,13 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 		return query(FIELDS).filter((element) => isRendered(element) && !isInaccessible(element) && matchesText(accessibility(element).name, label));
 	}
 	return {
-		dialogElement: (target: ScreenTarget) => {
+		dialogElement: (target: string | ScreenRoleTarget) => {
 			const matches = screenDialogs(root()).filter((dialog) => {
 				if (!isRendered(dialog) || isInaccessible(dialog)) {
 					return false;
 				}
 				if (typeof target === "string") {
 					return dialog.matches(target);
-				}
-				if ("label" in target) {
-					return false;
 				}
 				const { name, role } = accessibility(dialog);
 				return role === target.role && matchesText(name, target.name);
@@ -100,7 +98,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			return ("label" in target ? fields(target.label) : roles(target).map(({ element }) => element)).filter((element) => element.isConnected);
 		},
 		query,
-		roleElement: (target: RoleTarget) => {
+		roleElement: (target: ScreenRoleTarget) => {
 			const matches = roles(target);
 			const found = matches[0];
 			if (matches.length === 1 && found) {

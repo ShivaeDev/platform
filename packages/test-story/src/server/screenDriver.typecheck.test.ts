@@ -83,3 +83,13 @@ it("names fields by label in field verbs and takes either target shape elsewhere
 	// @ts-expect-error A field verb names its field by label, not by role.
 	driver.enter(button, "alice");
 });
+
+it("finds a dialog by selector or role and name, never by label", () => {
+	const driver = screenDriver({ ...options, pending: () => false });
+	expectTypeOf(driver.dialog).parameter(0).toEqualTypeOf<string | { readonly role: string; readonly name: string | RegExp }>();
+	function byLabel() {
+		// @ts-expect-error A label names a native form field, never a dialog.
+		return driver.dialog({ label: "Preferences" });
+	}
+	expectTypeOf(byLabel).toBeFunction();
+});

@@ -13,7 +13,12 @@ import type { ScreenClock } from "#server/watchedClock.ts";
 
 export type ScreenFieldTarget = string | { readonly label: string | RegExp };
 
-export type ScreenTarget = ScreenFieldTarget | { readonly role: string; readonly name: string | RegExp };
+export interface ScreenRoleTarget {
+	readonly name: string | RegExp;
+	readonly role: string;
+}
+
+export type ScreenTarget = ScreenFieldTarget | ScreenRoleTarget;
 
 export interface ScreenDriverOptions {
 	readonly act?: ScreenAct;
@@ -41,7 +46,7 @@ export class MissingScreenSync extends Data.TaggedError("MissingScreenSync") {
 export type ScreenDriver<E = never> = Omit<ReturnType<typeof makeScreenActions>, "settle" | "sync"> & {
 	settle: (options?: { readonly timeoutMs?: number }) => Effect.Effect<void, E>;
 	sync: (options?: { readonly timeoutMs?: number }) => Effect.Effect<void, E | MissingScreenSync>;
-	dialog: (target: ScreenTarget) => ScreenDriver<E>;
+	dialog: (target: string | ScreenRoleTarget) => ScreenDriver<E>;
 	within: (container: ScreenTarget | HTMLElement) => ScreenDriver<E>;
 };
 
