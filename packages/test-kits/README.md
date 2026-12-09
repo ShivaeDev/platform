@@ -79,7 +79,7 @@ Every installation is installed by default. List `installations` to install only
 
 `server.requests` records method, path, headers and raw body; `server.scriptFault`, `hold` and the other fake HTTP controls drive rate limits and delayed or refused exchanges. Return rate-limit headers on routes or script a 403/429 reply with `retry-after` to exercise the real client's typed rate-limit handling. The kit does not simulate a GitHub database or interpret GraphQL queries: route replies describe the outside provider's data.
 
-The fake's own `deliverWebhook(url, { body, event, deliveryId })`, with `body` as a `Uint8Array`, sends the exact body bytes over HTTP with GitHub event, delivery and HMAC signature headers, consumes the receiver's response and returns its status. Configure the receiver with `credentials.webhookSecret`; `credentials.webhookSignature(body)` is available for signature-specific stories. Drive token expiry and rate-limit time through the story clock. No client implementation is replaced.
+Send GitHub deliveries with `deliverWebhook` from `@shivaedev/test-kits/webhooks/deliver.ts`, passing the fake's `webhookSource` as `source` and the `x-github-delivery` and `x-github-event` headers. It signs the body with the fake's webhook secret and returns the receiver's native response, body included; set `"x-hub-signature-256": null` to send an unsigned delivery. Configure the receiver with `credentials.webhookSecret`; `credentials.webhookSignature(body)` is available for signature-specific stories. Drive token expiry and rate-limit time through the story clock. No client implementation is replaced.
 
 ### MCP bearer tokens
 
