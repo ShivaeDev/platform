@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 import { SqlClient } from "effect/sql";
@@ -9,21 +9,17 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
-import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
-import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { ManageSessions } from "@shivaedev/identity/sessionPermissions.ts";
-import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { adminRegistry } from "#registry.ts";
 import { registerAdmin } from "#server/registerAdmin.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
+import { storyAuth } from "#test/storyAuth.ts";
 
 const Access = roleSet(role("admin", [ManageSessions]), role("user", []));
-
-const DOM_PAGE_ORIGIN = "http://localhost:3000";
 
 export const sessionsHost = Effect.fnUntraced(function* () {
 	const options = {
@@ -32,14 +28,7 @@ export const sessionsHost = Effect.fnUntraced(function* () {
 		logger: { disabled: true },
 		user: { additionalFields: { role: { defaultValue: "user", input: false, type: "string" as const } } },
 	};
-	yield* migrateBetterAuth({ options });
-	const { auth, sessions } = yield* betterAuthMount({ options }, { origin: { allow: [DOM_PAGE_ORIGIN], missing: "allow" } }).pipe(
-		Effect.provide(memoryStore),
-		Effect.provide(
-			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "admin-sessions-story-secret-at-least-32-characters" } })),
-		),
-	);
-	const context = yield* Effect.promise(() => auth.$context);
+	const { context, sessions } = yield* storyAuth({ options });
 	// Sessions are preconditions; the stories exercise administration rather than sign-in.
 	function mint(name: string, activity = "2026-01-04T12:00:00Z") {
 		return Effect.promise(async () => {
