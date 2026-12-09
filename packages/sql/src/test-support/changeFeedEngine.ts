@@ -60,7 +60,7 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 		binding: undefined,
 		channel: ownedName("feed"),
 		client,
-		controls: { cleanupStalls: false, history: [], live: undefined, payloads: [], refusing: false },
+		controls: { cleanupStalls: false, history: [], listenTimes: [], live: undefined, payloads: [], refusing: false },
 		endings: [],
 		events: yield* listenerEvents,
 		feedScope,

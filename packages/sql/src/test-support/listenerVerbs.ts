@@ -68,12 +68,22 @@ export function listenerVerbs(engine: ChangeFeedEngine, tell: (line: string) => 
 				return Exit.isSuccess(yield* Fiber.await(closing)) ? "closed" : "failed to close";
 			}),
 		listenerLog: () => Effect.sync(() => engine.logs.map(logLine)),
-		listens: () => Effect.sync(() => controls.history.filter((step) => step === "listen").length),
+		listenTimes: () => Effect.sync(() => controls.listenTimes.map((at) => `${(at - (controls.listenTimes[0] ?? at)) / 1000} s`)),
 		loseListener: () =>
 			Effect.suspend(() => {
 				tell("PostgreSQL drops the listener's connection and refuses every LISTEN after it");
 				controls.refusing = true;
 				return controls.live === undefined ? Effect.void : Queue.failCause(controls.live, Cause.die(new Error("connection lost")));
+			}),
+		reconnectsAfter: (wait: Duration.Input) =>
+			Effect.gen(function* () {
+				tell(`PostgreSQL accepts LISTEN again, and the listener reconnects after a wait of ${Duration.format(Duration.fromInputUnsafe(wait))}`);
+				controls.refusing = false;
+				yield* untilTimer(wait);
+				yield* TestClock.adjust(wait);
+				yield* Queue.take(events.listeners);
+				// The monitor sleeps to its next heartbeat only after its own heartbeat confirmed the connection.
+				yield* untilTimer(engine.timing.heartbeatInterval);
 			}),
 		reconnectWaitsPass: (...waits: readonly Duration.Input[]) =>
 			Effect.forEach(

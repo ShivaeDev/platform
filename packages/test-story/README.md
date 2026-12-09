@@ -712,7 +712,7 @@ Outside a story kit, `yield* watchedClock` instruments the active native TestClo
 
 ### Pinning a random draw
 
-`randomDraw(draw)` from `server/randomDraw.ts` is a Layer of Effect's `Random` whose every double draw is `draw` and every integer draw is `0`. Provide it where the kit runs code that jitters, such as a schedule from `backoff` in `@shivaedev/errors`, so a story can state exact waits. `Schedule.jittered` scales each delay between four fifths of it at draw `0` and six fifths at draw `1`, so `randomDraw(0.5)` makes every jittered wait exactly its delay. A trait that wants another draw stores it on the engine, and the verb that starts the jittering work provides `randomDraw` with the stored value:
+`randomDraw(draw)` from `server/randomDraw.ts` is a Layer of Effect's `Random` whose every double draw is `draw`, while `Random.nextInt` still draws from the `Random` it replaces. `Random.nextIntBetween`, `Random.nextBetween`, `Random.nextBoolean`, `Random.choice` and `Random.shuffle` read the double draw, so they read `draw` too. Provide it where the kit runs code that jitters, such as a schedule from `backoff` in `@shivaedev/errors`, so a story can state exact waits. `Schedule.jittered` scales each delay between four fifths of it at draw `0` and six fifths at draw `1`, so `randomDraw(0.5)` makes every jittered wait exactly its delay. A trait that wants another draw stores it on the engine, and the verb that starts the jittering work provides `randomDraw` with the stored value:
 
 ```ts
 verbs: (engine, story) => ({
