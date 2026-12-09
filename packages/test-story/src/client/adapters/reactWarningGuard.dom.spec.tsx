@@ -46,6 +46,12 @@ guardScreen.it.fails(
 	},
 );
 
+guardScreen.it("an update outside React's act leaves the story to its screen's own waits", [], function* ({ status, updatesOutsideAct }) {
+	yield* updatesOutsideAct();
+
+	expect(yield* status()).toBe("updated");
+});
+
 guardScreen.it.fails("the warnings guard fails a story that leaves console.error replaced", [], function* ({ holdsConsoleError }) {
 	yield* holdsConsoleError();
 });

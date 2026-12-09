@@ -32,6 +32,10 @@ export const expectCaughtError = Effect.fnUntraced(function* (matches: (error: u
 	};
 });
 
+// A live screen receives pushes while the story drives another screen or the database, so React's act warning reports timing the
+// story does not control; the screen driver waits and reads inside act, which is what the warning protects.
+const outsideAct = /not wrapped in act\(/u;
+
 function checked({ caughtErrors, consoleErrors, expectations }: Guard, recording: unknown) {
 	if (console.error !== recording) {
 		return Effect.die(
@@ -89,7 +93,9 @@ export const failOnReactWarnings = Effect.gen(function* () {
 			const original = console.error;
 			const opened: Guard = { caughtErrors: [], consoleErrors: [], expectations: [] };
 			function recording(...args: unknown[]): void {
-				opened.consoleErrors.push(args);
+				if (!outsideAct.test(String(args[0]))) {
+					opened.consoleErrors.push(args);
+				}
 			}
 			console.error = recording;
 			return { opened, original, recording };

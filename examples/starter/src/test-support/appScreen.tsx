@@ -4,27 +4,25 @@ import { Effect } from "effect";
 import type { RootOptions } from "react-dom/client";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
-import type { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { browserReads } from "@shivaedev/test-story/server/browserReads.ts";
+import type { AppAccess } from "#AppAccess.ts";
 import { App } from "#client/App.tsx";
 import { modules } from "#generated/client/modules.ts";
-import type { AppAuth } from "#server/AppAuth.ts";
+import { AppAuth } from "#server/AppAuth.ts";
 import { createCookieHost } from "#test-support/createCookieHost.ts";
 import type { RunningHost } from "#test-support/host.ts";
 import { acquireScreen, type ScreenSurface } from "#test-support/screenState.ts";
 
-export type MintedAccount = Effect.Success<ReturnType<typeof mintUser<typeof AppAuth>>>;
-
-// The kit seeds every account and row before the app renders, so no app update lands outside React's act.
 export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
-	readonly account: MintedAccount;
+	readonly account: { readonly name: string; readonly role?: typeof AppAccess.Role.Type };
 	readonly route: string;
-	readonly host: RunningHost;
+	readonly host?: RunningHost;
 	readonly renderOptions?: RootOptions;
 }) {
 	const host = yield* createCookieHost(options.host);
-	const { account } = options;
+	const account = yield* mintUser(AppAuth, host, options.account.name, { role: options.account.role });
 	yield* seedCookies(account.cookies);
 	const url = `${host.baseUrl}/rpc`;
 	const observed = yield* browserReads({

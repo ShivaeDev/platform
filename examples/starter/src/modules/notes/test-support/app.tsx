@@ -1,15 +1,14 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
-import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { createMemoryHistory } from "@tanstack/react-router";
 import { DateTime, Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { SqlClient } from "effect/sql";
-import { act as reactAct } from "react";
+import { act } from "react";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -61,7 +60,7 @@ export const notesApp = storyKit({
 	runIf: testDatabase,
 	stages: ["account", "transport", "screen"],
 	verbs: (engine, story) => {
-		const quietly = screenDriver({ act: reactAct, root: () => screenView(engine).container, tell: () => undefined });
+		const quietly = screenDriver({ act, root: () => screenView(engine).container, tell: () => undefined });
 		return {
 			...uiScreenVerbs(engine, story.tell),
 			...engine.members.verbs(story.tell),
@@ -73,7 +72,23 @@ export const notesApp = storyKit({
 					yield* quietly.click({ name: "Add note", role: "button" });
 					yield* settleScreen(engine, story.tell);
 				}),
-			arrivesAt: (path: string) => act(routeReached(engine.history, path)).pipe(Effect.andThen(settleScreen(engine, story.tell))),
+			arrivesAt: (path: string) =>
+				Effect.callback<void>((resume) => {
+					if (engine.history.location.pathname === path) {
+						resume(Effect.void);
+						return;
+					}
+					const unsubscribe = engine.history.subscribe(({ location }) => {
+						if (location.pathname === path) {
+							unsubscribe();
+							resume(Effect.void);
+						}
+					});
+					return Effect.sync(unsubscribe);
+				}).pipe(
+					Effect.timeoutOrElse({ duration: "10 seconds", orElse: () => Effect.die(`The app never reached ${path}`) }),
+					Effect.andThen(settleScreen(engine, story.tell)),
+				),
 			noteWrittenPastTheApp: Effect.fn("NotesApp.noteWrittenPastTheApp")(function* (name: string, title: string) {
 				story.tell(`a note ${JSON.stringify(title)} for ${name} is written straight to PostgreSQL, so no live update announces it`);
 				const sql = yield* SqlClient.SqlClient;
@@ -115,22 +130,6 @@ export const notesApp = storyKit({
 		};
 	},
 });
-
-function routeReached(history: RouterHistory, path: string) {
-	return Effect.callback<void>((resume) => {
-		if (history.location.pathname === path) {
-			resume(Effect.void);
-			return;
-		}
-		const unsubscribe = history.subscribe(({ location }) => {
-			if (location.pathname === path) {
-				unsubscribe();
-				resume(Effect.void);
-			}
-		});
-		return Effect.sync(unsubscribe);
-	}).pipe(Effect.timeoutOrElse({ duration: "10 seconds", orElse: () => Effect.die(`The app never reached ${path}`) }));
-}
 
 export function aliceAccount() {
 	return notesApp.trait("account", "alice has an account and is signed out", (engine) =>

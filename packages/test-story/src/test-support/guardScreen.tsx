@@ -1,9 +1,10 @@
 import { Effect } from "effect";
 import type { RootOptions } from "react-dom/client";
-import { type Rendered, render } from "#client/adapters/react.ts";
+import { act, type Rendered, render } from "#client/adapters/react.ts";
 import { expectCaughtError } from "#server/reactWarningGuard.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { BrokenScreen, FailureBoundary } from "#test/failureBoundary.tsx";
+import { StatusScreen } from "#test/StatusScreen.tsx";
 
 Object.assign(globalThis, { "IS_REACT_ACT_ENVIRONMENT": true });
 export class ScreenFailure extends Error {}
@@ -31,6 +32,16 @@ export const guardScreen = storyKit({
 					options,
 				);
 				state.roots.push(view);
+			}),
+		status: () => act(Effect.void).pipe(Effect.map(() => state.roots.at(-1)?.container.querySelector("output")?.textContent ?? "no status")),
+		updatesOutsideAct: () =>
+			Effect.gen(function* () {
+				story.tell("open a status screen and update it outside React's act");
+				const updates: ((status: string) => void)[] = [];
+				state.roots.push(yield* render(<StatusScreen exposes={(update) => updates.push(update)} />));
+				for (const update of updates) {
+					update("updated");
+				}
 			}),
 	}),
 });

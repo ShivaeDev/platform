@@ -67,7 +67,7 @@ export const adminSessionsOpen = adminSessions.trait(
 	function* (engine) {
 		yield* mintUser(AppAuth, engine.host, "bob");
 		const screen = yield* appScreen({
-			account: yield* mintUser(AppAuth, engine.host, "alice", { role: engine.role }),
+			account: { name: "alice", role: engine.role },
 			host: engine.host,
 			route: "/admin/sessions",
 		});

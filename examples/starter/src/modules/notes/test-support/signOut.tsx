@@ -4,7 +4,6 @@ import { act } from "react";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
 import { authAction } from "@shivaedev/react/client/authAction.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
-import { expectNoReactWarnings } from "@shivaedev/test-story/client/adapters/react.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AuthActions } from "#client/adapters/auth.ts";
@@ -14,8 +13,6 @@ import { notesClient } from "#modules/notes/test-support/client.ts";
 import { fakeHostApp } from "#modules/notes/test-support/fakeHostApp.ts";
 import { screenAuth } from "#modules/notes/test-support/screenAuth.ts";
 import { acquireScreen, type ScreenSurface, screenView } from "#test-support/screenState.ts";
-
-const warnings = expectNoReactWarnings();
 
 export const signOut = storyKit({
 	clock: Effect.runSync(DateTime.now),
@@ -34,9 +31,7 @@ export const signOut = storyKit({
 			),
 		};
 		const screen: ScreenSurface = { view: undefined };
-		const view = yield* acquireScreen(screen, {
-			onCaughtError: (error, info) => warnings.expectCaughtError((caught) => caught instanceof Error && caught.name === "Unauthorized")(error, info),
-		});
+		const view = yield* acquireScreen(screen);
 		const app = fakeHostApp(client.options, () => undefined, [marketingModule]);
 		function render(signedIn: boolean) {
 			client.session.signedIn = signedIn;
