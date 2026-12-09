@@ -68,7 +68,7 @@ export const sessionKeys = storyKit({
 			save: (person: Person, title: string) => {
 				const driver = section(engine, person);
 				return driver
-					.enter({ name: "Title", role: "textbox" }, title)
+					.enter({ label: "Title" }, title)
 					.pipe(Effect.andThen(driver.click({ name: "Save", role: "button" })), Effect.andThen(Effect.suspend(() => settle(engine, person))));
 			},
 			shown: (person: Person) =>

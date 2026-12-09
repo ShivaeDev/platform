@@ -96,6 +96,14 @@ export const labelledControl = screenApp.trait("screen", "a control has a visibl
 	);
 });
 
+export const fieldAndButtonShareName = screenApp.trait("screen", "a Search field sits beside a Search button", ({ root }) => {
+	root.insertAdjacentHTML("beforeend", '<input aria-label="Search"><button type="button">Search</button>');
+});
+
+export const fieldsShareLabel = screenApp.trait("screen", "two fields are both labelled Note", ({ root }) => {
+	root.insertAdjacentHTML("beforeend", "<label>Note <input></label><label>Note <textarea></textarea></label>");
+});
+
 export const styledText = screenApp.trait("screen", "a readout has styled blocks and hidden text", ({ root }) => {
 	root.insertAdjacentHTML(
 		"beforeend",

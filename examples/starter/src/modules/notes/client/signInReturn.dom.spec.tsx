@@ -26,9 +26,9 @@ signInApp.it(
 signInApp.it(
 	"a module's Sign in link returns the visitor to the module page after signing in",
 	[signInVisitor("/resume?tab=history", false, true)],
-	function* ({ followLink, heading, href, settle, submitsCredentials }) {
+	function* ({ clickControl, heading, href, settle, submitsCredentials }) {
 		yield* settle();
-		yield* followLink("Sign in");
+		yield* clickControl({ name: "Sign in", role: "link" });
 		yield* settle();
 		expect(new URL(yield* href(), "http://app.test").searchParams.get("returnTo")).toBe("/resume?tab=history");
 
@@ -45,7 +45,7 @@ signInApp.it(
 signInApp.it(
 	"a note route returns to the note and its query after sign-in",
 	[signInVisitor("/notes/1?tab=history")],
-	function* ({ draft, href, settle, submitsCredentials }) {
+	function* ({ controlValue, href, settle, submitsCredentials }) {
 		yield* settle();
 		expect(new URL(yield* href(), "http://app.test").searchParams.get("returnTo")).toBe("/notes/1?tab=history");
 
@@ -53,7 +53,7 @@ signInApp.it(
 		yield* settle();
 
 		yield* outcomes([
-			["editor", draft, "Deep note"],
+			["editor", () => controlValue({ label: "Title" }), "Deep note"],
 			["location", href, "/notes/1?tab=history"],
 		]);
 	},
@@ -80,10 +80,10 @@ for (const target of ["https://elsewhere.test/resume", "//elsewhere.test/resume"
 signInApp.it(
 	"after alice signs out, a session refresh keeps her on sign-in instead of the deep link she left",
 	[signInVisitor(SIGNED_TARGET, true)],
-	function* ({ click, heading, href, refreshSession, settle }) {
+	function* ({ clickControl, heading, href, refreshSession, settle }) {
 		yield* settle();
 		expect(yield* href()).toBe(SIGNED_TARGET);
-		yield* click("Sign out");
+		yield* clickControl({ name: "Sign out", role: "button" });
 		yield* settle();
 		expect(yield* href()).toBe("/sign-in");
 
@@ -100,13 +100,13 @@ signInApp.it(
 signInApp.it(
 	"a save refused for an expired session rechecks alice's session once and keeps her on Notes",
 	[signInVisitor("/", true)],
-	function* ({ alert, enter, expireSession, heading, href, sessionChecks, settle, submit }) {
+	function* ({ alert, enterControl, expireSession, heading, href, sessionChecks, settle, submitControl }) {
 		yield* settle();
 		expect(yield* sessionChecks()).toBe("one session check");
 		yield* expireSession();
-		yield* enter("Retain this draft");
+		yield* enterControl({ label: "New note" }, "Retain this draft");
 
-		yield* submit();
+		yield* submitControl();
 		yield* settle();
 
 		yield* outcomes([
@@ -121,15 +121,15 @@ signInApp.it(
 signInApp.it(
 	"typing after a refused save does not recheck alice's session again",
 	[signInVisitor("/", true)],
-	function* ({ enter, expireSession, sessionChecks, settle, submit }) {
+	function* ({ enterControl, expireSession, sessionChecks, settle, submitControl }) {
 		yield* settle();
 		yield* expireSession();
-		yield* enter("Retain this draft");
-		yield* submit();
+		yield* enterControl({ label: "New note" }, "Retain this draft");
+		yield* submitControl();
 		yield* settle();
 		expect(yield* sessionChecks()).toBe("2 session checks");
 
-		yield* enter("A newer draft");
+		yield* enterControl({ label: "New note" }, "A newer draft");
 		yield* settle();
 
 		expect(yield* sessionChecks()).toBe("2 session checks");

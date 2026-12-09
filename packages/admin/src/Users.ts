@@ -1,8 +1,8 @@
 import { Schema } from "effect";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { hasPermission } from "@shivaedev/identity/permission.ts";
 import { AssignRoles, DeleteUsers } from "@shivaedev/identity/roles.ts";
 import { UserListInput, userKeys } from "@shivaedev/identity/users.ts";
 import { adminUsersWire } from "#generated/Users.ts";
@@ -17,8 +17,8 @@ const ListUsers = query("list", {
 		const user = yield* SessionUser;
 		const list: UsersList = {
 			...(yield* listUsers(input)),
-			canChangeRoles: hasPermission(user, AssignRoles),
-			canDeleteUsers: hasPermission(user, DeleteUsers),
+			canChangeRoles: hasPermission(user.permissions, AssignRoles),
+			canDeleteUsers: hasPermission(user.permissions, DeleteUsers),
 			viewerId: user.id,
 		};
 		return list;

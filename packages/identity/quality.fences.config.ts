@@ -9,7 +9,7 @@ const IDENTITY_OPTIONAL_PEERS = Object.entries(identityManifest.peerDependencies
 const browserCode = files(
 	"packages/identity/src/identity.ts",
 	"packages/identity/src/middleware.ts",
-	"packages/identity/src/permission.ts",
+	"packages/identity/src/permissionMiddleware.ts",
 	"packages/identity/src/roles.ts",
 	"packages/identity/src/users.ts",
 );

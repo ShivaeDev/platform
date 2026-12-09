@@ -9,7 +9,7 @@ deletedAccountNotes.it(
 		yield* settle();
 		expect(yield* storedNoteOwners()).toStrictEqual(["Alice's note of alice", "Bob's note of bob"]);
 		yield* clickControl({ name: "Delete account", role: "button" });
-		yield* enterControl("input[type=password]", ALICE_PASSWORD);
+		yield* enterControl({ label: "Password" }, ALICE_PASSWORD);
 
 		yield* clickControl({ name: "Delete my account", role: "button" });
 		yield* settle();

@@ -1,7 +1,7 @@
 import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
-import { permissionMiddleware } from "@shivaedev/identity/permission.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { ExportReads as ExportReadsClient } from "#generated/test-support/ExportReads.ts";
 import { WorkspaceAdmin as WorkspaceAdminClient } from "#generated/test-support/WorkspaceAdmin.ts";
 import { adminPage } from "#page.ts";

@@ -18,7 +18,7 @@ export function hostOptions() {
 		},
 		clock: "test" as const,
 		*create() {
-			const state = emptyHost();
+			const state = yield* emptyHost;
 			yield* Effect.addFinalizer(() =>
 				Effect.gen(function* () {
 					for (const cleanup of state.cleanup.toReversed()) {
@@ -35,7 +35,7 @@ export function hostOptions() {
 			bootFailure: state.bootFailure,
 			calls: state.calls,
 			lifecycle: state.lifecycle,
-			logs: state.logs,
+			logs: state.logs.logs,
 			lookups: state.lookups,
 		}),
 		name: "app host",

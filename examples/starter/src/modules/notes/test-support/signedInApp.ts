@@ -4,7 +4,6 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notes } from "#modules/notes/model.ts";
 import { notesHttp } from "#modules/notes/test-support/http.ts";
-import { screenActions } from "#modules/notes/test-support/screenActions.ts";
 import { screenObservations } from "#modules/notes/test-support/screenObservations.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { appScreen } from "#test-support/appScreen.tsx";
@@ -26,7 +25,6 @@ export const signedInApp = storyKit({
 	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
-		...screenActions(engine, story.tell),
 		...screenObservations(engine),
 		...uiScreenVerbs(engine, story.tell),
 		bobAddsNote: (title: string) => {

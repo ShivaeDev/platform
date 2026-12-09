@@ -5,6 +5,7 @@ import { failureOf } from "#test/failureOf.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { driveWorkers, wakeWorkers } from "#test/postgres/driveWorkers.ts";
 import { admin, controllerWorking, until } from "#test/postgres/engine.ts";
+import { messageOf } from "#test/postgres/runtimeLogs.ts";
 import { deadLetterSources, idOf, testingOf } from "#test/postgres/verbs.ts";
 import { untilWork } from "#test/workers.ts";
 
@@ -102,10 +103,12 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 		},
 		untilLogged: (fragment: string) => {
 			tell(`wait until a log line mentions "${fragment}"`);
-			return patiently(
-				`a log line mentions "${fragment}"`,
-				untilWork(engine.work, () => (engine.logs.some(({ message }) => JSON.stringify(message).includes(fragment)) ? true : undefined)),
-			);
+			return engine.logs
+				.untilLogged((log) => JSON.stringify(messageOf(log)).includes(fragment), {
+					name: `a log line mentions "${fragment}"`,
+					timeout: "20 seconds",
+				})
+				.pipe(Effect.orDie, Effect.asVoid);
 		},
 		untilPassed: (gate: string) => {
 			tell(`wait until the work at the ${gate} gate has gone on`);

@@ -66,15 +66,14 @@ export const adminScreens = storyKit({
 				);
 				yield* (yield* client.client)["admin.users.changeRole"]({ role, userId: engine.accounts.get(target)?.user.id ?? "missing" });
 			}),
-			choosesRole: (name: string, role: string) =>
-				Effect.andThen(controls.select({ name: `Role for ${name}@app.test`, role: "combobox" }, role), ui.settle()),
+			choosesRole: (name: string, role: string) => Effect.andThen(controls.select({ label: `Role for ${name}@app.test` }, role), ui.settle()),
 			heading: ui.heading,
 			noteStatistics: () =>
 				Effect.sync(() =>
 					Object.fromEntries([...container().querySelectorAll("dl dt")].map((term) => [term.textContent, term.nextElementSibling?.textContent])),
 				),
 			opensNoteStatistics: () => Effect.andThen(ui.clickControl({ name: "Note statistics", role: "link" }), ui.settle()),
-			queueFilter: () => Effect.sync(() => controls.selection({ name: "Queue", role: "combobox" }).options.map(({ value }) => value)),
+			queueFilter: () => Effect.sync(() => controls.selection({ label: "Queue" }).options.map(({ value }) => value)),
 			refreshesUsers: () =>
 				Effect.andThen(ui.clickControl({ name: "Refresh users", role: "button" }), settleScreen(engine, story.tell, isClientIdle)),
 			roleControl: (name: string) => Effect.sync(() => (userRow(name).querySelector("select") === null ? "not offered" : "offered")),

@@ -2,6 +2,7 @@ import { Clock } from "effect";
 import { SqlClient } from "effect/sql";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { connectionVerbs } from "#test/postgres/connections.ts";
@@ -14,6 +15,7 @@ import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
 import { listingVerbs } from "#test/postgres/listingVerbs.ts";
 import { readouts } from "#test/postgres/readouts.ts";
 import { releaseVerbs } from "#test/postgres/releaseVerbs.ts";
+import { timelineLines } from "#test/postgres/runtimeLogs.ts";
 import { scheduleVerbs } from "#test/postgres/scheduleVerbs.ts";
 import { teardownVerbs } from "#test/postgres/teardownVerbs.ts";
 import { timeVerbs } from "#test/postgres/timeVerbs.ts";
@@ -26,9 +28,9 @@ export const database = storyKit({
 	clock: "test",
 	*create() {
 		const { url } = yield* PostgresTestDatabase;
-		return databaseEngine(url, yield* SqlClient.SqlClient, yield* Clock.currentTimeMillis, yield* spanRecorder);
+		return databaseEngine(url, yield* SqlClient.SqlClient, yield* Clock.currentTimeMillis, yield* spanRecorder, yield* logRecorder);
 	},
-	inspect: (engine) => ({ logs: engine.logs, startups: [...engine.startups], timeline: engine.timeline }),
+	inspect: (engine) => ({ logs: engine.logs.logs, startups: [...engine.startups], timeline: timelineLines(engine) }),
 	layer: postgresLayer,
 	name: "jobs runtimes over a real PostgreSQL database",
 	runIf: testDatabase,

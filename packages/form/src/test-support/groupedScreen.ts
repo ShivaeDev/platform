@@ -53,10 +53,10 @@ export const groupedScreen = storyKit({
 	verbs: (view, story) => {
 		const driver = screenDriver({ act, root: view.container, tell: story.tell });
 		return {
-			enterLow: (value: string) => driver.enter({ name: "energy.low", role: "textbox" }, value),
+			enterLow: (value: string) => driver.enter({ label: "energy.low" }, value),
 			feedback: () => Effect.sync(() => view.container.querySelector('[data-error="energy.low"]')?.textContent),
 			saved: () => Effect.sync(() => view.container.querySelector("output")?.textContent),
-			shownExpected: () => Effect.sync(() => driver.value({ name: "energy.expected", role: "textbox" })),
+			shownExpected: () => Effect.sync(() => driver.value({ label: "energy.expected" })),
 			submit: () => driver.click({ name: "Save", role: "button" }),
 		};
 	},

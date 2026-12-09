@@ -36,6 +36,10 @@ export function adminVerbs(host: AdminHost, story: { tell: (line: string) => voi
 			story.tell("the caller calls the owner-only RPC");
 			return yield* call((client) => client.ownerTools());
 		}),
+		callPurgeTools: Effect.fn("AuthStory.callPurgeTools")(function* () {
+			story.tell("the caller calls the tools RPC whose handler also requires tools.manage");
+			return yield* call((client) => client.purgeTools());
+		}),
 		clientSession: Effect.fn("AuthStory.clientSession")(function* () {
 			story.tell("read the client session through the auth HTTP endpoint");
 			const response = yield* Effect.promise(() =>

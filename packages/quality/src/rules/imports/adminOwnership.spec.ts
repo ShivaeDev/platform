@@ -43,7 +43,7 @@ importStory.it(
 		repositoryHas(
 			{
 				content:
-					'import { requirePermission as demand } from "@shivaedev/identity/permission.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport const handler = () => demand(ReadStatistics);',
+					'import { requirePermission as demand } from "@shivaedev/identity/server/requirePermission.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport const handler = () => demand(ReadStatistics);',
 				path: "src/modules/notes/server/handler.ts",
 			},
 			{ content: "export const ReadStatistics = {};", path: "src/modules/admin/permissions.ts" },
@@ -239,7 +239,7 @@ importStory.it(
 		repositoryHas(
 			{
 				content:
-					'import { permissionMiddleware } from "@shivaedev/identity/permission.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport class StatisticsPermission extends permissionMiddleware<StatisticsPermission>()("Statistics", ReadStatistics) {}',
+					'import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";\nimport { ReadStatistics } from "../../admin/permissions.ts";\nexport class StatisticsPermission extends permissionMiddleware<StatisticsPermission>()("Statistics", ReadStatistics) {}',
 				path: "src/modules/notes/StatisticsPermission.ts",
 			},
 			{ content: "export const ReadStatistics = {};", path: "src/admin/permissions.ts" },

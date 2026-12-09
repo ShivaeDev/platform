@@ -68,6 +68,10 @@ Verbs and readouts return outcomes in the domain's words, such as `"unauthorized
 
 Good: a verb submits a title, a readout returns the displayed title, and the spec compares it with the requested title. Bad: a “save succeeds” helper runs setup, saves and asserts internally.
 
+## Reach the screen the way its user does
+
+A screen verb names its target as a user perceives it, so the story fails when that name breaks. Each element has one name in every verb: a native form control by its label, such as `enter({ label: "Password" }, password)` or `find({ label: "Due date" })`, including password, date and time inputs, which have no role; everything else by role and accessible name, such as `click({ role: "button", name: "Save" })`. Do not look up a label's `for` id or select a field by its type in the kit; the screen driver already resolves labels.
+
 ## Lay out the story so the action stands out
 
 A reader looks for what happens first, so a blank line separates the action from the setup before it and the checks after it. When the claim is a change, assert the state before it too; without the before, “loses every session” could mean it never had any.
@@ -102,6 +106,8 @@ A nested partial expectation can be `{ account: { sessions: atMost(0) } }`, and 
 ## Settle on the engine's signals
 
 A story waits on the engine's own signals: a queue the engine offers to, a Deferred it completes, `story.runUntil`, or a screen driver's `settle()`.
+
+A kit waits for a log line with `logRecorder`'s `untilLogged`, never with a logger of its own.
 
 Stories and kits never wait on real time: real sleeps, wall-clock polling, `Date.now()`, real timers and fake timers in test code are forbidden. Drive elapsed time through the kit's [controlled clock](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#waiting-for-a-timer). If a kit needs an outside engine's time, it drives that engine's time too. Advancing Effect's clock alone does not advance another runtime, database or simulation clock. Keep these clocks under the kit's control rather than waiting for wall time.
 

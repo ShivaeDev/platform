@@ -1,7 +1,8 @@
 import { inspect } from "node:util";
-import { Cause, Context, Effect, Exit, Layer, Logger, ManagedRuntime, Option } from "effect";
+import { Cause, Context, Effect, Exit, Layer, ManagedRuntime, Option } from "effect";
 import { HttpBody, HttpClient } from "effect/http";
 import { OtlpExporter } from "effect/observability";
+import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { otlpHttpClient } from "#otlpHttpClient.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
@@ -36,7 +37,7 @@ function spanWords(span: OtlpSpan) {
 	};
 }
 
-export function logWords(entry: HostState["logs"][number]) {
+export function logWords(entry: RecordedLog) {
 	return {
 		annotations: entry.annotations,
 		level: entry.level,
@@ -60,25 +61,29 @@ function reasonWords(reason: Cause.Reason<unknown>) {
 
 export function traceVerbs(state: HostState, tell: (line: string) => void) {
 	return {
+		blobStorageUrl: () =>
+			state.blobStorageUrl === undefined
+				? Effect.die(new Error("Configure the host with callbackDiagnostics before reading its blob storage URL"))
+				: Effect.succeed(state.blobStorageUrl),
 		collectorAnswers: (count: number) => {
 			tell(`the native OTLP HTTP client posts ${count} exports in a row to the collector`);
 			return io(() => collectorAnswers(state, count));
 		},
 		diagnosticLog: (message: string) =>
-			Effect.sync(() => state.logs.find((entry) => logWords(entry).message.includes(message))?.annotations ?? `no log mentioning ${message}`),
+			Effect.sync(() => state.logs.logs.find((entry) => logWords(entry).message.includes(message))?.annotations ?? `no log mentioning ${message}`),
 		diagnosticLogMentions: (message: string, ...texts: readonly string[]) =>
 			Effect.sync(() => {
 				const logs = inspect(
-					state.logs.filter((entry) => logWords(entry).message.includes(message)),
+					state.logs.logs.filter((entry) => logWords(entry).message.includes(message)),
 					{ depth: 20 },
 				);
 				return texts.filter((text) => logs.includes(text));
 			}),
 		diagnosticLogs: (message: string) =>
-			Effect.sync(() => state.logs.filter((entry) => logWords(entry).message.includes(message)).map(({ annotations }) => annotations)),
+			Effect.sync(() => state.logs.logs.filter((entry) => logWords(entry).message.includes(message)).map(({ annotations }) => annotations)),
 		diagnosticSinks: (name: string) =>
 			Effect.sync(() => ({
-				log: state.logs.find((log) => Array.isArray(log.message) && log.message.includes(name))?.annotations,
+				log: state.logs.logs.find((log) => [log.message].flat().includes(name))?.annotations,
 				report: state.reported.map((cause) => Option.getOrUndefined(Cause.findErrorOption(cause)))[0],
 				span: Object.fromEntries(
 					(state.receiver?.spans.find((span) => span.name === name)?.attributes ?? []).map(({ key, value }) => [
@@ -118,7 +123,7 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 		exportPaths: () => Effect.sync(() => (state.receiver?.requests ?? []).map(({ path }) => path)),
 		exports: () => Effect.sync(() => state.receiver?.requests ?? []),
 		exportsMentioning: (text: string) => Effect.sync(() => (state.receiver?.requests ?? []).filter(({ body }) => body.includes(text)).length),
-		exportWarnings: () => Effect.sync(() => state.logs.filter(({ level }) => level === "Warn").map(logWords)),
+		exportWarnings: () => Effect.sync(() => state.logs.logs.filter(({ level }) => level === "Warn").map(logWords)),
 		flushedRequest: () => {
 			tell("a traced RPC request is answered and the exporter flushes its batch");
 			return finishExports(
@@ -132,7 +137,7 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 		},
 		logMentions: (...secrets: readonly string[]) =>
 			Effect.sync(() => {
-				const logs = inspect(state.logs, { depth: 20 });
+				const logs = inspect(state.logs.logs, { depth: 20 });
 				return secrets.filter((secret) => logs.includes(secret));
 			}),
 		nativeSpanFailure: (name: string) =>
@@ -168,7 +173,7 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 				const reports = state.reported.map((cause) => `${Cause.pretty(cause)}\n${inspect(cause, { depth: 20 })}`).join("\n");
 				return texts.filter((text) => reports.includes(text));
 			}),
-		rpcLogs: (method: string) => Effect.sync(() => state.logs.filter(({ annotations }) => annotations["rpc.method"] === method).map(logWords)),
+		rpcLogs: (method: string) => Effect.sync(() => state.logs.logs.filter(({ annotations }) => annotations["rpc.method"] === method).map(logWords)),
 		serverSpan: (name: string) =>
 			Effect.sync(() => {
 				const span = serverSpans(state).find((candidate) => candidate.name === name);
@@ -188,19 +193,16 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 
 async function collectorAnswers(state: HostState, count: number) {
 	const answers: string[] = [];
-	const logger = Logger.make((options) => {
-		state.logs.push({ annotations: {}, attempt: state.receiver?.requests.length ?? 0, level: options.logLevel, message: options.message });
-	});
-	const runtime = ManagedRuntime.make(otlpHttpClient().pipe(Layer.provideMerge(Logger.layer([logger]))));
+	const runtime = ManagedRuntime.make(otlpHttpClient().pipe(Layer.provideMerge(state.logs.layer)));
 	try {
 		for (let attempt = 0; attempt < count; attempt += 1) {
-			const warnings = state.logs.filter(({ level }) => level === "Warn").length;
+			const warnings = state.logs.logs.filter(({ level }) => level === "Warn").length;
 			const response = await runtime.runPromise(
 				Effect.flatMap(HttpClient.HttpClient, (client) =>
 					client.post(`${state.receiver?.url ?? ""}/v1/traces`, { body: HttpBody.jsonUnsafe({ resourceSpans: [] }) }),
 				),
 			);
-			const warned = state.logs.filter(({ level }) => level === "Warn").length > warnings;
+			const warned = state.logs.logs.filter(({ level }) => level === "Warn").length > warnings;
 			answers.push(`${response.status} ${warned ? "warned" : "quiet"}`);
 		}
 		return answers;

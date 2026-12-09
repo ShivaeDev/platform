@@ -57,9 +57,9 @@ export const rejectedNameScreen = storyKit({
 			});
 		}
 		return {
-			enterName: (value: string) => driver.enter({ name: "Name", role: "textbox" }, value),
-			focusName: () => driver.focus({ name: "Name", role: "textbox" }),
-			leaveName: () => driver.blur({ name: "Name", role: "textbox" }),
+			enterName: (value: string) => driver.enter({ label: "Name" }, value),
+			focusName: () => driver.focus({ label: "Name" }),
+			leaveName: () => driver.blur({ label: "Name" }),
 			message: () => Effect.sync(() => view.container.querySelector('[role="alert"]')?.textContent),
 			submit: () =>
 				perform("submit the name", async () => {

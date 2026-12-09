@@ -7,7 +7,7 @@ accountDeletion.it(
 	function* ({ clickControl, enterControl, heading, href, settle }) {
 		yield* settle();
 		yield* clickControl({ name: "Delete account", role: "button" });
-		yield* enterControl("input[type=password]", ALICE_PASSWORD);
+		yield* enterControl({ label: "Password" }, ALICE_PASSWORD);
 
 		yield* clickControl({ name: "Delete my account", role: "button" });
 		yield* settle();
@@ -25,7 +25,7 @@ accountDeletion.it(
 	function* ({ clickControl, dialogAlert, enterControl, heading, href, settle }) {
 		yield* settle();
 		yield* clickControl({ name: "Delete account", role: "button" });
-		yield* enterControl("input[type=password]", "not-alice-password");
+		yield* enterControl({ label: "Password" }, "not-alice-password");
 
 		yield* clickControl({ name: "Delete my account", role: "button" });
 		yield* settle();
@@ -44,7 +44,7 @@ accountDeletion.it(
 	function* ({ clickControl, controlTexts, enterControl, settle }) {
 		yield* settle();
 		yield* clickControl({ name: "Delete account", role: "button" });
-		yield* enterControl("input[type=password]", "not-alice-password");
+		yield* enterControl({ label: "Password" }, "not-alice-password");
 
 		for (let attempt = 0; attempt < 4; attempt += 1) {
 			yield* clickControl({ name: "Delete my account", role: "button" });

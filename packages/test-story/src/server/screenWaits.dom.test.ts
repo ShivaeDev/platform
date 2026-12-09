@@ -46,13 +46,13 @@ waitScreen.it("finds an alert by its visible text", [], function* ({ click, find
 waitScreen.it("selects a portalled plan and renders its React change", [openDialog], function* ({ select, text }) {
 	expect(text({ name: "Chosen plan", role: "status" })).toBe("free");
 
-	yield* select({ name: "Plan", role: "combobox" }, "team");
+	yield* select({ label: "Plan" }, "team");
 
 	expect(text({ name: "Chosen plan", role: "status" })).toBe("team");
 });
 
 waitScreen.it("enters and submits a portalled form", [openDialog], function* ({ enter, submit, text }) {
-	yield* enter({ name: "City", role: "textbox" }, "Paris");
+	yield* enter({ label: "City" }, "Paris");
 
 	yield* submit({ name: "Preferences form", role: "form" });
 

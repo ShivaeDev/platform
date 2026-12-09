@@ -753,18 +753,17 @@ const Mine = query("mine", {
 
 ```ts
 import { Effect, Schema } from "effect";
-import { permission } from "@shivaedev/access/permission.ts";
+import { hasPermission, permission } from "@shivaedev/access/permission.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { hasPermission } from "@shivaedev/identity/permission.ts";
 import { NotesRepository } from "./services.ts";
 
 const notes = collection("notes", Schema.Number);
 const ManageNotes = permission("notes.manage").any;
 const AllNotes = query("allNotes", {
-	readPolicy: permissionReadPolicy(ManageNotes, (required) => Effect.map(SessionUser, (user) => hasPermission(user, required))),
+	readPolicy: permissionReadPolicy(ManageNotes, (required) => Effect.map(SessionUser, (user) => hasPermission(user.permissions, required))),
 	readsCollections: [notes],
 	*run() {
 		return yield* (yield* NotesRepository).findMany({ select: ["title"] });

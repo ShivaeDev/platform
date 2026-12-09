@@ -62,7 +62,7 @@ export const catalogSearch = storyKit(
 			searched: (text: string) =>
 				screen
 					.driver(opened(state).view.container)
-					.enter({ name: "Search", role: "textbox" }, text)
+					.enter({ label: "Search" }, text)
 					.pipe(Effect.andThen(screen.act(`the catalog receives the search for ${JSON.stringify(text)}`, () => receive(state)))),
 			searching: () => Effect.sync(() => (opened(state).view.container.querySelector("[role=status]") === null ? "idle" : "searching")),
 			secondsPass: (seconds: number) => screen.act(`${seconds} seconds pass`, () => TestClock.adjust(`${seconds} seconds`)),

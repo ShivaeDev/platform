@@ -11,7 +11,7 @@ function withArguments(extra: readonly string[]) {
 
 export function processVerbs(engine: Engine, tell: (line: string) => void) {
 	const { process } = engine;
-	const settled = process.settledUnless(() => engine.io.control.stalled > 0 || engine.output.state.callback === "pending");
+	const settled = process.settledUnless(() => engine.github.transport.stalled() > 0 || engine.output.state.callback === "pending");
 	function run(extra: readonly string[]) {
 		return program(programArguments(engine, ...extra), engine.output.emit, diagnosticTo(engine)).pipe(
 			Effect.provide(engine.context),
@@ -64,11 +64,11 @@ export function processVerbs(engine: Engine, tell: (line: string) => void) {
 		stalledRequestWaits: (duration: Duration.Input) =>
 			Effect.gen(function* () {
 				tell(`the unanswered request waits ${String(duration)}`);
-				yield* process.until(() => engine.io.control.stalled > 0);
+				yield* process.until(() => engine.github.transport.stalled() > 0);
 				const clock = yield* Clock.Clock;
 				const target = clock.currentTimeMillisUnsafe() + Duration.toMillis(duration);
 				yield* TestClock.setTime(target);
-				yield* process.until(() => engine.io.control.stalled === 0 || Math.min(...process.state.timers) > target);
+				yield* engine.github.transport.abandoned;
 				yield* settled;
 			}),
 		startWatch: (...extra: string[]) =>

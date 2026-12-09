@@ -2,9 +2,9 @@ import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import { requirePermission } from "@shivaedev/access/requirePermission.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { type Identity, SessionUser } from "#identity.ts";
+import type { Identity, SessionUser } from "#identity.ts";
+import { requirePermission } from "#server/requirePermission.ts";
 import type { SessionPolicy } from "#server/SessionPolicy.ts";
 import { withSessionUser } from "#server/session.ts";
 
@@ -29,10 +29,7 @@ export function permissionRoute(permission: Permission) {
 	> =>
 		Effect.gen(function* () {
 			const request = yield* HttpServerRequest.HttpServerRequest;
-			return yield* Effect.andThen(
-				Effect.flatMap(SessionUser, (user) => requirePermission(user, permission)),
-				Effect.context<Identity | SessionUser>(),
-			).pipe(
+			return yield* Effect.andThen(requirePermission(permission), Effect.context<Identity | SessionUser>()).pipe(
 				withSessionUser(request.headers, request.url),
 				Effect.matchEffect({
 					onFailure: (error) => Effect.succeed(rejection(error)),

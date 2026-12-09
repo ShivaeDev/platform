@@ -28,10 +28,10 @@ for (const title of ["", "   "]) {
 	screens.it(
 		`a ${title === "" ? "blank" : "whitespace-only"} title asks for a title without saving or reading the list again`,
 		[notesRoute()],
-		function* ({ alert, enter, listReads, settle, shownNotes, submit }) {
-			yield* enter(title);
+		function* ({ alert, enterControl, listReads, settle, shownNotes, submitControl }) {
+			yield* enterControl({ label: "New note" }, title);
 
-			yield* submit();
+			yield* submitControl();
 			yield* settle();
 
 			yield* outcomes([
@@ -46,17 +46,17 @@ for (const title of ["", "   "]) {
 screens.it(
 	"adding a note lists it, clears the field and reads the list again",
 	[notesRoute()],
-	function* ({ alert, draft, enter, listReads, settle, shownNotes, submitNewNote }) {
+	function* ({ alert, controlValue, enterControl, listReads, settle, shownNotes, submitNewNote }) {
 		yield* settle();
 		expect(yield* shownNotes()).toStrictEqual(["no notes yet"]);
-		yield* enter("First note");
+		yield* enterControl({ label: "New note" }, "First note");
 
 		yield* submitNewNote();
 		yield* settle();
 
 		yield* outcomes([
 			["notes", shownNotes, ["First note"]],
-			["draft", draft, ""],
+			["draft", () => controlValue({ label: "New note" }), ""],
 			["alert", alert, "no alert"],
 			["list reads", listReads, "2 list reads"],
 		]);
@@ -89,13 +89,13 @@ for (const { given, trigger, shown } of [
 	screens.it(
 		`while a ${trigger} reloads the list, the screen keeps showing ${shown.join(", ")} with Refresh ${trigger === "Refresh" ? "disabled" : "enabled"}`,
 		given,
-		function* ({ click, startWordCount, holdNotesList, refreshButton, settle, shownNotes, waitForList }) {
+		function* ({ clickControl, holdNotesList, refreshButton, settle, shownNotes, startWordCount, waitForList }) {
 			yield* settle();
 			expect(yield* shownNotes()).toStrictEqual(shown);
 			yield* holdNotesList();
 
 			if (trigger === "Refresh") {
-				yield* click("Refresh");
+				yield* clickControl({ name: "Refresh", role: "button" });
 			} else {
 				yield* startWordCount(2);
 			}
@@ -112,10 +112,10 @@ for (const { given, trigger, shown } of [
 screens.it(
 	"Refresh is enabled again once the reloaded list arrives",
 	[notesRoute()],
-	function* ({ click, holdNotesList, refreshButton, releaseNotesList, settle, waitForList }) {
+	function* ({ clickControl, holdNotesList, refreshButton, releaseNotesList, settle, waitForList }) {
 		yield* settle();
 		yield* holdNotesList();
-		yield* click("Refresh");
+		yield* clickControl({ name: "Refresh", role: "button" });
 		yield* waitForList();
 		expect(yield* refreshButton()).toBe("disabled");
 

@@ -81,6 +81,19 @@ auth.it(
 	},
 );
 
+for (const [caller, role, answer] of [
+	["an admin without tools.manage is refused as forbidden", "admin", "failed with forbidden"],
+	["an admin who is also an owner purges the tools", "admin,owner", "Tools purged by member@example.test"],
+] as const) {
+	auth.it(
+		`behind the tools middleware, a handler that also requires tools.manage: ${caller}`,
+		[signedInWithRole(role)],
+		function* ({ callPurgeTools }) {
+			expect(yield* callPurgeTools()).toBe(answer);
+		},
+	);
+}
+
 auth.it(
 	"revoking the admin's session refuses the admin route and RPC as unauthorized",
 	[signedInWithRole("admin")],

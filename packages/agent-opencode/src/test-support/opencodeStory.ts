@@ -145,15 +145,17 @@ export const openCode = storyKit({
 		};
 	},
 });
-export const lostAcknowledgement = openCode.trait("backend", "the peer drops prompt acknowledgements", (engine) => {
-	engine.peer.promptResponse("drop");
-});
-export const refusedPrompt = openCode.trait("backend", "the peer refuses prompt delivery", (engine) => {
-	engine.peer.promptResponse("refuse");
-});
-export const stalledCatalogue = openCode.trait("backend", "the peer never answers the model catalogue", (engine) => {
-	engine.peer.catalogueResponse("stall");
-});
-export const oversizedCatalogue = openCode.trait("backend", "the peer answers the model catalogue with 9 MiB", (engine) => {
-	engine.peer.catalogueResponse("oversized");
-});
+export const lostAcknowledgement = openCode.trait("backend", "the peer drops prompt acknowledgements", (engine) =>
+	engine.peer.dropsPromptAcknowledgements.pipe(Effect.asVoid),
+);
+export const refusedPrompt = openCode.trait("backend", "the peer refuses prompt delivery", (engine) =>
+	engine.peer.refusesPrompts.pipe(Effect.asVoid),
+);
+export const stalledCatalogue = openCode.trait("backend", "the peer never answers the model catalogue", (engine) =>
+	engine.peer.stallsCatalogue.pipe(Effect.asVoid),
+);
+export const oversizedCatalogue = openCode.trait(
+	"backend",
+	"the peer answers the model catalogue with 9 MiB",
+	(engine) => engine.peer.oversizedCatalogue,
+);

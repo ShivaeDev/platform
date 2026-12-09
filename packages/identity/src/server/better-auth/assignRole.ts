@@ -1,6 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { hasPermission } from "@shivaedev/access/permission.ts";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
@@ -38,7 +39,7 @@ export const assignRole = Effect.fn("Identity.assignRole")(function* <TRole exte
 		if (target.value.role === role) {
 			return false;
 		}
-		if (!auth.roles.hasPermission(role, AssignRoles)) {
+		if (!hasPermission(auth.roles.grants(role), AssignRoles)) {
 			yield* guardLastAssigner(auth.options, assignerRoles(auth.roles), userId, target.value.role);
 		}
 		yield* sql`update ${sql(user.table)} set ${sql(user.role)} = ${role}, ${sql(user.updatedAt)} = now() where id = ${userId}`;
