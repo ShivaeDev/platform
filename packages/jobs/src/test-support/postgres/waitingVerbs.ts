@@ -103,15 +103,12 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 		},
 		untilLogged: (fragment: string) => {
 			tell(`wait until a log line mentions "${fragment}"`);
-			return patiently(
-				`a log line mentions "${fragment}"`,
-				engine.logs
-					.untilLogged((log) => JSON.stringify(messageOf(log)).includes(fragment), {
-						name: `a log line mentions "${fragment}"`,
-						timeout: "20 seconds",
-					})
-					.pipe(Effect.orDie),
-			);
+			return engine.logs
+				.untilLogged((log) => JSON.stringify(messageOf(log)).includes(fragment), {
+					name: `a log line mentions "${fragment}"`,
+					timeout: "20 seconds",
+				})
+				.pipe(Effect.orDie, Effect.asVoid);
 		},
 		untilPassed: (gate: string) => {
 			tell(`wait until the work at the ${gate} gate has gone on`);
