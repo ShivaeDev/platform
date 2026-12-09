@@ -78,3 +78,13 @@ origins.it(
 		]);
 	},
 );
+
+origins.it("a declared sibling signs out through auth with its cookie", traits, function* ({ authSignOut }) {
+	expect(yield* authSignOut({ cookie: true, origin: SIBLING_ORIGIN })).toBe("signed out");
+});
+
+origins.it("auth refuses an undeclared sibling's cookie sign-out as an invalid origin", traits, function* ({ authSignOut }) {
+	expect(yield* authSignOut({ cookie: true, origin: "https://other.example.com" })).toBe(
+		'forbidden: {"message":"Invalid origin","code":"INVALID_ORIGIN"}',
+	);
+});

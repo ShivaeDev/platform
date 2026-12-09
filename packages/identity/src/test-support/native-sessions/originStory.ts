@@ -10,13 +10,18 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 interface State {
 	host?: Host;
 	nativeOrigins?: readonly string[] | undefined;
+	publicUrl?: string;
 	siblingOrigins?: readonly string[];
 	trustedProxy?: string;
 }
 export const origins = storyKit({
 	after: {
 		*configured(state) {
-			state.host = yield* startHost(state.nativeOrigins, { siblingOrigins: state.siblingOrigins, trustedProxy: state.trustedProxy });
+			state.host = yield* startHost(state.nativeOrigins, {
+				publicUrl: state.publicUrl,
+				siblingOrigins: state.siblingOrigins,
+				trustedProxy: state.trustedProxy,
+			});
 		},
 	},
 	around: withIdentityDatabase,
@@ -55,7 +60,13 @@ export function forwardedNative(authority = "app.example", protocol = "https") {
 }
 
 export function siblingOrigins(allow: readonly string[]) {
-	return origins.trait("configured", "identity trusts the sibling browser origins", (state) => {
+	return origins.trait("configured", "the mount's browser origin policy trusts the sibling origins and the host's own", (state) => {
 		state.siblingOrigins = allow;
+	});
+}
+
+export function publicUrl(url: string) {
+	return origins.trait("configured", `PUBLIC_URL is ${url} and the mount keeps its default browser origin policy`, (state) => {
+		state.publicUrl = url;
 	});
 }

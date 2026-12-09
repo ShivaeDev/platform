@@ -64,7 +64,9 @@ export function sessionVerbs(host: Host, accounts: Map<string, Account>, tell: (
 		signsOut: (caller: Caller) =>
 			Effect.gen(function* () {
 				tell(`a client with ${callerWords(caller)} signs out through the mounted auth route`);
-				const response = yield* authRequest(host, "sign-out", headersOf(caller), {});
+				// A browser sends its page's Origin with a cookie POST, and Better Auth refuses a cookie sign-out without one.
+				const origin = caller.cookie !== undefined && caller.origin === undefined ? { origin: host.baseUrl } : {};
+				const response = yield* authRequest(host, "sign-out", { ...headersOf(caller), ...origin }, {});
 				yield* Effect.promise(() => response.text());
 				if (!response.ok) {
 					return yield* Effect.die(`Sign-out answered ${response.status}`);

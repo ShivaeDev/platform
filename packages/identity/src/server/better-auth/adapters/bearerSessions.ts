@@ -6,16 +6,6 @@ export function withBearerSessions<TOptions extends BetterAuthOptions>(options: 
 	return enabled ? { ...options, plugins: [...(options.plugins ?? []), bearer({ requireSignature: true })] } : options;
 }
 
-export function nativeTrustedOrigins(
-	trusted: NonNullable<BetterAuthOptions["trustedOrigins"]>,
-	nativeOrigins: readonly string[] = [],
-): NonNullable<BetterAuthOptions["trustedOrigins"]> {
-	if (nativeOrigins.length === 0) {
-		return trusted;
-	}
-	return typeof trusted === "function" ? async (request) => [...(await trusted(request)), ...nativeOrigins] : [...trusted, ...nativeOrigins];
-}
-
 export function hasSessionCookie(headers: Headers, cookieName: string): boolean {
 	return (
 		headers

@@ -29,10 +29,7 @@ export const clientIpHost = Effect.fn("ClientIpStory.clientIpHost")(function* (e
 				group: Ping,
 				handlers: pingHandlers,
 				routes: Layer.merge(mounted.routes, proxyPeer === undefined ? Layer.empty : railwayPeer(proxyPeer)),
-				sessions: Layer.succeed(SessionPolicy, {
-					origin: () => true,
-					provider: mounted.sessions.provider,
-				}),
+				sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 			}),
 		);
 	}).pipe(

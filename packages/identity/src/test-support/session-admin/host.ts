@@ -51,7 +51,7 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "session-admin-story-secret-with-at-least-32-characters" } })),
 			),
 		);
-	const sessions = { ...mounted.sessions, origin: () => true, streamRevalidationInterval: "50 millis" as const };
+	const sessions = { ...mounted.sessions, streamRevalidationInterval: "50 millis" as const };
 	const sql = yield* SqlClient.SqlClient;
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));
 	const application = Layer.merge(moduleHandlers(Sessions), Profile.application.toLayer({ "profile.read": () => SessionUser }));

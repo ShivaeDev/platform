@@ -118,7 +118,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (
 	const app = HttpRouter.toWebHandler(
 		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(Reactivity.layer),
-			Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
+			Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 		),
 		{ disableLogger: true },
 	);

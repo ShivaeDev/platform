@@ -212,43 +212,38 @@ A window holds at most 366 days. An inverted or longer range fails with `DayWind
 
 Declare authentication middleware for actor-only boundaries. When a request acts on an account's data, declare its subject on the contract instead of accepting an owner id and checking it in each handler.
 
-Provide one `SessionPolicy` Layer as the host's `sessions` input. Middleware, permission routes and session resolution read that service from the Effect environment. With Better Auth, [mount it](#mount-better-auth) and spread the mount's `sessions` into the policy; they hold the one session provider, the declared roles and the bundled-client origins:
+Provide one `SessionPolicy` Layer as the host's `sessions` input. Middleware, permission routes and session resolution read that service from the Effect environment. With Better Auth, [mount it](#mount-better-auth) with the application's browser origin policy and provide the mount's `sessions` as the policy; they hold the one session provider, the declared roles, the bundled-client origins and that browser origin policy:
 
 ```ts
 import { Effect, Layer } from "effect";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 export const authentication = Effect.gen(function* () {
-	const mounted = yield* betterAuthMount(AppAuth);
-	const sessions = Layer.succeed(SessionPolicy, {
-		...mounted.sessions,
-		origin: trustedOrigins({ allow: ["http://localhost:3000"], missing: "allow" }),
-	});
-	return { routes: mounted.routes, sessions };
+	const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: ["http://localhost:3000"], missing: "allow" } });
+	return { routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) };
 });
 ```
+
+The mount's `origin` is the one place an application lists its browser origins. It takes the options of `trustedOrigins`, `{ allow, missing, sameOrigin? }`, builds the policy it gives to `sessions.origin`, and adds the same `allow` list to Better Auth's CSRF and callback checks, so the declaration's options refuse `trustedOrigins` at compile time. Without `origin`, the mount uses the options most applications want: with `PUBLIC_URL` configured, `{ allow: [publicOrigin], missing: "allow" }`; without it, in development and tests, `{ allow: [], missing: "allow", sameOrigin: true }`, which admits the host's own loopback authority.
 
 Another provider implements `SessionProvider` from `server/session.ts`: a `get(headers)` Effect that answers an optional session whose `user` carries at least an `id`, and fails only with `AuthUnavailable`.
 
-`trustedOrigins({ allow, missing })` accepts an exact allowlist and supports `missing: "reject"` or `"allow"`; a custom `OriginPolicy` can decide from the RPC name or transport headers. A denied policy fails with `Forbidden` before provider lookup and logs a warning that names the refused origin and the RPC, so an origin missing from the allowlist shows in the server's logs. On `appHost`, that same `allow` list admits sibling browser origins through the HTTP RPC guard and credentialed CORS on RPC and mounted auth routes. Responses reflect the exact Origin with `Access-Control-Allow-Credentials: true`; undeclared origins get no credentialed CORS. Wildcards and patterns are not expanded. A custom policy without a `trustedOrigins` list does not enable credentialed CORS.
+`allow` is an exact allowlist and `missing` is `"reject"` or `"allow"`. The mount takes options rather than a policy function because Better Auth must hear the same list; `trustedOrigins({ allow, missing })` builds that policy for a `SessionPolicy` an application assembles without the mount, and a custom `OriginPolicy` there can decide from the RPC name or transport headers. A denied policy fails with `Forbidden` before provider lookup and logs a warning that names the refused origin and the RPC, so an origin missing from the allowlist shows in the server's logs. On `appHost`, that same `allow` list admits sibling browser origins through the HTTP RPC guard and credentialed CORS on RPC and mounted auth routes. Responses reflect the exact Origin with `Access-Control-Allow-Credentials: true`; undeclared origins get no credentialed CORS. Wildcards and patterns are not expanded. A custom policy without a `trustedOrigins` list does not enable credentialed CORS.
 
 To also accept the transport guard's same-origin requests, pass `sameOrigin: true`. This admits direct loopback HTTP and the forwarded HTTP or HTTPS authority only from a peer that the host's `HostClientAddress` trusts, which `appHost` provides from `TRUSTED_PROXY`; outside `appHost` nothing is trusted, so only direct loopback HTTP is admitted. Session resolution supplies that peer from the HTTP request, including the WebSocket upgrade; RPC message headers cannot supply it. Missing Origins still follow `missing`. Leave `sameOrigin` absent when an explicit public-origin allowlist should be the only authority.
 
-For a separate frontend, declare its origin in identity's `trustedOrigins` policy, then pass the session Layer to `appHost`:
+For a separate frontend, declare its origin in the mount's browser origin policy, then pass the mount's sessions to `appHost`:
 
 ```ts
-const browserOrigins = ["https://app.example.com", "https://www.example.com"];
-const sessions = Layer.succeed(SessionPolicy, {
-	...mounted.sessions,
-	origin: trustedOrigins({ allow: browserOrigins, missing: "allow", sameOrigin: true }),
+const mounted = yield* betterAuthMount(AppAuth, {
+	origin: { allow: ["https://app.example.com", "https://www.example.com"], missing: "allow", sameOrigin: true },
 });
-const host = appHost({ group, handlers, routes: mounted.routes, sessions });
+const host = appHost({ group, handlers, routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) });
 ```
 
-Identity owns the browser origin declaration; there is no separate host CORS allow-list. When mounting Better Auth, reuse `browserOrigins` for its `trustedOrigins` option so provider CSRF checks use the same origins. Browser fetch calls must set `credentials: "include"`. Origins the auth declaration names in `nativeOrigins` continue to use bearer sessions with cookies removed and credentials off, even if the browser policy lists them too.
+Identity owns the browser origin declaration; there is no separate host CORS allow-list and no Better Auth `trustedOrigins` option. The mount adds the policy's `allow` list to Better Auth's trusted origins, beside the host's own origin (the configured public origin, or in development both loopback names on any port) and the declaration's `nativeOrigins`, so the provider's CSRF and callback checks accept the same sibling origins and refuse others with `INVALID_ORIGIN`. Browser fetch calls must set `credentials: "include"`. Origins the auth declaration names in `nativeOrigins` continue to use bearer sessions with cookies removed and credentials off, even if the browser policy lists them too.
 
 CORS does not change cookie attributes. HTTPS sibling subdomains on the same registrable domain are usually same-site and can keep the existing SameSite setting. A frontend on another registrable domain is cross-site: the app must configure Better Auth's `advanced.defaultCookieAttributes` with `{ sameSite: "none", secure: true }` and serve the API over HTTPS for its cookie to accompany cross-site requests. Browser third-party-cookie restrictions still apply.
 
@@ -305,7 +300,7 @@ export const AppAuth = defineAuth({
 
 ### Mount Better Auth
 
-`betterAuthMount(AppAuth, host?)` returns the Better Auth instance and a native route Layer for `/api/auth/*`. Its second argument holds only what the host adds: `emails`, `databaseHooks`, `onPasswordReset`, `roleSeed`, `signIn`, `preset` and `accountPreferences`. Its scoped acquisition waits for the auth context and the provider’s schema check before returning; a provider initialization or schema-check failure logs the redacted cause and fails with `AuthUnavailable`. Building a Layer from this acquisition therefore completes only when authentication is ready. Merge `routes` into the HTTP host and spread `sessions` into the application's `SessionPolicy`.
+`betterAuthMount(AppAuth, host?)` returns the Better Auth instance and a native route Layer for `/api/auth/*`. Its second argument holds only what the host adds: `origin`, `emails`, `databaseHooks`, `onPasswordReset`, `roleSeed`, `signIn`, `preset` and `accountPreferences`. Its scoped acquisition waits for the auth context and the provider’s schema check before returning; a provider initialization or schema-check failure logs the redacted cause and fails with `AuthUnavailable`. Building a Layer from this acquisition therefore completes only when authentication is ready. Merge `routes` into the HTTP host and provide `sessions` as the application's `SessionPolicy`.
 
 ```ts
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -359,7 +354,7 @@ Provide `memoryStore` once around the host Layer with `Layer.provide(memoryStore
 
 Run this Effect in the host's scope; the application SQL Layer manages its connections. A rejected auth handler returns HTTP 503 with `Authentication is temporarily unavailable`.
 
-The mount reads the secret only from `Config.Redacted("BETTER_AUTH_SECRET")`, and the declaration's options refuse `secret` at compile time; a story supplies it through the `ConfigProvider` it gives the mount. A function generic over the declaration's options constrains them to `Omit<BetterAuthOptions, "secret">`, as in `appAuth<const TOptions extends Omit<BetterAuthOptions, "secret">>(options: TOptions)`, because a wide `BetterAuthOptions` may carry a secret and does not compile. `defineAuth` returns the options as declared, with no `secret` key, so `{ ...AppAuth.options, basePath: "/auth" }` mounts with the spread options' types. The configured public origin supplies the default base URL, trusted origin and HTTPS secure-cookie setting. `publicOrigin` requires `PUBLIC_URL` in a deployment, so the mount, and `provisionAdmin` with it, fails at startup with a configuration error naming `PUBLIC_URL` when a deployment leaves it unset. In a development or test process without `PUBLIC_URL`, `baseURL.allowedHosts` defaults to `["127.0.0.1:*", "localhost:*"]` over HTTP and `trustedOrigins` defaults to `["http://127.0.0.1:*", "http://localhost:*"]`, accepting both loopback names on any port through a development proxy. Explicit `baseURL` (including `baseURL.allowedHosts`) and `trustedOrigins` options each replace their corresponding default; their lists are not merged. RPC Origin policy remains an application choice.
+The mount reads the secret only from `Config.Redacted("BETTER_AUTH_SECRET")`, and the declaration's options refuse `secret` and `trustedOrigins` at compile time; a story supplies the secret through the `ConfigProvider` it gives the mount, and trusted origins come from the mount's `origin` policy. A function generic over the declaration's options constrains them to `Omit<BetterAuthOptions, "secret" | "trustedOrigins">`, as in `appAuth<const TOptions extends Omit<BetterAuthOptions, "secret" | "trustedOrigins">>(options: TOptions)`, because a wide `BetterAuthOptions` may carry either and does not compile. `defineAuth` returns the options as declared, with neither key, so `{ ...AppAuth.options, basePath: "/auth" }` mounts with the spread options' types. The configured public origin supplies the default base URL, trusted origin and HTTPS secure-cookie setting. `publicOrigin` requires `PUBLIC_URL` in a deployment, so the mount, and `provisionAdmin` with it, fails at startup with a configuration error naming `PUBLIC_URL` when a deployment leaves it unset. In a development or test process without `PUBLIC_URL`, `baseURL.allowedHosts` defaults to `["127.0.0.1:*", "localhost:*"]` over HTTP and Better Auth trusts `http://127.0.0.1:*` and `http://localhost:*`, accepting both loopback names on any port through a development proxy. An explicit `baseURL` (including `baseURL.allowedHosts`) replaces its default; the trusted origins always add the `origin` policy's list to the host's own.
 
 `AUTH_RATE_LIMIT_ENABLED` is a Config boolean that defaults to true and takes precedence over `options.rateLimit.enabled`. Buckets belong to the host-provided `Store` from `@shivaedev/rate-limit/Store.ts`. Better Auth chooses the rules and client-IP keys; the mount prefixes keys with `identity:auth:` and always uses that Store, overriding Better Auth's `storage` and `customStorage` options. Memory budgets are shared by mounts using the same store and reset when a new host builds a fresh memory store. PostgreSQL budgets are shared across hosts using the same database; include `postgresMigration` from `@shivaedev/rate-limit/postgresMigration.ts` in the application's numbered migrations and provide `postgresStore` from `@shivaedev/rate-limit/adapters/postgresStore.ts`. Both stores start each window at the first admitted request; refused attempts leave the window unchanged. A refusal returns HTTP 429 with the remaining time rounded up to whole seconds in `X-Retry-After`; a store failure returns HTTP 503.
 
@@ -541,7 +536,7 @@ Grant `ManageSessions` (`sessions.manage`) from `sessionPermissions.ts` to the r
 
 For a Capacitor or similar WebView whose page is served from the app bundle, name the bundle's exact origins once, in the auth declaration's `nativeOrigins`. List only bundled-client origins here, never browser origins. Every check reads that one list:
 
-- the mount installs Better Auth's own `bearer({ requireSignature: true })` plugin from the existing dependency and adds the origins to Better Auth's `trustedOrigins`, whether the options give a list, a function or nothing; do not add a second bearer plugin or list the origins there again;
+- the mount installs Better Auth's own `bearer({ requireSignature: true })` plugin from the existing dependency and adds the origins to Better Auth's trusted origins beside the browser origin policy's; do not add a second bearer plugin;
 - only a sign-in answer to a request from one of these origins carries the signed credential in `set-auth-token`;
 - the mount's `sessions` carries the list into `SessionPolicy`, whose session origin check admits it beside the `origin` policy;
 - `appHost` reads the list from `SessionPolicy` to admit those origins through the RPC transport guard and the RPC socket upgrade, and to answer their CORS;
@@ -554,22 +549,18 @@ import { Layer } from "effect";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
-export const AppAuth = defineAuth({ nativeOrigins: ["capacitor://localhost", "https://localhost"], options: { trustedOrigins: [publicOrigin] } });
+export const AppAuth = defineAuth({ nativeOrigins: ["capacitor://localhost", "https://localhost"], options: {} });
 const mounted = yield* betterAuthMount(AppAuth);
-const sessions = Layer.succeed(SessionPolicy, {
-  ...mounted.sessions,
-  origin: trustedOrigins({ allow: [publicOrigin], missing: "allow" }),
-});
-const host = appHost({ group, handlers, routes: mounted.routes, sessions });
+const host = appHost({ group, handlers, routes: mounted.routes, sessions: Layer.succeed(SessionPolicy, mounted.sessions) });
 ```
 
-Spread `mounted.sessions` into the policy even when you supply your own provider: `nativeOrigins` reaches the session origin check and the host only through it, and a policy without it admits no bundled origin.
+Provide `mounted.sessions` as the policy, spreading it under any field you add, such as your own provider: `nativeOrigins` and the browser origins reach the session origin check and the host only through it, and a policy without it admits no bundled origin.
 
 The list goes where the session policy is made:
 
 | Host                       | Where the list goes                                                                                                                                 |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Better Auth                | `defineAuth({ nativeOrigins, options })`, then spread `mounted.sessions` into `SessionPolicy`                                                       |
+| Better Auth                | `defineAuth({ nativeOrigins, options })`, then provide `mounted.sessions` as `SessionPolicy`                                                        |
 | Local owner                | `localOwner({ nativeOrigins, owner, roles })`, then use its `sessions` as the policy                                                                |
 | Hand-built `SessionPolicy` | `nativeOrigins: yield* Schema.decodeUnknownEffect(NativeOrigins)(origins)`, with `NativeOrigins` from `@shivaedev/identity/server/NativeOrigins.ts` |
 
@@ -637,27 +628,23 @@ The preset disables email/password sign-in and sign-up, password reset and chang
 
 Without a preset, the mount keeps the application's existing sign-in configuration.
 
-Give the mount a sign-in policy as its second argument, and spread the mount's `sessions` into the policy so a removal ends access on the next request:
+Give the mount a sign-in policy as its second argument, and provide `mounted.sessions` as the policy so a removal ends access on the next request:
 
 ```ts
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { Effect, Layer } from "effect";
 import { allowedAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
 const authentication = Effect.gen(function* () {
 	const mounted = yield* betterAuthMount(AppAuth, {
+		origin: { allow: ["https://app.example"], missing: "reject" },
 		preset: "provider-only",
 		signIn: { accounts: allowedAccounts, recheckInterval: "5 minutes", rule: inOrganization },
 	});
 	yield* mounted.revokeUnadmitted;
-	const sessions = Layer.succeed(SessionPolicy, {
-		origin: trustedOrigins({ allow: ["https://app.example"], missing: "reject" }),
-		...mounted.sessions,
-	});
-	return { ...mounted, sessions };
+	return { ...mounted, sessions: Layer.succeed(SessionPolicy, mounted.sessions) };
 });
 ```
 
@@ -754,10 +741,7 @@ import { AuthenticatedUserWithProviderAccounts } from "@shivaedev/identity/middl
 import { AuthUnavailable, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "@shivaedev/identity/server/session.ts";
 
-const sessions = Layer.succeed(SessionPolicy, {
-	...mounted.sessions,
-	origin: trustedOrigins({ allow: ["https://app.example"], missing: "reject" }),
-});
+const sessions = Layer.succeed(SessionPolicy, mounted.sessions);
 
 const githubAccount = Effect.gen(function* () {
 	const user = yield* SessionUserWithProviderAccounts;
@@ -800,8 +784,8 @@ import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts
 const UseTools = permission("tools.use");
 const Access = roleSet(role("member", []), role("operator", [UseTools]));
 const AppAuth = defineAuth({ defaultRole: "member", options: authOptions, roles: Access });
-const mounted = yield* betterAuthMount(AppAuth);
-const sessions = Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: trustedOrigins({ allow: ["https://app.example.com"], missing: "reject" }) });
+const mounted = yield* betterAuthMount(AppAuth, { origin: { allow: ["https://app.example.com"], missing: "reject" } });
+const sessions = Layer.succeed(SessionPolicy, mounted.sessions);
 ```
 
 For another session provider, put `roles: Access` alongside `provider` and `origin` in the host's existing `sessions` policy. The provider must read the current stored role on every invocation. `betterAuthMount`'s returned provider and its existing `/api/auth/get-session` endpoint bypass the cookie cache. That endpoint adds `user.permissions`, an array of `{ name, strength }` grants, and the request-local `SessionUser` exposes the same decoded role and grants. A missing or null stored role refuses access with `Forbidden` (HTTP 403 at the session endpoint) and logs the fix: generate and apply a frozen migration with `defaultRole`, then use `assignRole` for administrators. An undeclared non-null stored role fails as a defect naming that role. RPC request tracing logs it as a defect; `/api/auth/get-session` returns HTTP 500. Correct the stored role or restore its application declaration. Provider outages remain `AuthUnavailable`.
@@ -1061,11 +1045,7 @@ Set `streamRevalidationInterval` in the `SessionPolicy` Layer to an Effect `Dura
 ```ts
 import { Layer } from "effect";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-const sessions = Layer.succeed(SessionPolicy, {
-	...mounted.sessions,
-	origin: trustedOrigins({ allow: ["https://app.example.com"], missing: "reject" }),
-	streamRevalidationInterval: "5 seconds",
-});
+const sessions = Layer.succeed(SessionPolicy, { ...mounted.sessions, streamRevalidationInterval: "5 seconds" });
 ```
 
 An `AuthUnavailable` failure during revalidation ends the stream with `AuthUnavailable`. Initial session lookup failures also reject the subscription. Unary calls resolve their session once per call. `MaybeAuthenticated` streams that start anonymous continue without a session monitor; a signed-in optional stream ends with `Unauthorized` when its session is removed. Callers can subscribe again to continue anonymously.

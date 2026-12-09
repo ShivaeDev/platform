@@ -67,7 +67,7 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 		);
 	const rpcRoutes = RpcServer.layerHttp({ group: registration.group, path: "/rpc", protocol: "http" }).pipe(
 		Layer.provide([handlers, RpcSerialization.layerJson]),
-		Layer.provide(Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: () => true })),
+		Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 	);
 	const app = HttpRouter.toWebHandler(Layer.mergeAll(mounted.routes, rpcRoutes, hostRequestLimit), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));

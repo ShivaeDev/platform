@@ -28,7 +28,6 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 		emailAndPassword: { enabled: true, requireEmailVerification: true },
 		logger: { disabled: true },
 		plugins: [testUtils()],
-		trustedOrigins: [baseUrl, authOrigin, "https://other.example.test"],
 		user: { changeEmail: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
@@ -46,6 +45,8 @@ export const emailContinuationHost = Effect.fnUntraced(function* () {
 					ResetPassword: `${baseUrl}/reset-password?from=email`,
 				},
 			},
+			// The development defaults trust both loopback origins, and the browser policy adds the foreign site a continuation may name.
+			origin: { allow: ["https://other.example.test"], missing: "allow" },
 		},
 	)
 		.pipe(Effect.provide(memoryStore))

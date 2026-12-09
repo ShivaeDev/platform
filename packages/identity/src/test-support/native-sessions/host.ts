@@ -21,7 +21,6 @@ import { defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
-import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
 import { Api, diagnostic, handlers } from "#test/native-sessions/api.ts";
 
@@ -30,32 +29,43 @@ export const ANDROID_ORIGIN = "https://localhost";
 export const REVALIDATION_INTERVAL = Duration.millis(50);
 export interface HostOptions {
 	readonly accountPreferences?: boolean;
+	readonly publicUrl?: string | undefined;
 	readonly siblingOrigins?: readonly string[] | undefined;
 	readonly trustedProxy?: string | undefined;
 }
 
 export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	nativeOrigins: readonly string[] | undefined,
-	{ accountPreferences = false, siblingOrigins = [], trustedProxy }: HostOptions = {},
+	{ accountPreferences = false, publicUrl, siblingOrigins, trustedProxy }: HostOptions = {},
 ) {
 	const pool = yield* betterAuthDatabase();
 	const options = {
+		// Better Auth skips its origin check under test unless asked; the host keeps it on so stories see the answers a deployment gives.
+		advanced: { disableOriginCheck: false },
 		"baseURL": "http://127.0.0.1",
 		database: pool,
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		plugins: [admin()],
 		session: { cookieCache: { enabled: false } },
-		trustedOrigins: ["http://127.0.0.1:*", ...siblingOrigins],
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	if (accountPreferences) {
 		yield* migratePostgres({ loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }), lockTimeout: "5 seconds" });
 	}
-	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), { accountPreferences }).pipe(
+	// Without declared siblings the host keeps the mount's default browser policy.
+	const origin = siblingOrigins === undefined ? {} : { origin: { allow: siblingOrigins, missing: "allow" as const, sameOrigin: true as const } };
+	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins, options }), { accountPreferences, ...origin }).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
-			ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "native-session-story-secret-with-at-least-32-characters" } })),
+			ConfigProvider.layer(
+				ConfigProvider.fromEnv({
+					env: {
+						"BETTER_AUTH_SECRET": "native-session-story-secret-with-at-least-32-characters",
+						...(publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl }),
+					},
+				}),
+			),
 		),
 	);
 	const preferences = yield* AccountPreferencesStore.pipe(Effect.provide(accountPreferencesStore));
@@ -66,7 +76,6 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	});
 	const sessions = {
 		...mounted.sessions,
-		origin: trustedOrigins({ allow: siblingOrigins, missing: "allow", sameOrigin: true }),
 		streamRevalidationInterval: REVALIDATION_INTERVAL,
 	};
 	const recorder = yield* logRecorder;

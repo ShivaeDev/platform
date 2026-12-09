@@ -56,6 +56,9 @@ function profileWords(answer: Answered, email: string) {
 	if (answer.body.includes(email)) {
 		return "answered with the profile";
 	}
+	if (answer.body.includes('"_tag":"Forbidden"')) {
+		return "failed with forbidden";
+	}
 	return answer.body.includes('"_tag":"Unauthorized"') ? "failed with unauthorized" : `unexpected answer ${answer.status} ${answer.body}`;
 }
 
@@ -101,6 +104,18 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 					return "the native user";
 				}
 				return answer.body === "null" ? "no session" : `unexpected session ${answer.body}`;
+			}),
+		authSignOut: (request: OriginRequest) =>
+			Effect.gen(function* () {
+				tell(`a client with ${requestWords(request)} signs out through the auth route`);
+				const { cookie, credential } = yield* minted;
+				const answer = yield* send("/api/auth/sign-out", { headers: headersOf(request, credential, cookie), method: "POST" });
+				if (answer.status === HttpStatus.fromLiteral("OK")) {
+					return "signed out";
+				}
+				return answer.status === HttpStatus.fromLiteral("Forbidden")
+					? `forbidden: ${refusalWords(answer.body)}`
+					: `unexpected answer ${answer.status}`;
 			}),
 		hostResyncs: () => {
 			tell("the host resyncs its live streams");

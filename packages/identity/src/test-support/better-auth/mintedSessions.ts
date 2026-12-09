@@ -14,7 +14,6 @@ import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
-import { trustedOrigins } from "#server/trustedOrigins.ts";
 import { AdminApi, adminHandlers, adminRoutes } from "#test/auth/adminApi.ts";
 import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/permissions.ts";
 import { ProviderAccounts, providerAccountHandlers, readProviderAccounts } from "#test/better-auth/providerAccounts.ts";
@@ -39,6 +38,7 @@ export const mintedSessions = storyKit({
 		const auth = defineAuth({ defaultRole: "user", options, roles: TestRoles });
 		yield* migrateBetterAuth(auth);
 		const mounted = yield* betterAuthMount(auth, {
+			origin: { allow: [], missing: "allow" },
 			roleSeed: accountRoleSeed(auth, "operator", Config.succeed([{ accountId: "alice-github", providerId: "github" }])),
 		}).pipe(
 			Effect.provide(memoryStore),
@@ -56,7 +56,7 @@ export const mintedSessions = storyKit({
 					Layer.provideMerge(Layer.mergeAll(permissionLayer(ToolsPermission), permissionLayer(ManagementPermission), authenticatedUserLayer())),
 				),
 				routes: Layer.mergeAll(mounted.routes, adminRoutes(activity), accountRpc),
-				sessions: Layer.succeed(SessionPolicy, { ...mounted.sessions, origin: trustedOrigins({ allow: [], missing: "allow" }) }),
+				sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 			}),
 		);
 		const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
