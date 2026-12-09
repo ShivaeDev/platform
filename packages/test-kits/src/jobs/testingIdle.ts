@@ -1,6 +1,6 @@
-import { Effect } from "effect";
+import { Duration, Effect, Option, Schema } from "effect";
 import type { PgBossInspectionService } from "@shivaedev/jobs/server/inspection.ts";
-import type { PgBossTestingError } from "#jobs/error.ts";
+import { type PgBossTestingError, PgBossWaitError } from "#jobs/error.ts";
 import { testingInspection } from "#jobs/testingInspection.ts";
 
 export interface TestingBatch {
@@ -14,14 +14,44 @@ export interface TestingWork {
 	readonly queues: Set<string>;
 }
 
+const IDLE_WITHIN = Duration.seconds(20);
+const FINISHED = new Set(["cancelled", "completed"]);
+
+const decodeFailure = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.NonEmptyString }));
+
+function failureText(output: unknown): string | undefined {
+	if (typeof output !== "object" || output === null) {
+		return undefined;
+	}
+	return Option.match(decodeFailure(output), { onNone: () => JSON.stringify(output), onSome: ({ message }) => message });
+}
+
+// A wait that never settles is a story bug, so its failure names every job that kept a queue from going idle.
+function unfinished(inspection: () => PgBossInspectionService, work: TestingWork) {
+	return Effect.forEach(
+		[...work.queues].sort((left, right) => left.localeCompare(right)),
+		(name) =>
+			testingInspection("waitForIdle", inspection().storedJobs({ name }), name).pipe(
+				Effect.map((jobs) =>
+					jobs
+						.filter(({ state }) => !FINISHED.has(state))
+						.map(({ id, output, state }) => {
+							const failure = state === "active" ? undefined : failureText(output);
+							return `${name} ${id} ${state}${failure === undefined ? "" : ` (${failure})`}`;
+						}),
+				),
+			),
+	).pipe(Effect.map((lines) => lines.flat().join(", ") || "no unfinished jobs"));
+}
+
 export function testingIdle(
 	inspection: () => PgBossInspectionService,
 	work: TestingWork,
 	signal: { readonly revision: Effect.Effect<number>; readonly waitForChange: (after: number) => Effect.Effect<number> },
 	wake: Effect.Effect<void> = Effect.void,
-): Effect.Effect<void, PgBossTestingError> {
+): Effect.Effect<void, PgBossTestingError | PgBossWaitError> {
 	const busy = Effect.suspend(() => testingInspection("waitForIdle", inspection().busy([...work.queues].map((name) => ({ name })))));
-	return Effect.gen(function* () {
+	const idle = Effect.gen(function* () {
 		while (true) {
 			const revision = yield* signal.revision;
 			// A batch with no settlement since its fetch still holds active jobs, so it is busy without a read.
@@ -33,4 +63,13 @@ export function testingIdle(
 			yield* signal.waitForChange(revision);
 		}
 	});
+	return idle.pipe(
+		Effect.timeoutOrElse({
+			duration: IDLE_WITHIN,
+			orElse: () =>
+				Effect.flatMap(unfinished(inspection, work), (lastSeen) =>
+					Effect.fail(new PgBossWaitError({ lastSeen, waitingFor: "every registered queue is idle", within: IDLE_WITHIN })),
+				),
+		}),
+	);
 }
