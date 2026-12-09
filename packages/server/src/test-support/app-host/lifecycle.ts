@@ -1,26 +1,16 @@
-import { Clock, ConfigProvider, Context, Effect, Exit, Layer, Logger, Option, References } from "effect";
+import { Clock, ConfigProvider, Context, Effect, Exit, Layer, Option, References } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { makePlatformRuntime } from "#adapters/makePlatformRuntime.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
 import { runtimeLayer } from "#test/app-host/runtimeLayer.ts";
-import { type HostState, io, recordLog, runtimeOf } from "#test/app-host/state.ts";
+import { type HostState, io, runtimeOf } from "#test/app-host/state.ts";
 import { clockedLayer } from "#test/clockedLayer.ts";
 
 export function start(state: HostState) {
 	return Clock.clockWith((clock) =>
 		io(async () => {
-			const logger = Logger.make((options) =>
-				recordLog(state, {
-					annotations: options.fiber.getRef(References.CurrentLogAnnotations),
-					attempt: state.receiver?.requests.length ?? 0,
-					cause: options.cause,
-					level: options.logLevel,
-					message: options.message,
-					spans: Object.fromEntries(options.fiber.getRef(References.CurrentLogSpans)),
-				}),
-			);
 			const layer = state
 				.build(state)
 				.pipe(
@@ -28,7 +18,7 @@ export function start(state: HostState) {
 					(built) => clockedLayer(built, clock),
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env, preserveEmptyStrings: true }))),
 					Layer.provide(state.process),
-					Layer.provideMerge(Layer.merge(Logger.layer([logger]), Layer.succeed(References.MinimumLogLevel, state.minimumLogLevel))),
+					Layer.provideMerge(Layer.merge(state.logs.layer, Layer.succeed(References.MinimumLogLevel, state.minimumLogLevel))),
 				);
 			state.runtime = makePlatformRuntime(layer);
 			const exit = await state.runtime.runPromiseExit(HttpServer.HttpServer);

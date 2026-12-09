@@ -3,6 +3,7 @@ import { type Cause, type Deferred, Effect, Layer, type LogLevel, type Tracer } 
 import type { HttpRouter, HttpServer } from "effect/http";
 import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
 import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
+import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
 import type { PlatformRuntime } from "#adapters/makePlatformRuntime.ts";
 import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
@@ -32,15 +33,7 @@ export interface HostState {
 	env: Record<string, string>;
 	expectBootFailure: boolean;
 	lifecycle: string[];
-	logs: {
-		cause?: Cause.Cause<unknown>;
-		level: string;
-		attempt: number;
-		annotations: Record<string, unknown>;
-		message: unknown;
-		spans?: Readonly<Record<string, number>>;
-	}[];
-	logWaiters: (() => void)[];
+	readonly logs: LogRecorder;
 	lookups: string[];
 	loopback: boolean;
 	minimumLogLevel: LogLevel.LogLevel;
@@ -65,8 +58,8 @@ export interface HostState {
 	url: string;
 }
 
-export function emptyHost(): HostState {
-	return {
+export const emptyHost = Effect.gen(function* () {
+	const host: HostState = {
 		address: undefined,
 		adminSession: { role: "user", unavailable: false },
 		applicationClockWakeups: 0,
@@ -78,8 +71,7 @@ export function emptyHost(): HostState {
 		env: {},
 		expectBootFailure: false,
 		lifecycle: [],
-		logs: [],
-		logWaiters: [],
+		logs: yield* logRecorder,
 		lookups: [],
 		loopback: true,
 		minimumLogLevel: "Info",
@@ -91,7 +83,8 @@ export function emptyHost(): HostState {
 		runtimeLifecycle: [],
 		url: "",
 	};
-}
+	return host;
+});
 
 export function runtimeOf(state: HostState) {
 	if (state.runtime === undefined) {
@@ -101,28 +94,6 @@ export function runtimeOf(state: HostState) {
 }
 export function io<A>(action: () => Promise<A>) {
 	return Effect.tryPromise({ catch: (error) => error, try: action });
-}
-
-export function logged(state: HostState, condition: () => boolean): Promise<void> {
-	return new Promise((resolve) => {
-		function check() {
-			if (condition()) {
-				resolve();
-			} else {
-				state.logWaiters.push(check);
-			}
-		}
-		check();
-	});
-}
-
-export function recordLog(state: HostState, entry: HostState["logs"][number]) {
-	state.logs.push(entry);
-	queueMicrotask(() => {
-		for (const waiter of state.logWaiters.splice(0)) {
-			waiter();
-		}
-	});
 }
 
 // The application form lists its sensitive names in appHost's own config and returns the rest of the host config from its application Effect.
