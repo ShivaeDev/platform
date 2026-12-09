@@ -19,7 +19,6 @@ export interface FeedTables {
 export interface FeedTiming {
 	readonly heartbeatInterval: Duration.Input;
 	readonly heartbeatTimeout: Duration.Input;
-	readonly retryDelay: Duration.Input;
 }
 
 export interface ChangeFeedEngine {
@@ -61,7 +60,7 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 		binding: undefined,
 		channel: ownedName("feed"),
 		client,
-		controls: { cleanupStalls: false, history: [], payloads: [] },
+		controls: { cleanupStalls: false, history: [], live: undefined, payloads: [], refusing: false },
 		endings: [],
 		events: yield* listenerEvents,
 		feedScope,
@@ -72,7 +71,7 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 		reactivity: yield* Reactivity.Reactivity,
 		stalledCleanup: Deferred.await(stalledCleanup),
 		tables: {},
-		timing: { heartbeatInterval: "5 seconds", heartbeatTimeout: "10 seconds", retryDelay: "1 second" },
+		timing: { heartbeatInterval: "5 seconds", heartbeatTimeout: "10 seconds" },
 	};
 	return engine;
 });

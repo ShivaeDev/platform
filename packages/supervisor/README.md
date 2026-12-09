@@ -67,7 +67,7 @@ The adapter accepts `cwd`, environment overrides in `env`, and a `stopTimeout` t
 
 ### Observe supervision and failures
 
-The returned `ready` value comes from the first successful handshake. `state` is a native `SubscriptionRef`: its `ready` state carries the current PID and readiness value; `backoff` carries the restart count, delay in milliseconds and native `Exit` from the previous attempt. Backoff doubles after each exit up to the configured maximum. The defaults are 500 milliseconds and five seconds.
+The returned `ready` value comes from the first successful handshake. `state` is a native `SubscriptionRef`: its `ready` state carries the current PID and readiness value; `backoff` carries the restart count, delay in milliseconds and native `Exit` from the previous attempt. Restarts wait on [`backoff` from `@shivaedev/errors/backoff.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/errors/README.md#retrying-a-transient-failure) from `initial` up to `maximum`, so the delay doubles after each exit up to the configured maximum and is jittered, and `delay` is the jittered wait. The defaults are 500 milliseconds and five seconds.
 
 Startup fails with the original acquisition or readiness failure, `ReadinessTimeout`, or `ProcessExited` when the child exits successfully before readiness. Signal termination remains a native platform failure during startup; after readiness it is an unexpected exit and triggers a restart. A failed acquisition or readiness check on a replacement stops supervision, sets the `failed` state with its native Cause, and fails `await` in the typed error channel. `await` otherwise runs until interrupted. Interruption stays interruption and never triggers a restart.
 

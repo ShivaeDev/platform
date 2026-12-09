@@ -1,8 +1,9 @@
-import { Effect, Layer, Option, Schedule } from "effect";
+import { Effect, Layer, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { resumeSignal } from "@shivaedev/contract/resume.ts";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import {
 	forgetSession,
 	type RememberedSession,
@@ -32,7 +33,7 @@ export interface RememberedSessionOptions extends AuthSessionOptions {
 }
 
 const defaultRuntime = Atom.runtime(Layer.empty);
-const retrySchedule = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("30 seconds")]);
+const retrySchedule = backoff("1 second", "30 seconds");
 
 function answered<A, E>(check: Atom.Atom<AsyncResult.AsyncResult<A, E>>, runtime: SessionRuntime) {
 	return runtime

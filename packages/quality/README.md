@@ -215,8 +215,8 @@ The rule reports only that narrow form. A layer provided to a whole program, to 
 
 `effect/failure-honesty` checks TypeScript and JavaScript throughout the inventory, including adapters and tests. It reports four failure-hiding shapes:
 
-- A forever loop piped through `orDie` and then forked. Recover a named reason within each iteration with a Schedule that paces retries, or expose an explicit unavailable state and supervise termination.
-- `Effect.retry({ while })` without `times` or `schedule`. Supply a Schedule that paces retries. Use `Schedule.spaced(...)` without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.
+- A forever loop piped through `orDie` and then forked. Recover a named reason within each iteration and wait on `backoff(first, maximum)` from `@shivaedev/errors/backoff.ts` before the next one, or expose an explicit unavailable state and supervise termination.
+- `Effect.retry({ while })` without `times` or `schedule`. Supply a Schedule that paces retries. Use `backoff(first, maximum)` from `@shivaedev/errors/backoff.ts` without a count for a reconnect loop that must not stop; preserve the typed failure when retries end.
 - A blanket `catch`, `catchAll`, `catchCause` or `catchAllCause` whose handler returns `Effect.succeed(...)` or `Effect.void` on every return branch. Catch a named reason with `catchTag` or `catchIf`, re-failing other errors, or model an explicit unavailable state with `Effect.match`. Inside `test-support/`, a blanket `catch` whose inline handler derives every success value from the caught error is a readout translating the failure into a domain word and is accepted; the same catch elsewhere, a handler that ignores its error and `catchCause` are still reported.
 - A FileSystem service call wrapped in `Effect.option` or `Effect.orElseSucceed`. Catch a named reason such as `NotFound`, propagate other failures, or represent unavailability explicitly. An option around a non-filesystem computation remains accepted.
 

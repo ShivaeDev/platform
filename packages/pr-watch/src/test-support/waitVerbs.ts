@@ -1,4 +1,5 @@
 import { Clock, Effect, type Exit, Layer, Runtime } from "effect";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { type Engine, waitArguments } from "#test/engine.ts";
 import { clockTime, request } from "#test/readouts.ts";
 import { waitProgram } from "#waitCommand.ts";
@@ -39,6 +40,7 @@ export function waitVerbs(engine: Engine, tell: (line: string) => void) {
 				process.state.finished = false;
 				const run = waitProgram(waitArguments(engine, number, extra), print, progress).pipe(
 					Effect.provide(engine.context),
+					Effect.provide(randomDraw(engine.draw)),
 					Effect.onExit(recordExit),
 					Effect.ignore,
 				);

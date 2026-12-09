@@ -1,4 +1,5 @@
-import { Cause, Effect, Option, Predicate, Queue, Schedule } from "effect";
+import { Cause, Effect, Option, Predicate, Queue } from "effect";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 
 export function retriesLive<E>(failure: Cause.Cause<E>): boolean {
@@ -29,7 +30,7 @@ export function liveRetry<E, R>(
 		},
 	});
 	const run = Effect.repeat(next, {
-		schedule: Schedule.jittered(Schedule.min([Schedule.exponential("1 second", 2), Schedule.spaced("30 seconds")])),
+		schedule: backoff("1 second", "30 seconds"),
 		while: (retry) => retry,
 	}).pipe(Effect.asVoid);
 	return resume === undefined

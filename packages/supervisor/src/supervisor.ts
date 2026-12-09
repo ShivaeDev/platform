@@ -1,4 +1,5 @@
 import { Cause, Deferred, Duration, Effect, Exit, Fiber, Schedule, type Scope, SubscriptionRef } from "effect";
+import { backoff } from "@shivaedev/errors/backoff.ts";
 import type { Process } from "#Process.ts";
 import { ProcessExited } from "#ProcessExited.ts";
 import { ReadinessTimeout } from "#ReadinessTimeout.ts";
@@ -21,8 +22,6 @@ export const supervise = Effect.fn("Supervisor.supervise")(function* <A, E, TSta
 ) {
 	const first = yield* Deferred.make<A, E | TStartError | ReadinessTimeout | ProcessExited>();
 	const state = yield* SubscriptionRef.make<ProcessState<A, E | TStartError | ReadinessTimeout | ProcessExited>>({ restarts: 0, status: "starting" });
-	const initial = Duration.toMillis(options.backoff?.initial ?? "500 millis");
-	const maximum = Duration.toMillis(options.backoff?.maximum ?? "5 seconds");
 	const attempt = Effect.fnUntraced(function* (restarts: number) {
 		yield* SubscriptionRef.set(state, { restarts, status: "starting" });
 		const child = yield* start;
@@ -41,10 +40,10 @@ export const supervise = Effect.fn("Supervisor.supervise")(function* <A, E, TSta
 		}
 		return exit;
 	});
-	const restartDelay = Schedule.exponential(initial).pipe(
-		Schedule.modifyDelay(({ attempt: restarts, duration, input }: Schedule.Metadata<Duration.Duration, Exit.Exit<number, E>>) => {
-			const delay = Math.min(Duration.toMillis(duration), maximum);
-			return SubscriptionRef.set(state, { delay, exit: input, restarts, status: "backoff" }).pipe(Effect.as(delay));
+	const restartDelay = backoff(options.backoff?.initial ?? "500 millis", options.backoff?.maximum ?? "5 seconds").pipe(
+		Schedule.modifyDelay(({ attempt: restarts, duration, input }: Schedule.Metadata<unknown, Exit.Exit<number, E>>) => {
+			const delay = Duration.toMillis(duration);
+			return SubscriptionRef.set(state, { delay, exit: input, restarts, status: "backoff" }).pipe(Effect.as(duration));
 		}),
 	);
 	// The restart schedule never ends, so `await` keeps its never-succeeding type.

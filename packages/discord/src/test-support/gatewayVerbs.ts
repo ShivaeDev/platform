@@ -1,7 +1,8 @@
-import { Duration, Effect, Fiber, Layer, Queue, Random, Stream } from "effect";
+import { Duration, Effect, Fiber, Layer, Queue, Stream } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import type { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -22,12 +23,11 @@ export function gatewayVerbs(
 ) {
 	let running: Fiber.Fiber<never, Effect.Error<ReturnType<typeof engine.gatewayClient.run>>> | undefined;
 	const nextEvent = Queue.take(engine.events);
-	const random = Random.Random.of({ nextDoubleUnsafe: () => engine.jitter.draw, nextIntUnsafe: () => 0 });
 	function start() {
 		tell("the bot connects to Discord");
 		return engine.gatewayClient
 			.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid))
-			.pipe(Effect.provide(Layer.merge(engine.recording.layer, engine.logs.layer)), Effect.provideService(Random.Random, random), Effect.forkScoped);
+			.pipe(Effect.provide(Layer.mergeAll(engine.recording.layer, engine.logs.layer, randomDraw(engine.jitter.draw))), Effect.forkScoped);
 	}
 	return {
 		closeCodesSent: () => Effect.sync(() => [...engine.gateway.closeCodes]),

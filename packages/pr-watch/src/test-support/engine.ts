@@ -55,6 +55,8 @@ export const makeEngine = Effect.gen(function* () {
 		cliEnvironment,
 		context,
 		diagnostics,
+		// Effect's random draw starts at the middle of its range, where a jittered retry waits exactly its base delay.
+		draw: 0.5,
 		github,
 		io,
 		lastPoll: "not polled",

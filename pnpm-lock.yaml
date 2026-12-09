@@ -1072,6 +1072,9 @@ importers:
 
   packages/discord:
     dependencies:
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
       '@shivaedev/http':
         specifier: workspace:*
         version: link:../http
@@ -1749,6 +1752,9 @@ importers:
 
   packages/pr-watch:
     dependencies:
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
       '@shivaedev/github':
         specifier: workspace:*
         version: link:../github
@@ -2227,6 +2233,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
@@ -2276,6 +2285,9 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
