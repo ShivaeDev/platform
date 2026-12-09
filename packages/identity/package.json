@@ -50,7 +50,7 @@
 		"generate": "shivaedev-build generate",
 		"ready": "pnpm typecheck && pnpm test && pnpm build",
 		"test": "vitest run",
-		"typecheck": "pnpm generate && tsc --noEmit"
+		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
