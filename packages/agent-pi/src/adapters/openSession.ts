@@ -2,7 +2,7 @@ import { type Cause, Effect, Queue, Stream } from "effect";
 import type { RunEvent } from "@shivaedev/agent/events.ts";
 import type { Observation, Receipt, StartRequest } from "@shivaedev/agent/run.ts";
 import { deliver } from "#adapters/deliver.ts";
-import { openRuntime } from "#adapters/runtime.ts";
+import { openRuntime } from "#adapters/openRuntime.ts";
 import { unavailable } from "#failure.ts";
 import { makeEventMapper, rawOf } from "#mapping.ts";
 import type { PiOptions } from "#PiOptions.ts";

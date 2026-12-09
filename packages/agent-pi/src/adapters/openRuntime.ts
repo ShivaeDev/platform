@@ -1,19 +1,30 @@
 import { access } from "node:fs/promises";
-import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { Effect } from "effect";
 import type { StartRequest } from "@shivaedev/agent/run.ts";
 import { rejected, unavailable } from "#failure.ts";
 import type { PiOptions } from "#PiOptions.ts";
+import { type PiModelRuntime, type PiResourceLoader, PiSdk, type PiSdkPort, type PiSession } from "#PiSdk.ts";
 import { thinkingLevel } from "#thinkingLevel.ts";
-
-export const loadSdk = Effect.tryPromise({ catch: unavailable, try: () => import("@earendil-works/pi-coding-agent") });
 
 export const openRuntime = Effect.fnUntraced(function* (options: PiOptions, request: StartRequest, resume: string | undefined) {
 	const effort = yield* thinkingLevel(request.effort);
 	if (resume !== undefined) {
 		yield* Effect.tryPromise({ catch: () => unavailable("Pi session file is unavailable for resume"), try: () => access(resume) });
 	}
-	const sdk = yield* loadSdk;
+	const session = yield* (yield* PiSdk).use((sdk) => openWith(sdk, options, request, effort, resume));
+	if (session.sessionFile === undefined) {
+		return yield* Effect.fail(unavailable("Pi opened a session without a persisted file reference"));
+	}
+	return { session, sessionFile: session.sessionFile };
+});
+
+const openWith = Effect.fnUntraced(function* <TRuntime extends PiModelRuntime, TLoader extends PiResourceLoader>(
+	sdk: PiSdkPort<TRuntime, TLoader>,
+	options: PiOptions,
+	request: StartRequest,
+	effort: Effect.Success<ReturnType<typeof thinkingLevel>>,
+	resume: string | undefined,
+) {
 	const modelRuntime = yield* Effect.tryPromise({ catch: unavailable, try: () => sdk.ModelRuntime.create() });
 	const models = yield* Effect.tryPromise({ catch: unavailable, try: () => modelRuntime.getAvailable() });
 	const model = request.model === undefined ? models[0] : models.find((value) => `${value.provider}/${value.id}` === request.model);
@@ -22,7 +33,7 @@ export const openRuntime = Effect.fnUntraced(function* (options: PiOptions, requ
 			rejected(`Pi offers no model ${request.model ?? "(default)"} with credentials; choose provider/model-id from its catalog`),
 		);
 	}
-	const session = yield* Effect.acquireRelease(
+	return yield* Effect.acquireRelease(
 		Effect.tryPromise({
 			catch: unavailable,
 			try: async () => {
@@ -47,12 +58,8 @@ export const openRuntime = Effect.fnUntraced(function* (options: PiOptions, requ
 				return opened;
 			},
 		}),
-		(openedSession: AgentSession) => Effect.promise(() => openedSession.abort()).pipe(Effect.ensuring(Effect.sync(() => openedSession.dispose()))),
+		(openedSession: PiSession) => Effect.promise(() => openedSession.abort()).pipe(Effect.ensuring(Effect.sync(() => openedSession.dispose()))),
 	);
-	if (session.sessionFile === undefined) {
-		return yield* Effect.fail(unavailable("Pi opened a session without a persisted file reference"));
-	}
-	return { session, sessionFile: session.sessionFile };
 });
 
 function resourceOptions(options: PiOptions) {
