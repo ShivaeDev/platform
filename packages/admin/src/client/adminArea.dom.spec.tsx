@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { adminAreas, openedAt } from "#test/adminArea.tsx";
+import { adminAreas, openedAt, openedWithoutArea } from "#test/adminArea.tsx";
 
 for (const [viewer, path, heading] of [
 	["alice, who may read jobs and users", "/admin/jobs", "Failed jobs"],
@@ -94,15 +94,28 @@ adminAreas.it(
 	},
 );
 
-for (const [viewer, heading] of [
-	["bob, who may read users", "Home with admin"],
-	["carol, who may read neither", "Home without admin"],
+for (const [viewer, links] of [
+	["alice, who may read jobs and users", ["Jobs at /admin/jobs", "Users at /admin/users"]],
+	["bob, who may read users", ["Users at /admin/users"]],
+	["dave, who may read jobs", ["Jobs at /admin/jobs"]],
+	["carol, who may read neither", []],
 ] as const) {
 	adminAreas.it(
-		`the admin navigation outside the admin area tells ${viewer}'s home ${heading}`,
+		`useAdminNavigation outside the admin area gives ${viewer} only the pages they may open, in module order`,
 		[openedAt("/", viewer)],
-		function* ({ heading: shown }) {
-			expect(yield* shown()).toBe(heading);
+		function* ({ homeLinks }) {
+			expect(yield* homeLinks()).toStrictEqual(links);
 		},
 	);
 }
+
+adminAreas.it(
+	"useAdminNavigation gives no pages in an app that mounts no admin area, even to a viewer who may read every page",
+	[openedWithoutArea("/", "alice, who may read jobs and users")],
+	function* ({ heading, homeLinks }) {
+		yield* outcomes([
+			["heading", () => heading(), "Home without admin"],
+			["links", () => homeLinks(), []],
+		]);
+	},
+);

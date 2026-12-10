@@ -94,19 +94,19 @@ import { failedScreen } from "#modules/admin/jobs/client/failedScreen.tsx";
 export const jobsModule = clientModule({}, () => ({}), { admin: [failedScreen] });
 ```
 
-Where the application composes its client, give `adminApp({ modules, shell })` the client modules and the shell once, and add the result's `module` beside them, `clientApp([...modules, adminArea.module])`:
+Where the application composes its client, give `adminApp({ modules, shell })` the client modules and the shell once; it returns the admin area's client module, which the app adds beside them, `clientApp([...modules, adminModule])`:
 
 ```ts
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { AdminShell } from "#client/admin/Shell.tsx";
 import { modules } from "#generated/client/modules.ts";
 
-export const adminArea = adminApp({ modules, shell: AdminShell });
+export const adminModule = adminApp({ modules, shell: AdminShell });
 ```
 
-Keep this file outside `admin/`, as the starter's `src/client/adminArea.ts` does: it composes the area rather than being admin-only code, so `imports/admin-paths` of `@shivaedev/quality` lets the app's own navigation import it, and lets it import the admin shell.
+Keep this file in `admin/`, as the starter's `src/client/admin/module.ts` does: it is admin-only code that imports the admin shell, and `imports/admin-paths` of `@shivaedev/quality` lets the app's `modules` file compose it and reports member code that imports it. The generated module list holds the member modules, so a member screen that imported the area would close an import loop through that list.
 
-The navigation follows the order of `modules`, then the order of each module's `admin` list, so adding or removing a module adds or removes its pages without an edit elsewhere. Each page and detail route requires the page's permission: a signed-out viewer goes to sign-in and returns afterwards, and a viewer without the grant sees the router's not-found page. `/admin` redirects to the first page the viewer may open and shows not-found when there is none. The shell is the application's component; it receives `AdminShellProps`: the `pages` the viewer may open, as `AdminNavigation` entries with `path` and `title`, the `title` of the page or detail page the viewer is on, and the page as `children`. It stays mounted while the viewer moves between admin pages. Outside the area, `adminArea.useNavigation()` returns the same permitted entries, for a link into the admin area from the application's own pages.
+The navigation follows the order of `modules`, then the order of each module's `admin` list, so adding or removing a module adds or removes its pages without an edit elsewhere. Each page and detail route requires the page's permission: a signed-out viewer goes to sign-in and returns afterwards, and a viewer without the grant sees the router's not-found page. `/admin` redirects to the first page the viewer may open and shows not-found when there is none. The shell is the application's component; it receives `AdminShellProps`: the `pages` the viewer may open, as `AdminNavigation` entries with `path` and `title`, the `title` of the page or detail page the viewer is on, and the page as `children`. It stays mounted while the viewer moves between admin pages. Outside the area, `useAdminNavigation()` from `@shivaedev/admin/client/adminApp.ts` returns the same permitted entries, for a link into the admin area from the application's own pages, such as an Admin link shown only when the list is not empty. It reads the pages from the router the app mounts, so member code never imports the area, and it returns no entries in an app that mounts no admin area.
 
 A module that owns admin pages keeps its screens beside its views in its `admin/` folder; the module's own `clientModule` lists them, and a module the application does not compose adds no page.
 

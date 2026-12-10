@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { adminArea, adminEvidence, adminPath, composition, sourceRoot } from "#imports/adminEvidence.ts";
+import { adminEvidence, adminPath, composition, sourceRoot } from "#imports/adminEvidence.ts";
 import type { ImportGraph } from "#imports/graph.ts";
 import { isTestCode } from "#naming/testName.ts";
 import type { Finding, SourceFile } from "#rule.ts";
@@ -33,7 +33,6 @@ export function adminFindings(graph: ImportGraph, sources: readonly SourceFile[]
 	const files = sources.filter((file) => sourceRoot(file.path) !== undefined && !isTestCode(file.path));
 	const paths = new Set(files.map((file) => file.path));
 	const seeds = new Set(files.filter((file) => adminPath(file.path) || adminEvidence(file)).map((file) => file.path));
-	const areas = new Set(files.filter(adminArea).map((file) => file.path));
 	const edges = graph.edges.filter((edge) => edge.kind === "import" && paths.has(edge.from));
 	const adjacency = new Map<string, string[]>();
 	const imported = new Set<string>();
@@ -54,10 +53,7 @@ export function adminFindings(graph: ImportGraph, sources: readonly SourceFile[]
 		(file) =>
 			next(file).filter(
 				(target) =>
-					!(
-						seeds.has(target)
-						&& (areas.has(file) || (composition(file) && /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|pages|make)\.[cm]?[jt]sx?$/u.test(target)))
-					),
+					!(seeds.has(target) && composition(file) && /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|pages|make|module)\.[cm]?[jt]sx?$/u.test(target)),
 			),
 	);
 	return files.flatMap(({ path }): Finding[] => {
