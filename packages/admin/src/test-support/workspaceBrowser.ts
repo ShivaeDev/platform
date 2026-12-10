@@ -4,7 +4,7 @@ import { RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import { WorkspacePages } from "#test/workspaces.ts";
 
 // Browser code: it merges the pages' contracts and imports nothing from the server registration.
-export const workspaceBrowser = RpcGroup.make().merge(...WorkspacePages.pages.map((page) => page.contract));
+export const workspaceBrowser = RpcGroup.make().merge(...WorkspacePages.map((page) => page.contract));
 
 export function workspaceBrowserClient(url: string, authorization: string | undefined) {
 	const protocol = RpcClient.layerProtocolHttp({

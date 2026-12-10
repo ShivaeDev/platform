@@ -11,8 +11,7 @@ import { layerMemoryProtocol } from "@shivaedev/test-kits/contract/testing.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { adminRegistry } from "#registry.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { Access } from "#test/Access.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { collectionPage } from "#test/collectionPage.ts";
@@ -41,7 +40,7 @@ export const collectionEngine = Effect.gen(function* () {
 		collection: workspaces,
 	}).pipe(Effect.provideContext(services));
 	const session = yield* Ref.make<Option.Option<UserSessionShape>>(Option.none());
-	const registration = registerAdmin(adminRegistry(page), { workspaces: WorkspaceCollection });
+	const registration = serveAdminPage(page, WorkspaceCollection);
 	const rows = repository.findMany({ orderBy: { direction: "asc", field: "id" } }).pipe(
 		Effect.map((found) => found.map(({ id, tenant, title }) => new WorkspaceRow({ id, tenant, title }))),
 		Effect.orDie,

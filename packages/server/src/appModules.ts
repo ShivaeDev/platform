@@ -2,12 +2,12 @@ import { Effect, Layer } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { Migrator } from "effect/sql";
 import type { AdminPage } from "@shivaedev/admin/page.ts";
-import type { AdminRegistry, AnyAdminRegistry } from "@shivaedev/admin/registry.ts";
-import { mergeAdminRegistrations } from "@shivaedev/admin/server/mergeAdminRegistrations.ts";
+import { type AdminDocuments, adminPages } from "@shivaedev/admin/server/adminPages.ts";
+import type { ServedAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
-import type { AppModule, ModuleAdmin, ModuleLayer } from "#AppModule.ts";
+import type { AppModule, ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 import { moduleQueues } from "#moduleQueues.ts";
@@ -39,12 +39,11 @@ type Groups<TModules extends readonly AppModule[]> = Extract<
 	ModuleField<TModules[number], "group"> | ModuleField<TModules[number], "module">,
 	RpcGroup.Any
 >;
-type Admin<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, ModuleAdmin>;
+type Served<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, readonly ServedAdminPage[]>[number];
 type Handlers<TModules extends readonly AppModule[]> =
 	| Layers<TModules, "handlers">
 	| ServedHandlers<TModules[number]>
-	| Extract<ModuleField<Admin<TModules>, "handlers">, Layer.Any>;
-type Pages<TModules extends readonly AppModule[]> = Extract<ModuleField<Admin<TModules>, "pages">, readonly AdminPage[]>;
+	| Extract<ModuleField<Served<TModules>, "handlers">, Layer.Any>;
 type Queues<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "queues">, readonly { readonly name: string }[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
 type RequestLayer<TModule> = TModule extends { readonly requestServices: infer TLayer extends Layer.Any } ? TLayer : never;
@@ -69,8 +68,8 @@ export function appModules<const TModules extends readonly AppModule[], R = neve
 			Layer.Services<Layers<TModules, "workers">>
 		>;
 		readonly queues: readonly Queues<TModules>[];
-		readonly admin: AdminRegistry<readonly Pages<TModules>[number][]>;
-		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | ModuleField<Admin<TModules>, "group">>>;
+		readonly admin: { readonly documents: AdminDocuments<Served<TModules>>; readonly pages: readonly ModuleField<Served<TModules>, "page">[] };
+		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | ModuleField<Served<TModules>, "group">>>;
 		readonly handlers: Layer.Layer<Layer.Success<Handlers<TModules>>, Layer.Error<Handlers<TModules>>, Layer.Services<Handlers<TModules>>>;
 		readonly requestServices: Layer.Layer<
 			Layer.Success<Layers<TModules, "requestServices">>,
@@ -96,7 +95,7 @@ export function appModules(
 	{
 		readonly workers: ModuleLayer;
 		readonly queues: readonly { readonly name: string }[];
-		readonly admin: AnyAdminRegistry;
+		readonly admin: { readonly documents: AdminDocuments<ServedAdminPage>; readonly pages: readonly AdminPage[] };
 		readonly group: RpcGroup.Any;
 		readonly handlers: ModuleLayer;
 		readonly migrations: MigrationOptions<unknown, unknown>;
@@ -110,13 +109,12 @@ export function appModules(
 
 const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[], options?: ModuleOptions) {
 	const queues = yield* moduleQueues(modules);
-	const registrations = modules.flatMap((module) => (module.admin === undefined ? [] : [module.admin]));
-	const admin = mergeAdminRegistrations(...registrations);
+	const admin = adminPages(...modules.flatMap((module) => module.admin ?? []));
 	const defaults = Layer.mergeAll(Layer.empty, ...modules.map((module) => module.ports ?? Layer.empty));
 	const ports = Layer.merge(defaults, options?.replacements ?? Layer.empty);
 	const wording = Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue());
 	return {
-		admin,
+		admin: { documents: admin.documents, pages: admin.pages },
 		group: RpcGroup.make().merge(...modules.flatMap(servedGroup), admin.group),
 		handlers: Layer.mergeAll(admin.handlers, ...modules.flatMap(servedHandlers)).pipe(Layer.provideMerge(wording)),
 		migrations: {

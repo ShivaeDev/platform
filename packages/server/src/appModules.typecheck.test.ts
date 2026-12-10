@@ -1,15 +1,16 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
+import type { HttpRouter } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, type SqlClient } from "effect/sql";
 import { expectTypeOf, it } from "vitest";
 import { adminPage } from "@shivaedev/admin/page.ts";
-import { adminRegistry } from "@shivaedev/admin/registry.ts";
-import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
+import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
 import { appHost } from "#appDatabase.ts";
@@ -207,17 +208,27 @@ const Usage = defineModule({
 	],
 	wire: { read: { rejections: {}, success: Schema.String } },
 });
-const UsagePage = adminPage({ contract: Usage, id: "usage", permission: ToolsPermission, route: { path: "/admin/usage", title: "Usage" } });
-const usageReport = { admin: registerAdmin(adminRegistry(UsagePage), { usage: Usage }) } satisfies AppModule;
+const UsagePage = adminPage({ contract: Usage, permission: ToolsPermission, route: { path: "/admin/usage", title: "Usage" } });
+const usageReport = { admin: [serveAdminPage(UsagePage, Usage)] } satisfies AppModule;
 const reminders = { queues: [{ name: "reminders.send" }], workers: Layer.effectDiscard(Port) } satisfies AppModule;
 const bareNotes = { migrations: { loader: Migrator.fromRecord({}) }, module: Notes } satisfies AppModule;
 const withoutRpcs = appModules([usageReport, reminders, bareNotes, { name: "defaults", ports: Layer.succeed(Port, "default") }]);
 
 it("a registration names only what it contributes: no group, handlers, name or services it does not have", () => {
-	expectTypeOf<Effect.Success<typeof withoutRpcs>["admin"]["pages"][number]["id"]>().toEqualTypeOf<"usage">();
+	expectTypeOf<Effect.Success<typeof withoutRpcs>["admin"]["pages"][number]["route"]["path"]>().toEqualTypeOf<"/admin/usage">();
 	expectTypeOf<Effect.Success<typeof withoutRpcs>["queues"][number]["name"]>().toEqualTypeOf<string>();
 	expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["workers"]>>().toEqualTypeOf<Port>();
 	expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["services"]>>().toEqualTypeOf<never>();
+});
+
+const withoutAdmin = appModules([module]);
+
+it("only modules with admin pages hand the host a document guard that reads sessions, so a loopback host refuses them", () => {
+	expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["admin"]["documents"]>>().toEqualTypeOf<HttpRouter.HttpRouter | SessionPolicy>();
+	expectTypeOf<Layer.Services<Effect.Success<typeof withoutAdmin>["admin"]["documents"]>>().toEqualTypeOf<never>();
+	expectTypeOf(Effect.map(withoutAdmin, (modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }))).not.toBeAny();
+	// @ts-expect-error A loopback host has no session policy for the guard on the admin pages' documents.
+	expectTypeOf(Effect.map(withoutRpcs, (modules) => appHost({ postgresSettings: {}, ...modules, policy: "loopback" }))).not.toBeAny();
 });
 
 it("a group still needs its handlers and a name, and a module takes neither", () => {

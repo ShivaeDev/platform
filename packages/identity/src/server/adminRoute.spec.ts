@@ -75,3 +75,13 @@ auth.it(
 auth.it("an admin handler's own forbidden failure answers 422 with its message", [signedInWithRole("admin")], function* ({ openFailingAdminTools }) {
 	expect(yield* openFailingAdminTools()).toStrictEqual({ body: "Handler failure", status: HttpStatus.fromLiteral("UnprocessableEntity") });
 });
+
+for (const [role, status] of [
+	["operator", HttpStatus.fromLiteral("OK")],
+	["owner", HttpStatus.fromLiteral("OK")],
+	["user", HttpStatus.fromLiteral("Forbidden")],
+] as const) {
+	auth.it(`a route guarded by either of two permissions answers an ${role} with ${status}`, [signedInWithRole(role)], function* ({ openToolsDesk }) {
+		expect(yield* openToolsDesk()).toMatchObject({ status });
+	});
+}

@@ -1,5 +1,7 @@
 import type { AdminRoute } from "#page.ts";
 
+export const ADMIN_INDEX = "/admin";
+
 function segments(path: string): readonly string[] {
 	return path.replace(/\/$/u, "").split("/");
 }
@@ -16,13 +18,19 @@ function matchesPath(declared: string, pathname: readonly string[]): boolean {
 	);
 }
 
-// React's matchAdminPage applies these same rules in the browser without depending on admin, and matchAdminRoute.unit.test.ts runs one table through both so they stay in step.
+export function isAdminIndex(pathname: string): boolean {
+	return segments(pathname).join("/") === ADMIN_INDEX;
+}
+
+export function isAdminPath(pathname: string): boolean {
+	return isAdminIndex(pathname) || pathname.startsWith(`${ADMIN_INDEX}/`);
+}
+
+// The page whose path or detail path the location has; the admin index belongs to no page.
 export function matchAdminRoute(routes: readonly AdminRoute[], pathname: string): AdminRoute | undefined {
 	const actual = segments(pathname);
-	if (actual.join("/") === "/admin") {
-		return routes[0];
-	}
 	return (
-		routes.find((route) => matchesPath(route.path, actual)) ?? routes.find((route) => route.detail !== undefined && matchesPath(route.detail, actual))
+		routes.find((route) => matchesPath(route.path, actual))
+		?? routes.find((route) => route.detail !== undefined && matchesPath(route.detail.path, actual))
 	);
 }

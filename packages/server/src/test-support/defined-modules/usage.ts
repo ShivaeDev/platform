@@ -1,8 +1,7 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { adminPage } from "@shivaedev/admin/page.ts";
-import { adminRegistry } from "@shivaedev/admin/registry.ts";
-import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
+import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import type { AppModule } from "#AppModule.ts";
@@ -25,10 +24,10 @@ const Usage = defineModule({
 	wire: { titles: { rejections: {}, success: Schema.Array(Schema.String) } },
 });
 
-export const UsagePage = adminPage({ contract: Usage, id: "usage", permission: ToolsPermission, route: { path: "/admin/usage", title: "Usage" } });
+export const UsagePage = adminPage({ contract: Usage, permission: ToolsPermission, route: { path: "/admin/usage", title: "Usage" } });
 
 // Serves only an admin page, so it names no group, handlers, name or services.
-export const usageModule = { admin: registerAdmin(adminRegistry(UsagePage), { usage: Usage }) } satisfies AppModule;
+export const usageModule = { admin: [serveAdminPage(UsagePage, Usage)] } satisfies AppModule;
 
 // Declares a queue and nothing that names it, so a duplicate-queue refusal can only describe it.
 export const remindersModule = { queues: [{ name: "reminders.send" }] } satisfies AppModule;

@@ -1,10 +1,9 @@
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { pageHost } from "#test/pageHost.ts";
 
 for (const path of ["/admin/workspaces", "/admin/workspaces/studio", "/admin/workspaces/studio?tab=members", "/admin/workspaces/"]) {
 	pageHost.it(`a role holding only workspaces.read loads ${path}`, [], function* ({ openDocument }) {
-		expect(yield* openDocument(path, "workspace-reader")).toStrictEqual({ body: `<main>Workspaces: ${path}</main>`, status: 200 });
+		expect(yield* openDocument(path, "workspace-reader")).toStrictEqual({ body: `<main>App: ${path}</main>`, status: 200 });
 	});
 	for (const role of ["viewer", "auditor", undefined] as const) {
 		pageHost.it(`${role ?? "a visitor"} is refused the document ${path}`, [], function* ({ openDocument }) {
@@ -30,9 +29,11 @@ pageHost.it("an unregistered admin document is not served", [], function* ({ ope
 for (const path of ["/admin", "/admin/"]) {
 	for (const [role, status] of [
 		["workspace-reader", 200],
-		["auditor", 403],
+		["auditor", 200],
+		["viewer", 403],
+		[undefined, 401],
 	] as const) {
-		pageHost.it(`${path} uses the first page's permission for ${role}`, [], function* ({ openDocument }) {
+		pageHost.it(`${role ?? "a visitor"} receives ${status} from ${path}, which any page's permission opens`, [], function* ({ openDocument }) {
 			expect(yield* openDocument(path, role)).toMatchObject({ status });
 		});
 	}
@@ -51,15 +52,21 @@ for (const [role, status] of [
 	});
 }
 
-for (const path of ["/admin", "/admin/"]) {
-	pageHost.it(`a visitor is refused ${path} on the server and sent to sign-in on the client`, [], function* ({ openClientAsVisitor, openDocument }) {
-		const document = yield* openDocument(path);
-		const destination = yield* openClientAsVisitor(path);
-
-		expect(document.status).toBe(HttpStatus.fromLiteral("Unauthorized"));
-		expect(destination).toBe("/sign-in");
+for (const path of ["/sign-in", "/administration", "/"]) {
+	pageHost.it(`a visitor still loads ${path} outside the admin area`, [], function* ({ openDocument }) {
+		expect(yield* openDocument(path)).toStrictEqual({ body: `<main>App: ${path}</main>`, status: 200 });
 	});
 }
+
+for (const method of ["GET", "HEAD"] as const) {
+	pageHost.it(`a ${method} for an admin document the viewer may not open is refused and never cached`, [], function* ({ openDocumentHeaders }) {
+		expect(yield* openDocumentHeaders("/admin/workspaces", "viewer", method)).toStrictEqual({ cacheControl: "private, no-store", status: 403 });
+	});
+}
+
+pageHost.it("an unregistered admin document is never cached", [], function* ({ openDocumentHeaders }) {
+	expect(yield* openDocumentHeaders("/admin/missing", "workspace-reader")).toStrictEqual({ cacheControl: "private, no-store", status: 404 });
+});
 
 // The workspace module declares no middleware, so these prove the permission registration adds to every one of its operations.
 for (const [role, answer] of [

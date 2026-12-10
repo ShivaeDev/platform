@@ -1,15 +1,11 @@
-import { Clock, Effect, Layer, Option, Predicate } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer, HttpServerResponse } from "effect/http";
+import { Clock, Effect, Layer, Option } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { permissionGuard } from "@shivaedev/react/adapters/permissionGuard.ts";
-import { signInRedirect } from "@shivaedev/react/signInRedirect.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { adminPermissionGuard } from "#client/adminPermissionGuard.ts";
-import { adminDocuments } from "#server/adminDocuments.ts";
 import { answered } from "#test/answers.ts";
 import { firstChange } from "#test/firstChange.ts";
 import { workspaceBrowserClient } from "#test/workspaceBrowser.ts";
@@ -30,14 +26,20 @@ export function workspaceSessions() {
 	};
 }
 
-function workspaceHost(documents = true) {
+// The application's own catch-all serves every document, as a single-page app's does; the host puts the admin guard in front of it.
+const documents = HttpRouter.add(
+	"GET",
+	"*",
+	Effect.map(HttpServerRequest.HttpServerRequest, (request) => HttpServerResponse.html(`<main>App: ${request.url}</main>`)),
+);
+
+function workspaceHost() {
 	return appHost({
+		admin: workspaceRegistration,
 		config: { host: "127.0.0.1", port: 0 },
 		group: workspaceRegistration.group,
 		handlers: workspaceRegistration.handlers,
-		routes: documents
-			? adminDocuments(workspaceRegistration, (request) => Effect.succeed(HttpServerResponse.html(`<main>Workspaces: ${request.url}</main>`)))
-			: Layer.empty,
+		routes: documents,
 		services: Layer.empty,
 		sessions: Layer.succeed(SessionPolicy, workspaceSessions()),
 	});
@@ -73,31 +75,18 @@ export const pageHost = storyKit({
 				),
 			);
 		},
-		openClientAsVisitor: (path: string) => {
-			story.tell(`a visitor navigates to ${path} on the client`);
-			return Effect.sync(() => {
-				try {
-					adminPermissionGuard(
-						workspaceRegistration.pages,
-						permissionGuard({ session: () => undefined, signedOut: signInRedirect("/sign-in") }),
-					)({
-						location: { href: path, pathname: path },
-						matches: [],
-					});
-					return "allowed";
-				} catch (error) {
-					if (error instanceof Response && Predicate.hasProperty(error, "options") && Predicate.hasProperty(error.options, "to")) {
-						return error.options.to;
-					}
-					throw error;
-				}
-			});
-		},
 		openDocument: (path: string, role?: WorkspaceRole) => {
 			story.tell(`${role ?? "a visitor"} opens ${path}`);
 			return Effect.promise(async () => {
 				const response = await fetch(`${url}${path}`, { headers: role === undefined ? {} : { authorization: role } });
 				return { body: await response.text(), status: response.status };
+			});
+		},
+		openDocumentHeaders: (path: string, role?: WorkspaceRole, method: "GET" | "HEAD" = "GET") => {
+			story.tell(`${role ?? "a visitor"} sends ${method} ${path} and reads its status and cache policy`);
+			return Effect.promise(async () => {
+				const response = await fetch(`${url}${path}`, { headers: role === undefined ? {} : { authorization: role }, method });
+				return { cacheControl: response.headers.get("cache-control"), status: response.status };
 			});
 		},
 		readFromBrowser: (role?: WorkspaceRole) => {

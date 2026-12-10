@@ -27,5 +27,10 @@ export function adminRouteVerbs(host: AdminHost, story: { tell: (line: string) =
 			const response = yield* Effect.promise(() => fetch(`${host.baseUrl}/admin-failure`, { headers: host.headers }));
 			return { body: yield* Effect.promise(() => response.text()), status: response.status };
 		}),
+		openToolsDesk: Effect.fn("AuthStory.openToolsDesk")(function* () {
+			story.tell("request the HTTP route that admits tools users or tools managers");
+			const response = yield* Effect.promise(() => fetch(`${host.baseUrl}/tools-desk`, { headers: host.headers }));
+			return { body: yield* Effect.promise(() => response.text()), status: response.status };
+		}),
 	};
 }

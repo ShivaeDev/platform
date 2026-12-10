@@ -42,9 +42,9 @@ sessionApps.it(
 	},
 );
 
-for (const path of ["/admin", "/admin/reports"]) {
+for (const path of ["/reports", "/reports/7"]) {
 	sessionApps.it(
-		`a refused admin page renders the not-found page inside the shell with its data at ${path}`,
+		`a refused page renders the not-found page inside the shell with its data at ${path}`,
 		[openedAt(path, "alice", { routing: "its own not-found page", site: "a shell that reads the workspace" })],
 		function* ({ location, shellFirstWorkspace, shellHeading, workspace }) {
 			yield* outcomes([

@@ -40,3 +40,15 @@ const shellApp = clientApp([counted, shelled]);
 const bareApp = clientApp([counted]);
 expectTypeOf<ShellOf<SessionRouter<typeof shellApp>>["data"]>().toEqualTypeOf<number>();
 expectTypeOf<ShellOf<SessionRouter<typeof bareApp>>>().toBeNever();
+
+declare module "#client/module.ts" {
+	interface ModuleExtensions {
+		readonly badge?: string;
+	}
+}
+
+export const badged = clientModule({ tally: Counter }, () => ({}), { badge: "new" });
+expectTypeOf(badged.badge).toEqualTypeOf<"new">();
+
+// @ts-expect-error A module declares only the parts another package added to ModuleExtensions.
+export const unbadged = clientModule({ tally: Counter }, () => ({}), { unknown: true });

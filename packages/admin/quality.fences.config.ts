@@ -60,7 +60,7 @@ export default [
 				packages("access"),
 				packages("react", "form", "contract", "errors", "types"),
 				identityDeclarations,
-				modules("effect", "react", "@effect/atom-react"),
+				modules("effect", "react", "@effect/atom-react", "@tanstack/react-router"),
 			),
 		)
 		.demonstratedBy({

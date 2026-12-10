@@ -2,7 +2,7 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { Button } from "#client/ui/button.tsx";
-import type { StatisticsPage } from "#modules/notes/admin/pages.ts";
+import type { StatisticsPage } from "#modules/notes/admin/StatisticsPage.ts";
 import { Metrics } from "#modules/notes/client/admin/Metrics.tsx";
 
 export function NoteStatisticsView({ client }: { readonly client: ContractClient<typeof StatisticsPage.contract> }) {

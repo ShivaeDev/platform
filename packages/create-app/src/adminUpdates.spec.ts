@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { updates } from "#test/updates.ts";
 import { AS_RELEASED, appCommits, createdWith010, published010, starterAt010, starterAt020 } from "#test/updateTraits.ts";
 
-const SHELL = "src/client/AdminShell.tsx";
+const SHELL = "src/client/admin/Shell.tsx";
 const PAGES = "src/admin/foundationPages.ts";
 const DASHBOARD = [
 	"src/server/checkDashboardVersion.ts",
@@ -22,7 +22,7 @@ updates.it(
 	"update delivers the released foundation pages and keeps my-app's admin title",
 	[
 		starterAt010("registers no Users page", {
-			[PAGES]: (pages) => pages.replace(/^import \{ UsersPage \}.*\n/gmu, "").replace("adminRegistry(JobsPage, UsersPage", "adminRegistry(JobsPage"),
+			[PAGES]: (pages) => pages.replace(/^import \{ UsersPage \}.*\n/gmu, "").replace("SessionsPage, UsersPage }", "SessionsPage }"),
 		}),
 		createdWith010(),
 		published010,

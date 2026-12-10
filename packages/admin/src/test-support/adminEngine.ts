@@ -12,9 +12,8 @@ import { layerMemoryProtocol } from "@shivaedev/test-kits/contract/testing.ts";
 import { Restricted as RestrictedClient } from "#generated/test-support/Restricted.ts";
 import { adminPage } from "#page.ts";
 import { UsersPermission } from "#permissions.ts";
-import { adminRegistry } from "#registry.ts";
-import { mergeAdminRegistrations } from "#server/mergeAdminRegistrations.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { adminPages } from "#server/adminPages.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { Access } from "#test/Access.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { FailedJobs, FakeJobs } from "#test/FakeJobs.ts";
@@ -24,7 +23,6 @@ import { Restricted } from "#test/Restricted.ts";
 
 const RestrictedPage = adminPage({
 	contract: RestrictedClient,
-	id: "restricted",
 	permission: UsersPermission,
 	route: { path: "/admin/restricted", title: "Restricted" },
 });
@@ -33,10 +31,7 @@ export const adminEngine = Effect.gen(function* () {
 	const session = yield* Ref.make<Option.Option<UserSessionShape>>(Option.none());
 	const failed = yield* Ref.make<readonly string[]>(["mail-42"]);
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer))));
-	const jobsModule = registerAdmin(adminRegistry(Jobs), { jobs: FakeJobs });
-	const usersModule = registerAdmin(adminRegistry(Users), { users: FakeUsers });
-	const restrictedModule = registerAdmin(adminRegistry(RestrictedPage), { restricted: Restricted });
-	const registration = mergeAdminRegistrations(jobsModule, usersModule, restrictedModule);
+	const registration = adminPages(serveAdminPage(Jobs, FakeJobs), serveAdminPage(Users, FakeUsers), serveAdminPage(RestrictedPage, Restricted));
 	const group = registration.group;
 	const changes = hostChanges(registration.group).pipe(Layer.provide(Layer.succeed(LiveServer, live)));
 	const policy = {

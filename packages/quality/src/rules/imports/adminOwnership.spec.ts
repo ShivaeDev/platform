@@ -12,7 +12,7 @@ for (const directory of ["", "packages/app/"]) {
 				{ content: 'import "./adminRegistration.ts";', path: `${directory}src/modules/notes/server/registration.ts` },
 				{
 					content:
-						'import { registerAdmin as register } from "@shivaedev/admin/server/registerAdmin.ts";\nimport "./queries/read.ts";\nexport const statistics = register();',
+						'import { serveAdminPage as register } from "@shivaedev/admin/server/serveAdminPage.ts";\nimport "./queries/read.ts";\nexport const statistics = register();',
 					path: `${directory}src/modules/notes/server/adminRegistration.ts`,
 				},
 				{ content: "export const read = 1;", path: `${directory}src/modules/notes/server/queries/read.ts` },
@@ -102,19 +102,33 @@ importStory.it(
 );
 
 importStory.it(
-	"a member client module lists its admin pages through the package alias under every naming and import rule",
+	"a client module lists its own admin screens and the app's modules add the admin area, through the package alias under every naming and import rule",
 	[
 		repositoryHas(
 			{ content: '{"name":"app","type":"module","imports":{"#*":"./src/*"}}', path: "package.json" },
 			{
 				content:
-					'import { clientModule } from "@shivaedev/react/client/module.ts";\nimport { ResultsPage } from "#modules/polls/admin/pages.ts";\nexport const pollsModule = clientModule({}, () => ({ admin: [ResultsPage] }));',
+					'import { adminArea } from "#client/admin/area.ts";\nimport { pollsModule } from "#modules/polls/client/module.tsx";\nexport const clientModules = [pollsModule, adminArea.module];',
+				path: "src/client/modules.ts",
+			},
+			{
+				content:
+					'import { adminApp } from "@shivaedev/admin/client/adminApp.ts";\nimport { pollsModule } from "#modules/polls/client/module.tsx";\nexport const adminArea = adminApp({ modules: [pollsModule] });',
+				path: "src/client/admin/area.ts",
+			},
+			{
+				content:
+					'import { clientModule } from "@shivaedev/react/client/module.ts";\nimport { resultsScreen } from "#modules/polls/client/admin/resultsScreen.tsx";\nexport const pollsModule = clientModule({}, () => ({}), { admin: [resultsScreen] });',
 				path: "src/modules/polls/client/module.tsx",
 			},
 			{
 				content:
-					'import { adminPage } from "@shivaedev/admin/page.ts";\nexport const ResultsPage = adminPage();\nexport const VotesPage = adminPage();',
-				path: "src/modules/polls/admin/pages.ts",
+					'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nimport { ResultsPage } from "#modules/polls/admin/ResultsPage.ts";\nexport const resultsScreen = adminScreen(ResultsPage);',
+				path: "src/modules/polls/client/admin/resultsScreen.tsx",
+			},
+			{
+				content: 'import { adminPage } from "@shivaedev/admin/page.ts";\nexport const ResultsPage = adminPage();',
+				path: "src/modules/polls/admin/ResultsPage.ts",
 			},
 		),
 	],

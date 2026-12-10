@@ -2,31 +2,22 @@ import type { AnyRoute } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import { type PermissionGuardContext, type PermissionGuardOptions, permissionGuard, signInGuard } from "#adapters/permissionGuard.ts";
 import { childrenOf, marketing } from "#client/marketingRoutes.ts";
-import { matchAdminPage } from "#client/matchAdminPage.ts";
-import type { AdminNavigation } from "#client/module.ts";
 
 interface GuardedContext {
-	readonly adminPages: readonly AdminNavigation[];
 	readonly redirects: { readonly signedOut: PermissionGuardOptions["signedOut"] };
 	readonly session: PermissionGuardOptions["session"];
 }
 
 interface GuardInput {
 	readonly context: GuardedContext;
-	readonly location: PermissionGuardContext["location"] & { readonly pathname: string };
+	readonly location: PermissionGuardContext["location"];
 	readonly matches: PermissionGuardContext["matches"];
-}
-
-// Pages are matched against the location, not the matched route, so a literal or dispatcher route under a page's path still needs the page's permission.
-function adminPagePermission(pages: readonly AdminNavigation[], pathname: string) {
-	const page = matchAdminPage(pages, pathname);
-	return page === undefined ? [] : [{ staticData: { permission: page.route.permission } }];
 }
 
 function guard(guardFor: typeof permissionGuard, { context, location, matches }: GuardInput): void {
 	guardFor({ session: context.session, signedOut: context.redirects.signedOut })({
 		location,
-		matches: [...matches, ...adminPagePermission(context.adminPages, location.pathname)],
+		matches,
 	});
 }
 

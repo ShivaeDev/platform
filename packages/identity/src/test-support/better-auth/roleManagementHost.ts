@@ -7,8 +7,7 @@ import { SqlClient } from "effect/sql";
 import { role as declareRole } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { ReadUsers } from "@shivaedev/admin/permissions.ts";
-import { adminRegistry } from "@shivaedev/admin/registry.ts";
-import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
+import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { Users } from "@shivaedev/admin/Users.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
@@ -57,7 +56,7 @@ export const roleManagementHost = Effect.fnUntraced(function* () {
 	const accounts = { alice, bob };
 	const sql = yield* SqlClient.SqlClient;
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));
-	const registration = registerAdmin(adminRegistry(UsersPage), { users: Users });
+	const registration = serveAdminPage(UsersPage, Users);
 	const handlers = hostChanges(registration.group)
 		.pipe(Layer.provideMerge(registration.handlers))
 		.pipe(

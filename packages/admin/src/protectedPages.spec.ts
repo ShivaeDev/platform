@@ -54,43 +54,21 @@ adminStory.it(
 );
 
 for (const [page, refusal] of [
-	["a page that reuses the jobs detail pattern", "Duplicate admin path: /admin/jobs/$"],
-	["a page that reuses the jobs page's id", "Duplicate admin page id: jobs"],
+	["a page whose path reuses the jobs detail pattern", "Duplicate admin path: /admin/jobs/$"],
 	["a page that reuses the jobs page's path", "Duplicate admin path: /admin/jobs"],
 	["a page that serves the jobs contract again", "Duplicate admin RPC tag: admin.jobs.failed"],
 	["a page whose contract shares only the jobs page's generated subscription", "Duplicate admin RPC tag: admin.jobs.$changes"],
 ] as const) {
-	registrationStory.it(`a registry refuses ${page} beside the jobs page with "${refusal}"`, [], function* ({ composeWithJobs }) {
+	registrationStory.it(`the admin area refuses ${page} beside the jobs page with "${refusal}"`, [], function* ({ composeWithJobs }) {
 		expect(yield* composeWithJobs(page)).toBe(refusal);
 	});
 }
 
-for (const [present, missing] of [
-	["jobs", "users"],
-	["users", "jobs"],
-] as const) {
-	registrationStory.it(
-		`starting the registration with the ${present} page's module alone is refused for the missing ${missing} module`,
-		[],
-		function* ({ startModulesFor }) {
-			expect(yield* startModulesFor(present)).toBe(`Missing admin module: ${missing}`);
-		},
-	);
-}
-
 registrationStory.it(
-	"starting the registration with a module for a reports page the registry does not hold is refused",
+	"serving the jobs page with the users page's module is refused, naming the jobs page",
 	[],
-	function* ({ startModulesFor }) {
-		expect(yield* startModulesFor("jobs", "users", "reports")).toBe("Unregistered admin module: reports");
-	},
-);
-
-registrationStory.it(
-	"starting the registration with each page served by the other page's module is refused, naming the jobs page",
-	[],
-	function* ({ startWithSwappedModules }) {
-		expect(yield* startWithSwappedModules()).toBe("Admin page jobs is served by a module whose operations differ from the page's");
+	function* ({ serveJobsWithUsersModule }) {
+		expect(yield* serveJobsWithUsersModule()).toBe("Admin page /admin/jobs is served by a module whose operations differ from the page's");
 	},
 );
 

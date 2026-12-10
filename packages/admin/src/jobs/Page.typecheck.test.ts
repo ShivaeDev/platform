@@ -11,10 +11,9 @@ import { JobsWithRetry } from "#JobsWithRetry.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
 import type { JobsRow } from "#jobs/Row.ts";
-import { adminRegistry } from "#registry.ts";
 import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
 import type { RegisteredQueues } from "#server/RegisteredQueues.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 
 class DecodePayload extends Context.Service<DecodePayload, string>()("@shivaedev/admin/test/DecodePayload") {}
 class EncodePayload extends Context.Service<EncodePayload, string>()("@shivaedev/admin/test/EncodePayload") {}
@@ -38,7 +37,7 @@ expectTypeOf<
 	Layer.Services<ReturnType<typeof pgBossQueues<readonly [{ readonly name: "scheduled" }], "test/AdminJobs">>>
 >().toEqualTypeOf<"test/AdminJobs">();
 
-const registration = registerAdmin(adminRegistry(JobsPage), { jobs: Jobs });
+const registration = serveAdminPage(JobsPage, Jobs);
 expectTypeOf<Layer.Services<typeof registration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();
 expectTypeOf<Layer.Error<typeof registration.handlers>>().toEqualTypeOf<never>();
 type JobRpc = Extract<RpcGroup.Rpcs<typeof JobsPage.contract>, { readonly _tag: "admin.jobs.job" }>;
@@ -59,11 +58,11 @@ expectTypeOf<CountsQuery["success"]["Type"]>().toEqualTypeOf<{
 	readonly totalCount: number;
 }>();
 
-const retryRegistration = registerAdmin(adminRegistry(JobsPageWithRetry), { jobs: JobsWithRetry });
+const retryRegistration = serveAdminPage(JobsPageWithRetry, JobsWithRetry);
 expectTypeOf<Layer.Services<typeof retryRegistration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();
 type RetryRpc = Extract<RpcGroup.Rpcs<typeof JobsPageWithRetry.contract>, { readonly _tag: "admin.jobs.retry" }>;
 expectTypeOf<RetryRpc["payloadSchema"]["Type"]>().toEqualTypeOf<{ readonly id: string; readonly queue: string }>();
 // @ts-expect-error The read-only module cannot serve the retry page, whose commands it lacks.
-registerAdmin(adminRegistry(JobsPageWithRetry), { jobs: Jobs });
+serveAdminPage(JobsPageWithRetry, Jobs);
 // @ts-expect-error The retry module cannot serve the read-only page: the page's permission would then cover commands it does not declare.
-registerAdmin(adminRegistry(JobsPage), { jobs: JobsWithRetry });
+serveAdminPage(JobsPage, JobsWithRetry);

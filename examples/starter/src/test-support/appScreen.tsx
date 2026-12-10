@@ -9,7 +9,7 @@ import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.t
 import { browserReads } from "@shivaedev/test-story/server/browserReads.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { App } from "#client/App.tsx";
-import { modules } from "#generated/client/modules.ts";
+import { appModules as modules } from "#client/modules.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { createCookieHost } from "#test-support/createCookieHost.ts";
 import type { RunningHost } from "#test-support/host.ts";

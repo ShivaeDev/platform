@@ -4,7 +4,6 @@ import { UsersPermission } from "#permissions.ts";
 
 export const UsersPage = adminPage({
 	contract: Users,
-	id: "users",
 	permission: UsersPermission,
 	route: { path: "/admin/users", title: "Users" },
 });

@@ -12,9 +12,8 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Jobs as JobsModule } from "#Jobs.ts";
 import { JobsPage } from "#jobs/Page.ts";
-import { adminRegistry } from "#registry.ts";
 import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { Access } from "#test/Access.ts";
 import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 
@@ -29,7 +28,7 @@ const emptyJobsEngine = Effect.gen(function* () {
 			Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 		),
 	);
-	const registration = registerAdmin(adminRegistry(JobsPage), { jobs: JobsModule });
+	const registration = serveAdminPage(JobsPage, JobsModule);
 	const jobs = Context.get(context, Jobs);
 	const session = yield* Ref.make<Option.Option<UserSessionShape>>(Option.none());
 	const auth = Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Ref.get(session) }, roles: Access });

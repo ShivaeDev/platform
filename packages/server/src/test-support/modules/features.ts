@@ -2,8 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { adminPage } from "@shivaedev/admin/page.ts";
-import { adminRegistry } from "@shivaedev/admin/registry.ts";
-import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
+import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import type { AppModule } from "#AppModule.ts";
@@ -40,13 +39,11 @@ const TasksAdmin = defineModule({ name: "admin.tasks", operations: [readTasks], 
 // Without a generator, each page's browser contract is its module, which a browser would import as the generated contract.
 export const NotesPage = adminPage({
 	contract: NotesAdmin,
-	id: "notes",
 	permission: ToolsPermission,
 	route: { path: "/admin/notes", title: "Notes" },
 });
 export const TasksPage = adminPage({
 	contract: TasksAdmin,
-	id: "tasks",
 	permission: ToolsPermission,
 	route: { path: "/admin/tasks", title: "Tasks" },
 });
@@ -69,7 +66,7 @@ function seedTitle(table: string, title: string) {
 }
 
 export const notesModule = {
-	admin: registerAdmin(adminRegistry(NotesPage), { notes: NotesAdmin }),
+	admin: [serveAdminPage(NotesPage, NotesAdmin)],
 	group: NotesApi,
 	handlers: rpcHandlers(NotesApi, { "notes.read": () => Notes }),
 	migrations: {
@@ -84,7 +81,7 @@ export const notesModule = {
 } satisfies AppModule;
 
 export const tasksModule = {
-	admin: registerAdmin(adminRegistry(TasksPage), { tasks: TasksAdmin }),
+	admin: [serveAdminPage(TasksPage, TasksAdmin)],
 	group: TasksApi,
 	handlers: rpcHandlers(TasksApi, { "tasks.read": () => Tasks }),
 	migrations: {

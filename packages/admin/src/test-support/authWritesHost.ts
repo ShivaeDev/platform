@@ -18,8 +18,8 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { ReadUsers } from "#permissions.ts";
-import { adminRegistry } from "#registry.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { adminPages } from "#server/adminPages.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { Users } from "#Users.ts";
@@ -49,7 +49,7 @@ const application = Effect.gen(function* () {
 			),
 		),
 	);
-	const registration = registerAdmin(adminRegistry(UsersPage, SessionsPage), { sessions: Sessions, users: Users });
+	const registration = adminPages(serveAdminPage(UsersPage, Users), serveAdminPage(SessionsPage, Sessions));
 	return {
 		group: registration.group,
 		handlers: registration.handlers,

@@ -92,7 +92,7 @@ definedModulesHost.it(
 	"a queue declared by the drafts module and by a registration with no name but an admin page is refused, naming that registration by its admin page",
 	[queueSharedWithDrafts("the usage report")],
 	function* ({ startup }) {
-		expect(yield* startup()).toBe('Queue "drafts.publish" is declared by both "drafts" and the registration of admin page "usage".');
+		expect(yield* startup()).toBe('Queue "drafts.publish" is declared by both "drafts" and the registration of admin page /admin/usage.');
 	},
 );
 

@@ -1,19 +1,18 @@
 import { Cause, Effect, Layer, Option, Ref } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { adminRegistry, mergeAdminRegistries, validateAdminRegistry } from "#registry.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import type { Access } from "#test/Access.ts";
 import { adminEngine } from "#test/adminEngine.ts";
 import { answered } from "#test/answers.ts";
-import { FakeJobs } from "#test/FakeJobs.ts";
 import { FakeUsers } from "#test/FakeUsers.ts";
 import { firstChange } from "#test/firstChange.ts";
-import { Jobs, pagesBesideJobs, Registry } from "#test/pages.ts";
+import { Jobs, pagesBesideJobs } from "#test/pages.ts";
 import { type RoutePaths, routePages } from "#test/routePages.ts";
+import { validateAdminPages } from "#validateAdminPages.ts";
 
 export const adminStory = storyKit({
 	create: () => adminEngine,
-	name: "admin registry",
+	name: "admin pages",
 	stages: ["session"],
 	verbs: ({ client, liveFailedJobs }, story) => ({
 		failedJobs: () => {
@@ -62,7 +61,7 @@ function adminOutcome<A, E>(effect: Effect.Effect<A, E>, success: string) {
 			const error = Cause.squash(cause);
 			if (
 				error instanceof Error
-				&& /^(?:Duplicate admin (?:page id|RPC tag|path): |Overlapping admin paths: |Admin detail path .* must be under page path |Missing admin module: |Unregistered admin module: |Admin page .* is served by a module )/u.test(
+				&& /^(?:Duplicate admin (?:RPC tag|path): |Overlapping admin paths: |Admin (?:page|detail) path .* must be under |Admin page .* is served by a module )/u.test(
 					error.message,
 				)
 			) {
@@ -73,45 +72,24 @@ function adminOutcome<A, E>(effect: Effect.Effect<A, E>, success: string) {
 	);
 }
 
-function outcome(registry: ReturnType<typeof adminRegistry>, success: string) {
-	return adminOutcome(validateAdminRegistry(registry.pages), success);
-}
-
-const MODULES = { jobs: FakeJobs, reports: FakeUsers, users: FakeUsers };
-
-type HandlerPage = "jobs" | "reports" | "users";
-
 export const registrationStory = storyKit({
-	create: () => Registry,
+	create: () => ({ jobs: Jobs }),
 	name: "admin registration",
 	stages: [],
-	verbs: (registry, story) => ({
-		composeRoutes: (composition: "together" | "modules", ...routes: readonly RoutePaths[]) => {
-			story.tell(`compose ${routes.map((route) => route.detail ?? route.path).join(" and ")} ${composition}`);
-			const pages = routePages(routes);
-			const combined = composition === "together" ? adminRegistry(...pages) : mergeAdminRegistries(...pages.map((page) => adminRegistry(page)));
-			return outcome(combined, "composed");
+	verbs: ({ jobs }, story) => ({
+		composeRoutes: (...routes: readonly RoutePaths[]) => {
+			story.tell(`compose admin pages at ${routes.map((route) => route.detail ?? route.path).join(" and ")}`);
+			return adminOutcome(validateAdminPages(routePages(routes)), "composed");
 		},
 		composeWithJobs: (page: keyof typeof pagesBesideJobs) => {
-			story.tell(`compose a registry of the jobs page and ${page}`);
-			const pages = [Jobs, pagesBesideJobs[page]];
-			const combined = mergeAdminRegistries(...pages.map((value) => adminRegistry(value)));
-			return outcome(combined, "composed");
+			story.tell(`compose the admin area of the jobs page and ${page}`);
+			return adminOutcome(validateAdminPages([jobs, pagesBesideJobs[page]]), "composed");
 		},
-		startModulesFor: (...pages: readonly HandlerPage[]) => {
-			story.tell(`start the jobs and users pages with the modules for ${pages.join(" and ")}`);
-			const modules = Object.fromEntries(pages.map((page) => [page, MODULES[page]]));
-			// The module map's type already rejects missing and extra pages; the story checks the runtime guard behind it.
-			const registration: { readonly handlers: Layer.Layer<never, unknown> } = Reflect.apply(registerAdmin, undefined, [registry, modules]);
-			return adminOutcome(Layer.build(registration.handlers).pipe(Effect.scoped), "started");
-		},
-		startWithSwappedModules: () => {
-			story.tell("start the jobs page with the users page's module and the users page with the jobs page's module");
-			const registration: { readonly handlers: Layer.Layer<never, unknown> } = Reflect.apply(registerAdmin, undefined, [
-				registry,
-				{ jobs: FakeUsers, users: FakeJobs },
-			]);
-			return adminOutcome(Layer.build(registration.handlers).pipe(Effect.scoped), "started");
+		serveJobsWithUsersModule: () => {
+			story.tell("serve the jobs page with the users page's module");
+			// The page's type already rejects a module with other operations; the story checks the runtime guard behind it.
+			const served: { readonly handlers: Layer.Layer<never, unknown> } = Reflect.apply(serveAdminPage, undefined, [jobs, FakeUsers]);
+			return adminOutcome(Layer.build(served.handlers).pipe(Effect.scoped), "started");
 		},
 	}),
 });
