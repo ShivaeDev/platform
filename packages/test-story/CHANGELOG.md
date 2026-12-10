@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.65.0 - 2026-12-10
+
+### Added
+
+- The HTTP visitor from `httpVisitor` has a `cookies()` readout that returns the cookies it holds at the story clock's current time, each with its name, decoded value, domain, path and `httpOnly`, `secure` and `sameSite` flags. A kit no longer needs its own cookie jar to see what a visitor holds.
+- The HTTP visitor has `rpc(group)`, which returns an Effect RPC client for the group whose calls go out through the visitor's own request path, so they carry its cookies, public host and scheme through its edge. A kit no longer hand-writes a fetch bridge to call RPC as a visitor.
+
 ## 0.64.0 - 2026-12-09
 
 ### Added
