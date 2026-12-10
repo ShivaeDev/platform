@@ -33,3 +33,28 @@ rpcVisitorApp.it(
 		expect([ada.cookie, ada.forwardedFor, bob.cookie]).toStrictEqual(["session=ada", "203.0.113.9", "session=bob"]);
 	},
 );
+
+rpcVisitorApp.it(
+	"gives a page's client the visitor's protocol, so its socket carries the visitor's cookies, public address and Origin",
+	[rpcVisitor("ada")],
+	function* ({ as }) {
+		yield* as("ada").receivesCookies(["session=ada; Path=/; HttpOnly"]);
+
+		const caller = yield* as("ada").asksWhoCallsFromPage();
+
+		expect([caller.cookie, caller.host, caller.origin, caller.scheme]).toStrictEqual(["session=ada", "app.example", "https://app.example", "https"]);
+	},
+);
+
+rpcVisitorApp.it(
+	"keeps an open RPC socket's pings on live time, so a page still hears a change after the story clock passes its ping timeout",
+	[rpcVisitor("ada")],
+	function* ({ as, timePasses }) {
+		yield* as("ada").keepsPageOpen();
+		yield* timePasses("30 seconds");
+		yield* as("ada").announces("ada renamed the board");
+
+		expect(yield* as("ada").hearsNextChange()).toBe("ada renamed the board");
+	},
+	{ clock: "test" },
+);

@@ -1,6 +1,5 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
-import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
@@ -14,6 +13,7 @@ import { hostChanges } from "@shivaedev/server/hostChanges.ts";
 import { liveSyncLayer } from "@shivaedev/server/liveSyncLayer.ts";
 import { publishCommand } from "@shivaedev/server/publishCommand.ts";
 import { browserReads } from "@shivaedev/test-story/server/browserReads.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { Notes } from "#generated/modules/notes/Notes.ts";
 import { Notes as NotesModule } from "#modules/notes/Notes.ts";
 
@@ -38,7 +38,9 @@ export const notesClientHost = Effect.fnUntraced(function* (
 	if (!NetAddress.isInetAddress(server.address)) {
 		return yield* Effect.die("Expected a TCP notes host");
 	}
-	const url = `http://127.0.0.1:${server.address.port}/rpc`;
-	const observed = yield* browserReads({ contracts: [Notes], url, webSocketConstructor: layerWebSocketConstructor });
+	const upstream = `http://127.0.0.1:${server.address.port}`;
+	const visitor = yield* httpVisitor(upstream);
+	const observed = yield* browserReads({ contracts: [Notes], protocol: visitor.protocol });
+	const url = `${upstream}/rpc`;
 	return { observed, options: { protocol: observed.protocol, url } };
 });

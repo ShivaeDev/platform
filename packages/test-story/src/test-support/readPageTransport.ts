@@ -1,8 +1,10 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Effect, Layer } from "effect";
+import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 
-export function readPageTransport() {
+// The page's socket protocol, recording each socket it opens so a story can count and drop them.
+export function readPageTransport(url: string) {
 	const addresses: string[] = [];
 	const sockets: Socket.WebSocketLike[] = [];
 	const webSocketConstructor = Layer.effect(
@@ -23,6 +25,9 @@ export function readPageTransport() {
 			}
 			socket.close();
 		},
-		webSocketConstructor,
+		protocol: RpcClient.layerProtocolSocket().pipe(
+			Layer.provide(Socket.layerWebSocket(url.replace(/^http/u, "ws"))),
+			Layer.provide([webSocketConstructor, RpcSerialization.layerNdjson]),
+		),
 	};
 }

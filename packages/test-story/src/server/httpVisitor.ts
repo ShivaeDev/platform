@@ -50,6 +50,17 @@ export const httpVisitor = Effect.fnUntraced(function* (upstream: string, option
 		cookies.keep(response.headers.getSetCookie(), url, yield* Clock.currentTimeMillis);
 		return response;
 	});
+	// The socket pings on live time, as the page's own client does, so a story that passes time keeps its pages connected.
+	const protocol = Layer.unwrap(
+		Effect.gen(function* () {
+			const url = new URL("/rpc", baseUrl);
+			const headers = Object.fromEntries(yield* presented(url, {}, true));
+			return RpcClient.layerProtocolSocket().pipe(
+				Layer.provide(Socket.layerWebSocket(`${edge.url.replace(/^http/u, "ws")}${url.pathname}`, { headers })),
+				Layer.provide([layerWebSocketConstructor, RpcSerialization.layerNdjson, Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())]),
+			);
+		}),
+	);
 	return {
 		cookies: () => Effect.map(Clock.currentTimeMillis, (now) => cookies.held(now)),
 		follow: (next: string) =>
@@ -57,15 +68,9 @@ export const httpVisitor = Effect.fnUntraced(function* (upstream: string, option
 				edge.forwardTo(next);
 				baseUrl = options.baseUrl ?? next;
 			}),
+		protocol,
 		request,
 		rpc: Effect.fnUntraced(function* <TRpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<TRpcs>) {
-			const url = new URL("/rpc", baseUrl);
-			const headers = Object.fromEntries(yield* presented(url, {}, true));
-			const socketUrl = `${edge.url.replace(/^http/u, "ws")}${url.pathname}`;
-			const protocol = RpcClient.layerProtocolSocket().pipe(
-				Layer.provide(Socket.layerWebSocket(socketUrl, { headers })),
-				Layer.provide([layerWebSocketConstructor, RpcSerialization.layerNdjson]),
-			);
 			return yield* RpcClient.make(group).pipe(Effect.provideContext(yield* Layer.build(protocol)));
 		}),
 		seedCookies: Effect.fnUntraced(function* (seeded: readonly DomCookie[]) {
