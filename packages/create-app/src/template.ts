@@ -15,6 +15,7 @@ const rewrittenMinimalFiles = new Set([
 	"src/server/modules.ts",
 	"src/server/workerModules.ts",
 	"src/client/modules.ts",
+	"src/client/admin/area.ts",
 ]);
 
 export const appTemplate = Effect.fn("CreateApp.appTemplate")(function* (template: Template, minimal = false) {
@@ -38,7 +39,7 @@ export const appTemplate = Effect.fn("CreateApp.appTemplate")(function* (templat
 			);
 			const source = textOf(bytes)
 				.replace(/^import .* from "#modules\/notes\/.*";\n/gmu, "")
-				.replace(/,?\s*\b(?:noteQueue|notesModule|notesRegistration|notesWorker)\b/gu, "");
+				.replace(/,?\s*\b(?:noteQueue|notesModule|notesRegistration|notesWorker|statisticsScreen)\b/gu, "");
 			return { ...entry, content: Base64.encode(bytesOf(source)) };
 		}),
 	);
