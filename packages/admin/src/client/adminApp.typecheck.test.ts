@@ -26,11 +26,11 @@ expectTypeOf<Paths<[typeof plainModule]>>().toEqualTypeOf<never>();
 // @ts-expect-error A module's admin part takes screens, not pages.
 clientModule({}, () => ({}), { admin: [Users] });
 
-const adminArea = adminApp({ modules: [jobsModule, usersModule], shell: AdminShell });
+const adminModule = adminApp({ modules: [jobsModule, usersModule], shell: AdminShell });
 const profileModule = clientModule({ profile: contract("app.profile", { queries: [Profile] }) }, ({ profile }) => ({
 	shell: queryRoute(() => profile.profile.query()),
 }));
-const app = clientApp([profileModule, jobsModule, usersModule, adminArea.module]);
+const app = clientApp([profileModule, jobsModule, usersModule, adminModule]);
 type Router = SessionRouter<typeof app>;
 
 // The area's module adds no shell query, so the app's own shell query keeps its type beside it.

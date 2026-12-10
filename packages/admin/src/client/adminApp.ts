@@ -1,4 +1,4 @@
-import { type AnyRoute, createRoute, Outlet, type RouteComponent, useMatches } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouter, createRoute, Outlet, type RouteComponent, useMatches, useRouter } from "@tanstack/react-router";
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
@@ -41,6 +41,12 @@ export function adminScreen<const TPage extends ScreenPage>(
 	return { bind: (clientsFor, connection) => routes(clientsFor({ page: page.contract }).page, connection), page };
 }
 
+declare module "@tanstack/react-router" {
+	interface StaticDataRouteOption {
+		readonly adminRoutes?: readonly AdminRoute[];
+	}
+}
+
 declare module "@shivaedev/react/client/module.ts" {
 	interface ModuleExtensions {
 		readonly admin?: readonly AdminScreen[];
@@ -52,8 +58,12 @@ export interface AdminAppOptions {
 	readonly shell: ComponentType<AdminShellProps>;
 }
 
-function useAdminNavigation(routes: readonly AdminRoute[]): readonly AdminNavigation[] {
+const LAYOUT_ID = "/_admin";
+
+export function useAdminNavigation(): readonly AdminNavigation[] {
 	const allowed = useCan();
+	const layout: AnyRoute | undefined = useRouter<AnyRouter>().routesById[LAYOUT_ID];
+	const routes = layout?.options.staticData?.adminRoutes ?? [];
 	return routes.filter((route) => allowed(route.permission)).map((route) => ({ path: route.path, title: route.title }));
 }
 
@@ -61,21 +71,21 @@ function useTitle(): string {
 	return useMatches({ select: (matches) => matches.findLast((match) => match.staticData.title !== undefined)?.staticData.title ?? "" });
 }
 
-interface AdminLayoutProps {
-	readonly routes: readonly AdminRoute[];
-	readonly shell: ComponentType<AdminShellProps>;
-}
-
-function AdminLayout({ routes, shell }: AdminLayoutProps) {
-	return createElement(shell, { pages: useAdminNavigation(routes), title: useTitle() }, createElement(Outlet));
+function AdminLayout({ shell }: { readonly shell: ComponentType<AdminShellProps> }) {
+	return createElement(shell, { pages: useAdminNavigation(), title: useTitle() }, createElement(Outlet));
 }
 
 function routeOptions({ detail: _detail, ...options }: AdminScreenRoute): object {
 	return options;
 }
 
-function layoutRoute(root: RootRoute, layout: AdminLayoutProps) {
-	return createRoute({ component: () => createElement(AdminLayout, layout), getParentRoute: () => root, id: "_admin" });
+function layoutRoute(root: RootRoute, routes: readonly AdminRoute[], shell: ComponentType<AdminShellProps>) {
+	return createRoute({
+		component: () => createElement(AdminLayout, { shell }),
+		getParentRoute: () => root,
+		id: "_admin",
+		staticData: { adminRoutes: routes },
+	});
 }
 
 type AdminLayoutRoute = ReturnType<typeof layoutRoute>;
@@ -113,27 +123,22 @@ export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
 	| ReturnType<typeof adminIndexRoute>
 	| ScreenRoute<ScreenPath<ModuleScreen<TModules>>>;
 
-export interface AdminArea<TRoute extends AnyRoute = AnyRoute> {
-	readonly module: ClientModule<TRoute, never>;
-	readonly useNavigation: () => readonly AdminNavigation[];
-}
-
 export function adminApp<const TModules extends readonly ClientModule[]>(options: {
 	readonly modules: TModules;
 	readonly shell: ComponentType<AdminShellProps>;
-}): AdminArea<AdminAreaRoute<TModules>>;
-export function adminApp({ modules, shell }: AdminAppOptions): AdminArea {
+}): ClientModule<AdminAreaRoute<TModules>, never>;
+export function adminApp({ modules, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
 	const screens = modules.flatMap((module) => module.admin ?? []);
 	const routes = screens.map((screen) => screen.page.route);
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.route.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {
 		return {
 			routes: (root: RootRoute) => {
-				const layout = layoutRoute(root, { routes, shell });
+				const layout = layoutRoute(root, routes, shell);
 				const pages = screens.flatMap((screen) => screenRoutes(layout, screen, screen.bind(clientsFor, connection)));
 				return [adminIndexRoute(root, routes), layout.addChildren(pages)];
 			},
 		};
 	}
-	return { module: { connect, contracts }, useNavigation: () => useAdminNavigation(routes) };
+	return { connect, contracts };
 }
