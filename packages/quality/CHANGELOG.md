@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.98.0 - 2026-12-10
+
+### Changed
+
+- `imports/admin-paths` treats `adminApp`, `adminScreen` and `serveAdminPage` as admin factories in place of `registerAdmin`, and lets a `registration`, `module` or `modules` file import admin screen files (`*Screen`, `screens`) and the admin `area`.
+
+### Breaking
+
+- `quality hooks pre-commit` runs only Biome's lint and format checks on the staged content of the staged files, everywhere, including a Claude Code cloud session, so a commit takes seconds. It no longer runs `quality lint`, the staged baseline count check or the `typecheck` and `quality:commit` scripts. Remove `preCommit` from `quality.config.ts`, which now rejects the key, and remove a `quality:commit` script that only the hook ran. Run `quality ci` or the repository's `ready` script before a pull request, and let CI run it on every change. `quality lint` notes a baseline count that allows more than its file has instead of the hook refusing it; lower it with `quality baseline tighten --staged` in the commit that fixes the debt.
+
 ## 0.97.0 - 2026-12-09
 
 ### Breaking

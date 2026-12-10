@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.0 - 2026-12-10
+
+### Added
+
+- `permissionRoute(...permissions)` admits a caller holding any of the permissions it is given.
+
 ## 0.54.0 - 2026-12-09
 
 ### Added

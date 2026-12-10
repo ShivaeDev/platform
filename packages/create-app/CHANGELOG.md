@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.7 - 2026-12-10
+
+### Changed
+
+- the starter serves its admin pages with `serveAdminPage` and builds its admin area with `adminApp` over the generated client modules in `src/client/admin/area.ts`; the notes client module lists its statistics screen and `src/client/admin/foundationModule.tsx` lists the Jobs, Users and Sessions screens.
+- a generated app's first commit and the starter docs describe the hook as Biome on the staged files; `pnpm ready` stays the full local gate.
+
 ## 0.54.6 - 2026-12-09
 
 ### Changed

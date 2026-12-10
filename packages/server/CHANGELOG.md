@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.57.0 - 2026-12-10
+
+### Added
+
+- `appHost` takes `admin`, the `admin` part `appModules` returns, and mounts its document guard in front of the application's document routes: a `GET` or `HEAD` under `/admin` needs the matched page's permission, `/admin` and `/admin/` need any page's permission, and an unknown admin path answers an uncacheable 404.
+
+### Breaking
+
+- `AppModule.admin` is a list of `serveAdminPage` results instead of a `registerAdmin` result, and `modules.admin` is `{ documents, pages }` instead of a merged registration. `DuplicateModuleQueue`'s `firstAdminPage` and `secondAdminPage` now carry the page's path instead of its id.
+
 ## 0.56.4 - 2026-12-09
 
 ### Changed

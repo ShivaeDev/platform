@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.74.0 - 2026-12-10
+
+### Added
+
+- `clientModule(contracts, connect, extensions)` takes a third argument for parts another package declares by merging into the `ModuleExtensions` interface of `@shivaedev/react/client/module.ts`; the module keeps each part's literal type, and a part no package declared does not compile.
+
+### Breaking
+
+- client modules no longer carry admin pages. The client module's `admin` part, `SessionRouting`'s `adminShell`, the `adminPages` route context, `AdminShellProps`, `AdminNavigation` and `matchAdminPage` are removed. Move each module's `admin.routes` into an `adminScreen(Page, (client) => ({ component, detail }))` beside its views and list the screens in the module's `admin` part, `clientModule(contracts, connect, { admin: [screen] })`, instead of returning `admin` from `connect`. Where the app composes its client, build `adminArea = adminApp({ modules, shell: AdminShell })` from `@shivaedev/admin/client/adminApp.ts` over the client module list, add `adminArea.module` to the list passed to `clientApp`, import `AdminShellProps` and `AdminNavigation` from that module, and delete the app's own `/admin` redirect route. A link into the admin area outside it reads `adminArea.useNavigation()` instead of the `adminPages` context.
+
 ## 0.73.0 - 2026-12-09
 
 ### Breaking
