@@ -74,7 +74,7 @@ export const testingClock = storyKit({
 			},
 			untilIdle: () => {
 				story.tell("the worker's testing controller waits until its queues are idle");
-				return controller().waitForIdle;
+				return controller().runUntilIdle();
 			},
 		};
 	},

@@ -21,8 +21,7 @@ export function sessionVerbs(host: Host, accounts: Map<string, Account>, tell: (
 				accounts.set(`${name} in the browser`, session);
 				return {
 					bearerCredential: session.credential === null ? "none" : "issued",
-					cookie:
-						session.httpOnly && session.cookie.includes("better-auth.session_token=") ? "HttpOnly session cookie" : "no HttpOnly session cookie",
+					cookie: session.httpOnly ? "HttpOnly session cookie" : "no HttpOnly session cookie",
 					exposedHeaders: (session.exposed ?? "").includes("set-auth-token") ? "exposes the auth token" : "no auth token",
 					responseToken: session.token === undefined ? "none" : "returned",
 				};

@@ -83,7 +83,7 @@ export const timeoutApp = storyKit({
 		writeItem: Effect.fn("TimeoutApp.writeItem")(function* (value: string) {
 			story.tell(`the application enqueues the item "${value}" and waits for its worker to write it`);
 			yield* engine.jobs.enqueue(writeItem, { value });
-			yield* engine.testing.waitForIdle;
+			yield* engine.testing.runUntilIdle();
 			yield* Deferred.await(engine.written);
 		}),
 	}),

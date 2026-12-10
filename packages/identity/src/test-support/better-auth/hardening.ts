@@ -1,4 +1,6 @@
 import { Effect, Schema } from "effect";
+import * as Cookies from "effect/http/Cookies";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authRequest, type HardeningHost, startHardeningHost } from "#test/better-auth/hardeningHost.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
@@ -40,14 +42,9 @@ export const hardening = storyKit({
 				story.tell("alice requests a change to alice-new@example.test");
 				const headers = new Headers(engine.headers);
 				if (native) {
-					const cookie = headers.get("cookie") ?? "";
-					const signed = cookie
-						.split(";")
-						.find((part) => part.trimStart().startsWith("better-auth.session_token="))
-						?.trimStart()
-						.slice("better-auth.session_token=".length);
+					const cookies = Object.entries(Cookies.parseHeader(headers.get("cookie") ?? "")).map(([name, value]) => ({ name, value }));
 					headers.delete("cookie");
-					headers.set("authorization", `Bearer ${decodeURIComponent(signed ?? "")}`);
+					headers.set("authorization", `Bearer ${sessionCookie(cookies)?.value ?? ""}`);
 				}
 				const response = await authRequest(host(engine), "change-email", headers, { newEmail: "alice-new@example.test", password });
 				const body: unknown = await response.json();

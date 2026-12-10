@@ -96,7 +96,7 @@ export const authEmailApp = storyKit({
 					yield* driver.settle();
 				}),
 			deliveredEmails: () =>
-				testing.waitForIdle.pipe(
+				testing.runUntilIdle().pipe(
 					Effect.andThen(mail.emails()),
 					Effect.flatMap((emails) => Effect.forEach(emails, describeDelivery)),
 				),

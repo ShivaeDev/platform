@@ -105,7 +105,7 @@ export const authEmails = storyKit({
 		nextEmail: () =>
 			Effect.gen(function* () {
 				const { jobs, mail } = started(engine);
-				yield* jobs.waitForIdle;
+				yield* jobs.runUntilIdle();
 				const email = yield* mail.nextEmail;
 				const { from, html, subject, text, to } = email;
 				const link = yield* emailLink(email);
@@ -141,7 +141,7 @@ export const approvalRequested = authEmails.trait(
 			const response = yield* Effect.promise(() => send(engine, "ApproveEmailChange"));
 			yield* answer(response);
 			const { jobs, mail } = started(engine);
-			yield* jobs.waitForIdle;
+			yield* jobs.runUntilIdle();
 			const approval = new URL(yield* emailLink(yield* mail.nextEmail));
 			engine.approvalToken = approval.searchParams.get("token") ?? undefined;
 		}),

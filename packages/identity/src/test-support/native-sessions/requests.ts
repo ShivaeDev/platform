@@ -1,7 +1,9 @@
 import { layerWebSocket } from "@effect/platform-node/NodeSocket";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as Cookies from "effect/http/Cookies";
 import { RpcClient, RpcSerialization } from "effect/rpc";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { Api } from "#test/native-sessions/api.ts";
 import { type Host, NATIVE_ORIGIN } from "#test/native-sessions/host.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
@@ -47,7 +49,7 @@ export const login = Effect.fn("NativeSessions.login")(function* (host: Host, na
 			.join("; "),
 		credential: response.headers.get("set-auth-token"),
 		exposed: response.headers.get("access-control-expose-headers"),
-		httpOnly: response.headers.getSetCookie().some((value) => value.startsWith("better-auth.session_token=") && /; HttpOnly/iu.test(value)),
+		httpOnly: sessionCookie(Object.values(Cookies.fromSetCookie(response.headers.getSetCookie()).cookies))?.options?.httpOnly === true,
 	};
 });
 

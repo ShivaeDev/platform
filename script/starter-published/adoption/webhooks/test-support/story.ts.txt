@@ -62,7 +62,7 @@ export const webhooksStory = storyKit({
 			}).pipe(Effect.provide(FetchHttpClient.layer), Effect.provide(signing)),
 		indexedIssues: () =>
 			Effect.gen(function* () {
-				yield* engine.testing.waitForIdle;
+				yield* engine.testing.runUntilIdle();
 				const client = yield* HttpClient.HttpClient;
 				const response = yield* client.get(`${engine.baseUrl}/indexed-issues`);
 				const rows = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ number: Schema.Number })))(yield* response.json);

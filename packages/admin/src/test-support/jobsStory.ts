@@ -155,7 +155,7 @@ export const jobsStory = storyKit({
 			},
 			workersFinish: () => {
 				story.tell("the workers finish every job they can take");
-				return engine.testing.waitForIdle;
+				return engine.testing.runUntilIdle();
 			},
 		};
 	},
@@ -200,7 +200,7 @@ export const secretMailFails = jobsStory.trait("jobs", "mail with a one-time lin
 		),
 	);
 	named(engine, id, "secret mail");
-	yield* engine.testing.waitForIdle;
+	yield* engine.testing.runUntilIdle();
 });
 
 export const privateWaits = jobsStory.trait("jobs", "a job waits in the private queue, which the Jobs page does not show", function* (engine) {
@@ -212,13 +212,13 @@ export const invalidMailFails = jobsStory.trait(
 	"the invalid mail job, whose payload does not match the mail schema, failed",
 	function* (engine) {
 		named(engine, yield* engine.sendInvalidMail, "the invalid mail job");
-		yield* engine.testing.waitForIdle;
+		yield* engine.testing.runUntilIdle();
 	},
 );
 
 export const scheduledRunFails = jobsStory.trait("jobs", "the scheduled run was triggered, failed and moved to scheduled-dlq", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);
-	yield* engine.testing.waitForIdle;
+	yield* engine.testing.runUntilIdle();
 	const { jobs } = yield* engine.jobs.failedJobs({ name: Scheduled.name, schema: Schema.Null }, { limit: 10 });
 	for (const run of jobs) {
 		named(engine, run.id, "the scheduled run");

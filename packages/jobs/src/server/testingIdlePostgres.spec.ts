@@ -80,7 +80,37 @@ database.it(
 );
 
 database.it(
-	"an idle wait that passes its 20 second budget fails with PgBossWaitError naming each unfinished job with its state and failure",
+	"running until idle works every registered queue, retries included, and returns the job that failed with its failure",
+	[
+		running("app", [worker(Reports, "succeeds"), worker(Emails, { fails: "smtp down" })], { controller: "test retries" }),
+		enqueued(Reports, { id: 1 }, { as: "report" }),
+		enqueued(Emails, { id: 2 }, { as: "email", retryLimit: 1 }),
+	],
+	function* ({ handled, runsUntilIdle }) {
+		const failed = yield* runsUntilIdle("app");
+
+		expect(failed).toStrictEqual([{ failure: "smtp down", job: "email", queue: "emails" }]);
+		yield* outcomes([
+			["reports handled", () => handled(Reports), [{ id: 1 }]],
+			["email attempts", () => handled(Emails), [{ id: 2 }, { id: 2 }]],
+		]);
+	},
+);
+
+database.it(
+	"running until idle leaves out a job that had already failed before the run",
+	[
+		running("app", [worker(Emails, { fails: "smtp down" })], { controller: "test retries" }),
+		enqueuedUntil(Emails, { id: 1 }, { as: "earlier email", retryLimit: 0 }, "failed"),
+		enqueued(Emails, { id: 2 }, { as: "email", retryLimit: 0 }),
+	],
+	function* ({ runsUntilIdle }) {
+		expect(yield* runsUntilIdle("app")).toStrictEqual([{ failure: "smtp down", job: "email", queue: "emails" }]);
+	},
+);
+
+database.it(
+	"running until idle that passes its 20 second budget fails with PgBossWaitError naming each unfinished job with its state and failure",
 	[
 		running("app", [worker(Reports, { waitsFor: "report" }), worker(Emails, { fails: "smtp down" })], { controller: "test retries" }),
 		enqueued(Reports, { id: 1 }, { as: "report" }),

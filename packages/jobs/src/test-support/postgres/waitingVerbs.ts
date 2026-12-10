@@ -79,7 +79,7 @@ export function waitingVerbs(engine: DatabaseEngine, tell: Tell) {
 			tell(`wait until the testing controller of ${name} reports idle`);
 			return driveWorkers(
 				engine,
-				Effect.suspend(() => testingOf(engine, name).waitForIdle),
+				Effect.suspend(() => testingOf(engine, name).runUntilIdle()),
 			);
 		},
 		untilInterrupted: (queue: Pick<QueueDefinition, "name">, count: number) => {

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { passwordUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { NATIVE_ORIGIN, PASSWORD, type RouteState, routeHost } from "#test/better-auth/routeHost.ts";
 import { routeVerbs } from "#test/better-auth/routeVerbs.ts";
@@ -45,7 +46,7 @@ export const previousSession = routes.trait("account", "alice already holds a na
 	const host = state.host;
 	const { test } = yield* Effect.promise(() => host.auth.$context);
 	const session = yield* Effect.promise(() => test.login({ userId }));
-	const token = decodeURIComponent(session.cookies.find((cookie) => cookie.name.endsWith("session_token"))?.value ?? "");
+	const token = decodeURIComponent(sessionCookie(session.cookies)?.value ?? "");
 	state.credentials.set("previous", new Headers({ authorization: `Bearer ${token}`, origin: NATIVE_ORIGIN }));
 });
 

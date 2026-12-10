@@ -129,7 +129,7 @@ export const moduleWorkers = storyKit({
 				story.tell(`a visitor charges member ${id}, whose job fails with the member's computed customerReference`);
 				return Effect.flatMap(members(), (api) => api.charge({ id }));
 			},
-			complete: () => state.testing.waitForIdle,
+			complete: () => state.testing.runUntilIdle(),
 			exportedCardSpan: () =>
 				Effect.gen(function* () {
 					if (state.collector === undefined) {

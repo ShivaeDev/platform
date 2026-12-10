@@ -45,14 +45,14 @@ export const hostClock = storyKit({
 			}),
 		deferWrite: (title: string, days: number) => {
 			story.tell(`the client asks the worker to write ${title} after ${days} days`);
-			return state.client("clock.defer", { days, title }).pipe(Effect.andThen(state.testing.waitForIdle));
+			return state.client("clock.defer", { days, title }).pipe(Effect.andThen(state.testing.runUntilIdle()));
 		},
 		elapsedMilliseconds: () => Effect.sync(() => state.elapsed),
 		nextHint: () => state.feed.next,
 		read: () => state.client("clock.read", undefined),
 		write: (title: string) => {
 			story.tell(`the client asks the worker to write ${title}`);
-			return state.client("clock.write", { title }).pipe(Effect.andThen(state.testing.waitForIdle));
+			return state.client("clock.write", { title }).pipe(Effect.andThen(state.testing.runUntilIdle()));
 		},
 	}),
 });

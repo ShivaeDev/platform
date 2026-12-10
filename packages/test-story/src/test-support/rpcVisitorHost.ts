@@ -1,0 +1,41 @@
+import { createServer } from "node:http";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import { Context, Effect, Layer, Schema } from "effect";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as Cookies from "effect/http/Cookies";
+import { Rpc, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
+
+const Caller = Schema.Struct({ cookie: Schema.String, forwardedFor: Schema.String, forwardedHost: Schema.String, scheme: Schema.String });
+
+export const Visits = RpcGroup.make(Rpc.make("whoCalls", { success: Caller }));
+
+const handlers = Visits.toLayer({
+	whoCalls: (_, { headers }) =>
+		Effect.succeed({
+			cookie: headers.cookie ?? "",
+			forwardedFor: headers["x-forwarded-for"] ?? "",
+			forwardedHost: headers["x-forwarded-host"] ?? "",
+			scheme: headers["x-forwarded-proto"] ?? "",
+		}),
+});
+
+const cookies = HttpRouter.add(
+	"POST",
+	"/cookies",
+	Effect.gen(function* () {
+		const set = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(yield* (yield* HttpServerRequest.HttpServerRequest).json);
+		return HttpServerResponse.empty().pipe(HttpServerResponse.replaceCookies(Cookies.fromSetCookie(set)));
+	}).pipe(Effect.orDie),
+);
+
+// A real Effect RPC server over HTTP, so the visitor's calls cross the same transport an application host serves.
+export const rpcVisitorHost = Effect.fnUntraced(function* () {
+	const routes = Layer.mergeAll(
+		RpcServer.layerHttp({ group: Visits, path: "/rpc", protocol: "http" }).pipe(Layer.provide([handlers, RpcSerialization.layerNdjson])),
+		cookies,
+	);
+	const context = yield* Layer.build(
+		HttpRouter.serve(routes, { disableLogger: true }).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))),
+	);
+	return HttpServer.formatAddress(Context.get(context, HttpServer.HttpServer).address);
+});

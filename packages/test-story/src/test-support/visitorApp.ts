@@ -37,6 +37,10 @@ export const visitorApp = storyKit({
 						Effect.flatMap(Schema.decodeUnknownEffect(HostReadout)),
 					);
 				},
+				cookies: () => {
+					story.tell(`${name}'s cookies are read`);
+					return client.cookies();
+				},
 				receivesCookies: (cookies: readonly string[], path = "/cookies") => {
 					story.tell(`${name} receives cookies from ${path}`);
 					return client.request(path, { body: JSON.stringify(cookies), method: "POST" }).pipe(

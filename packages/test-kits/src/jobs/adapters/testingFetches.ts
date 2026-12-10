@@ -7,11 +7,13 @@ const claimedQueue = /\bj\.name\s*=\s*'(?<queue>[^']+)'/u;
 export interface TestingFetches {
 	readonly begun: (queue: string) => number;
 	readonly passedSince: (queue: string, begun: number) => number;
+	readonly passedTotal: () => number;
 }
 
 export function testingFetches(db: ClientDatabase, changed: () => void): TestingFetches {
 	const begun = new Map<string, number>();
 	const passed = new Map<string, number[]>();
+	let total = 0;
 	const executeSql = db.executeSql.bind(db);
 	db.executeSql = async (text: string, values?: unknown[]) => {
 		const queue = claim.test(text) ? claimedQueue.exec(text)?.groups?.queue : undefined;
@@ -26,11 +28,13 @@ export function testingFetches(db: ClientDatabase, changed: () => void): Testing
 			const ordinals = passed.get(queue) ?? [];
 			ordinals.push(ordinal);
 			passed.set(queue, ordinals);
+			total += 1;
 			changed();
 		}
 	};
 	return {
 		begun: (queue) => begun.get(queue) ?? 0,
 		passedSince: (queue, mark) => (passed.get(queue) ?? []).filter((ordinal) => ordinal > mark).length,
+		passedTotal: () => total,
 	};
 }

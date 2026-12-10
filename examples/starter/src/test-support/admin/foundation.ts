@@ -94,7 +94,7 @@ export const foundationAdmin = storyKit({
 				Effect.gen(function* () {
 					story.tell("the worker starts and retries the queued email until it gives up");
 					yield* engine.worker;
-					yield* engine.workerTesting.waitForIdle;
+					yield* engine.workerTesting.runUntilIdle();
 				}),
 		};
 	},

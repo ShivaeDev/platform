@@ -1,5 +1,7 @@
 import { Effect } from "effect";
+import * as Cookies from "effect/http/Cookies";
 import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import type { Story } from "@shivaedev/test-story/server/storyKit.ts";
@@ -52,7 +54,11 @@ export function socialVerbs(engine: SocialEngine, story: Story<SocialEngine>) {
 			return answered(readProviderAccounts(baseUrl, fetch));
 		},
 		sessionCookieVisibility: () =>
-			Effect.sync(() => (document.cookie.includes("session_token") ? "visible to page scripts" : "hidden from page scripts")),
+			Effect.sync(() =>
+				sessionCookie(Object.keys(Cookies.parseHeader(document.cookie)).map((name) => ({ name }))) === undefined
+					? "hidden from page scripts"
+					: "visible to page scripts",
+			),
 		sessionEmail: () => Effect.map(currentSession(), (session) => session?.user?.email ?? "signed out"),
 		signOut: () =>
 			Effect.promise(async () => {

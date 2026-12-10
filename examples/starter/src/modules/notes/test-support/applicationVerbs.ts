@@ -1,8 +1,10 @@
 import { ConfigProvider, type Duration, Effect, Exit, Fiber, Layer, Predicate, Scope } from "effect";
+import * as Cookies from "effect/http/Cookies";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as TestClock from "effect/testing/TestClock";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { signInAgain, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { passes } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -40,11 +42,11 @@ function liveAddress(engine: Engine) {
 }
 
 function sessionCookieWords(cookies: readonly string[]) {
-	const session = cookies.find((cookie) => cookie.includes("better-auth.session_token="));
+	const session = sessionCookie(Object.values(Cookies.fromSetCookie(cookies).cookies));
 	if (session === undefined) {
 		return "without a session cookie";
 	}
-	return session.startsWith("__Secure-") && /; Secure(?:;|$)/iv.test(session) ? "with a secure session cookie" : "with a plain session cookie";
+	return session.name.startsWith("__Secure-") && session.options?.secure === true ? "with a secure session cookie" : "with a plain session cookie";
 }
 
 function signedUpUserId(body: string) {
@@ -190,7 +192,7 @@ export function applicationVerbs(engine: Engine, story: { tell: (line: string) =
 		workerCountsQueuedNotes: Effect.fn("AppStory.workerCountsQueuedNotes")(function* () {
 			story.tell("the word-count worker starts and counts every queued note");
 			const { jobs } = yield* startWorker();
-			yield* jobs.waitForIdle;
+			yield* jobs.runUntilIdle();
 		}),
 		workerFlushesTraces: () => {
 			story.tell("the running word-count worker flushes its traces to the collector");
