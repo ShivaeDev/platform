@@ -36,6 +36,22 @@ function exportedRegistration(node: ts.Node): boolean {
 	return exported === true && names.includes("adminRegistration");
 }
 
+// The admin area composes every module's screens with the app's admin shell, so it may import admin files the way a module file imports its screens.
+export function adminArea(file: SourceFile): boolean {
+	const source = parse(file);
+	if (source === undefined) {
+		return false;
+	}
+	const { areas } = adminBindings(source);
+	let found = false;
+	function visit(node: ts.Node): void {
+		found ||= ts.isCallExpression(node) && ts.isIdentifier(node.expression) && areas.has(node.expression.text);
+		ts.forEachChild(node, visit);
+	}
+	visit(source);
+	return found;
+}
+
 export function adminEvidence(file: SourceFile): boolean {
 	const source = parse(file);
 	if (source === undefined) {

@@ -1,6 +1,7 @@
 import ts from "typescript";
 
 export interface AdminBindings {
+	readonly areas: ReadonlySet<string>;
 	readonly factories: ReadonlySet<string>;
 	readonly guards: ReadonlySet<string>;
 	readonly permissions: ReadonlySet<string>;
@@ -27,12 +28,16 @@ function namedImports(source: ts.SourceFile) {
 }
 
 export function adminBindings(source: ts.SourceFile): AdminBindings {
+	const areas = new Set<string>();
 	const factories = new Set<string>();
 	const permissions = new Set<string>();
 	const guards = new Set<string>(["middleware"]);
 	for (const { local, name, origin } of namedImports(source)) {
 		if (origin.startsWith("@shivaedev/admin/") && ["adminApp", "adminPage", "adminScreen", "serveAdminPage"].includes(name)) {
 			factories.add(local);
+		}
+		if (origin.startsWith("@shivaedev/admin/") && name === "adminApp") {
+			areas.add(local);
 		}
 		if (/(?:^|[/#])admin\//u.test(origin)) {
 			permissions.add(local);
@@ -41,5 +46,5 @@ export function adminBindings(source: ts.SourceFile): AdminBindings {
 			guards.add(local);
 		}
 	}
-	return { factories, guards, permissions };
+	return { areas, factories, guards, permissions };
 }
