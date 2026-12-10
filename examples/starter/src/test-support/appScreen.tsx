@@ -1,4 +1,3 @@
-import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type { RootOptions } from "react-dom/client";
@@ -7,6 +6,7 @@ import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/conne
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { browserReads } from "@shivaedev/test-story/server/browserReads.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { App } from "#client/App.tsx";
 import { appModules as modules } from "#client/modules.ts";
@@ -24,13 +24,10 @@ export const appScreen = Effect.fn("AppStory.appScreen")(function* (options: {
 	const host = yield* createCookieHost(options.host);
 	const account = yield* mintUser(AppAuth, host, options.account.name, { role: options.account.role });
 	yield* seedCookies(account.cookies);
+	const visitor = yield* httpVisitor(host.baseUrl, { baseUrl: host.origin });
+	yield* visitor.seedCookies(account.cookies);
 	const url = `${host.baseUrl}/rpc`;
-	const observed = yield* browserReads({
-		contracts: modules.flatMap((module) => Object.values(module.contracts)),
-		headers: { cookie: account.headers.get("cookie") ?? "", origin: host.origin },
-		url,
-		webSocketConstructor: layerWebSocketConstructor,
-	});
+	const observed = yield* browserReads({ contracts: modules.flatMap((module) => Object.values(module.contracts)), protocol: visitor.protocol });
 	const watched = yield* connectionActivity(clientApp(modules, { protocol: observed.protocol, url }));
 	const app = watched.app;
 	const surface = { activity: watched.activity, transport: host.fetch.pending, view: undefined } satisfies ScreenSurface;

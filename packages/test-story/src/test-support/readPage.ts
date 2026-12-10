@@ -21,8 +21,8 @@ export const readPage = storyKit({
 	*create() {
 		const { url, held, opened } = yield* readPageHost;
 		const openings = yield* PubSub.subscribe(opened);
-		const transport = readPageTransport();
-		const observed = yield* browserReads({ contracts: [ReadPage], url, webSocketConstructor: transport.webSocketConstructor });
+		const transport = readPageTransport(url);
+		const observed = yield* browserReads({ contracts: [ReadPage], protocol: transport.protocol });
 		const client = makePageClient(url, observed.protocol);
 		const fetch = domFetch(url);
 		const sessionPending = Atom.make(false);
