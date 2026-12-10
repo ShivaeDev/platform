@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.0 - 2026-12-10
+
+### Added
+
+- `sessionCookie(cookies)` from `@shivaedev/test-kits/identity/sessionCookie.ts` picks the Better Auth session cookie, under its plain or `__Secure-` name, from any list of named cookies, such as a visitor's `cookies()` readout.
+- The jobs testing controller has `runUntilIdle()`. It runs the controller's own workers until every registered queue is idle, waking them on each change so retries run without waiting for a polling interval, and returns `{ queue, id, failure }` for each job that failed during the run. On a controller with no workers of its own it waits for idle. It fails with `PgBossWaitError` after 20 seconds.
+
+### Breaking
+
+- The jobs testing controller no longer has `waitForIdle`. Replace `yield* testing.waitForIdle` with `yield* testing.runUntilIdle()`.
+
 ## 0.30.3 - 2026-12-10
 
 ### Changed

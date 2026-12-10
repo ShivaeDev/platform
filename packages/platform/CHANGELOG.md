@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.62.0 - 2026-12-10
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.35.0 to 0.36.0.
+- Update `@shivaedev/server` from 0.57.1 to 0.57.2.
+
+### Breaking
+
+- `@shivaedev/admin`: `adminApp({ modules, shell })` returns the admin area's `ClientModule` itself, and `adminArea.useNavigation()` and the `AdminArea` type are removed. To migrate, write `export const adminModule = adminApp({ modules, shell: AdminShell });`, pass `adminModule` where you passed `adminArea.module` (`clientApp([...modules, adminModule])`), and replace each `adminArea.useNavigation()` with `useAdminNavigation()` imported from `@shivaedev/admin/client/adminApp.ts`, dropping the member file's import of the area.
+
 ## 0.61.0 - 2026-12-10
 
 ### Changed

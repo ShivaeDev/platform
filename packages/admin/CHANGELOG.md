@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.36.0 - 2026-12-10
+
+### Added
+
+- `useAdminNavigation()` from `@shivaedev/admin/client/adminApp.ts` returns the admin pages the viewer may open, as `AdminNavigation` entries in module order, from anywhere in the app. It reads them from the router the app mounts, so a member screen that links into the admin area no longer imports the area and its generated module list. In an app that mounts no admin area it returns no entries.
+
+### Breaking
+
+- `adminApp({ modules, shell })` returns the admin area's `ClientModule` itself, and `adminArea.useNavigation()` and the `AdminArea` type are removed. To migrate, write `export const adminModule = adminApp({ modules, shell: AdminShell });`, pass `adminModule` where you passed `adminArea.module` (`clientApp([...modules, adminModule])`), and replace each `adminArea.useNavigation()` with `useAdminNavigation()` imported from `@shivaedev/admin/client/adminApp.ts`, dropping the member file's import of the area.
+
 ## 0.35.0 - 2026-12-10
 
 ### Fixed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.0 - 2026-12-10
+
+### Breaking
+
+- `imports/admin-paths` no longer treats the file that calls `adminApp` as composition. That file is admin code: keep it under `admin/` and name it `module`, as the starter's `src/client/admin/module.ts`, so a `modules` file may compose it and member code that imports it is reported. To migrate, move `src/client/adminArea.ts` to `src/client/admin/module.ts` and update its import in `src/client/modules.ts`; an area left outside `admin/` reports its admin shell as reached by member code.
+
 ## 0.99.0 - 2026-12-10
 
 ### Breaking

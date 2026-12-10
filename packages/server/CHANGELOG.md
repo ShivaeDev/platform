@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.2 - 2026-12-10
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.35.0 to 0.36.0.
+
 ## 0.57.1 - 2026-12-10
 
 ### Changed

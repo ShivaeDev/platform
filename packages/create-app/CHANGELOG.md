@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.9 - 2026-12-10
+
+### Changed
+
+- the starter builds its admin area module in `src/client/admin/module.ts`, beside the admin shell, and `src/client/modules.ts` composes it.
+
 ## 0.54.8 - 2026-12-10
 
 ### Changed
