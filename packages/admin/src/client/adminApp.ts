@@ -105,14 +105,16 @@ type ScreenPath<TScreen> =
 
 type ModuleScreen<TModules extends readonly ClientModule[]> = Extract<TModules[number], { readonly admin: readonly AdminScreen[] }>["admin"][number];
 
-// The route tree names every admin path, so the app's typed links reach admin pages as they reach its other routes.
+type ScreenRoute<TPath extends string> = TPath extends string ? ReturnType<typeof screenRoute<TPath>> : never;
+
+// The route tree names every admin path as its own route, so a typed link to an admin page asks only for that path's params.
 export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
 	| AdminLayoutRoute
 	| ReturnType<typeof adminIndexRoute>
-	| ReturnType<typeof screenRoute<ScreenPath<ModuleScreen<TModules>>>>;
+	| ScreenRoute<ScreenPath<ModuleScreen<TModules>>>;
 
 export interface AdminArea<TRoute extends AnyRoute = AnyRoute> {
-	readonly module: ClientModule<TRoute>;
+	readonly module: ClientModule<TRoute, never>;
 	readonly useNavigation: () => readonly AdminNavigation[];
 }
 
