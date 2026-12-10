@@ -110,3 +110,24 @@ visitorApp.it("returns redirects for the story to follow with the app's new cook
 
 	expect(answer.cookies).toBe("redirect=arrived");
 });
+
+visitorApp.it("shows the cookies a visitor holds with their scope and flags, and drops a deleted one", [visitor("ada")], function* ({ as }) {
+	yield* as("ada").receivesCookies(["session=ada%20one; Path=/; HttpOnly; Secure; SameSite=Lax", "theme=dark; Path=/settings"]);
+	expect(yield* as("ada").cookies()).toStrictEqual([
+		{ domain: "app.example", httpOnly: true, name: "session", path: "/", sameSite: "lax", secure: true, value: "ada one" },
+		{ domain: "app.example", httpOnly: false, name: "theme", path: "/settings", sameSite: undefined, secure: false, value: "dark" },
+	]);
+
+	yield* as("ada").receivesCookies(["session=; Max-Age=0; Path=/"]);
+
+	expect(yield* as("ada").cookies()).toMatchObject([{ name: "theme" }]);
+});
+
+visitorApp.it("stops showing a cookie once it expires on the story clock", [visitor("ada")], function* ({ as, timePasses }) {
+	yield* as("ada").receivesCookies(["session=ada; Max-Age=30; Path=/"]);
+	expect(yield* as("ada").cookies()).toMatchObject([{ name: "session", value: "ada" }]);
+
+	yield* timePasses(30);
+
+	expect(yield* as("ada").cookies()).toStrictEqual([]);
+});

@@ -19,7 +19,7 @@ const FINISHED = new Set(["cancelled", "completed"]);
 
 const decodeFailure = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.NonEmptyString }));
 
-function failureText(output: unknown): string | undefined {
+export function failureText(output: unknown): string | undefined {
 	if (typeof output !== "object" || output === null) {
 		return undefined;
 	}

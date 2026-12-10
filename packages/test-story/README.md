@@ -291,6 +291,8 @@ const bob = yield* httpVisitor(upstream, { baseUrl: "https://app.example" });
 
 `yield* ada.request("/session")` returns a native Response in an Effect. It accepts a path or an absolute public URL and optional fetch request options for method, headers, body and signal. Every request goes through this visitor's edge to the same upstream app; an absolute URL changes the public host/scheme used for headers and cookie selection. Redirects are returned without following them, and their cookies are retained, so the next story action can explicitly visit the Location. There is no credentials or redirect option. This HTTP client does not enforce browser CORS or SameSite policy.
 
+`yield* ada.cookies()` returns the cookies the visitor holds at the story clock's current time, sorted by domain, path and name. Each entry, a `VisitorCookie` from `server/visitorCookies.ts`, has the cookie's `name`, decoded `value`, `domain`, `path`, `httpOnly`, `secure` and `sameSite` (`"lax"`, `"strict"`, `"none"` or `undefined`). Expired and deleted cookies are gone from it. A kit translates it into a readout in domain words, such as whether the session cookie is HttpOnly.
+
 Keep requests and response decoding inside the application's verbs and readouts. A verb performs one action, and a readout translates the HTTP answer into domain words such as `"signed in as ada"` or `"signed out"`; specs never inspect Exit, Cause or `_tag` shapes. For example, an application's kit exposes `as(name).signsIn()` and `as(name).session()` over its visitor:
 
 ```ts

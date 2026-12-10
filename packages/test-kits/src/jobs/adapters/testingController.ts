@@ -15,6 +15,7 @@ import { PgBossTestingError } from "#jobs/error.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
 import { type TestingWork, testingIdle } from "#jobs/testingIdle.ts";
 import { testingInspection } from "#jobs/testingInspection.ts";
+import { testingRunUntilIdle } from "#jobs/testingRun.ts";
 import { testingSchedules } from "#jobs/testingSchedules.ts";
 import { testingSignal } from "#jobs/testingSignal.ts";
 import { testingWaits } from "#jobs/testingWaits.ts";
@@ -67,6 +68,13 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 		}
 	});
 	const idle = testingIdle(inspection, work, signal, wake);
+	// Running the worker wakes it on every change, so its polling interval never decides when the queues drain.
+	const wakeWorkers = Effect.sync(() => {
+		for (const worker of client().getWipData()) {
+			client().notifyWorker(worker.id);
+		}
+	});
+	const runIdle = testingIdle(inspection, work, signal, wakeWorkers);
 	return {
 		deferred: (queue: Pick<QueueDefinition, "name">) => Effect.suspend(() => testingInspection("deferred", inspection().deferred(queue), queue.name)),
 		...testingDueNow(client, () => schema, signal.changed),
@@ -129,6 +137,7 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 		refreshQueueStats: (queue?: Pick<QueueDefinition, "name">) =>
 			testingOperation("refreshQueueStats", () => client().supervise(queue?.name), queue?.name),
 		revision: signal.revision,
+		runUntilIdle: () => testingRunUntilIdle(inspection, work, runIdle),
 		schemaVersion: Effect.suspend(() => testingInspection("schemaVersion", inspection().schemaVersion())),
 		snapshot: <const TQueues extends readonly SnapshotQueue[]>(queues: TQueues) =>
 			Effect.suspend(() => testingInspection("snapshot", inspection().snapshot(queues))),

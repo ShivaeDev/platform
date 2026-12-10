@@ -17,6 +17,7 @@ export const httpVisitor = Effect.fnUntraced(function* (upstream: string, option
 	const cookies = visitorCookies();
 	const baseUrl = options.baseUrl ?? upstream;
 	return {
+		cookies: () => Effect.map(Clock.currentTimeMillis, (now) => cookies.held(now)),
 		request: Effect.fnUntraced(function* (path: string, init: VisitorRequest = {}) {
 			const url = new URL(path, baseUrl);
 			const headers = new Headers(options.headers);

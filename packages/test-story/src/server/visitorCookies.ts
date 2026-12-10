@@ -9,6 +9,16 @@ interface StoredCookie {
 	readonly path: string;
 }
 
+export interface VisitorCookie {
+	readonly domain: string;
+	readonly httpOnly: boolean;
+	readonly name: string;
+	readonly path: string;
+	readonly sameSite: "lax" | "none" | "strict" | undefined;
+	readonly secure: boolean;
+	readonly value: string;
+}
+
 function matchesDomain(host: string, domain: string, hostOnly: boolean) {
 	return host === domain || (!hostOnly && host.endsWith(`.${domain}`));
 }
@@ -41,6 +51,20 @@ export function visitorCookies() {
 				.sort((left, right) => right.path.length - left.path.length)
 				.map(({ cookie }) => `${cookie.name}=${cookie.valueEncoded}`)
 				.join("; ");
+		},
+		held(now: number): readonly VisitorCookie[] {
+			return [...stored.values()]
+				.filter(({ expires }) => expires > now)
+				.map(({ cookie, domain, path }) => ({
+					domain,
+					httpOnly: cookie.options?.httpOnly === true,
+					name: cookie.name,
+					path,
+					sameSite: cookie.options?.sameSite,
+					secure: cookie.options?.secure === true,
+					value: cookie.value,
+				}))
+				.sort((left, right) => left.domain.localeCompare(right.domain) || left.path.localeCompare(right.path) || left.name.localeCompare(right.name));
 		},
 		keep(headers: readonly string[], url: URL, now: number) {
 			for (const header of headers) {
