@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.8 - 2026-12-10
+
+### Changed
+
+- the starter builds its admin area in `src/client/adminArea.ts`, outside `admin/`, so the app's own navigation can import it under `imports/admin-paths`.
+
 ## 0.54.7 - 2026-12-10
 
 ### Changed

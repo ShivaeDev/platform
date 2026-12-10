@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.3 - 2026-12-10
+
+### Changed
+
+- Update `@shivaedev/server` from 0.57.0 to 0.57.1.
+
 ## 0.30.2 - 2026-12-10
 
 ### Changed

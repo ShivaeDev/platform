@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.61.0 - 2026-12-10
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.34.0 to 0.35.0.
+- Update `@shivaedev/agent-claude-code` from 0.10.0 to 0.11.0.
+- Update `@shivaedev/server` from 0.57.0 to 0.57.1.
+
+### Breaking
+
+- `@shivaedev/agent-claude-code`: The `@anthropic-ai/claude-agent-sdk` peer moves from 0.3.334 to 0.3.335. Install `@anthropic-ai/claude-agent-sdk@0.3.335`.
+
 ## 0.60.0 - 2026-12-10
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.99.0 - 2026-12-10
+
+### Breaking
+
+- `imports/admin-paths` recognizes the admin area by its `adminApp` call instead of an `admin/area` file name. The file that calls `adminApp` may import admin files such as the admin shell, and member code such as the app's navigation may import that file to read `adminArea.useNavigation()`; a composition file no longer reaches an admin file named `area`. To migrate, move the area out of `admin/` as the starter moved `src/client/admin/area.ts` to `src/client/adminArea.ts`, and import it from `#client/adminArea.ts` in `src/client/modules.ts` and wherever the app links into the admin area.
+
 ## 0.98.0 - 2026-12-10
 
 ### Changed

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0 - 2026-12-10
+
+### Fixed
+
+- `adminArea.module` from `adminApp` is a `ClientModule` with no shell query, so adding it to `clientApp` keeps the type of the app's own shell query, and `useShellQuery()` no longer falls back to the generic `ShellQuery`.
+- each admin page path and detail path is its own route in the router's tree, so a typed link to an admin page asks only for its own path's params: `<Link to="/admin/spaces">` no longer requires `params: { spaceId }` because another page has the detail `/admin/spaces/$spaceId`.
+
 ## 0.34.0 - 2026-12-10
 
 ### Added
