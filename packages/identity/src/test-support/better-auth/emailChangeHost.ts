@@ -7,6 +7,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
@@ -65,7 +66,7 @@ export const emailChangeHost = Effect.fnUntraced(function* () {
 		internalAdapter.createAccount({ accountId: user.id, password: PASSWORD_HASH, providerId: "credential", userId: user.id }),
 	);
 	const session = yield* Effect.promise(() => test.login({ userId: user.id }));
-	const signed = session.cookies.find((cookie) => cookie.name === "better-auth.session_token");
+	const signed = sessionCookie(session.cookies);
 	if (signed === undefined) {
 		return yield* Effect.die("Alice's minted session has no signed credential");
 	}

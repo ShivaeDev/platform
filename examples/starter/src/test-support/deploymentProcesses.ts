@@ -1,6 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Scope } from "effect";
+import * as Cookies from "effect/http/Cookies";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { authPost, credentials } from "#test-support/authHttp.ts";
 import { deployChild } from "#test-support/deployChild.ts";
@@ -94,7 +96,8 @@ export function deploymentVerbs(engine: DeploymentEngine, tell: (line: string) =
 		signsUpOverHttp: Effect.fn("DeploymentStory.signsUpOverHttp")(function* (name: string) {
 			tell(`${name} signs up over HTTP`);
 			const response = yield* authPost(webAddress(engine), "sign-up/email", credentials(name));
-			return response.status === HttpStatus.fromLiteral("OK") && response.cookie.includes("session_token=")
+			return response.status === HttpStatus.fromLiteral("OK")
+				&& sessionCookie(Object.values(Cookies.fromSetCookie(response.cookies).cookies)) !== undefined
 				? "signed up with a session"
 				: `refused with HTTP ${response.status}`;
 		}),

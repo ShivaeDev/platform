@@ -75,7 +75,7 @@ ruleStory.it(
 );
 
 for (const code of [
-	"yield* jobsTesting.waitForIdle([queue]); expect(yield* shownWordCount()).toBe(3);",
+	"yield* jobsTesting.runUntilIdle(); expect(yield* shownWordCount()).toBe(3);",
 	"yield* jobsTesting.failNextSend(queue); yield* jobsTesting.dueNow(queue);",
 	"const jobs = [{ state: 'completed' }]; expect(jobs[0].state).toBe('completed');",
 	"const board = { jobs: () => [], snapshot: () => [] }; expect(board.jobs()).toEqual([]); expect(board.snapshot()).toEqual([]);",

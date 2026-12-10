@@ -1,6 +1,8 @@
 import { Data, Effect } from "effect";
+import * as Cookies from "effect/http/Cookies";
 import { Migrator, SqlClient } from "effect/sql";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
@@ -42,7 +44,7 @@ export const applicationAuthTransactions = storyKit({
 			engine.announced.length = 0;
 			return Effect.tryPromise(() => engine.startup.auth.api.getSession({ asResponse: true, headers: new Headers({ cookie: engine.cookie }) })).pipe(
 				Effect.map((response) => ({
-					cookie: response.headers.getSetCookie().some((cookie) => /session_token=;.*Max-Age=0/u.test(cookie)) ? "cleared" : "kept",
+					cookie: sessionCookie(Object.values(Cookies.fromSetCookie(response.headers.getSetCookie()).cookies))?.value === "" ? "cleared" : "kept",
 					status: response.status,
 				})),
 			);

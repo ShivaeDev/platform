@@ -67,14 +67,14 @@ export const sharedClient = storyKit({
 	verbs: (engine, story) => ({
 		close: () => {
 			story.tell("the application closes its jobs Layer");
-			return engine.testing.waitForIdle.pipe(Effect.andThen(Scope.close(engine.scope, Exit.void)));
+			return engine.testing.runUntilIdle().pipe(Effect.andThen(Scope.close(engine.scope, Exit.void)));
 		},
 		deliveredMessage: () => Queue.take(engine.delivered),
 		lifecycle: () => Effect.sync(() => ({ ...engine.lifecycle })),
 		logged: engine.recorder.messages,
 		publish: (message: string) => {
 			story.tell(`the producer publishes ${message}`);
-			return engine.producer.enqueue(Work, { message }).pipe(Effect.tap(() => engine.testing.waitForIdle));
+			return engine.producer.enqueue(Work, { message }).pipe(Effect.tap(() => engine.testing.runUntilIdle()));
 		},
 		registeredQueues: () => Effect.map(engine.registration.health(), (health) => health.jobs.map(({ name }) => name)),
 	}),

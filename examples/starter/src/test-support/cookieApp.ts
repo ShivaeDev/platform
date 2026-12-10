@@ -1,5 +1,7 @@
 import { DateTime, Effect, Schema } from "effect";
+import * as Cookies from "effect/http/Cookies";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -31,7 +33,12 @@ export const cookieApp = storyKit({
 		}
 		return {
 			browserSession: () => Effect.map(readSession(), ({ signedInAs }) => signedInAs),
-			pageScriptCookies: () => Effect.sync(() => (document.cookie.includes("session_token") ? "includes the session token" : "no session token")),
+			pageScriptCookies: () =>
+				Effect.sync(() =>
+					sessionCookie(Object.keys(Cookies.parseHeader(document.cookie)).map((name) => ({ name }))) === undefined
+						? "no session token"
+						: "includes the session token",
+				),
 			readsSession: () => {
 				story.tell("alice's browser reads her session");
 				return readSession();

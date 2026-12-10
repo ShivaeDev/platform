@@ -32,7 +32,7 @@ export const worker = storyKit({
 		sessionSweepRuns: Effect.fn("WorkerStory.sessionSweepRuns")(function* () {
 			story.tell("the worker's registered session sweep runs");
 			yield* engine.testing.trigger(SweepExpiredSessions);
-			yield* engine.testing.waitForIdle;
+			yield* engine.testing.runUntilIdle();
 		}),
 		storedSessions: Effect.fn("WorkerStory.storedSessions")(function* () {
 			const sessions = yield* engine.storage.sessions;

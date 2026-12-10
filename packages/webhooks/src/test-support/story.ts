@@ -22,7 +22,7 @@ function receiptsTable(state: InboxState) {
 }
 
 function workersIdle(state: InboxState) {
-	return Effect.flatMap(testingOf(state), (testing) => testing.waitForIdle).pipe(Effect.orDie);
+	return Effect.flatMap(testingOf(state), (testing) => testing.runUntilIdle()).pipe(Effect.orDie);
 }
 
 function jobName({ issue, queue }: HandledJob) {
@@ -67,7 +67,7 @@ export const inbox = storyKit({
 				story.tell("the receipt retention schedule comes due");
 				const testing = yield* testingOf(state);
 				yield* testing.trigger(retention.schedule);
-				yield* testing.waitForIdle;
+				yield* testing.runUntilIdle();
 			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.sync(() => secretsSeenIn(state)),
 		spanNames: () => Effect.sync(() => spanNames(state)),

@@ -43,7 +43,7 @@ export const jobsScreen = storyKit({
 			chooseQueue: (name: string) => Effect.andThen(driver.select("select", name), driver.settle()),
 			heldMailFinishes: () => {
 				story.tell("the held mail's handler lets it go and the workers finish it");
-				return Deferred.succeed(engine.heldMail.released, undefined).pipe(Effect.andThen(engine.testing.waitForIdle));
+				return Deferred.succeed(engine.heldMail.released, undefined).pipe(Effect.andThen(engine.testing.runUntilIdle()));
 			},
 			loseNextConnection: () => {
 				story.tell("the live connection is lost and the host holds its reconnection");
@@ -83,7 +83,7 @@ export const jobsScreen = storyKit({
 				engine.client["admin.jobs.job"]({ id: idOf(engine, name), queue: "mail" }).pipe(
 					Effect.map((job) => (Option.isSome(job) ? job.value.state : "no job")),
 				),
-			workersFinish: () => engine.testing.waitForIdle,
+			workersFinish: () => engine.testing.runUntilIdle(),
 		};
 	},
 });

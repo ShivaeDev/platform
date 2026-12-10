@@ -52,7 +52,7 @@ export interface DatabaseEngine {
 	readonly fetchWatches: Map<string, Fiber.Fiber<unknown, unknown>>;
 	gate: Effect.Success<ReturnType<typeof disconnectProxy>> | undefined;
 	readonly idleReads: ("after the busy work went on" | "while work was busy")[];
-	readonly idleWaits: Map<string, Fiber.Fiber<void, unknown>>;
+	readonly idleWaits: Map<string, Fiber.Fiber<unknown, unknown>>;
 	readonly inspectionWatches: Map<
 		string,
 		{

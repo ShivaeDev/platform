@@ -144,7 +144,7 @@ export const actions = storyKit({
 							.pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)))
 							.pipe(Layer.provide(Layer.succeed(Tracer.Tracer, engine.tracer))),
 					);
-					yield* testing.waitForIdle;
+					yield* testing.runUntilIdle();
 				}),
 		};
 	},

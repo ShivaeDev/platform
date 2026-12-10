@@ -31,7 +31,7 @@ function unfinished(inspection: () => PgBossInspectionService, work: TestingWork
 	return Effect.forEach(
 		[...work.queues].sort((left, right) => left.localeCompare(right)),
 		(name) =>
-			testingInspection("waitForIdle", inspection().storedJobs({ name }), name).pipe(
+			testingInspection("runUntilIdle", inspection().storedJobs({ name }), name).pipe(
 				Effect.map((jobs) =>
 					jobs
 						.filter(({ state }) => !FINISHED.has(state))
@@ -48,18 +48,23 @@ export function testingIdle(
 	inspection: () => PgBossInspectionService,
 	work: TestingWork,
 	signal: { readonly revision: Effect.Effect<number>; readonly waitForChange: (after: number) => Effect.Effect<number> },
-	wake: Effect.Effect<void> = Effect.void,
+	wake: { readonly fetched: () => number; readonly workers: Effect.Effect<void> },
 ): Effect.Effect<void, PgBossTestingError | PgBossWaitError> {
-	const busy = Effect.suspend(() => testingInspection("waitForIdle", inspection().busy([...work.queues].map((name) => ({ name })))));
+	const busy = Effect.suspend(() => testingInspection("runUntilIdle", inspection().busy([...work.queues].map((name) => ({ name })))));
 	const idle = Effect.gen(function* () {
+		let wokenAt: number | undefined;
 		while (true) {
+			const fetched = wake.fetched();
 			const revision = yield* signal.revision;
 			// A batch with no settlement since its fetch still holds active jobs, so it is busy without a read.
 			const unsettled = [...work.batches].some((batch) => !batch.settled);
 			if (work.queues.size === 0 || !(unsettled || (yield* busy))) {
 				return;
 			}
-			yield* wake;
+			if (revision - fetched !== wokenAt) {
+				wokenAt = revision - fetched;
+				yield* wake.workers;
+			}
 			yield* signal.waitForChange(revision);
 		}
 	});

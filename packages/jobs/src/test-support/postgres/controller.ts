@@ -39,7 +39,7 @@ export function countIdleReads(engine: DatabaseEngine, name: string, gate: strin
 export function startIdleWait(engine: DatabaseEngine, name: string) {
 	return Effect.map(
 		Effect.forkScoped(
-			Effect.suspend(() => testingOf(engine, name).waitForIdle),
+			Effect.suspend(() => testingOf(engine, name).runUntilIdle()),
 			{ startImmediately: true },
 		),
 		(fiber) => {
@@ -162,15 +162,10 @@ export function controllerVerbs(engine: DatabaseEngine, tell: Tell) {
 				engine.budgetWaits.set(name, fiber);
 				yield* untilTimer(within);
 			}),
-		startIdleBudgetWait: (name: string, how: "waits" | "runs" = "waits") =>
+		startIdleBudgetWait: (name: string) =>
 			Effect.gen(function* () {
-				tell(
-					how === "waits"
-						? `the controller of ${name} starts waiting for every registered queue to go idle`
-						: `the controller of ${name} starts running its workers until every registered queue is idle`,
-				);
-				const testing = testingOf(engine, name);
-				const wait = Effect.suspend(() => (how === "waits" ? testing.waitForIdle : testing.runUntilIdle())).pipe(
+				tell(`the controller of ${name} starts running its workers until every registered queue is idle`);
+				const wait = Effect.suspend(() => testingOf(engine, name).runUntilIdle()).pipe(
 					Effect.match({
 						onFailure: (error) => ({ error: error.name, message: labelled(engine, failureOf(error)) }),
 						onSuccess: () => "idle",

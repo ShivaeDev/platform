@@ -33,7 +33,6 @@ expectTypeOf<Effect.Success<typeof snapshot>[number]["queue"]>().toEqualTypeOf<"
 expectTypeOf<Effect.Success<typeof snapshot>[number]["data"]>().toEqualTypeOf<
 	{ readonly id: number; readonly label: string } | { readonly note: string }
 >();
-expectTypeOf<Effect.Error<ReturnType<typeof makePgBossTesting>["waitForIdle"]>>().toEqualTypeOf<PgBossTestingError | PgBossWaitError>();
 const run = makePgBossTesting().runUntilIdle();
 expectTypeOf<Effect.Success<typeof run>>().toEqualTypeOf<FailedJob[]>();
 expectTypeOf<Effect.Error<typeof run>>().toEqualTypeOf<PgBossTestingError | PgBossWaitError>();

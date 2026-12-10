@@ -109,7 +109,7 @@ export const email = storyKit({
 					};
 				}),
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
-			untilIdle: () => engine.testing.waitForIdle,
+			untilIdle: () => engine.testing.runUntilIdle(),
 			workerStartup: () => {
 				story.tell("start the email worker and read how its startup ended");
 				return buildWorker.pipe(

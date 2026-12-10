@@ -170,7 +170,7 @@ export const adminHost = storyKit({
 					}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
 					scope,
 				);
-				yield* jobs.waitForIdle;
+				yield* jobs.runUntilIdle();
 				yield* Scope.close(scope, Exit.void);
 			}),
 		};

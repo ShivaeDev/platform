@@ -60,21 +60,16 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 			signal.observe(changes);
 		});
 	};
-	const wake = Effect.sync(() => {
-		if (clock !== undefined) {
+	// Waking this client's workers on every change but their own fetches lets their polling interval never decide when the queues drain, without spinning.
+	const wake = {
+		fetched: () => fetches?.passedTotal() ?? 0,
+		workers: Effect.sync(() => {
 			for (const worker of client().getWipData()) {
 				client().notifyWorker(worker.id);
 			}
-		}
-	});
+		}),
+	};
 	const idle = testingIdle(inspection, work, signal, wake);
-	// Running the worker wakes it on every change, so its polling interval never decides when the queues drain.
-	const wakeWorkers = Effect.sync(() => {
-		for (const worker of client().getWipData()) {
-			client().notifyWorker(worker.id);
-		}
-	});
-	const runIdle = testingIdle(inspection, work, signal, wakeWorkers);
 	return {
 		deferred: (queue: Pick<QueueDefinition, "name">) => Effect.suspend(() => testingInspection("deferred", inspection().deferred(queue), queue.name)),
 		...testingDueNow(client, () => schema, signal.changed),
@@ -137,12 +132,11 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 		refreshQueueStats: (queue?: Pick<QueueDefinition, "name">) =>
 			testingOperation("refreshQueueStats", () => client().supervise(queue?.name), queue?.name),
 		revision: signal.revision,
-		runUntilIdle: () => testingRunUntilIdle(inspection, work, runIdle),
+		runUntilIdle: () => testingRunUntilIdle(inspection, work, idle),
 		schemaVersion: Effect.suspend(() => testingInspection("schemaVersion", inspection().schemaVersion())),
 		snapshot: <const TQueues extends readonly SnapshotQueue[]>(queues: TQueues) =>
 			Effect.suspend(() => testingInspection("snapshot", inspection().snapshot(queues))),
 		waitForChange: signal.waitForChange,
-		waitForIdle: idle,
 		...testingTime(settings.clock, clock, idle),
 	};
 }
