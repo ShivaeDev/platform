@@ -1,20 +1,28 @@
 import { Effect, Schema } from "effect";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { post } from "#test/app-host/fixture.ts";
+import { Ping } from "#test/app-host/ping.ts";
 import { clientIpHost } from "#test/better-auth/clientIpHost.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface Engine {
-	readonly env: Record<string, string>;
+	env: Record<string, string>;
 	host?: Effect.Success<ReturnType<typeof clientIpHost>>;
 	proxyPeer?: string;
+	visitor?: Effect.Success<ReturnType<typeof httpVisitor>>;
 }
+
+const SessionUser = Schema.NullOr(Schema.Struct({ user: Schema.Struct({ email: Schema.String }) }));
+const ALICE = { email: "alice@example.test", name: "Alice", password: "story-password-123" };
 
 export const clientIp = storyKit({
 	after: {
 		*configured(engine) {
 			engine.host = yield* clientIpHost(engine.env, engine.proxyPeer);
+			// A visitor opened on the public URL, or on the local host without one, sends no headers of its own.
+			engine.visitor = yield* httpVisitor(engine.host.baseUrl, engine.env.PUBLIC_URL === undefined ? {} : { baseUrl: engine.env.PUBLIC_URL });
 		},
 	},
 	around: withIsolatedDatabase,
@@ -31,6 +39,19 @@ export const clientIp = storyKit({
 			throw new Error("The client IP story host has not started");
 		}
 		const { baseUrl } = host;
+		const visitor = engine.visitor;
+		if (visitor === undefined) {
+			throw new Error("The client IP story visitor has not opened");
+		}
+		const visitorPosts = Effect.fnUntraced(function* (path: string, body: object) {
+			const response = yield* visitor.request(`/api/auth/${path}`, {
+				body: JSON.stringify(body),
+				headers: { "content-type": "application/json" },
+				method: "POST",
+			});
+			yield* Effect.promise(() => response.text());
+			return response.status;
+		});
 
 		return {
 			rpcStatus: (origin: string) => {
@@ -54,6 +75,12 @@ export const clientIp = storyKit({
 					return body.session.ipAddress;
 				});
 			},
+			sessionOfVisitor: Effect.fnUntraced(function* () {
+				story.tell("Alice's visitor asks Better Auth whose session it carries");
+				const response = yield* visitor.request("/api/auth/get-session");
+				const session = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(SessionUser))(yield* Effect.promise(() => response.text()));
+				return session === null ? "no session" : `signed in as ${session.user.email}`;
+			}, Effect.orDie),
 			signInResponse: (headers: Record<string, string>) => {
 				story.tell("Alice signs in through Railway's proxy");
 				return emailResponse(baseUrl, "sign-in", headers);
@@ -61,6 +88,18 @@ export const clientIp = storyKit({
 			signUp: () => {
 				story.tell("Alice registers an email and password over HTTP without signing in");
 				return emailRequest(baseUrl, "sign-up", engine.env.PUBLIC_URL === undefined ? {} : { origin: engine.env.PUBLIC_URL });
+			},
+			visitorPings: Effect.fnUntraced(function* () {
+				story.tell("Alice's visitor pings over WebSocket RPC");
+				return yield* (yield* visitor.rpc(Ping)).ping();
+			}),
+			visitorSignsIn: () => {
+				story.tell("Alice signs in through her visitor");
+				return visitorPosts("sign-in/email", { email: ALICE.email, password: ALICE.password });
+			},
+			visitorSignsUp: () => {
+				story.tell("Alice registers an email and password through her visitor");
+				return visitorPosts("sign-up/email", ALICE);
 			},
 		};
 	},
@@ -75,6 +114,18 @@ export const railway = clientIp.trait("configured", "Railway proxy settings with
 	});
 	engine.proxyPeer = "100.64.0.2";
 });
+
+export const servedLocally = clientIp.trait("configured", "the host runs locally, with no public URL and no trusted proxy", (engine) => {
+	engine.env = Object.fromEntries(Object.entries(engine.env).filter(([key]) => key !== "TRUSTED_PROXY"));
+});
+
+export const deployedBehindProxy = clientIp.trait(
+	"configured",
+	"the host serves https://app.example behind its trusted proxy at 127.0.0.1",
+	(engine) => {
+		Object.assign(engine.env, { "PUBLIC_URL": "https://app.example", "TRUSTED_PROXY": "127.0.0.1" });
+	},
+);
 
 export const untrustedPeer = clientIp.trait("configured", "the transport peer is outside Railway's trusted proxy range", (engine) => {
 	engine.proxyPeer = "203.0.113.5";

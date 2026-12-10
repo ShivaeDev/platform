@@ -53,3 +53,38 @@ visitorApp.it(
 		expect(answer).toMatchObject({ body: "my note", method: "POST", origin: "https://other.example", path: "/notes?draft=yes" });
 	},
 );
+
+visitorApp.it(
+	"presents the public URL as Host, and as Origin on every request but a GET or HEAD",
+	[visitor("ada"), visitor("bob", {})],
+	function* ({ as }) {
+		const posted = yield* as("ada").asks("/notes", { method: "POST" });
+		const read = yield* as("ada").asks();
+		const local = yield* as("bob").asks("/notes", { method: "DELETE" });
+
+		expect([posted, read, local]).toMatchObject([
+			{ host: "app.example", origin: "https://app.example" },
+			{ host: "app.example", origin: "" },
+			{ host: local.forwardedHost, origin: `http://${local.forwardedHost}` },
+		]);
+	},
+);
+
+visitorApp.it(
+	"follows its host to a new port and keeps its cookies",
+	[visitor("ada"), visitor("bob", {})],
+	function* ({ as, hostRestartsOnAnotherPort }) {
+		yield* as("ada").receivesCookies(["session=ada; Path=/"]);
+		yield* as("bob").receivesCookies(["session=bob; Path=/"]);
+
+		yield* hostRestartsOnAnotherPort();
+
+		const ada = yield* as("ada").asks("/notes", { method: "POST" });
+		const bob = yield* as("bob").asks("/notes", { method: "POST" });
+
+		expect([ada, bob]).toMatchObject([
+			{ cookies: "session=ada", origin: "https://app.example", served: "restart" },
+			{ cookies: "session=bob", origin: `http://${bob.host}`, served: "restart" },
+		]);
+	},
+);

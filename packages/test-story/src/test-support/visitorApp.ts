@@ -1,5 +1,6 @@
-import { Effect, Schema } from "effect";
+import { Effect, Exit, Schema, Scope } from "effect";
 import * as TestClock from "effect/testing/TestClock";
+import type { DomCookie } from "#server/adapters/seedCookies.ts";
 import { type HttpVisitorOptions, httpVisitor, type VisitorRequest } from "#server/httpVisitor.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { visitorHost } from "#test/visitorHost.ts";
@@ -9,23 +10,26 @@ const HostReadout = Schema.Struct({
 	cookies: Schema.String,
 	forwardedFor: Schema.String,
 	forwardedHost: Schema.String,
+	host: Schema.String,
 	method: Schema.String,
 	origin: Schema.String,
 	path: Schema.String,
 	realIp: Schema.String,
 	scheme: Schema.String,
+	served: Schema.String,
 });
 
 export const visitorApp = storyKit({
 	*create() {
-		const upstream = yield* visitorHost();
-		return { upstream, visitors: new Map<string, Effect.Success<ReturnType<typeof httpVisitor>>>() };
+		const host = yield* Scope.fork(yield* Scope.Scope);
+		const upstream = yield* visitorHost().pipe(Effect.provideService(Scope.Scope, host));
+		return { host: { scope: host, upstream }, visitors: new Map<string, Effect.Success<ReturnType<typeof httpVisitor>>>() };
 	},
 	name: "HTTP visitor",
 	stages: ["visitors"],
-	verbs: ({ visitors }, story) => ({
+	verbs: (engine, story) => ({
 		as: (name: string) => {
-			const client = visitors.get(name);
+			const client = engine.visitors.get(name);
 			if (client === undefined) {
 				throw new Error(`No HTTP visitor named ${name}.\nhelp: Open the visitor in a story trait before using as(name).`);
 			}
@@ -54,6 +58,16 @@ export const visitorApp = storyKit({
 				},
 			};
 		},
+		hostRestartsOnAnotherPort: Effect.fnUntraced(function* () {
+			story.tell("the host stops and starts again on a new port, and every visitor follows it");
+			yield* Scope.close(engine.host.scope, Exit.void);
+			const scope = yield* Scope.fork(yield* Scope.Scope);
+			const upstream = yield* visitorHost("restart").pipe(Effect.provideService(Scope.Scope, scope));
+			engine.host = { scope, upstream };
+			for (const client of engine.visitors.values()) {
+				yield* client.follow(upstream);
+			}
+		}),
 		timePasses: (seconds: number) => {
 			story.tell(`${seconds} seconds pass`);
 			return TestClock.adjust(seconds * 1000);
@@ -62,7 +76,21 @@ export const visitorApp = storyKit({
 });
 
 export function visitor(name: string, options: HttpVisitorOptions = { baseUrl: "https://app.example" }) {
-	return visitorApp.trait("visitors", `${name} visits the app`, function* ({ upstream, visitors }) {
-		visitors.set(name, yield* httpVisitor(upstream, options));
+	return visitorApp.trait("visitors", `${name} visits the app`, function* ({ host, visitors }) {
+		visitors.set(name, yield* httpVisitor(host.upstream, options));
 	});
+}
+
+export function seeded(name: string, cookies: readonly DomCookie[]) {
+	return visitorApp.trait(
+		"visitors",
+		`${name} holds ${cookies.map((cookie) => cookie.name).join(", ")} without having visited`,
+		function* ({ visitors }) {
+			const client = visitors.get(name);
+			if (client === undefined) {
+				return yield* Effect.die(`No HTTP visitor named ${name}.\nhelp: Open the visitor with visitor("${name}") before seeding its cookies.`);
+			}
+			yield* client.seedCookies(cookies);
+		},
+	);
 }

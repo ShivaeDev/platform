@@ -10,9 +10,9 @@ export interface FailedJob {
 	readonly queue: string;
 }
 
-function failedJobs(inspection: () => PgBossInspectionService, work: TestingWork) {
+function failedJobs(inspection: () => PgBossInspectionService, queues: ReadonlySet<string>) {
 	return Effect.forEach(
-		[...work.queues].sort((left, right) => left.localeCompare(right)),
+		[...queues].sort((left, right) => left.localeCompare(right)),
 		(name) =>
 			testingInspection("runUntilIdle", inspection().storedJobs({ name }), name).pipe(
 				Effect.map((jobs) =>
@@ -29,8 +29,10 @@ export const testingRunUntilIdle = Effect.fn("PgBossTesting.testingRunUntilIdle"
 	inspection: () => PgBossInspectionService,
 	work: TestingWork,
 	idle: Effect.Effect<void, PgBossTestingError | PgBossWaitError>,
+	named?: ReadonlySet<string>,
 ) {
-	const before = new Set((yield* failedJobs(inspection, work)).map(({ id }) => id));
+	const queues = named ?? work.queues;
+	const before = new Set((yield* failedJobs(inspection, queues)).map(({ id }) => id));
 	yield* idle;
-	return (yield* failedJobs(inspection, work)).filter(({ id }) => !before.has(id));
+	return (yield* failedJobs(inspection, queues)).filter(({ id }) => !before.has(id));
 });

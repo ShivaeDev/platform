@@ -6,13 +6,17 @@ import { loopbackServer } from "#server/adapters/loopback.ts";
 import { proxyConnections } from "#server/adapters/proxyConnections.ts";
 import type { ForwardingProxyOptions } from "#server/forwardingProxy.ts";
 
-export function makeForwardingProxy(upstream: string, options: ForwardingProxyOptions) {
+// A visitor's edge presents the public host the visitor asked for as Host, as an edge that keeps the browser's Host does.
+export function makeForwardingProxy(first: string, options: ForwardingProxyOptions, { presentsForwardedHost = false } = {}) {
 	const connections = proxyConnections();
+	let upstream = first;
 	function requestOptions(incoming: IncomingMessage) {
+		const forwardedHost = incoming.headers["x-forwarded-host"];
 		return {
 			family: options.localAddress === undefined ? undefined : isIP(options.localAddress),
 			headers: {
 				...incoming.headers,
+				...(presentsForwardedHost && typeof forwardedHost === "string" ? { host: forwardedHost } : {}),
 				"x-forwarded-for": [incoming.headers["x-forwarded-for"], ...(options.forwardedHops ?? [incoming.socket.remoteAddress])]
 					.filter(Boolean)
 					.join(", "),
@@ -57,9 +61,31 @@ export function makeForwardingProxy(upstream: string, options: ForwardingProxyOp
 			downstream.on("close", () => outgoing.destroy());
 			outgoing.end();
 		});
-	return { ...connections, server };
+	return {
+		...connections,
+		forwardTo: (next: string) => {
+			upstream = next;
+		},
+		server,
+	};
 }
 
-export function checkLocalAddress(host: string) {
+function checkLocalAddress(host: string) {
 	return Effect.scoped(loopbackServer(createServer(), { host }));
 }
+
+export const acquireProxy = Effect.fnUntraced(function* (
+	upstream: string,
+	options: ForwardingProxyOptions,
+	edge: { readonly presentsForwardedHost?: boolean } = {},
+) {
+	if (options.localAddress !== undefined) {
+		yield* checkLocalAddress(options.localAddress).pipe(
+			Effect.mapError((cause) => new Error(`Cannot acquire forwarding proxy with local address ${options.localAddress}`, { cause })),
+		);
+	}
+	const proxy = yield* Effect.sync(() => makeForwardingProxy(upstream, options, edge));
+	const url = yield* loopbackServer(proxy.server);
+	yield* Effect.addFinalizer(() => Effect.sync(proxy.close));
+	return { disconnect: proxy.disconnect, forwardTo: proxy.forwardTo, hold: proxy.hold, online: proxy.online, url };
+});

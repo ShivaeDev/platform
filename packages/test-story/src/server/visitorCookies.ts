@@ -38,6 +38,20 @@ function scopeCookie(cookie: Cookies.Cookie, url: URL, now: number): StoredCooki
 
 export function visitorCookies() {
 	const stored = new Map<string, StoredCookie>();
+	// Answers false when the cookie's scope refuses the URL, so it is neither kept nor sent.
+	function store(cookie: Cookies.Cookie, url: URL, now: number) {
+		const scoped = scopeCookie(cookie, url, now);
+		if (scoped === undefined) {
+			return false;
+		}
+		const key = JSON.stringify([scoped.domain, scoped.path, cookie.name]);
+		if (scoped.expires <= now) {
+			stored.delete(key);
+		} else {
+			stored.set(key, scoped);
+		}
+		return true;
+	}
 	return {
 		header(url: URL, now: number) {
 			return [...stored.values()]
@@ -69,18 +83,10 @@ export function visitorCookies() {
 		keep(headers: readonly string[], url: URL, now: number) {
 			for (const header of headers) {
 				for (const cookie of Object.values(Cookies.fromSetCookie(header).cookies)) {
-					const scoped = scopeCookie(cookie, url, now);
-					if (scoped === undefined) {
-						continue;
-					}
-					const key = JSON.stringify([scoped.domain, scoped.path, cookie.name]);
-					if (scoped.expires <= now) {
-						stored.delete(key);
-					} else {
-						stored.set(key, scoped);
-					}
+					store(cookie, url, now);
 				}
 			}
 		},
+		store,
 	};
 }

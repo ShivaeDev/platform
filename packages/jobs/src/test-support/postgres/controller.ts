@@ -130,9 +130,11 @@ export function controllerVerbs(engine: DatabaseEngine, tell: Tell) {
 				(revision) =>
 					revision > (engine.revisionMarks.get(name) ?? Number.POSITIVE_INFINITY) ? "changed since the mark" : "unchanged since the mark",
 			),
-		runsUntilIdle: (name: string) => {
-			tell(`the testing controller of ${name} runs its workers until every registered queue is idle`);
-			return Effect.suspend(() => testingOf(engine, name).runUntilIdle()).pipe(
+		runsUntilIdle: (name: string, queues?: readonly Pick<QueueDefinition, "name">[]) => {
+			tell(
+				`the testing controller of ${name} runs its workers until ${queues === undefined ? "every registered queue is" : `${queues.map((queue) => queue.name).join(" and ")} are`} idle`,
+			);
+			return Effect.suspend(() => testingOf(engine, name).runUntilIdle(queues)).pipe(
 				Effect.map((failed) => failed.map(({ failure, id, queue }) => ({ failure, job: labelOf(engine, id), queue }))),
 				Effect.mapError((error) => new Error(failureOf(error))),
 				Effect.orDie,

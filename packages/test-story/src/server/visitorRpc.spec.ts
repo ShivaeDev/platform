@@ -2,14 +2,21 @@ import { expect } from "vitest";
 import { rpcVisitor, rpcVisitorApp } from "#test/rpcVisitorApp.ts";
 
 rpcVisitorApp.it(
-	"sends RPC calls with the cookies the visitor holds and its public address through its edge",
+	"calls RPC over WebSocket with the cookies the visitor holds, its public address and its Origin through its edge",
 	[rpcVisitor("ada")],
 	function* ({ as }) {
 		yield* as("ada").receivesCookies(["session=ada; Path=/; HttpOnly", "theme=dark; Path=/"]);
 
 		const caller = yield* as("ada").asksWhoCalls();
 
-		expect(caller).toStrictEqual({ cookie: "session=ada; theme=dark", forwardedFor: "127.0.0.1", forwardedHost: "app.example", scheme: "https" });
+		expect(caller).toStrictEqual({
+			cookie: "session=ada; theme=dark",
+			forwardedFor: "127.0.0.1",
+			forwardedHost: "app.example",
+			host: "app.example",
+			origin: "https://app.example",
+			scheme: "https",
+		});
 	},
 );
 
