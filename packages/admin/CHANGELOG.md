@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.34.0 - 2026-12-10
+
+### Added
+
+- each client module lists its admin screens, `adminScreen(page, (client, connection) => routes)` values, in its `admin` part, and `adminApp({ modules, shell })` from `@shivaedev/admin/client/adminApp.ts` collects them into the application's admin area in the browser: it mounts each page and detail route under the app's shell, guards each with the page's permission, sends `/admin` to the first page the viewer may open and passes the shell `AdminShellProps` with the permitted `pages`, in module order and then each module's list order, and the current `title`. Add `adminArea.module` to `clientApp`; `adminArea.useNavigation()` returns the permitted pages outside the area.
+- `serveAdminPage(page, module)` from `@shivaedev/admin/server/serveAdminPage.ts` serves one page from its module, and `adminPages(...served)` from `@shivaedev/admin/server/adminPages.ts` collects served pages into `{ documents, group, handlers, pages }`.
+
+### Breaking
+
+- a page has no `id`; its path, which must sit under `/admin/`, is its identity. Remove `id` from every `adminPage` call. A detail route is now `detail: { path, title }`: replace `detail: "/admin/jobs/$id"` with `detail: { path: "/admin/jobs/$id", title: "Job" }`.
+- `adminRegistry`, `mergeAdminRegistries` (`registry.ts`), `registerAdmin`, `mergeAdminRegistrations` and `adminPermissionGuard` are removed. In each server registration, replace `admin: registerAdmin(adminRegistry(JobsPage, UsersPage), { jobs: Jobs, users: Users })` with `admin: [serveAdminPage(JobsPage, Jobs), serveAdminPage(UsersPage, Users)]`. A custom host replaces `mergeAdminRegistrations(...)` with `adminPages(...served)` and serves its `group`, `handlers` and `documents`.
+- `adminDocuments(pages)` is now a global HTTP middleware that guards whichever route serves the documents, rather than wrapping a document handler; `appHost` mounts it from `admin`. Delete the application's own `adminDocuments(registration, handler)` route and pass `admin: modules.admin` to `appHost` (spreading `modules` does this). `/admin` and `/admin/` now open for a viewer holding any page's permission instead of the first page's.
+- every app, Work Apps included, migrates with the steps above: on the server, each module's `admin` becomes its `serveAdminPage` list and the host takes `admin: modules.admin`; in the browser, each client module's `admin` part becomes a list of `adminScreen` values given as `clientModule`'s third argument, and one `adminApp({ modules, shell })` where the app composes its client collects them with the app's shell; an app that generates its module list keeps generating it, because adding or removing a module adds or removes its screens. The starter in `examples/starter` (`src/client/admin/area.ts`, `src/client/admin/foundationModule.tsx`, `src/modules/notes/client/module.tsx`, `src/server/admin/foundationRegistration.ts`) shows the result.
+
 ## 0.33.4 - 2026-12-09
 
 ### Changed

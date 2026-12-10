@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.60.0 - 2026-12-10
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.33.4 to 0.34.0.
+- Update `@shivaedev/email` from 0.11.6 to 0.11.7.
+- Update `@shivaedev/identity` from 0.54.0 to 0.55.0.
+- Update `@shivaedev/mcp` from 0.15.0 to 0.15.1.
+- Update `@shivaedev/react` from 0.73.0 to 0.74.0.
+- Update `@shivaedev/server` from 0.56.4 to 0.57.0.
+
+### Breaking
+
+- `@shivaedev/admin`: a page has no `id`; its path, which must sit under `/admin/`, is its identity. Remove `id` from every `adminPage` call. A detail route is now `detail: { path, title }`: replace `detail: "/admin/jobs/$id"` with `detail: { path: "/admin/jobs/$id", title: "Job" }`.
+- `@shivaedev/admin`: `adminRegistry`, `mergeAdminRegistries` (`registry.ts`), `registerAdmin`, `mergeAdminRegistrations` and `adminPermissionGuard` are removed. In each server registration, replace `admin: registerAdmin(adminRegistry(JobsPage, UsersPage), { jobs: Jobs, users: Users })` with `admin: [serveAdminPage(JobsPage, Jobs), serveAdminPage(UsersPage, Users)]`. A custom host replaces `mergeAdminRegistrations(...)` with `adminPages(...served)` and serves its `group`, `handlers` and `documents`.
+- `@shivaedev/admin`: `adminDocuments(pages)` is now a global HTTP middleware that guards whichever route serves the documents, rather than wrapping a document handler; `appHost` mounts it from `admin`. Delete the application's own `adminDocuments(registration, handler)` route and pass `admin: modules.admin` to `appHost` (spreading `modules` does this). `/admin` and `/admin/` now open for a viewer holding any page's permission instead of the first page's.
+- `@shivaedev/server`: `AppModule.admin` is a list of `serveAdminPage` results instead of a `registerAdmin` result, and `modules.admin` is `{ documents, pages }` instead of a merged registration. `DuplicateModuleQueue`'s `firstAdminPage` and `secondAdminPage` now carry the page's path instead of its id.
+- `@shivaedev/react`: client modules no longer carry admin pages. The client module's `admin` part, `SessionRouting`'s `adminShell`, the `adminPages` route context, `AdminShellProps`, `AdminNavigation` and `matchAdminPage` are removed. Move each module's `admin.routes` into an `adminScreen(Page, (client) => ({ component, detail }))` beside its views and list the screens in the module's `admin` part, `clientModule(contracts, connect, { admin: [screen] })`, instead of returning `admin` from `connect`. Where the app composes its client, build `adminArea = adminApp({ modules, shell: AdminShell })` from `@shivaedev/admin/client/adminApp.ts` over the client module list, add `adminArea.module` to the list passed to `clientApp`, import `AdminShellProps` and `AdminNavigation` from that module, and delete the app's own `/admin` redirect route. A link into the admin area outside it reads `adminArea.useNavigation()` instead of the `adminPages` context.
+- `@shivaedev/admin`: every app, Work Apps included, migrates with the steps above: on the server, each module's `admin` becomes its `serveAdminPage` list and the host takes `admin: modules.admin`; in the browser, each client module's `admin` part becomes a list of `adminScreen` values given as `clientModule`'s third argument, and one `adminApp({ modules, shell })` where the app composes its client collects them with the app's shell; an app that generates its module list keeps generating it, because adding or removing a module adds or removes its screens. The starter in `examples/starter` (`src/client/admin/area.ts`, `src/client/admin/foundationModule.tsx`, `src/modules/notes/client/module.tsx`, `src/server/admin/foundationRegistration.ts`) shows the result.
+
 ## 0.59.0 - 2026-12-09
 
 ### Changed
