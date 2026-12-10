@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 - 2026-12-10
+
+### Added
+
+- The jobs testing controller's `runUntilIdle(queues)` runs the workers until only the named queues are idle and returns only their failures, so a story can work some queues while a job in another queue stays held. `runUntilIdle()` still waits for every registered queue.
+
 ## 0.31.0 - 2026-12-10
 
 ### Added
