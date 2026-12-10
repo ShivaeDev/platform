@@ -132,7 +132,13 @@ export function testingController(settings: PgBossTestingOptions = {}) {
 		refreshQueueStats: (queue?: Pick<QueueDefinition, "name">) =>
 			testingOperation("refreshQueueStats", () => client().supervise(queue?.name), queue?.name),
 		revision: signal.revision,
-		runUntilIdle: () => testingRunUntilIdle(inspection, work, idle),
+		runUntilIdle: (queues?: readonly Pick<QueueDefinition, "name">[]) => {
+			if (queues === undefined) {
+				return testingRunUntilIdle(inspection, work, idle);
+			}
+			const named = new Set(queues.map(({ name }) => name));
+			return testingRunUntilIdle(inspection, work, testingIdle(inspection, work, signal, wake, named), named);
+		},
 		schemaVersion: Effect.suspend(() => testingInspection("schemaVersion", inspection().schemaVersion())),
 		snapshot: <const TQueues extends readonly SnapshotQueue[]>(queues: TQueues) =>
 			Effect.suspend(() => testingInspection("snapshot", inspection().snapshot(queues))),

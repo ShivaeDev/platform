@@ -1,10 +1,11 @@
-import { Config, ConfigProvider, Effect, Layer } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { AUTH_TEST_SECRET, mintUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
@@ -19,6 +20,8 @@ import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/per
 import { ProviderAccounts, providerAccountHandlers, readProviderAccounts } from "#test/better-auth/providerAccounts.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
+
+const SessionUser = Schema.Struct({ user: Schema.Struct({ email: Schema.String }) });
 
 export const mintedSessions = storyKit({
 	around: withIdentityDatabase,
@@ -67,6 +70,7 @@ export const mintedSessions = storyKit({
 			auth: mounted.auth,
 			baseUrl: `http://127.0.0.1:${server.address.port}`,
 			declaration: auth,
+			httpVisitors: new Map<string, Effect.Success<ReturnType<typeof httpVisitor>>>(),
 			visitors: new Map<string, { id: string; headers: Headers }>(),
 		};
 	},
@@ -110,6 +114,17 @@ export const mintedSessions = storyKit({
 				const response = await fetch(`${engine.baseUrl}/admin-tools`, { headers: visitor(engine, name).headers });
 				return { body: await response.text(), status: response.status };
 			}),
+		sessionSeenBy: Effect.fnUntraced(function* (name: string) {
+			story.tell(`${name}'s HTTP visitor asks Better Auth whose session it carries`);
+			const client = engine.httpVisitors.get(name);
+			if (client === undefined) {
+				return yield* Effect.die(`No HTTP visitor named ${name}.\nhelp: Start the story with mintedIntoVisitor("${name}").`);
+			}
+			const response = yield* client.request("/api/auth/get-session");
+			const body = yield* Effect.promise(() => response.text());
+			const session = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.NullOr(SessionUser)))(body).pipe(Effect.orDie);
+			return session === null ? "no session" : `signed in as ${session.user.email}`;
+		}),
 	}),
 });
 
@@ -130,6 +145,20 @@ export function mintedWithGitHub(name: string) {
 				providerAccounts: [{ accessToken: `${name}-github-token`, accountId: `${name}-github`, providerId: "github", scopes: ["repo", "read:org"] }],
 			});
 			engine.visitors.set(name, { headers, id: user.id });
+		},
+	);
+}
+
+export function mintedIntoVisitor(name: string) {
+	return mintedSessions.trait(
+		"signed in",
+		`${name} is minted from the host's auth declaration and her HTTP visitor holds the session cookie`,
+		function* (engine) {
+			const { cookies, user } = yield* mintUser(engine.declaration, { origin: engine.baseUrl }, name);
+			const client = yield* httpVisitor(engine.baseUrl);
+			yield* client.seedCookies(cookies);
+			engine.httpVisitors.set(name, client);
+			engine.visitors.set(name, { headers: new Headers(), id: user.id });
 		},
 	);
 }

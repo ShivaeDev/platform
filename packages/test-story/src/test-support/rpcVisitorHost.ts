@@ -5,7 +5,14 @@ import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "e
 import * as Cookies from "effect/http/Cookies";
 import { Rpc, RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 
-const Caller = Schema.Struct({ cookie: Schema.String, forwardedFor: Schema.String, forwardedHost: Schema.String, scheme: Schema.String });
+const Caller = Schema.Struct({
+	cookie: Schema.String,
+	forwardedFor: Schema.String,
+	forwardedHost: Schema.String,
+	host: Schema.String,
+	origin: Schema.String,
+	scheme: Schema.String,
+});
 
 export const Visits = RpcGroup.make(Rpc.make("whoCalls", { success: Caller }));
 
@@ -15,6 +22,8 @@ const handlers = Visits.toLayer({
 			cookie: headers.cookie ?? "",
 			forwardedFor: headers["x-forwarded-for"] ?? "",
 			forwardedHost: headers["x-forwarded-host"] ?? "",
+			host: headers.host ?? "",
+			origin: headers.origin ?? "",
 			scheme: headers["x-forwarded-proto"] ?? "",
 		}),
 });
@@ -28,10 +37,10 @@ const cookies = HttpRouter.add(
 	}).pipe(Effect.orDie),
 );
 
-// A real Effect RPC server over HTTP, so the visitor's calls cross the same transport an application host serves.
+// A real Effect RPC server over WebSocket only, so a call reaches it only over the transport an application's live client uses.
 export const rpcVisitorHost = Effect.fnUntraced(function* () {
 	const routes = Layer.mergeAll(
-		RpcServer.layerHttp({ group: Visits, path: "/rpc", protocol: "http" }).pipe(Layer.provide([handlers, RpcSerialization.layerNdjson])),
+		RpcServer.layerHttp({ group: Visits, path: "/rpc", protocol: "websocket" }).pipe(Layer.provide([handlers, RpcSerialization.layerNdjson])),
 		cookies,
 	);
 	const context = yield* Layer.build(

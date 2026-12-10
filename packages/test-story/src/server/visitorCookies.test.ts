@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { visitor, visitorApp } from "#test/visitorApp.ts";
+import { seeded, visitor, visitorApp } from "#test/visitorApp.ts";
 
 visitorApp.it("keeps every app cookie, including HttpOnly, for the next request", [visitor("ada")], function* ({ as }) {
 	yield* as("ada").receivesCookies(["session=ada; Path=/; HttpOnly", "theme=dark; Path=/"]);
@@ -131,3 +131,14 @@ visitorApp.it("stops showing a cookie once it expires on the story clock", [visi
 
 	expect(yield* as("ada").cookies()).toStrictEqual([]);
 });
+
+visitorApp.it(
+	"sends a seeded HttpOnly session on the visitor's first request, only under its path",
+	[visitor("ada"), seeded("ada", [{ domain: "app.example", httpOnly: true, name: "session", path: "/app", value: "ada token" }])],
+	function* ({ as }) {
+		const inside = yield* as("ada").asks("/app/echo");
+		const outside = yield* as("ada").asks();
+
+		expect([inside.cookies, outside.cookies]).toStrictEqual(["session=ada%20token", ""]);
+	},
+);

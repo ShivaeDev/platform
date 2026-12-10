@@ -18,7 +18,7 @@ export const rpcVisitorApp = storyKit({
 			}
 			return {
 				asksWhoCalls: () => {
-					story.tell(`${name} calls whoCalls over RPC`);
+					story.tell(`${name} calls whoCalls over WebSocket RPC`);
 					return client.rpc(Visits).pipe(Effect.flatMap((rpc) => rpc.whoCalls()));
 				},
 				receivesCookies: (cookies: readonly string[]) => {

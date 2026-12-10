@@ -2,7 +2,8 @@ import { createServer } from "node:http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { loopbackServer } from "#server/adapters/loopback.ts";
 
-export function visitorHost() {
+// Each start answers with its own name, so a story can tell which start of the host served a request.
+export function visitorHost(served = "first start") {
 	return loopbackServer(
 		createServer(async (request, response) => {
 			const chunks: Buffer[] = [];
@@ -27,11 +28,13 @@ export function visitorHost() {
 					cookies: request.headers.cookie ?? "",
 					forwardedFor: request.headers["x-forwarded-for"] ?? "",
 					forwardedHost: request.headers["x-forwarded-host"] ?? "",
+					host: request.headers.host ?? "",
 					method: request.method,
 					origin: request.headers.origin ?? "",
 					path,
 					realIp: request.headers["x-real-ip"] ?? "",
 					scheme: request.headers["x-forwarded-proto"] ?? "",
+					served,
 				}),
 			);
 		}),

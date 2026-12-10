@@ -27,9 +27,9 @@ export function failureText(output: unknown): string | undefined {
 }
 
 // A wait that never settles is a story bug, so its failure names every job that kept a queue from going idle.
-function unfinished(inspection: () => PgBossInspectionService, work: TestingWork) {
+function unfinished(inspection: () => PgBossInspectionService, queues: ReadonlySet<string>) {
 	return Effect.forEach(
-		[...work.queues].sort((left, right) => left.localeCompare(right)),
+		[...queues].sort((left, right) => left.localeCompare(right)),
 		(name) =>
 			testingInspection("runUntilIdle", inspection().storedJobs({ name }), name).pipe(
 				Effect.map((jobs) =>
@@ -44,21 +44,29 @@ function unfinished(inspection: () => PgBossInspectionService, work: TestingWork
 	).pipe(Effect.map((lines) => lines.flat().join(", ") || "no unfinished jobs"));
 }
 
+function waitedFor(named: ReadonlySet<string> | undefined) {
+	return named === undefined
+		? "every registered queue is idle"
+		: `${[...named].sort((left, right) => left.localeCompare(right)).join(", ")} are idle`;
+}
+
 export function testingIdle(
 	inspection: () => PgBossInspectionService,
 	work: TestingWork,
 	signal: { readonly revision: Effect.Effect<number>; readonly waitForChange: (after: number) => Effect.Effect<number> },
 	wake: { readonly fetched: () => number; readonly workers: Effect.Effect<void> },
+	named?: ReadonlySet<string>,
 ): Effect.Effect<void, PgBossTestingError | PgBossWaitError> {
-	const busy = Effect.suspend(() => testingInspection("runUntilIdle", inspection().busy([...work.queues].map((name) => ({ name })))));
+	const queues = named ?? work.queues;
+	const busy = Effect.suspend(() => testingInspection("runUntilIdle", inspection().busy([...queues].map((name) => ({ name })))));
 	const idle = Effect.gen(function* () {
 		let wokenAt: number | undefined;
 		while (true) {
 			const fetched = wake.fetched();
 			const revision = yield* signal.revision;
 			// A batch with no settlement since its fetch still holds active jobs, so it is busy without a read.
-			const unsettled = [...work.batches].some((batch) => !batch.settled);
-			if (work.queues.size === 0 || !(unsettled || (yield* busy))) {
+			const unsettled = [...work.batches].some((batch) => !batch.settled && queues.has(batch.name));
+			if (queues.size === 0 || !(unsettled || (yield* busy))) {
 				return;
 			}
 			if (revision - fetched !== wokenAt) {
@@ -72,8 +80,14 @@ export function testingIdle(
 		Effect.timeoutOrElse({
 			duration: IDLE_WITHIN,
 			orElse: () =>
-				Effect.flatMap(unfinished(inspection, work), (lastSeen) =>
-					Effect.fail(new PgBossWaitError({ lastSeen, waitingFor: "every registered queue is idle", within: IDLE_WITHIN })),
+				Effect.flatMap(unfinished(inspection, queues), (lastSeen) =>
+					Effect.fail(
+						new PgBossWaitError({
+							lastSeen,
+							waitingFor: waitedFor(named),
+							within: IDLE_WITHIN,
+						}),
+					),
 				),
 		}),
 	);

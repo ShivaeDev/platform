@@ -110,6 +110,25 @@ database.it(
 );
 
 database.it(
+	"running until the named queues are idle works them and returns their failures while a job in another queue stays held",
+	[
+		running("app", [worker(Reports, { waitsFor: "report" }), worker(Emails, { fails: "smtp down" })], { controller: "test retries" }),
+		enqueued(Reports, { id: 1 }, { as: "report" }),
+		waiting("report"),
+		enqueued(Emails, { id: 2 }, { as: "email", retryLimit: 0 }),
+	],
+	function* ({ handled, runsUntilIdle, snapshot }) {
+		const failed = yield* runsUntilIdle("app", [Emails]);
+
+		expect(failed).toStrictEqual([{ failure: "smtp down", job: "email", queue: "emails" }]);
+		yield* outcomes([
+			["emails handled", () => handled(Emails), [{ id: 2 }]],
+			["the held report", () => snapshot("app", [Reports]), [{ job: "report", state: "active" }]],
+		]);
+	},
+);
+
+database.it(
 	"running until idle that passes its 20 second budget fails with PgBossWaitError naming each unfinished job with its state and failure",
 	[
 		running("app", [worker(Reports, { waitsFor: "report" }), worker(Emails, { fails: "smtp down" })], { controller: "test retries" }),
