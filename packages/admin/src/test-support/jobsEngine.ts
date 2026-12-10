@@ -10,12 +10,15 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { emptyPostgres } from "@shivaedev/test-sql/server/emptyPostgres.ts";
 import { JobsWithRetry } from "#JobsWithRetry.ts";
+import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
 import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { adminPages } from "#server/adminPages.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { adminRpc } from "#test/adminRpc.ts";
 import { FakeUsers } from "#test/FakeUsers.ts";
 import { jobsClient } from "#test/jobsClient.ts";
-import { Mail, Private, pages, queues, Sync } from "#test/jobsPages.ts";
+import { Mail, Private, queues, Sync } from "#test/jobsPages.ts";
+import { Users } from "#test/pages.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
 export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
@@ -84,12 +87,8 @@ export const jobsEngine = Effect.gen(function* () {
 	yield* Effect.addFinalizer(() => Deferred.succeed(heldMail.released, undefined));
 	const jobs = Context.get(context, Jobs);
 	const beforeRegistration = readCount();
-	const registry = pages();
-	const page = registry.pages[0];
-	const registration = registerAdmin(registry, {
-		jobs: JobsWithRetry,
-		users: FakeUsers,
-	});
+	const page = JobsPageWithRetry;
+	const registration = adminPages(serveAdminPage(page, JobsWithRetry), serveAdminPage(Users, FakeUsers));
 	const host = yield* liveHost(
 		registration.group,
 		registration.handlers.pipe(Layer.provide(pgBossQueues(Jobs, ...queues)), Layer.provide(Layer.succeed(Jobs, jobs))),

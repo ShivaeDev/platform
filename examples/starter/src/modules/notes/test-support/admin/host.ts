@@ -10,7 +10,7 @@ import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { foundation } from "#admin/foundation.ts";
-import { StatisticsPage } from "#modules/notes/admin/pages.ts";
+import { StatisticsPage } from "#modules/notes/admin/StatisticsPage.ts";
 import { notesHttp } from "#modules/notes/test-support/http.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";

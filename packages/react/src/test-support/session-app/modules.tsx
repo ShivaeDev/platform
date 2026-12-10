@@ -21,7 +21,6 @@ import {
 } from "#test/session-app/screens.tsx";
 
 export const ReadReports = permission("reports.read");
-export const ManageAccess = permission("access.manage");
 
 export const accountModule = clientModule({}, () => ({
 	routes: (root) => [
@@ -70,29 +69,17 @@ export const notesModule = clientModule({}, () => ({
 	},
 }));
 
-// The page declares its detail path with another parameter name than the app's routes, as an admin page and its app route are written apart.
+// The reports layout carries the permission, so its index, a literal child and a parameter child all need it.
 export const reportsModule = clientModule({}, () => ({
-	admin: {
-		pages: [{ id: "reports", route: { detail: "/admin/reports/$id", path: "/admin/reports", permission: ReadReports, title: "Reports" } }],
-		routes: (layout) => [
-			createRoute({ component: () => <h1>Admin index</h1>, getParentRoute: () => layout, path: "/admin" }),
-			createRoute({ component: () => <h1>Reports</h1>, getParentRoute: () => layout, path: "/admin/reports" }),
-			createRoute({ component: () => <h1>New report</h1>, getParentRoute: () => layout, path: "/admin/reports/new" }),
-			createRoute({ component: () => <h1>Report</h1>, getParentRoute: () => layout, path: "/admin/reports/{$reportId}" }),
-		],
-	},
-}));
-
-export const auditModule = clientModule({}, () => ({
-	admin: {
-		pages: [
-			{ id: "audit", route: { path: "/admin/audit", permission: ReadReports, title: "Audit" } },
-			{ id: "access", route: { path: "/admin/access", permission: ManageAccess, title: "Access" } },
-		],
-		routes: (layout) => [
-			createRoute({ component: () => <h1>Audit</h1>, getParentRoute: () => layout, path: "/admin/audit" }),
-			createRoute({ component: () => <h1>Access</h1>, getParentRoute: () => layout, path: "/admin/access" }),
-		],
+	routes: (root) => {
+		const reports = createRoute({ component: Outlet, getParentRoute: () => root, path: "/reports", staticData: { permission: ReadReports } });
+		return [
+			reports.addChildren([
+				createRoute({ component: () => <h1>Reports</h1>, getParentRoute: () => reports, path: "/" }),
+				createRoute({ component: () => <h1>New report</h1>, getParentRoute: () => reports, path: "/new" }),
+				createRoute({ component: () => <h1>Report</h1>, getParentRoute: () => reports, path: "/{$reportId}" }),
+			]),
+		];
 	},
 }));
 
@@ -233,7 +220,7 @@ export const deskModule = clientModule({}, () => ({
 		return [
 			desk.addChildren([
 				createRoute({ component: () => <h1>Desk notes</h1>, getParentRoute: () => desk, path: "/notes" }),
-				createRoute({ component: () => <h1>Desk report</h1>, getParentRoute: () => desk, path: "/admin/reports/$id" }),
+				createRoute({ component: () => <h1>Desk report</h1>, getParentRoute: () => desk, path: "/reports/$id" }),
 			]),
 		];
 	},

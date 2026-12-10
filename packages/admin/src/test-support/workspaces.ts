@@ -6,7 +6,6 @@ import { ExportReads as ExportReadsClient } from "#generated/test-support/Export
 import { WorkspaceAdmin as WorkspaceAdminClient } from "#generated/test-support/WorkspaceAdmin.ts";
 import { adminPage } from "#page.ts";
 import { ReadUsers, UsersPermission } from "#permissions.ts";
-import { adminRegistry } from "#registry.ts";
 import { Users } from "#test/pages.ts";
 
 export const ReadWorkspaces = permission("workspaces.read");
@@ -15,15 +14,13 @@ export const WorkspaceAccess = roleSet(role("workspace-reader", [ReadWorkspaces]
 export type WorkspaceRole = typeof WorkspaceAccess.Role.Type;
 export const Workspaces = adminPage({
 	contract: WorkspaceAdminClient,
-	id: "workspaces",
 	permission: WorkspacesPermission,
-	route: { detail: "/admin/workspaces/$id/", path: "/admin/workspaces", title: "Workspaces" },
+	route: { detail: { path: "/admin/workspaces/$id/", title: "Workspace" }, path: "/admin/workspaces", title: "Workspaces" },
 });
-const WorkspaceExports = adminPage({
+export const WorkspaceExports = adminPage({
 	contract: ExportReadsClient,
-	id: "exports",
 	permission: UsersPermission,
 	route: { path: "/admin/exports", title: "Exports" },
 });
 // Browser-safe: the pages and their contracts, without the modules that serve them.
-export const WorkspacePages = adminRegistry(Workspaces, Users, WorkspaceExports);
+export const WorkspacePages = [Workspaces, Users, WorkspaceExports] as const;

@@ -4,7 +4,7 @@ function owner(name: string | undefined, adminPage: string | undefined) {
 	if (name !== undefined) {
 		return `"${name}"`;
 	}
-	return adminPage === undefined ? "a registration with no name" : `the registration of admin page "${adminPage}"`;
+	return adminPage === undefined ? "a registration with no name" : `the registration of admin page ${adminPage}`;
 }
 
 // A registration without a name is found by its first admin page, and one with neither is only described.

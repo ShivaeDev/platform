@@ -35,7 +35,7 @@ ruleStory.it(
 		yield* check(oldOperationForm);
 
 		yield* assertThat(yield* findings(), (actual) =>
-			actual.toEqual([{ file: "src/modules/notes/admin/pages.ts", line: 12, message: STATISTICS, subject: "admin.notes" }]),
+			actual.toEqual([{ file: "src/modules/notes/admin/pages.ts", line: 11, message: STATISTICS, subject: "admin.notes" }]),
 		);
 	},
 );

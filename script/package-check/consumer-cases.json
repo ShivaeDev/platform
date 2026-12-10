@@ -2,15 +2,14 @@
 	"admin": [
 		{
 			"entries": [
-				"./registry.ts",
 				"./page.ts",
 				"./permissions.ts",
 				"./jobs/Page.ts",
 				"./users/Page.ts",
 				"./sessions/Page.ts",
-				"./client/adminPermissionGuard.ts",
 				"./server/adminDocuments.ts",
-				"./server/registerAdmin.ts"
+				"./server/adminPages.ts",
+				"./server/serveAdminPage.ts"
 			],
 			"fixtures": ["core.ts.txt"],
 			"omitOptionalPeers": true,

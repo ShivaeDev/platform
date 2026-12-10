@@ -4,7 +4,6 @@ import { adminPage } from "#page.ts";
 
 export const SessionsPage = adminPage({
 	contract: Sessions,
-	id: "sessions",
 	permission: SessionsPermission,
 	route: { path: "/admin/sessions", title: "Sessions" },
 });

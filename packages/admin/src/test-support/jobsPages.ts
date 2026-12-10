@@ -1,8 +1,5 @@
 import { Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
-import { adminRegistry } from "#registry.ts";
-import { Users } from "#test/pages.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
 export const Mail = defineQueue({
@@ -22,6 +19,3 @@ export const Mail = defineQueue({
 export const Sync = defineQueue({ name: "sync", schema: Schema.Struct({ key: Schema.String }) });
 export const Private = defineQueue({ name: "private", schema: Schema.Struct({ id: Schema.Number }) });
 export const queues = [Mail, Sync, ScheduledWorker] as const;
-export function pages() {
-	return adminRegistry(JobsPageWithRetry, Users);
-}

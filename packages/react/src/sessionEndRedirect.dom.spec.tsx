@@ -82,7 +82,7 @@ sessionApps.it(
 );
 
 for (const [link, path] of [
-	["Reports", "/admin/reports"],
+	["Reports", "/reports"],
 	["Ledger", "/ledger"],
 	["Vault", "/vault"],
 ] as const) {

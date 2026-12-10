@@ -1,6 +1,4 @@
 import { Config, Effect, Layer, type Redacted } from "effect";
-import { HttpRouter } from "effect/http";
-import { adminDocuments } from "@shivaedev/admin/server/adminDocuments.ts";
 import { accountRoleSeed } from "@shivaedev/identity/server/better-auth/adapters/accountRoleSeed.ts";
 import { ProviderAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -18,13 +16,6 @@ import { serverModules } from "#server/modules.ts";
 import type { PoolSizes } from "#server/PoolSizes.ts";
 
 const ownerSeed = accountRoleSeed(AppAuth, Owner.name, Config.schema(ProviderAccounts, "AUTH_OWNER_ACCOUNTS").pipe(Config.withDefault([])));
-
-function adminDocumentRoutes(admin: Parameters<typeof adminDocuments>[0]) {
-	const handler = HttpRouter.toHttpEffect(hostAssets({ root: "dist", spa: true })).pipe(
-		Effect.provideServiceEffect(Layer.CurrentMemoMap, Layer.makeMemoMap),
-	);
-	return Layer.unwrap(Effect.map(handler, (assets) => adminDocuments(admin, () => assets)));
-}
 
 export function applicationHost<R = never, E = never, TRequirements = never>(config?: {
 	readonly poolSizes?: PoolSizes;
@@ -53,13 +44,14 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 						roleSeed: ownerSeed,
 					}).pipe(Effect.provideContext(serviceContext));
 					return {
+						admin: modules.admin,
 						browserErrors: { includeUserId: true, log: true, requireSession: true },
 						browserTraces: true,
 						config: { ...database.config, ...(config?.port === undefined ? {} : { port: config.port }) },
 						group: modules.group,
 						handlers: Layer.merge(modules.handlers, authenticatedUserLayer()),
 						requestServices: modules.requestServices,
-						routes: Layer.mergeAll(routes, authEmailRoutes, hostAssets({ root: "dist", spa: true }), adminDocumentRoutes(modules.admin)),
+						routes: Layer.mergeAll(routes, authEmailRoutes, hostAssets({ root: "dist", spa: true })),
 						services: Layer.merge(Layer.succeedContext(serviceContext), betterAuthUserDirectory(AppAuth)),
 						sessions: Layer.succeed(SessionPolicy, sessions),
 					};

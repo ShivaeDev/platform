@@ -16,11 +16,10 @@ import {
 	vaultModule,
 	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
-import { CountingAdminShell, NotFound, ShellWithNotices } from "#test/session-app/screens.tsx";
+import { NotFound, ShellWithNotices } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
 	"a notice host of its own in the shell": { routing: { shell: ShellWithNotices }, stops: true },
-	"an admin shell around its admin pages": { routing: { adminShell: CountingAdminShell } },
 	"its own not-found page": { routing: { notFound: NotFound } },
 	"no routing options": { routing: {} },
 } satisfies Record<string, { routing: SessionRouting; stops?: true }>;

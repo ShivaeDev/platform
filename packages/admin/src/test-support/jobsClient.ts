@@ -5,11 +5,10 @@ import type { RpcClient } from "effect/rpc";
 import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
+import type { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
-import type { pages } from "#test/jobsPages.ts";
 
-type Registry = ReturnType<typeof pages>;
-export const jobsClient = Effect.fnUntraced(function* (page: Registry["pages"][0], protocol: Layer.Layer<RpcClient.Protocol>) {
+export const jobsClient = Effect.fnUntraced(function* (page: typeof JobsPageWithRetry, protocol: Layer.Layer<RpcClient.Protocol>) {
 	const runtime = yield* clientRuntime;
 	const transport = makeClient({ jobs: page.contract }, { protocol, runtime, url: "http://localhost/rpc" });
 	const {

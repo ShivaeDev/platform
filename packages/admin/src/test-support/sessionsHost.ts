@@ -13,8 +13,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { ManageSessions } from "@shivaedev/identity/sessionPermissions.ts";
 import { liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
-import { adminRegistry } from "#registry.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { storyAuth } from "#test/storyAuth.ts";
@@ -61,7 +60,7 @@ export const sessionsHost = Effect.fnUntraced(function* () {
 		roles: Access,
 	};
 	const sql = yield* SqlClient.SqlClient;
-	const registration = registerAdmin(adminRegistry(SessionsPage), { sessions: Sessions });
+	const registration = serveAdminPage(SessionsPage, Sessions);
 	const host = yield* liveHost(registration.group, registration.handlers.pipe(Layer.provide(Layer.succeed(SqlClient.SqlClient, sql))), {
 		protocol: "websocket",
 	});

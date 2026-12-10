@@ -79,6 +79,11 @@ export function adminRoutes(state: { handlerRequests: string[] }) {
 			router.add("POST", "/admin-tools", tools),
 			router.add(
 				"GET",
+				"/tools-desk",
+				permissionRoute(UseTools, ManageTools)(Effect.map(SessionUser, (user) => HttpServerResponse.text(`Tools desk for ${user.email}`))),
+			),
+			router.add(
+				"GET",
 				"/admin-failure",
 				guarded(Effect.fail(new Forbidden({ message: "Handler failure" }))).pipe(
 					Effect.catchIf(isForbidden, (error) =>

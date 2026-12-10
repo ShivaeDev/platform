@@ -146,7 +146,6 @@ const PAGES = {
 	content: [
 		'import { Effect, Schema } from "effect";',
 		'import { adminPage } from "@shivaedev/admin/page.ts";',
-		'import { adminRegistry } from "@shivaedev/admin/registry.ts";',
 		'import { contract } from "@shivaedev/contract/contract.ts";',
 		'import { query } from "@shivaedev/contract/operation.ts";',
 		'import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";',
@@ -165,11 +164,9 @@ const PAGES = {
 		"\t\t\t}),",
 		"\t\t],",
 		"\t}),",
-		'\tid: "note-statistics",',
 		"\tpermission: StatisticsPermission,",
 		'\troute: { path: "/admin/notes", title: "Note statistics" },',
 		"});",
-		"export const Admin = adminRegistry(StatisticsPage);",
 	]
 		.join("\n")
 		.concat("\n"),
@@ -178,17 +175,15 @@ const PAGES = {
 
 const ADMIN_REGISTRATION = {
 	content: [
-		'import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";',
-		'import { Admin, StatisticsPage } from "#modules/notes/admin/pages.ts";',
+		'import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";',
+		'import { StatisticsPage } from "#modules/notes/admin/pages.ts";',
 		'import { readStatistics } from "#modules/notes/server/admin/readStatistics.ts";',
 		"",
 		"const statistics = StatisticsPage.contract.application.toLayer({",
 		'\t"admin.notes.statistics": () => readStatistics(),',
 		"});",
 		"",
-		"export const adminRegistration = registerAdmin(Admin, {",
-		'\t"note-statistics": statistics,',
-		"});",
+		"export const adminRegistration = [serveAdminPage(StatisticsPage, statistics)];",
 	]
 		.join("\n")
 		.concat("\n"),

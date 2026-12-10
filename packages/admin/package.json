@@ -74,6 +74,7 @@
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
+		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
@@ -88,6 +89,7 @@
 	"peerDependencies": {
 		"@effect/atom-react": "catalog:",
 		"@shivaedev/react": "workspace:*",
+		"@tanstack/react-router": "catalog:",
 		"effect": "catalog:",
 		"react": "catalog:"
 	},
@@ -96,6 +98,9 @@
 			"optional": true
 		},
 		"@shivaedev/react": {
+			"optional": true
+		},
+		"@tanstack/react-router": {
 			"optional": true
 		},
 		"react": {

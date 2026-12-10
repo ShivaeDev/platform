@@ -5,7 +5,6 @@ import * as Atom from "effect/reactivity/Atom";
 import { type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
-import type { AdminShellProps } from "#client/adminLayoutRoute.ts";
 import { type Notice, NoticeHost } from "#client/notices.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
@@ -149,31 +148,10 @@ export function StartPage(): ReactElement {
 		<main>
 			<h1>Start</h1>
 			<Link to="/journal">Journal</Link>
-			<Link to="/admin/reports">Reports</Link>
+			<Link to="/reports">Reports</Link>
 			<Link to="/ledger">Ledger</Link>
 			<Link to="/vault">Vault</Link>
 		</main>
-	);
-}
-
-let adminShellMounts = 0;
-
-export function CountingAdminShell({ children, pages }: AdminShellProps): ReactElement {
-	const [mount] = useState(() => {
-		adminShellMounts += 1;
-		return adminShellMounts;
-	});
-	return (
-		<section aria-label="Administration" data-admin-shell={mount}>
-			<nav aria-label="Admin pages">
-				{pages.map((page) => (
-					<Link key={page.id} to={page.route.path}>
-						{`${page.route.title} page`}
-					</Link>
-				))}
-			</nav>
-			{children}
-		</section>
 	);
 }
 

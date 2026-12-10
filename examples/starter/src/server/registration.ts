@@ -8,13 +8,13 @@ import { foundationWorker } from "#server/foundationWorker.ts";
 
 export function serverRegistration<const TModules extends readonly AppModule[]>(modules: TModules) {
 	const queues = foundationWorker.queues;
-	const admin = foundationRegistration(...queues, ...featureQueues(modules));
+	const foundation = foundationRegistration(...queues, ...featureQueues(modules));
 	return {
-		admin,
+		admin: foundation.admin,
 		migrations: { ...migrationsIn(import.meta.dirname), components: [pgBossSchema()] },
 		ports: memoryStore,
 		queues,
-		services: admin.services,
+		services: foundation.services,
 		workers: foundationWorker.workers,
 	} satisfies AppModule;
 }

@@ -7,8 +7,7 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { liveChannel, liveHost } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
-import { adminRegistry } from "#registry.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { Access } from "#test/Access.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
@@ -19,7 +18,7 @@ const AUDITOR = { email: "alice@example.test", emailVerified: true, id: "alice",
 export const tasksEngine = Effect.gen(function* () {
 	const open = yield* Ref.make<readonly string[]>([]);
 	const channel = yield* Layer.build(liveChannel());
-	const registration = registerAdmin(adminRegistry(TasksPage), { tasks: Tasks });
+	const registration = serveAdminPage(TasksPage, Tasks);
 	const host = yield* liveHost(registration.group, registration.handlers.pipe(Layer.provide(Layer.succeed(OpenTasks, open))), {
 		channel: Layer.succeedContext(channel),
 		protocol: "websocket",

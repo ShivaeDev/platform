@@ -1,7 +1,5 @@
-import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
-import { Admin } from "#modules/notes/admin/pages.ts";
+import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { Statistics } from "#modules/notes/admin/Statistics.ts";
+import { StatisticsPage } from "#modules/notes/admin/StatisticsPage.ts";
 
-export const adminRegistration = registerAdmin(Admin, {
-	"note-statistics": Statistics,
-});
+export const adminRegistration = [serveAdminPage(StatisticsPage, Statistics)] as const;

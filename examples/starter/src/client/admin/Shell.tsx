@@ -1,12 +1,8 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import type { AdminShellProps } from "@shivaedev/react/client/adminLayoutRoute.ts";
-import { matchAdminPage } from "@shivaedev/react/client/matchAdminPage.ts";
-import type { AdminNavigation } from "@shivaedev/react/client/module.ts";
+import { Link } from "@tanstack/react-router";
+import type { AdminNavigation, AdminShellProps } from "@shivaedev/admin/client/adminApp.ts";
 
 // The router renders this once around every admin page, so it stays mounted while the viewer moves between pages.
-export function AdminShell({ children, pages }: AdminShellProps) {
-	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const title = matchAdminPage(pages, pathname)?.route.title ?? "Administration";
+export function AdminShell({ children, pages, title }: AdminShellProps) {
 	return (
 		<div className="mx-auto grid min-h-screen w-full max-w-7xl content-start gap-6 p-4 sm:p-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
 			<aside className="space-y-5">
@@ -17,7 +13,7 @@ export function AdminShell({ children, pages }: AdminShellProps) {
 				</div>
 				<nav aria-label="Administration" className="flex flex-wrap gap-2 lg:flex-col">
 					{pages.map((page) => (
-						<AdminLink key={page.id} page={page} />
+						<AdminLink key={page.path} page={page} />
 					))}
 				</nav>
 			</aside>
@@ -34,8 +30,8 @@ export function AdminShell({ children, pages }: AdminShellProps) {
 
 function AdminLink({ page }: { readonly page: AdminNavigation }) {
 	return (
-		<Link activeProps={{ className: "bg-muted font-semibold" }} className="hover:bg-muted rounded-md px-3 py-2 text-sm" to={page.route.path}>
-			{page.route.title}
+		<Link activeProps={{ className: "bg-muted font-semibold" }} className="hover:bg-muted rounded-md px-3 py-2 text-sm" to={page.path}>
+			{page.title}
 		</Link>
 	);
 }

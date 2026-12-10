@@ -19,8 +19,7 @@ import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.t
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
-import { adminRegistry } from "#registry.ts";
-import { registerAdmin } from "#server/registerAdmin.ts";
+import { serveAdminPage } from "#server/serveAdminPage.ts";
 import { Access } from "#test/Access.ts";
 import { storyAuth } from "#test/storyAuth.ts";
 import { Users } from "#Users.ts";
@@ -66,7 +65,7 @@ export const makeUsersEngine = Effect.fnUntraced(function* (mapping: AuthTableOp
 	yield* makeRepository(Note, { tableName: "notes" }).pipe(Effect.provideContext(models));
 	const recorder = yield* logRecorder;
 	const { spans, tracer } = yield* spanRecorder;
-	const registration = registerAdmin(adminRegistry(UsersPage), { users: Users });
+	const registration = serveAdminPage(UsersPage, Users);
 	// Every caller's transport shares one change channel, so a change made through one is pushed to the others.
 	const channel = Layer.succeedContext(yield* Layer.build(liveChannel()));
 	const host = yield* liveHost(

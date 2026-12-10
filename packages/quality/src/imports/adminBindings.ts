@@ -31,7 +31,7 @@ export function adminBindings(source: ts.SourceFile): AdminBindings {
 	const permissions = new Set<string>();
 	const guards = new Set<string>(["middleware"]);
 	for (const { local, name, origin } of namedImports(source)) {
-		if (origin.startsWith("@shivaedev/admin/") && ["adminPage", "registerAdmin"].includes(name)) {
+		if (origin.startsWith("@shivaedev/admin/") && ["adminApp", "adminPage", "adminScreen", "serveAdminPage"].includes(name)) {
 			factories.add(local);
 		}
 		if (/(?:^|[/#])admin\//u.test(origin)) {

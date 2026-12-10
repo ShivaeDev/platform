@@ -12,7 +12,7 @@ import { screenKit } from "#test/screenKit.ts";
 import { authOwner, CHECKS, type Viewer } from "#test/session-app/authOwner.tsx";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { type ErrorReport, recordErrorReports } from "#test/session-app/errorReports.ts";
-import { accountModule, auditModule, brokenModule, countModule, diaryModule, notesModule, reportsModule } from "#test/session-app/modules.tsx";
+import { accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule } from "#test/session-app/modules.tsx";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
 import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
 
@@ -77,12 +77,6 @@ export const sessionApps = storyKit(
 			visits: [],
 		}),
 		(state, screen) => ({
-			adminShellMount: () =>
-				Effect.sync(() => opened(state).container.querySelector("[data-admin-shell]")?.getAttribute("data-admin-shell") ?? "no admin shell"),
-			adminShellPages: () =>
-				Effect.sync(() =>
-					[...opened(state).container.querySelectorAll('[data-admin-shell] nav[aria-label="Admin pages"] a')].map((link) => link.textContent),
-				),
 			appComesBack: () =>
 				settled(state, screen, () =>
 					screen.act("the native app comes back to the foreground", () => {
@@ -214,7 +208,7 @@ export function openedAt(
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
 		state.backend.workspaceAnswers.push(...("workspace" in site ? site.workspace : []));
-		const app = clientApp([accountModule, auditModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
+		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
 			protocol: sessionBackendProtocol(state.backend),
 			runtime: storyClockRuntime(state.clock),
 			url: "memory://session-app",

@@ -62,9 +62,9 @@ sessionApps.it(
 	},
 );
 
-for (const path of ["/admin", "/admin/reports", "/admin/reports/new", "/admin/reports/7"]) {
+for (const path of ["/reports", "/reports/new", "/reports/7"]) {
 	sessionApps.it(
-		`a viewer without the admin page's permission sees the app's not-found page in its shell at ${path}`,
+		`a viewer without the page's permission sees the app's not-found page in its shell at ${path}`,
 		[openedAt(path, "alice", { routing: "its own not-found page" })],
 		function* ({ location, shellHeading }) {
 			yield* outcomes([
@@ -76,11 +76,11 @@ for (const path of ["/admin", "/admin/reports", "/admin/reports/new", "/admin/re
 }
 
 for (const [path, shown] of [
-	["/admin", "Admin index"],
-	["/admin/reports/new", "New report"],
-	["/admin/reports/7", "Report"],
+	["/reports", "Reports"],
+	["/reports/new", "New report"],
+	["/reports/7", "Report"],
 ] as const) {
-	sessionApps.it(`a viewer with the admin page's permission opens ${path}`, [openedAt(path, "alice, who may read reports")], function* ({ heading }) {
+	sessionApps.it(`a viewer with the page's permission opens ${path}`, [openedAt(path, "alice, who may read reports")], function* ({ heading }) {
 		expect(yield* heading()).toBe(shown);
 	});
 }
@@ -109,66 +109,24 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"the app's admin shell stays mounted while the viewer moves between two modules' admin pages",
-	[openedAt("/admin/reports", "alice, who may read reports", { routing: "an admin shell around its admin pages" })],
-	function* ({ adminShellMount, follow, heading }) {
-		const opened = yield* adminShellMount();
-		yield* follow("Audit page");
-		yield* outcomes([
-			["heading", () => heading(), "Audit"],
-			["admin shell mount", () => adminShellMount(), opened],
-		]);
-		yield* follow("Reports page");
-		yield* outcomes([
-			["heading", () => heading(), "Reports"],
-			["admin shell mount", () => adminShellMount(), opened],
-		]);
-	},
-);
-
-sessionApps.it(
-	"the app's admin shell receives exactly the admin pages the viewer may open",
-	[openedAt("/admin/reports", "alice, who may read reports", { routing: "an admin shell around its admin pages" })],
-	function* ({ adminShellPages, follow, heading }) {
-		yield* outcomes([["admin shell pages", () => adminShellPages(), ["Audit page", "Reports page"]]]);
-		yield* follow("Audit page");
-		yield* outcomes([
-			["heading", () => heading(), "Audit"],
-			["admin shell pages", () => adminShellPages(), ["Audit page", "Reports page"]],
-		]);
-	},
-);
-
-sessionApps.it(
-	"a viewer who may only manage access sees only the access page in the app's admin shell",
-	[openedAt("/admin/access", "bob, who may manage access", { routing: "an admin shell around its admin pages" })],
-	function* ({ adminShellPages, heading }) {
-		yield* outcomes([
-			["heading", () => heading(), "Access"],
-			["admin shell pages", () => adminShellPages(), ["Access page"]],
-		]);
-	},
-);
-
-sessionApps.it(
-	"a signed-out visitor to a guarded admin page goes to sign-in with the page to return to",
-	[openedAt("/admin/reports", undefined, { routing: "its own not-found page" })],
+	"a signed-out visitor to a guarded page goes to sign-in with the page to return to",
+	[openedAt("/reports", undefined, { routing: "its own not-found page" })],
 	function* ({ heading, path, returnTo }) {
 		yield* outcomes([
 			["heading", () => heading(), "Sign in"],
 			["path", () => path(), "/sign-in"],
-			["return to", () => returnTo(), "/admin/reports"],
+			["return to", () => returnTo(), "/reports"],
 		]);
 	},
 );
 
 sessionApps.it(
 	"with no not-found page of the app's own, a refusal renders the router's default not-found screen",
-	[openedAt("/admin/reports", "alice")],
+	[openedAt("/reports", "alice")],
 	function* ({ location, shellText }) {
 		yield* outcomes([
 			["shell", () => shellText(), "Not Found"],
-			["location", () => location(), "/admin/reports"],
+			["location", () => location(), "/reports"],
 		]);
 	},
 );

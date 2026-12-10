@@ -5,12 +5,10 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { RpcTest } from "effect/rpc";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
-import { adminPermissionGuard } from "@shivaedev/admin/client/adminPermissionGuard.ts";
 import { adminPage } from "@shivaedev/admin/page.ts";
 import { JobsPermission, ReadJobs } from "@shivaedev/admin/permissions.ts";
-import { adminRegistry } from "@shivaedev/admin/registry.ts";
-import { adminDocuments } from "@shivaedev/admin/server/adminDocuments.ts";
-import { registerAdmin } from "@shivaedev/admin/server/registerAdmin.ts";
+import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
+import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
@@ -18,7 +16,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { hostChanges } from "@shivaedev/server/hostChanges.ts";
 
 const require = createRequire(import.meta.url);
-for (const context of [require, createRequire(require.resolve("@shivaedev/admin/registry.ts"))]) {
+for (const context of [require, createRequire(require.resolve("@shivaedev/admin/page.ts"))]) {
   for (const peer of ["react", "@effect/atom-react", "@shivaedev/react"]) {
     assert.throws(() => context.resolve(peer), { code: "MODULE_NOT_FOUND" });
   }
@@ -39,15 +37,10 @@ const Packed = defineModule({
 });
 const page = adminPage({
   contract: Packed,
-  id: "packed",
   permission: JobsPermission,
   route: { path: "/admin/packed", title: "Packed" },
 });
-const registry = adminRegistry(page);
-const registration = registerAdmin(registry, { packed: Packed });
-adminPermissionGuard(registry.pages, ({ matches }) => {
-  assert.equal(matches.at(-1)?.staticData.permission, ReadJobs);
-})({ location: { href: "/admin/packed", pathname: "/admin/packed" }, matches: [] });
+const registration = adminPages(serveAdminPage(page, Packed));
 
 await Effect.runPromise(Effect.gen(function* () {
   const currentRole = yield* Ref.make("viewer");
@@ -59,14 +52,17 @@ await Effect.runPromise(Effect.gen(function* () {
     roles: roleSet(role("viewer", []), role("operator", [ReadJobs])),
   });
   const client = yield* RpcTest.makeClient(registration.group).pipe(Effect.provide(hostChanges(registration.group).pipe(Layer.provideMerge(registration.handlers)).pipe(Layer.provide(sessions))));
-  const app = HttpRouter.toWebHandler(adminDocuments(registry, () => Effect.succeed(HttpServerResponse.html("<main>Jobs</main>"))).pipe(
-    HttpRouter.provideRequest(sessions),
-  ), { disableLogger: true });
+  const app = HttpRouter.toWebHandler(Layer.mergeAll(
+    registration.documents,
+    HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("<main>Jobs</main>"))),
+  ).pipe(Layer.provide(sessions)), { disableLogger: true });
   yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
   const refused = yield* client["admin.packed.viewer"]().pipe(Effect.flip);
   assert.equal(refused._tag, "Forbidden");
   const denied = yield* Effect.promise(() => app.handler(new Request("https://app.test/admin/packed")));
   assert.equal(denied.status, 403);
+  const unknown = yield* Effect.promise(() => app.handler(new Request("https://app.test/admin/missing")));
+  assert.equal(unknown.status, 404);
 
   yield* Ref.set(currentRole, "operator");
 

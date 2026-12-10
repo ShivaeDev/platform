@@ -1,11 +1,10 @@
 import { createRootRouteWithContext, type NotFoundRouteComponent } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { PermissionGuardOptions } from "#adapters/permissionGuard.ts";
-import type { AdminNavigation, ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
+import type { ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { signInAtRoot } from "#client/sessionGuards.ts";
 
 export interface SessionRouteContext {
-	readonly adminPages: readonly AdminNavigation[];
 	readonly auth: RegisteredAuth;
 	readonly modules: readonly ModuleParts[];
 	readonly navigate: (path: string) => void;

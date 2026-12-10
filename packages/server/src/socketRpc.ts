@@ -8,22 +8,22 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { makeSocketSession, SocketSession } from "@shivaedev/identity/server/socketSession.ts";
 import { bearerSocketRpc } from "#bearerSocketRpc.ts";
-import type { HostPolicy } from "#hostOptions.ts";
+import type { HostSessions } from "#hostOptions.ts";
 import { UnixSocketRequest } from "#UnixSocketRequest.ts";
 
 export function socketRpc(
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
-	policy: Extract<HostPolicy<never>, { readonly policy: "loopback" }>,
+	policy: Extract<HostSessions<never>, { readonly policy: "loopback" }>,
 	trustedProxy: string | undefined,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>;
 export function socketRpc(
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
-	policy: HostPolicy<never>,
+	policy: HostSessions<never>,
 	trustedProxy: string | undefined,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope | SessionPolicy>;
 export function socketRpc(
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
-	policy: HostPolicy<never>,
+	policy: HostSessions<never>,
 	trustedProxy: string | undefined,
 ) {
 	return Effect.gen(function* () {
