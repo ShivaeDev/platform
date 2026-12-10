@@ -85,18 +85,28 @@ import { FailedView } from "#modules/admin/jobs/client/FailedView.tsx";
 export const failedScreen = adminScreen(FailedPage, (failed) => ({ component: () => <FailedView client={failed} /> }));
 ```
 
-List the screens once with `adminApp({ screens, shell })` and add its `module` to the application's client modules beside its other ones, `clientApp([...modules, adminArea.module])`:
+Each client module lists its own screens in the `admin` part, the third argument of `clientModule`. Importing `@shivaedev/admin/client/adminApp.ts` adds that part to `ModuleExtensions` of `@shivaedev/react`, so `@shivaedev/react` knows nothing about admin pages and the part still takes only screens:
+
+```tsx
+import { clientModule } from "@shivaedev/react/client/module.ts";
+import { failedScreen } from "#modules/admin/jobs/client/failedScreen.tsx";
+
+export const jobsModule = clientModule({}, () => ({}), { admin: [failedScreen] });
+```
+
+Where the application composes its client, give `adminApp({ modules, shell })` the client modules and the shell once, and add the result's `module` beside them, `clientApp([...modules, adminArea.module])`:
 
 ```ts
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { AdminShell } from "#client/admin/Shell.tsx";
+import { modules } from "#generated/client/modules.ts";
 
-export const adminArea = adminApp({ screens: [failedScreen, usersScreen], shell: AdminShell });
+export const adminArea = adminApp({ modules, shell: AdminShell });
 ```
 
-The order of `screens` is the order of the navigation. Each page and detail route requires the page's permission: a signed-out viewer goes to sign-in and returns afterwards, and a viewer without the grant sees the router's not-found page. `/admin` redirects to the first page the viewer may open and shows not-found when there is none. The shell is the application's component; it receives `AdminShellProps`: the `pages` the viewer may open, as `AdminNavigation` entries with `path` and `title`, the `title` of the page or detail page the viewer is on, and the page as `children`. It stays mounted while the viewer moves between admin pages. Outside the area, `adminArea.useNavigation()` returns the same permitted entries, for a link into the admin area from the application's own pages.
+The navigation follows the order of `modules`, then the order of each module's `admin` list, so adding or removing a module adds or removes its pages without an edit elsewhere. Each page and detail route requires the page's permission: a signed-out viewer goes to sign-in and returns afterwards, and a viewer without the grant sees the router's not-found page. `/admin` redirects to the first page the viewer may open and shows not-found when there is none. The shell is the application's component; it receives `AdminShellProps`: the `pages` the viewer may open, as `AdminNavigation` entries with `path` and `title`, the `title` of the page or detail page the viewer is on, and the page as `children`. It stays mounted while the viewer moves between admin pages. Outside the area, `adminArea.useNavigation()` returns the same permitted entries, for a link into the admin area from the application's own pages.
 
-A module that owns admin pages keeps its screens beside its views and exports them; the application's one `adminApp` list names each, so a module cannot add a page to the area the application does not list.
+A module that owns admin pages keeps its screens beside its views in its `admin/` folder; the module's own `clientModule` lists them, and a module the application does not compose adds no page.
 
 ### Keep admin code in admin paths
 
@@ -138,7 +148,7 @@ import { Statistics } from "#modules/notes/admin/Statistics.ts";
 export const adminRegistration = [serveAdminPage(StatisticsPage, Statistics)] as const;
 ```
 
-The read stays in notes because notes owns the table. The notes registration passes `adminRegistration` as its `admin` part. The page's [screen](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/client/admin/statisticsScreen.tsx) sits beside its view in `src/modules/notes/client/admin/`, and the starter's one [`adminApp`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/admin/area.ts) lists it after the built-in pages.
+The read stays in notes because notes owns the table. The notes registration passes `adminRegistration` as its `admin` part. The page's [screen](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/client/admin/statisticsScreen.tsx) sits beside its view in `src/modules/notes/client/admin/`, and the notes [client module](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/client/module.tsx) lists it in its `admin` part.
 
 ### Built-in Jobs page
 

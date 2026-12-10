@@ -55,15 +55,11 @@ function shellOf(state: State) {
 	return openApp(state).container.querySelector('[data-admin-shell="true"]');
 }
 
-function areaFor() {
-	return adminApp({
-		screens: [
-			adminScreen(Jobs, () => ({ component: () => <h1>Failed jobs</h1>, detail: { component: () => <h1>One job</h1> } })),
-			adminScreen(Users, () => ({ component: () => <h1>Every user</h1> })),
-		],
-		shell: AdminShell,
-	});
-}
+const jobsModule = clientModule({}, () => ({}), {
+	admin: [adminScreen(Jobs, () => ({ component: () => <h1>Failed jobs</h1>, detail: { component: () => <h1>One job</h1> } }))],
+});
+
+const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(Users, () => ({ component: () => <h1>Every user</h1> }))] });
 
 export const adminAreas = storyKit({
 	create: (): State => ({}),
@@ -92,28 +88,32 @@ export const adminAreas = storyKit({
 });
 
 export function openedAt(path: string, viewer: AdminViewer) {
-	return adminAreas.trait("screen", `${viewer} opens ${path} in an app whose admin area lists the jobs page, then the users page`, function* (state) {
-		const area = areaFor();
-		// The home reads the same navigation the shell gets, as an app's menu would to decide whether to link to the admin area.
-		const home = clientModule({}, () => ({
-			routes: (root) => [
-				createRoute({
-					component: () => <h1>{area.useNavigation().length === 0 ? "Home without admin" : "Home with admin"}</h1>,
-					getParentRoute: () => root,
-					path: "/",
-				}),
-				createRoute({ component: () => <h1>Sign in</h1>, getParentRoute: () => root, path: "/sign-in", staticData: { signedOut: true } }),
-			],
-		}));
-		const app = clientApp([home, area.module], { url: "memory://admin-area" });
-		const permissions = VIEWERS[viewer];
-		const session = permissions === null ? null : { user: { id: viewer, permissions } };
-		const history = createMemoryHistory({ initialEntries: [path] });
-		state.history = history;
-		const signOut = Atom.fn<void>()(() => Effect.void);
-		state.view = yield* render(
-			<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} recheck={() => undefined} session={session} />,
-		);
-		yield* settle(state, () => undefined);
-	});
+	return adminAreas.trait(
+		"screen",
+		`${viewer} opens ${path} in an app whose jobs module lists the jobs page and whose users module, after it, lists the users page`,
+		function* (state) {
+			// The home reads the same navigation the shell gets, as an app's menu would to decide whether to link to the admin area.
+			const home = clientModule({}, () => ({
+				routes: (root) => [
+					createRoute({
+						component: () => <h1>{area.useNavigation().length === 0 ? "Home without admin" : "Home with admin"}</h1>,
+						getParentRoute: () => root,
+						path: "/",
+					}),
+					createRoute({ component: () => <h1>Sign in</h1>, getParentRoute: () => root, path: "/sign-in", staticData: { signedOut: true } }),
+				],
+			}));
+			const area = adminApp({ modules: [home, jobsModule, usersModule], shell: AdminShell });
+			const app = clientApp([home, jobsModule, usersModule, area.module], { url: "memory://admin-area" });
+			const permissions = VIEWERS[viewer];
+			const session = permissions === null ? null : { user: { id: viewer, permissions } };
+			const history = createMemoryHistory({ initialEntries: [path] });
+			state.history = history;
+			const signOut = Atom.fn<void>()(() => Effect.void);
+			state.view = yield* render(
+				<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} recheck={() => undefined} session={session} />,
+			);
+			yield* settle(state, () => undefined);
+		},
+	);
 }

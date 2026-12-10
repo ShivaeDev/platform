@@ -76,7 +76,7 @@ for (const [viewer, path, pages] of [
 	["alice, who may read jobs and users", "/admin/users", ["Jobs", "Users"]],
 	["bob, who may read users", "/admin/users", ["Users"]],
 ] as const) {
-	adminAreas.it(`the shell lists only the pages ${viewer} may open, in the app's order`, [openedAt(path, viewer)], function* ({ navigation }) {
+	adminAreas.it(`the shell lists only the pages ${viewer} may open, in module order`, [openedAt(path, viewer)], function* ({ navigation }) {
 		expect(yield* navigation()).toStrictEqual(pages);
 	});
 }

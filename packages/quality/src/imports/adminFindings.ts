@@ -52,7 +52,8 @@ export function adminFindings(graph: ImportGraph, sources: readonly SourceFile[]
 		members.map((file) => file.path),
 		(file) =>
 			next(file).filter(
-				(target) => !(composition(file) && seeds.has(target) && /\/(?:[^/]*[Rr]egistration|pages|make|area)\.[cm]?[jt]sx?$/u.test(target)),
+				(target) =>
+					!(composition(file) && seeds.has(target) && /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|pages|make|area)\.[cm]?[jt]sx?$/u.test(target)),
 			),
 	);
 	return files.flatMap(({ path }): Finding[] => {

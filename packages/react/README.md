@@ -196,6 +196,8 @@ export const clockModule = clientModule({}, (_clients, { runtime }) => ({
 }));
 ```
 
+A module may also carry parts that another package reads, given as the third argument, `clientModule(contracts, connect, extensions)`. That package adds each part to the `ModuleExtensions` interface of `@shivaedev/react/client/module.ts` with a `declare module` block, so the module's type keeps the literal value and an unknown part does not compile, while `@shivaedev/react` never imports the package. `@shivaedev/admin` adds the `admin` part this way.
+
 `clientApp(modules, options?)` from `@shivaedev/react/client/app.ts` turns the list into the session's connection. It makes one client over every module's contracts with `makeClient`, so the tab keeps one socket, one runtime and one client activity, and binds a contract that two modules name once: both modules hold the same binding and read the same live queries. It returns `connect` and `warm`, which [`SessionApp`](#mount-a-sessions-routes) passes to `SessionBoundary`:
 
 ```tsx

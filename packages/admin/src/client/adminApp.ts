@@ -41,8 +41,14 @@ export function adminScreen<const TPage extends ScreenPage>(
 	return { bind: (clientsFor, connection) => routes(clientsFor({ page: page.contract }).page, connection), page };
 }
 
+declare module "@shivaedev/react/client/module.ts" {
+	interface ModuleExtensions {
+		readonly admin?: readonly AdminScreen[];
+	}
+}
+
 export interface AdminAppOptions {
-	readonly screens: readonly AdminScreen[];
+	readonly modules: readonly ClientModule[];
 	readonly shell: ComponentType<AdminShellProps>;
 }
 
@@ -97,22 +103,25 @@ type ScreenPath<TScreen> =
 		? TPage["route"]["path"] | (TPage["route"] extends { readonly detail: { readonly path: infer TDetail extends string } } ? TDetail : never)
 		: never;
 
+type ModuleScreen<TModules extends readonly ClientModule[]> = Extract<TModules[number], { readonly admin: readonly AdminScreen[] }>["admin"][number];
+
 // The route tree names every admin path, so the app's typed links reach admin pages as they reach its other routes.
-export type AdminAreaRoute<TScreens extends readonly AdminScreen[]> =
+export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
 	| AdminLayoutRoute
 	| ReturnType<typeof adminIndexRoute>
-	| ReturnType<typeof screenRoute<ScreenPath<TScreens[number]>>>;
+	| ReturnType<typeof screenRoute<ScreenPath<ModuleScreen<TModules>>>>;
 
 export interface AdminArea<TRoute extends AnyRoute = AnyRoute> {
 	readonly module: ClientModule<TRoute>;
 	readonly useNavigation: () => readonly AdminNavigation[];
 }
 
-export function adminApp<const TScreens extends readonly AdminScreen[]>(options: {
-	readonly screens: TScreens;
+export function adminApp<const TModules extends readonly ClientModule[]>(options: {
+	readonly modules: TModules;
 	readonly shell: ComponentType<AdminShellProps>;
-}): AdminArea<AdminAreaRoute<TScreens>>;
-export function adminApp({ screens, shell }: AdminAppOptions): AdminArea {
+}): AdminArea<AdminAreaRoute<TModules>>;
+export function adminApp({ modules, shell }: AdminAppOptions): AdminArea {
+	const screens = modules.flatMap((module) => module.admin ?? []);
 	const routes = screens.map((screen) => screen.page.route);
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.route.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {

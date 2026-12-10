@@ -102,18 +102,24 @@ importStory.it(
 );
 
 importStory.it(
-	"the app's client modules list its admin area through the package alias under every naming and import rule",
+	"a client module lists its own admin screens and the app's modules add the admin area, through the package alias under every naming and import rule",
 	[
 		repositoryHas(
 			{ content: '{"name":"app","type":"module","imports":{"#*":"./src/*"}}', path: "package.json" },
 			{
-				content: 'import { adminArea } from "#client/admin/area.ts";\nexport const clientModules = [adminArea.module];',
+				content:
+					'import { adminArea } from "#client/admin/area.ts";\nimport { pollsModule } from "#modules/polls/client/module.tsx";\nexport const clientModules = [pollsModule, adminArea.module];',
 				path: "src/client/modules.ts",
 			},
 			{
 				content:
-					'import { adminApp } from "@shivaedev/admin/client/adminApp.ts";\nimport { resultsScreen } from "#modules/polls/client/admin/resultsScreen.tsx";\nexport const adminArea = adminApp({ screens: [resultsScreen] });',
+					'import { adminApp } from "@shivaedev/admin/client/adminApp.ts";\nimport { pollsModule } from "#modules/polls/client/module.tsx";\nexport const adminArea = adminApp({ modules: [pollsModule] });',
 				path: "src/client/admin/area.ts",
+			},
+			{
+				content:
+					'import { clientModule } from "@shivaedev/react/client/module.ts";\nimport { resultsScreen } from "#modules/polls/client/admin/resultsScreen.tsx";\nexport const pollsModule = clientModule({}, () => ({}), { admin: [resultsScreen] });',
+				path: "src/modules/polls/client/module.tsx",
 			},
 			{
 				content:
