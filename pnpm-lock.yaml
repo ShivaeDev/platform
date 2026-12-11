@@ -291,8 +291,8 @@ catalogs:
       specifier: 1.87.0
       version: 1.87.0
     pg-boss:
-      specifier: 12.40.1
-      version: 12.40.1
+      specifier: 12.41.0
+      version: 12.41.0
     playwright:
       specifier: 1.65.2
       version: 1.65.2
@@ -1524,7 +1524,7 @@ importers:
         version: 4.2.0
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.41.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1745,7 +1745,7 @@ importers:
         version: 4.2.0
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.41.0(@opentelemetry/api@1.9.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -2160,7 +2160,7 @@ importers:
         version: 4.2.0
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.41.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2384,7 +2384,7 @@ importers:
         version: link:../webhooks
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.41.0(@opentelemetry/api@1.9.1)
     devDependencies:
       '@shivaedev/github':
         specifier: workspace:*
@@ -2458,7 +2458,7 @@ importers:
         version: 4.2.0
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.41.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2623,7 +2623,7 @@ importers:
         version: 4.2.0
       pg-boss:
         specifier: 'catalog:'
-        version: 12.40.1(@opentelemetry/api@1.9.1)
+        version: 12.41.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -4886,8 +4886,8 @@ packages:
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
 
-  pg-boss@12.40.1:
-    resolution: {integrity: sha512-jw3BS4gHmgy/ZQ7W52iBlU4YeXW3D2DllYN1xB/ew0RKMOBkR5GZhEdYXOxe8kpJYXQ4OUgsCneSbOjSxw+7AQ==}
+  pg-boss@12.41.0:
+    resolution: {integrity: sha512-ZYkxHbBmgMOD7WnTtkJFAQmHJa9B8DPy2zJdLCiiXH1Q0Cw+EdbQcosMzg8ElI+Y4+PAiOFaRvn+6A7YpDD4Cg==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -7376,7 +7376,7 @@ snapshots:
 
   path-to-regexp@8.4.2: {}
 
-  pg-boss@12.40.1(@opentelemetry/api@1.9.1):
+  pg-boss@12.41.0(@opentelemetry/api@1.9.1):
     dependencies:
       '@opentelemetry/api': 1.9.1
       cron-parser: 5.10.7
