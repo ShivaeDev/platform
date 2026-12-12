@@ -9,6 +9,12 @@ developmentApp.it("the development runner starts the server and worker under the
 	expect(yield* appConditions()).toStrictEqual({ server: "application", worker: "application" });
 });
 
+developmentApp.it("an application without a worker entry point runs only the server and Vite", [], function* ({ runnerChildren, start }) {
+	yield* start({ worker: false });
+
+	expect(yield* runnerChildren()).toStrictEqual(["server.mjs", "vite"]);
+});
+
 developmentApp.it(
 	"when Vite exits with status 7, the development runner exits with 7 and leaves no app process running",
 	[],

@@ -4,7 +4,8 @@ export const developmentFiles: Readonly<Record<string, string>> = {
 		type: "module",
 	}),
 	"runner.mjs": `import { runDevelopment } from "@shivaedev/server/adapters/development.ts";
-runDevelopment({ server: "server.mjs", worker: "worker.mjs", conditions: ["application"] });`,
+const [worker] = process.argv.slice(2);
+runDevelopment({ server: "server.mjs", worker, conditions: ["application"] });`,
 	"selected.mjs": 'export const label = "application";',
 	"unselected.mjs": 'throw new Error("Development did not forward application conditions");',
 	"vite.config.ts": `export default { server: { host: "127.0.0.1", port: 0 }, plugins: [{ name: "development-story",
