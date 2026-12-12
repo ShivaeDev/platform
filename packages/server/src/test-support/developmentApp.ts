@@ -3,11 +3,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Deferred, Effect, FileSystem, Stream } from "effect";
-import { startCommand } from "@shivaedev/command/runCommand.ts";
+import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { developmentFiles } from "#test/developmentFiles.ts";
 
-function recordStartup(ready: Map<string, { pid: number; value: string }>, line: string): boolean {
+type Child = Effect.Success<ReturnType<typeof startCommand>>;
+
+function recordStartup(ready: Map<string, { pid: number; value: string }>, line: string, expected: number): boolean {
 	if (!line.startsWith("APP_READY=")) {
 		return false;
 	}
@@ -15,7 +17,7 @@ function recordStartup(ready: Map<string, { pid: number; value: string }>, line:
 	if (kind !== undefined) {
 		ready.set(kind, { pid: Number(pid), value: value.join(":") });
 	}
-	return ready.size === 3;
+	return ready.size === expected;
 }
 
 export const developmentApp = storyKit({
@@ -27,13 +29,9 @@ export const developmentApp = storyKit({
 			yield* fs.writeFileString(join(root, path), text);
 		}
 		yield* fs.symlink(fileURLToPath(new URL("../../../../node_modules", import.meta.url)), join(root, "node_modules"));
-		const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs"], { cwd: root });
+		const runner: { child?: Child } = {};
 		const stderr: string[] = [];
-		yield* child.stderr.pipe(
-			Stream.runForEach((line) => Effect.sync(() => stderr.push(line))),
-			Effect.forkScoped,
-		);
-		return { child, ready: new Map<string, { pid: number; value: string }>(), stderr };
+		return { ready: new Map<string, { pid: number; value: string }>(), root, runner, stderr };
 	},
 	layer: NodeServices.layer,
 	name: "development application",
@@ -41,6 +39,16 @@ export const developmentApp = storyKit({
 	verbs: (state, story) => ({
 		appConditions: () =>
 			Effect.sync(() => ({ server: state.ready.get("server")?.value ?? "not started", worker: state.ready.get("worker")?.value ?? "not started" })),
+		runnerChildren: () =>
+			Effect.gen(function* () {
+				const listed = yield* runCommand("ps", ["-A", "-o", "ppid=,command="]);
+				return listed.stdout
+					.split("\n")
+					.map((line) => line.trim())
+					.filter((line) => line.startsWith(`${state.runner.child?.pid} `))
+					.map((line) => ["server.mjs", "worker.mjs", "vite"].find((name) => line.includes(name)) ?? line)
+					.sort((left, right) => left.localeCompare(right));
+			}),
 		runningAppProcesses: () =>
 			Effect.sync(() =>
 				[...state.ready]
@@ -55,11 +63,18 @@ export const developmentApp = storyKit({
 					.map(([kind]) => kind)
 					.sort((left, right) => left.localeCompare(right)),
 			),
-		*start() {
-			story.tell("the development runner starts the server, worker and Vite");
+		*start(options: { readonly worker?: false } = {}) {
+			const entries = options.worker === false ? [] : ["worker.mjs"];
+			story.tell(`the development runner starts an application ${options.worker === false ? "without a worker" : "with a worker"}`);
+			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", "runner.mjs", ...entries], { cwd: state.root });
+			state.runner.child = child;
+			yield* child.stderr.pipe(
+				Stream.runForEach((line) => Effect.sync(() => state.stderr.push(line))),
+				Effect.forkScoped,
+			);
 			const started = yield* Deferred.make<void>();
-			yield* state.child.stdout.pipe(
-				Stream.runForEach((line) => (recordStartup(state.ready, line) ? Deferred.succeed(started, undefined) : Effect.void)),
+			yield* child.stdout.pipe(
+				Stream.runForEach((line) => (recordStartup(state.ready, line, entries.length + 2) ? Deferred.succeed(started, undefined) : Effect.void)),
 				Effect.forkScoped,
 			);
 			yield* Deferred.await(started);
@@ -68,7 +83,8 @@ export const developmentApp = storyKit({
 			Effect.gen(function* () {
 				story.tell("Vite exits with status 7");
 				yield* Effect.tryPromise(() => fetch(`${state.ready.get("vite")?.value}/finish`).then((response) => response.text()));
-				return yield* state.child.exitCode;
+				const child = state.runner.child;
+				return child === undefined ? yield* Effect.die(new Error("The development runner has not started")) : yield* child.exitCode;
 			}),
 	}),
 });
