@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.0 - 2026-12-12
+
+### Added
+
+- `development` and `runDevelopment` accept an application without a `worker` entry point, such as one that runs its jobs in the web process. They then start only the server and Vite.
+
 ## 0.57.2 - 2026-12-10
 
 ### Changed
