@@ -15,7 +15,7 @@ import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
-import { forgetCrash, reportCrash } from "#client/crashReports.ts";
+import { reportCrash } from "#client/crashReports.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
@@ -93,11 +93,6 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	for (const route of topLevel) {
 		wrapErrorScreens(router, route);
 	}
-	router.subscribe("onBeforeRouteMount", ({ hrefChanged }) => {
-		if (hrefChanged) {
-			forgetCrash(router);
-		}
-	});
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;
 }

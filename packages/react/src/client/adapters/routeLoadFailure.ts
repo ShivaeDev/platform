@@ -1,12 +1,14 @@
+import { RegistryContext } from "@effect/atom-react";
 import { type AnyRoute, type AnyRouteMatch, type AnyRouter, isNotFound, notFound, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect } from "react";
+import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
-import { useQueryRetry } from "#adapters/useQueryRetry.ts";
+import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
-import { forgetCrash } from "#client/crashReports.ts";
+import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
+import { FailingPage } from "#client/crashReports.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
@@ -84,7 +86,13 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const routeId = useMatch({ select: (match) => match.routeId, strict: false });
 	const retrying = useMatch({ select: (match) => match.isFetching !== false, strict: false });
 	const heading = useMatch({ select: (match) => match.staticData.title, strict: false });
-	const retry = useQueryRetry((match) => refreshRouteQuery(router, match));
+	const registry = useContext(RegistryContext);
+	const [rereading, setRereading] = useState(false);
+	const retry = useQueryRetry(async (match) => {
+		if (loadFailed || !(await rereadFailedQuery(registry, error))) {
+			refreshRouteQuery(router, match);
+		}
+	});
 	const word = useFailureWording();
 	useTransientRecovery(error, loadFailed);
 	if (isForbidden(error)) {
@@ -96,10 +104,10 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }, noField) : undefined;
 	const message = decision?._tag === "notice" ? decision.descriptor.message : word(Cause.fail(error));
 	function readAgain() {
-		forgetCrash(router);
+		setRereading(!loadFailed);
 		void retry();
 	}
 	const offered = loadFailed ? defaultRetry(error, readAgain) : readAgain;
-	const layout = { error, heading, message, retrying };
-	return createElement(screen, offered === undefined ? layout : { ...layout, retry: offered });
+	const layout = { error, heading, message, retrying: retrying || rereading };
+	return createElement(FailingPage, null, createElement(screen, offered === undefined ? layout : { ...layout, retry: offered }));
 }

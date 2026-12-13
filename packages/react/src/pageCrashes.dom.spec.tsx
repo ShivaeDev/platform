@@ -155,3 +155,56 @@ for (const [path, page] of [
 		},
 	);
 }
+
+sessionApps.it(
+	"one Retry reads a crashed page's failed warm query again and opens the page, without reading the healthy warm count again",
+	[
+		openedAt("/almanac", "alice", {
+			...inShell,
+			caught: "the almanac's failed read",
+			site: "an almanac page whose warm query dies on the server, beside a warm count",
+		}),
+	],
+	function* ({ almanacIsFixed, countReads, errorReports, heading, pressRetry, shellText }) {
+		expect(yield* shellText()).toBe(FAILURE_SCREEN);
+		yield* almanacIsFixed();
+
+		yield* pressRetry();
+
+		yield* outcomes([
+			["heading", () => heading(), "Sunrise at seven"],
+			["reports", () => errorReports(), [{ ...report, message: "Something went wrong. Try again." }]],
+			["count reads", () => countReads(), 1],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a page that recovered when its own error screen reloaded the router is reported again when it crashes later",
+	[openedAt("/fragile/reloading", "alice", { ...inShell, caught: "a broken screen" })],
+	function* ({ errorReports, heading, pageBreaksAgain, pageIsFixed, pressRenderAgain, pressTryAgain }) {
+		yield* pageIsFixed();
+		yield* pressTryAgain();
+		expect(yield* heading()).toBe("Fragile page");
+		yield* pageBreaksAgain();
+
+		yield* pressRenderAgain();
+
+		yield* outcomes([
+			["heading", () => heading(), "Broken screen"],
+			["reports", () => errorReports(), [report, report]],
+		]);
+	},
+);
+
+sessionApps.it(
+	"a page that crashes again after its route query's retry is reported again",
+	[openedAt("/fragile/query", "alice", { ...inShell, caught: "a broken screen" })],
+	function* ({ errorReports, pressTryAgain }) {
+		expect(yield* errorReports()).toStrictEqual([report]);
+
+		yield* pressTryAgain();
+
+		expect(yield* errorReports()).toStrictEqual([report, report]);
+	},
+);

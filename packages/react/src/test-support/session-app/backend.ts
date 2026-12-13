@@ -23,7 +23,12 @@ export const Workspace = contract("workspace", {
 	],
 });
 
+export const Almanac = contract("almanac", {
+	queries: [query("today", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String })],
+});
+
 export interface SessionBackend extends Backend {
+	almanacFails?: boolean;
 	diaryReads: number;
 	readonly workspaceAnswers: ("InternalServerError" | "the workspace")[];
 }
@@ -41,6 +46,10 @@ export function sessionBackendProtocol(backend: SessionBackend) {
 					return backend.count;
 				}),
 		}),
+		Almanac.application.toLayer({
+			"almanac.today": () =>
+				Effect.suspend(() => (backend.almanacFails ? Effect.die(new Error("Broken almanac")) : Effect.succeed("Sunrise at seven"))),
+		}),
 		Diary.application.toLayer({
 			"diary.entries": () =>
 				Effect.suspend(() => {
@@ -55,5 +64,5 @@ export function sessionBackendProtocol(backend: SessionBackend) {
 					: Effect.succeed({ name: "Acme workspace" }),
 		}),
 	);
-	return layerLiveMemoryProtocol(RpcGroup.make().merge(Counter, Diary, Workspace), handlers);
+	return layerLiveMemoryProtocol(RpcGroup.make().merge(Almanac, Counter, Diary, Workspace), handlers);
 }

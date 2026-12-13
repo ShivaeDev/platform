@@ -1,6 +1,6 @@
 import { type AnyRoute, type AnyRouter, type ErrorComponentProps, type ErrorRouteComponent, isNotFound } from "@tanstack/react-router";
 import { createElement } from "react";
-import { forgetCrash } from "#client/crashReports.ts";
+import { FailingPage, forgetCrash } from "#client/crashReports.ts";
 import { childrenOf } from "#client/marketingRoutes.ts";
 
 // Once a route's own error screen has rendered a not-found result, the router marks the result as that route's, and no not-found screen above takes
@@ -14,7 +14,7 @@ function wrapped(router: AnyRouter, own: ErrorRouteComponent): ErrorRouteCompone
 			forgetCrash(router);
 			reset();
 		}
-		return createElement(own, { ...props, error, reset: resetCrash });
+		return createElement(FailingPage, null, createElement(own, { ...props, error, reset: resetCrash }));
 	}, own);
 }
 

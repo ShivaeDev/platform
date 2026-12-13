@@ -14,6 +14,7 @@ import {
 	pathlessHomeModule,
 	signedInHomeModule,
 	vaultModule,
+	warmAlmanacModule,
 	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
 import { NotFound, ShellWithBoundary, ShellWithNotices } from "#test/session-app/screens.tsx";
@@ -45,6 +46,7 @@ export const SITES = {
 		modules: [workspaceShellModule, journalModule, vaultModule],
 	},
 	"a start page linking to a journal that reads the diary": { home: true, modules: [journalModule] },
+	"an almanac page whose warm query dies on the server, beside a warm count": { home: true, modules: [warmAlmanacModule] },
 	"only its own home": { home: true, modules: [] },
 	"two ledger modules that each serve a layout and its index page": { home: true, modules: [ledgerModule, ledgerModule], stops: true },
 	"two modules that declare the shell's data": { home: true, modules: [workspaceShellModule, countShellModule], stops: true },

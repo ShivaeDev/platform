@@ -1,5 +1,5 @@
-import { createMemoryHistory, isNotFound, type RouterHistory } from "@tanstack/react-router";
-import { Cause, Clock, Effect, Layer, Predicate } from "effect";
+import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { Cause, Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
@@ -12,6 +12,7 @@ import { screenKit } from "#test/screenKit.ts";
 import { authOwner, CHECKS, type Viewer } from "#test/session-app/authOwner.tsx";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { type ErrorReport, recordErrorReports } from "#test/session-app/errorReports.ts";
+import { CAUGHT, faultVerbs } from "#test/session-app/faults.ts";
 import { accountModule, brokenModule, countModule, crashingModule, diaryModule, notesModule, reportsModule } from "#test/session-app/modules.tsx";
 import { type PageFault, PageFaultContext } from "#test/session-app/PageFaultContext.ts";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
@@ -66,7 +67,7 @@ export const sessionApps = storyKit(
 	screenKit(
 		"a session app routing its client modules",
 		(clock): State => ({
-			backend: { count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
+			backend: { almanacFails: true, count: 0, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] },
 			checkAnswers: [],
 			checks: 0,
 			clock,
@@ -80,6 +81,7 @@ export const sessionApps = storyKit(
 			visits: [],
 		}),
 		(state, screen) => ({
+			...faultVerbs(state, screen),
 			appComesBack: () =>
 				settled(state, screen, () =>
 					screen.act("the native app comes back to the foreground", () => {
@@ -134,13 +136,9 @@ export const sessionApps = storyKit(
 					screen.act("a minute passes", () => Effect.runPromise(TestClock.adjust("1 minute").pipe(Effect.provideService(Clock.Clock, state.clock)))),
 				),
 			notices: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[data-notice]")].map((notice) => notice.textContent)),
-			pageIsFixed: () =>
-				Effect.sync(() => {
-					screen.tell("whatever made the fragile page throw is fixed");
-					state.fault.broken = false;
-				}),
 			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
+			pressRenderAgain: () => settled(state, screen, () => driver(state, screen).click({ name: "Render again", role: "button" })),
 			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			pressTryAgain: () => settled(state, screen, () => driver(state, screen).click({ name: "Try again", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
@@ -198,13 +196,6 @@ function storyClockRuntime(clock: Clock.Clock) {
 	runtime.addGlobalLayer(Layer.succeed(Clock.Clock, clock));
 	return runtime;
 }
-
-const CAUGHT = {
-	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
-	"the loader's refusal as not found": isNotFound,
-	"the page's refusal as not found": isNotFound,
-	"the shell's failed read": (error: unknown) => Predicate.isTagged(error, "InternalServerError"),
-};
 
 export function openedAt(
 	path: string,

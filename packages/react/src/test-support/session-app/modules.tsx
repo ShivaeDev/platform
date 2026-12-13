@@ -6,8 +6,9 @@ import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
-import { Diary, Workspace } from "#test/session-app/backend.ts";
+import { Almanac, Diary, Workspace } from "#test/session-app/backend.ts";
 import {
+	AlmanacPage,
 	Broken,
 	ClockPage,
 	ClosedPage,
@@ -18,6 +19,8 @@ import {
 	MarketingPage,
 	MissingPage,
 	OwnErrorScreen,
+	ReloadingErrorScreen,
+	RetryScreen,
 	SignIn,
 	SignOutButton,
 	StartPage,
@@ -136,8 +139,9 @@ export const brokenModule = clientModule({}, () => ({
 	],
 }));
 
-export const crashingModule = clientModule({}, () => ({
+export const crashingModule = clientModule({ tally: Counter }, ({ tally }) => ({
 	routes: (root) => {
+		const count = queryRoute(() => tally.count.query());
 		const lay = createRoute({ component: Outlet, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/lay" });
 		const plain = createRoute({ component: Outlet, getParentRoute: () => lay, path: "/plain" });
 		const room = createRoute({ component: Outlet, getParentRoute: () => root, notFoundComponent: () => <h1>No such room</h1>, path: "/room" });
@@ -148,6 +152,14 @@ export const crashingModule = clientModule({}, () => ({
 			createRoute({ component: ClosedPage, getParentRoute: () => root, path: "/closed" }),
 			createRoute({ component: ClosedPage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/closed/own-screen" }),
 			createRoute({ component: MissingPage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/missing" }),
+			createRoute({
+				...count,
+				component: FragilePage,
+				errorComponent: () => <RetryScreen retry={count.useRetry()} />,
+				getParentRoute: () => root,
+				path: "/fragile/query",
+			}),
+			createRoute({ component: FragilePage, errorComponent: ReloadingErrorScreen, getParentRoute: () => root, path: "/fragile/reloading" }),
 			lay.addChildren([
 				createRoute({ component: FragilePage, getParentRoute: () => lay, path: "/child" }),
 				plain.addChildren([createRoute({ component: FragilePage, getParentRoute: () => plain, path: "/grandchild" })]),
@@ -155,6 +167,11 @@ export const crashingModule = clientModule({}, () => ({
 			room.addChildren([createRoute({ component: ClosedPage, errorComponent: OwnErrorScreen, getParentRoute: () => room, path: "/closed" })]),
 		];
 	},
+}));
+
+export const warmAlmanacModule = clientModule({ almanac: Almanac, tally: Counter }, ({ almanac, tally }) => ({
+	routes: (root) => [createRoute({ component: () => <AlmanacPage almanac={almanac} />, getParentRoute: () => root, path: "/almanac" })],
+	warm: [almanac.today.query(), tally.count.query()],
 }));
 
 export const marketingModule = clientModule({}, () => ({
