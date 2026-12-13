@@ -38,7 +38,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {
 			const request = yield* Schema.decodeUnknownEffect(UserListInput)(input).pipe(Effect.mapError(unavailable));
 			const page = yield* keysetPage({
-				after: request.cursor ?? "",
+				after: request.cursor,
 				cursorFor: (row: typeof User.Type) => row.id,
 				limit: request.limit,
 				orderBy: [],

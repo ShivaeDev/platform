@@ -3,14 +3,13 @@ import { Effect, Queue, Result } from "effect";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import type { AuthTableOptions } from "#server/better-auth/tables.ts";
-import { directoryHost } from "#test/better-auth/directoryHost.ts";
+import { type DirectoryOptions, directoryHost } from "#test/better-auth/directoryHost.ts";
 import { mappedTables, pluginMappedTables } from "#test/better-auth/pluginMappedTables.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
-function directoryKit(mapping: AuthTableOptions = {}, standalone = false) {
+function directoryKit(mapping: DirectoryOptions = {}, standalone = false) {
 	return storyKit({
 		around: withIdentityDatabase,
 		clock: storyClock,
@@ -62,6 +61,8 @@ export const mappedUserDirectory = directoryKit(mappedTables);
 export const pluginMappedUserDirectory = directoryKit(pluginMappedTables);
 export const usernameUserDirectory = directoryKit({ plugins: [username()] });
 
+export const uuidUserDirectory = directoryKit({ advanced: { database: { generateId: "uuid" } } });
+
 export const directoryAccounts = userDirectory.trait("accounts", "alice assigns roles; bob and carol are members", function* (host) {
 	yield* host.mint("carol", "Carol", "member");
 	yield* host.mint("alice", "Alice", "assigner");
@@ -75,4 +76,10 @@ export const undeclaredAccount = userDirectory.trait("accounts", "bob has a role
 export const usernameAccounts = usernameUserDirectory.trait("accounts", "alice signed up as AliceW; bob has no username", function* (host) {
 	yield* host.mint("alice", "Alice", "assigner", { displayUsername: "AliceW", username: "alicew" });
 	yield* host.mint("bob", "Bob", "member");
+});
+
+export const uuidAccounts = uuidUserDirectory.trait("accounts", "alice, bob and carol have uuid user ids in that order", function* (host) {
+	yield* host.mint("00000000-0000-4000-8000-00000000000c", "Carol", "member");
+	yield* host.mint("00000000-0000-4000-8000-00000000000a", "Alice", "assigner");
+	yield* host.mint("00000000-0000-4000-8000-00000000000b", "Bob", "member");
 });
