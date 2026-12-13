@@ -1,4 +1,4 @@
-import { type AnyRouter, notFound, rootRouteId, useRouter } from "@tanstack/react-router";
+import { type AnyRouteMatch, type AnyRouter, notFound, rootRouteId, useRouter } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useEffect, useRef } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
@@ -15,14 +15,15 @@ export function useCan(): (permission: Permission) => boolean {
 	return (permission) => can(context?.session, permission);
 }
 
-function ownsNotFound(router: AnyRouter, routeId: string): boolean {
+function ownsNotFound(router: AnyRouter, { routeId }: AnyRouteMatch): boolean {
 	return routeId !== rootRouteId && router.routesById[routeId]?.options.notFoundComponent !== undefined;
 }
 
 // The router hands a not-found result that crosses a route's own error component to that route, which then has no not-found screen for it, and
 // no route above takes it. Naming the root keeps the refusal on the root's screen unless a matched route has a screen of its own.
 function refuse(router: AnyRouter | undefined): never {
-	throw notFound(router === undefined || router.state.matches.some(({ routeId }) => ownsNotFound(router, routeId)) ? {} : { routeId: rootRouteId });
+	const matches: readonly AnyRouteMatch[] = router?.state.matches ?? [];
+	throw notFound(router === undefined || matches.some((match) => ownsNotFound(router, match)) ? {} : { routeId: rootRouteId });
 }
 
 function grantKey(session: PermissionSession | null | undefined) {
