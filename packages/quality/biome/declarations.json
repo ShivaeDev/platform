@@ -50,6 +50,11 @@
 	},
 	{
 		"includes": ["**"],
+		"reason": "Biome walks every import chain above a stylesheet for each property the file does not declare, so one var() can add minutes to a run (biomejs/biome#13721). The rule also reports properties set from JavaScript and stylesheets imported through an alias.",
+		"rule": "lint/nursery/noUndeclaredCustomProperties"
+	},
+	{
+		"includes": ["**"],
 		"reason": "An inline style is the right tool for a value computed at run time, such as a position, a transform or a drag offset.",
 		"rule": "lint/style/noInlineStyles"
 	},

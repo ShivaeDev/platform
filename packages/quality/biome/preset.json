@@ -364,7 +364,7 @@
 				"noThisOutsideOfClass": "error",
 				"noTripleSlashReference": "error",
 				"noUndeclaredClasses": "off",
-				"noUndeclaredCustomProperties": "error",
+				"noUndeclaredCustomProperties": "off",
 				"noUninvokedArrayCallback": "error",
 				"noUnmodifiedLoopCondition": "error",
 				"noUnnecessaryStringTrim": "error",
