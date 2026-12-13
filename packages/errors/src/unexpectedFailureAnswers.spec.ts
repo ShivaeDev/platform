@@ -6,6 +6,7 @@ import {
 	boundaryEngine,
 	declaresNoServiceUnavailable,
 	declaresStorageBusy,
+	missingElement,
 	releaseFails,
 	StorageBusy,
 	worded,
@@ -104,6 +105,23 @@ for (const kind of ["failure", "defect"] as const) {
 			expect(reported).toHaveProperty(ErrorReporter.severity, "Error");
 			expect(original).not.toHaveProperty(ErrorReporter.severity);
 			expect(wire).toStrictEqual({ _tag: "InternalServerError", message: "Something went wrong. Try again." });
+		},
+	);
+
+	boundaryEngine.it(
+		`an unexpected ${kind} without a message becomes an internal rejection and is reported`,
+		[],
+		function* ({ answer, fault, recordedReports }) {
+			yield* fault(kind, missingElement());
+
+			yield* outcomes([
+				["answer", () => answer(), expect.any(InternalServerError)],
+				[
+					"unexpected reports",
+					() => recordedReports(),
+					[{ [kind === "failure" ? "failures" : "defects"]: [expect.objectContaining({ message: "", name: "NoSuchElementError" })] }],
+				],
+			]);
 		},
 	);
 }

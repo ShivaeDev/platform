@@ -9,18 +9,21 @@ function reporterHints(error: Error, sensitive: SensitiveKey) {
 		...(ErrorReporter.attributes in error ? { [ErrorReporter.attributes]: redact(ErrorReporter.getAttributes(error), sensitive) } : {}),
 	};
 }
-function errorText(key: string, value: string, sensitive: SensitiveKey): string {
-	return sensitive(key) ? REDACTED : redactText(value, sensitive);
+// An error types its name and message as strings but can hold anything: Effect's NoSuchElementError without a message sets its message to undefined.
+function errorText(key: string, value: unknown, missing: string, sensitive: SensitiveKey): string {
+	return sensitive(key) ? REDACTED : redactText(Predicate.isString(value) ? value : missing, sensitive);
 }
 function redactError(error: Error, sensitive: SensitiveKey): Error {
 	const cause = sensitive("cause") ? REDACTED : redact(error.cause, sensitive);
 	const options = error.cause === undefined ? undefined : { cause };
+	const message = errorText("message", error.message, "", sensitive);
 	const copy = Object.assign(
-		new Error(errorText("message", error.message, sensitive), options),
+		new Error(message, options),
 		redact(Object.fromEntries(Object.entries(error)), sensitive),
 		reporterHints(error, sensitive),
 	);
-	Object.defineProperty(copy, "name", { configurable: true, value: errorText("name", error.name, sensitive), writable: true });
+	Object.defineProperty(copy, "message", { configurable: true, value: message, writable: true });
+	Object.defineProperty(copy, "name", { configurable: true, value: errorText("name", error.name, "Error", sensitive), writable: true });
 	Object.defineProperty(copy, "stack", {
 		configurable: true,
 		value: redactErrorStack(error, sensitive),
