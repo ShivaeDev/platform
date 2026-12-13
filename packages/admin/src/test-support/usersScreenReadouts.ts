@@ -28,6 +28,7 @@ export function availability(control: HTMLButtonElement | HTMLSelectElement | nu
 
 export function usersReadouts(engine: ScreenState, driver: ScreenDriver) {
 	return {
+		paragraphs: () => Effect.sync(() => [...screenOf(engine).querySelectorAll("p")].map(({ textContent }) => textContent)),
 		roleControl: (name: string) => Effect.sync(() => availability(rowOf(engine, name).querySelector("select"), "no role control")),
 		shownNames: () =>
 			Effect.sync(() =>

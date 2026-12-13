@@ -50,10 +50,11 @@ for (const [screen, mapping] of [
 	[mappedUsersScreen, "custom"],
 ] as const) {
 	screen.it(
-		`carol opens the ${mapping} users page and reads names, emails, roles and sign-up times in the browser's locale and time zone over their UTC instants, without role controls`,
+		`carol opens the ${mapping} users page and reads names, emails, roles and sign-up times in the browser's locale and time zone over their UTC instants, with no role controls and no notice about a permission she lacks`,
 		[cannotAssignRoles, viewOpen],
-		function* ({ roleControl, shownUsers }) {
+		function* ({ paragraphs, roleControl, shownUsers }) {
 			yield* outcomes([
+				["paragraphs beside the table", () => paragraphs(), []],
 				["alice's role control", () => roleControl("alice"), "no role control"],
 				["shown users", () => shownUsers(), [alice, bob, carol]],
 			]);
