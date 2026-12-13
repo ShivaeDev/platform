@@ -19,7 +19,7 @@ function wrapped(router: AnyRouter, own: ErrorRouteComponent): ErrorRouteCompone
 }
 
 export function wrapErrorScreens(router: AnyRouter, route: AnyRoute): void {
-	const options: { errorComponent?: ErrorRouteComponent | false | null } = route.options;
+	const options: { errorComponent?: ErrorRouteComponent | false | null | undefined } = route.options;
 	if (options.errorComponent) {
 		options.errorComponent = wrapped(router, options.errorComponent);
 	}
