@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1 - 2026-12-13
+
+### Fixed
+
+- Redaction no longer throws on an error whose message, name or stack is missing, such as Effect's `Cause.NoSuchElementError` created without a message. An RPC that fails with one now answers `InternalServerError` and reports the failure.
+
 ## 0.21.0 - 2026-12-09
 
 ### Added

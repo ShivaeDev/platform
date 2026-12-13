@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.63.1 - 2026-12-13
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.21.0 to 0.21.1.
+
 ## 0.63.0 - 2026-12-09
 
 ### Changed
