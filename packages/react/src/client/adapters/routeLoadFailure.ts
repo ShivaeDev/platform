@@ -1,10 +1,11 @@
-import { type AnyRouteMatch, type AnyRouter, notFound, useMatch, useRouter } from "@tanstack/react-router";
+import { type AnyRouteMatch, type AnyRouter, isNotFound, notFound, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
+import { forgetCrash } from "#client/adapters/crashReports.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
@@ -65,9 +66,8 @@ function noField(): undefined {
 	return undefined;
 }
 
-// A loader that failed shows the application's one failure screen. A rejection the app declared reads as the route's handler words its
-// refresh notice; anything else is worded as a notice would be. A refusal answers as a page that does not exist, and an error thrown while rendering
-// reaches the application.
+// A loader that failed and a page that threw while rendering show the application's one failure screen. A rejection the app declared reads as the
+// route's handler words its refresh notice; anything else is worded as a notice would be. A refusal answers as a page that does not exist.
 export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactNode {
 	const screen = useContext(LoadFailureContext);
 	const router = useRouter<AnyRouter>();
@@ -81,15 +81,16 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	if (isForbidden(error)) {
 		throw notFound();
 	}
-	if (!loadFailed) {
+	if (isNotFound(error)) {
 		throw error;
 	}
 	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }, noField) : undefined;
 	const message = decision?._tag === "notice" ? decision.descriptor.message : word(Cause.fail(error));
 	function readAgain() {
+		forgetCrash(router);
 		void retry();
 	}
-	const offered = defaultRetry(error, readAgain);
+	const offered = loadFailed ? defaultRetry(error, readAgain) : readAgain;
 	const layout = { error, heading, message, retrying };
 	return createElement(screen, offered === undefined ? layout : { ...layout, retry: offered });
 }

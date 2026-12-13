@@ -12,7 +12,8 @@ import { screenKit } from "#test/screenKit.ts";
 import { authOwner, CHECKS, type Viewer } from "#test/session-app/authOwner.tsx";
 import { type SessionBackend, sessionBackendProtocol } from "#test/session-app/backend.ts";
 import { type ErrorReport, recordErrorReports } from "#test/session-app/errorReports.ts";
-import { accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule } from "#test/session-app/modules.tsx";
+import { accountModule, brokenModule, countModule, crashingModule, diaryModule, notesModule, reportsModule } from "#test/session-app/modules.tsx";
+import { type PageFault, PageFaultContext } from "#test/session-app/PageFaultContext.ts";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
 import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
 
@@ -25,6 +26,7 @@ interface State {
 	connection?: AppConnection;
 	readonly deletionAnswer: PromiseWithResolvers<"deleted" | "refused">;
 	readonly errorReports: ErrorReport[];
+	readonly fault: PageFault;
 	readonly headings: string[];
 	history?: RouterHistory | "browser";
 	readonly nativeResumes: Set<() => void>;
@@ -70,6 +72,7 @@ export const sessionApps = storyKit(
 			clock,
 			deletionAnswer: Promise.withResolvers(),
 			errorReports: [],
+			fault: { broken: true },
 			headings: [],
 			nativeResumes: new Set(),
 			signedOut: false,
@@ -125,16 +128,21 @@ export const sessionApps = storyKit(
 				),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
-			hidePages: () => settled(state, screen, () => driver(state, screen).click({ name: "Hide", role: "button" })),
 			location: () => Effect.sync(() => opened(state).location().href),
 			minutePasses: () =>
 				settled(state, screen, () =>
 					screen.act("a minute passes", () => Effect.runPromise(TestClock.adjust("1 minute").pipe(Effect.provideService(Clock.Clock, state.clock)))),
 				),
 			notices: () => Effect.sync(() => [...opened(state).container.querySelectorAll("[data-notice]")].map((notice) => notice.textContent)),
+			pageIsFixed: () =>
+				Effect.sync(() => {
+					screen.tell("whatever made the fragile page throw is fixed");
+					state.fault.broken = false;
+				}),
 			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
+			pressTryAgain: () => settled(state, screen, () => driver(state, screen).click({ name: "Try again", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
 			serverEndsSession: () =>
 				screen.act("the server ends the session, and nothing has checked it yet", () => {
@@ -221,7 +229,7 @@ export function openedAt(
 	return sessionApps.trait("screen", line, function* ({ screen, state }) {
 		state.backend.count = 3;
 		state.backend.workspaceAnswers.push(...("workspace" in site ? site.workspace : []));
-		const app = clientApp([accountModule, brokenModule, countModule, diaryModule, notesModule, reportsModule, ...site.modules], {
+		const app = clientApp([accountModule, brokenModule, countModule, crashingModule, diaryModule, notesModule, reportsModule, ...site.modules], {
 			protocol: sessionBackendProtocol(state.backend),
 			runtime: storyClockRuntime(state.clock),
 			url: "memory://session-app",
@@ -255,7 +263,10 @@ export function openedAt(
 			routing: ROUTINGS[routing].routing,
 			signOut,
 		});
-		const open = screen.open(node, options.caught === undefined ? undefined : { onCaughtError: yield* expectCaughtError(CAUGHT[options.caught]) });
+		const open = screen.open(
+			<PageFaultContext value={state.fault}>{node}</PageFaultContext>,
+			options.caught === undefined ? undefined : { onCaughtError: yield* expectCaughtError(CAUGHT[options.caught]) },
+		);
 		if ("stops" in site || "stops" in ROUTINGS[routing]) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>

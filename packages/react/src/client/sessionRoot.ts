@@ -26,8 +26,7 @@ function shellOptions(shell: ShellQuery | undefined): object {
 	return shell === undefined ? {} : { ...shell, loaderDeps: noDeps };
 }
 
-// A page refused while it is open throws the router's not-found result, which only a route with a not-found component catches; without one it
-// would reach the application as a crash.
+// A page refused while it is open throws the router's not-found result, which only a route with a not-found component catches.
 export function sessionRoot({ notFound = DefaultGlobalNotFound, shell }: SessionRootOptions & { readonly shell?: ShellQuery | undefined } = {}) {
 	return createRootRouteWithContext<SessionRouteContext>()<unknown>({
 		...shellOptions(shell),

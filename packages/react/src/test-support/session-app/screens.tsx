@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import { CatchBoundary, Link } from "@tanstack/react-router";
+import { CatchBoundary, type ErrorComponentProps, Link, notFound } from "@tanstack/react-router";
 import { Effect, Option, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
@@ -13,6 +13,7 @@ import { useShellQuery } from "#client/shellQuery.ts";
 import { useNow } from "#client/useNow.ts";
 import { AccountDeletionRequestContext } from "#test/session-app/AccountDeletionRequestContext.ts";
 import type { Diary } from "#test/session-app/backend.ts";
+import { PageFaultContext } from "#test/session-app/PageFaultContext.ts";
 
 export function SignIn({ title = "Sign in" }: { readonly title?: string }): ReactElement {
 	const recheck = useSessionRecheck();
@@ -91,6 +92,29 @@ export function Broken(): ReactElement {
 	throw new Error("Broken screen");
 }
 
+export function FragilePage(): ReactElement {
+	if (useContext(PageFaultContext).broken) {
+		throw new Error("Broken screen");
+	}
+	return <h1>Fragile page</h1>;
+}
+
+export function OwnErrorScreen({ error, reset: handleReset }: ErrorComponentProps): ReactElement {
+	const message = error instanceof Error ? error.message : "Not an error";
+	return (
+		<main>
+			<h1>{message}</h1>
+			<button onClick={handleReset} type="button">
+				Try again
+			</button>
+		</main>
+	);
+}
+
+export function MissingPage(): ReactElement {
+	throw notFound();
+}
+
 const closed = Atom.make(Effect.fail(new Forbidden({ message: "Closed to alice" })));
 
 export function ClosedPage(): ReactElement {
@@ -132,31 +156,20 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	);
 }
 
-function Crashed(): ReactElement {
-	return <h1>This page crashed</h1>;
+function AppCrashed(): ReactElement {
+	return <h1>The app crashed</h1>;
 }
 
-export function ShellWithCrashBoundary({ children }: { readonly children: ReactNode }): ReactElement {
+export function ShellWithBoundary({ children }: { readonly children: ReactNode }): ReactElement {
 	return (
 		<Shell>
-			<Link to="/count">Count</Link>
-			<Link to="/crash">Crash</Link>
-			<CatchBoundary errorComponent={Crashed} getResetKey={() => "app"}>
+			<nav>
+				<Link to="/count">Count</Link>
+				<Link to="/fragile">Fragile</Link>
+			</nav>
+			<CatchBoundary errorComponent={AppCrashed} getResetKey={() => "app"}>
 				{children}
 			</CatchBoundary>
-		</Shell>
-	);
-}
-
-export function ShellWithPrivacyScreen({ children }: { readonly children: ReactNode }): ReactElement {
-	const [hidden, setHidden] = useState(false);
-	const shown = hidden ? <h1>Hidden</h1> : children;
-	return (
-		<Shell>
-			<button onClick={() => setHidden(true)} type="button">
-				Hide
-			</button>
-			{shown}
 		</Shell>
 	);
 }

@@ -9,11 +9,12 @@ import {
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ComponentType, ReactNode } from "react";
+import { forgetCrash, reportCrash } from "#client/adapters/crashReports.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
-import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
+import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
@@ -80,7 +81,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 			session,
 		},
 		defaultErrorComponent: RouteLoadFailure,
-		defaultOnCatch: (error) => reportBrowserError("error", error),
+		defaultOnCatch: (error) => reportCrash(router, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
 		disableGlobalCatchBoundary: true,
 		InnerWrap: sessionShell({ connection, loadFailure, notices, session, shell }),
@@ -88,6 +89,14 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		...(parseSearch === undefined ? {} : { parseSearch }),
 		...(stringifySearch === undefined ? {} : { stringifySearch }),
 		routeTree: root.addChildren([...topLevel]),
+	});
+	for (const route of topLevel) {
+		wrapErrorScreens(router, route);
+	}
+	router.subscribe("onBeforeRouteMount", ({ hrefChanged }) => {
+		if (hrefChanged) {
+			forgetCrash(router);
+		}
 	});
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;

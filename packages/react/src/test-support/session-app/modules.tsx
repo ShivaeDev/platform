@@ -13,8 +13,11 @@ import {
 	ClosedPage,
 	DeleteAccountButton,
 	DiaryView,
+	FragilePage,
 	Home,
 	MarketingPage,
+	MissingPage,
+	OwnErrorScreen,
 	SignIn,
 	SignOutButton,
 	StartPage,
@@ -134,11 +137,18 @@ export const brokenModule = clientModule({}, () => ({
 }));
 
 export const crashingModule = clientModule({}, () => ({
-	routes: (root) => [
-		createRoute({ component: Broken, getParentRoute: () => root, path: "/crash" }),
-		createRoute({ component: ClosedPage, getParentRoute: () => root, path: "/closed" }),
-		createRoute({ component: ClosedPage, errorComponent: () => <h1>Broken</h1>, getParentRoute: () => root, path: "/closed/guarded" }),
-	],
+	routes: (root) => {
+		const room = createRoute({ component: Outlet, getParentRoute: () => root, notFoundComponent: () => <h1>No such room</h1>, path: "/room" });
+		return [
+			createRoute({ component: FragilePage, getParentRoute: () => root, path: "/fragile" }),
+			createRoute({ component: FragilePage, getParentRoute: () => root, loader: () => Promise.resolve("loaded"), path: "/fragile/loaded" }),
+			createRoute({ component: FragilePage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/fragile/own-screen" }),
+			createRoute({ component: ClosedPage, getParentRoute: () => root, path: "/closed" }),
+			createRoute({ component: ClosedPage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/closed/own-screen" }),
+			createRoute({ component: MissingPage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/missing" }),
+			room.addChildren([createRoute({ component: ClosedPage, errorComponent: OwnErrorScreen, getParentRoute: () => room, path: "/closed" })]),
+		];
+	},
 }));
 
 export const marketingModule = clientModule({}, () => ({
