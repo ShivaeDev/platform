@@ -21,6 +21,13 @@ it("redactDefect masks an error's message, stack and fields and keeps its name a
 	expect(defect).toHaveProperty("stack", expect.stringContaining("password=<redacted>"));
 });
 
+it("redactDefect masks an error whose message, name or stack is missing", () => {
+	const unnamed = Object.assign(new Error("connect with password=hunter2-plaintext failed"), { name: undefined, stack: null });
+
+	expect(redactDefect(new Cause.NoSuchElementError())).toMatchObject({ message: "", name: "NoSuchElementError" });
+	expect(redactDefect(unnamed)).toMatchObject({ message: "connect with password=<redacted> failed", name: "Error", stack: undefined });
+});
+
 it("redactDefect masks a defect that is not an error and honours a widened policy", () => {
 	expect(redactDefect({ tenant: "acme", token: "tok-plaintext" })).toStrictEqual({ tenant: "acme", token: "<redacted>" });
 	expect(redactDefect({ tenant: "acme" }, (key) => key === "tenant")).toStrictEqual({ tenant: "<redacted>" });

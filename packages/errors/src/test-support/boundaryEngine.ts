@@ -142,3 +142,7 @@ export function declaresNoServiceUnavailable() {
 		state.boundary = rpcBoundary(Schema.Union([Conflict, InternalServerError]));
 	});
 }
+
+export function missingElement() {
+	return new Cause.NoSuchElementError();
+}
