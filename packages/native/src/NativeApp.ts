@@ -1,0 +1,45 @@
+import { Schema } from "effect";
+
+// Android allows no hyphen and Apple no underscore, so an id both stores accept has neither.
+const AppId = Schema.String.check(
+	Schema.isPattern(/^[a-z][\da-z]*(?:\.[a-z][\da-z]*)+$/iu, {
+		expected: "an app id both stores accept, such as com.example.notes: names of letters and digits joined by dots, each starting with a letter",
+	}),
+);
+
+const HttpsOrigin = Schema.String.check(
+	Schema.isPattern(/^https:\/\/(?:[\da-z](?:[\da-z-]*[\da-z])?\.)+[a-z][\da-z-]*(?::\d{1,5})?$/u, {
+		expected: "an https origin in lower case with nothing after the host, such as https://notes.example.com",
+	}),
+);
+
+const AppleTeam = Schema.String.check(
+	Schema.isPattern(/^[\dA-Z]{10}$/u, { expected: "an Apple team id of ten capital letters and digits, such as ABCDE12345" }),
+);
+
+const PlayCertificate = Schema.String.check(
+	Schema.isPattern(/^(?:[\dA-F]{2}:){31}[\dA-F]{2}$/u, {
+		expected: "a SHA-256 certificate fingerprint as Play Console shows it: 32 pairs of capital hex digits joined by colons",
+	}),
+);
+
+// Apple reads *, ? and $ in a path as patterns, which an Android intent filter cannot repeat, so only a final /* is a pattern here.
+const Link = Schema.TemplateLiteral(["/", Schema.String]).check(
+	Schema.isPattern(/^\/(?:[\w!%&'()+,.:;=@~-]+\/)*(?:[\w!%&'()+,.:;=@~-]+|\*)?$/u, {
+		expected: "an exact path such as /reset-password, or a path ending in /* such as /join/*",
+	}),
+);
+
+export const NativeApp = Schema.Struct({
+	association: Schema.optionalKey(
+		Schema.Struct({
+			appleTeam: AppleTeam,
+			links: Schema.optionalKey(Schema.NonEmptyArray(Link)),
+			playCertificates: Schema.Array(PlayCertificate),
+		}),
+	),
+	id: AppId,
+	origin: HttpsOrigin,
+});
+
+export type NativeApp = typeof NativeApp.Type;

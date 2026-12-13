@@ -33,6 +33,12 @@ When frontmatter names several packages, attribute every bullet to exactly one o
 
 `pnpm changelog:check` rejects unattributed bullets and names the changeset file. A pull request that releases nothing may edit or delete a pending changeset, such as to withdraw a change before it ships. A release PR may only add attribution to the changesets it leaves pending, keeping their frontmatter and bullet wording. Released history remains unchanged.
 
+## Add a package
+
+npm accepts the first version of a new name only from a maintainer with two-factor authentication, so a release that contains a package whose name is unclaimed fails. Until the name is claimed, the new package has `"private": true` in its manifest, stays at `0.0.0` and has no changeset: the planner refuses a changeset that names a private package, publishing skips it, and Quality's `manifests/platform-shell` keeps it out of `@shivaedev/platform`.
+
+After a maintainer has claimed the name on npm with a `0.0.0` placeholder and added this repository's `publish.yml` as its trusted publisher, one pull request starts publishing. It removes `private` and any README sentence that says the package is not on npm, adds a runtime package to `packages/platform/package.json` and, at `0.0.0`, to `examples/starter/published-versions.json`, and adds a changeset that names the package as `minor` with an `### Added` entry. The next release publishes it.
+
 ## Rename or remove packages
 
 To rename a package, change its manifest name and add a changeset naming the new package with its bump. Under `### Breaking`, name the old package and explain the dependency and import changes consumers need:

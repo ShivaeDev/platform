@@ -1,0 +1,30 @@
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { HttpServer } from "effect/http";
+import { RpcGroup } from "effect/rpc";
+import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { appHost } from "@shivaedev/server/appHost.ts";
+import type { NativeApp } from "#NativeApp.ts";
+import { nativeOrigins } from "#nativeOrigins.ts";
+import { nativeAssociation } from "#server/nativeAssociation.ts";
+
+const sessions = Effect.fnUntraced(function* (app: NativeApp) {
+	return {
+		nativeOrigins: yield* Schema.decodeUnknownEffect(NativeOrigins)(nativeOrigins(app)),
+		origin: () => false,
+		provider: { get: () => Effect.succeed(Option.none()) },
+	} satisfies SessionPolicy["Service"];
+});
+
+export const startHost = Effect.fnUntraced(function* (app: NativeApp) {
+	const services = yield* Layer.build(
+		appHost({
+			config: { port: 0 },
+			group: RpcGroup.make(),
+			handlers: Layer.empty,
+			routes: nativeAssociation(app),
+			sessions: Layer.effect(SessionPolicy, Effect.orDie(sessions(app))),
+		}),
+	);
+	return HttpServer.formatAddress(Context.get(services, HttpServer.HttpServer).address);
+});
