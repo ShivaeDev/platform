@@ -10,6 +10,7 @@ import { Diary, Workspace } from "#test/session-app/backend.ts";
 import {
 	Broken,
 	ClockPage,
+	ClosedPage,
 	DeleteAccountButton,
 	DiaryView,
 	Home,
@@ -129,6 +130,14 @@ export const brokenModule = clientModule({}, () => ({
 			},
 			path: "/sealed",
 		}),
+	],
+}));
+
+export const crashingModule = clientModule({}, () => ({
+	routes: (root) => [
+		createRoute({ component: Broken, getParentRoute: () => root, path: "/crash" }),
+		createRoute({ component: ClosedPage, getParentRoute: () => root, path: "/closed" }),
+		createRoute({ component: ClosedPage, errorComponent: () => <h1>Broken</h1>, getParentRoute: () => root, path: "/closed/guarded" }),
 	],
 }));
 

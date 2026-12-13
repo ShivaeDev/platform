@@ -1,4 +1,4 @@
-import { type AnyRouter, notFound, useRouter } from "@tanstack/react-router";
+import { type AnyRouter, notFound, rootRouteId, useRouter } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useEffect, useRef } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
@@ -15,8 +15,14 @@ export function useCan(): (permission: Permission) => boolean {
 	return (permission) => can(context?.session, permission);
 }
 
-function refused(): never {
-	throw notFound();
+function ownsNotFound(router: AnyRouter, routeId: string): boolean {
+	return routeId !== rootRouteId && router.routesById[routeId]?.options.notFoundComponent !== undefined;
+}
+
+// The router hands a not-found result that crosses a route's own error component to that route, which then has no not-found screen for it, and
+// no route above takes it. Naming the root keeps the refusal on the root's screen unless a matched route has a screen of its own.
+function refuse(router: AnyRouter | undefined): never {
+	throw notFound(router === undefined || router.state.matches.some(({ routeId }) => ownsNotFound(router, routeId)) ? {} : { routeId: rootRouteId });
 }
 
 function grantKey(session: PermissionSession | null | undefined) {
@@ -27,8 +33,7 @@ function grantKey(session: PermissionSession | null | undefined) {
 }
 
 // Route guards read the session when a navigation loads, so a session refreshed in place reruns them here.
-function useGuardRerun(session: PermissionSession | null | undefined) {
-	const router: AnyRouter | undefined = useRouter({ warn: false });
+function useGuardRerun(router: AnyRouter | undefined, session: PermissionSession | null | undefined) {
 	const grants = grantKey(session);
 	const guardedRef = useRef(grants);
 	useEffect(() => {
@@ -40,6 +45,7 @@ function useGuardRerun(session: PermissionSession | null | undefined) {
 }
 
 export function PermissionBoundary({ children, session }: PermissionBoundaryProps): ReactNode {
-	useGuardRerun(session);
-	return createElement(PermissionContext.Provider, { value: { refused, session } }, children);
+	const router: AnyRouter | undefined = useRouter({ warn: false });
+	useGuardRerun(router, session);
+	return createElement(PermissionContext.Provider, { value: { refused: () => refuse(router), session } }, children);
 }

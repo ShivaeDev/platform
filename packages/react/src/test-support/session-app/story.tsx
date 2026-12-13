@@ -1,4 +1,4 @@
-import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { createMemoryHistory, isNotFound, type RouterHistory } from "@tanstack/react-router";
 import { Cause, Clock, Effect, Layer, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
@@ -112,8 +112,20 @@ export const sessionApps = storyKit(
 						}
 					}),
 				),
+			goesForward: () =>
+				settled(state, screen, () =>
+					screen.act("the visitor goes forward", () => {
+						const history = state.history;
+						if (history === "browser" || history === undefined) {
+							window.history.forward();
+						} else {
+							history.forward();
+						}
+					}),
+				),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
+			hidePages: () => settled(state, screen, () => driver(state, screen).click({ name: "Hide", role: "button" })),
 			location: () => Effect.sync(() => opened(state).location().href),
 			minutePasses: () =>
 				settled(state, screen, () =>
@@ -181,7 +193,8 @@ function storyClockRuntime(clock: Clock.Clock) {
 
 const CAUGHT = {
 	"a broken screen": (error: unknown) => error instanceof Error && error.message === "Broken screen",
-	"the loader's refusal as not found": (error: unknown) => Predicate.hasProperty(error, "isNotFound") && error.isNotFound === true,
+	"the loader's refusal as not found": isNotFound,
+	"the page's refusal as not found": isNotFound,
 	"the shell's failed read": (error: unknown) => Predicate.isTagged(error, "InternalServerError"),
 };
 

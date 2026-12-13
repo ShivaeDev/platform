@@ -1,9 +1,10 @@
 import { useAtomSet } from "@effect/atom-react";
-import { Link } from "@tanstack/react-router";
+import { CatchBoundary, Link } from "@tanstack/react-router";
 import { Effect, Option, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { type Notice, NoticeHost } from "#client/notices.ts";
 import { useQuery } from "#client/resultState.ts";
@@ -90,6 +91,13 @@ export function Broken(): ReactElement {
 	throw new Error("Broken screen");
 }
 
+const closed = Atom.make(Effect.fail(new Forbidden({ message: "Closed to alice" })));
+
+export function ClosedPage(): ReactElement {
+	useQuery(closed);
+	return <h1>Closed</h1>;
+}
+
 function workspaceName(data: unknown): string {
 	return Predicate.hasProperty(data, "name") && Predicate.isString(data.name) ? data.name : "an unnamed workspace";
 }
@@ -121,6 +129,35 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 			<WorkspaceBar />
 			{children}
 		</div>
+	);
+}
+
+function Crashed(): ReactElement {
+	return <h1>This page crashed</h1>;
+}
+
+export function ShellWithCrashBoundary({ children }: { readonly children: ReactNode }): ReactElement {
+	return (
+		<Shell>
+			<Link to="/count">Count</Link>
+			<Link to="/crash">Crash</Link>
+			<CatchBoundary errorComponent={Crashed} getResetKey={() => "app"}>
+				{children}
+			</CatchBoundary>
+		</Shell>
+	);
+}
+
+export function ShellWithPrivacyScreen({ children }: { readonly children: ReactNode }): ReactElement {
+	const [hidden, setHidden] = useState(false);
+	const shown = hidden ? <h1>Hidden</h1> : children;
+	return (
+		<Shell>
+			<button onClick={() => setHidden(true)} type="button">
+				Hide
+			</button>
+			{shown}
+		</Shell>
 	);
 }
 

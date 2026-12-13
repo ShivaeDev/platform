@@ -2,6 +2,7 @@ import { type AnyRouter, rootRouteId, type StaticDataRouteOption, useRouter, use
 import { type ComponentType, createElement, Fragment, type ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
 import { LoadFailureContext } from "#client/adapters/routeLoadFailure.ts";
+import { Pages, useShellGeneration } from "#client/adapters/shellRecovery.ts";
 import type { AppConnection } from "#client/app.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
@@ -28,6 +29,7 @@ function outsideShell(staticData: StaticDataRouteOption | undefined, signedIn: b
 export function sessionShell({ connection, loadFailure, notices, session, shell }: Shell) {
 	return function SessionShell(props: { readonly children: ReactNode }) {
 		const router = useRouter<AnyRouter>();
+		const generation = useShellGeneration(router);
 		const current = session();
 		const signedIn = current !== null && current !== undefined;
 		// The first render has no matches until its load finishes, so it reads the routes the location will match, and a prerendered page hydrates without the shell.
@@ -38,8 +40,13 @@ export function sessionShell({ connection, loadFailure, notices, session, shell 
 					? state.matches.some((match) => outsideShell(match.staticData, signedIn) || (match.routeId === rootRouteId && match.status === "error"))
 					: router.getMatchedRoutes(state.location.pathname)[0].some((route) => outsideShell(route.options.staticData, signedIn)),
 		});
-		const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children));
-		const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, createElement(notices ?? PassThrough, null, page));
+		const routes = createElement(Pages, null, props.children);
+		const page = bare ? routes : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, routes));
+		const children = createElement(
+			LoadFailureContext.Provider,
+			{ key: generation, value: loadFailure },
+			createElement(notices ?? PassThrough, null, page),
+		);
 		return createElement(ConnectionProvider, { client: connection }, createElement(PermissionBoundary, { children, session: current }));
 	};
 }

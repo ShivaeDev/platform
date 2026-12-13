@@ -6,6 +6,7 @@ import {
 	clockModule,
 	countHomeModule,
 	countShellModule,
+	crashingModule,
 	deskModule,
 	guardedMarketingModule,
 	journalModule,
@@ -16,10 +17,12 @@ import {
 	vaultModule,
 	workspaceShellModule,
 } from "#test/session-app/modules.tsx";
-import { NotFound, ShellWithNotices } from "#test/session-app/screens.tsx";
+import { NotFound, ShellWithCrashBoundary, ShellWithNotices, ShellWithPrivacyScreen } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
 	"a notice host of its own in the shell": { routing: { shell: ShellWithNotices }, stops: true },
+	"a shell that can hide its pages": { routing: { shell: ShellWithPrivacyScreen } },
+	"an error boundary and links in the shell": { routing: { shell: ShellWithCrashBoundary } },
 	"its own not-found page": { routing: { notFound: NotFound } },
 	"no routing options": { routing: {} },
 } satisfies Record<string, { routing: SessionRouting; stops?: true }>;
@@ -37,6 +40,7 @@ export const SITES = {
 	"a marketing home and an about page but no home of its own": { home: false, modules: [marketingModule] },
 	"a marketing home at / and an about page": { home: true, modules: [marketingModule] },
 	"a marketing page that asks for a session": { home: true, modules: [guardedMarketingModule], stops: true },
+	"a page that crashes and a page the server refuses": { home: true, modules: [crashingModule] },
 	"a shell that reads the workspace": { home: true, modules: [workspaceShellModule] },
 	"a shell whose first workspace read fails": { home: true, modules: [workspaceShellModule], workspace: ["InternalServerError"] },
 	"a shell, a start page and a vault under a layout that loads the count": {
