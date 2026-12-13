@@ -1,6 +1,6 @@
 import { type AnyRoute, type AnyRouter, type ErrorComponentProps, type ErrorRouteComponent, isNotFound } from "@tanstack/react-router";
 import { createElement } from "react";
-import { forgetCrash } from "#client/adapters/crashReports.ts";
+import { forgetCrash } from "#client/crashReports.ts";
 import { childrenOf } from "#client/marketingRoutes.ts";
 
 // Once a route's own error screen has rendered a not-found result, the router marks the result as that route's, and no not-found screen above takes

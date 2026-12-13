@@ -9,13 +9,13 @@ import {
 } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ComponentType, ReactNode } from "react";
-import { forgetCrash, reportCrash } from "#client/adapters/crashReports.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
+import { forgetCrash, reportCrash } from "#client/crashReports.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";

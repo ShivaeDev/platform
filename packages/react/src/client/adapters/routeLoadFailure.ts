@@ -5,8 +5,8 @@ import { type ComponentType, createContext, createElement, type ReactNode, useCo
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { useQueryRetry } from "#adapters/useQueryRetry.ts";
-import { forgetCrash } from "#client/adapters/crashReports.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
+import { forgetCrash } from "#client/crashReports.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
