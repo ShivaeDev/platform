@@ -138,6 +138,8 @@ export const brokenModule = clientModule({}, () => ({
 
 export const crashingModule = clientModule({}, () => ({
 	routes: (root) => {
+		const lay = createRoute({ component: Outlet, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/lay" });
+		const plain = createRoute({ component: Outlet, getParentRoute: () => lay, path: "/plain" });
 		const room = createRoute({ component: Outlet, getParentRoute: () => root, notFoundComponent: () => <h1>No such room</h1>, path: "/room" });
 		return [
 			createRoute({ component: FragilePage, getParentRoute: () => root, path: "/fragile" }),
@@ -146,6 +148,10 @@ export const crashingModule = clientModule({}, () => ({
 			createRoute({ component: ClosedPage, getParentRoute: () => root, path: "/closed" }),
 			createRoute({ component: ClosedPage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/closed/own-screen" }),
 			createRoute({ component: MissingPage, errorComponent: OwnErrorScreen, getParentRoute: () => root, path: "/missing" }),
+			lay.addChildren([
+				createRoute({ component: FragilePage, getParentRoute: () => lay, path: "/child" }),
+				plain.addChildren([createRoute({ component: FragilePage, getParentRoute: () => plain, path: "/grandchild" })]),
+			]),
 			room.addChildren([createRoute({ component: ClosedPage, errorComponent: OwnErrorScreen, getParentRoute: () => room, path: "/closed" })]),
 		];
 	},

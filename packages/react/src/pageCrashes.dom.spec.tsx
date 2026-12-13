@@ -134,3 +134,24 @@ for (const [path, page, shown] of [
 		},
 	);
 }
+
+for (const [path, page] of [
+	["/lay/child", "a page that throws"],
+	["/lay/plain/grandchild", "a page that throws under a layout without a screen"],
+] as const) {
+	sessionApps.it(
+		`${page} inside a layout with its own error screen shows the layout's screen, whose reset opens the page once the cause is gone`,
+		[openedAt(path, "alice", { ...inShell, caught: "a broken screen" })],
+		function* ({ errorReports, heading, pageIsFixed, pressTryAgain }) {
+			yield* outcomes([
+				["heading", () => heading(), "Broken screen"],
+				["reports", () => errorReports(), [report]],
+			]);
+			yield* pageIsFixed();
+
+			yield* pressTryAgain();
+
+			expect(yield* heading()).toBe("Fragile page");
+		},
+	);
+}
