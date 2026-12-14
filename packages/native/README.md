@@ -60,7 +60,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 
 ### Start the app on the phone
 
-Write the phone's entry beside the web's, in `src/client/native.tsx`:
+Write the phone's entry beside the web's, in `src/client/startPhone.tsx`:
 
 ```tsx
 import { Effect } from "effect";
@@ -87,15 +87,17 @@ export function startPhone(container: Element) {
 const client = createAuthClient({ baseURL: baseUrl, plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
 ```
 
-`sync` builds the page with Vite's mode `native`, so the web's entry, `src/client/main.tsx`, chooses by the mode:
+`sync` builds the page with Vite's mode `native`, so the web's entry, `src/client/main.tsx`, chooses by the mode. Starting on the phone takes time, so this entry runs with `Effect.runPromise`; `Effect.runSync` would stop at the first wait:
 
 ```tsx
 if (import.meta.env.MODE === "native") {
-	const { startPhone } = yield* Effect.promise(() => import("#client/native.tsx"));
+	const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
 	return yield* startPhone(container);
 }
 startApp(container, makeAuth({ baseUrl: window.location.origin }));
 ```
+
+TypeScript knows `import.meta.env` once `compilerOptions` in `tsconfig.json` names Vite's types: `"types": ["node", "react", "react-dom", "vite/client"]`.
 
 Keep the `import()` inside the condition. Vite then leaves the phone's entry, Capacitor and its plugins out of the web build.
 

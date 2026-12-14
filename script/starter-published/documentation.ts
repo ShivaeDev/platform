@@ -3,7 +3,8 @@ import { Effect, FileSystem } from "effect";
 import ts from "typescript";
 import { requireThat } from "#package-check/io.ts";
 import { checkRuntimeImports } from "#starter-published/checkRuntimeImports.ts";
-import { type DocumentedImport, documentedImports, importProbe, packageName } from "#starter-published/imports.ts";
+import { type DocumentedImport, documentedImports, importLabel, importProbe, packageName } from "#starter-published/imports.ts";
+import { stylesheetProblems } from "#starter-published/stylesheetProblems.ts";
 
 export const readDocumentation = Effect.fn("Published.readDocumentation")(function* (root: string, versions: Readonly<Record<string, string>>) {
 	const fs = yield* FileSystem.FileSystem;
@@ -33,13 +34,19 @@ export const checkDocumentation = Effect.fn("Published.checkDocumentation")(func
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = join(consumer, "documented-imports.ts");
-	yield* fs.writeFileString(path, entries.map(importProbe).join("\n"));
+	const stylesheets = entries.filter(isStylesheet);
+	const modules = entries.filter((entry) => !isStylesheet(entry));
+	yield* fs.writeFileString(path, modules.map(importProbe).join("\n"));
 	const program = yield* Effect.sync(() => probeProgram(path));
-	const problems = importProblems(program, entries, versions);
+	const problems = [...importProblems(program, modules, versions), ...(yield* stylesheetProblems(consumer, stylesheets, versions))];
 	yield* requireThat(problems.length === 0, `Published documentation API check failed:\n${problems.join("\n")}`);
-	yield* checkRuntimeImports(consumer, runtimeEntries(program, path, entries), versions);
+	yield* checkRuntimeImports(consumer, runtimeEntries(program, path, modules), versions);
 	yield* Effect.log(`Checked ${entries.length} documented imports against ${source}.`);
 });
+
+function isStylesheet(entry: DocumentedImport): boolean {
+	return entry.name === undefined && entry.specifier.endsWith(".css");
+}
 
 function probeProgram(path: string): ts.Program {
 	return ts.createProgram([path], {
@@ -59,11 +66,7 @@ function importProblems(program: ts.Program, entries: readonly DocumentedImport[
 		const line = diagnostic.file?.getLineAndCharacterOfPosition(diagnostic.start ?? 0).line;
 		const entry = line === undefined ? undefined : entries[line];
 		const detail = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
-		if (entry === undefined) {
-			return detail;
-		}
-		const name = packageName(entry.specifier);
-		return `${name}@${versions[name]}: import ${entry.name ?? "*"} from ${entry.specifier} (${entry.source}): ${detail}`;
+		return entry === undefined ? detail : `${importLabel(entry, versions)}: ${detail}`;
 	});
 }
 
