@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.77.0 - 2026-12-14
+
+### Added
+
+- `useBrowserErrors`, `SessionApp`'s route error reports and `browserTracing` send to the named host. Without one they send to the page's own origin, as before.
+- Error reports to a named host on another origin carry its credential and no cookie, so a host with `browserErrors.requireSession` records a signed-in page's errors.
+- `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts` returns the named host's origin, or the page's own, for links that leave the app.
+
 ## 0.76.0 - 2026-12-14
 
 ### Changed
