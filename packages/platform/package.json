@@ -43,6 +43,7 @@
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/local-postgres": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
+		"@shivaedev/native": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/reconciler": "workspace:*",

@@ -83,4 +83,4 @@ The statements name the host, `notes.example.com`, while the app's page is on `a
 
 ### Availability
 
-The package is private to this repository, and npm has no version of it. It needs `effect`.
+Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`.

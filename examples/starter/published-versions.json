@@ -25,6 +25,7 @@
 	"@shivaedev/jobs": "0.53.1",
 	"@shivaedev/local-postgres": "0.18.2",
 	"@shivaedev/mcp": "0.15.3",
+	"@shivaedev/native": "0.0.0",
 	"@shivaedev/platform": "0.64.0",
 	"@shivaedev/quality": "0.100.3",
 	"@shivaedev/rate-limit": "0.9.8",
