@@ -15,7 +15,13 @@ interface CapacitorFiles {
 const WRITTEN_BY_CAPACITOR: Readonly<Record<Platform, CapacitorFiles>> = {
 	android: {
 		cordova: "android/capacitor-cordova-android-plugins",
-		files: ["android/app/capacitor.build.gradle", "android/app/src/main/res/xml/config.xml", "android/capacitor.settings.gradle"],
+		files: [
+			"android/app/capacitor.build.gradle",
+			"android/app/src/main/assets/capacitor.config.json",
+			"android/app/src/main/assets/capacitor.plugins.json",
+			"android/app/src/main/res/xml/config.xml",
+			"android/capacitor.settings.gradle",
+		],
 		folders: ["android/app/src/main/assets"],
 	},
 	ios: {

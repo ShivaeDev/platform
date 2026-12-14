@@ -97,20 +97,47 @@ phoneProjects.it("a page that returns to what it was leaves no file of another b
 	expect(yield* differences()).toStrictEqual([]);
 });
 
+phoneProjects.it("sync makes gradlew executable again when nothing else changed", [synced()], function* ({ losesExecution, runs, syncs }) {
+	yield* losesExecution("android/gradlew");
+
+	yield* outcomes([
+		["before", () => runs("android/gradlew"), false],
+		["sync", () => syncs("android"), ["android/: current"]],
+		["after", () => runs("android/gradlew"), true],
+	]);
+});
+
+phoneProjects.it(
+	"a .gitignore that is a link gets the lines in the file it points to, and stays a link",
+	[holds("shared/ignored", "/secret\n"), linked(".gitignore", "shared/ignored")],
+	function* ({ filesBelow, gitignore, syncs }) {
+		yield* syncs();
+
+		yield* outcomes([
+			["what git reads", () => gitignore(), "/secret\n/android/\n/ios/\n/dist-native/\n/capacitor.config.json\n"],
+			["the files the link leads to", () => filesBelow("shared"), ["ignored"]],
+		]);
+	},
+);
+
 const LINKED = [
-	["a folder of a project", "android/app/src/main/java/com/example"],
-	["a file of a project", "ios/App/App/Info.plist"],
-	["a folder Capacitor empties", "android/app/src/main/assets"],
-	["the built page", "dist-native/page"],
+	["a folder of a project", "android/app/src/main/java/com/example", "kept"],
+	["a file of a project", "ios/App/App/Info.plist", "kept/mine.txt"],
+	["a folder Capacitor writes to", "android/app/src/main/assets", "kept"],
+	["the settings Capacitor writes for Android", "android/app/src/main/assets/capacitor.config.json", "kept/mine.txt"],
+	["the plugins Capacitor lists for Android", "android/app/src/main/assets/capacitor.plugins.json", "kept/mine.txt"],
+	["the settings Capacitor writes for iOS", "ios/App/App/capacitor.config.json", "kept/mine.txt"],
+	["the plugins Capacitor lists for iOS", "ios/App/CapApp-SPM/Package.swift", "kept/mine.txt"],
+	["the built page", "dist-native/page", "kept"],
 ] as const;
 
-for (const [what, place] of LINKED) {
+for (const [what, place, target] of LINKED) {
 	phoneProjects.it(
 		`sync refuses a link in place of ${what}, and leaves what it points to alone`,
-		[holds("kept/notes/MainActivity.java", "// mine\n"), synced()],
+		[holds("kept/mine.txt", "mine\n"), synced()],
 		function* ({ declares, differences, links, remembers, syncs }) {
 			yield* declares("has another id", { ...notes.app, id: "org.example.journal" });
-			yield* links(place, `${"../".repeat(place.split("/").length - 1)}kept`);
+			yield* links(place, `${"../".repeat(place.split("/").length - 1)}${target}`);
 			yield* remembers();
 
 			yield* outcomes([

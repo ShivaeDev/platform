@@ -116,7 +116,7 @@ phoneProjects.it(
 	},
 );
 
-phoneProjects.it("Android copies nothing of the app to the cloud or to the person's next phone", [], function* ({ android, syncs }) {
+phoneProjects.it("Android copies nothing of the app to the cloud or to the person's next Android phone", [], function* ({ android, syncs }) {
 	yield* syncs("android");
 
 	yield* outcomes([["Android", () => android(), { keepsFromCloud: EVERY_PLACE, keepsFromNextPhone: EVERY_PLACE }]]);

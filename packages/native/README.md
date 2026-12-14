@@ -56,14 +56,14 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 
 Run `shivaedev-native sync` in the application's folder after a change to the declaration, the page or the installed plugins, or `shivaedev-native sync android` or `ios` for one of them. It builds the page with `vite build --mode native` into `dist-native/`, writes `capacitor.config.json`, `android/` and `ios/`, and has Capacitor link the page and the native plugins into both. Then Android Studio, Gradle or Xcode build them as they build any other Capacitor project. The page's `index.html` has to say `viewport-fit=cover`, because without it the phone reports no safe areas to the page.
 
-The projects hold what the declaration asks for and nothing else: an app without optional keys asks Android for `INTERNET` alone, and opens no links. Android is told to copy none of the app's data to the cloud or to a new phone. A file input with `capture` opens the camera on Android, which needs no permission there. A key you remove takes its entries with it on the next run. A run that changes nothing writes nothing, so Gradle and Xcode build only what changed.
+The projects hold what the declaration asks for and nothing else: an app without optional keys asks Android for `INTERNET` alone, and opens no links. Android is told to leave the app's data out of cloud backups and out of the transfer to another Android phone. A file input with `capture` opens the camera on Android, which needs no permission there. A key you remove takes its entries with it on the next run. A run that changes nothing writes nothing, so Gradle and Xcode build only what changed.
 
 Change the declaration, not the projects: a run puts back every generated file that was edited. Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it like an installed one. Whatever Capacitor plugin the application lists is linked with the permissions its own manifest brings. The projects leave out the Firebase setup of Capacitor's template, so `google-services.json` and push notifications through Firebase are not supported.
 
 `sync` adds what it generates to `.gitignore` when git does not ignore it yet. It checks everything before it writes, and refuses to touch:
 
 - an `android/`, `ios/`, `dist-native/` or `capacitor.config.json` it did not generate, and a `capacitor.config.ts` or `.js`, which Capacitor would read instead. Move or delete them to start generating.
-- a link in place of anything it writes or deletes, because it would reach what the link points to.
+- a link in place of anything it or Capacitor writes or deletes in the projects, `dist-native/` or `capacitor.config.json`, because it would reach what the link points to. Your `.gitignore` may be a link, and the file it points to gets the lines.
 - a plugin with a link that leads nowhere or back to itself, which stops Capacitor halfway.
 - a Capacitor version whose project template has another list of files, or differs in a file that `sync` edits, replaces or leaves out. The message names the version and each file.
 
@@ -122,11 +122,6 @@ The statements name the host, `notes.example.com`, while the app's page is on `a
 
 ### Install
 
-Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`. Everything else is an optional peer, so an application that only declares its app and serves its association installs nothing more. The command runs on `@effect/platform-node` and `@effect/platform-node-shared`, and needs Capacitor and its plugins in the application's own `package.json`, beside `vite`. When Capacitor or a plugin is missing it refuses to run and prints the `pnpm add` for it:
-
-```sh
-pnpm add @capacitor/core @capacitor/android @capacitor/ios @capacitor/app @aparajita/capacitor-secure-storage
-pnpm add --save-dev @capacitor/cli @effect/platform-node @effect/platform-node-shared
-```
+Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`. Everything else is an optional peer, so an application that only declares its app and serves its association installs nothing more. The command runs on `@effect/platform-node` and `@effect/platform-node-shared`, both in the version of your `effect`, and needs Capacitor and its plugins in the application's own `package.json`, beside `vite`. Do not add Capacitor by hand, because the projects fit one version of it. Run `pnpm shivaedev-native sync`: while a package is missing, it writes nothing and prints the `pnpm add` command with the right versions. Run that command, then `sync` again.
 
 Compiling needs a JDK 21 and the Android SDK, or Xcode on a Mac.

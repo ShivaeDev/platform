@@ -68,7 +68,7 @@ const writeProject = Effect.fn("Native.writeProject")(function* (
 	const path = yield* Path.Path;
 	const { files, folder: platform, record } = project;
 	const changes = yield* writeOutput(root, project);
-	if (platform === "android" && changes > 0) {
+	if (platform === "android") {
 		yield* fs.chmod(path.join(root, platform, "gradlew"), 0o755);
 	}
 	const relinked = (yield* linkedState(root, platform, packages)) !== record.linked;

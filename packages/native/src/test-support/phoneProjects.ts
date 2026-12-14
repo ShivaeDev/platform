@@ -111,6 +111,12 @@ export const phoneProjects = storyKit({
 			story.tell(`someone puts a link to ${target} in place of ${file}`);
 			yield* putLink(engine.root, file, target);
 		}),
+		losesExecution: Effect.fn("NativeStory.losesExecution")(function* (file: string) {
+			story.tell(`${file} is no longer executable`);
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			yield* fs.chmod(path.join(engine.root, file), 0o644);
+		}),
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
 			engine.remembered = contentsOf(yield* filesOf(engine.root));
 		}),
@@ -120,6 +126,7 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			yield* fs.remove(path.join(engine.root, file), { recursive: true });
 		}),
+		runs: (file: string) => Effect.map(runCommand("test", ["-x", file], { cwd: engine.root, extendEnv: true }), ({ exitCode }) => exitCode === 0),
 		syncs: (...platforms: readonly Platform[]) => {
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
 			return runSync(engine.root, platforms);
