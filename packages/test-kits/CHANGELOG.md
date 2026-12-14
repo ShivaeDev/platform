@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 - 2026-12-14
+
+### Added
+
+- `fakePhone` takes `parts`, and `fakeHaptics` and `fakeStore` fake the plugins of both parts.
+
 ## 0.33.0 - 2026-12-14
 
 ### Added
