@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 - 2026-12-14
+
+### Added
+
+- `shivaedev-native sync --host http://localhost:3000` makes a development build that signs in to a server on your computer and gets its live updates. It is named `Dev <name>`, reaches only `localhost` without encryption, and neither Gradle nor Xcode builds a release of it. `sync` without `--host` returns to the declared origin.
+
+### Changed
+
+- `sync` prints `pnpm add --save-catalog` in an application that keeps its versions in a pnpm catalog.
+- No build of a phone app writes to the device log what the page and its plugins say to each other, because the login is part of it.
+
+### Fixed
+
+- The area behind the system bars and the keyboard has the page's own background once the page is there, and follows its theme, instead of keeping the launch screen's color. On Android the launch screen stays until the page has said its color. Run `sync` to get it.
+
 ## 0.5.0 - 2026-12-14
 
 ### Added

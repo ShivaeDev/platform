@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.7 - 2026-12-14
+
+### Fixed
+
+- `code/unused` accepts the packages that `@shivaedev/native` asks an application to list, the plugins of the parts it imports, and a Capacitor plugin with native code alone. It reports a Capacitor plugin that nothing needs also when the Android and iOS projects have been generated.
+
 ## 0.100.6 - 2026-12-14
 
 ### Changed

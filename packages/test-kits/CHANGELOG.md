@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.0 - 2026-12-14
+
+### Added
+
+- `fakePhone` has `barsBackground()`, the color that Android was last given for the area around the page.
+
 ## 0.35.0 - 2026-12-14
 
 ### Added
