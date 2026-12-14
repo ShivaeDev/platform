@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.5 - 2026-12-14
+
+### Fixed
+
+- Declaring `nativeOrigins` no longer refuses requests to the auth route that carry no session: OAuth clients from other origins register and get their tokens, and login providers that post their answer reach the callback.
+
 ## 0.55.4 - 2026-12-14
 
 ### Fixed
