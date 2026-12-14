@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.69.0 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/native` from 0.3.0 to 0.4.0.
+
+### Breaking
+
+- `@shivaedev/native`: `defineNativeApp` returns a type that knows the declared parts, and it and `startNative` no longer accept a value annotated as `NativeApp`. Remove the annotation and pass the declaration as `defineNativeApp` returned it.
+
 ## 0.68.0 - 2026-12-14
 
 ### Changed
