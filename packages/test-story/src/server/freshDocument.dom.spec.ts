@@ -1,4 +1,4 @@
-import { describe } from "vitest";
+import { describe, expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { assetDocument } from "#test/assetDocument.ts";
 
@@ -23,3 +23,21 @@ describe("a story after one that left the window busy", { shuffle: false }, () =
 		},
 	);
 });
+
+assetDocument.it(
+	"a document request that its stopped host refuses leaves no document work running",
+	[],
+	function* ({ documentWork, hostRefusesRequest }) {
+		expect(yield* hostRefusesRequest()).toBe("refused");
+
+		expect(yield* documentWork()).toBe("idle");
+	},
+);
+
+assetDocument.it(
+	"the next story gets its document although a late request from the story before is refused meanwhile",
+	[],
+	function* ({ nextDocument }) {
+		expect(yield* nextDocument()).toBe("fresh");
+	},
+);

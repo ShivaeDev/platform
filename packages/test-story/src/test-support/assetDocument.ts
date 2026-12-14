@@ -4,11 +4,18 @@ import type { Window } from "happy-dom";
 import { vi } from "vitest";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { domNavigate } from "#server/adapters/domNavigate.ts";
+import { freshDomWindow } from "#server/adapters/freshDomWindow.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
 
 declare const window: Window;
+
+const STOPPED_PAGE = "https://stopped.test/page";
+
+function within(done: string, work: Effect.Effect<void>) {
+	return withLive(work.pipe(Effect.as(done), Effect.timeoutOrElse({ duration: "1 second", orElse: () => Effect.succeed("still running") })));
+}
 
 export const assetDocument = storyKit({
 	clock: "test",
@@ -31,7 +38,8 @@ export const assetDocument = storyKit({
 <script type="module" src="https://assets.test/site.js"></script>
 </head><body><h1>Page with external assets</h1></body></html>`);
 		});
-		yield* routeOutbound({ "assets.test": url, "provider.test": url });
+		const stoppedUrl = yield* Effect.scoped(domHost(() => undefined));
+		yield* routeOutbound({ "assets.test": url, "provider.test": url, "stopped.test": stoppedUrl });
 		return { errors, requests };
 	},
 	name: "asset document",
@@ -39,13 +47,15 @@ export const assetDocument = storyKit({
 	verbs: ({ errors, requests }, story) => ({
 		address: () => Effect.sync(() => window.location.href),
 		documentWork: () =>
-			withLive(
-				Effect.promise(() => window.happyDOM.waitUntilComplete()).pipe(
-					Effect.as("idle"),
-					Effect.timeoutOrElse({ duration: "1 second", orElse: () => Effect.succeed("still running") }),
-				),
+			within(
+				"idle",
+				Effect.promise(() => window.happyDOM.waitUntilComplete()),
 			),
 		heading: () => Effect.sync(() => document.querySelector("h1")?.textContent ?? "no heading"),
+		hostRefusesRequest: () => {
+			story.tell("send a document request to a host that has stopped and wait for its refusal");
+			return Effect.promise(() => window.fetch(STOPPED_PAGE).then(String, () => "refused"));
+		},
 		leavesRequestRunning: () =>
 			Effect.sync(() => {
 				story.tell("start a document request that the host holds until the story ends");
@@ -59,6 +69,17 @@ export const assetDocument = storyKit({
 			);
 		},
 		loggedErrors: () => Effect.sync(() => errors.mock.calls.flat().map(String)),
+		nextDocument: () => {
+			story.tell("give the window the fresh document the next story starts on, while a late request reaches a host that has stopped");
+			return within(
+				"fresh",
+				Effect.promise(() => {
+					const fresh = freshDomWindow();
+					window.fetch(STOPPED_PAGE).catch(() => undefined);
+					return fresh;
+				}),
+			);
+		},
 		receivedRequests: () => Effect.sync(() => [...requests]),
 	}),
 });
