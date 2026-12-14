@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.0 - 2026-12-14
+
+### Added
+
+- `fakeTabBar` fakes the phone's tab bar, and `fakePhone` opens and closes the keyboard, turns the phone and slows its secure storage.
+
 ## 0.34.0 - 2026-12-14
 
 ### Added
