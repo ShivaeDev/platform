@@ -3,8 +3,6 @@ import { nativeScheme } from "#nativeScheme.ts";
 import { chosenParts } from "#projects/optionalParts.ts";
 import type { LinkData, ProjectPart } from "#projects/Part.ts";
 
-const BASE: ProjectPart = { plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app"] };
-
 const SCHEME = "appScheme";
 
 function schemePart(app: NativeApp): ProjectPart {
@@ -37,7 +35,6 @@ function associationPart({ origin }: NativeApp, { links }: NonNullable<NativeApp
 
 export function partsOf(app: NativeApp): readonly ProjectPart[] {
 	return [
-		BASE,
 		...(app.appScheme === undefined ? [] : [schemePart(app)]),
 		...(app.association === undefined ? [] : [associationPart(app, app.association)]),
 		...chosenParts(app),

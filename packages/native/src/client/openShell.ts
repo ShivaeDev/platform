@@ -17,7 +17,7 @@ export const openShell = Effect.fn("Native.openShell")(function* (app: NativeApp
 		});
 	}
 	const onResume = yield* resumeEvents;
-	yield* themedBars;
+	yield* themedBars(app);
 	yield* backGesture;
 	yield* openLinks(app);
 	return { onResume };

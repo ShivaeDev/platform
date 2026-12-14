@@ -2,18 +2,22 @@ import { Effect } from "effect";
 import type { Artwork } from "#artwork.ts";
 import type { Installed } from "#installed.ts";
 import type { NativeApp } from "#NativeApp.ts";
-import { appBuildGradle, mainActivity } from "#projects/androidBuild.ts";
 import { androidManifest } from "#projects/androidManifest.ts";
 import { androidResources } from "#projects/androidResources.ts";
+import { appBuildGradle } from "#projects/appBuildGradle.ts";
+import { developmentPart } from "#projects/developmentPart.ts";
 import { infoPlist } from "#projects/infoPlist.ts";
 import { LAUNCH_IMAGE, launchScreen } from "#projects/launchScreen.ts";
+import { mainActivity } from "#projects/mainActivity.ts";
 import type { ProjectPart } from "#projects/Part.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
 import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
+import { sceneDelegate } from "#projects/sceneDelegate.ts";
 import { ANDROID_VARIABLES_EDITS, editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
+import type { SyncedApp } from "#SyncedApp.ts";
 
 const CATALOG = "App/App/Assets.xcassets";
 
@@ -21,8 +25,9 @@ type Contents = Readonly<Record<string, Uint8Array | string>>;
 
 function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {
 	const resources = Object.entries(androidResources(app, parts)).map(([file, text]) => [`app/src/main/res/${file}`, text]);
+	const debug = parts.flatMap(({ android }) => Object.entries(android?.debugFiles ?? {})).map(([file, text]) => [`app/src/debug/${file}`, text]);
 	return {
-		...Object.fromEntries(resources),
+		...Object.fromEntries([...resources, ...debug]),
 		"app/build.gradle": appBuildGradle(app.id, parts),
 		"app/src/main/AndroidManifest.xml": androidManifest(parts),
 		[`app/src/main/java/${app.id.replaceAll(".", "/")}/MainActivity.java`]: mainActivity(app.id),
@@ -42,6 +47,7 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 		"App/App/Base.lproj/LaunchScreen.storyboard": launchScreen(app),
 		"App/App/Info.plist": infoPlist(app, parts),
 		"App/App/PrivacyInfo.xcprivacy": privacyManifest(app),
+		"App/App/SceneDelegate.swift": sceneDelegate(parts),
 		// The file name Capacitor's icon set lists.
 		[`${CATALOG}/AppIcon.appiconset/AppIcon-512@2x.png`]: artwork.icon,
 		[`${CATALOG}/${LAUNCH_IMAGE}.imageset/Contents.json`]: `${JSON.stringify(launchImage, undefined, "\t")}\n`,
@@ -54,8 +60,13 @@ function editsOf(platform: Platform, app: NativeApp, parts: readonly ProjectPart
 }
 
 // Every file of the project that comes from the template and the declaration; `cap sync` adds the page and the plugins.
-export const projectFiles = Effect.fn("Native.projectFiles")(function* (platform: Platform, app: NativeApp, artwork: Artwork, capacitor: Installed) {
-	const parts = partsOf(app);
+export const projectFiles = Effect.fn("Native.projectFiles")(function* (
+	platform: Platform,
+	{ app, host }: SyncedApp,
+	artwork: Artwork,
+	capacitor: Installed,
+) {
+	const parts = [...partsOf(app), ...(host === undefined ? [] : [developmentPart(host)])];
 	const { edited, files } = yield* readTemplate(platform, capacitor);
 	const original = new TextDecoder().decode(files.get(edited));
 	const encoder = new TextEncoder();

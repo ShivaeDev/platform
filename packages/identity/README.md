@@ -540,7 +540,9 @@ For a Capacitor or similar WebView whose page is served from the app bundle, nam
 - only a sign-in answer to a request from one of these origins carries the signed credential in `set-auth-token`;
 - the mount's `sessions` carries the list into `SessionPolicy`, whose session origin check admits it beside the `origin` policy;
 - `appHost` reads the list from `SessionPolicy` to admit those origins through the RPC transport guard, the RPC socket upgrade and the browser error and trace routes, and to answer their CORS;
-- the mounted auth route reads it from `SessionPolicy` and admits a request of any method only over loopback or the host's trusted proxy, which it reads from `HostClientAddress` in `@shivaedev/http/server/HostClientAddress.ts`, and refuses any other with 403.
+- the mounted auth route reads it from `SessionPolicy` and holds every request that comes from one of these origins, or carries a cookie or an `Authorization` header other than Basic, to the host's own origin rules: over loopback or the host's trusted proxy, which it reads from `HostClientAddress` in `@shivaedev/http/server/HostClientAddress.ts`, and from no foreign origin. It refuses any other such request with 403.
+
+Declaring native origins changes nothing for clients that act without a session. An OAuth client registers and exchanges its codes from any origin, a login provider posts its answer to the callback, and Better Auth's own checks decide about both, as they do without `nativeOrigins`. A request that shows an access token as a bearer, such as one to `/oauth2/userinfo`, has to come from a server or the host's own origin.
 
 Wildcards, patterns, `null` and URLs with paths fail the mount at startup with a config error. Without `nativeOrigins` the mount stays cookie-only and the host admits no bundled origin.
 

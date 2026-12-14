@@ -162,6 +162,20 @@ export function originVerbs(host: Host, tell: (line: string) => void) {
 				});
 				return profileWords(answer, user.email);
 			}),
+		providerPostsBack: (provider: string, origin: string) =>
+			Effect.gen(function* () {
+				tell(`the browser posts ${provider}'s answer to its callback from ${origin}`);
+				const response = yield* Effect.promise(() =>
+					fetch(`${host.baseUrl}/api/auth/callback/${provider}`, {
+						body: new URLSearchParams({ code: "answer", state: "started" }),
+						headers: { origin },
+						method: "POST",
+						redirect: "manual",
+					}),
+				);
+				const target = response.headers.get("location");
+				return target === null ? `refused with HTTP ${response.status}` : `sent on to ${new URL(target).pathname}`;
+			}),
 		sessionLookups: () => Effect.sync(() => host.activity.lookups),
 		socketProfile: (request: OriginRequest) =>
 			Effect.scoped(

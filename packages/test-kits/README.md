@@ -71,9 +71,14 @@ const scope = yield* Scope.make();
 yield* act(startPhone(container).pipe(Effect.provide(phone.layer), Scope.provide(scope)));
 ```
 
-`app` is the application's `defineNativeApp` declaration and `host` the address where the story's host listens. The page has the bundle's origin of the chosen `system`, Android by default, and reaches the host under the declared `origin`. The WebView keeps the browser's rules for such a page: it sends its origin, asks with a preflight first, refuses an answer the host does not share with it and hides the headers the host does not expose. `login` is a credential an earlier run saved, such as the value of a minted session's cookie, and `link` the link that starts the app.
+`app` is the application's `defineNativeApp` declaration and `host` the address where the story's host listens. The page has the bundle's origin of the chosen `system`, Android by default, and reaches the host under the declared `origin`. The WebView keeps the browser's rules for such a page: it sends its origin, asks with a preflight first, refuses an answer the host does not share with it and hides the headers the host does not expose. `link` is the link that starts the app, and `login` a credential an earlier run saved. A minted session's cookie holds that credential URL-encoded, so decode it; `sessionCookie` from `@shivaedev/test-kits/identity/sessionCookie.ts` finds the cookie:
 
-Start the app through an entry that leaves its scope to the caller, as above, so the story can end the app. The verbs act as the person or the phone does:
+```ts
+const { cookies } = yield* signedInUser(auth, { email: "alice@app.test", name: "Alice" });
+const login = decodeURIComponent(sessionCookie(cookies)?.value ?? "");
+```
+
+Start the app through an entry that leaves its scope to the caller, as above and as [the native package shows it](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), so the story can end the app. The verbs act as the person or the phone does:
 
 | Verb                                  | What happens                                                                                                                                                               |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,7 +96,7 @@ Start the app through an entry that leaves its scope to the caller, as above, so
 | `silences(plugin)`                    | The `app`, `bars` or `storage` plugin answers nothing: `asked` completes at the first call, and `ends` lets it answer all of them                                          |
 | `holdsNextAnswer(path)`               | The host's next answer on `path` waits: `arrived` completes when it is on its way, and `release` lets it through                                                           |
 
-`bars()` reads the theme the system bars were last given, `inFront()` whether the app is still in front, `savedLogin()` the login in secure storage, `loginLeavesPhone()` whether it was stored so that it syncs or moves to another phone, `listening()` the events the app listens to, and `pending` is a stream for `screenDriver`'s `transport` that is `true` while a request to the host is open. A fake plugin proves how the application uses the plugin, and nothing about the plugin or the phone.
+`bars()` reads the theme the system bars were last given, `barsBackground()` the color that Android was last given for the area around the page, as `#rrggbb` (an iPhone follows the page without being told, so there it is `undefined`), `inFront()` whether the app is still in front, `savedLogin()` the login in secure storage, `loginLeavesPhone()` whether it was stored so that it syncs or moves to another phone, `listening()` the events the app listens to, and `pending` is a stream for `screenDriver`'s `transport` that is `true` while a request to the host is open. A fake plugin proves how the application uses the plugin, and nothing about the plugin or the phone.
 
 An app with [optional parts](https://github.com/ShivaeDev/platform/tree/main/packages/native#choose-optional-parts) gives its phone their fakes. Each stands in a module of its own, so an app without the part needs no plugin for its stories:
 

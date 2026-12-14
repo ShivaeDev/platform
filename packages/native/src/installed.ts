@@ -1,8 +1,8 @@
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
 import packageInfo from "#package.json" with { type: "json" };
+import { COMMAND_LINE, packagesFor } from "#packagesFor.ts";
 import { omittedParts } from "#projects/optionalParts.ts";
-import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
@@ -54,8 +54,8 @@ const findPackage = Effect.fn("Native.findPackage")(function* (root: string, nam
 
 const peers = new Map(Object.entries(packageInfo.peerDependencies));
 
-function addCommand(flags: string, names: readonly string[]): readonly string[] {
-	return names.length === 0 ? [] : [`pnpm add ${flags}${names.map((name) => `${name}@${peers.get(name)}`).join(" ")}`];
+function addCommand(flags: readonly string[], names: readonly string[]): readonly string[] {
+	return names.length === 0 ? [] : [["pnpm add", ...flags, ...names.map((name) => `${name}@${peers.get(name)}`)].join(" ")];
 }
 
 function unlisted(names: readonly string[], found: readonly Installed[]): readonly string[] {
@@ -67,21 +67,25 @@ function unlisted(names: readonly string[], found: readonly Installed[]): readon
 export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: string, app: NativeApp, platforms: readonly Platform[]) {
 	const { dependencies, devDependencies } = yield* readManifest(root);
 	const listed = Object.keys({ ...dependencies, ...devDependencies });
-	const undeclared = omittedParts(app).filter(({ plugin }) => listed.includes(plugin));
+	const undeclared = omittedParts(app).filter((part) => part.plugins.some((plugin) => listed.includes(plugin)));
 	if (undeclared.length > 0) {
-		const plugins = undeclared.map(({ plugin }) => plugin);
+		const plugins = undeclared.flatMap((part) => part.plugins);
 		const parts = undeclared.map(({ declared }) => declared);
 		return yield* new SyncFailed({
 			message: `src/nativeApp.ts does not name the parts that ${plugins.join(" and ")} belong to, and Capacitor would link the plugins anyway, so nothing was written. Add ${parts.join(", ")} to its parts, or run: pnpm remove ${plugins.join(" ")}`,
 		});
 	}
 	const found = (yield* Effect.forEach(listed, (name) => findPackage(root, name))).flatMap(Option.toArray);
-	const needed = ["@capacitor/core", ...platforms.map((platform) => `@capacitor/${platform}`), ...partsOf(app).flatMap((part) => part.plugins ?? [])];
-	const commands = [...addCommand("", unlisted(needed, found)), ...addCommand("--save-dev ", unlisted(["@capacitor/cli"], found))];
+	const hasCatalog = Object.values({ ...dependencies, ...devDependencies }).some((range) => range.startsWith("catalog:"));
+	const saved = hasCatalog ? ["--save-catalog"] : [];
+	const commands = [
+		...addCommand(saved, unlisted(packagesFor(app, platforms), found)),
+		...addCommand(["--save-dev", ...saved], unlisted([COMMAND_LINE], found)),
+	];
 	if (commands.length > 0) {
 		return yield* new SyncFailed({ message: `The phone app needs packages this application does not have. Run: ${commands.join(" && ")}` });
 	}
-	const capacitor = found.find(({ name }) => name === "@capacitor/cli");
+	const capacitor = found.find(({ name }) => name === COMMAND_LINE);
 	const vite = yield* findPackage(root, "vite");
 	if (capacitor === undefined || Option.isNone(vite)) {
 		return yield* new SyncFailed({ message: "The phone app shows the page Vite builds, and this application has no vite" });

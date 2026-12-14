@@ -161,5 +161,24 @@
 			"shivaedev-native": "./dist/cli.js"
 		},
 		"provenance": true
+	},
+	"companions": {
+		"./client/parts/haptics.ts": [
+			"@capacitor/haptics"
+		],
+		"./client/parts/storeUpdates.ts": [
+			"@capawesome/capacitor-app-update"
+		],
+		"./client/parts/tabBar.ts": [
+			"@capgo/capacitor-native-navigation"
+		],
+		"./defineNativeApp.ts": [
+			"@aparajita/capacitor-secure-storage",
+			"@capacitor/android",
+			"@capacitor/app",
+			"@capacitor/cli",
+			"@capacitor/core",
+			"@capacitor/ios"
+		]
 	}
 }

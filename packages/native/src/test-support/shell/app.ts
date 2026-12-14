@@ -8,6 +8,7 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { notesClient } from "#test/shell/client/startApp.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
+import type { ShellApp } from "#test/shell/nativeApp.ts";
 import type { NotesServer } from "#test/shell/openHost.ts";
 
 interface Running {
@@ -17,6 +18,7 @@ interface Running {
 }
 
 export interface Shell {
+	app: ShellApp;
 	host?: NotesServer;
 	page?: Scope.Closeable | undefined;
 	phone?: FakePhone;
@@ -85,7 +87,7 @@ export const start = Effect.fnUntraced(function* (shell: Shell, phone: Layer.Lay
 	document.body.append(container);
 	shell.page ??= yield* Scope.make();
 	const watched = yield* connectionActivity(notesClient);
-	const root = yield* act(startPhone(container, watched.app).pipe(Effect.provide(phone), Scope.provide(shell.page))).pipe(
+	const root = yield* act(startPhone(container, shell.app, watched.app).pipe(Effect.provide(phone), Scope.provide(shell.page))).pipe(
 		Effect.onError(() => Effect.sync(() => container.remove())),
 	);
 	shell.running = { container, root, watched };

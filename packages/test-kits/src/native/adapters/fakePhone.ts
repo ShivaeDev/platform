@@ -3,6 +3,7 @@ import { INSTALLED } from "@shivaedev/native/client/adapters/onFirstStart.ts";
 import { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
+import { pageHost } from "@shivaedev/native/pageHost.ts";
 import { domHistoryIndex } from "@shivaedev/test-story/server/adapters/domHistoryIndex.ts";
 import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
@@ -22,10 +23,12 @@ export interface FakePhoneOptions {
 export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, host, link, login, parts = [], system = "Android" }: FakePhoneOptions) {
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
-	const page = yield* webView({ host, hostOrigin: app.origin, pageOrigin });
+	const hostOrigin = pageHost() ?? app.origin;
+	const page = yield* webView({ host, hostOrigin, pageOrigin });
 	const size = yield* pageWindow(system);
-	const key = `${app.id}.session:${app.origin}`;
+	const key = `${app.id}.session:${hostOrigin}`;
 	const phone: Phone = {
+		background: undefined,
 		bars: undefined,
 		inFront: true,
 		link: undefined,
@@ -66,6 +69,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		...page,
 		...size,
 		bars: () => phone.bars,
+		barsBackground: () => phone.background,
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
 		inFront: () => phone.inFront,
 		layer: Layer.mergeAll(

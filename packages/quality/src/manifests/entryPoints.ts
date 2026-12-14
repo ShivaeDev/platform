@@ -26,7 +26,7 @@ export function dependencyNames(manifest: unknown, field: string): readonly stri
 	return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.keys(value) : [];
 }
 
-const installedManifest = Effect.fn("Manifests.installedManifest")(function* (
+export const installedManifest = Effect.fn("Manifests.installedManifest")(function* (
 	inputs: Pick<RuleInputs, "readText">,
 	directory: string,
 	name: string,

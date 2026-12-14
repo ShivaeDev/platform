@@ -5,12 +5,16 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder, linkTarget } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
+import { androidRelease, configs, releaseRefusals } from "#test/buildClaims.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, PAGE, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
+import { androidPageColor } from "#test/pageColorClaims.ts";
 import { partsNamed } from "#test/partsNamed.ts";
 import { type Picture, png } from "#test/png.ts";
 import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
+import { runSync } from "#test/runSync.ts";
+import { unencryptedHosts } from "#test/unencryptedHosts.ts";
 
 interface PhoneProjects {
 	app: NativeApp;
@@ -40,17 +44,6 @@ const filesOf = Effect.fn("NativeStory.filesOf")(function* (root: string) {
 function contentsOf(files: ReadonlyMap<string, { readonly content: string }>): ReadonlyMap<string, string> {
 	return new Map([...files].map(([file, { content }]) => [file, content]));
 }
-
-const runSync = Effect.fn("NativeStory.runSync")(function* (root: string, platforms: readonly Platform[], searched?: string) {
-	const path = yield* Path.Path;
-	const cli = yield* path.fromFileUrl(new URL("../../bin/source.ts", import.meta.url));
-	const { exitCode, stderr, stdout } = yield* runCommand("node", ["--conditions=@shivaedev/source", cli, "sync", ...platforms], {
-		cwd: root,
-		...(searched === undefined ? {} : { env: { "PATH": searched } }),
-		extendEnv: true,
-	});
-	return exitCode === 0 ? stdout.trim().split("\n") : `refused: ${stderr.trim()}`;
-});
 
 const putLink = Effect.fn("NativeStory.putLink")(function* (root: string, file: string, target: string) {
 	const fs = yield* FileSystem.FileSystem;
@@ -94,7 +87,10 @@ export const phoneProjects = storyKit({
 			return choose(engine, withParts(engine.app, names));
 		},
 		android: () => androidClaims(engine.root),
+		androidPageColor: () => androidPageColor(engine.root, engine.app.id),
+		androidRelease: () => androidRelease(engine.root),
 		androidWindowColor: () => androidWindowColor(engine.root),
+		configs: () => configs(engine.root),
 		declares: Effect.fn("NativeStory.declares")(function* (what: string, app: NativeApp) {
 			story.tell(`the declaration now ${what}`);
 			engine.app = app;
@@ -136,6 +132,7 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			yield* fs.chmod(path.join(engine.root, file), 0o644);
 		}),
+		releaseRefusals: () => releaseRefusals(engine.root),
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
 			engine.remembered = contentsOf(yield* filesOf(engine.root));
 		}),
@@ -154,6 +151,10 @@ export const phoneProjects = storyKit({
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
 			return runSync(engine.root, platforms);
 		},
+		syncsFor: (host: string) => {
+			story.tell(`the app's author runs shivaedev-native sync --host ${host}`);
+			return runSync(engine.root, ["--host", host]);
+		},
 		syncsWithoutGit: Effect.fn("NativeStory.syncsWithoutGit")(function* () {
 			story.tell("the app's author runs shivaedev-native sync on a machine without git");
 			const path = yield* Path.Path;
@@ -164,6 +165,7 @@ export const phoneProjects = storyKit({
 			}
 			return yield* runSync(engine.root, [], tools);
 		}),
+		unencryptedHosts: () => unencryptedHosts(engine.root),
 		writtenAt: () => Effect.map(filesOf(engine.root), (files) => [...files].map(([file, { written }]) => `${file} at ${written}`)),
 	}),
 });
@@ -180,6 +182,15 @@ export function pluginWithoutPart(name: PartName) {
 	return phoneProjects.trait("application", `the application lists the plugin of ${name} and does not declare the part`, (engine) =>
 		writePackages(engine.root, withParts(engine.app, [name])),
 	);
+}
+
+export function catalogVersions() {
+	return phoneProjects.trait("application", "the application keeps its versions in a pnpm catalog", function* (engine) {
+		const fs = yield* FileSystem.FileSystem;
+		const path = yield* Path.Path;
+		const file = path.join(engine.root, "package.json");
+		yield* fs.writeFileString(file, (yield* fs.readFileString(file)).replaceAll('"*"', '"catalog:"'));
+	});
 }
 
 export function declaredAs(what: string, text: string) {
@@ -234,7 +245,7 @@ export function withoutPackage(name: string) {
 		const fs = yield* FileSystem.FileSystem;
 		const path = yield* Path.Path;
 		const file = path.join(engine.root, "package.json");
-		yield* fs.writeFileString(file, (yield* fs.readFileString(file)).replace(`"${name}": "*",`, ""));
+		yield* fs.writeFileString(file, (yield* fs.readFileString(file)).replace(new RegExp(`"${name}": "[^"]+",`, "u"), ""));
 	});
 }
 

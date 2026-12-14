@@ -16,7 +16,7 @@ export class AuthRouteHandler extends Context.Service<
 	}
 >()("@shivaedev/identity/AuthRouteHandler") {}
 
-// With native origins the route serves bearer sessions, so every method is held to the transport /rpc requires.
+// With native origins the route serves bearer sessions, so every method with a session is held to the transport /rpc requires.
 export const mountRoutes = HttpRouter.use((router) =>
 	Effect.gen(function* () {
 		const handler = yield* AuthRouteHandler;

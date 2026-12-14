@@ -1,19 +1,10 @@
 import { Effect, FileSystem, Path } from "effect";
-
-function attributes(text: string, pattern: RegExp): readonly string[] {
-	return [...text.matchAll(pattern)].map(({ groups: { value = "" } = {} }) => value);
-}
+import { attributes, textOf } from "#test/projectText.ts";
 
 function excluded(rules: string, section: string): readonly string[] {
 	const [body = ""] = attributes(rules, new RegExp(`<${section}>(?<value>[\\s\\S]*)</${section}>`, "gu"));
 	return attributes(body, /<exclude domain="(?<value>\w+)" path="\." \/>/gu);
 }
-
-const textOf = Effect.fn("NativeStory.textOf")(function* (root: string, file: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	return (yield* fs.exists(path.join(root, file))) ? yield* fs.readFileString(path.join(root, file)) : undefined;
-});
 
 // The color of the window under the theme Capacitor's own activity asks for by name.
 export const androidWindowColor = Effect.fn("NativeStory.androidWindowColor")(function* (root: string) {
@@ -95,7 +86,11 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 	const privacy = (yield* textOf(root, "ios/App/App/PrivacyInfo.xcprivacy")) ?? "";
 	const project = (yield* textOf(root, "ios/App/App.xcodeproj/project.pbxproj")) ?? "";
 	const swift = (yield* textOf(root, "ios/App/CapApp-SPM/Package.swift")) ?? "";
+	const window = (yield* textOf(root, "ios/App/App/SceneDelegate.swift")) ?? "";
+	const [controller = ""] = attributes(window, /rootViewController = (?<value>\w+)\(\)/gu);
+	const released = new RegExp(`class ${controller}: CAPBridgeViewController \\{[^}]*scrollView\\.backgroundColor = nil`, "u").test(window);
 	return {
+		aroundPage: released ? "the page's color" : "a color of the app",
 		collects: attributes(privacy, /<string>NSPrivacyCollectedDataType(?!Purpose)(?<value>[^<]+)<\/string>/gu),
 		domains: attributes(entitlements ?? "", /<string>(?<value>[^<]+)<\/string>/gu),
 		entitled: entitlements !== undefined && project.includes("CODE_SIGN_ENTITLEMENTS"),
