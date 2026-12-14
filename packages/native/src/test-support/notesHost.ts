@@ -1,12 +1,13 @@
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import type { DeclaredApp } from "#DeclaredApp.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
 import { startHost } from "#test/startHost.ts";
 
 interface NotesHost {
-	app: NativeApp;
+	app: DeclaredApp<never>;
 	url: string;
 }
 

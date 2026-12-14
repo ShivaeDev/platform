@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { defineNativeApp } from "#defineNativeApp.ts";
-import type { NativeApp } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
 
 describe("defineNativeApp", () => {
 	it("answers an accepted declaration as it was written", () => {
-		const app: NativeApp = {
+		const app = {
 			...notes.app,
 			association: { ...notes.association, links: ["/", "/join/*", "/reset-password", "/help/getting-started"] },
-		};
+			parts: { haptics: true, storeUpdates: true },
+		} as const;
 
 		expect(defineNativeApp(app)).toStrictEqual(app);
 	});

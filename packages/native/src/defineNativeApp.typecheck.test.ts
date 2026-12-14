@@ -1,10 +1,13 @@
 import { expectTypeOf } from "vitest";
 import type { CollectedData } from "#CollectedData.ts";
+import type { DeclaredApp } from "#DeclaredApp.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
 
-expectTypeOf(defineNativeApp(notes.app)).toEqualTypeOf<NativeApp>();
+expectTypeOf(defineNativeApp(notes.app)).toEqualTypeOf<DeclaredApp<never>>();
+expectTypeOf(defineNativeApp({ ...notes.app, parts: { haptics: true } })).toEqualTypeOf<DeclaredApp<"haptics">>();
+expectTypeOf(defineNativeApp({ ...notes.app, parts: { haptics: true } })).toExtend<NativeApp>();
 expectTypeOf<NativeApp>().toEqualTypeOf<{
 	readonly association?: {
 		readonly appleTeam: string;
@@ -19,6 +22,7 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 	readonly mark: string;
 	readonly name: string;
 	readonly origin: string;
+	readonly parts?: { readonly haptics?: true; readonly storeUpdates?: true };
 }>();
 
 defineNativeApp({
@@ -31,6 +35,7 @@ defineNativeApp({
 	mark: "native/mark.png",
 	name: "Notes",
 	origin: "https://notes.example.com",
+	parts: { haptics: true, storeUpdates: true },
 });
 
 // @ts-expect-error The collected data is named in Apple's words.
@@ -38,6 +43,12 @@ defineNativeApp({ ...notes.app, collects: ["Email"] });
 
 // @ts-expect-error An app without a scheme leaves the key out.
 defineNativeApp({ ...notes.app, appScheme: false });
+
+// @ts-expect-error A part the app does without is left out.
+defineNativeApp({ ...notes.app, parts: { haptics: false } });
+
+// @ts-expect-error A part is named as the package names it.
+defineNativeApp({ ...notes.app, parts: { haptic: true } });
 
 // @ts-expect-error A link is a path on the host, not a URL.
 defineNativeApp({ ...notes.app, association: { ...notes.association, links: ["https://notes.example.com/join"] } });

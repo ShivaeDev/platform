@@ -1,7 +1,8 @@
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
 import packageInfo from "#package.json" with { type: "json" };
-import { partsOf } from "#projects/parts.ts";
+import { omittedParts } from "#projects/optionalParts.ts";
+import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
@@ -66,6 +67,14 @@ function unlisted(names: readonly string[], found: readonly Installed[]): readon
 export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: string, app: NativeApp, platforms: readonly Platform[]) {
 	const { dependencies, devDependencies } = yield* readManifest(root);
 	const listed = Object.keys({ ...dependencies, ...devDependencies });
+	const undeclared = omittedParts(app).filter(({ plugin }) => listed.includes(plugin));
+	if (undeclared.length > 0) {
+		const plugins = undeclared.map(({ plugin }) => plugin);
+		const parts = undeclared.map(({ name }) => `${name}: true`);
+		return yield* new SyncFailed({
+			message: `src/nativeApp.ts does not name the parts that ${plugins.join(" and ")} belong to, and Capacitor would link the plugins anyway, so nothing was written. Add ${parts.join(", ")} to its parts, or run: pnpm remove ${plugins.join(" ")}`,
+		});
+	}
 	const found = (yield* Effect.forEach(listed, (name) => findPackage(root, name))).flatMap(Option.toArray);
 	const needed = ["@capacitor/core", ...platforms.map((platform) => `@capacitor/${platform}`), ...partsOf(app).flatMap((part) => part.plugins ?? [])];
 	const commands = [...addCommand("", unlisted(needed, found)), ...addCommand("--save-dev ", unlisted(["@capacitor/cli"], found))];

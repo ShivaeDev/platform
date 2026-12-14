@@ -3,23 +3,30 @@ import { Effect, FileSystem, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder } from "#files.ts";
+import type { NativeApp, PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
 import { writeStartedApp } from "#test/writeStartedApp.ts";
 
-// Names that only the code of Capacitor and its plugins holds, so one of them in a file means that code is in it.
-const PHONE_CODE = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
+// Text that only the code of Capacitor, its plugins and the parts holds, so one of them in a file means that code is in it.
+const PHONE_CODE = ["androidBridge", "AppUpdate", "Capacitor", "Haptics", "itunes.apple.com", "SecureStorage", "SystemBars"];
+
+interface NotesBundle {
+	app: NativeApp;
+	readonly root: string;
+}
 
 export const webBundle = storyKit({
+	after: { application: ({ app, root }) => writeStartedApp(root, app) },
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-bundle-" }));
-		yield* writeStartedApp(root, notes.app);
-		return { root };
+		const engine: NotesBundle = { app: notes.app, root };
+		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
 	layer: NodeServices.layer,
 	name: "bundle of the notes app",
-	stages: [],
+	stages: ["application"],
 	verbs: ({ root }, story) => ({
 		builds: Effect.fn("NativeStory.builds")(function* (mode: "native" | "production") {
 			story.tell(`the application runs vite build --mode ${mode}`);
@@ -47,3 +54,9 @@ export const webBundle = storyKit({
 		}),
 	}),
 });
+
+export function withParts(...names: readonly PartName[]) {
+	return webBundle.trait("application", `the application declares and starts ${names.join(" and ")}`, (engine) => {
+		engine.app = { ...notes.app, parts: Object.fromEntries(names.map((name) => [name, true])) };
+	});
+}

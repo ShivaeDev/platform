@@ -3,11 +3,11 @@ import { Effect, FileSystem, Option, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder, linkTarget } from "#files.ts";
-import type { NativeApp } from "#NativeApp.ts";
+import type { NativeApp, PartName } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { notes } from "#test/notes.ts";
-import { declarationOf, PAGE, writeFiles, writeNotesApp } from "#test/notesApp.ts";
+import { declarationOf, PAGE, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
 import { type Picture, png } from "#test/png.ts";
 import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
 
@@ -60,6 +60,20 @@ const putLink = Effect.fn("NativeStory.putLink")(function* (root: string, file: 
 	yield* fs.symlink(target, place);
 });
 
+function withParts(app: NativeApp, names: readonly PartName[]): NativeApp {
+	return { ...app, parts: { ...app.parts, ...Object.fromEntries(names.map((name) => [name, true])) } };
+}
+
+function withoutParts({ parts: _, ...app }: NativeApp): NativeApp {
+	return app;
+}
+
+const choose = Effect.fn("NativeStory.choose")(function* (engine: PhoneProjects, app: NativeApp) {
+	engine.app = app;
+	yield* writeFiles(engine.root, { "src/nativeApp.ts": declarationOf(app) });
+	yield* writePackages(engine.root, app);
+});
+
 export const phoneProjects = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
@@ -74,6 +88,10 @@ export const phoneProjects = storyKit({
 	name: "phone projects of the notes app",
 	stages: ["application", "synced"],
 	verbs: (engine, story) => ({
+		addsParts: (...names: readonly PartName[]) => {
+			story.tell(`the app's author adds ${names.join(" and ")} with the plugin`);
+			return choose(engine, withParts(engine.app, names));
+		},
 		android: () => androidClaims(engine.root),
 		androidWindowColor: () => androidWindowColor(engine.root),
 		declares: Effect.fn("NativeStory.declares")(function* (what: string, app: NativeApp) {
@@ -126,6 +144,10 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			yield* fs.remove(path.join(engine.root, file), { recursive: true });
 		}),
+		removesParts: () => {
+			story.tell("the app's author removes every part with its plugin");
+			return choose(engine, withoutParts(engine.app));
+		},
 		runs: (file: string) => Effect.map(runCommand("test", ["-x", file], { cwd: engine.root, extendEnv: true }), ({ exitCode }) => exitCode === 0),
 		syncs: (...platforms: readonly Platform[]) => {
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
@@ -150,6 +172,13 @@ export function declared(what: string, change: Partial<NativeApp>) {
 		engine.app = { ...engine.app, ...change };
 		return writeFiles(engine.root, { "src/nativeApp.ts": declarationOf(engine.app) });
 	});
+}
+
+// The plugin is in the application's package.json and the declaration does not name its part.
+export function pluginWithoutPart(name: PartName) {
+	return phoneProjects.trait("application", `the application lists the plugin of ${name} and does not declare the part`, (engine) =>
+		writePackages(engine.root, withParts(engine.app, [name])),
+	);
 }
 
 export function declaredAs(what: string, text: string) {

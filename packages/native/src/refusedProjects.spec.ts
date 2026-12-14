@@ -11,6 +11,7 @@ import {
 	pageWithoutSafeAreas,
 	phoneProjects,
 	picture,
+	pluginWithoutPart,
 	withoutPackage,
 } from "#test/phoneProjects.ts";
 
@@ -29,6 +30,21 @@ const REFUSALS = [
 	["a mark that is no PNG file", holds("native/mark.png", "a drawing"), /native\/mark\.png is not a PNG file/u],
 	["an icon that does not exist", declared("names an icon it does not have", { icon: "native/logo.png" }), /native\/logo\.png does not exist/u],
 	["a missing plugin, with the command that adds it", withoutPackage("@capacitor/app"), /Run: pnpm add @capacitor\/app@/u],
+	[
+		"a declared part without its plugin, with the command that adds it",
+		declared("declares the haptics part and lists no plugin for it", { parts: { haptics: true } }),
+		/Run: pnpm add @capacitor\/haptics@\S+$/u,
+	],
+	[
+		"two declared parts without their plugins, with one command that adds both",
+		declared("declares both parts and lists no plugin for them", { parts: { haptics: true, storeUpdates: true } }),
+		/Run: pnpm add @capacitor\/haptics@\S+ @capawesome\/capacitor-app-update@\S+$/u,
+	],
+	[
+		"a part's plugin whose part is not declared, with both ways out",
+		pluginWithoutPart("haptics"),
+		/Add haptics: true to its parts, or run: pnpm remove @capacitor\/haptics$/u,
+	],
 	["a page without viewport-fit=cover", pageWithoutSafeAreas(), /index\.html has to say viewport-fit=cover/u],
 	[
 		"a declaration with a wrong value, naming its field",

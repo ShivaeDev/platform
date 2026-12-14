@@ -2,7 +2,7 @@ import type { NativeApp } from "#NativeApp.ts";
 import { isLight } from "#projects/color.ts";
 import { dataExtractionRules } from "#projects/dataExtractionRules.ts";
 import { escapeXml } from "#projects/escapeXml.ts";
-import type { ProjectPart } from "#projects/parts.ts";
+import type { ProjectPart } from "#projects/Part.ts";
 
 // Android reads quotes, backslashes and a leading @ or ? in a string resource as syntax, also once the XML is parsed.
 function androidString(text: string): string {

@@ -1,28 +1,48 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { webBundle } from "#test/webBundle.ts";
+import { webBundle, withParts } from "#test/webBundle.ts";
 
-webBundle.it("the web build holds no Capacitor code, no phone entry and no safe-area rules", [], function* ({ builds, filesWith, phoneCode }) {
-	expect(yield* builds("production")).toBe("built");
-
-	yield* outcomes([
-		["the page itself", () => filesWith("production", "Notes on the web"), 1],
-		["phone code", () => phoneCode("production"), []],
-		["phone entry", () => filesWith("production", "Notes on a phone"), 0],
-		["safe-area rules", () => filesWith("production", "--safe-top"), 0],
-	]);
-});
+const EVERY_APP = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
 
 webBundle.it(
-	"the phone's build holds the phone entry, Capacitor with its plugins and the safe-area rules",
+	"the web build of an app with both parts holds no Capacitor code, no part, no phone entry and no safe-area rules",
+	[withParts("haptics", "storeUpdates")],
+	function* ({ builds, filesWith, phoneCode }) {
+		expect(yield* builds("production")).toBe("built");
+
+		yield* outcomes([
+			["the page itself", () => filesWith("production", "Notes on the web"), 1],
+			["phone code", () => phoneCode("production"), []],
+			["phone entry", () => filesWith("production", "Notes on a phone"), 0],
+			["safe-area rules", () => filesWith("production", "--safe-top"), 0],
+		]);
+	},
+);
+
+webBundle.it(
+	"the phone's build of an app without parts holds the phone entry, what every app needs and the safe-area rules, and no part that its screens could use",
 	[],
 	function* ({ builds, filesWith, phoneCode }) {
 		expect(yield* builds("native")).toBe("built");
 
 		yield* outcomes([
-			["phone code", () => phoneCode("native"), ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"]],
+			["phone code", () => phoneCode("native"), EVERY_APP],
 			["phone entry", () => filesWith("native", "Notes on a phone"), 1],
 			["safe-area rules", () => filesWith("native", "--safe-top"), 1],
 		]);
 	},
 );
+
+const PARTS = [
+	["haptics", ["androidBridge", "Capacitor", "Haptics", "SecureStorage", "SystemBars"]],
+	["storeUpdates", ["androidBridge", "AppUpdate", "Capacitor", "itunes.apple.com", "SecureStorage", "SystemBars"]],
+] as const;
+
+for (const [part, code] of PARTS) {
+	webBundle.it(`the phone's build of an app with the ${part} part adds that part and no other`, [withParts(part)], function* ({ builds, phoneCode }) {
+		yield* outcomes([
+			["build", () => builds("native"), "built"],
+			["phone code", () => phoneCode("native"), code],
+		]);
+	});
+}

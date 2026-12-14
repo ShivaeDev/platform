@@ -1,7 +1,8 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
-import { declared, phoneProjects } from "#test/phoneProjects.ts";
+import { declared, phoneProjects, synced } from "#test/phoneProjects.ts";
 
 const LINKS = ["/join/*", "/reset-password"] as const;
 const EVERY_PLACE = ["root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref"];
@@ -14,7 +15,18 @@ phoneProjects.it(
 		expect(yield* syncs()).toStrictEqual(["android/: written", "ios/: written"]);
 
 		yield* outcomes([
-			["Android", () => android(), { links: [], name: "Notes", permissions: ["android.permission.INTERNET"], plugins: PLUGINS, statements: [] }],
+			[
+				"Android",
+				() => android(),
+				{
+					links: [],
+					name: "Notes",
+					permissions: ["android.permission.INTERNET"],
+					pluginPermissions: [],
+					plugins: PLUGINS,
+					statements: [],
+				},
+			],
 			[
 				"iOS",
 				() => ios(),
@@ -32,6 +44,58 @@ phoneProjects.it(
 		]);
 	},
 );
+
+// The author's own two files, what Capacitor writes to link a plugin, and the record that sync keeps of it.
+const CHANGED_BY_ANY_PART = [
+	"android/.shivaedev-native.json",
+	"android/app/capacitor.build.gradle",
+	"android/app/src/main/assets/capacitor.plugins.json",
+	"android/capacitor.settings.gradle",
+	"ios/.shivaedev-native.json",
+	"ios/App/App/capacitor.config.json",
+	"ios/App/CapApp-SPM/Package.swift",
+	"package.json",
+	"src/nativeApp.ts",
+];
+
+const PARTS = [
+	{
+		adds: "the plugin that may vibrate the phone",
+		android: {
+			pluginPermissions: ["android.permission.VIBRATE"],
+			plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/haptics"],
+		},
+		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapacitorHaptics"] },
+		part: "haptics",
+	},
+	{
+		adds: "its plugin without a permission",
+		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capawesome/capacitor-app-update"] },
+		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapawesomeCapacitorAppUpdate"] },
+		part: "storeUpdates",
+	},
+] as const;
+
+for (const { adds, android: onAndroid, ios: onIos, part } of PARTS) {
+	phoneProjects.it(
+		`the ${part} part adds ${adds}, and changes no other file`,
+		[synced()],
+		function* ({ addsParts, android, differences, ios, syncs }) {
+			yield* addsParts(part);
+			yield* syncs();
+
+			yield* outcomes([
+				["Android", () => android(), { ...onAndroid, permissions: ["android.permission.INTERNET"] }],
+				["iOS", () => ios(), onIos],
+				[
+					"changed files",
+					() => Effect.map(differences(), (files) => files.toSorted((left, right) => left.localeCompare(right))),
+					CHANGED_BY_ANY_PART,
+				],
+			]);
+		},
+	);
+}
 
 phoneProjects.it(
 	"an association lets both phones share the site's logins and opens none of its links",

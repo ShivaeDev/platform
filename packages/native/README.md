@@ -55,6 +55,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 - `collects` names the data the app collects, in the words of Apple's privacy manifest, such as `EmailAddress`. The manifest says that each is linked to the person, serves the app itself and is not used for tracking.
 - `appScheme: true` is optional and lets links that start with the app's id in lower case open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build has an id of its own and answers to `com.example.notes.debug`.
 - `association` is optional and connects the installed app to the site, as described below.
+- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true` and `storeUpdates: true`.
 
 `defineNativeApp` throws when a value is wrong or a key is unknown, so a mistake stops the program that imports the file. The message says what was expected and where, such as `at ["association"]["links"][1]`, and lists every problem at once. `NativeApp` from `@shivaedev/native/NativeApp.ts` is the declaration's type.
 
@@ -115,6 +116,97 @@ Build a link that leaves the app, such as an invite, with [`hostOrigin()`](https
 
 An application tests all of this in its own stories with `fakePhone` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones), which fakes only the phone's plugins. What a real phone does with the calls is not covered there: look at the app on one before you release it.
 
+### Choose optional parts
+
+What `startNative` does by itself is what every phone app needs. Two more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
+
+| Part           | What it does                                        | Plugin                             | Permission it brings |
+| -------------- | --------------------------------------------------- | ---------------------------------- | -------------------- |
+| `haptics`      | A light tap on an action                            | `@capacitor/haptics`               | Android's `VIBRATE`  |
+| `storeUpdates` | Offers the newer version that the app's store holds | `@capawesome/capacitor-app-update` | None                 |
+
+Adding a part takes three steps. Name it in the declaration:
+
+```ts
+export const nativeApp = defineNativeApp({
+	// the keys above
+	parts: { haptics: true, storeUpdates: true },
+});
+```
+
+Run `pnpm shivaedev-native sync`, which prints the `pnpm add` command for a plugin that is missing. Run that command, then `sync` again. Last, hand the parts to `startNative` in `src/client/startPhone.tsx`, the only file that imports them:
+
+```tsx
+import { haptics } from "@shivaedev/native/client/parts/haptics.ts";
+import { storeUpdates } from "@shivaedev/native/client/parts/storeUpdates.ts";
+
+startNative(nativeApp, render, { haptics, storeUpdates });
+```
+
+The type of `nativeApp` knows its parts, so a call with the parts written directly in it, as above, compiles only with exactly the parts that the declaration names. TypeScript does not notice a part too many in an object that comes from a variable. Do not annotate the constant as `NativeApp`, because that type has forgotten which they are.
+
+To remove a part, take it out of both files, run `pnpm remove` with its plugin, then `sync`. While the plugin is still in `package.json`, `sync` refuses to run, because Capacitor would link it anyway.
+
+A part never holds up or fails the start. When its plugin refuses a call or stays silent, the app runs as if it did not have the part.
+
+Screens never import a part. They use the two modules below, which hold no plugin and do nothing on the web and in an app without the part, so the same screen works everywhere without a condition.
+
+#### Give a light tap
+
+```tsx
+import { lightTap } from "@shivaedev/native/client/lightTap.ts";
+
+function save() {
+	saveNote.dispatch(draft);
+	lightTap();
+}
+```
+
+`lightTap()` returns at once and never throws, also when the phone's haptics do not answer.
+
+#### Offer the store's update
+
+`storeUpdate` is an atom that says what the store offers, and `updateFromStore` an action that takes the next step. The wording and the markup are yours:
+
+```tsx
+import { useAtomValue } from "@effect/atom-react";
+import { Option } from "effect";
+import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
+import { useAction } from "@shivaedev/react/client/resultState.ts";
+
+const LABELS = { available: "Get the new version", downloading: "Downloading…", none: "", ready: "Restart into the new version" };
+
+export function StoreUpdateBar() {
+	const { status } = useAtomValue(storeUpdate);
+	const update = useAction(updateFromStore);
+	if (status === "none") {
+		return null;
+	}
+	return (
+		<aside>
+			<button disabled={status === "downloading"} onClick={() => update.dispatch()} type="button">
+				{LABELS[status]}
+			</button>
+			<p role="status">{Option.isSome(update.cause) ? "That did not work. Try again later." : ""}</p>
+		</aside>
+	);
+}
+```
+
+| `status`      | What it means                                                                                | What `updateFromStore` does                            |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `none`        | The store has nothing newer or did not answer                                                | Nothing                                                |
+| `available`   | The store has a newer version. `inApp` says whether it can download while the app stays open | With `inApp` starts the download, else opens the store |
+| `downloading` | The download runs. `progress` goes from 0 to 1, and is missing until the store says it       | Nothing                                                |
+| `ready`       | The new version is on the phone                                                              | Restarts the app into it                               |
+
+The app asks the store when it starts, each time the person returns to it, and before a download. When a step fails, or the store does not answer a question within ten seconds, `updateFromStore` fails with `StoreUpdateFailed` and the offer stays.
+
+The two stores differ:
+
+- **Android** updates inside the app. Google Play asks the person first, and declining leaves the offer as it was. A download goes on when the phone ends the app, and the next start finds it. Play does not report its progress to the new run, so that one stays `downloading` without `progress` until the person comes back to the app after the download has finished. For an update that Play does not download inside the app, `inApp` is `false` and the action opens the app's page in Play. Play refuses to answer an app it did not install, so a debug build offers nothing.
+- **iOS** can only open the app's page in the App Store, where the person updates, so `inApp` is always `false` and neither `downloading` nor `ready` occurs. The app itself asks Apple's public lookup at each start and return, and once more to open the page. It sends only the app's `id`, with the time of the question when it looks for a newer version. Apple answers for its United States store, so an app that is not sold there offers nothing. Only the version numbers are compared: an older build from Xcode or TestFlight offers the App Store's page too, and so does a phone whose iOS is too old for the new version.
+
 ### Generate the projects
 
 Run `shivaedev-native sync` in the application's folder after a change to the declaration, the page or the installed plugins, or `shivaedev-native sync android` or `ios` for one of them. It builds the page with `vite build --mode native` into `dist-native/`, writes `capacitor.config.json`, `android/` and `ios/`, and has Capacitor link the page and the native plugins into both. Then Android Studio, Gradle or Xcode build them as they build any other Capacitor project. The app runs on iOS 16.4 and later, because the WebView of an older iPhone cannot parse what Vite writes for its default target or the regular expressions in `effect`, and on Android 8 and later with the WebView that Play keeps up to date. The page's `index.html` has to say `viewport-fit=cover`, because without it the phone reports no safe areas to the page.
@@ -128,6 +220,7 @@ Change the declaration, not the projects: a run puts back every generated file t
 - an `android/`, `ios/`, `dist-native/` or `capacitor.config.json` it did not generate, and a `capacitor.config.ts` or `.js`, which Capacitor would read instead. Move or delete them to start generating.
 - a link in the projects, `dist-native/` or `capacitor.config.json` that it or Capacitor would write or delete through, because that would reach what the link points to. Your `.gitignore` may be a link, and the file it points to gets the lines.
 - a plugin with a link that leads nowhere or back to itself, which stops Capacitor halfway.
+- an application whose `package.json` lists the plugin of a part the declaration does not name.
 - a Capacitor version whose project template has another list of files, or differs in a file that `sync` edits, replaces or leaves out. The message names the version and each file.
 
 ### Sign an Android release

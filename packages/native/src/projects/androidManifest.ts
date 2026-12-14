@@ -1,6 +1,6 @@
 import { APP_THEME } from "#projects/androidResources.ts";
 import { escapeXml } from "#projects/escapeXml.ts";
-import type { LinkData, LinkFilter, ProjectPart } from "#projects/parts.ts";
+import type { LinkData, LinkFilter, ProjectPart } from "#projects/Part.ts";
 
 function dataElement(data: LinkData): string {
 	const attributes = Object.entries(data).map(([name, value]) => `android:${name}="${escapeXml(value)}"`);

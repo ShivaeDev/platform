@@ -1,0 +1,24 @@
+import type { PlistDict } from "#projects/plist.ts";
+
+export type LinkData = Readonly<Record<string, string>>;
+
+export interface LinkFilter {
+	readonly data: readonly LinkData[];
+	readonly verified: boolean;
+}
+
+// Everything one key of the declaration adds to the projects. A key that is left out adds no part, so it leaves no trace.
+export interface ProjectPart {
+	readonly android?: {
+		readonly links?: readonly LinkFilter[];
+		readonly metaData?: Readonly<Record<string, string>>;
+		// What Gradle fills into the manifest. In the debug build each ends in .debug, as its id does, so it and the store's app
+		// never compete for a link.
+		readonly placeholders?: Readonly<Record<string, string>>;
+	};
+	readonly ios?: {
+		readonly entitlements?: PlistDict;
+		readonly info?: PlistDict;
+	};
+	readonly plugins?: readonly string[];
+}
