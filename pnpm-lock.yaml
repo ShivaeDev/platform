@@ -1734,6 +1734,9 @@ importers:
       '@shivaedev/mcp':
         specifier: workspace:*
         version: link:../mcp
+      '@shivaedev/native':
+        specifier: workspace:*
+        version: link:../native
       '@shivaedev/rate-limit':
         specifier: workspace:*
         version: link:../rate-limit
