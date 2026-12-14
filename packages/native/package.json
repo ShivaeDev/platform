@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/native",
 	"version": "0.6.0",
-	"description": "One declaration of a web application's phone app, the Android and iOS projects made from it, and the server side it needs",
+	"description": "One declaration of a web application's phone app, the Android and iOS projects made from it, their releases to testers, and the server side it needs",
 	"keywords": [
 		"capacitor",
 		"effect"
@@ -39,7 +39,7 @@
 		"./safe-area.css": "./safe-area.css"
 	},
 	"bin": {
-		"shivaedev-native": "./bin/source.ts"
+		"shivaedev-native": "./tooling/source.ts"
 	},
 	"files": [
 		"dist",
@@ -60,6 +60,8 @@
 	"dependencies": {
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/http": "workspace:*",
 		"@shivaedev/identity": "workspace:*"
 	},
 	"devDependencies": {
@@ -158,7 +160,7 @@
 	"publishConfig": {
 		"access": "public",
 		"bin": {
-			"shivaedev-native": "./dist/cli.js"
+			"shivaedev-native": "./dist/server/cli.js"
 		},
 		"provenance": true
 	},

@@ -39,5 +39,3 @@ export const syncCommand = Command.make(
 		"Write the Android and iOS projects and capacitor.config.json that src/nativeApp.ts in the current directory declares, build the page with Vite and link it and the Capacitor plugins into them. Name a platform to write only its project",
 	),
 );
-
-export const nativeCommand = Command.make("shivaedev-native").pipe(Command.withSubcommands([syncCommand]));

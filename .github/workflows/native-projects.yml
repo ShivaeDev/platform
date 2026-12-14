@@ -33,7 +33,7 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           for app in required everything; do
             cd "$GITHUB_WORKSPACE/packages/native/.compile/$app"
-            node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/bin/source.ts" sync android
+            node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync android
             cd android
             ./gradlew --no-daemon assembleDebug
           done
@@ -41,7 +41,7 @@ jobs:
         working-directory: packages/native/.compile/required
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/bin/source.ts" sync android --host http://localhost:3000
+          node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync android --host http://localhost:3000
           cd android
           ./gradlew --no-daemon assembleDebug
 
@@ -60,11 +60,11 @@ jobs:
         run: |
           for app in required everything; do
             cd "$GITHUB_WORKSPACE/packages/native/.compile/$app"
-            node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/bin/source.ts" sync ios
+            node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync ios
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
           done
       - name: Compile a development build
         working-directory: packages/native/.compile/required
         run: |
-          node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/bin/source.ts" sync ios --host http://localhost:3000
+          node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync ios --host http://localhost:3000
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build

@@ -4,13 +4,17 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Cause, Console, Effect } from "effect";
 import { CliError, Command } from "effect/cli";
-import { nativeCommand } from "#command.ts";
+import { FetchHttpClient } from "effect/http";
 import packageInfo from "#package.json" with { type: "json" };
+import { releaseCommand } from "#server/release/command.ts";
+import { syncCommand } from "#syncCommand.ts";
+
+const nativeCommand = Command.make("shivaedev-native").pipe(Command.withSubcommands([releaseCommand, syncCommand]));
 
 const main = Command.run(nativeCommand, { version: packageInfo.version }).pipe(
 	Effect.tapError((error) => (CliError.isCliError(error) ? Effect.void : Console.error(error.message))),
 	Effect.tapCause((cause) => (Cause.hasDies(cause) ? Console.error(Cause.pretty(cause)) : Effect.void)),
-	Effect.provide([NodeServices.layer, NodeCrypto.layer]),
+	Effect.provide([FetchHttpClient.layer, NodeServices.layer, NodeCrypto.layer]),
 );
 
 NodeRuntime.runMain(main, { disableErrorReporting: true });
