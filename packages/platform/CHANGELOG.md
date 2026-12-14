@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.3 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/native` from 0.6.0 to 0.7.0.
+
 ## 0.69.2 - 2026-12-14
 
 ### Changed
