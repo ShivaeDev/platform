@@ -26,6 +26,21 @@ phoneProjects.it(
 	},
 );
 
+phoneProjects.it(
+	"parts that are added and then removed leave no trace",
+	[synced()],
+	function* ({ addsParts, android, differences, removesParts, syncs }) {
+		yield* addsParts("haptics", "storeUpdates");
+		yield* syncs();
+		expect((yield* android()).plugins).toContain("@capacitor/haptics");
+
+		yield* removesParts();
+		yield* syncs();
+
+		expect(yield* differences()).toStrictEqual([]);
+	},
+);
+
 phoneProjects.it("running sync again writes no file", [synced()], function* ({ syncs, writtenAt }) {
 	const before = yield* writtenAt();
 

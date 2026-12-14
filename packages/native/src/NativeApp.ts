@@ -50,6 +50,11 @@ const Png = Schema.String.check(
 	Schema.isPattern(/^[^/\\].*\.png$/u, { expected: "the path of a PNG file from the application's folder, such as native/icon.png" }),
 );
 
+const Parts = Schema.Struct({
+	haptics: Schema.optionalKey(Schema.Literal(true)),
+	storeUpdates: Schema.optionalKey(Schema.Literal(true)),
+});
+
 export const NativeApp = Schema.Struct({
 	appScheme: Schema.optionalKey(Schema.Literal(true)),
 	association: Schema.optionalKey(
@@ -66,8 +71,11 @@ export const NativeApp = Schema.Struct({
 	mark: Png,
 	name: AppName,
 	origin: HttpsOrigin,
+	parts: Schema.optionalKey(Parts),
 });
 
 export const STRICTLY = { errors: "all", onExcessProperty: "error" } as const;
 
 export type NativeApp = typeof NativeApp.Type;
+
+export type PartName = keyof typeof Parts.Type;

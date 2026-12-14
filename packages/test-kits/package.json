@@ -57,6 +57,8 @@
 		"@aparajita/capacitor-secure-storage": "catalog:",
 		"@capacitor/app": "catalog:",
 		"@capacitor/core": "catalog:",
+		"@capacitor/haptics": "catalog:",
+		"@capawesome/capacitor-app-update": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/native": "workspace:*",
@@ -71,6 +73,8 @@
 	"peerDependencies": {
 		"@aparajita/capacitor-secure-storage": "catalog:",
 		"@capacitor/core": "catalog:",
+		"@capacitor/haptics": "catalog:",
+		"@capawesome/capacitor-app-update": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
@@ -93,6 +97,12 @@
 			"optional": true
 		},
 		"@capacitor/core": {
+			"optional": true
+		},
+		"@capacitor/haptics": {
+			"optional": true
+		},
+		"@capawesome/capacitor-app-update": {
 			"optional": true
 		},
 		"@effect/platform-node": {

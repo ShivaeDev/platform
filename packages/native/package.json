@@ -68,7 +68,9 @@
 		"@capacitor/app": "catalog:",
 		"@capacitor/cli": "catalog:",
 		"@capacitor/core": "catalog:",
+		"@capacitor/haptics": "catalog:",
 		"@capacitor/ios": "catalog:",
+		"@capawesome/capacitor-app-update": "catalog:",
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
@@ -102,7 +104,9 @@
 		"@capacitor/app": "catalog:",
 		"@capacitor/cli": "catalog:",
 		"@capacitor/core": "catalog:",
+		"@capacitor/haptics": "catalog:",
 		"@capacitor/ios": "catalog:",
+		"@capawesome/capacitor-app-update": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"effect": "catalog:"
@@ -123,7 +127,13 @@
 		"@capacitor/core": {
 			"optional": true
 		},
+		"@capacitor/haptics": {
+			"optional": true
+		},
 		"@capacitor/ios": {
+			"optional": true
+		},
+		"@capawesome/capacitor-app-update": {
 			"optional": true
 		},
 		"@effect/platform-node": {

@@ -23,9 +23,8 @@ function remove(registered: Registered) {
 	registered.remove().catch(() => undefined);
 }
 
-// The plugin may confirm a listener after the start gave up on it, and then the listener goes as soon as it exists.
-export const listen = Effect.fnUntraced(function* (register: (plugins: PhonePlugins) => Promise<Registered>) {
-	const plugins = yield* PhonePlugins;
+// The plugin may confirm a listener after the scope closed, and then the listener goes as soon as it exists.
+export const registerListener = Effect.fnUntraced(function* (register: () => Promise<Registered>) {
 	let closed = false;
 	let registered: Registered | undefined;
 	yield* Effect.addFinalizer(() =>
@@ -37,11 +36,16 @@ export const listen = Effect.fnUntraced(function* (register: (plugins: PhonePlug
 		}),
 	);
 	yield* Effect.tryPromise(async () => {
-		registered = await register(plugins);
+		registered = await register();
 		if (closed) {
 			remove(registered);
 		}
-	}).pipe(startCall("The phone's App plugin did not answer"));
+	});
+});
+
+export const listen = Effect.fnUntraced(function* (register: (plugins: PhonePlugins) => Promise<Registered>) {
+	const plugins = yield* PhonePlugins;
+	yield* registerListener(() => register(plugins)).pipe(startCall("The phone's App plugin did not answer"));
 });
 
 export const launchLink = Effect.gen(function* () {

@@ -57,6 +57,8 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 	const [rulesFile = ""] = attributes(manifest, /android:dataExtractionRules="@(?<value>[^"]+)"/gu);
 	const rules = (yield* textOf(root, `android/app/src/main/res/${rulesFile}.xml`)) ?? "";
 	const config = (yield* textOf(root, "android/app/src/main/assets/capacitor.config.json")) ?? "";
+	const linked = attributes(plugins, /"pkg": "(?<value>[^"]+)"/gu);
+	const pluginManifests = yield* Effect.forEach(linked, (name) => textOf(root, `node_modules/${name}/android/src/main/AndroidManifest.xml`));
 	const [providedPaths = ""] = attributes(manifest, /FILE_PROVIDER_PATHS" android:resource="@(?<value>[^"]+)"/gu);
 	return {
 		fileProvider: {
@@ -76,7 +78,8 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 		name: attributes(strings, /<string name="app_name"[^>]*>(?<value>.*)<\/string>/gu).join(""),
 		permissions: attributes(manifest, /<uses-permission android:name="(?<value>[^"]+)"/gu),
 		pluginClasses: attributes(plugins, /"classpath": "(?<value>[^"]+)"/gu),
-		plugins: attributes(plugins, /"pkg": "(?<value>[^"]+)"/gu),
+		pluginPermissions: pluginManifests.flatMap((text) => attributes(text ?? "", /<uses-permission android:name="(?<value>[^"]+)"/gu)),
+		plugins: linked,
 		// The release build's, then the debug build's.
 		schemes: attributes(gradle, /manifestPlaceholders = \[appScheme: '(?<value>[^']+)'\]/gu),
 		statements: attributes(strings, /<string name="asset_statements"[^>]*>(?<value>.*)<\/string>/gu).map((text) =>

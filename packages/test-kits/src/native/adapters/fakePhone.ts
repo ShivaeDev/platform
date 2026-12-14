@@ -6,17 +6,19 @@ import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
 import { domHistoryIndex } from "@shivaedev/test-story/server/adapters/domHistoryIndex.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
+import type { FakePart } from "#native/FakePart.ts";
 
 export interface FakePhoneOptions {
 	readonly app: NativeApp;
 	readonly host: string;
 	readonly link?: string | undefined;
 	readonly login?: string | undefined;
+	readonly parts?: readonly FakePart[] | undefined;
 	readonly system?: PhoneSystem | undefined;
 }
 
 // A phone that shows the app's page in this document. Only the plugins are fake: provide `layer` to the app's own start.
-export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, host, link, login, system = "Android" }: FakePhoneOptions) {
+export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, host, link, login, parts = [], system = "Android" }: FakePhoneOptions) {
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
 	const page = yield* webView({ host, hostOrigin: app.origin, pageOrigin });
@@ -43,6 +45,9 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		}
 	}
 	function reopen(launchLink: string | undefined) {
+		for (const part of parts) {
+			part.reopens?.();
+		}
 		window.sessionStorage.clear();
 		window.history.pushState(null, "", "/");
 		firstEntry = domHistoryIndex();
@@ -59,7 +64,10 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		bars: () => phone.bars,
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
 		inFront: () => phone.inFront,
-		layer: Layer.sync(PhonePlugins, () => phonePlugins(phone, events)),
+		layer: Layer.mergeAll(
+			Layer.sync(PhonePlugins, () => phonePlugins(phone, events)),
+			...parts.map(({ layer }) => layer(system)),
+		),
 		listening: () => events.listening(),
 		locksStorage: (locked: boolean) =>
 			Effect.sync(() => {

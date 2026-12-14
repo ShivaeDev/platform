@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path } from "effect";
-import type { NativeApp } from "#NativeApp.ts";
+import type { NativeApp, PartName } from "#NativeApp.ts";
 import { png } from "#test/png.ts";
 
 // What the application lists itself, linked from this package's own install so it resolves as an application's packages do.
@@ -16,6 +16,16 @@ const DEPENDENCIES = {
 	effect: createRequire(import.meta.url).resolve("effect/package.json"),
 	vite: createRequire(import.meta.url).resolve("vite/package.json"),
 } as const;
+
+export const PART_PLUGINS: Readonly<Record<PartName, string>> = { haptics: "@capacitor/haptics", storeUpdates: "@capawesome/capacitor-app-update" };
+
+function packagesOf({ parts = {} }: NativeApp): Readonly<Record<string, string>> {
+	const plugins = [
+		...(parts.haptics === undefined ? [] : [PART_PLUGINS.haptics]),
+		...(parts.storeUpdates === undefined ? [] : [PART_PLUGINS.storeUpdates]),
+	];
+	return { ...DEPENDENCIES, ...Object.fromEntries(plugins.map((name) => [name, createRequire(import.meta.url).resolve(`${name}/package.json`)])) };
+}
 
 export const PAGE = `<!doctype html>
 <html lang="en">
@@ -44,22 +54,30 @@ export const writeFiles = Effect.fn("NativeStory.writeFiles")(function* (root: s
 	}
 });
 
-// An application with a page, its two pictures and the declaration, and nothing generated yet.
-export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (root: string, app: NativeApp) {
+export const writePackages = Effect.fn("NativeStory.writePackages")(function* (root: string, app: NativeApp) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const dependencies = Object.fromEntries(Object.keys(DEPENDENCIES).map((name) => [name, "*"]));
+	const packages = packagesOf(app);
+	const dependencies = Object.fromEntries(Object.keys(packages).map((name) => [name, "*"]));
+	yield* writeFiles(root, {
+		"package.json": `${JSON.stringify({ dependencies, name: "notes", private: true, type: "module" }, undefined, "\t")}\n`,
+	});
+	for (const [name, manifest] of Object.entries(packages)) {
+		const link = path.join(root, "node_modules", name);
+		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
+		yield* fs.remove(link, { force: true });
+		yield* fs.symlink(path.dirname(manifest), link);
+	}
+});
+
+// An application with a page, its two pictures and the declaration, and nothing generated yet.
+export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (root: string, app: NativeApp) {
+	yield* writePackages(root, app);
 	yield* writeFiles(root, {
 		"index.html": PAGE,
 		"native/icon.png": png({ alpha: false }),
 		"native/mark.png": png({ alpha: true }),
-		"package.json": `${JSON.stringify({ dependencies, name: "notes", private: true, type: "module" }, undefined, "\t")}\n`,
 		"src/main.ts": 'document.documentElement.lang = "en";\n',
 		"src/nativeApp.ts": declarationOf(app),
 	});
-	for (const [name, manifest] of Object.entries(DEPENDENCIES)) {
-		const link = path.join(root, "node_modules", name);
-		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
-		yield* fs.symlink(path.dirname(manifest), link);
-	}
 });

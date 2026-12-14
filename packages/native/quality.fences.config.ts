@@ -2,7 +2,9 @@ import { fence } from "@shivaedev/quality/imports/fence.ts";
 import { anything, external, files, folders, modules, packages } from "@shivaedev/quality/imports/fences/selectors.ts";
 
 const shell = files("packages/native/src/client/openShell.ts");
+const parts = folders("packages/native/src/client/parts");
 const shellCode = folders("packages/native/src/client").except(
+	parts,
 	files(
 		"packages/native/src/client/followResume.ts",
 		"packages/native/src/client/nameAppHost.ts",
@@ -13,11 +15,13 @@ const shellCode = folders("packages/native/src/client").except(
 );
 const declaration = files(
 	"packages/native/src/CollectedData.ts",
+	"packages/native/src/DeclaredApp.ts",
 	"packages/native/src/isJavaWord.ts",
 	"packages/native/src/NativeApp.ts",
 	"packages/native/src/nativeScheme.ts",
 );
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
+const partPlugins = modules("@capacitor/haptics", "@capawesome/capacitor-app-update");
 
 export default [
 	fence("native-shell-knows-only-the-phone")
@@ -37,11 +41,20 @@ export default [
 				declaration,
 				packages("access", "changes", "contract", "errors", "identity", "service", "types"),
 				plugins,
+				partPlugins,
 				modules("effect"),
 			),
 		)
 		.demonstratedBy({
 			illegal: ["packages/native/src/client/startNative.ts", "packages/native/src/sync.ts"],
 			legal: ["packages/native/src/client/startNative.ts", "packages/contract/src/namedHost.ts"],
+		}),
+	fence("native-client-leaves-out-its-parts")
+		.because("An app ships an optional part only when its phone entry imports it, so nothing else in the client reaches a part or its plugin.")
+		.from(folders("packages/native/src/client").except(parts))
+		.mayNotReach(parts, partPlugins)
+		.demonstratedBy({
+			illegal: ["packages/native/src/client/startNative.ts", "packages/native/src/client/parts/haptics.ts"],
+			legal: ["packages/native/src/client/parts/haptics.ts", "packages/native/src/client/lightTap.ts"],
 		}),
 ];

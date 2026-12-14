@@ -1,6 +1,6 @@
 import type { NativeApp } from "#NativeApp.ts";
 import { isLight } from "#projects/color.ts";
-import type { ProjectPart } from "#projects/parts.ts";
+import type { ProjectPart } from "#projects/Part.ts";
 import { plist } from "#projects/plist.ts";
 
 const SCENES = {

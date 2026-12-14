@@ -1,4 +1,4 @@
-import type { ProjectPart } from "#projects/parts.ts";
+import type { ProjectPart } from "#projects/Part.ts";
 
 export function mainActivity(id: string): string {
 	return `package ${id};
