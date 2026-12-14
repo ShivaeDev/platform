@@ -13,7 +13,7 @@ export interface FailureLayout {
 	readonly retrying: boolean;
 }
 
-function failureParagraph({ message, retry, retrying }: Omit<FailureLayout, "error" | "heading">): ReactNode {
+export function FailureMessage({ message, retry, retrying }: Omit<FailureLayout, "error" | "heading">): ReactNode {
 	if (retry === undefined) {
 		return createElement("p", { role: "alert" }, message);
 	}
@@ -24,12 +24,6 @@ function failureParagraph({ message, retry, retrying }: Omit<FailureLayout, "err
 		" ",
 		createElement("button", { disabled: retrying, onClick: retry, type: "button" }, "Retry"),
 	);
-}
-
-export function FailureMessage({ heading, ...failure }: Omit<FailureLayout, "error">): ReactNode {
-	return heading === undefined
-		? failureParagraph(failure)
-		: createElement(Fragment, null, createElement("h1", null, heading), failureParagraph(failure));
 }
 
 function defaultLoading(query: QueryState<unknown, unknown>): ReactNode {

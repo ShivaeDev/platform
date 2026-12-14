@@ -1,7 +1,8 @@
 import { type AnyRouter, rootRouteId, type StaticDataRouteOption, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ComponentType, createElement, Fragment, type ReactNode } from "react";
 import { PermissionBoundary } from "#adapters/permissionBoundary.ts";
-import { LoadFailureContext } from "#client/adapters/routeLoadFailure.ts";
+import { LoadFailureContext } from "#client/AppFailure.ts";
+import { ShellBoundary } from "#client/adapters/ShellBoundary.ts";
 import type { AppConnection } from "#client/app.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
@@ -38,8 +39,14 @@ export function sessionShell({ connection, loadFailure, notices, session, shell 
 					? state.matches.some((match) => outsideShell(match.staticData, signedIn) || (match.routeId === rootRouteId && match.status === "error"))
 					: router.getMatchedRoutes(state.location.pathname)[0].some((route) => outsideShell(route.options.staticData, signedIn)),
 		});
-		const page = bare ? props.children : createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children));
-		const children = createElement(LoadFailureContext.Provider, { value: loadFailure }, createElement(notices ?? PassThrough, null, page));
+		const page = bare
+			? props.children
+			: createElement(ShellBoundary, null, createElement(ShellQueryProvider, null, createElement(shell ?? PassThrough, null, props.children)));
+		const children = createElement(
+			LoadFailureContext.Provider,
+			{ value: loadFailure },
+			createElement(ShellBoundary, null, createElement(notices ?? PassThrough, null, page)),
+		);
 		return createElement(ConnectionProvider, { client: connection }, createElement(PermissionBoundary, { children, session: current }));
 	};
 }

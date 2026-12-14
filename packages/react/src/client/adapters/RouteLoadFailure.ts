@@ -2,19 +2,16 @@ import { RegistryContext } from "@effect/atom-react";
 import { type AnyRoute, type AnyRouteMatch, type AnyRouter, isNotFound, notFound, useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { type ComponentType, createContext, createElement, type ReactNode, useContext, useEffect, useState } from "react";
+import { createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isForbidden, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
+import { AppFailure } from "#client/AppFailure.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
-import { FailingPage } from "#client/crashReports.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
-import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
 import { useFailureWording } from "#client/useFailureWording.ts";
-
-export const LoadFailureContext = createContext<ComponentType<FailureLayout>>(FailureMessage);
 
 function routeOptions(router: AnyRouter, routeId: string): unknown {
 	return router.routesById[routeId]?.options;
@@ -80,7 +77,6 @@ function noField(): undefined {
 // route's handler words its refresh notice; anything else is worded as a notice would be. A refusal answers as a page that does not exist, and an
 // error thrown while rendering goes to the nearest route above that has an error screen of its own.
 export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactNode {
-	const screen = useContext(LoadFailureContext);
 	const router = useRouter<AnyRouter>();
 	const loadFailed = useMatch({ select: (match) => match.status === "error" && match.error === error, strict: false });
 	const routeId = useMatch({ select: (match) => match.routeId, strict: false });
@@ -109,5 +105,5 @@ export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactN
 	}
 	const offered = loadFailed ? defaultRetry(error, readAgain) : readAgain;
 	const layout = { error, heading, message, retrying: retrying || rereading };
-	return createElement(FailingPage, null, createElement(screen, offered === undefined ? layout : { ...layout, retry: offered }));
+	return createElement(AppFailure, offered === undefined ? layout : { ...layout, retry: offered });
 }

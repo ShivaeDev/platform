@@ -77,11 +77,23 @@ sessionApps.it(
 );
 
 sessionApps.it(
-	"a notice host of the app's own in the shell, under SessionApp's notices host, stops the app with an error that says where the one host goes",
-	[openedAt("/", "alice", { routing: "a notice host of its own in the shell" })],
-	function* ({ stopped }) {
-		expect(yield* stopped()).toBe(
-			"A NoticeHost is mounted inside another NoticeHost; an app mounts one, as SessionApp's notices, which covers every page, so remove the one in the shell.",
-		);
+	"a notice host of the app's own in the shell, under SessionApp's notices host, crashes the shell with an error report that says where the one host goes",
+	[openedAt("/", "alice", { caught: "the second notice host", routing: "a notice host of its own in the shell" })],
+	function* ({ errorReports, failure, shelled }) {
+		yield* outcomes([
+			["failure", () => failure(), ["Something went wrong. Try again. Retry"]],
+			["in the shell", () => shelled(), false],
+			[
+				"reports",
+				() => errorReports(),
+				[
+					{
+						kind: "error",
+						message:
+							"A NoticeHost is mounted inside another NoticeHost; an app mounts one, as SessionApp's notices, which covers every page, so remove the one in the shell.",
+					},
+				],
+			],
+		]);
 	},
 );

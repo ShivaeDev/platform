@@ -174,6 +174,11 @@ export const warmAlmanacModule = clientModule({ almanac: Almanac, tally: Counter
 	warm: [almanac.today.query(), tally.count.query()],
 }));
 
+export const almanacMenuModule = clientModule({ almanac: Almanac }, ({ almanac }) => ({
+	menu: [<AlmanacPage almanac={almanac} key="almanac" />],
+	warm: [almanac.today.query()],
+}));
+
 export const marketingModule = clientModule({}, () => ({
 	routes: (root) => [
 		createRoute({ component: () => <MarketingPage title="Welcome" />, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
