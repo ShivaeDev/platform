@@ -22,6 +22,8 @@ export interface Phone {
 	locked: boolean;
 	readonly silent: Map<keyof PhonePlugins, Silence>;
 	spoiled: boolean;
+	// Waits as long as the storage takes to answer.
+	storageAnswers: (() => Promise<void>) | undefined;
 	readonly stored: Map<string, Stored>;
 	readonly system: PhoneSystem;
 }
@@ -61,13 +63,17 @@ export class AppEvents extends WebPlugin {
 // While an iPhone is locked, the plugin reads a login as missing. Android refuses the read, as it does when the login's key is lost.
 function secureStorage(phone: Phone): PhonePlugins["storage"] {
 	const { stored, system } = phone;
+	function inStorage<A>(answer: () => Promise<A>) {
+		const { storageAnswers } = phone;
+		return answers(phone, "storage", storageAnswers === undefined ? answer : () => storageAnswers().then(answer));
+	}
 	function unlocked<A>(answer: () => A) {
-		return answers(phone, "storage", () => (phone.locked ? Promise.reject(new Error("The secure storage is locked")) : Promise.resolve(answer())));
+		return inStorage(() => (phone.locked ? Promise.reject(new Error("The secure storage is locked")) : Promise.resolve(answer())));
 	}
 	return {
 		get: (key) => {
 			if (phone.locked && system === "iOS") {
-				return answers(phone, "storage", () => Promise.resolve(null));
+				return inStorage(() => Promise.resolve(null));
 			}
 			return unlocked(() => {
 				if (phone.spoiled && stored.has(key)) {
@@ -81,7 +87,7 @@ function secureStorage(phone: Phone): PhonePlugins["storage"] {
 				phone.spoiled = false;
 				return stored.delete(key);
 			}
-			return system === "iOS" ? answers(phone, "storage", () => Promise.resolve(deleted())) : unlocked(deleted);
+			return system === "iOS" ? inStorage(() => Promise.resolve(deleted())) : unlocked(deleted);
 		},
 		set: (key, value, _convertDate, sync, access) =>
 			unlocked(() => {

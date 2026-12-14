@@ -3,7 +3,7 @@ import type { NativeApp } from "#NativeApp.ts";
 import { writeFiles, writeNotesApp } from "#test/notesApp.ts";
 
 // The page's entry and the phone's, as the README shows them. Vite fills in the mode, so a web build drops the branch and what it imports.
-// The screen they share uses both parts, whatever the application declares.
+// The screen they share uses every part, whatever the application declares.
 const MAIN = `import { Effect } from "effect";
 import { showNotes } from "./notes.ts";
 
@@ -15,8 +15,22 @@ if (import.meta.env.MODE === "native") {
 `;
 
 const NOTES = `import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { createElement, useState } from "react";
+import { createRoot } from "react-dom/client";
 import { lightTap } from "@shivaedev/native/client/lightTap.ts";
 import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
+import { TabBar } from "@shivaedev/native/client/TabBar.ts";
+
+const TABS = [
+	{ badge: 3, icon: createElement("svg", { viewBox: "0 0 24 24" }, createElement("rect", { height: 16, width: 16, x: 4, y: 4 })), id: "notes", title: "Notes" },
+	{ badge: true, icon: createElement("svg", { viewBox: "0 0 24 24" }, createElement("circle", { cx: 12, cy: 12, r: 8 })), id: "tags", title: "Tags" },
+];
+
+function Tabs() {
+	const [selected, setSelected] = useState("notes");
+	const webTabs = TABS.map(({ id, title }) => createElement("button", { key: id, onClick: () => setSelected(id) }, title));
+	return createElement("div", null, createElement("p", null, selected), createElement(TabBar, { onSelect: setSelected, selected, tabs: TABS }, createElement("nav", null, webTabs)));
+}
 
 export function showNotes(title) {
 	const registry = AtomRegistry.make();
@@ -27,7 +41,9 @@ export function showNotes(title) {
 	update.onclick = () => registry.set(updateFromStore, undefined);
 	registry.mount(updateFromStore);
 	registry.subscribe(storeUpdate, ({ status }) => { update.textContent = status; }, { immediate: true });
-	document.body.append(title, save, update);
+	const tabs = document.createElement("div");
+	createRoot(tabs).render(createElement(Tabs));
+	document.body.append(title, save, update, tabs);
 }
 `;
 

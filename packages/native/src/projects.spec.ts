@@ -74,6 +74,12 @@ const PARTS = [
 		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapawesomeCapacitorAppUpdate"] },
 		part: "storeUpdates",
 	},
+	{
+		adds: "its plugin without a permission",
+		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capgo/capacitor-native-navigation"] },
+		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapgoCapacitorNativeNavigation"] },
+		part: "tabBar",
+	},
 ] as const;
 
 for (const { adds, android: onAndroid, ios: onIos, part } of PARTS) {

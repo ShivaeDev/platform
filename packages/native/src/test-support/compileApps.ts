@@ -12,12 +12,12 @@ const APPS = {
 		background: "#f6f8fa",
 		id: "com.example.Notes",
 		name: "Tom & Ana's Notes",
-		parts: { haptics: true, storeUpdates: true },
+		parts: notes.parts,
 	},
 	required: notes.app,
 } as const;
 
-// Writes two applications for a real Gradle and Xcode to compile: one declares only what it has to and no parts, one everything it can and both parts.
+// Writes two applications for a real Gradle and Xcode to compile: one declares only what it has to and no parts, one everything it can and every part.
 const main = Effect.gen(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;

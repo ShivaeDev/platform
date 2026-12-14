@@ -14,16 +14,20 @@ const DEPENDENCIES = {
 	"@capacitor/ios": createRequire(import.meta.url).resolve("@capacitor/ios/package.json"),
 	"@shivaedev/native": fileURLToPath(new URL("../../package.json", import.meta.url)),
 	effect: createRequire(import.meta.url).resolve("effect/package.json"),
+	react: createRequire(import.meta.url).resolve("react/package.json"),
+	"react-dom": createRequire(import.meta.url).resolve("react-dom/package.json"),
 	vite: createRequire(import.meta.url).resolve("vite/package.json"),
 } as const;
 
-export const PART_PLUGINS: Readonly<Record<PartName, string>> = { haptics: "@capacitor/haptics", storeUpdates: "@capawesome/capacitor-app-update" };
+export const PART_PLUGINS: Readonly<Record<PartName, string>> = {
+	haptics: "@capacitor/haptics",
+	storeUpdates: "@capawesome/capacitor-app-update",
+	tabBar: "@capgo/capacitor-native-navigation",
+};
 
 function packagesOf({ parts = {} }: NativeApp): Readonly<Record<string, string>> {
-	const plugins = [
-		...(parts.haptics === undefined ? [] : [PART_PLUGINS.haptics]),
-		...(parts.storeUpdates === undefined ? [] : [PART_PLUGINS.storeUpdates]),
-	];
+	const names: readonly PartName[] = ["haptics", "storeUpdates", "tabBar"];
+	const plugins = names.filter((name) => parts[name] !== undefined).map((name) => PART_PLUGINS[name]);
 	return { ...DEPENDENCIES, ...Object.fromEntries(plugins.map((name) => [name, createRequire(import.meta.url).resolve(`${name}/package.json`)])) };
 }
 

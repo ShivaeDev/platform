@@ -50,9 +50,12 @@ const Png = Schema.String.check(
 	Schema.isPattern(/^[^/\\].*\.png$/u, { expected: "the path of a PNG file from the application's folder, such as native/icon.png" }),
 );
 
+const TabBarColors = Schema.Struct({ background: Color, inactive: Color, tint: Color });
+
 const Parts = Schema.Struct({
 	haptics: Schema.optionalKey(Schema.Literal(true)),
 	storeUpdates: Schema.optionalKey(Schema.Literal(true)),
+	tabBar: Schema.optionalKey(Schema.Struct({ dark: TabBarColors, light: TabBarColors })),
 });
 
 export const NativeApp = Schema.Struct({
@@ -79,3 +82,5 @@ export const STRICTLY = { errors: "all", onExcessProperty: "error" } as const;
 export type NativeApp = typeof NativeApp.Type;
 
 export type PartName = keyof typeof Parts.Type;
+
+export type TabBarColors = typeof TabBarColors.Type;

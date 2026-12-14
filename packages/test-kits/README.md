@@ -75,18 +75,21 @@ yield* act(startPhone(container).pipe(Effect.provide(phone.layer), Scope.provide
 
 Start the app through an entry that leaves its scope to the caller, as above, so the story can end the app. The verbs act as the person or the phone does:
 
-| Verb                      | What happens                                                                                                                                                               |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resumes()`               | The person comes back to the app                                                                                                                                           |
-| `pressesBack()`           | Android's back gesture, with the page's real history; an iPhone has none, so there it dies                                                                                 |
-| `opensLink(url)`          | A link reaches the running app                                                                                                                                             |
-| `closesAndReopens(link?)` | The phone ended the app and the person, or `link`, opens it again; secure storage and `localStorage` stay. Unmount the app and close its scope before, then start it again |
-| `reloadsPage()`           | The page loads again in the same WebView; unmount and start again as above                                                                                                 |
-| `reinstalls()`            | The person deletes the app and installs it again; an iPhone keeps the login, Android and web storage do not. Unmount and start again as above                              |
-| `locksStorage(locked)`    | The phone is locked: Android refuses to read the login, an iPhone reads it as missing                                                                                      |
-| `spoilsLogin()`           | Android can no longer decrypt the stored login, so it refuses every read until the login is removed or replaced                                                            |
-| `silences(plugin)`        | The `app`, `bars` or `storage` plugin answers nothing: `asked` completes at the first call, and `ends` lets it answer all of them                                          |
-| `holdsNextAnswer(path)`   | The host's next answer on `path` waits: `arrived` completes when it is on its way, and `release` lets it through                                                           |
+| Verb                                  | What happens                                                                                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resumes()`                           | The person comes back to the app                                                                                                                                           |
+| `pressesBack()`                       | Android's back gesture, with the page's real history; an iPhone has none, so there it dies                                                                                 |
+| `opensKeyboard()`, `closesKeyboard()` | The keyboard opens or closes. Android makes the page shorter by it, and an iPhone lays it over the page                                                                    |
+| `turns()`                             | The person turns the phone on its side, or back                                                                                                                            |
+| `opensLink(url)`                      | A link reaches the running app                                                                                                                                             |
+| `closesAndReopens(link?)`             | The phone ended the app and the person, or `link`, opens it again; secure storage and `localStorage` stay. Unmount the app and close its scope before, then start it again |
+| `reloadsPage()`                       | The page loads again in the same WebView; unmount and start again as above                                                                                                 |
+| `reinstalls()`                        | The person deletes the app and installs it again; an iPhone keeps the login, Android and web storage do not. Unmount and start again as above                              |
+| `locksStorage(locked)`                | The phone is locked: Android refuses to read the login, an iPhone reads it as missing                                                                                      |
+| `slowsStorage(duration)`              | Every answer of the secure storage takes that long on the story's clock; with `undefined` it is fast again                                                                 |
+| `spoilsLogin()`                       | Android can no longer decrypt the stored login, so it refuses every read until the login is removed or replaced                                                            |
+| `silences(plugin)`                    | The `app`, `bars` or `storage` plugin answers nothing: `asked` completes at the first call, and `ends` lets it answer all of them                                          |
+| `holdsNextAnswer(path)`               | The host's next answer on `path` waits: `arrived` completes when it is on its way, and `release` lets it through                                                           |
 
 `bars()` reads the theme the system bars were last given, `inFront()` whether the app is still in front, `savedLogin()` the login in secure storage, `loginLeavesPhone()` whether it was stored so that it syncs or moves to another phone, `listening()` the events the app listens to, and `pending` is a stream for `screenDriver`'s `transport` that is `true` while a request to the host is open. A fake plugin proves how the application uses the plugin, and nothing about the plugin or the phone.
 
@@ -113,6 +116,24 @@ const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [haptics
 | `holdsNextAnswer()`, then `answersLate()`                   | The next question gets no answer, until what the store knew when it was asked arrives                |
 | `page()`                                                    | The address of the store page the app opened                                                         |
 | `runningVersion()`                                          | `"old"` until the app restarts into the update, then `"new"`                                         |
+
+`fakeTabBar` from `@shivaedev/test-kits/native/adapters/fakeTabBar.ts` is the phone's tab bar for the `tabBar` part:
+
+```ts
+const tabs = fakeTabBar();
+const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [tabs] });
+yield* act(tabs.taps("Tags"));
+```
+
+`iosVersion` is 26 by default, where the system draws the bar and the plugin reports no height for it; with 18 the bar lies over the page, as on Android. `broken` is the same as for the store. `left` is the title of a tab in the bar of a page that loaded again since, because the phone keeps a bar longer than its page.
+
+| Verb or readout                         | What happens                                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taps(title)`                           | The person taps a tab; without that tab on the screen they die. Android does not report a tap on the selected tab                                                                      |
+| `breaks(how)`                           | From now on the plugin refuses every call (`"refuses"`) or answers none (`"silent"`); with `undefined` it works again                                                                  |
+| `holdsNextCall()`, then `answersLate()` | The phone takes the next call, and those after it, only when told                                                                                                                      |
+| `bar()`                                 | What the person sees: the colors the system takes, the title of the `selected` tab, and each tab with its `title`, its `badge` and the shapes of its `icon`; `undefined` without a bar |
+| `seen()`                                | After each call the phone took: the selected title, `"no bar"`, or `"the bar fades out"` when the call took a bar away with an animation                                               |
 
 ### Discord bots
 

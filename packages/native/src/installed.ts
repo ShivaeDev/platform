@@ -70,7 +70,7 @@ export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: 
 	const undeclared = omittedParts(app).filter(({ plugin }) => listed.includes(plugin));
 	if (undeclared.length > 0) {
 		const plugins = undeclared.map(({ plugin }) => plugin);
-		const parts = undeclared.map(({ name }) => `${name}: true`);
+		const parts = undeclared.map(({ declared }) => declared);
 		return yield* new SyncFailed({
 			message: `src/nativeApp.ts does not name the parts that ${plugins.join(" and ")} belong to, and Capacitor would link the plugins anyway, so nothing was written. Add ${parts.join(", ")} to its parts, or run: pnpm remove ${plugins.join(" ")}`,
 		});

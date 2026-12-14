@@ -55,7 +55,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 - `collects` names the data the app collects, in the words of Apple's privacy manifest, such as `EmailAddress`. The manifest says that each is linked to the person, serves the app itself and is not used for tracking.
 - `appScheme: true` is optional and lets links that start with the app's id in lower case open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build has an id of its own and answers to `com.example.notes.debug`.
 - `association` is optional and connects the installed app to the site, as described below.
-- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true` and `storeUpdates: true`.
+- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true`, `storeUpdates: true` and `tabBar` with its colors.
 
 `defineNativeApp` throws when a value is wrong or a key is unknown, so a mistake stops the program that imports the file. The message says what was expected and where, such as `at ["association"]["links"][1]`, and lists every problem at once. `NativeApp` from `@shivaedev/native/NativeApp.ts` is the declaration's type.
 
@@ -104,13 +104,13 @@ Keep the `import()` inside the condition. Vite then leaves the phone's entry, Ca
 
 ### What the app does on the phone
 
-- **Login.** The login is kept in the Keychain on iOS and behind the Keystore on Android, apart from the browser's, under the app's id and the host's origin. It does not leave the device. Signing out removes it, and so do the first session check after the host ended the session and deleting the app. An iPhone's Keychain outlives the app, so on iOS the first start of an installation clears what it finds there. An app that already stored a login under the same key, `<id>.session:<origin>`, before it used `startNative` therefore asks for one new sign-in on iOS. When Android can no longer decrypt the login, the app gives it up and starts signed out. A locked iPhone reads it as missing: the app starts signed out, keeps the login and is signed in again when the person comes back. Live queries and the errors the page reports always carry the login of the moment.
+- **Login.** The login is kept in the Keychain on iOS and behind the Keystore on Android, apart from the browser's, under the app's id and the host's origin. It does not leave the device. Signing out removes it, and so do the first session check after the host ended the session and deleting the app. An iPhone's Keychain outlives the app, so on iOS the first start of an installation clears what it finds there. An app that already stored a login under the same key, `<id>.session:<origin>`, before it used `startNative` therefore asks for one new sign-in on iOS. When Android refuses to read the login for three seconds, as it does when it can no longer decrypt it, the app gives it up and starts signed out. A phone that is only busy has answered by then and keeps it. A locked iPhone reads it as missing: the app starts signed out, keeps the login and is signed in again when the person comes back. Live queries and the errors the page reports always carry the login of the moment.
 - **Coming back.** When the person returns to the app, the session check and every live query run again, as they do when a browser tab becomes visible.
 - **Signed out.** The app opens on `/sign-in` where the web shows its landing page: at `/`, a signed-out person never sees a route with `staticData: { marketing: true }`. Other marketing pages stay open, so give the page that explains the app a path of its own, such as `/about`, and link to it from sign-in. It may render the same component as the landing page, and all three routes may stand in one client module.
 - **Links.** A link opens its page when it is one of `association.links` on `origin`, or has the app's own scheme and `appScheme` is set: `com.example.notes://settings?tab=2` opens `/settings?tab=2`. This holds for the link that starts the app and for one that arrives while it runs, which adds a page to go back from. After a reload of the page the person stays where they were. Any other link opens nothing. A signed-out person who follows a link to a page behind sign-in lands on it after signing in.
-- **Back.** Android's back gesture closes an open dialog, then goes to the page before, and from the first page sends the app to the background. A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape, as the usual component libraries write it. One that is closed may stay in the page if `display`, `visibility` or `opacity: 0` hides it. A dialog on the screen that ignores Escape holds back for as long as it is there, so use that only where the person must choose.
+- **Back.** Android's back gesture closes an open dialog, then goes to the page before, and from the first page sends the app to the background. A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape, as the usual component libraries write it. One that is closed may stay in the page if `display`, `visibility` or `opacity: 0` hides it, or if it or an element around it is `inert`. Write `inert` on a closed drawer that is only moved off the screen, because its position says nothing. `aria-hidden` does not count as closed, because some libraries put it on an open dialog while a menu inside it is open. A dialog on the screen that ignores Escape holds back for as long as it is there, so use that only where the person must choose.
 - **System bars.** Their text is light while the `<html>` element has the class `dark`, and dark otherwise. Nothing else is read, so an app that is always dark writes `<html class="dark">`.
-- **Safe areas.** `@shivaedev/native/safe-area.css` defines `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, the room that the notch, the bars and the home indicator need. Use them in the padding of what touches an edge. They are 0 in a browser.
+- **Safe areas.** `@shivaedev/native/safe-area.css` defines `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, the room that the notch, the bars and the home indicator need. Use them in the padding of what touches an edge. They are 0 in a browser. `--safe-bar-bottom` is the room below the content of a screen with the [phone's tab bar](#draw-the-phones-tab-bar): the larger of `--safe-bottom` and the bar.
 
 Build a link that leaves the app, such as an invite, with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell), because the page's own address means nothing outside the phone.
 
@@ -118,12 +118,13 @@ An application tests all of this in its own stories with `fakePhone` from [`@shi
 
 ### Choose optional parts
 
-What `startNative` does by itself is what every phone app needs. Two more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
+What `startNative` does by itself is what every phone app needs. Three more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
 
-| Part           | What it does                                        | Plugin                             | Permission it brings |
-| -------------- | --------------------------------------------------- | ---------------------------------- | -------------------- |
-| `haptics`      | A light tap on an action                            | `@capacitor/haptics`               | Android's `VIBRATE`  |
-| `storeUpdates` | Offers the newer version that the app's store holds | `@capawesome/capacitor-app-update` | None                 |
+| Part           | What it does                                        | Plugin                               | Permission it brings |
+| -------------- | --------------------------------------------------- | ------------------------------------ | -------------------- |
+| `haptics`      | A light tap on an action                            | `@capacitor/haptics`                 | Android's `VIBRATE`  |
+| `storeUpdates` | Offers the newer version that the app's store holds | `@capawesome/capacitor-app-update`   | None                 |
+| `tabBar`       | The phone's own tab bar in place of the page's tabs | `@capgo/capacitor-native-navigation` | None                 |
 
 Adding a part takes three steps. Name it in the declaration:
 
@@ -149,7 +150,7 @@ To remove a part, take it out of both files, run `pnpm remove` with its plugin, 
 
 A part never holds up or fails the start. When its plugin refuses a call or stays silent, the app runs as if it did not have the part.
 
-Screens never import a part. They use the two modules below, which hold no plugin and do nothing on the web and in an app without the part, so the same screen works everywhere without a condition.
+Screens never import a part. They use the three modules below, which hold no plugin. On the web and in an app without the part the first two do nothing and the third shows the page's own tabs, so the same screen works everywhere without a condition.
 
 #### Give a light tap
 
@@ -206,6 +207,70 @@ The two stores differ:
 
 - **Android** updates inside the app. Google Play asks the person first, and declining leaves the offer as it was. A download goes on when the phone ends the app, and the next start finds it. Play does not report its progress to the new run, so that one stays `downloading` without `progress` until the person comes back to the app after the download has finished. For an update that Play does not download inside the app, `inApp` is `false` and the action opens the app's page in Play. Play refuses to answer an app it did not install, so a debug build offers nothing.
 - **iOS** can only open the app's page in the App Store, where the person updates, so `inApp` is always `false` and neither `downloading` nor `ready` occurs. The app itself asks Apple's public lookup at each start and return, and once more to open the page. It sends only the app's `id`, with the time of the question when it looks for a newer version. Apple answers for its United States store, so an app that is not sold there offers nothing. Only the version numbers are compared: an older build from Xcode or TestFlight offers the App Store's page too, and so does a phone whose iOS is too old for the new version.
+
+#### Draw the phone's tab bar
+
+Xcode 27.0 cannot compile this part's plugin, which uses types that came with the iOS 27.1 SDK. Build the app with Xcode 27.1 or later.
+
+The declaration names the bar's colors for both themes of the page, all three of them, because Android draws a white bar without them:
+
+```ts
+parts: {
+	tabBar: {
+		dark: { background: "#161b22", inactive: "#8b949e", tint: "#4ade80" },
+		light: { background: "#ffffff", inactive: "#57606a", tint: "#15803d" },
+	},
+},
+```
+
+`TabBar` stands around the tabs the page already has:
+
+```tsx
+import { Link, useNavigate } from "@tanstack/react-router";
+import { TabBar } from "@shivaedev/native/client/TabBar.ts";
+import { NotesIcon, TagsIcon } from "#client/icons.tsx";
+
+const PATHS = { notes: "/", tags: "/tags" } as const;
+
+export function AppTabs({ selected, unread }: { readonly selected: keyof typeof PATHS; readonly unread: number }) {
+	const navigate = useNavigate();
+	return (
+		<TabBar
+			onSelect={(id) => void navigate({ to: PATHS[id] })}
+			selected={selected}
+			tabs={[
+				{ badge: unread, icon: <NotesIcon />, id: "notes", title: "Notes" },
+				{ icon: <TagsIcon />, id: "tags", title: "Tags" },
+			]}
+		>
+			<nav>
+				<Link to={PATHS.notes}>Notes</Link>
+				<Link to={PATHS.tags}>Tags</Link>
+			</nav>
+		</TabBar>
+	);
+}
+```
+
+In an installed app with the part, the phone draws the tabs and the page renders none. Everywhere else `TabBar` renders what stands inside it and nothing more.
+
+- **The route decides.** `selected` comes from the open route, so links, back and code all move the bar. Where a screen takes longer than half a second to load, read it from the router's location, which changes before the screen does. A tap calls `onSelect`, which navigates. When `selected` has not followed half a second later, because the app refused to leave unsaved text for example, the bar goes back to it. A tap on the selected tab calls nothing, because Android does not report it.
+- **Where it shows.** Render one `TabBar` on each screen that belongs to a tab, or in their layout, and none on a screen without a bar. Going from one screen with a bar to the next leaves it standing. While two are in the page, as when one screen slides in over another, the bar is that of the screen that came last. The bar lies above the page, so it hides while a dialog is open, by the same rule as [back](#what-the-app-does-on-the-phone), and on Android while the keyboard is open, which would lift it. An iPhone lays the keyboard over the bar.
+- **Room.** Put `padding-bottom: var(--safe-bar-bottom)` on the content. It follows the bar, and stays while a dialog hides the bar, so the page behind does not move. A dialog itself uses `--safe-bottom`. On iOS 26 the plugin reports no height and leaves the room to the system, so look at the end of a long page on such a phone.
+- **Icons.** `icon` renders an `<svg>`, which the phone draws in the bar's colors. Both systems draw `path`, `line`, `polyline`, `polygon`, `circle` and `rect`, and read `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin` and `opacity` as attributes. They skip every other element, transforms and CSS.
+- **Badges.** `badge` is a number, or `true` for a mark without one, which both systems draw as a small empty circle. `0` and `false` draw none.
+- **Failures.** The page shows its own tabs until the phone has answered for the first time. When the bar refuses a call, or does not answer one for five seconds, they come back and the app stays usable; the bar is tried again when the person returns to the app.
+
+The bar looks like the phone's, not like the page's. The following comes from the source of the plugin and not from a test here, so look at the bar on both systems:
+
+|               | Android                                          | iOS before 26                                      | iOS 26 and later                               |
+| ------------- | ------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------- |
+| Form          | A capsule that floats over the page              | The same, translucent                              | The system's own tab bar                       |
+| Colors        | All three                                        | All three, the background only as a shade          | `tint` alone                                   |
+| Screen reader | Reads the title and which is selected, as no tab | Reads the title and which is selected, as a button | Whatever the system says about its own tab bar |
+| Badge         | Not read aloud                                   | Not read aloud                                     | Whatever the system says about its own tab bar |
+
+Say what a badge stands for on the screen as well, so a person who hears the app learns it too.
 
 ### Generate the projects
 
@@ -280,6 +345,6 @@ The statements name the host, `notes.example.com`, while the app's page is on `a
 
 ### Install
 
-Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`. Every other package it asks for is an optional peer, so an application that only declares its app and serves its association installs nothing more. The command runs on `@effect/platform-node` and `@effect/platform-node-shared`, both in the version of your `effect`, and needs Capacitor and its plugins in the application's own `package.json`, beside `vite`. Do not add Capacitor by hand, because the projects fit one version of it. Run `pnpm shivaedev-native sync`: while a package is missing, it writes nothing and prints the `pnpm add` command with the right versions. Run that command, then `sync` again.
+Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`, and `react` where the app renders `TabBar`. Every other package it asks for is an optional peer, so an application that only declares its app and serves its association installs nothing more. The command runs on `@effect/platform-node` and `@effect/platform-node-shared`, both in the version of your `effect`, and needs Capacitor and its plugins in the application's own `package.json`, beside `vite`. Do not add Capacitor by hand, because the projects fit one version of it. Run `pnpm shivaedev-native sync`: while a package is missing, it writes nothing and prints the `pnpm add` command with the right versions. Run that command, then `sync` again.
 
 Compiling needs a JDK 21 and the Android SDK, or Xcode on a Mac.

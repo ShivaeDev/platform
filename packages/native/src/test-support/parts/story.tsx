@@ -1,8 +1,7 @@
 import { RegistryProvider } from "@effect/atom-react";
-import { Effect, Exit, Fiber, Scope } from "effect";
+import { Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
-import { createRoot, type Root } from "react-dom/client";
-import { withLive } from "@shivaedev/test/withLive.ts";
+import { createRoot } from "react-dom/client";
 import { type FakePhone, fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
 import { type FakeStoreOptions, fakeStore } from "@shivaedev/test-kits/native/adapters/fakeStore.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
@@ -17,20 +16,15 @@ import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import { notes } from "#test/notes.ts";
 import { NoteScreen } from "#test/parts/NoteScreen.tsx";
+import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 
 const plainApp = defineNativeApp(notes.app);
 const fullApp = defineNativeApp({ ...notes.app, parts: { haptics: true, storeUpdates: true } });
 
-interface Running {
-	readonly container: HTMLElement;
-	readonly root: Root;
-	readonly scope: Scope.Closeable;
-}
-
 interface PartsStory {
 	readonly haptics: ReturnType<typeof fakeHaptics>;
 	phone?: FakePhone;
-	running?: Running | undefined;
+	running?: ScreenRun | undefined;
 	store: ReturnType<typeof fakeStore>;
 	withParts: boolean;
 }
@@ -59,33 +53,21 @@ function showScreen(container: HTMLElement) {
 	return root;
 }
 
-// Only the deadline runs on live time, and the app itself on the story's clock.
-const inTime = Effect.fnUntraced(function* <A, E, R>(step: Effect.Effect<A, E, R>) {
-	const running = yield* Effect.forkChild(step);
-	return yield* withLive(Effect.timeout(Fiber.join(running), "3 seconds"));
-}, Effect.orDie);
-
 const open = Effect.fnUntraced(function* (story: PartsStory) {
-	const container = document.createElement("div");
-	document.body.append(container);
-	const scope = yield* Scope.make();
-	function render() {
-		return showScreen(container);
-	}
-	const started = story.withParts ? startNative(fullApp, render, { haptics, storeUpdates }) : startNative(plainApp, render);
-	const root = yield* inTime(act(started.pipe(Effect.provide(phoneOf(story).layer), Scope.provide(scope))));
-	story.running = { container, root, scope };
+	story.running = yield* openRun((container) => {
+		function render() {
+			return showScreen(container);
+		}
+		return story.withParts ? startNative(fullApp, render, { haptics, storeUpdates }) : startNative(plainApp, render);
+	}, phoneOf(story).layer);
 });
 
 const close = Effect.fnUntraced(function* (story: PartsStory) {
-	if (story.running === undefined) {
-		return;
-	}
-	const { container, root, scope } = story.running;
+	const { running } = story;
 	story.running = undefined;
-	yield* act(Effect.sync(() => root.unmount()));
-	yield* inTime(Scope.close(scope, Exit.void));
-	container.remove();
+	if (running !== undefined) {
+		yield* closeRun(running);
+	}
 });
 
 function driver(story: PartsStory, tell: (line: string) => void) {
@@ -167,10 +149,7 @@ export function installed(
 
 export function onTheWeb() {
 	return phoneParts.trait("screen", "a browser shows the same screen of the notes app", function* (engine) {
-		const container = document.createElement("div");
-		document.body.append(container);
-		const scope = yield* Scope.make();
-		engine.running = { container, root: yield* act(Effect.sync(() => showScreen(container))), scope };
+		engine.running = yield* openRun((container) => Effect.sync(() => showScreen(container)), Layer.empty);
 		yield* Effect.addFinalizer(() => close(engine));
 	});
 }

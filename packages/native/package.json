@@ -71,6 +71,7 @@
 		"@capacitor/haptics": "catalog:",
 		"@capacitor/ios": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
+		"@capgo/capacitor-native-navigation": "catalog:",
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
@@ -107,9 +108,11 @@
 		"@capacitor/haptics": "catalog:",
 		"@capacitor/ios": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
+		"@capgo/capacitor-native-navigation": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
-		"effect": "catalog:"
+		"effect": "catalog:",
+		"react": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@aparajita/capacitor-secure-storage": {
@@ -136,10 +139,16 @@
 		"@capawesome/capacitor-app-update": {
 			"optional": true
 		},
+		"@capgo/capacitor-native-navigation": {
+			"optional": true
+		},
 		"@effect/platform-node": {
 			"optional": true
 		},
 		"@effect/platform-node-shared": {
+			"optional": true
+		},
+		"react": {
 			"optional": true
 		}
 	},

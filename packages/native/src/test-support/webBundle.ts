@@ -5,10 +5,11 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
+import { partsNamed } from "#test/partsNamed.ts";
 import { writeStartedApp } from "#test/writeStartedApp.ts";
 
 // Text that only the code of Capacitor, its plugins and the parts holds, so one of them in a file means that code is in it.
-const PHONE_CODE = ["androidBridge", "AppUpdate", "Capacitor", "Haptics", "itunes.apple.com", "SecureStorage", "SystemBars"];
+const PHONE_CODE = ["androidBridge", "AppUpdate", "Capacitor", "Haptics", "itunes.apple.com", "NativeNavigation", "SecureStorage", "SystemBars"];
 
 interface NotesBundle {
 	app: NativeApp;
@@ -57,6 +58,6 @@ export const webBundle = storyKit({
 
 export function withParts(...names: readonly PartName[]) {
 	return webBundle.trait("application", `the application declares and starts ${names.join(" and ")}`, (engine) => {
-		engine.app = { ...notes.app, parts: Object.fromEntries(names.map((name) => [name, true])) };
+		engine.app = { ...notes.app, parts: partsNamed(names) };
 	});
 }

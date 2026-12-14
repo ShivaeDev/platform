@@ -1,15 +1,20 @@
 import { useEffect, useState } from "react";
 
+const CLOSED = {
+	display: { style: { display: "none" } },
+	inert: { inert: true, style: { transform: "translateY(100%)" } },
+	opacity: { style: { opacity: 0 } },
+	visibility: { style: { visibility: "hidden" } },
+} as const;
+
 // How the dialogs of an application differ for the back gesture: what they tell assistive technology, how they hide and whether Escape closes them.
 export interface OwnDialogProps {
 	readonly button: string;
-	readonly closed?: "display" | "opacity" | "visibility";
+	readonly closed?: keyof typeof CLOSED;
 	readonly ignoresEscape?: boolean;
 	readonly label: string;
 	readonly role: "alertdialog" | "dialog";
 }
-
-const CLOSED = { display: { display: "none" }, opacity: { opacity: 0 }, visibility: { visibility: "hidden" } } as const;
 
 export function OwnDialog({ button, closed, ignoresEscape = false, label, role }: OwnDialogProps) {
 	const [open, setOpen] = useState(false);
@@ -22,7 +27,7 @@ export function OwnDialog({ button, closed, ignoresEscape = false, label, role }
 		document.addEventListener("keydown", handleKey);
 		return () => document.removeEventListener("keydown", handleKey);
 	}, [ignoresEscape]);
-	const props = { "aria-label": label, "data-open": open, style: open || closed === undefined ? {} : CLOSED[closed] };
+	const props = { "aria-label": label, "data-open": open, ...(open || closed === undefined ? {} : CLOSED[closed]) };
 	const drawn = role === "dialog" ? <div {...props} role="dialog" /> : <div {...props} role="alertdialog" />;
 	const dialog = open || closed !== undefined ? drawn : null;
 	return (

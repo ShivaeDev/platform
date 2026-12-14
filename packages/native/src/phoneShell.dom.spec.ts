@@ -133,6 +133,7 @@ for (const [whose, button, dialog] of [
 	["the app hides without taking it away", "Sort", "Sort the notes"],
 	["the app fades out without taking it away", "Filter", "Filter the notes"],
 	["the app makes invisible without taking it away", "Print", "Print the notes"],
+	["the app moves off the screen and makes inert", "Menu", "Every list"],
 	["the browser draws", "Share", "Share your notes"],
 ] as const) {
 	nativeShell.it(
@@ -155,6 +156,30 @@ for (const [whose, button, dialog] of [
 		},
 	);
 }
+
+nativeShell.it(
+	"back closes the menu of a dialog, which hides the dialog from screen readers, then the dialog, and only then leaves the page",
+	[installed("Android", { login: "alice" })],
+	function* ({ click, dialogs, follow, heading, pressesBack }) {
+		yield* follow("Settings");
+		yield* follow("Your notes");
+		yield* click("Move");
+		yield* click("Choose a list");
+		expect(yield* dialogs()).toStrictEqual(["Move the note", "Lists"]);
+
+		yield* pressesBack();
+		expect(yield* dialogs()).toStrictEqual(["Move the note"]);
+
+		yield* pressesBack();
+		yield* outcomes([
+			["dialogs", () => dialogs(), []],
+			["heading", () => heading(), "Your notes"],
+		]);
+
+		yield* pressesBack();
+		expect(yield* heading()).toBe("Settings");
+	},
+);
 
 nativeShell.it(
 	"a dialog that ignores Escape holds back for as long as it is on the screen",

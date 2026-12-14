@@ -160,12 +160,12 @@ nativeShell.it(
 );
 
 nativeShell.it(
-	"a login whose key the phone lost is given up, so the app starts signed out and takes a new sign-in",
+	"a login whose key the phone lost is given up after three seconds, so the app starts signed out and takes a new sign-in",
 	[installed("Android", { account: "bob", login: "alice", opened: false })],
-	function* ({ canStartOnSecondRead, closesAndReopens, heading, keepsLogin, sees, signsIn, spoilsLogin }) {
+	function* ({ canStartWithinSeconds, closesAndReopens, heading, keepsLogin, sees, signsIn, spoilsLogin }) {
 		yield* spoilsLogin();
 
-		expect(yield* canStartOnSecondRead()).toBe("started");
+		expect(yield* canStartWithinSeconds(3.25)).toBe("started");
 		yield* sees("Sign in");
 		expect(yield* keepsLogin()).toBe(false);
 
@@ -176,12 +176,25 @@ nativeShell.it(
 );
 
 nativeShell.it(
-	"a login the phone refuses to read only once is kept",
+	"a login whose key the phone lost is given up on a phone that takes its time for each refusal",
 	[installed("Android", { login: "alice", opened: false })],
-	function* ({ canStartOnSecondRead, locksStorage, sees }) {
+	function* ({ canStartWithSlowStorage, keepsLogin, sees, spoilsLogin }) {
+		yield* spoilsLogin();
+
+		expect(yield* canStartWithSlowStorage()).toBe("started");
+
+		yield* sees("Sign in");
+		expect(yield* keepsLogin()).toBe(false);
+	},
+);
+
+nativeShell.it(
+	"a login that a busy phone refuses to read for almost three seconds is kept",
+	[installed("Android", { login: "alice", opened: false })],
+	function* ({ canStartWithinSeconds, locksStorage, sees }) {
 		yield* locksStorage(true);
 
-		expect(yield* canStartOnSecondRead(locksStorage(false))).toBe("started");
+		expect(yield* canStartWithinSeconds(3, locksStorage(false))).toBe("started");
 
 		yield* sees("Your notes");
 	},
@@ -190,9 +203,9 @@ nativeShell.it(
 nativeShell.it(
 	"a phone that refuses to read and to remove the login gets a typed failure and keeps the login for the next start",
 	[installed("Android", { login: "alice", opened: false })],
-	function* ({ canStart, canStartOnSecondRead, locksStorage, sees }) {
+	function* ({ canStart, canStartWithinSeconds, locksStorage, sees }) {
 		yield* locksStorage(true);
-		expect(yield* canStartOnSecondRead()).toBe("The phone's secure storage did not answer");
+		expect(yield* canStartWithinSeconds(3.25)).toBe("The phone's secure storage did not answer");
 
 		yield* locksStorage(false);
 		expect(yield* canStart()).toBe("started");

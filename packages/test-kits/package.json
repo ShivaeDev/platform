@@ -59,6 +59,7 @@
 		"@capacitor/core": "catalog:",
 		"@capacitor/haptics": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
+		"@capgo/capacitor-native-navigation": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/native": "workspace:*",
@@ -75,6 +76,7 @@
 		"@capacitor/core": "catalog:",
 		"@capacitor/haptics": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
+		"@capgo/capacitor-native-navigation": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
@@ -103,6 +105,9 @@
 			"optional": true
 		},
 		"@capawesome/capacitor-app-update": {
+			"optional": true
+		},
+		"@capgo/capacitor-native-navigation": {
 			"optional": true
 		},
 		"@effect/platform-node": {

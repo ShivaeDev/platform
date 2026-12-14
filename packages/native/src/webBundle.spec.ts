@@ -5,8 +5,8 @@ import { webBundle, withParts } from "#test/webBundle.ts";
 const EVERY_APP = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
 
 webBundle.it(
-	"the web build of an app with both parts holds no Capacitor code, no part, no phone entry and no safe-area rules",
-	[withParts("haptics", "storeUpdates")],
+	"the web build of an app with every part holds no Capacitor code, no part, no phone entry and no safe-area rules",
+	[withParts("haptics", "storeUpdates", "tabBar")],
 	function* ({ builds, filesWith, phoneCode }) {
 		expect(yield* builds("production")).toBe("built");
 
@@ -36,6 +36,7 @@ webBundle.it(
 const PARTS = [
 	["haptics", ["androidBridge", "Capacitor", "Haptics", "SecureStorage", "SystemBars"]],
 	["storeUpdates", ["androidBridge", "AppUpdate", "Capacitor", "itunes.apple.com", "SecureStorage", "SystemBars"]],
+	["tabBar", ["androidBridge", "Capacitor", "NativeNavigation", "SecureStorage", "SystemBars"]],
 ] as const;
 
 for (const [part, code] of PARTS) {

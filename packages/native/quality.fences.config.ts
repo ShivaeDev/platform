@@ -21,7 +21,7 @@ const declaration = files(
 	"packages/native/src/nativeScheme.ts",
 );
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
-const partPlugins = modules("@capacitor/haptics", "@capawesome/capacitor-app-update");
+const partPlugins = modules("@capacitor/haptics", "@capawesome/capacitor-app-update", "@capgo/capacitor-native-navigation");
 
 export default [
 	fence("native-shell-knows-only-the-phone")
@@ -42,7 +42,7 @@ export default [
 				packages("access", "changes", "contract", "errors", "identity", "service", "types"),
 				plugins,
 				partPlugins,
-				modules("effect"),
+				modules("effect", "react"),
 			),
 		)
 		.demonstratedBy({

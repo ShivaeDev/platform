@@ -14,4 +14,13 @@ export const notes = {
 	} satisfies NativeApp,
 	association: { appleTeam: "ABCDE12345", playCertificates: [CERTIFICATE] } satisfies NativeApp["association"],
 	certificate: CERTIFICATE,
+	// How the app declares each part.
+	parts: {
+		haptics: true,
+		storeUpdates: true,
+		tabBar: {
+			dark: { background: "#161b22", inactive: "#8b949e", tint: "#4ade80" },
+			light: { background: "#ffffff", inactive: "#57606a", tint: "#15803d" },
+		},
+	} satisfies Required<NonNullable<NativeApp["parts"]>>,
 };
