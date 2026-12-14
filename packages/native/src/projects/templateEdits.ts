@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Result } from "effect";
 import { SyncFailed } from "#SyncFailed.ts";
 
 export interface TemplateEdit {
@@ -38,21 +38,18 @@ export function xcodeProjectEdits(id: string, entitled: boolean): readonly Templ
 // Android 8 is the first version that draws the launcher icon from layers.
 export const ANDROID_VARIABLES_EDITS: readonly TemplateEdit[] = [{ anchor: "minSdkVersion = 24\n", count: 1, replacement: "minSdkVersion = 26\n" }];
 
-export const editTemplate = Effect.fn("Native.editTemplate")(function* (
-	file: string,
-	text: string,
-	edits: readonly TemplateEdit[],
-	capacitor: string,
-) {
+export function editTemplate(file: string, text: string, edits: readonly TemplateEdit[], capacitor: string): Result.Result<string, SyncFailed> {
 	let edited = text;
 	for (const { anchor, count, replacement } of edits) {
 		const pieces = edited.split(anchor);
 		if (pieces.length - 1 !== count) {
-			return yield* new SyncFailed({
-				message: `The project template of Capacitor ${capacitor} has changed: ${file} holds ${JSON.stringify(anchor.trim())} ${pieces.length - 1} times instead of ${count}, so this version of @shivaedev/native cannot generate projects from it`,
-			});
+			return Result.fail(
+				new SyncFailed({
+					message: `The project template of Capacitor ${capacitor} has changed: ${file} holds ${JSON.stringify(anchor.trim())} ${pieces.length - 1} times instead of ${count}, so this version of @shivaedev/native cannot generate projects from it`,
+				}),
+			);
 		}
 		edited = pieces.join(replacement);
 	}
-	return edited;
-});
+	return Result.succeed(edited);
+}

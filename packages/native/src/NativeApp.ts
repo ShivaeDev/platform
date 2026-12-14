@@ -1,10 +1,15 @@
 import { Result, Schema } from "effect";
 import { CollectedData } from "#CollectedData.ts";
+import { isJavaWord } from "#isJavaWord.ts";
 
 // Android allows no hyphen and Apple no underscore, so an id both stores accept has neither.
 const AppId = Schema.String.check(
 	Schema.isPattern(/^[a-z][\da-z]*(?:\.[a-z][\da-z]*)+$/iu, {
 		expected: "an app id both stores accept, such as com.example.notes: names of letters and digits joined by dots, each starting with a letter",
+	}),
+	Schema.makeFilter((id) => {
+		const word = id.split(".").find(isJavaWord);
+		return word === undefined || `Expected an app id Android can name a Java package after, and "${word}" is a word of the Java language`;
 	}),
 );
 
@@ -62,5 +67,7 @@ export const NativeApp = Schema.Struct({
 	name: AppName,
 	origin: HttpsOrigin,
 });
+
+export const STRICTLY = { errors: "all", onExcessProperty: "error" } as const;
 
 export type NativeApp = typeof NativeApp.Type;

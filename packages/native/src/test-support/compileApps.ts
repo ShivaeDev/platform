@@ -10,6 +10,7 @@ const APPS = {
 		appScheme: true,
 		association: { ...notes.association, links: ["/join/*", "/reset-password"] },
 		background: "#f6f8fa",
+		id: "com.example.Notes",
 		name: "Tom & Ana's Notes",
 	},
 	required: notes.app,

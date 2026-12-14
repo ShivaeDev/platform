@@ -20,6 +20,16 @@ describe("defineNativeApp", () => {
 		},
 	);
 
+	it.each(["native", "new", "int", "default", "package", "true", "false", "null"])("refuses an id with Java's word %s and names the word", (word) => {
+		expect(() => defineNativeApp({ ...notes.app, id: `com.example.${word}` })).toThrow(
+			new RegExp(`"${word}" is a word of the Java[\\s\\S]*at \\["id"\\]`, "u"),
+		);
+	});
+
+	it.each(["com.example.News", "com.example.New", "com.example.interior"])("accepts the id %s, which only resembles one of Java's words", (id) => {
+		expect(defineNativeApp({ ...notes.app, id }).id).toBe(id);
+	});
+
 	it.each([
 		"",
 		"notes.example.com",

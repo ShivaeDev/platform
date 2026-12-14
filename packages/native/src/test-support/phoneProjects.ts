@@ -2,14 +2,14 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Option, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { filesUnder } from "#files.ts";
+import { filesUnder, linkTarget } from "#files.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, PAGE, writeFiles, writeNotesApp } from "#test/notesApp.ts";
 import { type Picture, png } from "#test/png.ts";
-import { androidClaims, androidWindowColor, iosClaims } from "#test/projectClaims.ts";
+import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
 
 interface PhoneProjects {
 	app: NativeApp;
@@ -24,6 +24,10 @@ const filesOf = Effect.fn("NativeStory.filesOf")(function* (root: string) {
 	const files = yield* filesUnder(root, ["node_modules", ".git"]);
 	const entries = yield* Effect.forEach(files, (file) =>
 		Effect.gen(function* () {
+			const target = yield* linkTarget(path.join(root, file));
+			if (Option.isSome(target)) {
+				return [file, { content: `link to ${target.value}`, written: "" }] as const;
+			}
 			const { mtime } = yield* fs.stat(path.join(root, file));
 			const content = Buffer.from(yield* fs.readFile(path.join(root, file))).toString("base64");
 			return [file, { content, written: Option.match(mtime, { onNone: () => "", onSome: (time) => time.toISOString() }) }] as const;
@@ -36,14 +40,24 @@ function contentsOf(files: ReadonlyMap<string, { readonly content: string }>): R
 	return new Map([...files].map(([file, { content }]) => [file, content]));
 }
 
-const runSync = Effect.fn("NativeStory.runSync")(function* (root: string, platforms: readonly Platform[]) {
+const runSync = Effect.fn("NativeStory.runSync")(function* (root: string, platforms: readonly Platform[], searched?: string) {
 	const path = yield* Path.Path;
 	const cli = yield* path.fromFileUrl(new URL("../../bin/source.ts", import.meta.url));
 	const { exitCode, stderr, stdout } = yield* runCommand("node", ["--conditions=@shivaedev/source", cli, "sync", ...platforms], {
 		cwd: root,
+		...(searched === undefined ? {} : { env: { "PATH": searched } }),
 		extendEnv: true,
 	});
 	return exitCode === 0 ? stdout.trim().split("\n") : `refused: ${stderr.trim()}`;
+});
+
+const putLink = Effect.fn("NativeStory.putLink")(function* (root: string, file: string, target: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const place = path.join(root, file);
+	yield* fs.makeDirectory(path.dirname(place), { recursive: true });
+	yield* fs.remove(place, { force: true, recursive: true });
+	yield* fs.symlink(target, place);
 });
 
 export const phoneProjects = storyKit({
@@ -86,7 +100,17 @@ export const phoneProjects = storyKit({
 				.map((line) => line.slice(3))
 				.filter((file) => /^(?:android|capacitor|dist-native|ios)/u.test(file));
 		}),
+		gitignore: Effect.fn("NativeStory.gitignore")(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			return Buffer.from(yield* fs.readFile(path.join(engine.root, ".gitignore"))).toString("latin1");
+		}),
 		ios: () => iosClaims(engine.root),
+		launchPictures: () => launchPictures(engine.root),
+		links: Effect.fn("NativeStory.links")(function* (file: string, target: string) {
+			story.tell(`someone puts a link to ${target} in place of ${file}`);
+			yield* putLink(engine.root, file, target);
+		}),
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
 			engine.remembered = contentsOf(yield* filesOf(engine.root));
 		}),
@@ -100,6 +124,16 @@ export const phoneProjects = storyKit({
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
 			return runSync(engine.root, platforms);
 		},
+		syncsWithoutGit: Effect.fn("NativeStory.syncsWithoutGit")(function* () {
+			story.tell("the app's author runs shivaedev-native sync on a machine without git");
+			const path = yield* Path.Path;
+			const tools = path.join(engine.root, "node_modules/.tools");
+			for (const tool of ["gzip", "node", "tar"]) {
+				const { stdout } = yield* runCommand("which", [tool], { extendEnv: true });
+				yield* putLink(tools, tool, stdout.trim());
+			}
+			return yield* runSync(engine.root, [], tools);
+		}),
 		writtenAt: () => Effect.map(filesOf(engine.root), (files) => [...files].map(([file, { written }]) => `${file} at ${written}`)),
 	}),
 });
@@ -111,7 +145,15 @@ export function declared(what: string, change: Partial<NativeApp>) {
 	});
 }
 
-export function holds(file: string, text: string) {
+export function declaredAs(what: string, text: string) {
+	return phoneProjects.trait("application", `the declaration ${what}`, (engine) => writeFiles(engine.root, { "src/nativeApp.ts": text }));
+}
+
+export function linked(file: string, target: string) {
+	return phoneProjects.trait("application", `${file} is a link to ${target}`, (engine) => putLink(engine.root, file, target));
+}
+
+export function holds(file: string, text: Uint8Array | string) {
 	return phoneProjects.trait("application", `the application holds its own ${file}`, (engine) => writeFiles(engine.root, { [file]: text }));
 }
 

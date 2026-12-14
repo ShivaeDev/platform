@@ -1,4 +1,5 @@
 import type { NativeApp } from "#NativeApp.ts";
+import { nativeScheme } from "#nativeScheme.ts";
 import type { PlistDict } from "#projects/plist.ts";
 
 export type LinkData = Readonly<Record<string, string>>;
@@ -13,6 +14,9 @@ export interface ProjectPart {
 	readonly android?: {
 		readonly links?: readonly LinkFilter[];
 		readonly metaData?: Readonly<Record<string, string>>;
+		// What Gradle fills into the manifest. In the debug build each ends in .debug, as its id does, so it and the store's app
+		// never compete for a link.
+		readonly placeholders?: Readonly<Record<string, string>>;
 	};
 	readonly ios?: {
 		readonly entitlements?: PlistDict;
@@ -23,15 +27,15 @@ export interface ProjectPart {
 
 const BASE: ProjectPart = { plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app"] };
 
-// Gradle fills this in for each build. The debug build has an id of its own, so it and the store's app never compete for a link.
-const BUILD_ID = "applicationId";
+const SCHEME = "appScheme";
 
-const APP_SCHEME: ProjectPart = {
-	android: { links: [{ data: [{ scheme: `\${${BUILD_ID}}` }], verified: false }] },
-	ios: {
-		info: { "CFBundleURLTypes": [{ "CFBundleURLName": "$(PRODUCT_BUNDLE_IDENTIFIER)", "CFBundleURLSchemes": ["$(PRODUCT_BUNDLE_IDENTIFIER)"] }] },
-	},
-};
+function schemePart(app: NativeApp): ProjectPart {
+	const scheme = nativeScheme(app);
+	return {
+		android: { links: [{ data: [{ scheme: `\${${SCHEME}}` }], verified: false }], placeholders: { [SCHEME]: scheme } },
+		ios: { info: { "CFBundleURLTypes": [{ "CFBundleURLName": "$(PRODUCT_BUNDLE_IDENTIFIER)", "CFBundleURLSchemes": [scheme] }] } },
+	};
+}
 
 function linkPath(link: string): LinkData {
 	return link.endsWith("/*") ? { pathPrefix: link.slice(0, -1) } : { path: link };
@@ -56,7 +60,7 @@ function associationPart({ origin }: NativeApp, { links }: NonNullable<NativeApp
 export function partsOf(app: NativeApp): readonly ProjectPart[] {
 	return [
 		BASE,
-		...(app.appScheme === undefined ? [] : [APP_SCHEME]),
+		...(app.appScheme === undefined ? [] : [schemePart(app)]),
 		...(app.association === undefined ? [] : [associationPart(app, app.association)]),
 	];
 }

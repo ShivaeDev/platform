@@ -1,10 +1,10 @@
-import { Effect, FileSystem, Path, Schema } from "effect";
-import { NativeApp } from "#NativeApp.ts";
+import { Effect, FileSystem, Path, Predicate, Schema } from "effect";
+import { NativeApp, STRICTLY } from "#NativeApp.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
 const FILE = "src/nativeApp.ts";
 
-const decodeModule = Schema.decodeUnknownEffect(Schema.Struct({ nativeApp: NativeApp }));
+const decode = Schema.decodeUnknownEffect(NativeApp, STRICTLY);
 
 function messageOf(cause: unknown): string {
 	return cause instanceof Error ? cause.message : String(cause);
@@ -22,8 +22,7 @@ export const readDeclaration = Effect.fn("Native.readDeclaration")(function* (ro
 		catch: (cause) => new SyncFailed({ message: `${FILE} cannot be loaded: ${messageOf(cause)}` }),
 		try: () => import(url.href),
 	});
-	const { nativeApp } = yield* decodeModule(module).pipe(
+	return yield* decode(Predicate.hasProperty(module, "nativeApp") ? module.nativeApp : undefined).pipe(
 		Effect.mapError((error) => new SyncFailed({ message: `${FILE} has to export nativeApp, made by defineNativeApp: ${error.message}` })),
 	);
-	return nativeApp;
 });

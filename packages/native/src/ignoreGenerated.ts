@@ -2,7 +2,10 @@ import { Effect, FileSystem, Option, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { readIfPresent } from "#files.ts";
 
-// Adds what sync generates to the application's .gitignore unless git already ignores it, from this file or one above it.
+const NO_REPOSITORY = 128;
+const LINE_END = 10;
+
+// Adds what sync generates to the application's .gitignore unless git already ignores it, from this file or one above it. Without a repository or without git there is nothing to add.
 export const ignoreGenerated = Effect.fn("Native.ignoreGenerated")(function* (root: string, folders: readonly string[], files: readonly string[]) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -11,15 +14,16 @@ export const ignoreGenerated = Effect.fn("Native.ignoreGenerated")(function* (ro
 		...folders.map((folder) => [`${folder}/generated`, `/${folder}/`] as const),
 		...files.map((name) => [name, `/${name}`] as const),
 	]);
-	const { exitCode, stdout } = yield* runCommand("git", ["check-ignore", "--no-index", ...asked.keys()], { cwd: root, extendEnv: true });
-	const noRepository = exitCode > 1;
+	const { exitCode, stdout } = yield* runCommand("git", ["check-ignore", "--no-index", ...asked.keys()], { cwd: root, extendEnv: true }).pipe(
+		Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed({ exitCode: NO_REPOSITORY, stdout: "" })),
+	);
 	const ignored = stdout.split("\n");
 	const lines = [...asked].flatMap(([name, line]) => (ignored.includes(name) ? [] : [line]));
-	if (noRepository || lines.length === 0) {
+	if (exitCode >= NO_REPOSITORY || lines.length === 0) {
 		return;
 	}
 	const list = path.join(root, ".gitignore");
-	const text = new TextDecoder().decode(Option.getOrElse(yield* readIfPresent(list), () => new Uint8Array()));
-	const separator = text === "" || text.endsWith("\n") ? "" : "\n";
-	yield* fs.writeFileString(list, `${text}${separator}${lines.join("\n")}\n`);
+	const last = Option.getOrElse(yield* readIfPresent(list), () => new Uint8Array()).at(-1);
+	const separator = last === undefined || last === LINE_END ? "" : "\n";
+	yield* fs.writeFileString(list, `${separator}${lines.join("\n")}\n`, { flag: "a" });
 });

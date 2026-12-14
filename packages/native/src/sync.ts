@@ -1,14 +1,15 @@
 import { Effect, FileSystem, Option, Path } from "effect";
 import { readArtwork } from "#artwork.ts";
 import { buildWeb } from "#buildWeb.ts";
-import { readIfPresent, settleFiles } from "#files.ts";
+import { applyPlan, planFiles, refuseLinks } from "#filePlan.ts";
+import { readIfPresent } from "#files.ts";
 import { ignoreGenerated } from "#ignoreGenerated.ts";
-import { readInstalled } from "#installed.ts";
+import { type Installed, readInstalled } from "#installed.ts";
 import { CONFIG_FILE, capacitorConfig, GENERATED, WEB_FOLDER } from "#projects/capacitorConfig.ts";
 import { projectFiles } from "#projects/files.ts";
-import { linkedState } from "#projects/linkedState.ts";
+import { linkedPackages, linkedPaths, linkedState } from "#projects/linkedState.ts";
 import type { Platform } from "#projects/platform.ts";
-import { readRecord, writeRecord } from "#projects/record.ts";
+import { type GeneratedFolder, type ProjectRecord, RECORD_FILE, readRecord, writeRecord } from "#projects/record.ts";
 import { readDeclaration } from "#readDeclaration.ts";
 import { runTool } from "#runTool.ts";
 import { SyncFailed } from "#SyncFailed.ts";
@@ -36,39 +37,70 @@ export interface SyncedProject {
 	readonly platform: Platform;
 }
 
+interface GeneratedOutput {
+	readonly files: ReadonlyMap<string, Uint8Array>;
+	readonly folder: GeneratedFolder;
+	readonly record: ProjectRecord;
+}
+
+const planOutput = Effect.fn("Native.planOutput")(function* (root: string, output: GeneratedOutput) {
+	const path = yield* Path.Path;
+	yield* refuseLinks(root, [path.join(output.folder, RECORD_FILE)]);
+	return { ...output, plan: yield* planFiles(root, output.folder, output.files, output.record.files) };
+});
+
+// Recorded first and with what is about to be removed, so a run that stops halfway is continued by the next one.
+const writeOutput = Effect.fn("Native.writeOutput")(function* (
+	root: string,
+	{ files, folder, plan, record }: Effect.Success<ReturnType<typeof planOutput>>,
+) {
+	yield* writeRecord(root, folder, { files: [...new Set([...files.keys(), ...record.files])], linked: record.linked });
+	return yield* applyPlan(plan);
+});
+
+const writeProject = Effect.fn("Native.writeProject")(function* (
+	root: string,
+	project: Effect.Success<ReturnType<typeof planOutput>> & { readonly folder: Platform },
+	capacitor: Installed,
+	packages: string,
+) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const { files, folder: platform, record } = project;
+	const changes = yield* writeOutput(root, project);
+	if (platform === "android" && changes > 0) {
+		yield* fs.chmod(path.join(root, platform, "gradlew"), 0o755);
+	}
+	const relinked = (yield* linkedState(root, platform, packages)) !== record.linked;
+	if (relinked) {
+		yield* runTool(root, capacitor, "cap", ["sync", platform]);
+	}
+	yield* writeRecord(root, platform, { files: [...files.keys()], linked: yield* linkedState(root, platform, packages) });
+	return { changed: changes > 0 || relinked, platform } satisfies SyncedProject;
+});
+
 // Reads and checks everything before the first write, so a refusal leaves the application as it was.
 export const sync = Effect.fn("Native.sync")(function* (root: string, platforms: readonly Platform[]) {
-	const path = yield* Path.Path;
-	const fs = yield* FileSystem.FileSystem;
 	const app = yield* readDeclaration(root);
 	const artwork = yield* readArtwork(root, app);
 	yield* refuseOwnConfig(root);
 	const installed = yield* readInstalled(root, app, platforms);
+	const packages = yield* linkedPackages(root, installed);
 	const projects = yield* Effect.forEach(platforms, (platform) =>
 		Effect.gen(function* () {
-			return { files: yield* projectFiles(platform, app, artwork, installed.capacitor), platform, record: yield* readRecord(root, platform) };
+			const record = yield* readRecord(root, platform);
+			yield* refuseLinks(root, linkedPaths(platform));
+			const output = yield* planOutput(root, { files: yield* projectFiles(platform, app, artwork, installed.capacitor), folder: platform, record });
+			return { ...output, folder: platform };
 		}),
 	);
-	const web = yield* buildWeb(root, installed.vite);
+	const config = yield* planFiles(root, ".", new Map([[CONFIG_FILE, new TextEncoder().encode(capacitorConfig(app))]]), []);
+	const webRecord = yield* readRecord(root, WEB_FOLDER);
+	const web = yield* planOutput(root, { files: yield* buildWeb(root, installed.vite), folder: WEB_FOLDER, record: webRecord });
 
 	yield* ignoreGenerated(root, [...platforms, WEB_FOLDER], [CONFIG_FILE]);
-	yield* settleFiles(root, new Map([[CONFIG_FILE, new TextEncoder().encode(capacitorConfig(app))]]), []);
-	yield* settleFiles(path.join(root, WEB_FOLDER), web.files, web.earlier);
-	return yield* Effect.forEach(projects, ({ files, platform, record }) =>
-		Effect.gen(function* () {
-			const names = [...files.keys()];
-			// Recorded first and with what is about to be removed, so a run that stops halfway is continued by the next one.
-			yield* writeRecord(root, platform, { files: [...new Set([...names, ...record.files])], linked: record.linked });
-			const changes = yield* settleFiles(path.join(root, platform), files, record.files);
-			if (platform === "android" && changes > 0) {
-				yield* fs.chmod(path.join(root, platform, "gradlew"), 0o755);
-			}
-			const relinked = (yield* linkedState(root, platform, installed)) !== record.linked;
-			if (relinked) {
-				yield* runTool(root, installed.capacitor, "cap", ["sync", platform]);
-			}
-			yield* writeRecord(root, platform, { files: names, linked: yield* linkedState(root, platform, installed) });
-			return { changed: changes > 0 || relinked, platform } satisfies SyncedProject;
-		}),
-	);
+	yield* applyPlan(config);
+	yield* writeOutput(root, web);
+	yield* writeRecord(root, WEB_FOLDER, { files: [...web.files.keys()], linked: "" });
+	return yield* Effect.forEach(projects, (project) => writeProject(root, project, installed.capacitor, packages));
 });

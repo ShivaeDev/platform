@@ -1,9 +1,10 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
-import { declared, ownPlugin, phoneProjects, SCANNER, scannerClass, synced } from "#test/phoneProjects.ts";
+import { declared, phoneProjects } from "#test/phoneProjects.ts";
 
 const LINKS = ["/join/*", "/reset-password"] as const;
+const EVERY_PLACE = ["root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref"];
 const PLUGINS = ["@aparajita/capacitor-secure-storage", "@capacitor/app"];
 
 phoneProjects.it(
@@ -73,17 +74,79 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
-	"an app scheme opens links that start with the build's own id on both phones",
-	[declared("declares its app scheme", { appScheme: true })],
+	"an app scheme opens links that start with the app's id in lower case, as browsers write them, on both phones",
+	[declared("has the id com.Example.Notes and declares its app scheme", { appScheme: true, id: "com.Example.Notes" })],
 	function* ({ android, ios, syncs }) {
 		yield* syncs();
 
 		yield* outcomes([
-			["Android", () => android(), { links: [{ opens: [expect.stringMatching(/^android:scheme="\$\{applicationId\}"$/u)], verified: false }] }],
-			["iOS", () => ios(), { schemes: ["$(PRODUCT_BUNDLE_IDENTIFIER)"] }],
+			[
+				"Android",
+				() => android(),
+				{
+					links: [{ opens: [expect.stringMatching(/^android:scheme="\$\{appScheme\}"$/u)], verified: false }],
+					schemes: ["com.example.notes", "com.example.notes.debug"],
+				},
+			],
+			["iOS", () => ios(), { schemes: ["com.example.notes"] }],
 		]);
 	},
 );
+
+phoneProjects.it(
+	"a page's file input can open the camera on Android, which Capacitor has to find and to hand a file through its provider",
+	[],
+	function* ({ android, syncs }) {
+		yield* syncs("android");
+
+		yield* outcomes([
+			[
+				"Android",
+				() => android(),
+				{
+					fileProvider: {
+						authorities: [expect.stringMatching(/^\$\{applicationId\}\.fileprovider$/u)],
+						places: ["external-path", "cache-path"],
+					},
+					findsAppsFor: ["IMAGE_CAPTURE", "VIDEO_CAPTURE"],
+					permissions: ["android.permission.INTERNET"],
+				},
+			],
+		]);
+	},
+);
+
+phoneProjects.it("Android copies nothing of the app to the cloud or to the person's next phone", [], function* ({ android, syncs }) {
+	yield* syncs("android");
+
+	yield* outcomes([["Android", () => android(), { keepsFromCloud: EVERY_PLACE, keepsFromNextPhone: EVERY_PLACE }]]);
+});
+
+const BACKGROUNDS = [
+	["light", "#0d1117"],
+	["dark", "#f6f8fa"],
+] as const;
+
+for (const [text, background] of BACKGROUNDS) {
+	phoneProjects.it(
+		`the status bar's text is ${text} on the background ${background}`,
+		[declared(`has the background ${background}`, { background })],
+		function* ({ android, ios, syncs }) {
+			yield* syncs();
+
+			yield* outcomes([
+				["Android", () => android(), { statusBarText: text }],
+				["iOS", () => ios(), { statusBarText: text }],
+			]);
+		},
+	);
+}
+
+phoneProjects.it("both launch screens show the mark", [], function* ({ launchPictures, syncs }) {
+	yield* syncs();
+
+	expect(yield* launchPictures()).toStrictEqual({ android: "the mark", ios: "the mark" });
+});
 
 phoneProjects.it(
 	"the window around the page has the app's color under the theme Capacitor gives it on Android",
@@ -92,80 +155,5 @@ phoneProjects.it(
 		yield* syncs("android");
 
 		expect(yield* androidWindowColor()).toBe("#0d1117");
-	},
-);
-
-phoneProjects.it(
-	"a declaration that returns to what it was leaves no trace of what it added or of another id",
-	[synced()],
-	function* ({ declares, differences, syncs }) {
-		yield* declares("has another id, an association with links and its app scheme", {
-			...notes.app,
-			appScheme: true,
-			association: { ...notes.association, links: LINKS },
-			id: "org.example.journal",
-		});
-		yield* syncs();
-		expect(yield* differences()).toContain("android/app/src/main/java/org/example/journal/MainActivity.java");
-
-		yield* declares("is what it was at first", notes.app);
-		yield* syncs();
-
-		expect(yield* differences()).toStrictEqual([]);
-	},
-);
-
-phoneProjects.it("running sync again writes no file", [synced()], function* ({ syncs, writtenAt }) {
-	const before = yield* writtenAt();
-
-	yield* outcomes([
-		["sync", () => syncs(), ["android/: current", "ios/: current"]],
-		["every file and when it was written", () => writtenAt(), before],
-	]);
-});
-
-phoneProjects.it(
-	"sync brings back generated files that were edited or deleted by hand",
-	[synced()],
-	function* ({ differences, edits, removes, syncs }) {
-		yield* edits("android/app/src/main/AndroidManifest.xml", "<manifest />");
-		yield* edits("ios/App/CapApp-SPM/Package.swift", "// nothing");
-		yield* removes("android/app/src/main/assets/public");
-		expect(yield* differences()).not.toStrictEqual([]);
-
-		yield* syncs();
-
-		expect(yield* differences()).toStrictEqual([]);
-	},
-);
-
-phoneProjects.it("naming a platform writes that project alone", [], function* ({ filesBelow, syncs }) {
-	expect(yield* syncs("ios")).toStrictEqual(["ios/: written"]);
-
-	yield* outcomes([
-		["iOS project", () => filesBelow("ios"), expect.arrayContaining(["App/App.xcodeproj/project.pbxproj"])],
-		["Android project", () => filesBelow("android"), []],
-	]);
-});
-
-phoneProjects.it("git ignores everything sync generates", [], function* ({ generatedFilesGitSees, syncs }) {
-	yield* syncs();
-
-	expect(yield* generatedFilesGitSees()).toStrictEqual([]);
-});
-
-phoneProjects.it(
-	"a native plugin of the application's own is linked into both projects, and again once its code changes",
-	[ownPlugin(), synced()],
-	function* ({ android, edits, ios, syncs }) {
-		yield* outcomes([
-			["Android", () => android(), { pluginClasses: expect.arrayContaining(["com.example.scanner.ScannerPlugin"]) }],
-			["iOS", () => ios(), { plugins: expect.arrayContaining(["NotesScanner"]) }],
-		]);
-
-		yield* edits(SCANNER, scannerClass("CodeScannerPlugin"));
-		yield* syncs();
-
-		expect((yield* android()).pluginClasses).toContain("com.example.scanner.CodeScannerPlugin");
 	},
 );

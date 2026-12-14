@@ -24,6 +24,18 @@ function metaData(name: string): string {
 `;
 }
 
+// Android 11 hides the phone's camera app from an app that does not say it looks for one, and Capacitor then opens the file picker
+// where the page asked for the camera. Neither entry asks for a permission.
+const CAMERA_APPS = `
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
+        </intent>
+    </queries>`;
+
 export function androidManifest(parts: readonly ProjectPart[]): string {
 	const links = parts.flatMap(({ android }) => android?.links ?? []);
 	const names = parts.flatMap(({ android }) => Object.keys(android?.metaData ?? {}));
@@ -32,6 +44,7 @@ export function androidManifest(parts: readonly ProjectPart[]): string {
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -51,10 +64,19 @@ export function androidManifest(parts: readonly ProjectPart[]): string {
             </intent-filter>
 ${links.map(linkFilter).join("")}
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="\${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
 ${names.map(metaData).join("")}
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />
+${CAMERA_APPS}
 </manifest>
 `;
 }

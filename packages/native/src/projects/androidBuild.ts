@@ -1,3 +1,5 @@
+import type { ProjectPart } from "#projects/parts.ts";
+
 export function mainActivity(id: string): string {
 	return `package ${id};
 
@@ -15,7 +17,12 @@ public class MainActivity extends BridgeActivity {
 `;
 }
 
-export function appBuildGradle(id: string): string {
+function manifestPlaceholders(parts: readonly ProjectPart[], suffix: string, indent: string): string {
+	const values = parts.flatMap(({ android }) => Object.entries(android?.placeholders ?? {}));
+	return values.length === 0 ? "" : `\n${indent}manifestPlaceholders = [${values.map(([name, value]) => `${name}: '${value}${suffix}'`).join(", ")}]`;
+}
+
+export function appBuildGradle(id: string, parts: readonly ProjectPart[]): string {
 	const keychain = `${id}-android-upload`;
 	return `apply plugin: 'com.android.application'
 
@@ -38,7 +45,7 @@ android {
     namespace = "${id}"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "${id}"
+        applicationId "${id}"${manifestPlaceholders(parts, "", " ".repeat(8))}
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode = (project.findProperty('appBuild') ?: '1').toInteger()
@@ -60,7 +67,7 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix '.debug'
+            applicationIdSuffix '.debug'${manifestPlaceholders(parts, ".debug", " ".repeat(12))}
             versionNameSuffix '-debug'
         }
         release {

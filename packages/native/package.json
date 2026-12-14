@@ -104,6 +104,12 @@
 		},
 		"@capacitor/ios": {
 			"optional": true
+		},
+		"@effect/platform-node": {
+			"optional": true
+		},
+		"@effect/platform-node-shared": {
+			"optional": true
 		}
 	},
 	"engines": {

@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path } from "effect";
 import { filesUnder } from "#files.ts";
 import type { Installed } from "#installed.ts";
-import { WEB_FOLDER } from "#projects/capacitorConfig.ts";
+import { PAGE_FOLDER } from "#projects/capacitorConfig.ts";
 import { runTool } from "#runTool.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
@@ -24,6 +24,8 @@ export const buildWeb = Effect.fn("Native.buildWeb")(function* (root: string, vi
 				'index.html has to say viewport-fit=cover, or the phone reports no safe areas to the page: <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
 		});
 	}
-	const contents = yield* Effect.forEach(files, (file) => Effect.map(fs.readFile(path.join(folder, file)), (content) => [file, content] as const));
-	return { earlier: yield* filesUnder(path.join(root, WEB_FOLDER)), files: new Map<string, Uint8Array>(contents) };
+	const contents = yield* Effect.forEach(files, (file) =>
+		Effect.map(fs.readFile(path.join(folder, file)), (content) => [path.join(PAGE_FOLDER, file), content] as const),
+	);
+	return new Map<string, Uint8Array>(contents);
 }, Effect.scoped);

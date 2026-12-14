@@ -4,6 +4,11 @@ function attributes(text: string, pattern: RegExp): readonly string[] {
 	return [...text.matchAll(pattern)].map(({ groups: { value = "" } = {} }) => value);
 }
 
+function excluded(rules: string, section: string): readonly string[] {
+	const [body = ""] = attributes(rules, new RegExp(`<${section}>(?<value>[\\s\\S]*)</${section}>`, "gu"));
+	return attributes(body, /<exclude domain="(?<value>\w+)" path="\." \/>/gu);
+}
+
 const textOf = Effect.fn("NativeStory.textOf")(function* (root: string, file: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -21,6 +26,26 @@ export const androidWindowColor = Effect.fn("NativeStory.androidWindowColor")(fu
 	return attributes(colors.find((each) => each.startsWith(`name="${color}"`)) ?? "", />(?<value>#\w+)</gu).join("");
 });
 
+const sameFile = Effect.fn("NativeStory.sameFile")(function* (root: string, left: string, right: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	return Buffer.from(yield* fs.readFile(path.join(root, left))).equals(yield* fs.readFile(path.join(root, right)));
+});
+
+export const launchPictures = Effect.fn("NativeStory.launchPictures")(function* (root: string) {
+	const resources = "android/app/src/main/res";
+	const styles = (yield* textOf(root, `${resources}/values/styles.xml`)) ?? "";
+	const [drawable = ""] = attributes(styles, /"windowSplashScreenAnimatedIcon">@drawable\/(?<value>\w+)</gu);
+	const storyboard = (yield* textOf(root, "ios/App/App/Base.lproj/LaunchScreen.storyboard")) ?? "";
+	const [image = ""] = attributes(storyboard, /<imageView [^>]*image="(?<value>\w+)"/gu);
+	const imageSet = `ios/App/App/Assets.xcassets/${image}.imageset`;
+	const [file = ""] = attributes((yield* textOf(root, `${imageSet}/Contents.json`)) ?? "", /"filename": "(?<value>[^"]+)"/gu);
+	return {
+		android: (yield* sameFile(root, `${resources}/drawable-nodpi/${drawable}.png`, "native/mark.png")) ? "the mark" : "another picture",
+		ios: (yield* sameFile(root, `${imageSet}/${file}`, "native/mark.png")) ? "the mark" : "another picture",
+	};
+});
+
 export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (root: string) {
 	const manifest = (yield* textOf(root, "android/app/src/main/AndroidManifest.xml")) ?? "";
 	const strings = (yield* textOf(root, "android/app/src/main/res/values/strings.xml")) ?? "";
@@ -28,7 +53,22 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 	const filters = attributes(manifest, /<intent-filter(?<value>[\s\S]*?)<\/intent-filter>/gu).filter((filter) =>
 		filter.includes("android.intent.action.VIEW"),
 	);
+	const gradle = (yield* textOf(root, "android/app/build.gradle")) ?? "";
+	const [rulesFile = ""] = attributes(manifest, /android:dataExtractionRules="@(?<value>[^"]+)"/gu);
+	const rules = (yield* textOf(root, `android/app/src/main/res/${rulesFile}.xml`)) ?? "";
+	const config = (yield* textOf(root, "android/app/src/main/assets/capacitor.config.json")) ?? "";
+	const [providedPaths = ""] = attributes(manifest, /FILE_PROVIDER_PATHS" android:resource="@(?<value>[^"]+)"/gu);
 	return {
+		fileProvider: {
+			authorities: attributes(manifest, /android:authorities="(?<value>[^"]+)"/gu),
+			places: attributes((yield* textOf(root, `android/app/src/main/res/${providedPaths}.xml`)) ?? "", /<(?<value>[\w-]+-path) /gu),
+		},
+		findsAppsFor: attributes(
+			attributes(manifest, /<queries>(?<value>[\s\S]*)<\/queries>/gu).join(""),
+			/<action android:name="android\.media\.action\.(?<value>\w+)"/gu,
+		),
+		keepsFromCloud: excluded(rules, "cloud-backup"),
+		keepsFromNextPhone: excluded(rules, "device-transfer"),
 		links: filters.map((filter) => ({
 			opens: attributes(filter, /<data (?<value>[^/]*(?:\/(?!>)[^/]*)*) \/>/gu),
 			verified: filter.includes('android:autoVerify="true"'),
@@ -37,9 +77,12 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 		permissions: attributes(manifest, /<uses-permission android:name="(?<value>[^"]+)"/gu),
 		pluginClasses: attributes(plugins, /"classpath": "(?<value>[^"]+)"/gu),
 		plugins: attributes(plugins, /"pkg": "(?<value>[^"]+)"/gu),
+		// The release build's, then the debug build's.
+		schemes: attributes(gradle, /manifestPlaceholders = \[appScheme: '(?<value>[^']+)'\]/gu),
 		statements: attributes(strings, /<string name="asset_statements"[^>]*>(?<value>.*)<\/string>/gu).map((text) =>
 			text.replaceAll(String.raw`\&quot;`, '"'),
 		),
+		statusBarText: /"style": "DARK"/u.test(config) ? "light" : "dark",
 	};
 });
 
@@ -56,6 +99,7 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
 		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu),
 		schemes: attributes(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
+		statusBarText: info.includes("<string>UIStatusBarStyleLightContent</string>") ? "light" : "dark",
 		usageReasons: attributes(info, /<key>(?<value>NS\w+UsageDescription)<\/key>/gu),
 	};
 });

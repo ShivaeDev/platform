@@ -1,5 +1,6 @@
 import type { NativeApp } from "#NativeApp.ts";
 import { isLight } from "#projects/color.ts";
+import { dataExtractionRules } from "#projects/dataExtractionRules.ts";
 import { escapeXml } from "#projects/escapeXml.ts";
 import type { ProjectPart } from "#projects/parts.ts";
 
@@ -56,5 +57,6 @@ export function androidResources(app: NativeApp, parts: readonly ProjectPart[]):
 		"values/colors.xml": resources([`    <color name="app_background">${app.background}</color>`]),
 		"values/strings.xml": strings(app, parts),
 		"values/styles.xml": styles(app),
+		"xml/data_extraction_rules.xml": dataExtractionRules(),
 	};
 }

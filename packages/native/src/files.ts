@@ -8,7 +8,18 @@ export const readIfPresent = Effect.fn("Native.readIfPresent")(function* (file: 
 	);
 });
 
-// Every file below the folder by its path from it, or none when there is no folder. Folders with a skipped name are not entered.
+// Where the link at this path points, or none when nothing or no link is there. For no link the system has no reason Effect knows.
+export const linkTarget = Effect.fn("Native.linkTarget")(function* (file: string) {
+	const fs = yield* FileSystem.FileSystem;
+	return yield* fs.readLink(file).pipe(
+		Effect.map(Option.some),
+		Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(Option.none<string>())),
+		Effect.catchReason("PlatformError", "Unknown", () => Effect.succeed(Option.none<string>())),
+	);
+});
+
+// Every file below the folder by its path from it, or none when there is no folder. A link is listed and never followed, because
+// it may lead out of the folder, nowhere or back into it. Folders with a skipped name are not entered.
 export const filesUnder = Effect.fn("Native.filesUnder")(function* (
 	folder: string,
 	skipped: readonly string[] = [],
@@ -21,55 +32,12 @@ export const filesUnder = Effect.fn("Native.filesUnder")(function* (
 	const names = (yield* fs.readDirectory(folder)).filter((name) => !skipped.includes(name)).toSorted();
 	const found = yield* Effect.forEach(names, (name) =>
 		Effect.gen(function* () {
-			const { type } = yield* fs.stat(path.join(folder, name));
-			return type === "Directory" ? (yield* filesUnder(path.join(folder, name), skipped)).map((file) => path.join(name, file)) : [name];
+			const entry = path.join(folder, name);
+			if (Option.isSome(yield* linkTarget(entry)) || (yield* fs.stat(entry)).type !== "Directory") {
+				return [name];
+			}
+			return (yield* filesUnder(entry, skipped)).map((file) => path.join(name, file));
 		}),
 	);
 	return found.flat();
-});
-
-function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
-	return left.length === right.length && left.every((byte, index) => byte === right[index]);
-}
-
-const removeEmptyFolders = Effect.fn("Native.removeEmptyFolders")(function* (root: string, file: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	for (let folder = path.dirname(file); folder !== "."; folder = path.dirname(folder)) {
-		if ((yield* fs.readDirectory(path.join(root, folder))).length > 0) {
-			return;
-		}
-		yield* fs.remove(path.join(root, folder));
-	}
-});
-
-// Writes each file whose content differs and removes each earlier file that is no longer wanted, so an unchanged file keeps its
-// modification time and Gradle and Xcode build only what changed.
-export const settleFiles = Effect.fn("Native.settleFiles")(function* (
-	folder: string,
-	files: ReadonlyMap<string, Uint8Array>,
-	earlier: readonly string[],
-) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	let changes = 0;
-	for (const [file, content] of files) {
-		const target = path.join(folder, file);
-		const present = yield* readIfPresent(target);
-		if (!(Option.isNone(present) || !sameBytes(present.value, content))) {
-			continue;
-		}
-		yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-		yield* fs.writeFile(target, content);
-		changes += 1;
-	}
-	for (const file of earlier.filter((each) => !files.has(each))) {
-		if (!(yield* fs.exists(path.join(folder, file)))) {
-			continue;
-		}
-		yield* fs.remove(path.join(folder, file));
-		yield* removeEmptyFolders(folder, file);
-		changes += 1;
-	}
-	return changes;
 });
