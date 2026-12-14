@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.2 - 2026-12-14
+
+### Fixed
+
+- the Users page no longer tells a viewer who cannot assign roles that a permission is missing. It shows each role as text, as before.
+- the README names the folder that holds the views' Tailwind classes. An app whose stylesheet has `@source "../../node_modules/@shivaedev/admin/src/client/adapters";` changes it to `@source "../../node_modules/@shivaedev/admin/src/client";`, or the Users, Sessions and Jobs tables keep their narrow layout on wide screens.
+
 ## 0.36.1 - 2026-12-13
 
 ### Changed

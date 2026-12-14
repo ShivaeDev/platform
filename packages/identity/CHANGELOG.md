@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.2 - 2026-12-14
+
+### Fixed
+
+- `UserDirectory.list`, and the admin Users page that reads it, list the first page of users in a database whose user ids are `uuid`.
+
 ## 0.55.1 - 2026-12-13
 
 ### Changed

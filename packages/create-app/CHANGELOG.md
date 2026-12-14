@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.15 - 2026-12-14
+
+### Fixed
+
+- a generated app's stylesheet reads the classes of the built-in admin views, so their tables use their wide layout on wide screens.
+
 ## 0.54.14 - 2026-12-13
 
 ### Changed
