@@ -2,15 +2,23 @@ import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useLayoutEffect } from "react";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 
-const reported = new WeakMap<AnyRouter, string>();
+interface Reported {
+	readonly address: string;
+	readonly messages: Set<string>;
+}
+
+const reported = new WeakMap<AnyRouter, Reported>();
 const failing = new WeakSet<AnyRouter>();
 
 // Each load renders the page on screen several times, so one that keeps failing arrives here several times. It counts once until a page renders or
 // the viewer asks for another try.
 export function reportCrash(router: AnyRouter, error: unknown): void {
-	const crash = `${router.state.location.href} ${error instanceof Error ? error.message : String(error)}`;
-	if (reported.get(router) !== crash) {
-		reported.set(router, crash);
+	const address = router.state.location.href;
+	const message = error instanceof Error ? error.message : String(error);
+	const earlier = reported.get(router);
+	const messages = earlier?.address === address ? earlier.messages : new Set<string>();
+	if (!messages.has(message)) {
+		reported.set(router, { address, messages: messages.add(message) });
 		reportBrowserError("error", error);
 	}
 }

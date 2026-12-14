@@ -10,15 +10,16 @@ import {
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ComponentType, ReactNode } from "react";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
+import { RouteLoadFailure } from "#client/adapters/RouteLoadFailure.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
-import { RouteLoadFailure } from "#client/adapters/routeLoadFailure.ts";
 import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { reportCrash } from "#client/crashReports.ts";
+import { FailureScreen } from "#client/FailureScreen.ts";
 import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
-import { type FailureLayout, FailureMessage } from "#client/QueryView.ts";
+import type { FailureLayout } from "#client/QueryView.ts";
 import { guardBranch } from "#client/sessionGuards.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import { sessionShell } from "#client/sessionShell.ts";
@@ -49,7 +50,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	connection,
 	history,
 	home,
-	loadFailure = FailureMessage,
+	loadFailure = FailureScreen,
 	notFound,
 	notices,
 	parseSearch,

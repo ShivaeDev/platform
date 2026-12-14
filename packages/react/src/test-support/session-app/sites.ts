@@ -1,7 +1,9 @@
 import type { ClientModule } from "#client/module.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import type { SessionBackend } from "#test/session-app/backend.ts";
+import { BrokenLoadFailure, BrokenNotices, BrokenShell, MenuShell, ShellBrokenOnNotes, WordingNotices } from "#test/session-app/brokenParts.tsx";
 import {
+	almanacMenuModule,
 	blogModule,
 	clockModule,
 	countHomeModule,
@@ -20,11 +22,18 @@ import {
 import { NotFound, ShellWithBoundary, ShellWithNotices } from "#test/session-app/screens.tsx";
 
 export const ROUTINGS = {
-	"a notice host of its own in the shell": { routing: { shell: ShellWithNotices }, stops: true },
+	"a notice host of its own in the shell": { routing: { shell: ShellWithNotices } },
+	"a notice host that is broken": { routing: { notices: BrokenNotices } },
+	"a shell that breaks on the notes page": { routing: { shell: ShellBrokenOnNotes } },
+	"a shell that is broken": { routing: { shell: BrokenShell } },
+	"a shell that is broken and a notice host that words failures": { routing: { notices: WordingNotices, shell: BrokenShell } },
+	"a shell that is broken, like its own failure screen": { routing: { loadFailure: BrokenLoadFailure, shell: BrokenShell } },
+	"a shell that shows the modules' menus": { routing: { shell: MenuShell } },
 	"an error boundary and links in the shell": { routing: { shell: ShellWithBoundary } },
+	"its own failure screen, which is broken": { routing: { loadFailure: BrokenLoadFailure } },
 	"its own not-found page": { routing: { notFound: NotFound } },
 	"no routing options": { routing: {} },
-} satisfies Record<string, { routing: SessionRouting; stops?: true }>;
+} satisfies Record<string, { routing: SessionRouting }>;
 
 export type Routing = keyof typeof ROUTINGS;
 
@@ -46,6 +55,7 @@ export const SITES = {
 		modules: [workspaceShellModule, journalModule, vaultModule],
 	},
 	"a start page linking to a journal that reads the diary": { home: true, modules: [journalModule] },
+	"an almanac in the menu whose query dies on the server": { home: true, modules: [almanacMenuModule] },
 	"an almanac page whose warm query dies on the server, beside a warm count": { home: true, modules: [warmAlmanacModule] },
 	"only its own home": { home: true, modules: [] },
 	"two ledger modules that each serve a layout and its index page": { home: true, modules: [ledgerModule, ledgerModule], stops: true },

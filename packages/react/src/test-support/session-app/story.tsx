@@ -258,7 +258,7 @@ export function openedAt(
 			<PageFaultContext value={state.fault}>{node}</PageFaultContext>,
 			options.caught === undefined ? undefined : { onCaughtError: yield* expectCaughtError(CAUGHT[options.caught]) },
 		);
-		if ("stops" in site || "stops" in ROUTINGS[routing]) {
+		if ("stops" in site) {
 			yield* open.pipe(
 				Effect.catchCause((cause) =>
 					Effect.sync(() => {
