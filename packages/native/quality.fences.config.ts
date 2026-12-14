@@ -1,0 +1,47 @@
+import { fence } from "@shivaedev/quality/imports/fence.ts";
+import { anything, external, files, folders, modules, packages } from "@shivaedev/quality/imports/fences/selectors.ts";
+
+const shell = files("packages/native/src/client/openShell.ts");
+const shellCode = folders("packages/native/src/client").except(
+	files(
+		"packages/native/src/client/followResume.ts",
+		"packages/native/src/client/nameAppHost.ts",
+		"packages/native/src/client/openLogin.ts",
+		"packages/native/src/client/sessionCredential.ts",
+		"packages/native/src/client/startNative.ts",
+	),
+);
+const declaration = files(
+	"packages/native/src/CollectedData.ts",
+	"packages/native/src/isJavaWord.ts",
+	"packages/native/src/NativeApp.ts",
+	"packages/native/src/nativeScheme.ts",
+);
+const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
+
+export default [
+	fence("native-shell-knows-only-the-phone")
+		.because("An app whose client is not Platform's builds on the shell, so the shell reaches the phone's plugins and the declaration only.")
+		.from(shell)
+		.mayNotReach(anything.except(shellCode, declaration, plugins, modules("effect")))
+		.demonstratedBy({
+			illegal: ["packages/native/src/client/openShell.ts", "packages/contract/src/resume.ts"],
+			legal: ["packages/native/src/client/openShell.ts", external("@capacitor/app")],
+		}),
+	fence("native-client-never-imports-the-projects")
+		.because("The phone's page ships what the client reaches, so it reaches no code that generates the projects and nothing of the host.")
+		.from(folders("packages/native/src/client"))
+		.mayNotReach(
+			anything.except(
+				folders("packages/native/src/client"),
+				declaration,
+				packages("access", "changes", "contract", "errors", "identity", "service", "types"),
+				plugins,
+				modules("effect"),
+			),
+		)
+		.demonstratedBy({
+			illegal: ["packages/native/src/client/startNative.ts", "packages/native/src/sync.ts"],
+			legal: ["packages/native/src/client/startNative.ts", "packages/contract/src/namedHost.ts"],
+		}),
+];

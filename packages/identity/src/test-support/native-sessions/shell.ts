@@ -5,12 +5,12 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { type ShellPreflight, webViewPreflight } from "@shivaedev/test-kits/native/adapters/webViewPreflight.ts";
 import { sessionCredentialPlugin } from "#client/adapters/sessionCredentialPlugin.ts";
 import { preferencesPlugin } from "#client/preferencesPlugin.ts";
 import { SessionCredential, storedCredential } from "#client/SessionCredential.ts";
 import { Api } from "#test/native-sessions/api.ts";
 import { type Host, NATIVE_ORIGIN } from "#test/native-sessions/host.ts";
-import { type ShellPreflight, webViewPreflight } from "#test/native-sessions/webViewPreflight.ts";
 
 export interface HeldAnswer {
 	readonly arrived: Deferred.Deferred<void>;
@@ -19,12 +19,12 @@ export interface HeldAnswer {
 
 // The shell keeps its credential in memory where an application's Layer would reach OS secure storage.
 export function memoryCredential() {
-	const stored: { value: string | null } = { value: null };
+	const stored: { locked: boolean; value: string | null } = { locked: false, value: null };
 	const layer = Layer.succeed(SessionCredential, {
 		clear: Effect.sync(() => {
 			stored.value = null;
 		}),
-		read: Effect.sync(() => stored.value),
+		read: Effect.sync(() => (stored.locked ? null : stored.value)),
 		write: (value) =>
 			Effect.sync(() => {
 				stored.value = value;

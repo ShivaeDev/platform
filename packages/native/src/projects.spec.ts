@@ -22,6 +22,7 @@ phoneProjects.it(
 					collects: ["Name", "EmailAddress"],
 					domains: [],
 					entitled: false,
+					minimum: ["16.4"],
 					name: "Notes",
 					plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp"],
 					schemes: [],

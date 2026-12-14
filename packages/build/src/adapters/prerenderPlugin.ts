@@ -49,7 +49,7 @@ export function prerenderPlugin(): Plugin {
 		apply: "build",
 		applyToEnvironment: (environment) => environment.config.consumer === "client",
 		async closeBundle() {
-			if (config === undefined || config.build.ssr !== false || !config.build.write) {
+			if (config === undefined || config.build.ssr !== false || !config.build.write || config.mode === "native") {
 				return;
 			}
 			const entry = await runNode(prerenderEntry(config.root));

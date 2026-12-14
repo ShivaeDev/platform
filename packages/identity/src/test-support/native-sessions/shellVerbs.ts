@@ -37,6 +37,11 @@ export function shellVerbs(host: Host, accounts: ReadonlyMap<string, Account>, t
 			return checkSession;
 		},
 		shellCredentialsModes: () => Effect.sync(() => [...shell.modes]),
+		shellLocks: () =>
+			Effect.sync(() => {
+				tell("the phone locks, and its storage reads as empty");
+				shell.credential.stored.locked = true;
+			}),
 		shellPreflight: (path: string) =>
 			Effect.sync(() => {
 				const preflight = shell.preflights.findLast((sent) => sent.path === path);

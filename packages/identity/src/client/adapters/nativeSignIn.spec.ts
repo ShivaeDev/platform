@@ -61,6 +61,20 @@ nativeSessions.it(
 );
 
 nativeSessions.it(
+	"a session check that a locked phone sends without Alice's credential leaves it in the storage",
+	shell,
+	function* ({ shellChecksSession, shellLocks, shellSignsIn, storedCredentialSession }) {
+		yield* shellSignsIn("alice");
+		yield* shellLocks();
+
+		yield* outcomes([
+			["session check", () => shellChecksSession(), "no session"],
+			["stored credential", () => storedCredentialSession(), "alice"],
+		]);
+	},
+);
+
+nativeSessions.it(
 	"the socket's first frame follows sign-in, sign-out and a second sign-in without the shell passing a token",
 	shell,
 	function* ({ shellReadsProfileOverSocket, shellSignsIn, shellSignsOut }) {

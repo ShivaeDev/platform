@@ -1,4 +1,6 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { olderBrowser } from "#test/session-app/olderBrowser.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
 
 sessionApps.it("a signed-out visitor sees a page only for signed-out visitors", [openedAt("/join?returnTo=/notes")], function* ({ heading, path }) {
@@ -26,6 +28,16 @@ for (const [opened, landing, heading] of [
 		},
 	);
 }
+
+sessionApps.it(
+	"signing in with an older browser goes on to the location it was asked to return to",
+	[olderBrowser, openedAt("/join?returnTo=/notes")],
+	function* ({ location, signIn }) {
+		yield* signIn();
+
+		expect(yield* location()).toBe("/notes");
+	},
+);
 
 sessionApps.it(
 	"signing in on a page only for signed-out visitors goes on to the location it was asked to return to",

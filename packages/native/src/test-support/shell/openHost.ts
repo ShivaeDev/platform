@@ -1,0 +1,108 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import type { BetterAuthOptions } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
+import { Cause, ConfigProvider, Effect, Layer, ManagedRuntime } from "effect";
+import { HttpServer } from "effect/http";
+import { SqlClient } from "effect/sql";
+import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
+import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
+import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import { appDatabase, appHost } from "@shivaedev/server/appDatabase.ts";
+import { AUTH_TEST_SECRET, passwordUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
+import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import type { NativeApp } from "#NativeApp.ts";
+import { nativeOrigins } from "#nativeOrigins.ts";
+import { migrations, Notes, repository } from "#test/shell/notes.ts";
+
+export const PASSWORD = "correct horse battery staple";
+
+const options = {
+	// Better Auth skips its origin check under test unless asked, and the host of a phone app lives by it.
+	advanced: { disableOriginCheck: false },
+	"baseURL": "http://127.0.0.1",
+	emailAndPassword: { enabled: true },
+	logger: { disabled: true },
+	session: { cookieCache: { enabled: false } },
+} satisfies BetterAuthOptions;
+
+function person(name: string) {
+	return { email: `${name}@app.test`, name };
+}
+
+const notesHandlers = Notes.application.toLayer({
+	"notes.list": () =>
+		Effect.gen(function* () {
+			const rows = yield* repository;
+			return (yield* rows.findMany({ orderBy: { direction: "asc", field: "id" } })).map(({ title }) => title);
+		}).pipe(Effect.orDie),
+});
+
+// The notes app's host as an application composes it, on the story's own database.
+export const openHost = Effect.fn("NativeStory.openHost")(function* (app: NativeApp) {
+	const database = {
+		config: { databaseUrl: (yield* PostgresTestDatabase).url },
+		migrations: { ...migrations, mode: "check" as const },
+		postgresSettings: {},
+	};
+	const pool = yield* betterAuthDatabase();
+	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
+	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins: nativeOrigins(app), options })).pipe(
+		Effect.provide(memoryStore),
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+	);
+	const recorder = yield* logRecorder;
+	const host = yield* Effect.acquireRelease(
+		Effect.sync(() =>
+			ManagedRuntime.make(
+				appHost({
+					...database,
+					browserErrors: { log: true, requireSession: true },
+					config: { ...database.config, port: 0 },
+					group: Notes,
+					handlers: Layer.merge(notesHandlers, authenticatedUserLayer()),
+					routes: mounted.routes,
+					sessions: Layer.succeed(SessionPolicy, mounted.sessions),
+				}).pipe(Layer.provide(recorder.layer)),
+			),
+		),
+		(runtime) => Effect.promise(() => runtime.dispose()),
+	);
+	const worker = yield* Effect.acquireRelease(
+		Effect.sync(() => ManagedRuntime.make(appDatabase(database).pipe(Layer.provide(NodeCrypto.layer)))),
+		(runtime) => Effect.promise(() => runtime.dispose()),
+	);
+	const { address } = yield* Effect.promise(() => host.runPromise(HttpServer.HttpServer));
+	return {
+		credentialFor: Effect.fnUntraced(function* (name: string) {
+			const { cookies } = yield* signedInUser(mounted.auth, person(name));
+			return decodeURIComponent(sessionCookie(cookies)?.value ?? "");
+		}),
+		register: (name: string) => passwordUser(mounted.auth, { ...person(name), password: PASSWORD }),
+		reportedErrors: () =>
+			recorder.logs
+				.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
+				.map(({ cause }) => {
+					const error = Cause.squash(cause);
+					return error instanceof Error ? error.message : String(error);
+				}),
+		revokeSessions: (name: string) =>
+			Effect.promise(async () => {
+				const { internalAdapter } = await mounted.auth.$context;
+				const found = await internalAdapter.findUserByEmail(person(name).email);
+				await internalAdapter.deleteUserSessions(found?.user.id ?? "");
+			}),
+		url: HttpServer.formatAddress(address),
+		writeNote: (title: string) => Effect.promise(() => worker.runPromise(Effect.flatMap(repository, (rows) => rows.insertVoid({ title })))),
+		writeNoteUnannounced: (title: string) =>
+			Effect.promise(() =>
+				worker.runPromise(Effect.flatMap(SqlClient.SqlClient, (sql) => Effect.asVoid(sql`insert into notes (title) values (${title})`))),
+			),
+	};
+});
+
+export type NotesServer = Effect.Success<ReturnType<typeof openHost>>;

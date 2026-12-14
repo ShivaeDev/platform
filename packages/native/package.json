@@ -16,7 +16,9 @@
 		"directory": "packages/native"
 	},
 	"license": "MIT",
-	"sideEffects": false,
+	"sideEffects": [
+		"*.css"
+	],
 	"type": "module",
 	"imports": {
 		"#test/*": "./src/test-support/*",
@@ -33,7 +35,8 @@
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
 		},
-		"./package.json": "./package.json"
+		"./package.json": "./package.json",
+		"./safe-area.css": "./safe-area.css"
 	},
 	"bin": {
 		"shivaedev-native": "./bin/source.ts"
@@ -44,6 +47,7 @@
 		"!src/**/*.test.ts",
 		"!src/**/*.spec.ts",
 		"!src/**/test-support",
+		"safe-area.css",
 		"CHANGELOG.md",
 		"README.md"
 	],
@@ -54,7 +58,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@shivaedev/command": "workspace:*"
+		"@shivaedev/command": "workspace:*",
+		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/identity": "workspace:*"
 	},
 	"devDependencies": {
 		"@aparajita/capacitor-secure-storage": "catalog:",
@@ -63,14 +69,29 @@
 		"@capacitor/cli": "catalog:",
 		"@capacitor/core": "catalog:",
 		"@capacitor/ios": "catalog:",
+		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
-		"@shivaedev/identity": "workspace:*",
+		"@effect/sql-pg": "catalog:",
+		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/rate-limit": "workspace:*",
+		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
+		"@shivaedev/sql": "workspace:*",
+		"@shivaedev/test": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
+		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
+		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"better-auth": "catalog:",
 		"effect": "catalog:",
+		"happy-dom": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"

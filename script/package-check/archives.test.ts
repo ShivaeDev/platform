@@ -9,6 +9,7 @@ import {
 	publishedExecutableExport,
 	selectedPattern,
 	sharedExport,
+	stylesheetExport,
 } from "#package-check/test-support/exportTraits.ts";
 import { claudePlugin, privateAddon } from "#package-check/test-support/privateAddon.ts";
 
@@ -80,3 +81,14 @@ archives.it("enumerates modules and build targets through their selected export 
 		],
 	]);
 });
+
+archives.it(
+	"asks for a stylesheet in the archive and leaves it out of the modules a program imports",
+	[stylesheetExport],
+	function* ({ check, consumerEntries }) {
+		yield* outcomes([
+			["archive check", () => check(), undefined],
+			["consumer entries", () => consumerEntries(), [{ blocked: [], exported: [{ json: false, specifier: "board/board.ts" }] }]],
+		]);
+	},
+);

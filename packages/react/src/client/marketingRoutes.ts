@@ -1,4 +1,4 @@
-import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouter, redirect } from "@tanstack/react-router";
 
 export function childrenOf(route: AnyRoute): readonly AnyRoute[] {
 	return Array.isArray(route.children) ? route.children : [];
@@ -34,6 +34,15 @@ export function homeRoutes<TRoute extends AnyRoute, THome extends AnyRoute>(
 		return [...others, ...appHome];
 	}
 	return [...others.filter((route) => pathOf(route) !== "/"), publicHome];
+}
+
+export function openOnSignIn(routes: readonly AnyRoute[], signIn: string): void {
+	const home = routes.find((route) => marketing(route) && pathOf(route) === "/");
+	if (home !== undefined) {
+		const options: { beforeLoad?: unknown; staticData?: object } = home.options;
+		options.staticData = { ...options.staticData, marketing: undefined };
+		options.beforeLoad = () => redirect({ replace: true, throw: true, to: signIn });
+	}
 }
 
 export function marketingLocation(router: AnyRouter, pathname: string): boolean {

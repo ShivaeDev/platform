@@ -42,15 +42,17 @@ const send = Effect.fnUntraced(function* (request: CredentialRequest) {
 });
 
 // An answer changes the stored credential only when its request carried the one stored now, so a session check sent
-// before sign-in that answers signed out after it cannot wipe the credential sign-in saved.
+// before sign-in that answers signed out after it cannot wipe the credential sign-in saved. A check that carried no
+// credential clears none, because storage can take a while to clear and a locked iPhone reads its stored login as missing.
 const settle = Effect.fnUntraced(function* ({ data, request, response }: CredentialAnswer) {
 	const credential = yield* SessionCredential;
-	if (bearerOf(yield* credential.read) !== request.headers.get("authorization")) {
+	const sent = request.headers.get("authorization");
+	if (bearerOf(yield* credential.read) !== sent) {
 		return;
 	}
 	const path = new URL(request.url, "http://localhost").pathname;
 	const issued = response.headers.get("set-auth-token");
-	if (path.endsWith("/sign-out") || (path.endsWith("/get-session") && data === null)) {
+	if (path.endsWith("/sign-out") || (path.endsWith("/get-session") && data === null && sent !== null)) {
 		return yield* credential.clear;
 	}
 	if (issued !== null) {

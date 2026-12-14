@@ -1,0 +1,118 @@
+import { Deferred, Effect, Layer } from "effect";
+import { INSTALLED } from "@shivaedev/native/client/adapters/onFirstStart.ts";
+import { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
+import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
+import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
+import { domHistoryIndex } from "@shivaedev/test-story/server/adapters/domHistoryIndex.ts";
+import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
+import { webView } from "#native/adapters/webView.ts";
+
+export interface FakePhoneOptions {
+	readonly app: NativeApp;
+	readonly host: string;
+	readonly link?: string | undefined;
+	readonly login?: string | undefined;
+	readonly system?: PhoneSystem | undefined;
+}
+
+// A phone that shows the app's page in this document. Only the plugins are fake: provide `layer` to the app's own start.
+export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, host, link, login, system = "Android" }: FakePhoneOptions) {
+	const [ios, android] = nativeOrigins(app);
+	const pageOrigin = system === "iOS" ? ios : android;
+	const page = yield* webView({ host, hostOrigin: app.origin, pageOrigin });
+	const key = `${app.id}.session:${app.origin}`;
+	const phone: Phone = {
+		bars: undefined,
+		inFront: true,
+		link: undefined,
+		locked: false,
+		silent: new Map(),
+		spoiled: false,
+		stored: new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]),
+		system,
+	};
+	let firstEntry = domHistoryIndex();
+	let events = new AppEvents(phone);
+	function launch(launchLink: string | undefined) {
+		events = new AppEvents(phone);
+		phone.inFront = true;
+		phone.link = launchLink;
+		// An iPhone also reports the link that started the app as an event, to the first listener.
+		if (launchLink !== undefined && system === "iOS") {
+			events.tell("appUrlOpen", { url: launchLink }, true);
+		}
+	}
+	function reopen(launchLink: string | undefined) {
+		window.sessionStorage.clear();
+		window.history.pushState(null, "", "/");
+		firstEntry = domHistoryIndex();
+		launch(launchLink);
+	}
+	window.localStorage.clear();
+	window.sessionStorage.clear();
+	if (login !== undefined) {
+		window.localStorage.setItem(INSTALLED, "true");
+	}
+	launch(link);
+	return {
+		...page,
+		bars: () => phone.bars,
+		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
+		inFront: () => phone.inFront,
+		layer: Layer.sync(PhonePlugins, () => phonePlugins(phone, events)),
+		listening: () => events.listening(),
+		locksStorage: (locked: boolean) =>
+			Effect.sync(() => {
+				phone.locked = locked;
+			}),
+		loginLeavesPhone: () => phone.stored.get(key)?.leavesPhone === true,
+		opensLink: (url: string) =>
+			Effect.sync(() => {
+				if (system === "iOS") {
+					phone.link = url;
+				}
+				events.tell("appUrlOpen", { url });
+			}),
+		pageOrigin,
+		pressesBack: () =>
+			system === "iOS"
+				? Effect.die(new Error("An iPhone has no back button"))
+				: Effect.sync(() => events.tell("backButton", { canGoBack: domHistoryIndex() > firstEntry })),
+		reinstalls: () =>
+			Effect.sync(() => {
+				window.localStorage.clear();
+				if (system === "Android") {
+					phone.stored.clear();
+				}
+				reopen(undefined);
+			}),
+		reloadsPage: () =>
+			Effect.sync(() => {
+				events = new AppEvents(phone);
+			}),
+		resumes: () =>
+			Effect.sync(() => {
+				phone.inFront = true;
+				events.tell("resume", {});
+			}),
+		savedLogin: () => phone.stored.get(key)?.value,
+		silences: (plugin: "app" | "bars" | "storage") =>
+			Effect.sync(() => {
+				const silence = { asked: Deferred.makeUnsafe<void>(), over: Deferred.makeUnsafe<void>() };
+				phone.silent.set(plugin, silence);
+				return {
+					asked: Deferred.await(silence.asked),
+					ends: Effect.suspend(() => {
+						phone.silent.delete(plugin);
+						return Effect.asVoid(Deferred.succeed(silence.over, undefined));
+					}),
+				};
+			}),
+		spoilsLogin: () =>
+			Effect.sync(() => {
+				phone.spoiled = true;
+			}),
+	};
+});
+
+export type FakePhone = Effect.Success<ReturnType<typeof fakePhone>>;

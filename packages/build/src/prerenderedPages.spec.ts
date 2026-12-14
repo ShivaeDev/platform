@@ -50,6 +50,17 @@ prerenderBuild.it(
 );
 
 prerenderBuild.it(
+	"the build of an installed app prerenders nothing, because the phone opens its bundled index.html",
+	[marketingApplication("marketing pages")],
+	function* ({ builds, prerendered }) {
+		expect(yield* builds("native")).toBe("built");
+
+		const pages = yield* prerendered();
+		expect(Object.keys(pages)).toStrictEqual([]);
+	},
+);
+
+prerenderBuild.it(
 	"vite build fails with the route and the rule when a marketing page has a loader",
 	[marketingApplication("a pricing page with a loader")],
 	function* ({ builds }) {
