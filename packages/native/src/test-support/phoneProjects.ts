@@ -8,6 +8,7 @@ import type { Platform } from "#projects/platform.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, PAGE, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
+import { partsNamed } from "#test/partsNamed.ts";
 import { type Picture, png } from "#test/png.ts";
 import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
 
@@ -61,7 +62,7 @@ const putLink = Effect.fn("NativeStory.putLink")(function* (root: string, file: 
 });
 
 function withParts(app: NativeApp, names: readonly PartName[]): NativeApp {
-	return { ...app, parts: { ...app.parts, ...Object.fromEntries(names.map((name) => [name, true])) } };
+	return { ...app, parts: { ...app.parts, ...partsNamed(names) } };
 }
 
 function withoutParts({ parts: _, ...app }: NativeApp): NativeApp {

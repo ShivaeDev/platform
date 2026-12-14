@@ -1,4 +1,4 @@
-import { DateTime, Effect, Fiber, Layer } from "effect";
+import { DateTime, type Duration, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
@@ -37,6 +37,9 @@ export const nativeShell = storyKit({
 				Effect.catchTag("NativeStartFailed", ({ message }) => Effect.succeed(message)),
 			);
 		}
+		function passesTimer(duration: Duration.Input) {
+			return Effect.andThen(untilTimer(duration), TestClock.adjust(duration));
+		}
 		const settles = Effect.suspend(() => screen().settle());
 		function phoneActs(line: string, action: Effect.Effect<void>) {
 			story.tell(line);
@@ -59,12 +62,28 @@ export const nativeShell = storyKit({
 				story.tell("someone opens the phone's page in a browser");
 				return outcomeOf(start(shell, Layer.empty));
 			},
-			canStartOnSecondRead: Effect.fnUntraced(function* (meanwhile: Effect.Effect<void> = Effect.void) {
-				story.tell("the person opens the app, which reads its login twice");
+			canStartWithinSeconds: Effect.fnUntraced(function* (seconds: number, atTheEnd: Effect.Effect<void> = Effect.void) {
+				story.tell(`the person opens the app, which asks for its login again and again for ${seconds} seconds`);
 				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
-				yield* untilTimer("250 millis");
-				yield* meanwhile;
-				yield* TestClock.adjust("250 millis");
+				for (let quarter = 1; quarter <= seconds * 4; quarter += 1) {
+					yield* untilTimer("250 millis");
+					yield* quarter === seconds * 4 ? atTheEnd : Effect.void;
+					yield* TestClock.adjust("250 millis");
+				}
+				return yield* Fiber.join(starting);
+			}),
+			canStartWithSlowStorage: Effect.fnUntraced(function* () {
+				story.tell("the person opens the app, and the phone's storage takes 600 milliseconds for each answer");
+				yield* phoneOf(shell).slowsStorage("600 millis");
+				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
+				for (let reads = 1; reads <= 4; reads += 1) {
+					yield* passesTimer("600 millis");
+					yield* passesTimer("250 millis");
+				}
+				yield* passesTimer("600 millis");
+				yield* untilTimer("600 millis");
+				yield* phoneOf(shell).slowsStorage(undefined);
+				yield* TestClock.adjust("600 millis");
 				return yield* Fiber.join(starting);
 			}),
 			click: (name: string) => screen().click({ name, role: "button" }).pipe(Effect.andThen(settles)),

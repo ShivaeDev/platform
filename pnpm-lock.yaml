@@ -227,6 +227,9 @@ catalogs:
     '@capawesome/capacitor-app-update':
       specifier: 8.1.1
       version: 8.1.1
+    '@capgo/capacitor-native-navigation':
+      specifier: 8.16.7
+      version: 8.16.7
     '@earendil-works/pi-coding-agent':
       specifier: 1.8.0
       version: 1.8.0
@@ -1681,6 +1684,9 @@ importers:
       '@capawesome/capacitor-app-update':
         specifier: 'catalog:'
         version: 8.1.1(@capacitor/core@8.5.3)
+      '@capgo/capacitor-native-navigation':
+        specifier: 'catalog:'
+        version: 8.16.7(@capacitor/core@8.5.3)
       '@effect/atom-react':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(react@19.3.1)(scheduler@0.28.0)
@@ -2543,6 +2549,9 @@ importers:
       '@capawesome/capacitor-app-update':
         specifier: 'catalog:'
         version: 8.1.1(@capacitor/core@8.5.3)
+      '@capgo/capacitor-native-navigation':
+        specifier: 'catalog:'
+        version: 8.16.7(@capacitor/core@8.5.3)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(redis@6.2.1(@opentelemetry/api@1.9.1))
@@ -3185,6 +3194,12 @@ packages:
 
   '@capawesome/capacitor-app-update@8.1.1':
     resolution: {integrity: sha512-1TzM4hMN4wgCDu3O0UhaIIoVspUFNfNJ+q+K/EKSQRKkfCbG79S1Fn/sXwMdtMO1Me55LQxdjw1I9rctFtKBOQ==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capgo/capacitor-native-navigation@8.16.7':
+    resolution: {integrity: sha512-S571FvJYPllQyt7uKWa+SXm1aY8lETd4f5IkAk7W78T8xY7u9RzUMXUWza6+eLVxHoVLtJJORY/CAgIcVtI9zA==}
+    engines: {node: '>=22.0.0'}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -6328,6 +6343,10 @@ snapshots:
       '@capacitor/core': 8.5.3
 
   '@capawesome/capacitor-app-update@8.1.1(@capacitor/core@8.5.3)':
+    dependencies:
+      '@capacitor/core': 8.5.3
+
+  '@capgo/capacitor-native-navigation@8.16.7(@capacitor/core@8.5.3)':
     dependencies:
       '@capacitor/core': 8.5.3
 

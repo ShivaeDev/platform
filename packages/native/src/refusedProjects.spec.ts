@@ -45,6 +45,11 @@ const REFUSALS = [
 		pluginWithoutPart("haptics"),
 		/Add haptics: true to its parts, or run: pnpm remove @capacitor\/haptics$/u,
 	],
+	[
+		"the tab bar's plugin without its part, with what the part needs",
+		pluginWithoutPart("tabBar"),
+		/Add tabBar with its dark and light colors to its parts, or run: pnpm remove @capgo\/capacitor-native-navigation$/u,
+	],
 	["a page without viewport-fit=cover", pageWithoutSafeAreas(), /index\.html has to say viewport-fit=cover/u],
 	[
 		"a declaration with a wrong value, naming its field",

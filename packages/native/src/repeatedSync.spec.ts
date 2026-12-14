@@ -30,7 +30,7 @@ phoneProjects.it(
 	"parts that are added and then removed leave no trace",
 	[synced()],
 	function* ({ addsParts, android, differences, removesParts, syncs }) {
-		yield* addsParts("haptics", "storeUpdates");
+		yield* addsParts("haptics", "storeUpdates", "tabBar");
 		yield* syncs();
 		expect((yield* android()).plugins).toContain("@capacitor/haptics");
 

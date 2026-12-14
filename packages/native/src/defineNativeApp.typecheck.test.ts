@@ -5,6 +5,12 @@ import { defineNativeApp } from "#defineNativeApp.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
 
+interface TabBarColors {
+	readonly background: string;
+	readonly inactive: string;
+	readonly tint: string;
+}
+
 expectTypeOf(defineNativeApp(notes.app)).toEqualTypeOf<DeclaredApp<never>>();
 expectTypeOf(defineNativeApp({ ...notes.app, parts: { haptics: true } })).toEqualTypeOf<DeclaredApp<"haptics">>();
 expectTypeOf(defineNativeApp({ ...notes.app, parts: { haptics: true } })).toExtend<NativeApp>();
@@ -22,7 +28,11 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 	readonly mark: string;
 	readonly name: string;
 	readonly origin: string;
-	readonly parts?: { readonly haptics?: true; readonly storeUpdates?: true };
+	readonly parts?: {
+		readonly haptics?: true;
+		readonly storeUpdates?: true;
+		readonly tabBar?: { readonly dark: TabBarColors; readonly light: TabBarColors };
+	};
 }>();
 
 defineNativeApp({
@@ -35,7 +45,7 @@ defineNativeApp({
 	mark: "native/mark.png",
 	name: "Notes",
 	origin: "https://notes.example.com",
-	parts: { haptics: true, storeUpdates: true },
+	parts: { haptics: true, storeUpdates: true, tabBar: notes.parts.tabBar },
 });
 
 // @ts-expect-error The collected data is named in Apple's words.
@@ -46,6 +56,12 @@ defineNativeApp({ ...notes.app, appScheme: false });
 
 // @ts-expect-error A part the app does without is left out.
 defineNativeApp({ ...notes.app, parts: { haptics: false } });
+
+// @ts-expect-error The bar needs its colors, because Android draws a white one without them.
+defineNativeApp({ ...notes.app, parts: { tabBar: true } });
+
+// @ts-expect-error The bar has colors for both themes of the page.
+defineNativeApp({ ...notes.app, parts: { tabBar: { dark: notes.parts.tabBar.dark } } });
 
 // @ts-expect-error A part is named as the package names it.
 defineNativeApp({ ...notes.app, parts: { haptic: true } });

@@ -1,9 +1,6 @@
 import { Effect } from "effect";
 import { styleBars } from "#client/adapters/phoneCalls.ts";
-
-function pageTheme(): "dark" | "light" {
-	return document.documentElement.classList.contains("dark") ? "dark" : "light";
-}
+import { pageTheme } from "#client/pageTheme.ts";
 
 export const themedBars = Effect.gen(function* () {
 	const fork = Effect.runForkWith(yield* Effect.context());

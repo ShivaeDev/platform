@@ -4,4 +4,6 @@
 	--safe-right: var(--safe-area-inset-right, env(safe-area-inset-right));
 	--safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
 	--safe-left: var(--safe-area-inset-left, env(safe-area-inset-left));
+	/* The tabBar part sets --native-tab-bar while the phone draws its bar over the page. */
+	--safe-bar-bottom: max(var(--safe-bottom), var(--native-tab-bar, 0px));
 }

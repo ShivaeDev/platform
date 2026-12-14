@@ -7,7 +7,7 @@ describe("defineNativeApp", () => {
 		const app = {
 			...notes.app,
 			association: { ...notes.association, links: ["/", "/join/*", "/reset-password", "/help/getting-started"] },
-			parts: { haptics: true, storeUpdates: true },
+			parts: notes.parts,
 		} as const;
 
 		expect(defineNativeApp(app)).toStrictEqual(app);
@@ -87,6 +87,14 @@ describe("defineNativeApp", () => {
 		["name", "Notes\n", /Expected the name under the app's icon[\s\S]*at \["name"\]/u],
 	])("refuses the %s %j and names the field", (field, value, message) => {
 		expect(() => defineNativeApp({ ...notes.app, [field]: value })).toThrow(message);
+	});
+
+	it("refuses a color of the tab bar that is none and names its place", () => {
+		const { dark, light } = notes.parts.tabBar;
+
+		expect(() => defineNativeApp({ ...notes.app, parts: { tabBar: { dark, light: { ...light, tint: "green" } } } })).toThrow(
+			/Expected a color[\s\S]*at \["parts"\]\["tabBar"\]\["light"\]\["tint"\]/u,
+		);
 	});
 
 	it("names every bad field and every key it does not know", () => {

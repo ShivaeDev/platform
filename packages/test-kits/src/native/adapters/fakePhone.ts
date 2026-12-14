@@ -1,9 +1,10 @@
-import { Deferred, Effect, Layer } from "effect";
+import { type Context, Deferred, type Duration, Effect, Layer } from "effect";
 import { INSTALLED } from "@shivaedev/native/client/adapters/onFirstStart.ts";
 import { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
 import { domHistoryIndex } from "@shivaedev/test-story/server/adapters/domHistoryIndex.ts";
+import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
@@ -22,6 +23,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
 	const page = yield* webView({ host, hostOrigin: app.origin, pageOrigin });
+	const size = yield* pageWindow(system);
 	const key = `${app.id}.session:${app.origin}`;
 	const phone: Phone = {
 		bars: undefined,
@@ -30,6 +32,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		locked: false,
 		silent: new Map(),
 		spoiled: false,
+		storageAnswers: undefined,
 		stored: new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]),
 		system,
 	};
@@ -61,6 +64,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	launch(link);
 	return {
 		...page,
+		...size,
 		bars: () => phone.bars,
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
 		inFront: () => phone.inFront,
@@ -116,6 +120,12 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 					}),
 				};
 			}),
+		slowsStorage: (answersAfter: Duration.Input | undefined) =>
+			Effect.contextWith((context: Context.Context<never>) =>
+				Effect.sync(() => {
+					phone.storageAnswers = answersAfter === undefined ? undefined : () => Effect.runPromiseWith(context)(Effect.sleep(answersAfter));
+				}),
+			),
 		spoilsLogin: () =>
 			Effect.sync(() => {
 				phone.spoiled = true;
