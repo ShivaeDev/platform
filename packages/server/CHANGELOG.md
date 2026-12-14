@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.4 - 2026-12-14
+
+### Fixed
+
+- The host's browser error and trace routes accept the origins that the session policy lists in `nativeOrigins`. They answered those origins with 403.
+
 ## 0.58.3 - 2026-12-14
 
 ### Changed

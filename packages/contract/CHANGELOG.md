@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.67.0 - 2026-12-14
+
+### Added
+
+- `nameHost({ origin, bearerToken })` from `@shivaedev/contract/namedHost.ts` names the host of a page that the host did not serve, such as the bundled page of a native shell, and the credential its requests carry. It refuses anything but an exact `https` origin, or `http` on a loopback host.
+- `makeClient` connects to the named host with its credential when it gets no `url` and no `bearerToken`. A client whose `url` is on another host never gets that credential.
+
+### Changed
+
+- A client made outside a page without `url`, `protocol` or a named host now fails when it is first used, with a message that names all three. `makeClient` used to throw `Invalid URL`.
+
 ## 0.66.3 - 2026-12-13
 
 ### Changed
