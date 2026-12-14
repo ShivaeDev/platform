@@ -3,7 +3,7 @@ import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.
 import { mcpBearerToken } from "@shivaedev/test-kits/mcp/adapters/bearerToken.ts";
 import { connects } from "#test/client.ts";
 import { type Engine, person } from "#test/host.ts";
-import { mcp } from "#test/mcp.ts";
+import { mcp, phoneAppMcp } from "#test/mcp.ts";
 
 function sign(engine: Engine, payload: Record<string, string | number>) {
 	return Effect.promise(async () => (await engine.auth.api.signJWT({ body: { payload } })).token);
@@ -51,6 +51,14 @@ export function signedIn(name: string, role: "admin" | "user") {
 		const session = yield* signedInUser(engine.auth, { email: `${name}@mcp.test`, name, role });
 		engine.people.set(name, { cookie: session.headers.get("cookie") ?? "", id: session.user.id });
 	});
+}
+
+export function clientsRunAt(origin: string) {
+	return phoneAppMcp.trait("people", `OAuth clients run in a desktop app that names ${origin} as its origin`, (engine) =>
+		Effect.sync(() => {
+			engine.clientOrigin = origin;
+		}),
+	);
 }
 
 export function holdsToken(name: string, kind: TokenKind = "for this endpoint", client = name) {

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { type Engine, person } from "#test/host.ts";
+import { type ClientAuthMethod, registerClient } from "#test/registerClient.ts";
 
 function verifier(client: string) {
 	return `mcp-story-pkce-verifier-long-enough-for-sha256-${client}`;
@@ -24,6 +25,17 @@ function step<A>(line: string, tell: (line: string) => void, run: () => Promise<
 
 export function oauthVerbs(engine: Engine, tell: (line: string) => void) {
 	const auth = `${engine.baseUrl}/api/auth`;
+	function sentByClient(contentType: string) {
+		return { "content-type": contentType, ...(engine.clientOrigin === undefined ? {} : { origin: engine.clientOrigin }) };
+	}
+	function headersOf(client: string) {
+		const { basic } = flow(engine, client);
+		return { ...sentByClient("application/x-www-form-urlencoded"), ...(basic === undefined ? {} : { authorization: basic }) };
+	}
+	async function registers(client: string, offline: boolean, authMethod: ClientAuthMethod) {
+		const registered = await registerClient(`${auth}/oauth2/register`, sentByClient("application/json"), { authMethod, callback: CALLBACK, offline });
+		engine.flows.set(client, { ...registered, offline });
+	}
 	return {
 		authorizes: (name: string, client = name) =>
 			step(`${name} authorizes ${client} in the browser`, tell, async () => {
@@ -74,7 +86,7 @@ export function oauthVerbs(engine: Engine, tell: (line: string) => void) {
 						"redirect_uri": CALLBACK,
 						resource: engine.resource,
 					}),
-					headers: { "content-type": "application/x-www-form-urlencoded" },
+					headers: headersOf(client),
 					method: "POST",
 				});
 				const body = await response.text();
@@ -90,26 +102,10 @@ export function oauthVerbs(engine: Engine, tell: (line: string) => void) {
 				}
 			}),
 		registersClient: (client: string, offline = false) =>
-			step(`${client} registers its callback with the authorization server`, tell, async () => {
-				const response = await fetch(`${auth}/oauth2/register`, {
-					body: JSON.stringify({
-						"application_type": "native",
-						"client_name": "Story client",
-						"grant_types": offline ? ["authorization_code", "refresh_token"] : ["authorization_code"],
-						"redirect_uris": [CALLBACK],
-						"response_types": ["code"],
-						scope: offline ? "mcp offline_access" : "mcp",
-						"token_endpoint_auth_method": "none",
-					}),
-					headers: { "content-type": "application/json" },
-					method: "POST",
-				});
-				const body = await response.text();
-				const clientId: unknown = response.ok ? JSON.parse(body).client_id : undefined;
-				if (typeof clientId !== "string") {
-					throw new Error(`Registration returned no client id: ${response.status} ${body}`);
-				}
-				engine.flows.set(client, { clientId, offline });
-			}),
+			step(`${client} registers its callback with the authorization server`, tell, () => registers(client, offline, "none")),
+		registersClientWithSecret: (client: string) =>
+			step(`${client} registers its callback with the authorization server and gets a secret`, tell, () =>
+				registers(client, false, "client_secret_basic"),
+			),
 	};
 }

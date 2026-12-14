@@ -47,6 +47,11 @@ const definition = {
 export const mcp = storyKit({ ...definition, create: () => startEngine() });
 export const localMcp = storyKit({ ...definition, create: () => startEngine({ inProcess: true }) });
 
+export const phoneAppMcp = storyKit({
+	...definition,
+	create: () => startEngine({ clientOrigins: ["app://desktop-client"], nativeOrigins: ["https://app.phone.test"] }),
+});
+
 export const admittedMcp = storyKit({ ...definition, create: () => startEngine({ withAdmission: true }) });
 
 export const customIssuerMcp = storyKit({ ...definition, create: () => startEngine({ issuerPath: "/identity/tenant" }) });

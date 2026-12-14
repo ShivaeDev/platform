@@ -4,6 +4,8 @@ const Dependencies = Schema.Record(Schema.String, Schema.String);
 
 export const PackageManifest = Schema.Struct({
 	bin: Schema.optionalKey(Schema.Union([Schema.String, Dependencies])),
+	capacitor: Schema.optionalKey(Schema.Unknown),
+	companions: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
 	dependencies: Schema.optionalKey(Dependencies),
 	devDependencies: Schema.optionalKey(Dependencies),
 	engines: Schema.optionalKey(Dependencies),

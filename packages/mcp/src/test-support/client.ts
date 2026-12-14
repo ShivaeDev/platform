@@ -56,7 +56,11 @@ export function connect(engine: Engine, token: string | undefined, scheme = "Bea
 		Effect.provideServiceEffect(
 			McpClient.Transport,
 			McpClient.http({
-				headers: { ...headers, ...(token === undefined ? {} : { authorization: `${scheme} ${token}` }) },
+				headers: {
+					...(engine.clientOrigin === undefined ? {} : { origin: engine.clientOrigin }),
+					...headers,
+					...(token === undefined ? {} : { authorization: `${scheme} ${token}` }),
+				},
 				protocol: McpProtocol.v2026_07_28,
 				url: `${engine.baseUrl}/mcp`,
 			}),

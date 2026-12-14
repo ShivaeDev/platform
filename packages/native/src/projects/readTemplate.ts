@@ -42,7 +42,6 @@ const SHAPES: Readonly<Record<Platform, TemplateShape>> = {
 			"App/App/Assets.xcassets/AppIcon.appiconset/Contents.json",
 			"App/App/Assets.xcassets/Contents.json",
 			"App/App/Base.lproj/Main.storyboard",
-			"App/App/SceneDelegate.swift",
 			"App/CapApp-SPM/.gitignore",
 			"App/CapApp-SPM/README.md",
 			"App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift",

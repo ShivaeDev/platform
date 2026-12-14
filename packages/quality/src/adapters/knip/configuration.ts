@@ -4,9 +4,11 @@ import { Effect } from "effect";
 import { exportedModule, exportTargets } from "#imports/packageExports.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import { isToolConfig } from "#isToolConfig.ts";
+import { capacitorPlugin } from "#knip/capacitorPlugin.ts";
 import { KNIP_ISSUES } from "#knip/findings.ts";
 import { mockEntries } from "#knip/mockEntries.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
+import { companionDependencies } from "#manifests/companionDependencies.ts";
 import { deliveredDependencies } from "#manifests/deliveredDependencies.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import type { ReachableBuilds } from "#reachableBuilds.ts";
@@ -67,10 +69,16 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 	);
 	const scripted = new Set(manifests.flatMap(({ directory, manifest }) => scriptPaths(directory, manifest.scripts ?? {})));
 	const mocked = new Set(mockEntries(inputs));
-	const workspaces = manifests.map(({ directory, manifest }) => {
-		const sources = inputs.sources
-			.filter(({ path }) => (packageOf(packages, path)?.directory ?? ".") === directory)
-			.map(({ path }) => posix.relative(directory, path));
+	const directories = new Map(packages.map(({ directory, name }) => [name, directory]));
+	const members = yield* Effect.forEach(
+		manifests,
+		Effect.fnUntraced(function* ({ directory, manifest }) {
+			const owned = inputs.sources.filter(({ path }) => (packageOf(packages, path)?.directory ?? ".") === directory);
+			const needed = yield* companionDependencies(inputs, { directory, manifest, sources: owned }, directories);
+			return { directory, manifest, needed, sources: owned.map(({ path }) => posix.relative(directory, path)) };
+		}),
+	);
+	const workspaces = members.map(({ directory, manifest, needed, sources }) => {
 		const scriptEntries = sources.filter((path) => scripted.has(posix.join(directory, path)));
 		const bundled = sources.filter((path) => builds.entries.has(posix.join(directory, path)) || mocked.has(posix.join(directory, path)));
 		const bins = exportTargets(manifest.bin).map((target) => target.replace(/^\.\//u, ""));
@@ -93,6 +101,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		return [
 			directory,
 			{
+				...capacitorPlugin(needed),
 				entry: [
 					...ENTRIES,
 					...publicFiles,
@@ -110,6 +119,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 				ignoreDependencies: [
 					...externalDependencies(manifest, builds.externals.get(directory === "." ? "" : directory) ?? new Set()),
 					...deliveredDependencies(manifest, sources),
+					...needed,
 				],
 				paths: importPaths(manifest.imports ?? {}),
 				project: [...sources, ...followed, ...styles, ...workspaceEntries],

@@ -11,8 +11,12 @@ interface Person {
 
 interface Story {
 	readonly clientIds: Map<string, string>;
+	clientOrigin: string | undefined;
 	readonly clients: Map<string, McpClient.McpClient>;
-	readonly flows: Map<string, { readonly clientId: string; readonly offline: boolean; code?: string; consentQuery?: string }>;
+	readonly flows: Map<
+		string,
+		{ readonly basic?: string; readonly clientId: string; readonly offline: boolean; code?: string; consentQuery?: string }
+	>;
 	readonly grantIds: Map<string, string>;
 	readonly people: Map<string, Person>;
 	readonly refreshTokens: Map<string, string>;
@@ -24,6 +28,7 @@ export function startEngine(options: HostOptions = {}) {
 	return Effect.map(startHost(options), (host): Host & Story => ({
 		...host,
 		clientIds: new Map(),
+		clientOrigin: undefined,
 		clients: new Map(),
 		flows: new Map(),
 		grantIds: new Map(),

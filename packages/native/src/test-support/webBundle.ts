@@ -1,10 +1,14 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path } from "effect";
+import { Effect, FileSystem, Layer, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { DeclarationFiles } from "@shivaedev/quality/declaration-files/service.ts";
+import { unusedCode } from "@shivaedev/quality/rules/unusedCode.ts";
+import { type RuleEngine, ruleChecks } from "@shivaedev/quality/testing/ruleChecks.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
+import { PART_PLUGINS, writePackages } from "#test/notesApp.ts";
 import { partsNamed } from "#test/partsNamed.ts";
 import { writeStartedApp } from "#test/writeStartedApp.ts";
 
@@ -25,9 +29,9 @@ export const webBundle = storyKit({
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
-	layer: NodeServices.layer,
+	layer: Layer.merge(NodeServices.layer, DeclarationFiles.layer),
 	name: "bundle of the notes app",
-	stages: ["application"],
+	stages: ["application", "started"],
 	verbs: ({ root }, story) => ({
 		builds: Effect.fn("NativeStory.builds")(function* (mode: "native" | "production") {
 			story.tell(`the application runs vite build --mode ${mode}`);
@@ -53,6 +57,11 @@ export const webBundle = storyKit({
 			const contents = yield* Effect.forEach(files, (file) => fs.readFileString(path.join(root, mode, file)));
 			return PHONE_CODE.filter((name) => contents.some((content) => content.includes(name)));
 		}),
+		unusedPackages: Effect.fn("NativeStory.unusedPackages")(function* () {
+			const engine: RuleEngine = { answer: undefined, failure: undefined, findings: undefined, root };
+			const findings = yield* ruleChecks(engine, story.tell).check(unusedCode);
+			return findings.map(({ subject }) => subject).filter((subject) => subject?.includes("ependencies:"));
+		}),
 	}),
 });
 
@@ -60,4 +69,10 @@ export function withParts(...names: readonly PartName[]) {
 	return webBundle.trait("application", `the application declares and starts ${names.join(" and ")}`, (engine) => {
 		engine.app = { ...notes.app, parts: partsNamed(names) };
 	});
+}
+
+export function listsPluginOf(name: PartName) {
+	return webBundle.trait("started", `the application lists ${PART_PLUGINS[name]} and never uses its part`, ({ app, root }) =>
+		writePackages(root, { ...app, parts: { ...app.parts, ...partsNamed([name]) } }),
+	);
 }

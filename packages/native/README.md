@@ -50,7 +50,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 - `id` is the Android application id and the iOS bundle id. Both stores have to accept it, so it is names of letters and digits joined by dots, without `-` or `_`. Android makes a Java package of it, so no name in it is a word of the Java language, such as `native` or `new`. A store never lets you change it.
 - `name` is what the phone writes under the icon.
 - `origin` is the host the app talks to: an `https` origin in lower case with nothing after the host but a port, if it is not 443.
-- `background` is the color of the launch screen, of the icon behind the mark and of the app until the page draws. The status bar's text is light or dark to suit it.
+- `background` is the color of the launch screen, of the icon behind the mark and of the app until the page draws. The status bar's text is light or dark to suit it. From then on the page's own background counts, so a bright launch screen and a dark page go together.
 - `icon` and `mark` are PNG files of 1024x1024 pixels, as paths from the application's folder. The icon is the iOS icon and has no alpha channel, because the App Store refuses one. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture: Android crops it to the launcher's shape, and both launch screens show it.
 - `collects` names the data the app collects, in the words of Apple's privacy manifest, such as `EmailAddress`. The manifest says that each is linked to the person, serves the app itself and is not used for tracking.
 - `appScheme: true` is optional and lets links that start with the app's id in lower case open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build has an id of its own and answers to `com.example.notes.debug`.
@@ -64,23 +64,17 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 Write the phone's entry beside the web's, in `src/client/startPhone.tsx`:
 
 ```tsx
-import { Effect } from "effect";
 import { startNative } from "@shivaedev/native/client/startNative.ts";
 import { makeAuth } from "#client/adapters/auth.ts";
 import { startApp } from "#client/startApp.tsx";
 import { nativeApp } from "#nativeApp.ts";
-import "@shivaedev/native/safe-area.css";
 
 export function startPhone(container: Element) {
-	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential }))).pipe(
-		Effect.catchTag("NativeStartFailed", () => Effect.sync(() => container.replaceChildren("Notes could not start. Close it and open it again."))),
-		Effect.andThen(Effect.never),
-		Effect.scoped,
-	);
+	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential })));
 }
 ```
 
-`startNative(app, render)` is an Effect. It connects the page to the phone, names the host the page talks to, reads the stored login and then calls `render`, whose result it returns. Whatever it connects lasts until its scope closes, so the entry keeps the scope open with `Effect.never`. When the App plugin or the secure storage refuses a call or stays silent for 10 seconds, or the page runs outside the installed app, it fails with `NativeStartFailed` before anything is rendered, and its `message` says which part failed. A failed start leaves nothing connected, so the same call may be made again, for example from a Retry button.
+`startNative(app, render)` is an Effect. It connects the page to the phone, names the host the page talks to, reads the stored login and then calls `render`, whose result it returns. Whatever it connects lasts until its scope closes. `startPhone` leaves that scope to its caller: the page below keeps it open for good, and a story closes it to end the app. When the App plugin or the secure storage refuses a call or stays silent for 10 seconds, or the page runs outside the installed app, it fails with `NativeStartFailed` before anything is rendered, and its `message` says which part failed. A failed start leaves nothing connected, so the same call may be made again, for example from a Retry button.
 
 `render` gets `credential`, a Layer of identity's `SessionCredential` over the phone's secure storage. Give it to the auth client the way [identity describes](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#bundled-native-clients), and leave it out on the web:
 
@@ -91,26 +85,47 @@ const client = createAuthClient({ baseURL: baseUrl, plugins: credential === unde
 `sync` builds the page with Vite's mode `native`, so the web's entry, `src/client/main.tsx`, chooses by the mode. Starting on the phone takes time, so this entry runs with `Effect.runPromise`; `Effect.runSync` would stop at the first wait:
 
 ```tsx
+function showStartFailed(container: Element) {
+	const message = document.createElement("p");
+	message.textContent = "Notes could not start. Close it and open it again.";
+	message.style.padding = "calc(var(--safe-top) + 1rem) 1rem";
+	container.replaceChildren(message);
+}
+
 if (import.meta.env.MODE === "native") {
 	const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
-	return yield* startPhone(container);
+	return yield* startPhone(container).pipe(
+		Effect.catchTag("NativeStartFailed", () => Effect.sync(() => showStartFailed(container))),
+		Effect.andThen(Effect.never),
+		Effect.scoped,
+	);
 }
 startApp(container, makeAuth({ baseUrl: window.location.origin }));
 ```
+
+The message of a failed start is the application's own, and nothing else is on the screen, so its padding has to keep it out from under the status bar. `Effect.never` keeps the app running inside the scope that `Effect.scoped` opens.
 
 TypeScript knows `import.meta.env` once `compilerOptions` in `tsconfig.json` names Vite's types: `"types": ["node", "react", "react-dom", "vite/client"]`.
 
 Keep the `import()` inside the condition. Vite then leaves the phone's entry, Capacitor and its plugins out of the web build.
 
+Load the [safe areas](#what-the-app-does-on-the-phone) in the stylesheet that both builds share, such as `src/client/app.css`, because the screens they share use them:
+
+```css
+@import "@shivaedev/native/safe-area.css";
+```
+
+An application that sends [browser traces](https://github.com/ShivaeDev/platform/tree/main/packages/react#browser-traces) adds its `browserTracing` layer in `startApp`, before the first render. `startNative` has named the host by the time it calls `render`, so the same line sends the web's traces to the page's origin and the phone's to the host. At the top of a module it may run before the host has a name.
+
 ### What the app does on the phone
 
 - **Login.** The login is kept in the Keychain on iOS and behind the Keystore on Android, apart from the browser's, under the app's id and the host's origin. It does not leave the device. Signing out removes it, and so do the first session check after the host ended the session and deleting the app. An iPhone's Keychain outlives the app, so on iOS the first start of an installation clears what it finds there. An app that already stored a login under the same key, `<id>.session:<origin>`, before it used `startNative` therefore asks for one new sign-in on iOS. When Android refuses to read the login for three seconds, as it does when it can no longer decrypt it, the app gives it up and starts signed out. A phone that is only busy has answered by then and keeps it. A locked iPhone reads it as missing: the app starts signed out, keeps the login and is signed in again when the person comes back. Live queries and the errors the page reports always carry the login of the moment.
 - **Coming back.** When the person returns to the app, the session check and every live query run again, as they do when a browser tab becomes visible.
-- **Signed out.** The app opens on `/sign-in` where the web shows its landing page: at `/`, a signed-out person never sees a route with `staticData: { marketing: true }`. Other marketing pages stay open, so give the page that explains the app a path of its own, such as `/about`, and link to it from sign-in. It may render the same component as the landing page, and all three routes may stand in one client module.
+- **Signed out.** The app opens on `/sign-in` where the web shows its landing page: at `/`, a signed-out person never sees a route with `staticData: { marketing: true }`. Other marketing pages stay open, so give the page that explains the app a path of its own, such as `/about`, and link to it from sign-in. What such a page says only to a browser, such as a button that gets the app, it leaves out while `installedPage()` from `@shivaedev/react/client/hostOrigin.ts` is `true`. It may render the same component as the landing page, and all three routes may stand in one client module.
 - **Links.** A link opens its page when it is one of `association.links` on `origin`, or has the app's own scheme and `appScheme` is set: `com.example.notes://settings?tab=2` opens `/settings?tab=2`. This holds for the link that starts the app and for one that arrives while it runs, which adds a page to go back from. After a reload of the page the person stays where they were. Any other link opens nothing. A signed-out person who follows a link to a page behind sign-in lands on it after signing in.
-- **Back.** Android's back gesture closes an open dialog, then goes to the page before, and from the first page sends the app to the background. A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape, as the usual component libraries write it. One that is closed may stay in the page if `display`, `visibility` or `opacity: 0` hides it, or if it or an element around it is `inert`. Write `inert` on a closed drawer that is only moved off the screen, because its position says nothing. `aria-hidden` does not count as closed, because some libraries put it on an open dialog while a menu inside it is open. A dialog on the screen that ignores Escape holds back for as long as it is there, so use that only where the person must choose.
-- **System bars.** Their text is light while the `<html>` element has the class `dark`, and dark otherwise. Nothing else is read, so an app that is always dark writes `<html class="dark">`.
-- **Safe areas.** `@shivaedev/native/safe-area.css` defines `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, the room that the notch, the bars and the home indicator need. Use them in the padding of what touches an edge. They are 0 in a browser. `--safe-bar-bottom` is the room below the content of a screen with the [phone's tab bar](#draw-the-phones-tab-bar): the larger of `--safe-bottom` and the bar.
+- **Back.** Android's back gesture closes an open dialog, then goes to the page before, and from the first page sends the app to the background. A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape, as the usual component libraries write it. One that is closed may stay in the page if `display`, `visibility` or `opacity: 0` hides it, or if it or an element around it is `inert`. Write `inert` on a closed drawer that is only moved off the screen, because its position says nothing. `aria-hidden` does not count as closed, because some libraries put it on an open dialog while a menu inside it is open. A dialog on the screen that ignores Escape holds back for as long as it is there, so use that only where the person must choose. An iPhone has no back button, and its swipe from the edge of the screen does nothing here, so every page below the first needs a way back on the screen.
+- **System bars.** Their text is light while the `<html>` element has the class `dark`, and dark otherwise, so an app that is always dark writes `<html class="dark">`. The area behind the bars and the keyboard has the page's background, that of `<html>` or else of `<body>`, and follows it when the theme changes while the app runs. Give one of the two a background color, because a page without one is surrounded by the launch screen's. On Android the launch screen stays until the page has said its color, for three seconds at most.
+- **Safe areas.** `@shivaedev/native/safe-area.css` defines `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, the room that the notch, the bars and the home indicator need. Use them in the padding of what touches an edge. A browser without the file does not know the names and drops the whole rule that uses them, so the web build loads it too. There they are what the browser reports: 0 on a computer, and more on a phone turned on its side. `--safe-bar-bottom` is the room below the content of a screen with the [phone's tab bar](#draw-the-phones-tab-bar): the larger of `--safe-bottom` and the bar.
 
 Build a link that leaves the app, such as an invite, with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell), because the page's own address means nothing outside the phone.
 
@@ -278,7 +293,7 @@ Run `shivaedev-native sync` in the application's folder after a change to the de
 
 The projects hold what the declaration asks for and nothing else: an app without optional keys asks Android for `INTERNET` alone, and opens no links. Android is told to leave the app's data out of cloud backups and out of the transfer to another Android phone. A file input with `capture` opens the camera on Android, which needs no permission there. A key you remove takes its entries with it on the next run. A run that changes nothing writes nothing, so Gradle and Xcode build only what changed.
 
-Change the declaration, not the projects: a run puts back every generated file that was edited. Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it like an installed one. Whatever Capacitor plugin the application lists is linked with the permissions its own manifest brings. The projects leave out the Firebase setup of Capacitor's template, so `google-services.json` and push notifications through Firebase are not supported.
+Change the declaration, not the projects: a run puts back every generated file that was edited. Never run `cap` yourself: `sync` keeps the two projects apart, while `cap` would copy the page of one, such as a development build's, into the other. Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it like an installed one. Whatever Capacitor plugin the application lists is linked with the permissions its own manifest brings. The projects leave out the Firebase setup of Capacitor's template, so `google-services.json` and push notifications through Firebase are not supported.
 
 `sync` adds what it generates to `.gitignore` when git does not ignore it yet. It checks everything before it writes, and refuses to touch:
 
@@ -287,6 +302,32 @@ Change the declaration, not the projects: a run puts back every generated file t
 - a plugin with a link that leads nowhere or back to itself, which stops Capacitor halfway.
 - an application whose `package.json` lists the plugin of a part the declaration does not name.
 - a Capacitor version whose project template has another list of files, or differs in a file that `sync` edits, replaces or leaves out. The message names the version and each file.
+
+### Develop against a host on your computer
+
+`sync --host` makes a development build, whose page talks to a server on this computer instead of the declared `origin`:
+
+```sh
+pnpm shivaedev-native sync --host http://localhost:3000
+```
+
+Name the port of the application's host itself, not of Vite's development server, because only the host answers the phone's page. An iPhone simulator shares the computer's `localhost`. An Android emulator, or a phone on a cable, has a `localhost` of its own, so lend it the port after each start of the device:
+
+```sh
+adb reverse tcp:3000 tcp:3000
+```
+
+Sign-in, queries and live updates over the socket all go through that one port. Then build and run the debug build from Android Studio, Gradle or Xcode. Run the same `sync` again after a change to the page.
+
+You change nothing else in the application. Inside this build `nativeApp.origin` is the local host, and everywhere else, on the server too, it stays the declared one. So a link to your real site leads to no page in this build, while a link with the app's own scheme does. The page keeps its own origin, so the local host admits it by the same `nativeOrigins`. The login is kept for each host apart, so the one for your real host is still there when you return.
+
+Such a build cannot be shipped by mistake:
+
+- `--host` takes only `http://localhost` with a port. Android permits unencrypted requests to that name alone and only in the debug build, and an iPhone makes its exception for that name alone.
+- Gradle builds no release of it, and neither does Xcode. Both say which host the project is for.
+- The phone shows the app as `Dev Notes`, and `sync` prints what it made.
+
+`pnpm shivaedev-native sync` without `--host` returns to the declared origin and removes every trace. Nothing the page and its plugins say to each other goes to the device log, in no build, because the login is part of it. Read the page's console in Chrome's `chrome://inspect` or Safari's Develop menu instead.
 
 ### Sign an Android release
 
@@ -302,7 +343,7 @@ The service starts with the app's own id. `-PappVersion=1.2.0 -PappBuild=7` set 
 
 ### Admit the app's page
 
-The app's page comes from its bundle, not from the host, so its requests carry an origin of their own. `nativeOrigins(app)` returns the two origins, for iOS and then Android. For the declaration above they are `capacitor://app.notes.example.com` and `https://app.notes.example.com`: the host's name without a leading `www.`, behind `app.`. Hand them to the auth declaration, and [identity and the host](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#bundled-native-clients) admit the page with bearer sessions:
+The app's page comes from its bundle, not from the host, so its requests carry an origin of their own. `nativeOrigins(app)` returns the two origins, for iOS and then Android. For the declaration above they are `capacitor://app.notes.example.com` and `https://app.notes.example.com`: the host's name without a leading `www.`, behind `app.`. Hand them to the auth declaration, and [identity and the host](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#bundled-native-clients) admit the page with bearer sessions. For the web application nothing changes, and an OAuth client still registers and gets its tokens there from any origin. Only a request to the auth routes that names another origin and carries a cookie or a bearer token, such as one to `/oauth2/userinfo`, now gets 403:
 
 ```ts
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -345,6 +386,8 @@ The statements name the host, `notes.example.com`, while the app's page is on `a
 
 ### Install
 
-Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`, and `react` where the app renders `TabBar`. Every other package it asks for is an optional peer, so an application that only declares its app and serves its association installs nothing more. The command runs on `@effect/platform-node` and `@effect/platform-node-shared`, both in the version of your `effect`, and needs Capacitor and its plugins in the application's own `package.json`, beside `vite`. Do not add Capacitor by hand, because the projects fit one version of it. Run `pnpm shivaedev-native sync`: while a package is missing, it writes nothing and prints the `pnpm add` command with the right versions. Run that command, then `sync` again.
+Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`, and `react` where the app renders `TabBar`. Every other package it asks for is an optional peer, so an application that only declares its app and serves its association installs nothing more. The command runs on `@effect/platform-node` and `@effect/platform-node-shared`, both in the version of your `effect`, and needs Capacitor and its plugins in the application's own `package.json`, beside `vite`. Do not add Capacitor by hand, because the projects fit one version of it. Run `pnpm shivaedev-native sync`: while a package is missing, it writes nothing and prints the `pnpm add` command with the right versions. Run that command, then `sync` again. In an application that keeps its versions in a pnpm catalog, the command puts them there with `--save-catalog`.
+
+[Quality](https://github.com/ShivaeDev/platform/tree/main/packages/quality#unused-code) counts these packages as used wherever the application imports `defineNativeApp`, and a part's plugin wherever it imports the part, although no file of the application imports them. It counts your own plugin as used too while its `package.json` names no `main` and no `exports`, because then it has native code alone.
 
 Compiling needs a JDK 21 and the Android SDK, or Xcode on a Mac.

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { Effect, FileSystem, Path } from "effect";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import { png } from "#test/png.ts";
@@ -12,12 +12,14 @@ const DEPENDENCIES = {
 	"@capacitor/cli": createRequire(import.meta.url).resolve("@capacitor/cli/package.json"),
 	"@capacitor/core": createRequire(import.meta.url).resolve("@capacitor/core/package.json"),
 	"@capacitor/ios": createRequire(import.meta.url).resolve("@capacitor/ios/package.json"),
-	"@shivaedev/native": fileURLToPath(new URL("../../package.json", import.meta.url)),
+	"@shivaedev/platform": join(import.meta.dirname, "../../../platform/package.json"),
 	effect: createRequire(import.meta.url).resolve("effect/package.json"),
 	react: createRequire(import.meta.url).resolve("react/package.json"),
 	"react-dom": createRequire(import.meta.url).resolve("react-dom/package.json"),
 	vite: createRequire(import.meta.url).resolve("vite/package.json"),
 } as const;
+
+const HOISTED_BY_PLATFORM = { "@shivaedev/native": join(import.meta.dirname, "../../package.json") } as const;
 
 export const PART_PLUGINS: Readonly<Record<PartName, string>> = {
 	haptics: "@capacitor/haptics",
@@ -64,9 +66,9 @@ export const writePackages = Effect.fn("NativeStory.writePackages")(function* (r
 	const packages = packagesOf(app);
 	const dependencies = Object.fromEntries(Object.keys(packages).map((name) => [name, "*"]));
 	yield* writeFiles(root, {
-		"package.json": `${JSON.stringify({ dependencies, name: "notes", private: true, type: "module" }, undefined, "\t")}\n`,
+		"package.json": `${JSON.stringify({ dependencies, name: "notes", private: true, scripts: { build: "vite build" }, type: "module" }, undefined, "\t")}\n`,
 	});
-	for (const [name, manifest] of Object.entries(packages)) {
+	for (const [name, manifest] of Object.entries({ ...packages, ...HOISTED_BY_PLATFORM })) {
 		const link = path.join(root, "node_modules", name);
 		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
 		yield* fs.remove(link, { force: true });

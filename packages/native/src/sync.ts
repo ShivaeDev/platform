@@ -80,8 +80,10 @@ const writeProject = Effect.fn("Native.writeProject")(function* (
 });
 
 // Reads and checks everything before the first write, so a refusal leaves the application as it was.
-export const sync = Effect.fn("Native.sync")(function* (root: string, platforms: readonly Platform[]) {
-	const app = yield* readDeclaration(root);
+export const sync = Effect.fn("Native.sync")(function* (root: string, platforms: readonly Platform[], host?: string) {
+	const declared = yield* readDeclaration(root);
+	const app = host === undefined ? declared : { ...declared, name: `Dev ${declared.name}` };
+	const synced = { app, host };
 	const artwork = yield* readArtwork(root, app);
 	yield* refuseOwnConfig(root);
 	const installed = yield* readInstalled(root, app, platforms);
@@ -90,13 +92,17 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 		Effect.gen(function* () {
 			const record = yield* readRecord(root, platform);
 			yield* refuseLinks(root, linkedPaths(platform));
-			const output = yield* planOutput(root, { files: yield* projectFiles(platform, app, artwork, installed.capacitor), folder: platform, record });
+			const output = yield* planOutput(root, {
+				files: yield* projectFiles(platform, synced, artwork, installed.capacitor),
+				folder: platform,
+				record,
+			});
 			return { ...output, folder: platform };
 		}),
 	);
-	const config = yield* planFiles(root, ".", new Map([[CONFIG_FILE, new TextEncoder().encode(capacitorConfig(app))]]), []);
+	const config = yield* planFiles(root, ".", new Map([[CONFIG_FILE, new TextEncoder().encode(capacitorConfig(synced))]]), []);
 	const webRecord = yield* readRecord(root, WEB_FOLDER);
-	const web = yield* planOutput(root, { files: yield* buildWeb(root, installed.vite), folder: WEB_FOLDER, record: webRecord });
+	const web = yield* planOutput(root, { files: yield* buildWeb(root, installed.vite, host), folder: WEB_FOLDER, record: webRecord });
 
 	yield* ignoreGenerated(root, [...platforms, WEB_FOLDER], [CONFIG_FILE]);
 	yield* applyPlan(config);

@@ -6,6 +6,7 @@ import { writeFiles, writeNotesApp } from "#test/notesApp.ts";
 // The screen they share uses every part, whatever the application declares.
 const MAIN = `import { Effect } from "effect";
 import { showNotes } from "./notes.ts";
+import "@shivaedev/native/safe-area.css";
 
 if (import.meta.env.MODE === "native") {
 	Effect.runFork(Effect.flatMap(Effect.promise(() => import("./native.ts")), ({ startPhone }) => startPhone));
@@ -55,7 +56,6 @@ function phoneEntry({ parts = {} }: NativeApp): string {
 ${imports}import { startNative } from "@shivaedev/native/client/startNative.ts";
 import { nativeApp } from "./nativeApp.ts";
 import { showNotes } from "./notes.ts";
-import "@shivaedev/native/safe-area.css";
 
 export const startPhone = startNative(nativeApp, () => showNotes("Notes on a phone")${started}).pipe(
 	Effect.catchTag("NativeStartFailed", ({ message }) => Effect.sync(() => document.body.append(message))),

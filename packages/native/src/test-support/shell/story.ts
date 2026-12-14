@@ -11,22 +11,27 @@ import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { NativeStartFailed } from "#client/NativeStartFailed.ts";
+import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { close, driver, hostOf, olderWebView, phoneOf, runningOf, type Shell, silenceOf, start } from "#test/shell/app.ts";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
 import { openHost, PASSWORD } from "#test/shell/openHost.ts";
+import { phoneTheme } from "#test/shell/phoneTheme.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+
+// What the host reads, which runs where there is no page.
+const DECLARED = nativeApp();
 
 export const nativeShell = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
-	create: (): Shell => ({}),
+	create: (): Shell => ({ app: nativeApp() }),
 	inspect: ({ phone, running }) => ({ bars: phone?.bars(), html: running?.container.innerHTML, path: window.location.href }),
 	layer: makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url }),
 	name: "installed notes app",
 	runIf: testDatabase,
-	stages: ["phone"],
+	stages: ["page", "phone"],
 	verbs: (shell, story) => {
 		function screen() {
 			return driver(shell, story.tell);
@@ -41,12 +46,13 @@ export const nativeShell = storyKit({
 			return Effect.andThen(untilTimer(duration), TestClock.adjust(duration));
 		}
 		const settles = Effect.suspend(() => screen().settle());
-		function phoneActs(line: string, action: Effect.Effect<void>) {
+		function phoneActs<R>(line: string, action: Effect.Effect<void, never, R>) {
 			story.tell(line);
 			return act(action).pipe(Effect.andThen(settles));
 		}
 		return {
 			bars: () => Effect.sync(() => phoneOf(shell).bars()),
+			barsBackground: () => Effect.sync(() => phoneOf(shell).barsBackground()),
 			canStart: () => {
 				story.tell("the person opens the app");
 				return outcomeOf(start(shell));
@@ -130,11 +136,12 @@ export const nativeShell = storyKit({
 			}),
 			pageReachesHost: () => {
 				story.tell("the page asks its host for the session");
-				return Effect.tryPromise(() => fetch(`${nativeApp.origin}/api/auth/get-session`, { credentials: "omit" })).pipe(
+				return Effect.tryPromise(() => fetch(`${shell.app.origin}/api/auth/get-session`, { credentials: "omit" })).pipe(
 					Effect.match({ onFailure: () => "refused", onSuccess: ({ status }) => `answered ${status}` }),
 				);
 			},
 			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}${window.location.hash}`),
+			phoneTurns: (theme: "dark" | "light") => phoneActs(`the phone turns ${theme}`, phoneTheme(theme)),
 			pressesBack: () => phoneActs("the person presses back", phoneOf(shell).pressesBack()),
 			reinstalls: Effect.fnUntraced(function* () {
 				story.tell("the person deletes the app, installs it again and opens it");
@@ -165,6 +172,11 @@ export const nativeShell = storyKit({
 			},
 			sees: (heading: string) => screen().find({ name: heading, role: "heading" }).pipe(Effect.asVoid),
 			seesNote: (title: string) => screen().findText(title).pipe(Effect.asVoid),
+			setsBodyColor: (color: string) =>
+				phoneActs(
+					`the page gives its body the color ${color}`,
+					Effect.sync(() => void document.body.setAttribute("style", `background-color: ${color}`)),
+				),
 			signsIn: Effect.fnUntraced(function* (name: string) {
 				yield* screen().enter({ label: "Email" }, `${name}@app.test`);
 				yield* screen().enter({ label: "Password" }, PASSWORD);
@@ -186,10 +198,40 @@ export const nativeShell = storyKit({
 					`the page turns ${theme}`,
 					Effect.sync(() => void document.documentElement.classList.toggle("dark", theme === "dark")),
 				),
+			transitionEnds: (css: string) =>
+				Effect.andThen(
+					inHead(`<style>${css}</style>`),
+					phoneActs(
+						`a transition of the page's body ends at ${css}`,
+						Effect.sync(() => void document.body.dispatchEvent(new Event("transitionend", { bubbles: true }))),
+					),
+				),
 			webStorage: () => Effect.sync(() => JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }])),
 		};
 	},
 });
+
+function inHead(html: string) {
+	return Effect.acquireRelease(
+		Effect.sync(() => {
+			document.head.insertAdjacentHTML("beforeend", html);
+			return document.head.lastElementChild;
+		}),
+		(added) => Effect.sync(() => added?.remove()),
+	);
+}
+
+export function pageStyle(what: string, css: string) {
+	return nativeShell.trait("page", `the page ${what}`, () => Effect.asVoid(inHead(`<style>${css}</style>`)));
+}
+
+// The page decides its host when it loads, which is when the declaration is read.
+export function developmentBuildFor(host: string) {
+	return nativeShell.trait("page", `the app is a development build that sync wrote for ${host}`, function* (shell) {
+		yield* loadDevelopmentPage(host);
+		shell.app = nativeApp();
+	});
+}
 
 interface Installed {
 	readonly account?: string;
@@ -205,13 +247,13 @@ export function installed(system: PhoneSystem, { account, hostDeclares, link, lo
 	const knows = account === undefined ? "" : `, where ${account} has an account`;
 	const declares = hostDeclares === undefined ? "" : ", whose auth declares another app's pages";
 	return nativeShell.trait("phone", `${system} has the notes app ${keeps}, ${how}; its host is running${knows}${declares}`, function* (shell) {
-		const host = yield* openHost(hostDeclares === undefined ? nativeApp : { ...nativeApp, origin: "https://other.example.com" });
+		const host = yield* openHost(hostDeclares === undefined ? DECLARED : { ...DECLARED, origin: "https://other.example.com" });
 		shell.host = host;
 		if (account !== undefined) {
 			yield* host.register(account);
 		}
 		shell.phone = yield* fakePhone({
-			app: nativeApp,
+			app: DECLARED,
 			host: host.url,
 			link,
 			login: login === undefined ? undefined : yield* host.credentialFor(login),

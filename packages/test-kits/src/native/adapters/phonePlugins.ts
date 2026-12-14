@@ -16,6 +16,7 @@ export interface Silence {
 }
 
 export interface Phone {
+	background: string | undefined;
 	bars: "dark" | "light" | undefined;
 	inFront: boolean;
 	link: string | undefined;
@@ -104,6 +105,14 @@ export function phonePlugins(phone: Phone, events: AppEvents): PhonePlugins {
 			setStyle: ({ style }) =>
 				answers(phone, "bars", () => {
 					phone.bars = style === SystemBarsStyle.Dark ? "dark" : "light";
+					return Promise.resolve();
+				}),
+		},
+		page: {
+			show: ({ background, dark }) =>
+				answers(phone, "bars", () => {
+					phone.background = background;
+					phone.bars = dark ? "dark" : "light";
 					return Promise.resolve();
 				}),
 		},

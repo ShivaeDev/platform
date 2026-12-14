@@ -40,7 +40,11 @@ for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {
 
 for (const origin of ["https://attacker.example", "capacitor://localhost.evil", "https://localhost:444", "null"]) {
 	origins.it(`${origin} is refused at sign-in and receives no credential`, [], function* ({ signIn }) {
-		expect(yield* signIn(origin)).toStrictEqual({ answer: "forbidden: Local same-origin requests only (problem)", credential: "none" });
+		const refusal =
+			origin === "null"
+				? '{"message":"Missing or null Origin","code":"MISSING_OR_NULL_ORIGIN"}'
+				: '{"message":"Invalid origin","code":"INVALID_ORIGIN"}';
+		expect(yield* signIn(origin)).toStrictEqual({ answer: `forbidden: ${refusal}`, credential: "none" });
 	});
 
 	origins.it(`${origin} is refused at the RPC socket upgrade`, [], function* ({ socketUpgrade }) {
@@ -66,6 +70,14 @@ for (const origin of ["https://attacker.example", "capacitor://localhost.evil", 
 		]);
 	});
 }
+
+origins.it("another origin is refused on the auth route with the browser's cookie", [], function* ({ authSession }) {
+	expect(yield* authSession({ cookie: true, origin: "https://attacker.example" })).toBe("forbidden: Local same-origin requests only (problem)");
+});
+
+origins.it("a login provider that posts its answer from its own page still reaches its callback", [], function* ({ providerPostsBack }) {
+	expect(yield* providerPostsBack("apple", "https://appleid.apple.com")).toBe("sent on to /api/auth/callback/apple");
+});
 
 for (const path of ["/rpc", "/api/auth/sign-in/email"]) {
 	for (const origin of [NATIVE_ORIGIN, ANDROID_ORIGIN]) {

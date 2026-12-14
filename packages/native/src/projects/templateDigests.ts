@@ -58,6 +58,7 @@ export const templateDigests: Readonly<Record<Platform, ReadonlyMap<string, stri
 		["App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png", "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"],
 		["App/App/Base.lproj/LaunchScreen.storyboard", "87a42e842164d75f39cca56a2cf743652f4d8e858f2eba12ae21a8ddcd9a21c6"],
 		["App/App/Info.plist", "027e2fade1c3d08ad523362b6f4447ce1bcc787c67dcf2f19ca6e1b1e19ceffa"],
+		["App/App/SceneDelegate.swift", "738b9b96bb71d34d80cd8c1183cf7f8f6f2e789c64e46fb5fe6777a35ae12dfd"],
 		["App/CapApp-SPM/Package.swift", "fb95ad3815b0f0535ea6da0fd5ab99c15512ee9a598f9a03ae25f990dd757d56"],
 	]),
 };

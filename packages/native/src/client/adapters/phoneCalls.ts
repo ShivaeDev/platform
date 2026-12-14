@@ -59,10 +59,19 @@ export const leaveApp = Effect.gen(function* () {
 	yield* Effect.tryPromise(() => app.minimizeApp());
 }).pipe(Effect.catchCause((cause) => Effect.logWarning("The phone did not leave the app", cause)));
 
-export const styleBars = Effect.fnUntraced(
-	function* (theme: "dark" | "light") {
-		const { bars } = yield* PhonePlugins;
-		yield* Effect.tryPromise(() => bars.setStyle({ style: theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light }));
+export interface PageLook {
+	readonly background: string;
+	readonly dark: boolean;
+}
+
+export const showAround = Effect.fnUntraced(
+	function* ({ background, dark }: PageLook) {
+		const { bars, page, platform } = yield* PhonePlugins;
+		yield* Effect.tryPromise(() =>
+			platform.getPlatform() === "android"
+				? page.show({ background, dark })
+				: bars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }),
+		);
 	},
 	Effect.catchCause((cause) => Effect.logWarning("The phone's system bars did not take the page's theme", cause)),
 );

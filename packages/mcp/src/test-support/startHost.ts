@@ -1,11 +1,12 @@
 import { createServer } from "node:http";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { HttpRouter } from "effect/http";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import type { OriginRequest } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
@@ -27,12 +28,25 @@ export const POLICY_ONLY_ORIGIN = "https://policy-only.mcp.test";
 export const TRANSPORT_ONLY_ORIGIN = "https://transport-only.mcp.test";
 
 export interface HostOptions {
+	readonly clientOrigins?: readonly string[];
 	readonly inProcess?: boolean;
 	readonly issuerPath?: string;
+	readonly nativeOrigins?: readonly string[];
 	readonly withAdmission?: boolean;
 }
 
-export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission, issuerPath }: HostOptions) {
+// Only the MCP endpoint admits these origins. The mount does not list them, so to its OAuth routes they are any other origin.
+function admittingClients(sessions: Layer.Layer<SessionPolicy>, origins: readonly string[]) {
+	return Layer.effect(
+		SessionPolicy,
+		Effect.map(SessionPolicy, (policy) => ({
+			...policy,
+			origin: (request: OriginRequest) => policy.origin(request) || Option.exists(request.origin, (origin) => origins.includes(origin)),
+		})),
+	).pipe(Layer.provide(sessions));
+}
+
+export const startHost = Effect.fnUntraced(function* ({ clientOrigins = [], inProcess, withAdmission, issuerPath, nativeOrigins }: HostOptions) {
 	const admission = yield* admissionPolicy;
 	const pool = yield* betterAuthDatabase();
 	const port = Number(new URL(yield* Effect.scoped(loopbackServer(createServer()))).port);
@@ -40,6 +54,7 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 	const publicUrl = inProcess ? "https://mcp.story.test" : baseUrl;
 	const resource = `${publicUrl}/mcp`;
 	const options = {
+		advanced: { disableOriginCheck: false },
 		"baseURL": { allowedHosts: ["127.0.0.1:*", "mcp.story.test"], fallback: publicUrl },
 		database: pool,
 		emailAndPassword: { enabled: true },
@@ -60,7 +75,7 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 	};
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	const mounted = yield* betterAuthMount(
-		{ defaultRole: "user", options, roles: Roles },
+		{ defaultRole: "user", nativeOrigins, options, roles: Roles },
 		{ origin: { allow: [baseUrl, POLICY_ONLY_ORIGIN], missing: "allow" }, ...(withAdmission ? { signIn: admission.policy } : {}) },
 	).pipe(
 		Effect.provide(memoryStore),
@@ -88,13 +103,13 @@ export const startHost = Effect.fnUntraced(function* ({ inProcess, withAdmission
 				mounted.routes,
 				oauth.routes,
 				mcpRoutes({
-					allowedOrigins: [baseUrl, TRANSPORT_ONLY_ORIGIN],
+					allowedOrigins: [baseUrl, TRANSPORT_ONLY_ORIGIN, ...clientOrigins],
 					audiences,
 					name: "Story app",
 					path: "/mcp",
 					resourceMetadataUrl: oauth.resourceMetadataUrl,
 					version: "1",
-				}).pipe(HttpRouter.provideRequest(oauth.sessions)),
+				}).pipe(HttpRouter.provideRequest(admittingClients(oauth.sessions, clientOrigins))),
 			),
 			services: modules.services,
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),

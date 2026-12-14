@@ -212,17 +212,3 @@ nativeShell.it(
 		expect(yield* inFront()).toBe(false);
 	},
 );
-
-nativeShell.it(
-	"the system bars take the page's theme and follow it",
-	[installed("Android", { login: "alice" })],
-	function* ({ bars, switchesTheme }) {
-		expect(yield* bars()).toBe("light");
-
-		yield* switchesTheme("dark");
-		expect(yield* bars()).toBe("dark");
-
-		yield* switchesTheme("light");
-		expect(yield* bars()).toBe("light");
-	},
-);

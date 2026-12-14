@@ -1,25 +1,25 @@
+import { noReleaseReason } from "#projects/noReleaseReason.ts";
 import type { ProjectPart } from "#projects/Part.ts";
-
-export function mainActivity(id: string): string {
-	return `package ${id};
-
-import android.os.Bundle;
-import androidx.core.splashscreen.SplashScreen;
-import com.getcapacitor.BridgeActivity;
-
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        SplashScreen.installSplashScreen(this);
-        super.onCreate(savedInstanceState);
-    }
-}
-`;
-}
 
 function manifestPlaceholders(parts: readonly ProjectPart[], suffix: string, indent: string): string {
 	const values = parts.flatMap(({ android }) => Object.entries(android?.placeholders ?? {}));
 	return values.length === 0 ? "" : `\n${indent}manifestPlaceholders = [${values.map(([name, value]) => `${name}: '${value}${suffix}'`).join(", ")}]`;
+}
+
+// A task that builds every variant names no release, so the variant is taken away as well.
+function refusal(parts: readonly ProjectPart[]): string {
+	const reason = noReleaseReason(parts);
+	return reason === undefined
+		? ""
+		: `
+if (releaseRequested) {
+    throw new GradleException('${reason}')
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType('release')) { it.enable = false }
+}
+`;
 }
 
 export function appBuildGradle(id: string, parts: readonly ProjectPart[]): string {
@@ -27,7 +27,7 @@ export function appBuildGradle(id: string, parts: readonly ProjectPart[]): strin
 	return `apply plugin: 'com.android.application'
 
 def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
-def storePath = System.getenv('ANDROID_SIGNING_STORE_FILE')
+${refusal(parts)}def storePath = System.getenv('ANDROID_SIGNING_STORE_FILE')
 def signingAlias = System.getenv('ANDROID_SIGNING_KEY_ALIAS')
 def signingPassword = null
 if (releaseRequested) {

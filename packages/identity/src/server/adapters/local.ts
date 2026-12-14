@@ -91,14 +91,21 @@ export const localRpcGuard = Effect.fnUntraced(function* <E, R>(
 		: HttpServerResponse.text("Local same-origin requests only", { status: HttpStatus.fromLiteral("Forbidden") });
 });
 
-// The host's proxy trust is read per request, so the auth mount admits exactly the transports the host admits at /rpc.
+// Only OAuth clients use Basic, for credentials of their own; every other scheme may hold somebody's session.
+function carriesSession({ headers }: TransportRequest): boolean {
+	return headers.cookie !== undefined || !/^(?:basic\s.*)?$/iu.test(headers.authorization ?? "");
+}
+
+// A request that names one of the origins or carries a session is held to the transports the host admits at /rpc, whose proxy trust is read
+// per request. Any other comes from outside the app, such as an OAuth client, and meets only the provider's own checks.
 export const localAuthGuard = Effect.fnUntraced(function* <E, R>(
 	effect: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
 	origins: readonly string[],
 ) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const { trustedProxy } = yield* HostClientAddress;
-	return localTransport(trustedProxy, origins)(request)
+	const guarded = origins.includes(request.headers.origin ?? "") || carriesSession(request);
+	return !guarded || localTransport(trustedProxy, origins)(request)
 		? yield* effect
 		: ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
 });

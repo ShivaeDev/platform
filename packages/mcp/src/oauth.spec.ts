@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { mcp } from "#test/mcp.ts";
-import { holdsToken, jwksUnavailable, jwksUnreachable, REFUSED_TOKENS, signedIn } from "#test/traits.ts";
+import { mcp, phoneAppMcp } from "#test/mcp.ts";
+import { clientsRunAt, holdsToken, jwksUnavailable, jwksUnreachable, REFUSED_TOKENS, signedIn } from "#test/traits.ts";
 
 mcp.it(
 	"alice's client authenticates with a lowercase bearer scheme and whoami answers alice",
@@ -29,6 +29,34 @@ mcp.it(
 	[signedIn("alice", "user")],
 	function* ({ authorizes, call, connects, consents, exchangesCode, registersClient }) {
 		yield* registersClient("alice");
+		yield* authorizes("alice");
+		yield* consents("alice");
+		yield* exchangesCode("alice");
+		yield* connects("alice");
+
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
+	},
+);
+
+phoneAppMcp.it(
+	"a client from another origin still registers, gets its token and connects once the application also has a phone app",
+	[signedIn("alice", "user"), clientsRunAt("app://desktop-client")],
+	function* ({ authorizes, call, connects, consents, exchangesCode, registersClient }) {
+		yield* registersClient("alice");
+		yield* authorizes("alice");
+		yield* consents("alice");
+		yield* exchangesCode("alice");
+		yield* connects("alice");
+
+		expect(yield* call("alice", "whoami")).toStrictEqual({ answered: "alice" });
+	},
+);
+
+phoneAppMcp.it(
+	"a client from another origin that has a secret still exchanges its code once the application also has a phone app",
+	[signedIn("alice", "user"), clientsRunAt("app://desktop-client")],
+	function* ({ authorizes, call, connects, consents, exchangesCode, registersClientWithSecret }) {
+		yield* registersClientWithSecret("alice");
 		yield* authorizes("alice");
 		yield* consents("alice");
 		yield* exchangesCode("alice");

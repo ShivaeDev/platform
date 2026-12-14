@@ -5,7 +5,7 @@ import { webBundle, withParts } from "#test/webBundle.ts";
 const EVERY_APP = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
 
 webBundle.it(
-	"the web build of an app with every part holds no Capacitor code, no part, no phone entry and no safe-area rules",
+	"the web build of an app with every part holds no Capacitor code, no part and no phone entry, and the safe-area rules that its screens share with the phone",
 	[withParts("haptics", "storeUpdates", "tabBar")],
 	function* ({ builds, filesWith, phoneCode }) {
 		expect(yield* builds("production")).toBe("built");
@@ -14,7 +14,7 @@ webBundle.it(
 			["the page itself", () => filesWith("production", "Notes on the web"), 1],
 			["phone code", () => phoneCode("production"), []],
 			["phone entry", () => filesWith("production", "Notes on a phone"), 0],
-			["safe-area rules", () => filesWith("production", "--safe-top"), 0],
+			["safe-area rules", () => filesWith("production", "--safe-top"), 1],
 		]);
 	},
 );
