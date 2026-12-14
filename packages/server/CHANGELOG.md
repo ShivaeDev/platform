@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.58.2 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.36.1 to 0.36.2.
+- Update `@shivaedev/identity` from 0.55.1 to 0.55.2.
+
 ## 0.58.1 - 2026-12-13
 
 ### Changed

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.4 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/email` from 0.11.8 to 0.11.9.
+- Update `@shivaedev/identity` from 0.55.1 to 0.55.2.
+- Update `@shivaedev/server` from 0.58.1 to 0.58.2.
+
 ## 0.32.3 - 2026-12-13
 
 ### Changed

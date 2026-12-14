@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.64.0 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.36.1 to 0.36.2.
+- Update `@shivaedev/email` from 0.11.8 to 0.11.9.
+- Update `@shivaedev/identity` from 0.55.1 to 0.55.2.
+- Update `@shivaedev/mcp` from 0.15.2 to 0.15.3.
+- Update `@shivaedev/react` from 0.74.1 to 0.75.0.
+- Update `@shivaedev/server` from 0.58.1 to 0.58.2.
+
+### Breaking
+
+- `@shivaedev/react`: under `SessionApp` and `sessionRouter`, a page that throws while it renders no longer reaches a React error boundary of the application's own, whether that boundary is around `SessionApp`, inside the `shell` or around an `Outlet` in a layout. The page shows the `loadFailure` screen with Retry inside the shell, and links, Back and Forward lead out of it. A route's `errorComponent` works as before: the nearest one, the page's own or a layout route's above it, receives the error and a `reset` in place of that screen. Migration: delete the boundaries you put around pages, with their reset and reload code. Move what such a boundary showed into `loadFailure`, which now also receives what a page threw as `error`, or, for the pages under one layout, into that layout route's `errorComponent`. Delete error reporting that only such a boundary did. Keep a boundary around `SessionApp` only for errors from the `shell`, `notices` or `loadFailure` components themselves.
+
 ## 0.63.2 - 2026-12-13
 
 ### Changed
