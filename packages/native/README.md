@@ -63,7 +63,7 @@ Change the declaration, not the projects: a run puts back every generated file t
 `sync` adds what it generates to `.gitignore` when git does not ignore it yet. It checks everything before it writes, and refuses to touch:
 
 - an `android/`, `ios/`, `dist-native/` or `capacitor.config.json` it did not generate, and a `capacitor.config.ts` or `.js`, which Capacitor would read instead. Move or delete them to start generating.
-- a link in place of anything it or Capacitor writes or deletes in the projects, `dist-native/` or `capacitor.config.json`, because it would reach what the link points to. Your `.gitignore` may be a link, and the file it points to gets the lines.
+- a link in the projects, `dist-native/` or `capacitor.config.json` that it or Capacitor would write or delete through, because that would reach what the link points to. Your `.gitignore` may be a link, and the file it points to gets the lines.
 - a plugin with a link that leads nowhere or back to itself, which stops Capacitor halfway.
 - a Capacitor version whose project template has another list of files, or differs in a file that `sync` edits, replaces or leaves out. The message names the version and each file.
 
