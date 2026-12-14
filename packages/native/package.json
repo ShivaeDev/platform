@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/native",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "One declaration of a web application's phone app, the Android and iOS projects made from it, and the server side it needs",
 	"keywords": [
 		"capacitor",

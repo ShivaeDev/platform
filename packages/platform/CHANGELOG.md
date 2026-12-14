@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.67.0 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/native` from 0.1.0 to 0.2.0.
+
+### Breaking
+
+- `@shivaedev/native`: The declaration requires what the projects are made from: `name`, `icon`, `mark`, `background` and `collects`. Add them to your `defineNativeApp` call.
+- `@shivaedev/native`: `defineNativeApp` refuses an id that contains a word of the Java language, such as `com.example.native`, because Android cannot compile it, and a link that contains `%`, because Android and iOS compare such a path differently. Choose another id or path.
+
 ## 0.66.0 - 2026-12-14
 
 ### Changed
