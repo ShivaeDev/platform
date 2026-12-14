@@ -4,8 +4,10 @@ import { Capacitor, type CapacitorGlobal, registerPlugin, SystemBars } from "@ca
 import { Context } from "effect";
 import { NATIVE_PAGE } from "#nativePage.ts";
 
-// The generated Android project holds this plugin itself, in its MainActivity. An iPhone needs none, because WebKit follows the page.
+// The generated projects hold this plugin themselves. Only Android has to be shown the page's color, because WebKit follows the page, and
+// only an iPhone has to say its own safe area, because iOS adds its tab bar to what the page reads.
 export interface NativePage {
+	readonly safeArea: () => Promise<{ readonly bottom: number }>;
 	readonly show: (page: { readonly background: string; readonly dark: boolean }) => Promise<void>;
 }
 

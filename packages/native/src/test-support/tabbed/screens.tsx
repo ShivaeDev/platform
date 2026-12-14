@@ -27,6 +27,11 @@ function NextScreen() {
 
 export function Notes() {
 	const [unread, setUnread] = useState(0);
+	const [tagged, setTagged] = useState(false);
+	function handleReadAll() {
+		setUnread(0);
+		setTagged(false);
+	}
 	return (
 		<main>
 			<h1>Your notes</h1>
@@ -37,7 +42,10 @@ export function Notes() {
 			<button onClick={() => setUnread(unread + 1)} type="button">
 				Receive a note
 			</button>
-			<button onClick={() => setUnread(0)} type="button">
+			<button onClick={() => setTagged(true)} type="button">
+				Receive a tag
+			</button>
+			<button onClick={handleReadAll} type="button">
 				Read all
 			</button>
 			<label>
@@ -49,7 +57,7 @@ export function Notes() {
 			<DialogWithMenu />
 			<NextScreen />
 			<BrowserDialog />
-			<NotesTabs selected="notes" unread={unread} />
+			<NotesTabs selected="notes" tagged={tagged} unread={unread} />
 		</main>
 	);
 }

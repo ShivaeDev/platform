@@ -7,6 +7,8 @@ import { notes } from "#test/notes.ts";
 
 interface TabBarColors {
 	readonly background: string;
+	readonly badge?: string;
+	readonly badgeText?: string;
 	readonly inactive: string;
 	readonly tint: string;
 }

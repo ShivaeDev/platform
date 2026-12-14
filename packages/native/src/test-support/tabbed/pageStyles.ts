@@ -33,3 +33,13 @@ export const safeAreas = Effect.acquireRelease(
 	}),
 	(style) => Effect.sync(() => style.remove()),
 );
+
+// The test DOM's window is wider than high, which a phone that stands is not.
+export const standing = Effect.acquireRelease(
+	Effect.sync(() => {
+		const { innerHeight, innerWidth } = window;
+		Object.assign(window, { innerHeight: 874, innerWidth: 402 });
+		return { innerHeight, innerWidth };
+	}),
+	(before) => Effect.sync(() => void Object.assign(window, before)),
+);

@@ -7,13 +7,15 @@ import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { tabBar } from "#client/parts/tabBar.ts";
 import { startNative } from "#client/startNative.ts";
 import { notes } from "#test/notes.ts";
 import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 import { ICONS_LOADED } from "#test/tabbed/iconsLoaded.ts";
+import { lengthOf } from "#test/tabbed/lengthOf.ts";
 import { plainApp, tabbedApp } from "#test/tabbed/nativeApp.ts";
-import { fade, safeAreas } from "#test/tabbed/pageStyles.ts";
+import { fade, safeAreas, standing } from "#test/tabbed/pageStyles.ts";
 import { showNotes } from "#test/tabbed/showNotes.tsx";
 
 interface TabsStory {
@@ -22,6 +24,21 @@ interface TabsStory {
 	running?: ScreenRun | undefined;
 	tabs: ReturnType<typeof fakeTabBar>;
 	withPart: boolean;
+}
+
+// How many questions for the phone's safe area fail. The iOS project of an app that has not run sync since the page began to ask refuses all.
+function refusing(questions: number) {
+	let left = questions;
+	return Layer.effect(
+		PhonePlugins,
+		Effect.map(PhonePlugins, (plugins) => {
+			function safeArea() {
+				left -= 1;
+				return left < 0 ? plugins.page.safeArea() : Promise.reject(new Error('"NativePage" plugin is not implemented on ios'));
+			}
+			return { ...plugins, page: { ...plugins.page, safeArea } };
+		}),
+	);
 }
 
 function phoneOf({ phone }: TabsStory) {
@@ -74,7 +91,7 @@ export const phoneTabs = storyKit({
 	name: "tabs of the notes app",
 	stages: ["app"],
 	verbs: (engine, story) => {
-		const settles = Effect.suspend(() => driver(engine, story.tell).settle());
+		const settles = Effect.suspend(() => (engine.running === undefined ? Effect.void : driver(engine, story.tell).settle()));
 		function happens(line: string, action: () => Effect.Effect<void>) {
 			return () => {
 				story.tell(line);
@@ -82,6 +99,11 @@ export const phoneTabs = storyKit({
 			};
 		}
 		return {
+			badges: () =>
+				Effect.sync(() => {
+					const bar = engine.tabs.bar();
+					return bar === undefined ? undefined : { ...bar.badges, tabs: bar.tabs.map(({ badge }) => badge) };
+				}),
 			bar: () => Effect.sync(() => engine.tabs.bar()),
 			barAnswersLate: happens("the phone's bar takes the call it held", () => engine.tabs.answersLate()),
 			barHoldsNextCall: happens("the phone's bar takes its time over the next call", () => engine.tabs.holdsNextCall()),
@@ -100,7 +122,16 @@ export const phoneTabs = storyKit({
 			follow: (name: string) => driver(engine, story.tell).click({ name, role: "link" }).pipe(Effect.andThen(settles)),
 			halfSecondPasses: happens("half a second passes", () => TestClock.adjust("500 millis")),
 			heading: () => Effect.sync(() => runningOf(engine).container.querySelector("h1")?.textContent),
+			holdsSafeArea: () => {
+				story.tell("the phone takes its time to say its safe area");
+				return Effect.asVoid(phoneOf(engine).silences("page"));
+			},
 			iconsLoad: happens("the icons have loaded", () => Effect.sync(() => void window.dispatchEvent(new Event(ICONS_LOADED)))),
+			leftInPage: () =>
+				Effect.sync(() => ({
+					elements: [...document.body.children].map(({ tagName }) => tagName),
+					style: document.documentElement.getAttribute("style") ?? "",
+				})),
 			lowersWindow: happens("the person makes the app's window lower", () =>
 				Effect.sync(() => {
 					window.innerHeight -= 300;
@@ -117,20 +148,14 @@ export const phoneTabs = storyKit({
 			opensLink: (url: string) => happens(`the link ${url} opens the running app`, () => phoneOf(engine).opensLink(url))(),
 			pressesBack: happens("the person presses back", () => phoneOf(engine).pressesBack()),
 			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
-			// What safe-area.css makes of the bar: the browser then takes the phone's safe area where that is larger.
-			room: () =>
-				Effect.sync(() =>
-					window
-						.getComputedStyle(document.documentElement)
-						.getPropertyValue("--safe-bar-bottom")
-						.replace(/^max\(env\(safe-area-inset-bottom\), (?<height>\d+)px\)$/u, "at least $<height>px"),
-				),
+			room: () => Effect.sync(() => lengthOf("--safe-bar-bottom", engine.phone?.safeAreaBottom() ?? 0)),
+			roomOfDialog: () => Effect.sync(() => lengthOf("--safe-bottom", engine.phone?.safeAreaBottom() ?? 0)),
 			seen: () => Effect.sync(() => engine.tabs.seen()),
 			selected: () => Effect.sync(() => engine.tabs.bar()?.selected),
 			switchesTheme: (theme: "dark" | "light") =>
 				happens(`the page turns ${theme}`, () => Effect.sync(() => void document.documentElement.classList.toggle("dark", theme === "dark")))(),
 			taps: (title: string) => happens(`the person taps the phone's tab ${title}`, () => engine.tabs.taps(title))(),
-			turnsPhone: happens("the person turns the phone on its side", () => phoneOf(engine).turns()),
+			turnsPhone: happens("the person turns the phone", () => phoneOf(engine).turns()),
 			webTabs: () => Effect.sync(() => [...runningOf(engine).container.querySelectorAll("nav a")].map(({ textContent }) => textContent)),
 		};
 	},
@@ -139,21 +164,30 @@ export const phoneTabs = storyKit({
 interface Given extends FakeTabBarOptions {
 	readonly link?: string;
 	readonly part?: "tabBar" | "none";
+	readonly refusesArea?: "always" | "once";
 }
 
-export function installed(system: PhoneSystem, { link, part = "tabBar", ...bar }: Given = {}) {
+export function installed(system: PhoneSystem, { link, part = "tabBar", refusesArea, ...bar }: Given = {}) {
 	const version = bar.iosVersion === undefined ? "" : ` ${bar.iosVersion}`;
 	const what = part === "none" ? " without the tabBar part" : "";
 	const how = link === undefined ? "" : `, opened by the link ${link}`;
 	const fault = { refuses: ", whose plugin for the bar refuses every call", silent: ", whose plugin for the bar never answers" };
+	const areas = { always: ", from a project generated by an older version", once: ", which does not say its safe area at first" };
+	const project = refusesArea === undefined ? "" : areas[refusesArea];
+	const order = bar.reportsTurn === undefined ? "" : `, whose bar reports a turn ${bar.reportsTurn} the page`;
 	const left = bar.left === undefined ? "" : `, where the bar of a page that loaded again still shows ${bar.left}`;
 	return phoneTabs.trait(
 		"app",
-		`${system}${version} runs the notes app${what}${how}${bar.broken === undefined ? "" : fault[bar.broken]}${left}`,
+		`${system}${version} runs the notes app${what}${how}${bar.broken === undefined ? "" : fault[bar.broken]}${left}${project}${order}`,
 		function* (engine) {
 			engine.withPart = part === "tabBar";
 			engine.tabs = fakeTabBar(bar);
-			engine.phone = yield* fakePhone({ app: notes.app, host: notes.app.origin, link, parts: [engine.tabs], system });
+			yield* standing;
+			const phone = yield* fakePhone({ app: notes.app, host: notes.app.origin, link, parts: [engine.tabs], system });
+			engine.phone =
+				refusesArea === undefined
+					? phone
+					: { ...phone, layer: Layer.provideMerge(refusing(refusesArea === "once" ? 1 : Number.POSITIVE_INFINITY), phone.layer) };
 			engine.fade = yield* fade;
 			yield* safeAreas;
 			yield* Effect.addFinalizer(() => close(engine));

@@ -1,9 +1,11 @@
-import type { Layer } from "effect";
+import type { Effect, Layer } from "effect";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
 
-// The plugin of one optional part, which a fake phone has only when its story gives it one.
+// The plugin of one optional part, which a fake phone has only when its story gives it one. What it adds to the safe area at the bottom of an
+// iPhone's page is in pixels. It reopens when the phone has ended the app and opens it again, and turns around a turn of the phone.
 export interface FakePart {
+	readonly addsToBottom?: () => number;
 	readonly layer: (system: PhoneSystem) => Layer.Layer<never>;
-	// The phone ended the app and opens it again.
 	readonly reopens?: () => void;
+	readonly turns?: (turn: Effect.Effect<void>) => Effect.Effect<void>;
 }

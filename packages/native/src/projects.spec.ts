@@ -238,7 +238,7 @@ phoneProjects.it(
 
 		expect(yield* androidPageColor()).toStrictEqual({
 			hears: yield* pageCallsPlugin,
-			launchScreenWaits: true,
+			launchScreenWaits: "for the page's color, 3000 ms at most",
 			paintsAgainAfterChange: true,
 			paintsWhenTold: true,
 		});
@@ -250,6 +250,16 @@ phoneProjects.it("an iPhone gives the area around the page the page's own color"
 
 	expect(yield* ios()).toMatchObject({ aroundPage: "the page's color" });
 });
+
+phoneProjects.it(
+	"an iPhone says the safe area of its window, without the tab bar, to the plugin that the page calls",
+	[],
+	function* ({ ios, syncs }) {
+		yield* syncs("ios");
+
+		expect(yield* ios()).toMatchObject({ saysSafeArea: { of: "the window", on: yield* pageCallsPlugin } });
+	},
+);
 
 phoneProjects.it(
 	"no build of either phone writes what the page and its plugins say, such as the login, to the device log",

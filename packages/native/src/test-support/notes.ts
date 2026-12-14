@@ -19,7 +19,7 @@ export const notes = {
 		haptics: true,
 		storeUpdates: true,
 		tabBar: {
-			dark: { background: "#161b22", inactive: "#8b949e", tint: "#4ade80" },
+			dark: { background: "#161b22", badge: "#f2cc60", badgeText: "#0d1117", inactive: "#8b949e", tint: "#4ade80" },
 			light: { background: "#ffffff", inactive: "#57606a", tint: "#15803d" },
 		},
 	} satisfies Required<NonNullable<NativeApp["parts"]>>,

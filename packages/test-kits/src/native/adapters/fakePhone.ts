@@ -9,6 +9,7 @@ import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
+import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
 
 export interface FakePhoneOptions {
 	readonly app: NativeApp;
@@ -26,6 +27,12 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	const hostOrigin = pageHost() ?? app.origin;
 	const page = yield* webView({ host, hostOrigin, pageOrigin });
 	const size = yield* pageWindow(system);
+	function safeAreaBottom() {
+		return system === "iOS" ? parts.reduce((bottom, part) => bottom + (part.addsToBottom?.() ?? 0), iphoneBottom()) : 0;
+	}
+	if (system === "iOS") {
+		yield* phoneBottom(safeAreaBottom);
+	}
 	const key = `${app.id}.session:${hostOrigin}`;
 	const phone: Phone = {
 		background: undefined,
@@ -111,8 +118,9 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 				phone.inFront = true;
 				events.tell("resume", {});
 			}),
+		safeAreaBottom,
 		savedLogin: () => phone.stored.get(key)?.value,
-		silences: (plugin: "app" | "bars" | "storage") =>
+		silences: (plugin: "app" | "bars" | "page" | "storage") =>
 			Effect.sync(() => {
 				const silence = { asked: Deferred.makeUnsafe<void>(), over: Deferred.makeUnsafe<void>() };
 				phone.silent.set(plugin, silence);
@@ -134,6 +142,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 			Effect.sync(() => {
 				phone.spoiled = true;
 			}),
+		turns: () => parts.reduce((turn, part) => part.turns?.(turn) ?? turn, size.turns()),
 	};
 });
 

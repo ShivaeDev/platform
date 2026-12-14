@@ -244,6 +244,8 @@ parts: {
 },
 ```
 
+Each theme may also name `badge`, the color of a badge, and `badgeText`, the color of the number in it. Without them badges are red (`#ff3b30`) with white numbers on both systems.
+
 `TabBar` stands around the tabs the page already has:
 
 ```tsx
@@ -277,17 +279,19 @@ In an installed app with the part, the phone draws the tabs and the page renders
 
 - **The route decides.** `selected` comes from the open route, so links, back and code all move the bar. Where a screen takes longer than half a second to load, read it from the router's location, which changes before the screen does. A tap calls `onSelect`, which navigates. When `selected` has not followed half a second later, because the app refused to leave unsaved text for example, the bar goes back to it. A tap on the selected tab calls nothing, because Android does not report it.
 - **Where it shows.** Render one `TabBar` on each screen that belongs to a tab, or in their layout, and none on a screen without a bar. Going from one screen with a bar to the next leaves it standing. While two are in the page, as when one screen slides in over another, the bar is that of the screen that came last. The bar lies above the page, so it hides while a dialog is open, by the same rule as [back](#what-the-app-does-on-the-phone), and on Android while the keyboard is open, which would lift it. An iPhone lays the keyboard over the bar.
-- **Room.** Put `padding-bottom: var(--safe-bar-bottom)` on the content. It follows the bar, and stays while a dialog hides the bar, so the page behind does not move. A dialog itself uses `--safe-bottom`. On iOS 26 the plugin reports no height and leaves the room to the system, so look at the end of a long page on such a phone.
+- **Room.** Put `padding-bottom: var(--safe-bar-bottom)` on the content. It follows the bar, and stays while a dialog hides the bar, so the page behind does not move. A dialog itself uses `--safe-bottom`, which never includes the bar. From iOS 26 on the system adds its bar to what `env(safe-area-inset-bottom)` says, so read the two names and not `env()`. The app's window tells the two apart, through the generated iOS project: run `sync` after an update of this package. One movement is left there: when the phone turns for the first time while a dialog is open, the page has the room of the other side's bar until the dialog closes, which is about 5 points too much.
+- **Screens that fit the window.** The bar takes about a fifth of the height of an Android phone on its side, and a sixth of an iPhone's. A screen with `height: 100dvh` has too little room there, and what does not fit runs through the padding and under the bar. Give such a screen `min-height: 100dvh` and `box-sizing: border-box` instead, so it grows and scrolls, or keep the height and let one part inside it scroll, with `min-height: 0` and `overflow-y: auto`.
 - **Icons.** `icon` renders an `<svg>`, which the phone draws in the bar's colors. Both systems draw `path`, `line`, `polyline`, `polygon`, `circle` and `rect`, and read `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin` and `opacity` as attributes. They skip every other element, transforms and CSS.
-- **Badges.** `badge` is a number, or `true` for a mark without one, which both systems draw as a small empty circle. `0` and `false` draw none.
+- **Badges.** `badge` is a number, or `true` for a mark without one. `0` and `false` draw none. A mark is a small dot in the `badge` color beside the icon, as long as no tab shows a number. The plugin has one pair of colors for all badges of a bar, so beside a number a mark is an empty badge of the number's size, which covers a corner of the icon. Use numbers or marks in one bar, not both, where that matters.
+- **The bar moves after the page.** The page asks the phone for each change, so the bar follows a moment later. Android takes the bar away at once, before a dialog or the next screen is drawn over it. An iPhone lets it fade out over what comes next for 0.1 to 0.2 seconds, because iOS 26 would move the page if it went at once. When a menu leads to a screen that is still loading, the bar of the old screen returns as soon as the menu is gone. Close the menu after the navigation, `await navigate({ to })`, and the new screen's bar is the first to show.
 - **Failures.** The page shows its own tabs until the phone has answered for the first time. When the bar refuses a call, or does not answer one for five seconds, they come back and the app stays usable; the bar is tried again when the person returns to the app.
 
-The bar looks like the phone's, not like the page's. The following comes from the source of the plugin and not from a test here, so look at the bar on both systems:
+The bar looks like the phone's, not like the page's. The columns for Android and for iOS 26 and later were looked at on an emulator with Android 16 and a simulator with iOS 27. The one for iOS before 26, and what a screen reader says, come from the source of the plugin:
 
 |               | Android                                          | iOS before 26                                      | iOS 26 and later                               |
 | ------------- | ------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------- |
 | Form          | A capsule that floats over the page              | The same, translucent                              | The system's own tab bar                       |
-| Colors        | All three                                        | All three, the background only as a shade          | `tint` alone                                   |
+| Colors        | All                                              | All, the background only as a shade                | `tint` and those of the badges                 |
 | Screen reader | Reads the title and which is selected, as no tab | Reads the title and which is selected, as a button | Whatever the system says about its own tab bar |
 | Badge         | Not read aloud                                   | Not read aloud                                     | Whatever the system says about its own tab bar |
 
