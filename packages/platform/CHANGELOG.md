@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.66.0 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.36.2 to 0.36.3.
+- Update `@shivaedev/react` from 0.75.0 to 0.76.0.
+- Update `@shivaedev/server` from 0.58.2 to 0.58.3.
+
+### Breaking
+
+- `@shivaedev/react`: An error that the `shell`, `notices` or `loadFailure` component throws while it renders under `SessionApp` or `sessionRouter` no longer reaches a React error boundary around the app. The failure screen shows in place of the whole app, without the shell, and the crash is reported to `POST /_platform/errors` once, and again when it fails again after Retry. Retry, Back and Forward render the app again. When `loadFailure` itself throws, the default failure screen shows in its place. Migration: delete the boundary around `SessionApp`, with its reset, reload and reporting code.
+- `@shivaedev/react`: `FailureMessage` from `client/QueryView.ts` no longer takes a `heading`. Migration: render the heading beside it.
+
 ## 0.65.0 - 2026-12-14
 
 ### Added

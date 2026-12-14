@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.5 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/server` from 0.58.2 to 0.58.3.
+- Update `@shivaedev/test-story` from 0.67.1 to 0.67.2.
+
 ## 0.32.4 - 2026-12-14
 
 ### Changed
