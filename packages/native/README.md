@@ -31,17 +31,23 @@ One command turns them into the `android/` and `ios/` projects, which are genera
 pnpm shivaedev-native sync
 ```
 
-And one call starts your application on the phone, where it stays signed in, opens its links and answers the back gesture:
+One call starts your application on the phone, where it stays signed in, opens its links and answers the back gesture:
 
 ```tsx
 startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential })));
+```
+
+And one command brings a signed build to your testers on Google Play or TestFlight:
+
+```sh
+pnpm shivaedev-native release ios --build 8 --version 1.2.0
 ```
 
 ## Using it
 
 ### What the package does and does not do
 
-The package holds the declaration, generates the native projects from it, starts the application's client on the phone and gives the application's host its side. The application keeps its screens, its auth client and the words of a failed start. Gradle signs a release build with a key you name, as described below, but the package makes no key, chooses no team for Xcode and uploads nothing.
+The package holds the declaration, generates the native projects from it, starts the application's client on the phone and gives the application's host its side. The application keeps its screens, its auth client and the words of a failed start. Its `release` command signs the app with your keys and uploads it to testers, but the package makes no key and no store account, and a release to the public stays a step you take in the store.
 
 ### Declare the app
 
@@ -324,22 +330,136 @@ You change nothing else in the application. Inside this build `nativeApp.origin`
 Such a build cannot be shipped by mistake:
 
 - `--host` takes only `http://localhost` with a port. Android permits unencrypted requests to that name alone and only in the debug build, and an iPhone makes its exception for that name alone.
-- Gradle builds no release of it, and neither does Xcode. Both say which host the project is for.
+- Gradle builds no release of it, and neither does Xcode. Both say which host the project is for. The `release` command stops before it builds and says so too.
 - The phone shows the app as `Dev Notes`, and `sync` prints what it made.
 
 `pnpm shivaedev-native sync` without `--host` returns to the declared origin and removes every trace. Nothing the page and its plugins say to each other goes to the device log, in no build, because the login is part of it. Read the page's console in Chrome's `chrome://inspect` or Safari's Develop menu instead.
 
-### Sign an Android release
+### Release to testers
 
-`./gradlew assembleRelease` or `./gradlew bundleRelease` in `android/` signs the build, and stops when it cannot. It runs on a Mac, because it takes the password of the keystore and of its key from the login Keychain:
+One command takes the app from a commit to the phones of your testers:
 
-| Where                                                                           | What                             |
-| ------------------------------------------------------------------------------- | -------------------------------- |
-| The variable `ANDROID_SIGNING_STORE_FILE`                                       | The path of your keystore        |
-| The variable `ANDROID_SIGNING_KEY_ALIAS`                                        | The alias of the key inside it   |
-| The Keychain, service `com.example.notes-android-upload`, account the key alias | The password of keystore and key |
+```sh
+pnpm shivaedev-native release android --build 8 --version 1.2.0
+pnpm shivaedev-native release ios --build 8 --version 1.2.0
+```
 
-The service starts with the app's own id. `-PappVersion=1.2.0 -PappBuild=7` set the version people see and the build number Play compares; without them they are `1.0.0` and `1`.
+`--version` is what people see, three numbers. `--build` is the number by which the store tells builds apart, and has to be higher than every number the store already has. The command asks the store and names the next free one when yours is taken.
+
+It runs on a Mac and does the same five things each time:
+
+1. It checks everything that would stop it later, before the first minute of building, and lists every problem at once with what to do about it.
+2. It builds the page and the project from `src/nativeApp.ts`, as `sync` does.
+3. It builds the app and signs it.
+4. It opens the signed file and compares it with the declaration: the id, the version, the build number, the page's origin, the permissions, and who signed it. A difference stops the release.
+5. It uploads the file to the testers of Google Play's internal testing or to TestFlight. It names no other track.
+
+The signed file stays in `android/releases/` or `ios/releases/`, which git ignores with the rest of the project. What the build tools made on the way stays too, so the next build is faster: `dist-native/`, the build folders in `android/` and beside each Capacitor plugin in `node_modules/`, `ios/DerivedData/`, and Gradle's and Xcode's own caches. You can delete all of it.
+
+`--dry-run` does all of this but the upload, and says where the file would go. Use it to try out your keys. On iOS the signature still comes from Apple, so also a dry run may make a certificate or a provisioning profile in your Apple account.
+
+The command refuses a checkout with changes that are in no commit, a project left over from development whose page comes from another host, and an id, origin or team that is an example, such as `com.example.notes`. `sync` may add lines to `.gitignore`, and the command stops when it does, so run `sync` and commit that file before the first release.
+
+#### Where the keys live
+
+Everything secret stays outside the repository, and the command refuses a key file inside it, also when git ignores the file. It reads these variables:
+
+| Variable                     | For     | What to set it to                                                                                                                        |
+| ---------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `ANDROID_SIGNING_STORE_FILE` | Android | The path of the keystore with your upload key                                                                                            |
+| `ANDROID_SIGNING_KEY_ALIAS`  | Android | The name of the key inside the keystore                                                                                                  |
+| `PLAY_SERVICE_ACCOUNT_FILE`  | Android | The path of the JSON key of a Google Cloud service account                                                                               |
+| `JAVA_HOME`                  | Android | The folder of a JDK from 21 to 24, because the project's Gradle runs on none above. Without it the `java` on your `PATH` counts          |
+| `ANDROID_HOME`               | Android | The folder of the Android SDK. Android Studio's `android/local.properties` counts first                                                  |
+| `APPLE_API_KEY_ID`           | iOS     | The ID of an App Store Connect team key                                                                                                  |
+| `APPLE_API_ISSUER_ID`        | iOS     | The Issuer ID above the team keys                                                                                                        |
+| `APPLE_API_KEY_FILE`         | iOS     | The path of the key's `.p8` file. Without it the command looks where Apple's tools do: `~/.appstoreconnect/private_keys/AuthKey_<ID>.p8` |
+| `APPLE_TEAM_ID`              | iOS     | Your team id. Only needed when the declaration has no `association.appleTeam`                                                            |
+
+The variables hold names and paths and no secret, so they may stand in a file. Keep one beside your keys, for example `~/keys/notes.env` with a line such as `ANDROID_SIGNING_KEY_ALIAS=notes-upload` for each. Write out the paths in it from `/`, and put quotes around one with a space: `ANDROID_HOME="/Volumes/My Disk/sdk"`. A script in `package.json` loads it:
+
+```json
+"release": "set -a && . ~/keys/notes.env && set +a && shivaedev-native release"
+```
+
+Then run `pnpm release android --build 8 --version 1.2.0`.
+
+The password of the keystore lives in your Mac's login Keychain. No secret is an argument of a program, where other users of the Mac could read it, and the command takes the secrets it knows out of what it prints when a tool fails. Files on the way to the signed one are in a temporary folder that is gone when the command ends, also when it fails or you stop it with Ctrl-C.
+
+Back up the keystore, its password and the `.p8` file in a password manager. Apple offers the `.p8` for download only once.
+
+#### The first Android release
+
+Do these steps once.
+
+1. Create a [Google Play developer account](https://play.google.com/console/signup). Google charges a fee and checks who you are.
+2. In [Play Console](https://play.google.com/console), choose **Create app** and enter the name and the `id` of your declaration as the package name.
+3. Install JDK 21, not one above 24, and [Android Studio](https://developer.android.com/studio), which brings the Android SDK. Set `JAVA_HOME` and `ANDROID_HOME`. The command names the SDK package it misses and how to install it.
+4. Make your upload key, which proves to Google that a build is yours. Choose a password of plain letters and digits when it asks:
+
+   ```sh
+   mkdir -p ~/keys
+   "$JAVA_HOME/bin/keytool" -genkeypair -keystore ~/keys/notes-upload.jks -alias notes-upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+5. Put that password into the Keychain, under your app's id. The command asks for it, so it does not end up in your shell's history:
+
+   ```sh
+   security add-generic-password -s com.example.notes-android-upload -a notes-upload -w
+   ```
+
+6. Let the command into Google Play. In the [Google Cloud console](https://console.cloud.google.com), create a project, enable the **Google Play Android Developer API** in it, create a service account under **IAM & Admin > Service Accounts**, and under its **Keys** tab add a JSON key, which downloads the file. Then invite the service account's email address in Play Console under **Users and permissions**, with **View app information** and **Release apps to testing tracks** for your app.
+7. Make the first file. Google Play takes the first build of an app only by hand, so the command stops without `--dry-run`:
+
+   ```sh
+   pnpm release android --build 1 --version 1.0.0 --dry-run
+   ```
+
+8. In Play Console, open your app and **Test and release > Testing > Internal testing**. Create a release there, upload the file the command named, and roll it out. On the **Testers** tab, add the email addresses of your testers. Once the release is out, the tab shows a link, which can take several hours to work the first time. Your testers open it on their phone, accept, and install the app from Google Play.
+9. If the declaration has an `association`, copy the SHA-256 fingerprint of the **app signing key** from Play Console's page on Play app signing into `playCertificates` and deploy your site. Google signs the app again with that key, so the upload key's fingerprint is the wrong one.
+
+Every later build goes out with the command alone. While Google Play still counts the app itself as a draft, it takes a build only as a draft release: the command then says so, and you roll it out in Play Console under **Internal testing**.
+
+Before you release, send or discard everything in Play Console under **Publishing overview**. Google Play sends the changes of an app for review together, and Google does not document what an upload by a program does with changes that somebody saved there and has not sent for review, such as a release for the public. The command cannot see all of that, such as a new store listing, but it sees releases, and stops while one on another track than internal testing is in one of these states:
+
+- **Not sent for review.** Send it or discard it, because this release could take it along.
+- **In review.** Wait until the review ends. Google Play refuses a release while a review runs, unless it may take the review back, which the command never allows. This holds for an internal release in review too.
+- **Approved and not published.** Google does not say whether an upload would publish it. The command goes on once that release is published on its planned day or discarded. So an approved release that you hold back also holds back your test builds. Do not publish it only to get a test build out.
+
+#### The first iOS release
+
+Do these steps once.
+
+1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/). Apple charges a yearly fee.
+2. Install Xcode 26 or newer from the App Store and open it once. With the `tabBar` part it cannot be 27.0.
+3. Register the `id` of your declaration as an App ID under [Certificates, Identifiers & Profiles > Identifiers](https://developer.apple.com/account/resources/identifiers/list). If the declaration has an `association`, tick **Associated Domains**.
+4. In [App Store Connect](https://appstoreconnect.apple.com), choose **Apps > + > New App** and pick that bundle id.
+5. Make a key for the command under **Users and Access > Integrations > App Store Connect API > Team Keys**. Give it **Admin** access. Signing makes a provisioning profile, and developers report that Apple refuses that to a key with a lower role. Download the `.p8` file into `~/.appstoreconnect/private_keys/` and note the key's ID and the Issuer ID.
+6. In **Xcode > Settings > Accounts**, sign in, select your team, choose **Manage Certificates** and add an **Apple Distribution** certificate. Export it with a password and back it up too.
+7. Release the first build. The team id comes from `association.appleTeam`, or from `APPLE_TEAM_ID`:
+
+   ```sh
+   pnpm release ios --build 1 --version 1.0.0
+   ```
+
+8. Apple processes the build, usually within half an hour. Then open **TestFlight** in App Store Connect and add your testers, who install the app with Apple's TestFlight app. Internal testers are people with a user in your App Store Connect account, and get the build without a review. Everybody else is an external tester, and Apple reviews the first build for them.
+
+The app says in its properties that it uses no encryption of its own beyond HTTPS, so App Store Connect does not ask about it for each build.
+
+#### When a release fails
+
+A refusal before the build begins with "Nothing was built or uploaded" and lists what to do. So does the one when `sync`, as the first step of the build, leaves a change that is in no commit. A wrong flag or a mistake in `src/nativeApp.ts` is only named. Every other failure ends with a line that says where the build is:
+
+- **The store released nothing.** Remove the cause and run the command again. Google Play shows a build to nobody until the last step, so this is certain up to there.
+- **The store may have received the build.** The connection broke, or you stopped the command, after the build was handed over. Wait half an hour and run the same command again: it stops at once if the store has the build, and releases it if not.
+
+#### Permissions from libraries
+
+The bundle for Android may ask only for what the declaration and the manifests of the Capacitor plugins in your `package.json` name. A library behind a plugin can bring a permission that no manifest there names, and the release then stops and says which. Decide on it in the manifest of a Capacitor plugin of your own: name the permission to keep it, or remove it with `tools:node="remove"`. On iOS a question to the person, such as `NSCameraUsageDescription`, stops the release in the same way, and the declaration has no way yet to add one for a plugin.
+
+#### Build a release without the command
+
+`./gradlew bundleRelease` in `android/` signs the bundle too and stops when it cannot. It reads `ANDROID_SIGNING_STORE_FILE`, `ANDROID_SIGNING_KEY_ALIAS` and the same Keychain entry, and takes the version from `-PappVersion=1.2.0` and the build number from `-PappBuild=8`. Without them they are `1.0.0` and `1`. It checks nothing else.
 
 ### Admit the app's page
 

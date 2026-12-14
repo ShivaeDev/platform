@@ -1656,6 +1656,12 @@ importers:
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
+      '@shivaedev/http':
+        specifier: workspace:*
+        version: link:../http
       '@shivaedev/identity':
         specifier: workspace:*
         version: link:../identity
