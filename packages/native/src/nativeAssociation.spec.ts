@@ -5,10 +5,12 @@ import { associated, notesHost } from "#test/notesHost.ts";
 
 const ANDROID = "/.well-known/assetlinks.json";
 const APPLE = "/.well-known/apple-app-site-association";
+const SITE_STATEMENT = { relation: ["delegate_permission/common.get_login_creds"], target: { namespace: "web", site: "https://notes.example.com" } };
 
-notesHost.it("lets the Android app use the site's saved logins and open none of its links", [associated()], function* ({ file }) {
+notesHost.it("lets the site and the Android app share saved logins and the app open none of the site's links", [associated()], function* ({ file }) {
 	expect(yield* file(ANDROID)).toStrictEqual({
 		json: [
+			SITE_STATEMENT,
 			{
 				relation: ["delegate_permission/common.get_login_creds"],
 				target: { namespace: "android_app", "package_name": "com.example.notes", "sha256_cert_fingerprints": [notes.certificate] },
@@ -27,7 +29,7 @@ notesHost.it(
 	[associated({ links: ["/join/*", "/reset-password"] })],
 	function* ({ file }) {
 		expect(yield* file(ANDROID)).toMatchObject({
-			json: [{ relation: ["delegate_permission/common.get_login_creds", "delegate_permission/common.handle_all_urls"] }],
+			json: [SITE_STATEMENT, { relation: ["delegate_permission/common.get_login_creds", "delegate_permission/common.handle_all_urls"] }],
 		});
 	},
 );
@@ -50,7 +52,7 @@ notesHost.it(
 	[associated({ playCertificates: [] })],
 	function* ({ file }) {
 		yield* outcomes([
-			["Android file", () => file(ANDROID), { json: [] }],
+			["Android file", () => file(ANDROID), { json: [SITE_STATEMENT] }],
 			["iOS file", () => file(APPLE), { json: { webcredentials: { apps: ["ABCDE12345.com.example.notes"] } } }],
 		]);
 	},

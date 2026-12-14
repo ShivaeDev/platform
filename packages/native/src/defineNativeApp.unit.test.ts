@@ -29,10 +29,19 @@ describe("defineNativeApp", () => {
 		"https://user:password@notes.example.com",
 		"https://notes.example.com/",
 		"https://notes.example.com/app",
+		"https://notes.example.com:0",
+		"https://notes.example.com:443",
+		"https://notes.example.com:08443",
+		"https://notes.example.com:65536",
+		"https://notes.example.com:99999",
 		"https://notes.example.com?a=b",
 		"https://notes.example.com#top",
 	])("refuses the origin %j and names the field", (origin) => {
 		expect(() => defineNativeApp({ ...notes.app, origin })).toThrow(/Expected an https origin[\s\S]*at \["origin"\]/u);
+	});
+
+	it.each(["https://notes.example.com:8443", "https://notes.example.com:65535"])("accepts the origin %s with its port", (origin) => {
+		expect(defineNativeApp({ ...notes.app, origin }).origin).toBe(origin);
 	});
 
 	it.each(["ABCDE1234", "abcde12345", "ABCDE123456"])("refuses the Apple team %s and names the field", (appleTeam) => {

@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Result, Schema } from "effect";
 
 // Android allows no hyphen and Apple no underscore, so an id both stores accept has neither.
 const AppId = Schema.String.check(
@@ -8,9 +8,12 @@ const AppId = Schema.String.check(
 );
 
 const HttpsOrigin = Schema.String.check(
-	Schema.isPattern(/^https:\/\/(?:[\da-z](?:[\da-z-]*[\da-z])?\.)+[a-z][\da-z-]*(?::\d{1,5})?$/u, {
-		expected: "an https origin in lower case with nothing after the host, such as https://notes.example.com",
-	}),
+	Schema.makeFilter(
+		(value) =>
+			/^https:\/\/(?:[\da-z](?:[\da-z-]*[\da-z])?\.)+[a-z][\da-z-]*(?::[1-9]\d*)?$/u.test(value)
+			&& Result.getOrUndefined(Result.try(() => new URL(value).origin)) === value,
+		{ expected: "an https origin in lower case with nothing after the host but a port other than 443, such as https://notes.example.com" },
+	),
 );
 
 const AppleTeam = Schema.String.check(

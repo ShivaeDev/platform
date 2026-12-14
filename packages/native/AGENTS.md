@@ -1,6 +1,6 @@
 # @shivaedev/native
 
-This package makes an application's phone app one more client of the same host instead of a second project with its own facts. The app that people install shows the web application's own page from its bundle, so the stores, the phone's system, the auth declaration and the host must all agree on who it is. Written down in each of those places, the facts drift, and the failure is silent: a wrong certificate or origin only shows as a login that is never offered or a session that is refused.
+This package makes an application's phone app one more client of the same host instead of a second project with its own facts. The app that people install shows the web application's own page from its bundle, so the stores, the phone's system, the auth declaration and the host must all agree on who it is. Written down in each of those places, the facts drift, and the failure is silent: a wrong certificate or origin only shows as a file the phone ignores or a session that is refused.
 
 The ideal is one plain declaration that everything else is derived from. It holds only facts nobody can derive, it is data that a browser, a server and a build script can all import, and a mistake in it stops the program that reads it with a message naming the field. A key exists only when something in this package reads it, so a declaration never promises a part that does not exist.
 
