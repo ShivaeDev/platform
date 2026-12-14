@@ -1,0 +1,9 @@
+import type { NativeApp } from "#NativeApp.ts";
+
+const CERTIFICATE = "0A:2F:54:79:9E:C3:E8:0D:32:57:7C:A1:C6:EB:10:35:5A:7F:A4:C9:EE:13:38:5D:82:A7:CC:F1:16:3B:60:85";
+
+export const notes = {
+	app: { id: "com.example.notes", origin: "https://notes.example.com" } satisfies NativeApp,
+	association: { appleTeam: "ABCDE12345", playCertificates: [CERTIFICATE] } satisfies NativeApp["association"],
+	certificate: CERTIFICATE,
+};

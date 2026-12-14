@@ -30,3 +30,23 @@ ruleKit.it(
 		]);
 	},
 );
+
+ruleKit.it(
+	"a private runtime package stays out of platform, and platform carrying one is reported",
+	[
+		repositoryHas(
+			{ content: JSON.stringify({ name: "workspace" }), path: "package.json" },
+			{
+				content: JSON.stringify({ dependencies: { "@shivaedev/events": "workspace:*" }, name: "@shivaedev/platform" }),
+				path: "packages/platform/package.json",
+			},
+			{ content: JSON.stringify({ name: "@shivaedev/events", private: true }), path: "packages/events/package.json" },
+			{ content: JSON.stringify({ name: "@shivaedev/sql", private: true }), path: "packages/sql/package.json" },
+		),
+	],
+	function* ({ check }) {
+		expect(yield* check(platformShell)).toStrictEqual([
+			{ file: "packages/events/package.json", message: expect.stringContaining("which is private"), subject: "@shivaedev/events" },
+		]);
+	},
+);

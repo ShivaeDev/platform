@@ -10,6 +10,7 @@ const Manifest = Schema.Struct({
 	overrides: Schema.optional(Schema.Unknown),
 	peerDependencies: Schema.optional(Dependencies),
 	pnpm: Schema.optional(Schema.Unknown),
+	private: Schema.optional(Schema.Boolean),
 	resolutions: Schema.optional(Schema.Unknown),
 });
 const decode = Schema.decodeUnknownResult(Schema.fromJsonString(Manifest));

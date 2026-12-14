@@ -17,6 +17,7 @@ Every package has a README for people and agents using it and a short `AGENTS.md
 - [`@shivaedev/build`](./packages/build): An application's build setup: the generator that writes each defined module's wire and browser contract from its operations' `run` types.
 - [`@shivaedev/form`](./packages/form): Schema-based forms that keep input values, decoded submissions and fresh server data together, with optional React bindings.
 - [`@shivaedev/react`](./packages/react): Readable state for native Effect atom queries and actions, editors that join a record to its form, and session-owned client state.
+- [`@shivaedev/native`](./packages/native): One declaration of the phone app that wraps a web application, with the page origins its host admits and the files that connect it to the site.
 - [`@shivaedev/jobs`](./packages/jobs): Schema-defined PostgreSQL jobs and scoped pg-boss workers on the application's Effect services.
 - [`@shivaedev/test`](./packages/test): One Effect Vitest runner for tests and reusable fixtures, with the application's services and a controlled clock.
 - [`@shivaedev/test-sql`](./packages/test-sql): PostgreSQL test fixtures prepared once, per-test rollback and isolated databases for real commits.
