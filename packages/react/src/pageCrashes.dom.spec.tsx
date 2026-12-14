@@ -1,5 +1,7 @@
+import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { bundledApp } from "#test/session-app/bundled.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
 
 const inShell = { routing: "an error boundary and links in the shell" } as const;
@@ -206,5 +208,28 @@ sessionApps.it(
 		yield* pressTryAgain();
 
 		expect(yield* errorReports()).toStrictEqual([report, report]);
+	},
+);
+
+sessionApps.it(
+	"a page in an app bundle that throws while rendering shows the failure screen with Retry, and the named host records the crash under alice's name",
+	[bundledApp, openedAt("/fragile", "alice", { ...inShell, caught: "a broken screen" })],
+	function* ({ heading, hostReports, pageIsFixed, pressRetry, shellText }) {
+		yield* outcomes([
+			["shell", () => shellText(), FAILURE_SCREEN],
+			[
+				"host reports",
+				() => hostReports(),
+				{
+					answered: [{ path: "/_platform/errors", status: HttpStatus.fromLiteral("Accepted") }],
+					logged: [{ message: "Broken screen", user: "alice" }],
+				},
+			],
+		]);
+		yield* pageIsFixed();
+
+		yield* pressRetry();
+
+		expect(yield* heading()).toBe("Fragile page");
 	},
 );

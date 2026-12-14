@@ -7,16 +7,18 @@ import { Forbidden, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { clientAddress } from "@shivaedev/http/server/clientAddress.ts";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { localTransport } from "@shivaedev/identity/server/adapters/local.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 // The store's cleanup sleeps forever, so on the application clock a long TestClock step would wake it once per simulated minute.
 const rateLimiterStore = RateLimiter.layerStoreMemory.pipe(Layer.provide(Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())));
 export const browserRateLimiter = RateLimiter.layer.pipe(Layer.provide(rateLimiterStore));
 
-// Answers a refusal for a browser report from another origin or from a client over its per-minute limit, and nothing otherwise.
+// Answers a refusal for a browser report from an origin that is neither the host's nor a declared native one, or from a client over its per-minute limit, and nothing otherwise.
 export const browserAdmission = Effect.fnUntraced(function* (route: string, limit: number) {
 	const limiter = yield* RateLimiter.RateLimiter;
 	const client = yield* HostClientAddress;
-	const allowed = localTransport(client.trustedProxy);
+	const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
+	const allowed = localTransport(client.trustedProxy, policy?.nativeOrigins);
 	const resolve = clientAddress(client);
 	return Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;

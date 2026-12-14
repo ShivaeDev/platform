@@ -539,7 +539,7 @@ For a Capacitor or similar WebView whose page is served from the app bundle, nam
 - the mount installs Better Auth's own `bearer({ requireSignature: true })` plugin from the existing dependency and adds the origins to Better Auth's trusted origins beside the browser origin policy's; do not add a second bearer plugin;
 - only a sign-in answer to a request from one of these origins carries the signed credential in `set-auth-token`;
 - the mount's `sessions` carries the list into `SessionPolicy`, whose session origin check admits it beside the `origin` policy;
-- `appHost` reads the list from `SessionPolicy` to admit those origins through the RPC transport guard and the RPC socket upgrade, and to answer their CORS;
+- `appHost` reads the list from `SessionPolicy` to admit those origins through the RPC transport guard, the RPC socket upgrade and the browser error and trace routes, and to answer their CORS;
 - the mounted auth route reads it from `SessionPolicy` and admits a request of any method only over loopback or the host's trusted proxy, which it reads from `HostClientAddress` in `@shivaedev/http/server/HostClientAddress.ts`, and refuses any other with 403.
 
 Wildcards, patterns, `null` and URLs with paths fail the mount at startup with a config error. Without `nativeOrigins` the mount stays cookie-only and the host admits no bundled origin.
@@ -588,21 +588,23 @@ export const secureCredential = Layer.succeed(SessionCredential, {
 });
 ```
 
-Pass that Layer to the Better Auth client as a plugin, and to `makeClient` through `storedCredential`. When the mount captures [account preferences](#account-preferences-and-logical-days), install the same `preferencesPlugin()` the browser uses on the native auth client too, so the device's timezone and locale are captured at sign-in:
+Pass that Layer to the Better Auth client as a plugin, and to [`nameHost`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell) through `storedCredential`, so the contract clients, error reports and traces reach the same host. Call `nameHost` before the first render, and only in the shell. When the mount captures [account preferences](#account-preferences-and-logical-days), install the same `preferencesPlugin()` the browser uses on the native auth client too, so the device's timezone and locale are captured at sign-in:
 
 ```ts
 import { createAuthClient } from "better-auth/client";
 import { Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { nameHost } from "@shivaedev/contract/namedHost.ts";
 import { sessionCredentialPlugin } from "@shivaedev/identity/client/adapters/sessionCredentialPlugin.ts";
 import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
 import { storedCredential } from "@shivaedev/identity/client/SessionCredential.ts";
 
 export const authClient = createAuthClient({
-	baseURL: publicOrigin,
+	baseURL: nativeApp.origin,
 	plugins: [sessionCredentialPlugin(secureCredential), preferencesPlugin()],
 });
-const client = makeClient(contracts, { bearerToken: Effect.provide(storedCredential, secureCredential), registry, url: `${publicOrigin}/rpc` });
+nameHost({ origin: nativeApp.origin, bearerToken: Effect.provide(storedCredential, secureCredential) });
+const client = makeClient(contracts, { registry });
 ```
 
 The plugin sends every auth request with `credentials: "omit"` and the stored credential as `Authorization: Bearer <credential>`, stores the `set-auth-token` header of a sign-in answer, and clears the credential when sign-out succeeds or a `get-session` check answers signed out. An answer changes the stored credential only when its request carried the credential stored at the moment it answers, so a session check sent before sign-in that answers signed out after it leaves the new credential in place. The application never reads or writes the token itself. Browser responses keep HttpOnly cookies and omit the plugin's token header and JSON token fields. Clients without a bundled Origin receive cookie responses.

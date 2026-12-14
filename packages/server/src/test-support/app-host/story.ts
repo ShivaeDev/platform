@@ -1,4 +1,5 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -73,3 +74,10 @@ export const startupFails = host.trait("configured", "startup must fail", (state
 export const sessionPolicy = host.trait("configured", "the fixture resolves sessions", (state) => {
 	state.loopback = false;
 });
+
+export function declaredNativeOrigins(origins: readonly string[]) {
+	return host.trait("configured", `the auth policy declares the native origins ${origins.join(" and ")}`, (state) => {
+		state.loopback = false;
+		state.nativeOrigins = Schema.decodeUnknownSync(NativeOrigins)(origins);
+	});
+}

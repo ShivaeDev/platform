@@ -1,5 +1,6 @@
 import { expect } from "vitest";
-import { corsResponse, siblingOrigins } from "#test/app-host/siblingOrigins.ts";
+import { corsResponse } from "#test/app-host/corsResponse.ts";
+import { siblingOrigins } from "#test/app-host/siblingOrigins.ts";
 import { host } from "#test/app-host/story.ts";
 
 const siblings = ["https://app.example.com", "https://www.example.com"] as const;

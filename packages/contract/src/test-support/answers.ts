@@ -37,6 +37,8 @@ export function refusal(error: unknown): string {
 			return tagged(error, `service unavailable: ${field(error, "message")}`);
 		case "ReadFailed":
 			return tagged(error, "read failed");
+		case "Unauthorized":
+			return tagged(error, "no session");
 		case "Unavailable":
 			return tagged(error, "unavailable");
 		case "QueryReadDenied":

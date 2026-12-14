@@ -9,13 +9,12 @@ import { makeActivity } from "#clientActivities.ts";
 import { Activity } from "#clientActivity.ts";
 import { ConnectionScope, connectionProtocol } from "#connectionProtocol.ts";
 import { commandConnections } from "#connectionReadiness.ts";
+import { hostConnection } from "#hostConnection.ts";
 import { type LiveSyncRpc, liveSyncRpc } from "#liveSyncRpc.ts";
 import { reflections } from "#reflection.ts";
 import { CommandInvalidation } from "#serverMetadata.ts";
 import { socketProtocol } from "#socketProtocol.ts";
 import { withClientProtocol } from "#withClientProtocol.ts";
-
-declare const location: { readonly href: string } | undefined;
 
 export interface RpcSource {
 	readonly annotations: Context.Context<never>;
@@ -30,10 +29,9 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 	);
 	function sharedProtocol(identity?: string) {
 		return socketProtocol({
-			bearerToken: options.bearerToken,
+			...hostConnection(options),
 			headers: options.headers,
 			identity,
-			url: (options.url ?? pageRpcUrl()).replace(/^http/u, "ws"),
 			webSocketConstructor: options.webSocketConstructor,
 		});
 	}
@@ -49,7 +47,7 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		return () => layer;
 	}
 	const protocolFor = configuredProtocol();
-	const protocol = protocolFor(undefined);
+	const protocol = Layer.suspend(() => protocolFor(undefined));
 	function observeClient(client: RpcClient.RpcClient.Flat<Rpc.Any | LiveSyncRpc, RpcClientError>, wait: Effect.Effect<void, RpcClientError>) {
 		const observed = new Proxy(client, {
 			apply(target, receiver, args) {
@@ -89,10 +87,6 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 	);
 	const layer = Layer.effect(Client, make).pipe(Layer.provide(protocol));
 	return { activity, connection: Object.assign(layer, { [Activity]: activity.activity, Client, client: directClient, runtime: Client.runtime }) };
-}
-
-function pageRpcUrl() {
-	return new URL("/rpc", typeof location === "undefined" ? undefined : location.href).href;
 }
 
 export const socketIdentity = Atom.make<string | undefined>(undefined);

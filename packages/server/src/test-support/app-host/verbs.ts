@@ -11,6 +11,7 @@ import { fetchRouteVerbs } from "#test/app-host/fetchRouteVerbs.ts";
 import { fieldScopeVerbs } from "#test/app-host/fieldScopeVerbs.ts";
 import { close, hasService } from "#test/app-host/lifecycle.ts";
 import { receiveMaskedFailure } from "#test/app-host/maskedFailureApi.ts";
+import { pageReportVerbs } from "#test/app-host/pageReportVerbs.ts";
 import { requestLoggingVerbs } from "#test/app-host/requestLoggingVerbs.ts";
 import { requests } from "#test/app-host/requests.ts";
 import { runtimeVerbs } from "#test/app-host/runtime.ts";
@@ -37,6 +38,7 @@ export function hostVerbs(state: HostState, story: { tell: (line: string) => voi
 		...browserErrorReadouts(state),
 		connectionSecurity: () => connectionSecurity(state),
 		serverOffersTls: () => serverOffersTls(state),
+		...pageReportVerbs(state, story.tell),
 		...requests(state, story.tell),
 		...requestLoggingVerbs(state, story.tell),
 		receiveMaskedFailure: (interrupt: boolean) => {

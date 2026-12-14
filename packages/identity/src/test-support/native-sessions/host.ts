@@ -86,6 +86,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 	yield* Effect.addFinalizer(() => stop);
 	const context = yield* Layer.build(
 		appHost({
+			browserErrors: { includeUserId: true, log: true, requireSession: true },
 			config: { port: 0 },
 			group: Api,
 			handlers: handlers.pipe(Layer.provideMerge(authenticatedUserWithProviderAccountsLayer())),

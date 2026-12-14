@@ -1,18 +1,16 @@
+import { Effect } from "effect";
 import { useEffect } from "react";
+import { sendErrorReport } from "#client/adapters/sendErrorReport.ts";
 
 export function reportBrowserError(kind: "error" | "unhandledrejection", reason: unknown, message?: string): void {
 	const error = reason instanceof Error ? reason : undefined;
-	void fetch("/_platform/errors", {
-		body: JSON.stringify({
-			kind,
-			message: (error?.message ?? message ?? String(reason)).slice(0, 2048),
-			stack: error?.stack?.slice(0, 8192),
-			url: window.location.href.slice(0, 2048),
-		}),
-		headers: { "content-type": "application/json" },
-		keepalive: true,
-		method: "POST",
-	}).catch(() => undefined);
+	const body = JSON.stringify({
+		kind,
+		message: (error?.message ?? message ?? String(reason)).slice(0, 2048),
+		stack: error?.stack?.slice(0, 8192),
+		url: window.location.href.slice(0, 2048),
+	});
+	Effect.runFork(sendErrorReport(body));
 }
 
 export function useBrowserErrors() {
