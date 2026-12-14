@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { OtlpExporter, OtlpSerialization, OtlpTracer } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
+import { namedHost } from "@shivaedev/contract/namedHost.ts";
 
 export interface BrowserTracingOptions {
 	readonly fetch?: typeof globalThis.fetch;
@@ -61,11 +62,13 @@ const flushWhenHidden = Layer.effectDiscard(
 );
 
 export function browserTracing(options: BrowserTracingOptions = {}) {
-	const tracer = OtlpTracer.layer({
-		maxBatchSize: MAX_BATCH_SIZE,
-		resource: { serviceName: options.serviceName ?? "browser" },
-		url: new URL(BROWSER_TRACES_PATH, window.location.href).href,
-	});
+	const tracer = Layer.suspend(() =>
+		OtlpTracer.layer({
+			maxBatchSize: MAX_BATCH_SIZE,
+			resource: { serviceName: options.serviceName ?? "browser" },
+			url: new URL(BROWSER_TRACES_PATH, namedHost()?.origin ?? window.location.href).href,
+		}),
+	);
 	return flushWhenHidden.pipe(
 		Layer.provideMerge(tracer),
 		Layer.provide(OtlpSerialization.layerJson),

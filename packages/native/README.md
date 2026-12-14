@@ -93,6 +93,8 @@ export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), opt
 
 The generated projects serve the page on the same name, `app.notes.example.com` here. Serve nothing on that name, because Android answers every request to it from the bundle, and do not change it once people have the app: the page's web storage belongs to its origin.
 
+The page also has to know its host, since its own origin is not it. Only the phone shell names one: in the browser entry, before the first render, call `nameHost` with `origin: nativeApp.origin` and the stored credential if `Capacitor.isNativePlatform()`. The same page on the web must not, or a preview deployment's clients would connect to the production host. The example is in [react's README](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell).
+
 ### Connect the app to the site
 
 With `association`, the site states that the installed app is its own: that the two share saved logins, and which links the app may open. `nativeAssociation(app)` is a Layer of routes that serves the file each system reads:

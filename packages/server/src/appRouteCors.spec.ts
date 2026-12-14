@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { corsResponse } from "#test/app-host/siblingOrigins.ts";
+import { corsResponse } from "#test/app-host/corsResponse.ts";
 import { host } from "#test/app-host/story.ts";
 import { trustedOriginRoutes } from "#test/app-host/trustedOriginRoutes.ts";
 

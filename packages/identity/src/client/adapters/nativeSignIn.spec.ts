@@ -1,3 +1,4 @@
+import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { nativeSessions, passwordAccount } from "#test/native-sessions/story.ts";
@@ -71,5 +72,20 @@ nativeSessions.it(
 
 		yield* shellSignsIn("alice");
 		expect(yield* shellReadsProfileOverSocket("alice")).toBe("alice's profile");
+	},
+);
+
+nativeSessions.it(
+	"a host that requires a session for error reports refuses the signed-out shell's and records the one Alice's stored credential signs",
+	shell,
+	function* ({ reportedErrors, shellReportsError, shellSignsIn }) {
+		expect(yield* shellReportsError()).toBe(HttpStatus.fromLiteral("Unauthorized"));
+
+		yield* shellSignsIn("alice");
+
+		yield* outcomes([
+			["signed-in report", () => shellReportsError(), HttpStatus.fromLiteral("Accepted")],
+			["reported errors", () => reportedErrors(), ["alice"]],
+		]);
 	},
 );

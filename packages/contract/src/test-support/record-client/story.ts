@@ -7,8 +7,10 @@ import { isClientSettled } from "#clientActivity.ts";
 import { untilReflected } from "#commandSignal.ts";
 import { forSubject } from "#forSubject.ts";
 import { type ContractsClient, makeClient } from "#makeClient.ts";
+import { nameHost } from "#namedHost.ts";
 import { answered, shown } from "#test/answers.ts";
 import { type RecordClientEngine, recordClientEngine } from "#test/record-client/engine.ts";
+import { Journal } from "#test/record-client/Journal.ts";
 import { Shelf } from "#test/record-client/Shelf.ts";
 import { settled } from "#test/settled.ts";
 
@@ -19,6 +21,20 @@ function inPage(engine: RecordClientEngine, path: string) {
 		() => Effect.sync(() => Reflect.deleteProperty(globalThis, "location")),
 	);
 }
+
+interface BundledPage {
+	readonly bearerToken?: string;
+	readonly hostCredential: string;
+	readonly named?: string;
+	readonly url?: "this host";
+}
+
+const hostNamed = Effect.fnUntraced(function* (engine: RecordClientEngine, { hostCredential, named = engine.origin }: BundledPage) {
+	yield* Effect.acquireRelease(
+		Effect.sync(() => nameHost({ bearerToken: hostCredential === "no sessions" ? null : Effect.succeed(hostCredential), origin: named })),
+		(release) => Effect.sync(release),
+	);
+});
 
 function reflected<A, E>(engine: RecordClientEngine, command: Effect.Effect<A, E, ContractsClient | Reactivity.Reactivity>) {
 	return answered(
@@ -67,6 +83,17 @@ export const recordClientStory = storyKit({
 			return reflected(engine, engine.client.api.tally.bump.run());
 		},
 		count: () => Effect.sync(() => shown(engine.registry.get(engine.views.count), String)),
+		firstUseOutsidePage: (use: "query" | "Effect client") =>
+			Effect.gen(function* () {
+				story.tell(`Node code makes a client that knows no host and uses its ${use}`);
+				const page = makeClient({ shelf: Shelf }, engine.options);
+				return use === "query"
+					? yield* answered(AtomRegistry.getResult(engine.registry, page.api.shelf.titles.query()), String)
+					: yield* answered(
+							Effect.flatMap(page.client, (client) => client["shelf.titles"]()),
+							String,
+						);
+			}),
 		identities: () =>
 			Effect.sync(() => {
 				const perCall = engine.client.api.journal.entries.query(undefined, { serializationKey: "journal", subject: "dana" });
@@ -83,6 +110,20 @@ export const recordClientStory = storyKit({
 			Effect.map(settled(engine.registry, engine.client.api.journal.entries.query(undefined, subject === undefined ? {} : { subject })), (result) =>
 				shown(result, String),
 			),
+		journalInBundle: (page: BundledPage) =>
+			Effect.gen(function* () {
+				story.tell("a page in an app bundle makes its client, names its host and opens its journal");
+				const client = makeClient(
+					{ journal: Journal },
+					{
+						...engine.options,
+						...(page.bearerToken === undefined ? {} : { bearerToken: Effect.succeed(page.bearerToken) }),
+						...(page.url === undefined ? {} : { url: `${engine.origin}/rpc` }),
+					},
+				);
+				yield* hostNamed(engine, page);
+				return shown(yield* settled(engine.registry, client.api.journal.entries.query()), String);
+			}),
 		shelve: (title: string) => {
 			story.tell(`the tab shelves ${title}`);
 			return reflected(engine, engine.client.api.shelf.shelve.run({ title }));
@@ -99,6 +140,14 @@ export const recordClientStory = storyKit({
 				const page = makeClient({ shelf: Shelf }, engine.options);
 				const result = yield* settled(engine.registry, page.api.shelf.titles.query());
 				return shown(result, (titles) => titles.join(", "));
+			}),
+		titlesOverEffectClient: () =>
+			Effect.gen(function* () {
+				story.tell("a page in an app bundle names its host and reads the shelf through its client's Effect client");
+				const page = makeClient({ shelf: Shelf }, engine.options);
+				yield* hostNamed(engine, { hostCredential: "coach" });
+				const client = yield* page.client;
+				return (yield* client["shelf.titles"]()).join(", ");
 			}),
 		watchesBoundJournal: () => {
 			story.tell("the coach watches dana's journal live through the client bound to dana");

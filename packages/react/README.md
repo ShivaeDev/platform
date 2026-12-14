@@ -385,6 +385,39 @@ const connect = () => makeClient({ notes: Notes }).api.notes;
 
 `Notes` is the application's contract and `readStoredSession` its session read. The application implements `onAppResume` and `onNetworkReturn`, each returning its unsubscribe function. `ResumeSource` is an Effect reference that the session check and each client read from their atom runtime, so one global layer reaches them all and they ask again on the same events. `SessionBoundary` mounts the bound connection, and native notifications and the window's visible events reopen the subscription and reconcile its tracked queries. Disposing the session's registry releases the native listeners. Without the layer, the reference's default watches the browser window.
 
+#### Name the host of a native shell
+
+A native shell's page comes from the app bundle, so its own origin is not the host. Name the host and the credential its requests carry once, with `nameHost` from `@shivaedev/contract/namedHost.ts`. Do it in the browser entry before the first render, because clients read the host when they connect and the tracer when its layer is built. Only the phone shell names a host; with Capacitor, ask it:
+
+```ts
+import { Capacitor } from "@capacitor/core";
+import { Effect } from "effect";
+import { nameHost } from "@shivaedev/contract/namedHost.ts";
+import { storedCredential } from "@shivaedev/identity/client/SessionCredential.ts";
+import { secureCredential } from "#client/adapters/secureCredential.ts";
+import { nativeApp } from "#nativeApp.ts";
+
+if (Capacitor.isNativePlatform()) {
+	nameHost({ origin: nativeApp.origin, bearerToken: Effect.provide(storedCredential, secureCredential) });
+}
+```
+
+Without the condition the same page served on the web would name that host too, and a preview deployment's clients would connect to the named production host.
+
+`nativeApp` is the app's declaration from [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#declare-the-app), and `secureCredential` the Layer over the shell's secure storage; identity's README [shows one](https://github.com/ShivaeDev/platform/tree/main/packages/identity#bundled-native-clients). Both keys are required: for a host without sessions, write `bearerToken: null`. `nameHost` throws unless `origin` is an exact `https` origin, or an `http` one on a loopback host such as `http://localhost:3000`. It returns a function that takes the name back, for tests.
+
+From then on these go to the named host:
+
+| What                                                      | Credential                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Contract clients, unless their own `url` says otherwise   | `bearerToken`, read at each connection; a client's own `bearerToken` wins |
+| `useBrowserErrors` and `SessionApp`'s route error reports | `bearerToken`, and never a cookie                                         |
+| `browserTracing`                                          | None, because the trace route asks for no session                         |
+
+A host whose `browserErrors` sets `requireSession` then records a signed-in page's errors and refuses a signed-out page's. An error report follows no redirect. When the credential lookup fails or takes longer than 3 seconds, the report is sent without a credential and the console says so. Reports within 10 seconds of a lookup reuse its answer. A page on the host's own origin reports with its cookie and no credential, whether it names the host or not. The host accepts the page when its auth declaration lists the page's origin in [`nativeOrigins`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#bundled-native-clients).
+
+`hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts` returns the named host's origin, or the page's own when none is named. Build links that leave the app with it, such as an invite link, instead of `window.location.origin`. The application makes its own auth client, so in the shell pass that client `baseURL: nativeApp.origin`.
+
 #### Detect a deployment
 
 Configure the host's `config.buildVersion` with the deployed build ID and embed that same ID in the browser bundle. Create one `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts` per registry owner. Pass the same connection options as the application's contract clients so version announcements share their live socket. Its `state` atom holds the announced `version` and `available`, which is `true` once the host announces a build other than `loadedVersion`; `reload` is the callback the application passed.
@@ -1329,7 +1362,7 @@ The package needs Node 24 or newer.
 
 ## Browser traces
 
-`browserTracing(options?)` from `@shivaedev/react/client/adapters/browserTracing.ts` is a Layer that provides Effect's OTLP tracer, exporting JSON to `appHost`'s browser trace route at the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names. Add it to every atom runtime once at startup, before the first atom runs:
+`browserTracing(options?)` from `@shivaedev/react/client/adapters/browserTracing.ts` is a Layer that provides Effect's OTLP tracer, exporting JSON to `appHost`'s browser trace route at the path `BROWSER_TRACES_PATH` from `@shivaedev/contract/browserTraces.ts` names. The route is on the page's own origin, or on the host that [`nameHost`](#name-the-host-of-a-native-shell) names. Add the layer to every atom runtime once at startup, before the first atom runs:
 
 ```ts
 import * as Atom from "effect/reactivity/Atom";
@@ -1342,6 +1375,6 @@ The page's atom registry is never disposed, so the layer flushes buffered spans 
 
 ## Browser errors
 
-Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component, outside the signed-in subtree. It forwards uncaught window errors and unhandled promise rejections to `appHost`'s `POST /_platform/errors` route, using the current page URL and available message and stack. Unmounting removes both listeners. Failed reporting requests are discarded. `SessionApp`'s router reports each page that throws or fails to load to the same route with kind `error`, so the error reaches the host while the page shows its [failure screen](#when-a-page-fails) or its route's own. The starter mounts it by default.
+Mount `useBrowserErrors` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once in the root component, outside the signed-in subtree. It forwards uncaught window errors and unhandled promise rejections to `appHost`'s `POST /_platform/errors` route, using the current page URL and available message and stack. A page the host did not serve names its host with [`nameHost`](#name-the-host-of-a-native-shell). Unmounting removes both listeners. Failed reporting requests are discarded. `SessionApp`'s router reports each page that throws or fails to load to the same route with kind `error`, so the error reaches the host while the page shows its [failure screen](#when-a-page-fails) or its route's own. The starter mounts it by default.
 
 The server rate-limits and redacts browser reports before sending them to Railway tracing alongside server errors and traces. Browser code receives no exporter credentials. See the [server guide](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md) for the route and local trace setup.

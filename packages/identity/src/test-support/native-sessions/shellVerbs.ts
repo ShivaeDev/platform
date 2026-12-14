@@ -1,7 +1,7 @@
 import { Deferred, Effect, Fiber, Predicate } from "effect";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { callers } from "#test/native-sessions/callers.ts";
-import type { Host } from "#test/native-sessions/host.ts";
+import { type Host, NATIVE_ORIGIN } from "#test/native-sessions/host.ts";
 import { type Account, authRequest } from "#test/native-sessions/requests.ts";
 import { nativeShell } from "#test/native-sessions/shell.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
@@ -26,6 +26,12 @@ export function shellVerbs(host: Host, accounts: ReadonlyMap<string, Account>, t
 				? Effect.die("No session check is held")
 				: Deferred.succeed(held.release, undefined).pipe(Effect.andThen(Fiber.join(held.check)));
 		},
+		reportedErrors: () =>
+			Effect.sync(() =>
+				host.logs
+					.filter(({ annotations }) => annotations["browser.kind"] !== undefined)
+					.map(({ annotations }) => nameOf(String(annotations["user.id"])) ?? "an unknown user"),
+			),
 		shellChecksSession: () => {
 			tell("the shell checks its session through its auth client");
 			return checkSession;
@@ -42,6 +48,21 @@ export function shellVerbs(host: Host, accounts: ReadonlyMap<string, Account>, t
 				const answer = yield* answered(Effect.scoped(shell.readOverSocket(account(owner).user.id)));
 				return Predicate.hasProperty(answer, "id") ? `${nameOf(answer.id) ?? "an unknown user"}'s profile` : answer;
 			}),
+		shellReportsError: () => {
+			tell("the shell reports an error with the credential it stores");
+			const stored = shell.credential.stored.value;
+			return Effect.promise(() =>
+				fetch(`${host.baseUrl}/_platform/errors`, {
+					body: JSON.stringify({ kind: "error", message: "Cannot open the note", url: `${NATIVE_ORIGIN}/notes` }),
+					headers: {
+						"content-type": "application/json",
+						origin: NATIVE_ORIGIN,
+						...(stored === null ? {} : { authorization: `Bearer ${stored}` }),
+					},
+					method: "POST",
+				}),
+			).pipe(Effect.map(({ status }) => status));
+		},
 		shellSendsHeldSessionCheck: () =>
 			Effect.gen(function* () {
 				tell("the shell sends a session check whose answer the network holds");

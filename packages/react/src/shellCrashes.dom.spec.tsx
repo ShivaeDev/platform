@@ -1,5 +1,7 @@
+import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { bundledApp } from "#test/session-app/bundled.ts";
 import { openedAt, sessionApps } from "#test/session-app/story.tsx";
 
 function report(message: string) {
@@ -126,3 +128,21 @@ for (const [part, path, options, crash] of [
 		},
 	);
 }
+
+sessionApps.it(
+	"an app in an app bundle whose shell throws while rendering shows the failure screen, and the named host records the crash under alice's name",
+	[bundledApp, brokenShell],
+	function* ({ failure, hostReports }) {
+		yield* outcomes([
+			["failure", () => failure(), [FAILURE_SCREEN]],
+			[
+				"host reports",
+				() => hostReports(),
+				{
+					answered: [{ path: "/_platform/errors", status: HttpStatus.fromLiteral("Accepted") }],
+					logged: [{ message: "Broken shell", user: "alice" }],
+				},
+			],
+		]);
+	},
+);

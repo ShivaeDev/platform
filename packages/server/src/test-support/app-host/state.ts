@@ -1,6 +1,7 @@
 import type { Agent } from "node:http";
 import { type Cause, type Deferred, Effect, Layer, type LogLevel, type Tracer } from "effect";
 import type { HttpRouter, HttpServer } from "effect/http";
+import type { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
 import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -38,6 +39,7 @@ export interface HostState {
 	lookups: string[];
 	loopback: boolean;
 	minimumLogLevel: LogLevel.LogLevel;
+	nativeOrigins?: NativeOrigins;
 	nativeSpans: Tracer.NativeSpan[];
 	process: Layer.Layer<never>;
 	proxy?: Effect.Success<ReturnType<typeof disconnectProxy>>;

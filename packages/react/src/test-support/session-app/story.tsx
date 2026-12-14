@@ -7,6 +7,7 @@ import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AppConnection, clientApp } from "#client/app.ts";
+import type { PageAnswer } from "#test/native-page/visit.ts";
 import type { Screen } from "#test/Screen.ts";
 import { screenKit } from "#test/screenKit.ts";
 import { authOwner, CHECKS, type Viewer } from "#test/session-app/authOwner.tsx";
@@ -17,6 +18,11 @@ import { accountModule, brokenModule, countModule, crashingModule, diaryModule, 
 import { type PageFault, PageFaultContext } from "#test/session-app/PageFaultContext.ts";
 import { recordHeadings } from "#test/session-app/recordHeadings.ts";
 import { ROUTINGS, type Routing, SITES } from "#test/session-app/sites.ts";
+
+interface HostReports {
+	readonly answered: readonly PageAnswer[];
+	readonly logged: readonly { readonly message: string; readonly user: unknown }[];
+}
 
 interface State {
 	readonly backend: SessionBackend;
@@ -30,6 +36,7 @@ interface State {
 	readonly fault: PageFault;
 	readonly headings: string[];
 	history?: RouterHistory | "browser";
+	hostReports?: Effect.Effect<HostReports>;
 	readonly nativeResumes: Set<() => void>;
 	signedOut: boolean;
 	readonly signOutResponse: PromiseWithResolvers<void>;
@@ -130,6 +137,7 @@ export const sessionApps = storyKit(
 				),
 			heading: () => Effect.sync(() => opened(state).container.querySelector("h1")?.textContent ?? "no heading"),
 			headingsShown: () => Effect.sync(() => [...state.headings]),
+			hostReports: () => state.hostReports ?? Effect.die("No host is open; give the story the bundledApp trait"),
 			location: () => Effect.sync(() => opened(state).location().href),
 			minutePasses: () =>
 				settled(state, screen, () =>

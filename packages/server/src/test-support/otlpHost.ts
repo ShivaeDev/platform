@@ -15,6 +15,8 @@ export function otlpHost(state: HostState) {
 		handlers: pingHandlers,
 		routes: state.routes,
 		rpcPath: state.rpcPath,
-		...(state.loopback ? { policy: "loopback" as const } : { sessions: Layer.succeed(SessionPolicy, sessions(state.lookups)) }),
+		...(state.loopback
+			? { policy: "loopback" as const }
+			: { sessions: Layer.succeed(SessionPolicy, { ...sessions(state.lookups), nativeOrigins: state.nativeOrigins }) }),
 	});
 }
