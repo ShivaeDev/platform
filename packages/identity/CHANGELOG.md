@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.4 - 2026-12-14
+
+### Fixed
+
+- `sessionCredentialPlugin` clears no stored credential when a session check carried none. Such a check could wipe a sign-in saved while a slow storage was still clearing, and a login that a locked iPhone reads as missing.
+
 ## 0.55.3 - 2026-12-14
 
 ### Changed

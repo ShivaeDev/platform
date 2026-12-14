@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0 - 2026-12-14
+
+### Added
+
+- `fakePhone` from `@shivaedev/test-kits/native/adapters/fakePhone.ts` runs an application's phone entry in a story with only the phone's plugins faked. It needs `@shivaedev/native` and the Capacitor packages, which are optional peers.
+
 ## 0.32.6 - 2026-12-14
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.10 - 2026-12-14
+
+### Changed
+
+- `vite build --mode native` prerenders no marketing pages, because the installed app opens its bundled `index.html`.
+
 ## 0.19.9 - 2026-12-14
 
 ### Changed

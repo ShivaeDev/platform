@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.68.0 - 2026-12-14
+
+### Added
+
+- `domHistoryIndex()` from `@shivaedev/test-story/server/adapters/domHistoryIndex.ts` says how many entries the document's history holds before the current one.
+
 ## 0.67.3 - 2026-12-14
 
 ### Changed
