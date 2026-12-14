@@ -1,9 +1,10 @@
-import { useAtomSet } from "@effect/atom-react";
-import { Link } from "@tanstack/react-router";
+import { useAtomSet, useAtomSuspense } from "@effect/atom-react";
+import { CatchBoundary, type ErrorComponentProps, Link, notFound, useRouter } from "@tanstack/react-router";
 import { Effect, Option, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
+import { type ReactElement, type ReactNode, useContext, useMemo, useReducer, useState } from "react";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { useLeaveSession, useSignOut } from "#client/adapters/useSignOut.ts";
 import { type Notice, NoticeHost } from "#client/notices.ts";
 import { useQuery } from "#client/resultState.ts";
@@ -11,7 +12,8 @@ import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useShellQuery } from "#client/shellQuery.ts";
 import { useNow } from "#client/useNow.ts";
 import { AccountDeletionRequestContext } from "#test/session-app/AccountDeletionRequestContext.ts";
-import type { Diary } from "#test/session-app/backend.ts";
+import type { Almanac, Diary } from "#test/session-app/backend.ts";
+import { PageFaultContext } from "#test/session-app/PageFaultContext.ts";
 
 export function SignIn({ title = "Sign in" }: { readonly title?: string }): ReactElement {
 	const recheck = useSessionRecheck();
@@ -90,6 +92,68 @@ export function Broken(): ReactElement {
 	throw new Error("Broken screen");
 }
 
+export function FragilePage(): ReactElement {
+	const [, handleRender] = useReducer((count: number) => count + 1, 0);
+	if (useContext(PageFaultContext).broken) {
+		throw new Error("Broken screen");
+	}
+	return (
+		<main>
+			<h1>Fragile page</h1>
+			<button onClick={handleRender} type="button">
+				Render again
+			</button>
+		</main>
+	);
+}
+
+export function OwnErrorScreen({ error, reset: handleReset }: ErrorComponentProps): ReactElement {
+	const message = error instanceof Error ? error.message : "Not an error";
+	return (
+		<main>
+			<h1>{message}</h1>
+			<button onClick={handleReset} type="button">
+				Try again
+			</button>
+		</main>
+	);
+}
+
+export function RetryScreen({ retry }: { readonly retry: () => Promise<void> }): ReactElement {
+	function handleRetry() {
+		void retry();
+	}
+	return (
+		<main>
+			<h1>Broken screen</h1>
+			<button onClick={handleRetry} type="button">
+				Try again
+			</button>
+		</main>
+	);
+}
+
+export function ReloadingErrorScreen(): ReactElement {
+	const router = useRouter();
+	return <RetryScreen retry={() => router.invalidate()} />;
+}
+
+export function AlmanacPage({ almanac }: { readonly almanac: ContractClient<typeof Almanac> }): ReactElement {
+	const today = useAtomSuspense(almanac.today.query());
+	return <h1>{today.value}</h1>;
+}
+
+export function MissingPage(): ReactElement {
+	throw notFound();
+}
+
+const closed = Atom.make(Effect.fail(new Forbidden({ message: "Closed to alice" })));
+
+export function ClosedPage(): ReactElement {
+	useQuery(closed);
+	return <h1>Closed</h1>;
+}
+
 function workspaceName(data: unknown): string {
 	return Predicate.hasProperty(data, "name") && Predicate.isString(data.name) ? data.name : "an unnamed workspace";
 }
@@ -121,6 +185,24 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 			<WorkspaceBar />
 			{children}
 		</div>
+	);
+}
+
+function AppCrashed(): ReactElement {
+	return <h1>The app crashed</h1>;
+}
+
+export function ShellWithBoundary({ children }: { readonly children: ReactNode }): ReactElement {
+	return (
+		<Shell>
+			<nav>
+				<Link to="/count">Count</Link>
+				<Link to="/fragile">Fragile</Link>
+			</nav>
+			<CatchBoundary errorComponent={AppCrashed} getResetKey={() => "app"}>
+				{children}
+			</CatchBoundary>
+		</Shell>
 	);
 }
 

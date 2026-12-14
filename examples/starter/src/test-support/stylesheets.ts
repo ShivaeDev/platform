@@ -34,6 +34,11 @@ export const stylesheets = storyKit({
 					.join("\n");
 			}
 		},
+		// Development nests the width query inside the rule and production puts it around the rule, so both contain this declaration.
+		displayFromSmallScreens: (display: string) => {
+			const rule = new RegExp(String.raw`\.sm\\:${display}\s*\{[^}]*display:\s*(?<display>[\w\-]+)`, "u").exec(engine.css);
+			return rule?.groups?.display ?? `no .sm:${display} rule`;
+		},
 		ruleFor: (utility: string) => {
 			const rule = new RegExp(String.raw`\.text-${utility}\s*\{[^}]*\}`, "u").exec(engine.css);
 			return rule?.[0] ?? `no .text-${utility} rule`;

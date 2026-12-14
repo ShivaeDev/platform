@@ -99,14 +99,7 @@ function UserRows<TRole extends string>({ data, ...controls }: RoleControls<TRol
 	);
 }
 export function UsersTable<TRole extends string>({ data, ...controls }: RoleControls<TRole> & { readonly data: UsersList }) {
-	const permission = !data.canChangeRoles && <p>Permission to assign roles is required to change roles.</p>;
-	const users = data.users.length === 0 ? <p>No users.</p> : <UserRows {...controls} data={data} />;
-	return (
-		<div className="space-y-4">
-			{permission}
-			{users}
-		</div>
-	);
+	return data.users.length === 0 ? <p>No users.</p> : <UserRows {...controls} data={data} />;
 }
 
 function UserHeaders({ canDeleteUsers }: { readonly canDeleteUsers: boolean }) {

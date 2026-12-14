@@ -3,7 +3,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { loadQuery } from "#adapters/loadQuery.ts";
-import { useQueryRetry } from "#adapters/useQueryRetry.ts";
+import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
 import type { FailureChoices, HandleAppRejections, QueryFailuresOption, Unhandled } from "#client/failures.ts";
 import type { NoticeDescriptor } from "#client/notices.ts";
 import { type LoadedQueryState, useLoadedQueryState } from "#client/useLoaderQuery.ts";

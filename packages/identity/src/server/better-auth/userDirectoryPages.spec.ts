@@ -9,6 +9,8 @@ import {
 	userDirectory,
 	usernameAccounts,
 	usernameUserDirectory,
+	uuidAccounts,
+	uuidUserDirectory,
 } from "#test/better-auth/userDirectory.ts";
 
 for (const [kit, mapping] of [
@@ -49,6 +51,16 @@ userDirectory.it("an empty page and an exact final page have no continuation", [
 		["page beyond the final user", () => list({ cursor: "carol", limit: 2 }), { next: Option.none(), users: [] }],
 		["exact final page", () => list({ limit: 3 }), { next: Option.none() }],
 	]);
+});
+
+uuidUserDirectory.it("pages through users whose ids are uuids from the first page", [uuidAccounts], function* ({ list }) {
+	const first = yield* list({ limit: 2 });
+	expect(first.users.map(({ name }) => name)).toStrictEqual(["Alice", "Bob"]);
+
+	const second = yield* list({ cursor: Option.getOrThrow(first.next), limit: 2 });
+
+	expect(second.users.map(({ name }) => name)).toStrictEqual(["Carol"]);
+	expect(second.next).toStrictEqual(Option.none());
 });
 
 userDirectory.it("a missing user's role has a typed failure", [], function* ({ role }) {
