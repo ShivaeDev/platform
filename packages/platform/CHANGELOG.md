@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.68.0 - 2026-12-14
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.36.4 to 0.36.5.
+- Update `@shivaedev/email` from 0.11.10 to 0.11.11.
+- Update `@shivaedev/identity` from 0.55.3 to 0.55.4.
+- Update `@shivaedev/mcp` from 0.15.4 to 0.15.5.
+- Update `@shivaedev/native` from 0.2.0 to 0.3.0.
+- Update `@shivaedev/react` from 0.77.0 to 0.78.0.
+- Update `@shivaedev/server` from 0.58.4 to 0.58.5.
+
+### Breaking
+
+- `@shivaedev/react`: In an installed app, which is a page whose named host is another origin than its own, a signed-out visitor at `/` goes to `/sign-in` instead of to the marketing home. Give a page that explains the app a path of its own, such as `/about`.
+
 ## 0.67.1 - 2026-12-14
 
 ### Changed

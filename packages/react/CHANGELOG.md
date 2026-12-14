@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.78.0 - 2026-12-14
+
+### Fixed
+
+- Signing in on a page with the `capacitor:` scheme, which an installed app has on iOS, returns to the page that asked for the sign-in. It always went to `/`.
+
+### Breaking
+
+- In an installed app, which is a page whose named host is another origin than its own, a signed-out visitor at `/` goes to `/sign-in` instead of to the marketing home. Give a page that explains the app a path of its own, such as `/about`.
+
 ## 0.77.0 - 2026-12-14
 
 ### Added

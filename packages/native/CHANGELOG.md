@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-12-14
+
+### Added
+
+- `startNative(app, render)` from `@shivaedev/native/client/startNative.ts` starts the application in the installed app. It names the host, keeps the login in the phone's secure storage, rechecks the session and live data when the person returns, opens the links the declaration names, answers Android's back gesture and gives the system bars the page's theme. A failed start is a typed `NativeStartFailed`.
+- `@shivaedev/native/safe-area.css` defines `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`.
+
+### Changed
+
+- The iOS project's deployment target is 16.4 instead of 15.0, the first iOS whose WebView can parse the page.
+
 ## 0.2.0 - 2026-12-14
 
 ### Added
