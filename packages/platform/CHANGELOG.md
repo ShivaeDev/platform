@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.65.0 - 2026-12-14
+
+### Added
+
+- depends on `@shivaedev/native`.
+
 ## 0.64.0 - 2026-12-14
 
 ### Changed
