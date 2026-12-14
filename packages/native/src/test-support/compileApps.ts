@@ -1,0 +1,30 @@
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Console, Effect, FileSystem, Path } from "effect";
+import { notes } from "#test/notes.ts";
+import { writeNotesApp } from "#test/notesApp.ts";
+
+const APPS = {
+	everything: {
+		...notes.app,
+		appScheme: true,
+		association: { ...notes.association, links: ["/join/*", "/reset-password"] },
+		background: "#f6f8fa",
+		name: "Tom & Ana's Notes",
+	},
+	required: notes.app,
+} as const;
+
+// Writes two applications for a real Gradle and Xcode to compile: one declares only what it has to, one everything it can.
+const main = Effect.gen(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const folder = yield* path.fromFileUrl(new URL("../../.compile", import.meta.url));
+	yield* fs.remove(folder, { force: true, recursive: true });
+	for (const [name, app] of Object.entries(APPS)) {
+		yield* writeNotesApp(path.join(folder, name), app);
+		yield* Console.log(path.join(folder, name));
+	}
+});
+
+NodeRuntime.runMain(main.pipe(Effect.provide(NodeServices.layer)));

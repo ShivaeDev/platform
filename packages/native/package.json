@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/native",
 	"version": "0.1.0",
-	"description": "One declaration of a web application's phone app, and the server side it needs",
+	"description": "One declaration of a web application's phone app, the Android and iOS projects made from it, and the server side it needs",
 	"keywords": [
 		"capacitor",
 		"effect"
@@ -24,7 +24,8 @@
 			"@shivaedev/source": "./src/*.ts",
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
-		}
+		},
+		"#package.json": "./package.json"
 	},
 	"exports": {
 		"./*.ts": {
@@ -33,6 +34,9 @@
 			"default": "./dist/*.js"
 		},
 		"./package.json": "./package.json"
+	},
+	"bin": {
+		"shivaedev-native": "./bin/source.ts"
 	},
 	"files": [
 		"dist",
@@ -49,7 +53,18 @@
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"
 	},
+	"dependencies": {
+		"@shivaedev/command": "workspace:*"
+	},
 	"devDependencies": {
+		"@aparajita/capacitor-secure-storage": "catalog:",
+		"@capacitor/android": "catalog:",
+		"@capacitor/app": "catalog:",
+		"@capacitor/cli": "catalog:",
+		"@capacitor/core": "catalog:",
+		"@capacitor/ios": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/server": "workspace:*",
@@ -57,16 +72,48 @@
 		"@types/node": "catalog:",
 		"effect": "catalog:",
 		"typescript": "catalog:",
+		"vite": "catalog:",
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
+		"@aparajita/capacitor-secure-storage": "catalog:",
+		"@capacitor/android": "catalog:",
+		"@capacitor/app": "catalog:",
+		"@capacitor/cli": "catalog:",
+		"@capacitor/core": "catalog:",
+		"@capacitor/ios": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"@effect/platform-node-shared": "catalog:",
 		"effect": "catalog:"
+	},
+	"peerDependenciesMeta": {
+		"@aparajita/capacitor-secure-storage": {
+			"optional": true
+		},
+		"@capacitor/android": {
+			"optional": true
+		},
+		"@capacitor/app": {
+			"optional": true
+		},
+		"@capacitor/cli": {
+			"optional": true
+		},
+		"@capacitor/core": {
+			"optional": true
+		},
+		"@capacitor/ios": {
+			"optional": true
+		}
 	},
 	"engines": {
 		"node": ">=24"
 	},
 	"publishConfig": {
 		"access": "public",
+		"bin": {
+			"shivaedev-native": "./dist/cli.js"
+		},
 		"provenance": true
 	}
 }

@@ -17,3 +17,4 @@ coverage/
 .amp/portals/*
 **/src/generated/*
 !**/src/generated/README.md
+packages/native/.compile/

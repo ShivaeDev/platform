@@ -1,0 +1,65 @@
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { Effect, FileSystem, Path } from "effect";
+import type { NativeApp } from "#NativeApp.ts";
+import { png } from "#test/png.ts";
+
+// What the application lists itself, linked from this package's own install so it resolves as an application's packages do.
+const DEPENDENCIES = {
+	"@aparajita/capacitor-secure-storage": createRequire(import.meta.url).resolve("@aparajita/capacitor-secure-storage/package.json"),
+	"@capacitor/android": createRequire(import.meta.url).resolve("@capacitor/android/package.json"),
+	"@capacitor/app": createRequire(import.meta.url).resolve("@capacitor/app/package.json"),
+	"@capacitor/cli": createRequire(import.meta.url).resolve("@capacitor/cli/package.json"),
+	"@capacitor/core": createRequire(import.meta.url).resolve("@capacitor/core/package.json"),
+	"@capacitor/ios": createRequire(import.meta.url).resolve("@capacitor/ios/package.json"),
+	"@shivaedev/native": fileURLToPath(new URL("../../package.json", import.meta.url)),
+	effect: createRequire(import.meta.url).resolve("effect/package.json"),
+	vite: createRequire(import.meta.url).resolve("vite/package.json"),
+} as const;
+
+export const PAGE = `<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>Notes</title>
+	</head>
+	<body style="margin: 0; background: #0d1117; color: #f0f6fc; font: 20px system-ui">
+		<main style="padding: calc(env(safe-area-inset-top) + 24px) 24px">Notes</main>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>
+`;
+
+export function declarationOf(app: NativeApp): string {
+	return `import { defineNativeApp } from "@shivaedev/native/defineNativeApp.ts";\n\nexport const nativeApp = defineNativeApp(${JSON.stringify(app, undefined, "\t")});\n`;
+}
+
+export const writeFiles = Effect.fn("NativeStory.writeFiles")(function* (root: string, files: Readonly<Record<string, Uint8Array | string>>) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	for (const [file, content] of Object.entries(files)) {
+		yield* fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true });
+		yield* fs.writeFile(path.join(root, file), typeof content === "string" ? new TextEncoder().encode(content) : content);
+	}
+});
+
+// An application with a page, its two pictures and the declaration, and nothing generated yet.
+export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (root: string, app: NativeApp) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const dependencies = Object.fromEntries(Object.keys(DEPENDENCIES).map((name) => [name, "*"]));
+	yield* writeFiles(root, {
+		"index.html": PAGE,
+		"native/icon.png": png({ alpha: false }),
+		"native/mark.png": png({ alpha: true }),
+		"package.json": `${JSON.stringify({ dependencies, name: "notes", private: true, type: "module" }, undefined, "\t")}\n`,
+		"src/main.ts": 'document.documentElement.lang = "en";\n',
+		"src/nativeApp.ts": declarationOf(app),
+	});
+	for (const [name, manifest] of Object.entries(DEPENDENCIES)) {
+		const link = path.join(root, "node_modules", name);
+		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
+		yield* fs.symlink(path.dirname(manifest), link);
+	}
+});

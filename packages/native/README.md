@@ -1,17 +1,22 @@
 # @shivaedev/native
 
-One declaration of the phone app that wraps your web application, and the server side that app needs: the origins its page calls from, and the files that let Android and iOS connect it to your site.
+One declaration of the phone app that wraps your web application, and everything made from it: the Android and iOS projects, the origins its page calls from, and the files that let both systems connect it to your site.
 
 ## Why you want this
 
-A phone app that shows your web application is a separate client with its own identity. Your auth has to admit the origin of its page, Android wants a file on your site that names its signing certificate, and iOS wants another that names its Apple team. Nothing complains when a file is wrong, because the phone just ignores it. Write the facts once and derive the rest:
+A phone app that shows your web application is a separate client with its own identity, written down in two native projects, in your auth and on your site. Every copy has to agree, each Capacitor upgrade is a merge by hand into both projects, and nothing complains when one is wrong, because the phone just ignores it. Write the facts once:
 
 ```ts
 import { defineNativeApp } from "@shivaedev/native/defineNativeApp.ts";
 
 export const nativeApp = defineNativeApp({
 	id: "com.example.notes",
+	name: "Notes",
 	origin: "https://notes.example.com",
+	background: "#0d1117",
+	icon: "native/icon.png",
+	mark: "native/mark.png",
+	collects: ["Name", "EmailAddress", "UserID"],
 	association: {
 		appleTeam: "ABCDE12345",
 		links: ["/join/*", "/reset-password"],
@@ -20,21 +25,45 @@ export const nativeApp = defineNativeApp({
 });
 ```
 
+One command turns them into the `android/` and `ios/` projects, which are generated like any other output and never edited or committed:
+
+```sh
+pnpm shivaedev-native sync
+```
+
 ## Using it
 
 ### What the package does and does not do
 
-The package holds the declaration and what the application's host does with it. It does not create the Android or iOS project, configure Capacitor or run in the phone's page; the application keeps those itself and repeats the id and the page's hostname there.
+The package holds the declaration, generates the native projects from it and gives the application's host its side. It has no code for the phone's page yet, so the application starts its client there itself, and it does not sign or upload a build.
 
 ### Declare the app
 
-Keep the declaration in one file, such as `src/nativeApp.ts`. It is plain data and the module imports only `effect`, so browser code, server code and build scripts can all read it.
+Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is plain data and the module imports only `effect`, so browser code, server code and build scripts can all read it.
 
 - `id` is the Android application id and the iOS bundle id. Both stores have to accept it, so it is names of letters and digits joined by dots, without `-` or `_`. A store never lets you change it.
+- `name` is what the phone writes under the icon.
 - `origin` is the host the app talks to: an `https` origin in lower case with nothing after the host but a port, if it is not 443.
+- `background` is the color of the launch screen, of the icon behind the mark and of the app until the page draws. The status bar's text is light or dark to suit it.
+- `icon` and `mark` are PNG files of 1024x1024 pixels, as paths from the application's folder. The icon is the iOS icon and has no alpha channel, because the App Store refuses one. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture: Android crops it to the launcher's shape, and both launch screens show it.
+- `collects` names the data the app collects, in the words of Apple's privacy manifest, such as `EmailAddress`. The manifest says that each is linked to the person, serves the app itself and is not used for tracking.
+- `appScheme: true` is optional and lets links that start with the app's id open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build answers to its own id, `com.example.notes.debug`.
 - `association` is optional and connects the installed app to the site, as described below.
 
 `defineNativeApp` throws when a value is wrong or a key is unknown, so a mistake stops the program that imports the file. The message says what was expected and where, such as `at ["association"]["links"][1]`, and lists every problem at once. `NativeApp` from `@shivaedev/native/NativeApp.ts` is the declaration's type.
+
+### Generate the projects
+
+Run `shivaedev-native sync` in the application's folder after a change to the declaration, the page or the installed plugins, or `shivaedev-native sync android` or `ios` for one of them. It builds the page with `vite build --mode native` into `dist-native/`, writes `capacitor.config.json`, `android/` and `ios/`, and has Capacitor link the page and the native plugins into both. Then Android Studio, Gradle or Xcode build them as they build any other Capacitor project. The page's `index.html` has to say `viewport-fit=cover`, because without it the phone reports no safe areas to the page.
+
+The projects hold what the declaration asks for and nothing else: an app without optional keys asks Android for `INTERNET` alone, and opens no links. A key you remove takes its entries with it on the next run. A run that changes nothing writes nothing, so Gradle and Xcode build only what changed.
+
+Change the declaration, not the projects: a run puts back every generated file that was edited. Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it like an installed one. Whatever Capacitor plugin the application lists is linked with the permissions its own manifest brings.
+
+`sync` adds what it generates to `.gitignore` when git does not ignore it yet. It checks everything before it writes, and refuses to touch:
+
+- an `android/`, `ios/` or `capacitor.config.json` it did not generate, and a `capacitor.config.ts` or `.js`, which Capacitor would read instead. Move or delete them to start generating.
+- a Capacitor version whose project template it does not know. The message names the version and what changed.
 
 ### Admit the app's page
 
@@ -48,7 +77,7 @@ import { nativeApp } from "#nativeApp.ts";
 export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), options: {} });
 ```
 
-Set Capacitor's `server.hostname` to the same name, `app.notes.example.com` here. Serve nothing on that name, because Android answers every request to it from the bundle, and do not change it once people have the app: the page's web storage belongs to its origin.
+The generated projects serve the page on the same name, `app.notes.example.com` here. Serve nothing on that name, because Android answers every request to it from the bundle, and do not change it once people have the app: the page's web storage belongs to its origin.
 
 ### Connect the app to the site
 
@@ -73,14 +102,17 @@ const host = appHost({ group, handlers, routes: Layer.mergeAll(mounted.routes, n
 
 Without `association` the Layer adds no route.
 
-The files are the site's half. The installed app has to claim the site too, and this package does not write that half:
-
-- On iOS, the Associated Domains entitlement lists `webcredentials:notes.example.com` for logins and `applinks:notes.example.com` for links.
-- On Android, links need a verified intent filter. The Android file covers the whole host, so the intent filter alone decides which paths open the app there.
-- On Android, shared logins need either an `asset_statements` entry in the app's manifest that includes `https://notes.example.com/.well-known/assetlinks.json`, or credential sharing turned on for the domain in Play Console. Google's [credential sharing guide](https://developers.google.com/identity/credential-sharing/set-up) shows both.
+The files are the site's half. `shivaedev-native sync` writes the app's half into the projects: the Associated Domains entitlement on iOS, and on Android an `asset_statements` entry that includes the site's file, which [credential sharing](https://developers.google.com/identity/credential-sharing/set-up) asks for, and a verified intent filter with each declared link. The Android file covers the whole host, so that filter alone decides which paths open the app there.
 
 The statements name the host, `notes.example.com`, while the app's page is on `app.notes.example.com`. Whether a password manager offers the site's logins on that page is its own decision, and this package's tests do not cover it, so try it on a phone.
 
-### Availability
+### Install
 
-Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect`.
+Applications on `@shivaedev/platform` already have this package and import it by name. A library installs `@shivaedev/native` directly. It needs `effect` and, for the command, `@effect/platform-node`. Capacitor and its plugins are optional peers, so an application that only declares its app installs none. The command needs them in the application's own `package.json`, beside `vite`, and refuses to run without them, printing the `pnpm add` that is missing:
+
+```sh
+pnpm add @capacitor/core @capacitor/android @capacitor/ios @capacitor/app @aparajita/capacitor-secure-storage
+pnpm add --save-dev @capacitor/cli
+```
+
+Compiling needs a JDK 21 and the Android SDK, or Xcode on a Mac.
