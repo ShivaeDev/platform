@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { HttpRouter } from "effect/http";
+import { defineNativeApp } from "@shivaedev/native/defineNativeApp.ts";
+import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
+import { nativeAssociation } from "@shivaedev/native/server/nativeAssociation.ts";
+
+const require = createRequire(import.meta.url);
+for (const peer of ["@effect/platform-node", "@effect/platform-node-shared", "@capacitor/core"]) {
+  assert.throws(() => require.resolve(peer), { code: "MODULE_NOT_FOUND" });
+}
+
+const app = defineNativeApp({
+  association: { appleTeam: "ABCDE12345", playCertificates: [] },
+  background: "#0d1117", collects: [], icon: "native/icon.png", id: "com.example.notes", mark: "native/mark.png",
+  name: "Notes", origin: "https://notes.example.com",
+});
+assert.deepEqual(nativeOrigins(app), ["capacitor://app.notes.example.com", "https://app.notes.example.com"]);
+
+const host = HttpRouter.toWebHandler(nativeAssociation(app), { disableLogger: true });
+try {
+  const answer = await host.handler(new Request("https://notes.example.com/.well-known/apple-app-site-association"));
+  assert.deepEqual(await answer.json(), { webcredentials: { apps: ["ABCDE12345.com.example.notes"] } });
+} finally {
+  await host.dispose();
+}

@@ -92,6 +92,27 @@
 		"files": {},
 		"output": "No file of the project calls defineModule."
 	},
+	"shivaedev-native": {
+		"args": ["sync"],
+		"checkVersion": true,
+		"env": {
+			"NODE_OPTIONS": "--import ./artwork.mjs"
+		},
+		"expectedFiles": {
+			"android/app/capacitor.build.gradle": "project(':capacitor-app')",
+			"android/app/src/main/java/com/example/notes/MainActivity.java": "package com.example.notes;",
+			"capacitor.config.json": "\"hostname\": \"app.notes.example.com\"",
+			"ios/App/App.xcodeproj/project.pbxproj": "PRODUCT_BUNDLE_IDENTIFIER = com.example.notes;",
+			"ios/App/CapApp-SPM/Package.swift": "CapacitorApp"
+		},
+		"files": {
+			"artwork.mjs": "import { writeFileSync } from \"node:fs\";\nconst header = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 4, 0, 0, 0, 4, 0, 8];\nwriteFileSync(\"icon.png\", Buffer.from([...header, 2]));\nwriteFileSync(\"mark.png\", Buffer.from([...header, 6]));\n",
+			"node_modules/vite/package.json": "{ \"bin\": { \"vite\": \"./vite.mjs\" }, \"name\": \"vite\", \"version\": \"0.0.0\" }\n",
+			"node_modules/vite/vite.mjs": "import { writeFileSync } from \"node:fs\";\nconst folder = process.argv[process.argv.indexOf(\"--outDir\") + 1];\nwriteFileSync(`${folder}/index.html`, '<meta name=\"viewport\" content=\"viewport-fit=cover\" />');\n",
+			"src/nativeApp.ts": "import { defineNativeApp } from \"@shivaedev/native/defineNativeApp.ts\";\n\nexport const nativeApp = defineNativeApp({ background: \"#0d1117\", collects: [], icon: \"icon.png\", id: \"com.example.notes\", mark: \"mark.png\", name: \"Notes\", origin: \"https://notes.example.com\" });\n"
+		},
+		"output": "ios/: written"
+	},
 	"shivaedev-skills": {
 		"args": ["sync"],
 		"checkVersion": true,

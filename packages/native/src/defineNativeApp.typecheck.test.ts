@@ -1,4 +1,5 @@
 import { expectTypeOf } from "vitest";
+import type { CollectedData } from "#CollectedData.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
@@ -10,15 +11,33 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 		readonly links?: readonly [`/${string}`, ...`/${string}`[]];
 		readonly playCertificates: readonly string[];
 	};
+	readonly appScheme?: true;
+	readonly background: string;
+	readonly collects: readonly (typeof CollectedData.Type)[];
+	readonly icon: string;
 	readonly id: string;
+	readonly mark: string;
+	readonly name: string;
 	readonly origin: string;
 }>();
 
 defineNativeApp({
+	appScheme: true,
 	association: { appleTeam: "ABCDE12345", links: ["/join/*", "/reset-password"], playCertificates: [] },
+	background: "#0d1117",
+	collects: ["Name", "EmailAddress", "UserID"],
+	icon: "native/icon.png",
 	id: "com.example.notes",
+	mark: "native/mark.png",
+	name: "Notes",
 	origin: "https://notes.example.com",
 });
+
+// @ts-expect-error The collected data is named in Apple's words.
+defineNativeApp({ ...notes.app, collects: ["Email"] });
+
+// @ts-expect-error An app without a scheme leaves the key out.
+defineNativeApp({ ...notes.app, appScheme: false });
 
 // @ts-expect-error A link is a path on the host, not a URL.
 defineNativeApp({ ...notes.app, association: { ...notes.association, links: ["https://notes.example.com/join"] } });

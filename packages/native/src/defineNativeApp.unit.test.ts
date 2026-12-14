@@ -20,6 +20,16 @@ describe("defineNativeApp", () => {
 		},
 	);
 
+	it.each(["native", "new", "int", "default", "package", "true", "false", "null"])("refuses an id with Java's word %s and names the word", (word) => {
+		expect(() => defineNativeApp({ ...notes.app, id: `com.example.${word}` })).toThrow(
+			new RegExp(`"${word}" is a word of the Java[\\s\\S]*at \\["id"\\]`, "u"),
+		);
+	});
+
+	it.each(["com.example.News", "com.example.New", "com.example.interior"])("accepts the id %s, which only resembles one of Java's words", (id) => {
+		expect(defineNativeApp({ ...notes.app, id }).id).toBe(id);
+	});
+
 	it.each([
 		"",
 		"notes.example.com",
@@ -59,7 +69,7 @@ describe("defineNativeApp", () => {
 		},
 	);
 
-	it.each(["/join*", "/*/edit", "/join/?", "/join?code=1", "/join#top", "/join//code", "/join code", "/$(lang)/join"] as const)(
+	it.each(["/join*", "/*/edit", "/join/?", "/join?code=1", "/join#top", "/join//code", "/join code", "/$(lang)/join", "/caf%C3%A9"] as const)(
 		"refuses the link %s and names its place in the list",
 		(link) => {
 			expect(() => defineNativeApp({ ...notes.app, association: { ...notes.association, links: ["/reset-password", link] } })).toThrow(
@@ -67,6 +77,17 @@ describe("defineNativeApp", () => {
 			);
 		},
 	);
+
+	it.each([
+		["background", "#fff", /Expected a color[\s\S]*at \["background"\]/u],
+		["background", "navy", /Expected a color[\s\S]*at \["background"\]/u],
+		["icon", "/pictures/icon.png", /Expected the path of a PNG file[\s\S]*at \["icon"\]/u],
+		["mark", "native/mark.svg", /Expected the path of a PNG file[\s\S]*at \["mark"\]/u],
+		["name", "", /Expected the name under the app's icon[\s\S]*at \["name"\]/u],
+		["name", "Notes\n", /Expected the name under the app's icon[\s\S]*at \["name"\]/u],
+	])("refuses the %s %j and names the field", (field, value, message) => {
+		expect(() => defineNativeApp({ ...notes.app, [field]: value })).toThrow(message);
+	});
 
 	it("names every bad field and every key it does not know", () => {
 		const misspelled = { ...notes.app, asociation: notes.association, id: "notes", origin: "http://notes.example.com" };
