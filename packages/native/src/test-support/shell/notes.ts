@@ -1,0 +1,32 @@
+import { Effect, Schema } from "effect";
+import { Model } from "effect/schema";
+import { Migrator, SqlClient } from "effect/sql";
+import { collection } from "@shivaedev/changes/keys.ts";
+import { contract } from "@shivaedev/contract/contract.ts";
+import { query } from "@shivaedev/contract/operation.ts";
+import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { makeRepository } from "@shivaedev/sql/repository.ts";
+
+class Note extends Model.Class<Note>("NativeStoryNote")({
+	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
+	title: Schema.String,
+}) {}
+
+const notes = collection("notes", Schema.Number);
+
+export const Notes = contract("notes", {
+	keyScope: "session",
+	queries: [query("list", { readPolicy: () => Effect.succeed(true), reads: () => [notes.list], success: Schema.Array(Schema.String) })],
+}).middleware(AuthenticatedUser);
+
+export const repository = makeRepository(Note, { collection: notes });
+
+export const migrations = {
+	loader: Migrator.fromRecord({
+		"1_notes": Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			yield* sql`create table notes (id integer generated always as identity primary key, title text not null)`;
+			yield* sql`insert into notes (title) values ('Buy milk')`;
+		}),
+	}),
+};

@@ -18,7 +18,7 @@ export function SessionHandoff({
 	// The signed-out router must finish unmounting before any history listener sees the destination.
 	useEffect(() => {
 		if (!ready && redirectTo !== undefined) {
-			navigate(returnPath(redirectTo, window.location.origin));
+			navigate(returnPath(redirectTo, window.location.href));
 			setReady(true);
 		}
 	}, [ready, redirectTo, navigate]);

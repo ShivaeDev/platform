@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import { postgresTestEnvironment } from "#lib/postgresTestEnvironment.ts";
 import { command } from "#package-check/io.ts";
-import { type DocumentedImport, packageName } from "#starter-published/imports.ts";
+import { type DocumentedImport, importLabel } from "#starter-published/imports.ts";
 
 export const checkRuntimeImports = Effect.fn("Published.checkRuntimeImports")(function* (
 	consumer: string,
@@ -11,8 +11,7 @@ export const checkRuntimeImports = Effect.fn("Published.checkRuntimeImports")(fu
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const tests = entries.map((entry) => {
-		const name = packageName(entry.specifier);
-		const label = `${name}@${versions[name]}: import ${entry.name ?? "*"} from ${entry.specifier} (${entry.source})`;
+		const label = importLabel(entry, versions);
 		return `test(${JSON.stringify(label)}, async () => {
   const entry = await import(${JSON.stringify(entry.specifier)});
   ${entry.name === undefined ? "" : `if (!(${JSON.stringify(entry.name)} in entry)) throw new Error(${JSON.stringify(`Missing published export: ${label}`)});`}

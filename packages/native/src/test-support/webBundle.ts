@@ -1,0 +1,49 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Effect, FileSystem, Path } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { filesUnder } from "#files.ts";
+import { notes } from "#test/notes.ts";
+import { writeStartedApp } from "#test/writeStartedApp.ts";
+
+// Names that only the code of Capacitor and its plugins holds, so one of them in a file means that code is in it.
+const PHONE_CODE = ["androidBridge", "Capacitor", "SecureStorage", "SystemBars"];
+
+export const webBundle = storyKit({
+	*create() {
+		const fs = yield* FileSystem.FileSystem;
+		const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-bundle-" }));
+		yield* writeStartedApp(root, notes.app);
+		return { root };
+	},
+	inspect: ({ root }) => ({ root }),
+	layer: NodeServices.layer,
+	name: "bundle of the notes app",
+	stages: [],
+	verbs: ({ root }, story) => ({
+		builds: Effect.fn("NativeStory.builds")(function* (mode: "native" | "production") {
+			story.tell(`the application runs vite build --mode ${mode}`);
+			const path = yield* Path.Path;
+			const vite = path.join(root, "node_modules/vite/bin/vite.js");
+			const { exitCode, stderr } = yield* runCommand("node", [vite, "build", "--mode", mode, "--outDir", mode], { cwd: root, extendEnv: true });
+			return exitCode === 0 ? "built" : stderr;
+		}),
+		// Every file of the build that holds the text, whichever chunk Vite put it in.
+		filesWith: Effect.fn("NativeStory.filesWith")(function* (mode: "native" | "production", text: string) {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			const files = yield* filesUnder(path.join(root, mode));
+			const held = yield* Effect.filter(files, (file) =>
+				Effect.map(fs.readFileString(path.join(root, mode, file)), (content) => content.includes(text)),
+			);
+			return held.length;
+		}),
+		phoneCode: Effect.fn("NativeStory.phoneCode")(function* (mode: "native" | "production") {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			const files = yield* filesUnder(path.join(root, mode));
+			const contents = yield* Effect.forEach(files, (file) => fs.readFileString(path.join(root, mode, file)));
+			return PHONE_CODE.filter((name) => contents.some((content) => content.includes(name)));
+		}),
+	}),
+});

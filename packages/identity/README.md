@@ -568,27 +568,9 @@ The list goes where the session policy is made:
 
 Always take the provider from the mount's `sessions`, even without a sign-in policy: it applies the mount's credential selection to the same request-local identity, profile and role middleware used by cookies. A same-origin request or a request without an Origin carrying the session cookie uses only that cookie, even if invalid or revoked; its bearer header cannot switch accounts or rescue it. Otherwise the signed bearer is resolved by Better Auth. Missing, unsigned, tampered, expired and revoked bearer sessions produce `Unauthorized` at protected RPCs.
 
-A native client keeps its signed credential behind identity's credential port and hands its storage to one Layer. `SessionCredential` from `@shivaedev/identity/client/SessionCredential.ts` is shaped like `SessionMemory`: `read`, `write` and `clear` Effects that fail with `SessionCredentialUnavailable`. The application's Layer wraps the OS-backed secure storage of its shell's plugin, such as iOS Keychain or Android Keystore-backed storage, in its own `adapters/`; never use localStorage, sessionStorage or IndexedDB. For a Capacitor shell with a secure-storage plugin:
+A native client keeps its signed credential behind identity's credential port and hands its storage to one Layer. `SessionCredential` from `@shivaedev/identity/client/SessionCredential.ts` is shaped like `SessionMemory`: `read`, `write` and `clear` Effects that fail with `SessionCredentialUnavailable`. In a phone app, [`startNative`](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) makes that Layer over the iOS Keychain and Android's Keystore and hands it to the application. Any other shell writes its own over the system's secure storage, in its `adapters/`; never use localStorage, sessionStorage or IndexedDB.
 
-```ts
-import { SecureStorage } from "@aparajita/capacitor-secure-storage";
-import { Effect, Layer } from "effect";
-import { SessionCredential, SessionCredentialUnavailable } from "@shivaedev/identity/client/SessionCredential.ts";
-
-const KEY = "session-credential";
-
-function secure<A>(call: () => Promise<A>) {
-	return Effect.tryPromise({ catch: (cause) => new SessionCredentialUnavailable({ cause }), try: call });
-}
-
-export const secureCredential = Layer.succeed(SessionCredential, {
-	clear: secure(() => SecureStorage.remove(KEY)).pipe(Effect.asVoid),
-	read: secure(() => SecureStorage.get(KEY)).pipe(Effect.map((value) => (typeof value === "string" ? value : null))),
-	write: (value) => secure(() => SecureStorage.set(KEY, value)).pipe(Effect.asVoid),
-});
-```
-
-Pass that Layer to the Better Auth client as a plugin, and to [`nameHost`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell) through `storedCredential`, so the contract clients, error reports and traces reach the same host. Call `nameHost` before the first render, and only in the shell. When the mount captures [account preferences](#account-preferences-and-logical-days), install the same `preferencesPlugin()` the browser uses on the native auth client too, so the device's timezone and locale are captured at sign-in:
+Pass that Layer to the Better Auth client as a plugin, and to [`nameHost`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell) through `storedCredential`, so the contract clients, error reports and traces reach the same host. `startNative` names the host itself; another shell calls `nameHost` before the first render. When the mount captures [account preferences](#account-preferences-and-logical-days), install the same `preferencesPlugin()` the browser uses on the native auth client too, so the device's timezone and locale are captured at sign-in:
 
 ```ts
 import { createAuthClient } from "better-auth/client";
@@ -600,14 +582,14 @@ import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.
 import { storedCredential } from "@shivaedev/identity/client/SessionCredential.ts";
 
 export const authClient = createAuthClient({
-	baseURL: nativeApp.origin,
-	plugins: [sessionCredentialPlugin(secureCredential), preferencesPlugin()],
+	baseURL: "https://notes.example.com",
+	plugins: [sessionCredentialPlugin(shellCredential), preferencesPlugin()],
 });
-nameHost({ origin: nativeApp.origin, bearerToken: Effect.provide(storedCredential, secureCredential) });
+nameHost({ origin: "https://notes.example.com", bearerToken: Effect.provide(storedCredential, shellCredential) });
 const client = makeClient(contracts, { registry });
 ```
 
-The plugin sends every auth request with `credentials: "omit"` and the stored credential as `Authorization: Bearer <credential>`, stores the `set-auth-token` header of a sign-in answer, and clears the credential when sign-out succeeds or a `get-session` check answers signed out. An answer changes the stored credential only when its request carried the credential stored at the moment it answers, so a session check sent before sign-in that answers signed out after it leaves the new credential in place. The application never reads or writes the token itself. Browser responses keep HttpOnly cookies and omit the plugin's token header and JSON token fields. Clients without a bundled Origin receive cookie responses.
+The plugin sends every auth request with `credentials: "omit"` and the stored credential as `Authorization: Bearer <credential>`, stores the `set-auth-token` header of a sign-in answer, and clears the credential when sign-out succeeds or a `get-session` check answers signed out. An answer changes the stored credential only when its request carried the credential stored at the moment it answers, so a session check sent before sign-in that answers signed out after it leaves the new credential in place. A check that carried no credential clears nothing, so a login stays stored when a locked phone could not read it. The application never reads or writes the token itself. Browser responses keep HttpOnly cookies and omit the plugin's token header and JSON token fields. Clients without a bundled Origin receive cookie responses.
 
 Native sign-out revokes the stored session. Signing in again while sending the current bearer replaces it and revokes the old session after successful sign-in. Streams keep their original request headers, so the old session ends with `Unauthorized` on the next revalidation; it never adopts the replacement. Keep cookie caching disabled for database-backed revocation and choose `streamRevalidationInterval` for the required delivery window.
 

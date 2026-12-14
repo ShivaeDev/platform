@@ -1,0 +1,208 @@
+import { DateTime, Effect, Fiber, Layer } from "effect";
+import { TestClock } from "effect/testing";
+import { namedHost } from "@shivaedev/contract/namedHost.ts";
+import { withLive } from "@shivaedev/test/withLive.ts";
+import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
+import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
+import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { act } from "@shivaedev/test-story/client/adapters/react.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import type { NativeStartFailed } from "#client/NativeStartFailed.ts";
+import { close, driver, hostOf, olderWebView, phoneOf, runningOf, type Shell, silenceOf, start } from "#test/shell/app.ts";
+import { nativeApp } from "#test/shell/nativeApp.ts";
+import { migrations } from "#test/shell/notes.ts";
+import { openHost, PASSWORD } from "#test/shell/openHost.ts";
+
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
+
+export const nativeShell = storyKit({
+	around: withIsolatedDatabase,
+	clock: Effect.runSync(DateTime.now),
+	create: (): Shell => ({}),
+	inspect: ({ phone, running }) => ({ bars: phone?.bars(), html: running?.container.innerHTML, path: window.location.href }),
+	layer: makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url }),
+	name: "installed notes app",
+	runIf: testDatabase,
+	stages: ["phone"],
+	verbs: (shell, story) => {
+		function screen() {
+			return driver(shell, story.tell);
+		}
+		function outcomeOf<R>(starting: Effect.Effect<void, NativeStartFailed, R>) {
+			return starting.pipe(
+				Effect.as("started"),
+				Effect.catchTag("NativeStartFailed", ({ message }) => Effect.succeed(message)),
+			);
+		}
+		const settles = Effect.suspend(() => screen().settle());
+		function phoneActs(line: string, action: Effect.Effect<void>) {
+			story.tell(line);
+			return act(action).pipe(Effect.andThen(settles));
+		}
+		return {
+			bars: () => Effect.sync(() => phoneOf(shell).bars()),
+			canStart: () => {
+				story.tell("the person opens the app");
+				return outcomeOf(start(shell));
+			},
+			canStartDuringSilence: Effect.fnUntraced(function* () {
+				story.tell("the person opens the app and waits ten seconds for the silent plugin");
+				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
+				yield* withLive(Effect.timeout(silenceOf(shell).asked, "3 seconds"));
+				yield* TestClock.adjust("10 seconds");
+				return yield* Fiber.join(starting);
+			}),
+			canStartInBrowser: () => {
+				story.tell("someone opens the phone's page in a browser");
+				return outcomeOf(start(shell, Layer.empty));
+			},
+			canStartOnSecondRead: Effect.fnUntraced(function* (meanwhile: Effect.Effect<void> = Effect.void) {
+				story.tell("the person opens the app, which reads its login twice");
+				const starting = yield* Effect.forkScoped(outcomeOf(start(shell)));
+				yield* untilTimer("250 millis");
+				yield* meanwhile;
+				yield* TestClock.adjust("250 millis");
+				return yield* Fiber.join(starting);
+			}),
+			click: (name: string) => screen().click({ name, role: "button" }).pipe(Effect.andThen(settles)),
+			closes: () => {
+				story.tell("the phone ends the app");
+				return close(shell);
+			},
+			closesAndReopens: Effect.fnUntraced(function* (link?: string) {
+				story.tell(`the phone ends the app, and ${link === undefined ? "the person opens it again" : `the link ${link} opens it again`}`);
+				yield* close(shell);
+				yield* phoneOf(shell).closesAndReopens(link);
+				yield* start(shell);
+				yield* settles;
+			}),
+			dialogs: () =>
+				Effect.sync(() =>
+					[...runningOf(shell).container.querySelectorAll("dialog[open], [data-open='true']")].map((dialog) => dialog.getAttribute("aria-label")),
+				),
+			follow: (name: string) => screen().click({ name, role: "link" }).pipe(Effect.andThen(settles)),
+			heading: () => Effect.sync(() => runningOf(shell).container.querySelector("h1")?.textContent),
+			hostNamed: () => Effect.sync(() => namedHost()?.origin),
+			inFront: () => Effect.sync(() => phoneOf(shell).inFront()),
+			keepsLogin: () => Effect.sync(() => phoneOf(shell).savedLogin() !== undefined),
+			listening: () => Effect.sync(() => phoneOf(shell).listening().toSorted()),
+			locksStorage: (locked: boolean) => phoneOf(shell).locksStorage(locked),
+			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
+			notes: () => Effect.sync(() => [...runningOf(shell).container.querySelectorAll("li")].map((note) => note.textContent)),
+			opensLink: (url: string) => phoneActs(`the link ${url} opens the running app`, phoneOf(shell).opensLink(url)),
+			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
+				story.tell(`another device adds the note ${title}`);
+				yield* hostOf(shell).writeNote(title);
+				yield* screen().sync();
+			}),
+			otherDeviceAddsUnannounced: (title: string) => {
+				story.tell(`another device adds the note ${title}, and no news of it reaches this phone`);
+				return hostOf(shell).writeNoteUnannounced(title);
+			},
+			pageFails: Effect.fnUntraced(function* (message: string) {
+				story.tell(`the page reports the error "${message}"`);
+				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer("/_platform/errors");
+				yield* act(Effect.sync(() => void window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message }))));
+				yield* withLive(Effect.timeout(arrived, "3 seconds"));
+				yield* release;
+			}),
+			pageReachesHost: () => {
+				story.tell("the page asks its host for the session");
+				return Effect.tryPromise(() => fetch(`${nativeApp.origin}/api/auth/get-session`, { credentials: "omit" })).pipe(
+					Effect.match({ onFailure: () => "refused", onSuccess: ({ status }) => `answered ${status}` }),
+				);
+			},
+			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}${window.location.hash}`),
+			pressesBack: () => phoneActs("the person presses back", phoneOf(shell).pressesBack()),
+			reinstalls: Effect.fnUntraced(function* () {
+				story.tell("the person deletes the app, installs it again and opens it");
+				yield* close(shell);
+				yield* phoneOf(shell).reinstalls();
+				yield* start(shell);
+				yield* settles;
+			}),
+			reloadsPage: Effect.fnUntraced(function* () {
+				story.tell("the page loads again");
+				yield* close(shell);
+				yield* phoneOf(shell).reloadsPage();
+				yield* start(shell);
+				yield* settles;
+			}),
+			reportsFromSession: () => Effect.sync(() => hostOf(shell).reportedErrors()),
+			resumes: () => phoneActs("the person comes back to the app", phoneOf(shell).resumes()),
+			resumesOnSlowNetwork: Effect.fnUntraced(function* () {
+				story.tell("the person comes back to the app, and the answer to its session check is slow");
+				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer("/api/auth/get-session");
+				yield* act(phoneOf(shell).resumes());
+				yield* withLive(Effect.timeout(arrived, "3 seconds"));
+				shell.slowAnswer = release;
+			}),
+			revokesSessions: (name: string) => {
+				story.tell(`the host revokes ${name}'s sessions`);
+				return hostOf(shell).revokeSessions(name);
+			},
+			sees: (heading: string) => screen().find({ name: heading, role: "heading" }).pipe(Effect.asVoid),
+			seesNote: (title: string) => screen().findText(title).pipe(Effect.asVoid),
+			signsIn: Effect.fnUntraced(function* (name: string) {
+				yield* screen().enter({ label: "Email" }, `${name}@app.test`);
+				yield* screen().enter({ label: "Password" }, PASSWORD);
+				yield* screen().click({ name: "Sign in", role: "button" });
+				yield* settles;
+			}),
+			silenceEnds: () => {
+				story.tell("the silent plugin answers after all");
+				return silenceOf(shell).ends;
+			},
+			silences: Effect.fnUntraced(function* (plugin: "app" | "bars" | "storage") {
+				story.tell(`the phone's ${plugin} plugin answers no call`);
+				shell.silence = yield* phoneOf(shell).silences(plugin);
+			}),
+			slowAnswerArrives: () => phoneActs("the slow answer arrives", shell.slowAnswer ?? Effect.die(new Error("No answer is on its way"))),
+			spoilsLogin: () => phoneOf(shell).spoilsLogin(),
+			switchesTheme: (theme: "dark" | "light") =>
+				phoneActs(
+					`the page turns ${theme}`,
+					Effect.sync(() => void document.documentElement.classList.toggle("dark", theme === "dark")),
+				),
+			webStorage: () => Effect.sync(() => JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }])),
+		};
+	},
+});
+
+interface Installed {
+	readonly account?: string;
+	readonly hostDeclares?: "another app";
+	readonly link?: string;
+	readonly login?: string;
+	readonly opened?: boolean;
+}
+
+export function installed(system: PhoneSystem, { account, hostDeclares, link, login, opened = true }: Installed = {}) {
+	const keeps = login === undefined ? "with no login saved" : `with ${login}'s login saved`;
+	const how = opened ? `opened ${link === undefined ? "from its icon" : `by the link ${link}`}` : "not opened yet";
+	const knows = account === undefined ? "" : `, where ${account} has an account`;
+	const declares = hostDeclares === undefined ? "" : ", whose auth declares another app's pages";
+	return nativeShell.trait("phone", `${system} has the notes app ${keeps}, ${how}; its host is running${knows}${declares}`, function* (shell) {
+		const host = yield* openHost(hostDeclares === undefined ? nativeApp : { ...nativeApp, origin: "https://other.example.com" });
+		shell.host = host;
+		if (account !== undefined) {
+			yield* host.register(account);
+		}
+		shell.phone = yield* fakePhone({
+			app: nativeApp,
+			host: host.url,
+			link,
+			login: login === undefined ? undefined : yield* host.credentialFor(login),
+			system,
+		});
+		yield* olderWebView;
+		yield* Effect.addFinalizer(() => close(shell));
+		if (opened) {
+			yield* start(shell).pipe(Effect.orDie);
+			yield* driver(shell, () => undefined).settle();
+		}
+	});
+}

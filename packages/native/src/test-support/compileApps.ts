@@ -2,7 +2,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Console, Effect, FileSystem, Path } from "effect";
 import { notes } from "#test/notes.ts";
-import { writeNotesApp } from "#test/notesApp.ts";
+import { writeStartedApp } from "#test/writeStartedApp.ts";
 
 const APPS = {
 	everything: {
@@ -23,7 +23,7 @@ const main = Effect.gen(function* () {
 	const folder = yield* path.fromFileUrl(new URL("../../.compile", import.meta.url));
 	yield* fs.remove(folder, { force: true, recursive: true });
 	for (const [name, app] of Object.entries(APPS)) {
-		yield* writeNotesApp(path.join(folder, name), app);
+		yield* writeStartedApp(path.join(folder, name), app);
 		yield* Console.log(path.join(folder, name));
 	}
 });

@@ -96,6 +96,7 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		collects: attributes(privacy, /<string>NSPrivacyCollectedDataType(?!Purpose)(?<value>[^<]+)<\/string>/gu),
 		domains: attributes(entitlements ?? "", /<string>(?<value>[^<]+)<\/string>/gu),
 		entitled: entitlements !== undefined && project.includes("CODE_SIGN_ENTITLEMENTS"),
+		minimum: [...new Set(attributes(project, /IPHONEOS_DEPLOYMENT_TARGET = (?<value>[^;]+);/gu))],
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
 		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu),
 		schemes: attributes(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),

@@ -1,0 +1,7 @@
+/* Capacitor sets --safe-area-inset-* on Android; everywhere else they are unset and env() answers, with 0px in a browser. */
+:root {
+	--safe-top: var(--safe-area-inset-top, env(safe-area-inset-top));
+	--safe-right: var(--safe-area-inset-right, env(safe-area-inset-right));
+	--safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+	--safe-left: var(--safe-area-inset-left, env(safe-area-inset-left));
+}

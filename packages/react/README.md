@@ -242,7 +242,7 @@ A route's own `errorComponent` still wins: an error goes to the nearest route, t
 
 A crash of a page, the `shell` or `notices` is reported to `appHost`'s `POST /_platform/errors` route once, however often the router renders the failed page again while it loads. It counts as a new crash after the page or the app has rendered, after Retry, the route's `reset` or a `queryRoute`'s `useRetry()`, and at another address. An error screen that calls `router.invalidate()` itself gets no second report when the page fails again at once with the same message, because that looks the same as a load. When `loadFailure` itself throws, the default failure screen shows in its place, and both its error and the one it was showing are reported.
 
-A route that declares `staticData: { marketing: true }` is a marketing page, such as a public home, `/about` or `/pricing`: it is public whether or not a session exists, renders without `shell`, and brings its own layout. A marketing route at `/` is the signed-out home. A signed-in viewer at `/` gets the app's own home there, `home` or a module route that claims `/`, and the marketing home when the app has neither. Write marketing pages without session reads, loaders or path parameters, so they can be served as static HTML. A marketing route that also declares `signedIn` or a `permission` stops the router at construction with an error naming its path. Declare marketing pages in one more `clientModule`:
+A route that declares `staticData: { marketing: true }` is a marketing page, such as a public home, `/about` or `/pricing`: it is public whether or not a session exists, renders without `shell`, and brings its own layout. A marketing route at `/` is the signed-out home, except in an [installed app](#name-the-host-of-a-native-shell), which opens on sign-in. A signed-in viewer at `/` gets the app's own home there, `home` or a module route that claims `/`, and the marketing home when the app has neither. Write marketing pages without session reads, loaders or path parameters, so they can be served as static HTML. A marketing route that also declares `signedIn` or a `permission` stops the router at construction with an error naming its path. Declare marketing pages in one more `clientModule`:
 
 ```tsx
 export const marketingModule = clientModule({}, () => ({
@@ -387,24 +387,20 @@ const connect = () => makeClient({ notes: Notes }).api.notes;
 
 #### Name the host of a native shell
 
-A native shell's page comes from the app bundle, so its own origin is not the host. Name the host and the credential its requests carry once, with `nameHost` from `@shivaedev/contract/namedHost.ts`. Do it in the browser entry before the first render, because clients read the host when they connect and the tracer when its layer is built. Only the phone shell names a host; with Capacitor, ask it:
+A native shell's page comes from the app bundle, so its own origin is not the host. The shell names the host and the credential its requests carry once, with `nameHost` from `@shivaedev/contract/namedHost.ts`. In a phone app, [`startNative`](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) does this. Any other shell calls it in its own entry before the first render, because clients read the host when they connect and the tracer when its layer is built:
 
 ```ts
-import { Capacitor } from "@capacitor/core";
 import { Effect } from "effect";
 import { nameHost } from "@shivaedev/contract/namedHost.ts";
 import { storedCredential } from "@shivaedev/identity/client/SessionCredential.ts";
-import { secureCredential } from "#client/adapters/secureCredential.ts";
-import { nativeApp } from "#nativeApp.ts";
+import { shellCredential } from "#client/adapters/shellCredential.ts";
 
-if (Capacitor.isNativePlatform()) {
-	nameHost({ origin: nativeApp.origin, bearerToken: Effect.provide(storedCredential, secureCredential) });
-}
+nameHost({ origin: "https://notes.example.com", bearerToken: Effect.provide(storedCredential, shellCredential) });
 ```
 
-Without the condition the same page served on the web would name that host too, and a preview deployment's clients would connect to the named production host.
+Only a shell names a host. The same page served on the web must not, or a preview deployment's clients would connect to the named production host.
 
-`nativeApp` is the app's declaration from [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#declare-the-app), and `secureCredential` the Layer over the shell's secure storage; identity's README [shows one](https://github.com/ShivaeDev/platform/tree/main/packages/identity#bundled-native-clients). Both keys are required: for a host without sessions, write `bearerToken: null`. `nameHost` throws unless `origin` is an exact `https` origin, or an `http` one on a loopback host such as `http://localhost:3000`. It returns a function that takes the name back, for tests.
+`shellCredential` is the application's Layer of identity's [`SessionCredential`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#bundled-native-clients) over the shell's secure storage. Both keys are required: for a host without sessions, write `bearerToken: null`. `nameHost` throws unless `origin` is an exact `https` origin, or an `http` one on a loopback host such as `http://localhost:3000`. It returns a function that takes the name back, for tests.
 
 From then on these go to the named host:
 
@@ -416,7 +412,9 @@ From then on these go to the named host:
 
 A host whose `browserErrors` sets `requireSession` then records a signed-in page's errors and refuses a signed-out page's. An error report follows no redirect. When the credential lookup fails or takes longer than 3 seconds, the report is sent without a credential and the console says so. Reports within 10 seconds of a lookup reuse its answer. A page on the host's own origin reports with its cookie and no credential, whether it names the host or not. The host accepts the page when its auth declaration lists the page's origin in [`nativeOrigins`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#bundled-native-clients).
 
-`hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts` returns the named host's origin, or the page's own when none is named. Build links that leave the app with it, such as an invite link, instead of `window.location.origin`. The application makes its own auth client, so in the shell pass that client `baseURL: nativeApp.origin`.
+`hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts` returns the named host's origin, or the page's own when none is named. Build links that leave the app with it, such as an invite link, instead of `window.location.origin`. The application makes its own auth client, so in the shell pass that client the host's origin as its `baseURL`.
+
+A page whose named host is another origin than its own is an installed app's, and whoever installed the app needs no landing page. A signed-out visitor at `/` goes to sign-in there instead of to the [marketing home](#mount-a-sessions-routes). The other marketing pages stay public, so one that explains the app needs a path of its own.
 
 #### Detect a deployment
 

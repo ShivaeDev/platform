@@ -17,7 +17,8 @@ import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { reportCrash } from "#client/crashReports.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
-import { claimsHome, homeRoutes } from "#client/marketingRoutes.ts";
+import { installedPage } from "#client/hostOrigin.ts";
+import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
 import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { guardBranch } from "#client/sessionGuards.ts";
@@ -69,6 +70,9 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		(others) => (home === undefined || claimsHome(others) ? [] : [createRoute({ component: home, getParentRoute: () => root, path: "/" })]),
 		signedIn,
 	);
+	if (!signedIn && installedPage()) {
+		openOnSignIn(topLevel, SIGN_IN);
+	}
 	for (const route of topLevel) {
 		guardBranch(route);
 	}

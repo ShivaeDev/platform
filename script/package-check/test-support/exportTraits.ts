@@ -109,6 +109,16 @@ export const selectedPattern = exportTraits(
 	},
 );
 
+export const stylesheetExport = exportTraits(
+	"the package ships a stylesheet beside its modules",
+	{
+		exports: { "./*.ts": { "@shivaedev/source": "./src/*.ts", import: "./dist/*.js" }, "./board.css": "./board.css" },
+		name: "board",
+		version: "1.0.0",
+	},
+	{ "board.css": ":root {}", "dist/board.js": "export {};", "src/board.ts": "export {};" },
+);
+
 export const unrelatedBrowserClient = exportTraits(
 	"the packed server executable serves unrelated JavaScript as its browser client",
 	{ bin: { board: "./server.js" }, name: "board", version: "1.0.0" },

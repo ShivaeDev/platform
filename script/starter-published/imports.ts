@@ -11,6 +11,11 @@ export function packageName(specifier: string): string {
 	return specifier.split("/").slice(0, 2).join("/");
 }
 
+export function importLabel(entry: DocumentedImport, versions: Readonly<Record<string, string>>): string {
+	const name = packageName(entry.specifier);
+	return `${name}@${versions[name]}: import ${entry.name ?? "*"} from ${entry.specifier} (${entry.source})`;
+}
+
 export function documentedImports(markdown: string, source: string, owner?: string): DocumentedImport[] {
 	const imports = documentedReferences(markdown, { owner, packages: (name) => name.startsWith("@shivaedev/") }).map(
 		({ name, specifier, typeOnly }): DocumentedImport => ({

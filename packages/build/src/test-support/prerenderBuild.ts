@@ -23,13 +23,14 @@ export const prerenderBuild = storyKit({
 	stages: ["project"],
 	verbs: (engine, story) => ({
 		// Written to disk, because the prerendered pages are assembled from the index.html the build writes.
-		builds: () => {
-			story.tell("the application runs vite build with appViteConfig, which writes dist");
+		builds: (mode: "native" | "production" = "production") => {
+			story.tell(`the application runs vite build --mode ${mode} with appViteConfig, which writes dist`);
 			const config = {
 				...appViteConfig([], CONDITIONS),
 				build: { minify: false },
 				configFile: false as const,
 				logLevel: "silent" as const,
+				mode,
 				root: engine.root,
 			};
 			return Effect.tryPromise({

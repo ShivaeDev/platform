@@ -1,11 +1,11 @@
 import { Effect, Predicate } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { preflightGrants } from "@shivaedev/test-kits/native/adapters/webViewPreflight.ts";
 import { answered, countWords } from "@shivaedev/test-story/server/answers.ts";
 import type { Host } from "#test/native-sessions/host.ts";
 import { mintSession } from "#test/native-sessions/mint.ts";
 import { openServerStreams, originStream } from "#test/native-sessions/originStream.ts";
 import { client } from "#test/native-sessions/requests.ts";
-import { preflightGrants } from "#test/native-sessions/webViewPreflight.ts";
 import { refusalWords } from "#test/refusalWords.ts";
 
 export interface OriginRequest {

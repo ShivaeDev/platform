@@ -54,7 +54,12 @@
 		"@shivaedev/test-story": "workspace:*"
 	},
 	"devDependencies": {
+		"@aparajita/capacitor-secure-storage": "catalog:",
+		"@capacitor/app": "catalog:",
+		"@capacitor/core": "catalog:",
+		"@effect/platform-node": "catalog:",
 		"@shivaedev/github": "workspace:*",
+		"@shivaedev/native": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@types/node": "catalog:",
 		"better-auth": "catalog:",
@@ -64,6 +69,9 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
+		"@aparajita/capacitor-secure-storage": "catalog:",
+		"@capacitor/core": "catalog:",
+		"@effect/platform-node": "catalog:",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",
@@ -71,6 +79,7 @@
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/native": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
@@ -78,6 +87,20 @@
 		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"pg-boss": "catalog:"
+	},
+	"peerDependenciesMeta": {
+		"@aparajita/capacitor-secure-storage": {
+			"optional": true
+		},
+		"@capacitor/core": {
+			"optional": true
+		},
+		"@effect/platform-node": {
+			"optional": true
+		},
+		"@shivaedev/native": {
+			"optional": true
+		}
 	},
 	"engines": {
 		"node": ">=24"
