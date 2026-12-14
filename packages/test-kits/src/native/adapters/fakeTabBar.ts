@@ -6,15 +6,21 @@ import { callOrder } from "#native/adapters/callOrder.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "#native/brokenUpdates.ts";
 import { type DrawnTabs, drawnTabs } from "#native/drawnTabs.ts";
+import { iphoneBar, iphoneBottom, liesDown, pageBottomMoved } from "#native/pageBottom.ts";
 
 export interface FakeTabBarOptions {
 	readonly broken?: BrokenPlugin | undefined;
 	readonly iosVersion?: 18 | 26;
 	readonly left?: string | undefined;
+	readonly reportsTurn?: "after" | "before" | "with";
 }
 
 const BAR = 74;
-const SAFE_AREA = { android: 24, ios: 34 };
+const ANDROID_BOTTOM = 24;
+
+const pageAnswers = Effect.callback<void>((resume) => {
+	setTimeout(() => resume(Effect.void));
+});
 
 class TabBarEvents extends WebPlugin {
 	resized(result: NativeNavigationInsetsResult) {
@@ -25,21 +31,31 @@ class TabBarEvents extends WebPlugin {
 	}
 }
 
-// The phone's tab bar as @capgo/capacitor-native-navigation draws it. Give it to fakePhone as one of its parts.
-export function fakeTabBar({ broken, iosVersion = 26, left }: FakeTabBarOptions = {}) {
+// The phone's tab bar as @capgo/capacitor-native-navigation draws it. Give it to fakePhone as one of its parts. `reportsTurn` says
+// when the plugin tells the bar's height on the other side: before the page turns, with the turn, or after the page has answered to it.
+export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after" }: FakeTabBarOptions = {}) {
 	const { answers, ...faults } = callOrder("NativeNavigation", broken);
 	const events = new TabBarEvents();
 	let system: PhoneSystem = "Android";
 	let tabs: DrawnTabs | undefined = left === undefined ? undefined : drawnTabs({ tabs: [{ id: left, title: left }] }, undefined, "Android");
 	let visible = left !== undefined;
+	let covering = false;
 	let seen: string[] = [];
 
-	function changed(covers: boolean, shows = "no bar"): NativeNavigationInsetsResult {
-		const above = system === "iOS" && iosVersion === 26;
-		const bottom = covers && !above ? BAR + (system === "iOS" ? SAFE_AREA.ios : SAFE_AREA.android) : 0;
+	function drawnByIos() {
+		return system === "iOS" && iosVersion === 26;
+	}
+	function report(lies = liesDown()): NativeNavigationInsetsResult {
+		const bottom = covering && !drawnByIos() ? BAR + (system === "iOS" ? iphoneBottom(lies) : ANDROID_BOTTOM) : 0;
 		const result = { insets: { bottom, left: 0, navbarHeight: 0, right: 0, systemTabbarHeight: bottom, tabbarHeight: bottom, top: 0 } };
-		seen.push((visible ? tabs?.shown.selected : undefined) ?? shows);
 		events.resized(result);
+		return result;
+	}
+	function changed(covers: boolean, shows = "no bar"): NativeNavigationInsetsResult {
+		covering = covers;
+		seen.push((visible ? tabs?.shown.selected : undefined) ?? shows);
+		const result = report();
+		pageBottomMoved();
 		return result;
 	}
 	function setTabbar(options: NativeNavigationTabbarOptions) {
@@ -49,12 +65,13 @@ export function fakeTabBar({ broken, iosVersion = 26, left }: FakeTabBarOptions 
 			// An iPhone that only fades its bar out reports the height of one all the same.
 			return changed(system === "iOS" && options.animated === true, fades ? "the bar fades out" : undefined);
 		}
-		tabs = drawnTabs(options, tabs?.selected, system === "iOS" && iosVersion === 26 ? "iOS 26" : system);
+		tabs = drawnTabs(options, tabs?.selected, drawnByIos() ? "iOS 26" : system);
 		visible = tabs.titles.length > 0;
 		return changed(visible);
 	}
 	return {
 		...faults,
+		addsToBottom: () => (drawnByIos() && visible ? iphoneBar() : 0),
 		bar: () => (visible ? tabs?.shown : undefined),
 		layer: (installedOn: PhoneSystem) =>
 			Layer.sync(TabBarPlugin, () => {
@@ -67,6 +84,7 @@ export function fakeTabBar({ broken, iosVersion = 26, left }: FakeTabBarOptions 
 		reopens: () => {
 			tabs = undefined;
 			visible = false;
+			covering = false;
 			seen = [];
 		},
 		seen: (): readonly string[] => [...seen],
@@ -81,5 +99,14 @@ export function fakeTabBar({ broken, iosVersion = 26, left }: FakeTabBarOptions 
 				tabs = tabs.select(index);
 				return again && system === "Android" ? Effect.void : Effect.sync(() => events.selected(id, index, title));
 			}),
+		turns: (turn: Effect.Effect<void>) => {
+			if (reportsTurn === "before") {
+				return Effect.andThen(
+					Effect.sync(() => report(!liesDown())),
+					turn,
+				);
+			}
+			return turn.pipe(Effect.andThen(reportsTurn === "with" ? Effect.void : pageAnswers), Effect.andThen(Effect.sync(() => void report())));
+		},
 	};
 }

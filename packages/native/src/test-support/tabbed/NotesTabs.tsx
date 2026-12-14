@@ -4,7 +4,13 @@ import { TabBar } from "#client/TabBar.ts";
 const PATHS = { notes: "/", tags: "/tags" } as const;
 
 // The bar of every screen that belongs to a tab: the app's own links on the web, the phone's bar in the installed app.
-export function NotesTabs({ selected, unread = 0 }: { readonly selected: keyof typeof PATHS; readonly unread?: number }) {
+interface NotesTabsProps {
+	readonly selected: keyof typeof PATHS;
+	readonly tagged?: boolean;
+	readonly unread?: number;
+}
+
+export function NotesTabs({ selected, tagged = false, unread = 0 }: NotesTabsProps) {
 	const navigate = useNavigate();
 	return (
 		<TabBar
@@ -23,7 +29,7 @@ export function NotesTabs({ selected, unread = 0 }: { readonly selected: keyof t
 					title: "Notes",
 				},
 				{
-					badge: unread > 0,
+					badge: tagged,
 					icon: (
 						<svg aria-hidden="true" viewBox="0 0 24 24">
 							<circle cx="12" cy="12" r="8" />

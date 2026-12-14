@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Path } from "effect";
 import { attributes, textOf } from "#test/projectText.ts";
+import { safeAreaClaim } from "#test/safeAreaClaim.ts";
 
 function excluded(rules: string, section: string): readonly string[] {
 	const [body = ""] = attributes(rules, new RegExp(`<${section}>(?<value>[\\s\\S]*)</${section}>`, "gu"));
@@ -97,6 +98,7 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		minimum: [...new Set(attributes(project, /IPHONEOS_DEPLOYMENT_TARGET = (?<value>[^;]+);/gu))],
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
 		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu),
+		saysSafeArea: safeAreaClaim(window, controller),
 		schemes: attributes(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
 		statusBarText: info.includes("<string>UIStatusBarStyleLightContent</string>") ? "light" : "dark",
 		usageReasons: attributes(info, /<key>(?<value>NS\w+UsageDescription)<\/key>/gu),

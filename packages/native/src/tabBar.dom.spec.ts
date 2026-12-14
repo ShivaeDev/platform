@@ -4,6 +4,7 @@ import { notes } from "#test/notes.ts";
 import { installed, onTheWeb, phoneTabs } from "#test/tabbed/story.ts";
 
 const { dark, light } = notes.parts.tabBar;
+const NO_DISC = { background: "none", text: "#ff3b30" };
 const WEB_TABS = ["Notes", "Tags & lists"];
 const ICONS = [
 	{ icon: "rect path", title: "Notes" },
@@ -11,9 +12,9 @@ const ICONS = [
 ];
 
 const PHONES = [
-	["Android", installed("Android"), light, 98],
-	["iOS 18", installed("iOS", { iosVersion: 18 }), { ...light, background: `${light.background}, translucent` }, 108],
-	["iOS 26, whose plugin reports no height for the bar", installed("iOS", { iosVersion: 26 }), { tint: light.tint }, 0],
+	["Android", installed("Android"), light, "98px"],
+	["iOS 18", installed("iOS", { iosVersion: 18 }), { ...light, background: `${light.background}, translucent` }, "108px"],
+	["iOS 26, whose plugin reports no height for the bar", installed("iOS", { iosVersion: 26 }), { tint: light.tint }, "83px"],
 ] as const;
 
 for (const [phone, running, colors, height] of PHONES) {
@@ -22,8 +23,8 @@ for (const [phone, running, colors, height] of PHONES) {
 		[running],
 		function* ({ bar, room, webTabs }) {
 			yield* outcomes([
-				["bar", () => bar(), { colors, selected: "Notes", tabs: ICONS }],
-				["room", () => room(), `at least ${height}px`],
+				["bar", () => bar(), { badges: NO_DISC, colors, selected: "Notes", tabs: ICONS }],
+				["room", () => room(), height],
 				["web tabs", () => webTabs(), []],
 			]);
 		},
@@ -41,7 +42,7 @@ for (const [where, running] of [
 			yield* outcomes([
 				["web tabs", () => webTabs(), WEB_TABS],
 				["bar", () => bar(), undefined],
-				["room", () => room(), "at least 0px"],
+				["room", () => room(), "0px"],
 			]);
 
 			yield* follow("Tags & lists");
@@ -128,14 +129,16 @@ phoneTabs.it(
 );
 
 for (const [phone, running] of PHONES) {
-	phoneTabs.it(`on ${phone.split(",")[0]}, a tab carries a number or a mark until there is nothing new`, [running], function* ({ bar, click }) {
+	phoneTabs.it(`on ${phone.split(",")[0]}, a tab carries a number or a dot until there is nothing new`, [running], function* ({ badges, click }) {
+		yield* click("Receive a tag");
+		expect(yield* badges()).toStrictEqual({ background: "none", tabs: [undefined, "a dot"], text: "#ff3b30" });
+
 		yield* click("Receive a note");
 		yield* click("Receive a note");
-		expect((yield* bar())?.tabs.map(({ badge }) => badge)).toStrictEqual(["2", "a mark"]);
+		expect(yield* badges()).toStrictEqual({ background: "#ff3b30", tabs: ["2", "an empty badge"], text: "#ffffff" });
 
 		yield* click("Read all");
-
-		expect((yield* bar())?.tabs.map(({ badge }) => badge)).toStrictEqual([undefined, undefined]);
+		expect((yield* badges())?.tabs).toStrictEqual([undefined, undefined]);
 	});
 }
 
@@ -143,10 +146,21 @@ phoneTabs.it("the bar takes the colors of the page's theme and follows it", [ins
 	expect((yield* bar())?.colors).toStrictEqual(light);
 
 	yield* switchesTheme("dark");
-	expect((yield* bar())?.colors).toStrictEqual(dark);
+	expect((yield* bar())?.colors).toStrictEqual({ background: dark.background, inactive: dark.inactive, tint: dark.tint });
 
 	yield* switchesTheme("light");
 	expect((yield* bar())?.colors).toStrictEqual(light);
+});
+
+phoneTabs.it("a number and a dot take the badge colors that the app declares for the theme", [installed("Android")], function* (notesApp) {
+	const { badges, click, switchesTheme } = notesApp;
+	yield* switchesTheme("dark");
+
+	yield* click("Receive a tag");
+	expect(yield* badges()).toStrictEqual({ background: "none", tabs: [undefined, "a dot"], text: dark.badge });
+
+	yield* click("Receive a note");
+	expect(yield* badges()).toStrictEqual({ background: dark.badge, tabs: ["1", "an empty badge"], text: dark.badgeText });
 });
 
 phoneTabs.it("an icon that loads after its screen reaches the bar", [installed("Android")], function* ({ bar, follow, iconsLoad }) {

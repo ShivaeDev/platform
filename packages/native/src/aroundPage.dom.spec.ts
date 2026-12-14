@@ -34,7 +34,7 @@ const BACKGROUNDS = [
 		"#010203",
 	],
 	["has no background of its own", "body { background-color: transparent }", "#0d1117"],
-	["has a color that this document cannot draw", "body { background-color: oklch(0.22 0.04 280) }", "#0d1117"],
+	["has a color that this document cannot draw", "body { background-color: rgba(10, 20, 30, 0.5) }", "#0d1117"],
 ] as const;
 
 for (const [what, css, color] of BACKGROUNDS) {

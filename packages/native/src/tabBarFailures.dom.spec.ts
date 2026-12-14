@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { installed, phoneTabs } from "#test/tabbed/story.ts";
 
 const WEB_TABS = ["Notes", "Tags & lists"];
-const NO_ROOM = "at least 0px";
+const NO_ROOM = "0px";
 
 for (const broken of ["refuses", "silent"] as const) {
 	phoneTabs.it(
@@ -101,3 +101,15 @@ phoneTabs.it("an app that ends takes its bar and the bar's room with it", [insta
 		["room", () => room(), NO_ROOM],
 	]);
 });
+
+phoneTabs.it(
+	"an app that ends on an iPhone leaves nothing of the bar in the page, also when the phone turns later",
+	[installed("iOS")],
+	function* ({ closes, leftInPage, turnsPhone }) {
+		yield* closes();
+		yield* turnsPhone();
+		yield* turnsPhone();
+
+		expect(yield* leftInPage()).toStrictEqual({ elements: [], style: "" });
+	},
+);

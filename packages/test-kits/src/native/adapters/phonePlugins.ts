@@ -2,6 +2,7 @@ import { KeychainAccess, type SecureStoragePlugin } from "@aparajita/capacitor-s
 import { SystemBarsStyle, WebPlugin } from "@capacitor/core";
 import { Deferred, Effect } from "effect";
 import type { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
+import { iphoneBottom } from "#native/pageBottom.ts";
 
 export type PhoneSystem = "Android" | "iOS";
 
@@ -109,6 +110,10 @@ export function phonePlugins(phone: Phone, events: AppEvents): PhonePlugins {
 				}),
 		},
 		page: {
+			safeArea: () =>
+				phone.system === "iOS"
+					? answers(phone, "page", () => Promise.resolve({ bottom: iphoneBottom() }))
+					: Promise.reject(new Error('"NativePage.safeArea()" is not implemented on android')),
 			show: ({ background, dark }) =>
 				answers(phone, "bars", () => {
 					phone.background = background;

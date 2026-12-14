@@ -50,7 +50,13 @@ const Png = Schema.String.check(
 	Schema.isPattern(/^[^/\\].*\.png$/u, { expected: "the path of a PNG file from the application's folder, such as native/icon.png" }),
 );
 
-const TabBarColors = Schema.Struct({ background: Color, inactive: Color, tint: Color });
+const TabBarColors = Schema.Struct({
+	background: Color,
+	badge: Schema.optionalKey(Color),
+	badgeText: Schema.optionalKey(Color),
+	inactive: Color,
+	tint: Color,
+});
 
 const Parts = Schema.Struct({
 	haptics: Schema.optionalKey(Schema.Literal(true)),

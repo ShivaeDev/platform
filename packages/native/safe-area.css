@@ -1,4 +1,5 @@
-/* Capacitor sets --safe-area-inset-* on Android; everywhere else they are unset and env() answers, with 0px in a browser. */
+/* Capacitor sets --safe-area-inset-* on Android, and the tabBar part the bottom one on an iPhone, whose env() includes the system's tab bar.
+   Everywhere else they are unset and env() answers, with 0px in a browser. */
 :root {
 	--safe-top: var(--safe-area-inset-top, env(safe-area-inset-top));
 	--safe-right: var(--safe-area-inset-right, env(safe-area-inset-right));

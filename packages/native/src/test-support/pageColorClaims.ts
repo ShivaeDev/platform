@@ -13,6 +13,13 @@ function methodOf(activity: string, name: string): string {
 	return attributes(activity, new RegExp(`    public void ${name}\\([^)]*\\) \\{\\n(?<value>[\\s\\S]*?)\\n    \\}`, "gu")).join("");
 }
 
+function launchScreenWaits(activity: string, created: string): string {
+	const [name = ""] = attributes(created, /long latest = SystemClock\.uptimeMillis\(\) \+ (?<value>\w+);/gu);
+	const [limit = "any number of"] = attributes(activity, new RegExp(`long ${name} = (?<value>\\d+);`, "gu"));
+	const untilColor = /setKeepOnScreenCondition\(\(\) -> background == null && SystemClock\.uptimeMillis\(\) < latest\)/u.test(created);
+	return untilColor ? `for the page's color, ${limit} ms at most` : "for something else";
+}
+
 // How Android learns the page's color, and what keeps it.
 export const androidPageColor = Effect.fn("NativeStory.androidPageColor")(function* (root: string, id: string) {
 	const activity = (yield* textOf(root, `android/app/src/main/java/${id.replaceAll(".", "/")}/MainActivity.java`)) ?? "";
@@ -21,7 +28,7 @@ export const androidPageColor = Effect.fn("NativeStory.androidPageColor")(functi
 	const plugin = new RegExp(`@CapacitorPlugin\\(name = "(?<value>\\w+)"\\)\\s*public static class ${registered} extends Plugin`, "gu");
 	return {
 		hears: attributes(activity, plugin).join(""),
-		launchScreenWaits: /setKeepOnScreenCondition\(\(\) -> background == null && SystemClock\.uptimeMillis\(\) < latest\)/u.test(created),
+		launchScreenWaits: launchScreenWaits(activity, created),
 		paintsAgainAfterChange: /super\.onConfigurationChanged\(configuration\);\s*paint\(\);/u.test(methodOf(activity, "onConfigurationChanged")),
 		paintsWhenTold: /activity\.background = background;[\s\S]*activity\.paint\(\);/u.test(activity),
 	};
