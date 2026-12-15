@@ -1,14 +1,14 @@
 import { RegistryProvider } from "@effect/atom-react";
 import { Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { type FakePhone, fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
 import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
+import type { ScriptInstall } from "@shivaedev/test-kits/native/adapters/pageScript.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
@@ -19,8 +19,8 @@ import { PAGE_HOST } from "#pageHost.ts";
 import { notes } from "#test/notes.ts";
 import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
 import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import { reportReceiver } from "#test/updates/reportReceiver.ts";
 
-const ERRORS = "/_platform/errors";
 const FIRST_LIMIT = "3 seconds";
 const LOGIN = "alice-signed-credential";
 
@@ -32,13 +32,17 @@ function newUpdates(build: number, broken?: BrokenPlugin) {
 	return fakeUpdates({ app: notesApp, broken, build });
 }
 
-type Host = Effect.Success<ReturnType<typeof receiver>>;
+type Host = Effect.Success<ReturnType<typeof reportReceiver>>;
+
+type Publication = Parameters<Updates["publishes"]>[1] & { readonly blank?: boolean; readonly flickers?: boolean };
 
 interface UpdatesStory {
 	readonly blankPages: Set<string>;
+	readonly flickeringPages: Set<string>;
 	host?: Host;
 	phone?: FakePhone;
 	running?: ScreenRun | undefined;
+	screen?: Root;
 	silent: boolean;
 	takesReports: boolean;
 	updates?: Updates;
@@ -83,8 +87,12 @@ const settles = Effect.fnUntraced(function* (story: UpdatesStory) {
 	yield* driver(story, () => undefined).settle();
 });
 
-// The page has stood long enough to count as started, and has asked the host.
+// The page has stood long enough to count as started, and has asked the host. A flickering page takes back what it drew at once.
 const starts = Effect.fnUntraced(function* (story: UpdatesStory) {
+	if (story.flickeringPages.has(openOf(story).updates.running())) {
+		yield* settles(story);
+		yield* act(Effect.sync(() => story.screen?.render(null)));
+	}
 	for (const second of ["1 second", "1 second", "1 second"] as const) {
 		yield* settles(story);
 		yield* act(TestClock.adjust(second));
@@ -105,7 +113,14 @@ const load = Effect.fnUntraced(function* (story: UpdatesStory) {
 	const opening = yield* Effect.forkChild(
 		openRun(
 			(container) =>
-				startNative(given.app, () => (story.blankPages.has(given.running()) ? createRoot(container) : showScreen(container)), { updates }),
+				startNative(
+					given.app,
+					() => {
+						story.screen = story.blankPages.has(given.running()) ? createRoot(container) : showScreen(container);
+						return story.screen;
+					},
+					{ updates },
+				),
 			phone.layer,
 		),
 	);
@@ -140,7 +155,7 @@ function reportsTo({ requests }: Host): readonly string[] {
 
 export const pageUpdates = storyKit({
 	clock: "test",
-	create: (): UpdatesStory => ({ blankPages: new Set(), silent: false, takesReports: true }),
+	create: (): UpdatesStory => ({ blankPages: new Set(), flickeringPages: new Set(), silent: false, takesReports: true }),
 	inspect: ({ host, running, updates: given }) => ({
 		holds: given?.holds(),
 		html: running?.container.innerHTML,
@@ -186,12 +201,15 @@ export const pageUpdates = storyKit({
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
 			offer: () => Effect.sync(() => runningOf(engine).container.querySelector("aside p")?.textContent),
 			problem: () => Effect.sync(() => runningOf(engine).container.querySelector('[role="status"]')?.textContent),
-			publishes: (name: string, options: Parameters<Updates["publishes"]>[1] & { readonly blank?: boolean } = {}) => {
-				story.tell(
-					`the host publishes ${name}${options.blank === true ? ", which draws nothing" : ""}${options.forged === undefined ? "" : `, ${options.forged}`}`,
-				);
-				if (options.blank === true) {
+			publishes: (name: string, options: Publication = {}) => {
+				const { blank = false, flickers = false, forged } = options;
+				const drawn = [blank ? ", which draws nothing" : "", flickers ? ", which empties what it drew at once" : ""].join("");
+				story.tell(`the host publishes ${name}${drawn}${forged === undefined ? "" : `, ${forged}`}`);
+				if (blank) {
 					engine.blankPages.add(name);
+				}
+				if (flickers) {
+					engine.flickeringPages.add(name);
 				}
 				return openOf(engine).updates.publishes(name, options);
 			},
@@ -203,6 +221,20 @@ export const pageUpdates = storyKit({
 			restarts: () => Effect.sync(() => openOf(engine).updates.restarts()),
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
+			scriptInstalls: Effect.fnUntraced(function* (name: string, options: ScriptInstall) {
+				const seal = options.sealed ? "the seal that the host published" : "a seal of its own";
+				const label = typeof options.label === "string" ? options.label : `the version of ${options.label.of}`;
+				const then = options.starts === false ? "keeps it for later" : "starts it";
+				story.tell(`a script in the page hands the plugin ${name} as ${label}, with ${seal}, and ${then}`);
+				const result = yield* act(openOf(engine).updates.pageScriptInstalls(name, options));
+				if (result === "installed") {
+					story.tell("the phone loads the page that the script started");
+					yield* close(engine);
+					yield* openOf(engine).phone.reloadsPage();
+					yield* open(engine);
+				}
+				return result;
+			}),
 			storeOpened: () => Effect.sync(() => openOf(engine).updates.storeOpened()),
 			tenSecondsPass: Effect.fnUntraced(function* () {
 				story.tell("ten seconds pass");
@@ -222,18 +254,6 @@ export const pageUpdates = storyKit({
 	},
 });
 
-function receiver(engine: UpdatesStory) {
-	function cors({ headers }: FakeHttpRequest) {
-		return { "access-control-allow-headers": "authorization, content-type", "access-control-allow-origin": headers.origin ?? "" };
-	}
-	return fakeHttpService({
-		routes: {
-			preflight: { method: "OPTIONS", path: ERRORS, reply: (request) => ({ headers: cors(request), status: 204 }) },
-			report: { method: "POST", path: ERRORS, reply: (request) => ({ headers: cors(request), status: engine.takesReports ? 202 : 401 }) },
-		},
-	});
-}
-
 interface InstalledOptions {
 	readonly broken?: BrokenPlugin;
 	readonly build?: number;
@@ -249,7 +269,7 @@ export function installed({ broken, build = 3, system = "Android" }: InstalledOp
 		function* (engine) {
 			engine.silent = broken === "silent";
 			engine.updates = yield* newUpdates(build, broken);
-			engine.host = yield* receiver(engine);
+			engine.host = yield* reportReceiver(() => engine.takesReports);
 			engine.phone = yield* fakePhone({ app: engine.updates.app, host: engine.host.url, login: LOGIN, parts: [engine.updates], system });
 			yield* Effect.addFinalizer(() => close(engine));
 			yield* open(engine);

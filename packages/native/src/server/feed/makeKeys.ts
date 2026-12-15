@@ -3,8 +3,8 @@ import { Base64 } from "effect/encoding";
 import { Jwk } from "effect/jose";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { PublishFailed } from "#feed/PublishFailed.ts";
+import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { signatures } from "#feed/verifyRelease.ts";
-import { SIGNING_KEY } from "#server/feed/signingKey.ts";
 
 // The folder of the repository that the place is in, if it is in one.
 const repositoryOf = Effect.fn("Native.repositoryOf")(function* (folder: string) {
@@ -27,9 +27,9 @@ export const makeKeys = Effect.fn("Native.makeKeys")(function* (file: string) {
 			message: `Choose a file outside the repository ${repository}, where one careless commit would publish the key`,
 		});
 	}
-	const pair = yield* Jwk.generateKeyPair({ algorithm: "ES256" });
-	const privateKey = yield* Jwk.exportPkcs8(yield* Jwk.importPrivate(pair.privateKey, "ES256"), { format: "pem" });
-	const publicKey = Base64.encode(yield* Jwk.exportSpki(yield* Jwk.importPublic(pair.publicKey, "ES256")));
+	const pair = yield* Jwk.generateKeyPair({ algorithm: "RS256", modulusLength: 2048 });
+	const privateKey = yield* Jwk.exportPkcs8(yield* Jwk.importPrivate(pair.privateKey, "RS256"), { format: "pem" });
+	const publicKey = Base64.encode(yield* Jwk.exportSpki(yield* Jwk.importPublic(pair.publicKey, "RS256")));
 	yield* fs.writeFileString(place, Redacted.value(privateKey), { flag: "wx", mode: 0o600 }).pipe(
 		Effect.catchReason("PlatformError", "AlreadyExists", () =>
 			Effect.fail(
@@ -41,7 +41,7 @@ export const makeKeys = Effect.fn("Native.makeKeys")(function* (file: string) {
 	);
 	yield* Console.log(
 		[
-			`The private key is in ${place}. Set the variable ${SIGNING_KEY} to the content of that file where production is built, as a secret, and keep a copy in a password manager. Never commit it.`,
+			`The private key is in ${place}. Set the variable ${SIGNING_KEY} to the content of that file as a secret of the build that makes updates, where the running site cannot read it, and keep a copy in a password manager. Never commit it.`,
 			"The public key belongs in src/nativeApp.ts, with the numbers of the first store builds that take updates:",
 			`updates: { minimumBuild: { android: 1, ios: 1 }, publicKey: "${publicKey}" },`,
 		].join("\n"),

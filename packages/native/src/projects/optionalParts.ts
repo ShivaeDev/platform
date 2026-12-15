@@ -1,4 +1,6 @@
 import { versionText } from "#feed/PageVersion.ts";
+import { pluginPublicKey } from "#feed/pluginPublicKey.ts";
+import { UPDATER_SETTINGS } from "#feed/updaterSettings.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import packageInfo from "#package.json" with { type: "json" };
 import type { ProjectPart } from "#projects/Part.ts";
@@ -26,15 +28,10 @@ const OPTIONAL: Readonly<Record<PartName, OptionalPart>> = {
 				"android.permission.WAKE_LOCK",
 			],
 		},
-		capacitor: (page) => ({
+		capacitor: (page, { parts }) => ({
 			"CapacitorUpdater": {
-				autoUpdate: false,
-				channelUrl: "",
-				"disableJSLogging": true,
-				osLogging: false,
-				resetWhenUpdate: true,
-				statsUrl: "",
-				updateUrl: "",
+				...UPDATER_SETTINGS,
+				publicKey: pluginPublicKey(parts?.updates?.publicKey ?? ""),
 				version: versionText(page),
 			},
 		}),

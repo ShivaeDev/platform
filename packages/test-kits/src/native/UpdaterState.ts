@@ -1,10 +1,13 @@
 import type { BundleInfo } from "@capgo/capacitor-updater";
 
-export type Held = BundleInfo & { readonly name: string };
+// `runs` is the version that the page knows of itself, which a script that installs a page cannot choose as it chooses the label.
+export type Held = BundleInfo & { readonly name: string; readonly runs: string };
 
 export interface Page {
 	readonly archive: string;
+	readonly checksum: string;
 	readonly name: string;
+	readonly sessionKey: string;
 	readonly version: string;
 }
 

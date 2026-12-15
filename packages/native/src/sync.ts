@@ -2,6 +2,7 @@ import { Effect, FileSystem, Option, Path } from "effect";
 import { readArtwork } from "#artwork.ts";
 import { buildWeb } from "#buildWeb.ts";
 import { embeddedPage } from "#feed/embeddedPage.ts";
+import { stampPage } from "#feed/stampPage.ts";
 import { applyPlan, planFiles, refuseLinks } from "#filePlan.ts";
 import { readIfPresent } from "#files.ts";
 import { ignoreGenerated } from "#ignoreGenerated.ts";
@@ -82,9 +83,11 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 		}),
 	);
 	const webRecord = yield* readRecord(root, WEB_FOLDER);
-	const page = yield* buildWeb(root, installed.vite, host);
+	const built = yield* buildWeb(root, installed.vite, host);
+	const version = yield* embeddedPage(root, built);
+	const page = app.parts?.updates === undefined ? built : stampPage(built, version);
 	const web = yield* planOutput(root, { files: page, folder: WEB_FOLDER, record: webRecord });
-	const settings = new TextEncoder().encode(capacitorConfig(synced, yield* embeddedPage(root, page)));
+	const settings = new TextEncoder().encode(capacitorConfig(synced, version));
 	const config = yield* planFiles(root, ".", new Map([[CONFIG_FILE, settings]]), []);
 
 	yield* ignoreGenerated(root, [...platforms, WEB_FOLDER], [CONFIG_FILE]);

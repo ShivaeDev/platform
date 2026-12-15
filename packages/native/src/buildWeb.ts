@@ -1,4 +1,5 @@
 import { Effect, FileSystem, Path } from "effect";
+import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { filesUnder } from "#files.ts";
 import type { Installed } from "#installed.ts";
 import { pageHostScript } from "#pageHost.ts";
@@ -16,7 +17,8 @@ export const buildWeb = Effect.fn("Native.buildWeb")(function* (root: string, vi
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "shivaedev-native-" }));
-	yield* runTool(root, vite, "vite", ["build", "--mode", "native", "--outDir", folder, "--emptyOutDir"]);
+	// The plugins of the page's build need no signing key, so none of them can leak it.
+	yield* runTool(root, vite, "vite", ["build", "--mode", "native", "--outDir", folder, "--emptyOutDir"], [SIGNING_KEY]);
 	const files = yield* filesUnder(folder);
 	const page = files.includes("index.html") ? yield* fs.readFileString(path.join(folder, "index.html")) : undefined;
 	if (page === undefined) {

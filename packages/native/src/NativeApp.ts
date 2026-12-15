@@ -58,10 +58,10 @@ const TabBarColors = Schema.Struct({
 	tint: Color,
 });
 
-const P256_PUBLIC_KEY_PREFIX = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE";
+const RSA_2048_PUBLIC_KEY_PREFIX = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA";
 
 const UpdateKey = Schema.String.check(
-	Schema.isPattern(new RegExp(`^${P256_PUBLIC_KEY_PREFIX}[\\d+/a-z]{86}==$`, "iu"), {
+	Schema.isPattern(new RegExp(`^${RSA_2048_PUBLIC_KEY_PREFIX}[\\d+/a-z]{342}IDAQAB$`, "iu"), {
 		expected: "the public key that shivaedev-native updates keys printed, in one line",
 	}),
 );

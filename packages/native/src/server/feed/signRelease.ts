@@ -2,9 +2,9 @@ import { Effect, Redacted, Schema } from "effect";
 import { Jwk, Jwt } from "effect/jose";
 import { PageRelease, RELEASE_TYPE } from "#feed/PageRelease.ts";
 import { PublishFailed } from "#feed/PublishFailed.ts";
+import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { signatures, verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
-import { SIGNING_KEY } from "#server/feed/signingKey.ts";
 
 const Claims = Schema.Struct({ ...PageRelease.fields, aud: Schema.String, iss: Schema.String });
 
@@ -15,7 +15,7 @@ export const signRelease = Effect.fn("Native.signRelease")(function* (
 	release: PageRelease,
 	pem: Redacted.Redacted,
 ) {
-	const key = yield* Jwk.importPkcs8(pem, "ES256").pipe(
+	const key = yield* Jwk.importPkcs8(pem, "RS256").pipe(
 		Effect.mapError(() => new PublishFailed({ message: `${SIGNING_KEY} is no key that shivaedev-native updates keys wrote` })),
 	);
 	const token = Redacted.value(yield* Jwt.sign(Claims, { ...release, aud: id, iss: origin }, key, { typ: RELEASE_TYPE }));

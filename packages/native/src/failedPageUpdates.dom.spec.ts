@@ -18,7 +18,7 @@ for (const system of ["Android", "iOS"] as const) {
 			yield* closesAndReopens();
 
 			expect(reports).toStrictEqual([
-				`The update built at 2027-01-15T10:00:00.000Z did not start and was rolled back (${system === "iOS" ? "ios" : "android"} build 3)`,
+				`The update built at 1970-01-01T00:02:00.000Z did not start and was rolled back (${system === "iOS" ? "ios" : "android"} build 3)`,
 			]);
 			yield* outcomes([
 				["running", () => running(), "the installed page"],
@@ -49,6 +49,21 @@ pageUpdates.it(
 			["holds", () => holds(), []],
 		]);
 		yield* closesAndReopens();
+		expect(yield* running()).toBe("the installed page");
+	},
+);
+
+pageUpdates.it(
+	"an update that empties what it drew before a second has passed is rolled back",
+	[installed()],
+	function* ({ closesAndReopens, publishes, resumes, running, tenSecondsPass }) {
+		yield* publishes("a flickering page", { flickers: true });
+		yield* resumes();
+		yield* closesAndReopens();
+		expect(yield* running()).toBe("a flickering page");
+
+		yield* tenSecondsPass();
+
 		expect(yield* running()).toBe("the installed page");
 	},
 );
@@ -130,7 +145,14 @@ pageUpdates.it(
 	},
 );
 
-const FORGERIES = ["altered", "for another app", "for another channel", "for another host", "signed with another key"] as const;
+const FORGERIES = [
+	"altered",
+	"dated two days ahead",
+	"for another app",
+	"for another channel",
+	"for another host",
+	"signed with another key",
+] as const;
 
 for (const forged of FORGERIES) {
 	pageUpdates.it(`an update that is ${forged} is refused and reported`, [installed()], function* ({ holds, offer, publishes, received, resumes }) {

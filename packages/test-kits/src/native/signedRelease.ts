@@ -8,18 +8,22 @@ const Claims = Schema.Struct({ ...PageRelease.fields, aud: Schema.String, channe
 
 export type ReleaseClaims = typeof Claims.Type;
 
-// A key pair for one story. It signs with the code that the package's own command signs with.
 export const releaseKey = Effect.gen(function* () {
-	const pair = yield* Jwk.generateKeyPair({ algorithm: "ES256" });
-	const key = yield* Jwk.importPrivate(pair.privateKey, "ES256");
+	const pair = yield* Jwk.generateKeyPair({ algorithm: "RS256", modulusLength: 2048 });
+	const key = yield* Jwk.importPrivate(pair.privateKey, "RS256");
 	return {
-		publicKey: Base64.encode(yield* Jwk.exportSpki(yield* Jwk.importPublic(pair.publicKey, "ES256"))),
+		publicKey: Base64.encode(yield* Jwk.exportSpki(yield* Jwk.importPublic(pair.publicKey, "RS256"))),
 		sign: (claims: ReleaseClaims) =>
 			Jwt.sign(Claims, claims, key, { typ: RELEASE_TYPE }).pipe(Effect.map(Redacted.value), Effect.provide(signatures), Effect.orDie),
 	};
 }).pipe(Effect.provide(signatures), Effect.orDie);
 
 export type ReleaseKey = Effect.Success<typeof releaseKey>;
+
+// Blocks of the size that the plugin's native code reads. A fake phone takes them as sealed when they are the ones its host published.
+export function nativeSeal(archive: string) {
+	return { checksum: archive.repeat(8), sessionKey: `${"A".repeat(22)}==:${Buffer.from(archive.repeat(4)).toString("base64")}` };
+}
 
 // The same signature under other contents, as somebody between the phone and the host would send it.
 export function altered(token: string): string {

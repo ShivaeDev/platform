@@ -1,3 +1,5 @@
+export const PAGE_META = "shivaedev-native-page";
+
 export interface PageVersion {
 	readonly builtAt: number;
 	readonly page: string;

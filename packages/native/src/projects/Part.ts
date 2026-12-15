@@ -1,4 +1,5 @@
 import type { PageVersion } from "#feed/PageVersion.ts";
+import type { NativeApp } from "#NativeApp.ts";
 import type { PlistDict } from "#projects/plist.ts";
 
 export type LinkData = Readonly<Record<string, string>>;
@@ -21,7 +22,7 @@ export interface ProjectPart {
 		// never compete for a link.
 		readonly placeholders?: Readonly<Record<string, string>>;
 	};
-	readonly capacitor?: (page: PageVersion) => Readonly<Record<string, object>>;
+	readonly capacitor?: (page: PageVersion, app: NativeApp) => Readonly<Record<string, object>>;
 	readonly ios?: {
 		readonly accessReasons?: Readonly<Record<string, string>>;
 		readonly entitlements?: PlistDict;

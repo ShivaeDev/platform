@@ -4,5 +4,6 @@ export const BUILTIN = "builtin";
 
 export function bundleOf({ held, installed }: UpdaterState, id: string): Held {
 	const bundle = held.get(id);
-	return bundle ?? { checksum: "", downloaded: "", id: BUILTIN, name: installed.name, status: "success", version: installed.version };
+	const { name, version } = installed;
+	return bundle ?? { checksum: "", downloaded: "", id: BUILTIN, name, runs: version, status: "success", version };
 }

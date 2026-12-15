@@ -156,6 +156,43 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
+	"an update that the host takes back while the app is closed does not start when the person opens it",
+	[installed()],
+	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {
+		const second = yield* publishes("the second page");
+		yield* resumes();
+		expect(yield* offer()).toBe("The new version is ready");
+
+		yield* second.withdrawn;
+		yield* closesAndReopens();
+
+		yield* outcomes([
+			["offer", () => offer(), undefined],
+			["running", () => running(), "the installed page"],
+			["holds", () => holds(), []],
+		]);
+	},
+);
+
+pageUpdates.it(
+	"an update that the host replaces while the app is closed gives way to the newer one",
+	[installed()],
+	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {
+		yield* publishes("the second page");
+		yield* resumes();
+		expect(yield* offer()).toBe("The new version is ready");
+
+		yield* publishes("the third page");
+		yield* closesAndReopens();
+
+		yield* outcomes([
+			["running", () => running(), "the installed page"],
+			["holds", () => holds(), ["the third page, pending"]],
+		]);
+	},
+);
+
+pageUpdates.it(
 	"a host that goes back to an older page leaves the newer page that runs, and downloads nothing",
 	[installed()],
 	function* ({ closesAndReopens, holds, offer, publishes, resumes, running }) {

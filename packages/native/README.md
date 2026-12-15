@@ -141,12 +141,12 @@ An application tests all of this in its own stories with `fakePhone` from [`@shi
 
 What `startNative` does by itself is what every phone app needs. Four more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
 
-| Part           | What it does                                                                 | Plugin                               | Permission it brings                                                                                                             |
-| -------------- | ---------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `haptics`      | A light tap on an action                                                     | `@capacitor/haptics`                 | Android's `VIBRATE`                                                                                                              |
-| `storeUpdates` | Offers the newer version that the app's store holds                          | `@capawesome/capacitor-app-update`   | None                                                                                                                             |
-| `tabBar`       | The phone's own tab bar in place of the page's tabs                          | `@capgo/capacitor-native-navigation` | None                                                                                                                             |
-| `updates`      | [Takes a newer page from the host](#update-the-page-without-a-store-release) | `@capgo/capacitor-updater`           | On Android, four that its downloads need: `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK` |
+| Part           | What it does                                                                 | Plugin                               | Permission it brings                                                                                        |
+| -------------- | ---------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `haptics`      | A light tap on an action                                                     | `@capacitor/haptics`                 | Android's `VIBRATE`                                                                                         |
+| `storeUpdates` | Offers the newer version that the app's store holds                          | `@capawesome/capacitor-app-update`   | None                                                                                                        |
+| `tabBar`       | The phone's own tab bar in place of the page's tabs                          | `@capgo/capacitor-native-navigation` | None                                                                                                        |
+| `updates`      | [Takes a newer page from the host](#update-the-page-without-a-store-release) | `@capgo/capacitor-updater`           | On Android, the four of [WorkManager](#update-the-page-without-a-store-release), which its downloads run in |
 
 Adding a part takes three steps. Name it in the declaration:
 
@@ -488,7 +488,7 @@ cd android
 
 ### Update the page without a store release
 
-With the `updates` part, an installed app takes a newer page from its own host: it downloads it in the background, checks its signature and uses it at the next start, or at once when the person agrees. A fix of the page then reaches people the hour you deploy it, without a store review. Only the page changes this way, the HTML, scripts, styles and pictures that Vite builds; native code and plugins still come with a store build.
+With the `updates` part, an installed app takes a newer page from its own host: it downloads it in the background, checks its signatures and uses it at the next start, or at once when the person agrees. A fix of the page then reaches people the hour you deploy it, without a store review. Only the page changes this way, the HTML, scripts, styles and pictures that Vite builds; native code and plugins still come with a store build.
 
 #### Set it up once
 
@@ -498,13 +498,15 @@ With the `updates` part, an installed app takes a newer page from its own host: 
    pnpm shivaedev-native updates keys ~/keys/notes-update.pem
    ```
 
-   The command writes the private key into that file, readable by you alone, and prints the public key as a line for the declaration. It never prints the private key, refuses a file inside a git repository and never replaces a key that is there. Put the content of the file where production is built, as the secret variable `NATIVE_UPDATE_KEY`, and keep a copy in a password manager.
+   The command makes an RSA key of 2048 bits, because the plugin's native code checks with no other kind. It writes the private key into that file, readable by you alone, and prints the public key as a line for the declaration. It never prints the private key, refuses a file inside a git repository and never replaces a key that is there. Keep a copy in a password manager.
+
+   The key belongs where only the build that makes the update can read it, never where the running site can. Set it as the secret variable `NATIVE_UPDATE_KEY` of a build that runs apart from the host, such as a CI job that runs `updates build` and deploys what it wrote with the site. On a host where every build variable is also a variable of the running service, such as Railway, do not set it on the host: there a single flaw in the site would hand out the key.
 
 2. Declare the part with the printed public key and the numbers of the first store builds that take updates. Run `sync`, add the plugin it names, and hand the part to `startNative`:
 
    ```ts
    parts: {
-   	updates: { minimumBuild: { android: 1, ios: 1 }, publicKey: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…" },
+   	updates: { minimumBuild: { android: 1, ios: 1 }, publicKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA…" },
    },
    ```
 
@@ -514,13 +516,16 @@ With the `updates` part, an installed app takes a newer page from its own host: 
    startNative(nativeApp, render, { updates });
    ```
 
-3. Make the update in the build that goes to production, after the web build:
+3. Make the update in the job that deploys to production, after the web build, as a step of its own. Give `NATIVE_UPDATE_KEY` to that step alone: set for the whole job, it would also reach `vite build` and every plugin of the page's build. In GitHub Actions:
 
-   ```json
-   "build": "vite build && shivaedev-native updates build"
+   ```yaml
+   - run: pnpm build
+   - run: pnpm exec shivaedev-native updates build
+     env:
+       NATIVE_UPDATE_KEY: ${{ secrets.NATIVE_UPDATE_KEY }}
    ```
 
-   `updates build` builds the page as `sync` does, packs it into an archive and signs a release that names the archive's SHA-256, the app, the host and the minimum builds. It writes both into `dist-updates/`, which it adds to `.gitignore`. Without `NATIVE_UPDATE_KEY` it builds the page, writes no update and says so, so previews and CI need no key. With a key that does not belong to the declared public key, it stops, because every phone would refuse what it signed.
+   `updates build` builds the page as `sync` does and writes the page's version into its `index.html`. It packs the page into an archive, encrypts it for the plugin and signs a release that names the archive's SHA-256, the app, the host and the minimum builds, and carries the checksum and the key that only the private key can make for the plugin. It writes both into `dist-updates/`, which it adds to `.gitignore`. While the `dist-updates/` of the build before is on disk, the same page makes the same release again, and a changed page gets a later time than the one before it. A job that starts from a fresh checkout gives each build the time it runs, and a phone that already runs the same page ignores it. Vite runs without `NATIVE_UPDATE_KEY`, so no plugin of the page's build can put the key into the page. Without the key it builds the page, writes no update and says so, so previews need no key. With a key that does not belong to the declared public key, it stops, because every phone would refuse what it signed.
 
 4. Serve them from the host. `nativeUpdates(app)` is a Layer of routes like `nativeAssociation`, and reads `dist-updates/` in the folder where the host starts, so ship that folder beside `dist/`:
 
@@ -574,11 +579,17 @@ The app asks the host when it starts and each time the person returns to it. A n
 
 #### What a phone refuses
 
-The phone holds only the public key. It refuses a release that the private key did not sign or that was changed after signing, one for another app, another host or another channel, and one built earlier than the page it runs, so an old release that somebody sends again changes nothing. It downloads the archive that the release names from the app's own host, and refuses one whose SHA-256 differs. A failed check or download is written to the host's error log through `/_platform/errors`, as the page's own errors are, and the next check tries again. A damaged download blocks nothing.
+The phone holds only the public key, in the page and in the plugin's native code. The page refuses a release that the private key did not sign or that was changed after signing, one for another app, another host or another channel, one dated more than a day ahead of the phone's clock, and one built no later than the page it runs. The plugin's native code installs only an archive whose SHA-256 and AES key come in blocks that the private key made, so not even a script that runs in the page, such as one that a flaw let in, can install a page that the key did not seal. A failed check or download is written to the host's error log through `/_platform/errors`, as the page's own errors are, and the next check tries again. A damaged download blocks nothing.
+
+A page knows its own version from its `index.html`, which the signed SHA-256 covers, and not from the label the plugin keeps, which whoever calls the plugin chooses. A script in the page can still start a page that the key sealed before. That page then runs as what it is, and the next check brings the newest. A release carries no expiry: whoever controls what the host answers can serve any earlier release that is newer than a phone's page, or none, so the host is part of what you trust.
 
 #### An update that does not start
 
 A new page counts as started once it has drawn something of its own and that still stands a second later. A page that throws while it renders, or draws nothing, is taken back by the phone: on iOS after ten seconds, on Android after thirty, and in either case at the third start that did not work, so a person who closes the blank app and opens it again gets the page before it. The phone never takes that page again, and the host's error log says that the update built at its time did not start and was rolled back, as soon as the host takes reports. A page that draws an error screen of its own, or fails later, counts as started: test a page before you deploy it, as before.
+
+#### Android's permissions
+
+The plugin downloads through AndroidX WorkManager, whose manifest adds `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK` to the app, and `release` accepts these four. The plugin never runs a foreground service: from Android 12 on its downloads are expedited jobs. WorkManager declares its service without a foreground service type, and Google Play asks for a declaration only of the types an app uses, so these permissions need none.
 
 #### Native code and `minimumBuild`
 
@@ -588,15 +599,15 @@ A page update cannot change native code. A page that calls a plugin the installe
 
 - A store build starts with the page it was built with. The host's update of the same page is the same page to a phone, so it is not downloaded again.
 - A newer store build throws away every page that the phone downloaded before, also one that waited, and starts with its own. It takes only an update built after it.
-- An update that waits and that the host no longer offers is deleted at the next check.
-- When you roll the host back to an older build, phones that already run the newer page keep it, because a phone refuses older pages, and phones on which it only waited drop it. To bring every phone back to the old code, deploy a revert as a new build.
+- An update that waits starts only if the host still names it when the app starts, or if the host gives no answer within two seconds: without a connection, and also when the host is slow or fails, such as with an error during a deploy. The page that already runs waits for that answer, so the start can take up to two seconds longer, and the new page's own time to start counts only from its first load. One that the host no longer offers is deleted at the next check.
+- When you roll the host back to an older build, phones that already run the newer page keep it, because a phone refuses older pages, and phones on which it only waited drop it, unless they start without an answer from the host. To bring every phone back to the old code, deploy a revert as a new build.
 - A development build of `sync --host` takes no update and goes back to its own page.
 
 #### When the key is lost or leaked
 
-Without the private key no installed app takes another update. Make a new pair with `updates keys`, put its public key into the declaration, raise `minimumBuild` to the next store build, release that build and deploy with the new key. Phones with an older build refuse what the new key signs and keep their page, and the host's error log shows each refusal, until the person installs the new build from the store. The `storeUpdates` part offers it to them.
+Without the private key no installed app takes another update. Make a new pair with `updates keys`, put its public key into the declaration and raise `minimumBuild` to the next store build. Deploy the site with the new key first, then release that store build: `release` refuses a build whose host serves an update that the declared key did not sign. Phones with an older build refuse what the new key signs and keep their page, and the host's error log shows each refusal, until the person installs the new build from the store. The `storeUpdates` part offers it to them.
 
-A leaked key lets whoever has it sign pages for your app. They still have to serve them from your host over `https`, but take the same steps at once: the older builds trust the leaked key until people update them.
+A leaked key lets whoever has it seal pages that installed apps take: from your host, or through a script that a flaw lets into the page. Take the same steps at once, because the older builds trust the leaked key until people update them.
 
 An application tests its screens against updates with `fakeUpdates` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones).
 

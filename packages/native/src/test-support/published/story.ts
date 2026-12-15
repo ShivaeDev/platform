@@ -1,16 +1,19 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path, Stream } from "effect";
+import { Effect, FileSystem, Path, Redacted, Schema, Stream } from "effect";
 import { Zip } from "effect/encoding";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { withLive } from "@shivaedev/test/withLive.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
-import { archivePath, FEED_PATH, type PageRelease } from "#feed/PageRelease.ts";
+import { archivePath, FEED_PATH, PageRelease } from "#feed/PageRelease.ts";
 import { pageVersion } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import { filesUnder } from "#files.ts";
 import type { NativeApp } from "#NativeApp.ts";
+import { signRelease } from "#server/feed/signRelease.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
+import { nativeCheck } from "#test/published/nativeCheck.ts";
 import { runCommandLine } from "#test/runCommandLine.ts";
 import { startHost } from "#test/startHost.ts";
 
@@ -76,7 +79,10 @@ export const publishedUpdates = storyKit({
 			const response = yield* Effect.flatMap(hostOf(engine), (host) =>
 				Effect.promise(() => fetch(`${host}${archivePath(engine.release?.archive ?? "")}`)),
 			);
-			const bytes = new Uint8Array(yield* Effect.promise(() => response.arrayBuffer()));
+			const sealed: Uint8Array<ArrayBuffer> = new Uint8Array(yield* Effect.promise(() => response.arrayBuffer()));
+			const release = engine.release;
+			const publicKey = engine.app.parts?.updates?.publicKey ?? "";
+			const bytes = release === undefined ? sealed : yield* Effect.try(() => nativeCheck(sealed, release, publicKey));
 			const files = yield* Stream.make(bytes).pipe(
 				Stream.pipeThroughChannel(Zip.decode()),
 				Stream.mapEffect(({ body, header }) => Effect.map(Stream.mkString(Stream.decodeText(body)), (text) => [header.path, text] as const)),
@@ -85,6 +91,13 @@ export const publishedUpdates = storyKit({
 			const sha256 = Buffer.from(yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes))).toString("hex");
 			return { cached: response.headers.get("cache-control"), files: new Map(files), sha256 };
 		}),
+		buildReadsSigningKey: () => {
+			story.tell("the page's Vite build writes what it finds in NATIVE_UPDATE_KEY into the page");
+			return writeFiles(rootOf(engine), {
+				"src/main.ts": "document.documentElement.title = 'key: ' + KEY_SEEN;\n",
+				"vite.config.js": 'export default { define: { KEY_SEEN: JSON.stringify(process.env.NATIVE_UPDATE_KEY ?? "none") } };\n',
+			});
+		},
 		builds: (what: "with its key" | "without a key" | "with another key" = "with its key") => {
 			story.tell(`the app's author runs shivaedev-native updates build ${what}`);
 			return Effect.gen(function* () {
@@ -112,7 +125,8 @@ export const publishedUpdates = storyKit({
 			}
 			const { release }: { readonly release: string | null } = yield* Effect.promise(() => response.json());
 			const publicKey = engine.app.parts?.updates?.publicKey ?? "";
-			engine.release = release === null ? undefined : yield* verifyRelease(engine.app, publicKey, release);
+			// The build ran on the computer's clock, so the phone that checks it does too.
+			engine.release = release === null ? undefined : yield* withLive(verifyRelease(engine.app, publicKey, release));
 			return { cached: response.headers.get("cache-control"), release: engine.release };
 		}),
 		hostStarts: Effect.fn("NativeStory.hostStarts")(function* () {
@@ -120,6 +134,19 @@ export const publishedUpdates = storyKit({
 			const parts = engine.app.parts?.updates;
 			const app = parts === undefined ? defineNativeApp(notes.app) : defineNativeApp({ ...notes.app, parts: { updates: parts } });
 			engine.host = yield* startHost(app, `${rootOf(engine)}/dist-updates`);
+		}),
+		lastReleaseMovesAhead: Effect.fn("NativeStory.lastReleaseMovesAhead")(function* (seconds: number) {
+			story.tell(`the last release says it was built ${seconds} seconds after this computer's time`);
+			const fs = yield* FileSystem.FileSystem;
+			const file = `${rootOf(engine)}/dist-updates/release.json`;
+			const { release }: { readonly release: string } = JSON.parse(yield* fs.readFileString(file));
+			const claims = yield* Schema.decodeUnknownEffect(PageRelease)(JSON.parse(Buffer.from(release.split(".")[1] ?? "", "base64url").toString()));
+			const app = engine.app;
+			const publicKey = app.parts?.updates?.publicKey ?? "";
+			const iat = claims.iat + seconds;
+			const token = yield* withLive(signRelease(app, publicKey, { ...claims, iat }, Redacted.make(engine.key ?? "")));
+			yield* fs.writeFileString(file, JSON.stringify({ release: token }));
+			return iat;
 		}),
 		makesKeys: (file: string) => {
 			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);

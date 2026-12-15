@@ -49,7 +49,11 @@ for (const [what, given, message] of REFUSALS) {
 }
 
 for (const [what, feed, message] of [
-	["has no update", { release: null }, /Set the variable NATIVE_UPDATE_KEY where production is built, and deploy the site/u],
+	[
+		"has no update",
+		{ release: null },
+		/Run shivaedev-native updates build with NATIVE_UPDATE_KEY in the build that makes updates, and deploy the site/u,
+	],
 	["does not serve updates", 404, /Deploy the site with nativeUpdates among its routes; https:\/\/notes\.acme\.app answered 404/u],
 ] as const) {
 	releases.it(
@@ -73,3 +77,14 @@ releases.it(
 		expect(yield* release("ios")).toMatch(/it does not know when its page was built/u);
 	},
 );
+
+for (const [what, updater, named] of [
+	["lets its plugin report to its maker", { statsUrl: undefined }, "statsUrl"],
+	["lets its page point the plugin elsewhere", { allowModifyUrl: true }, "allowModifyUrl"],
+	["lets its plugin install pages that no key sealed", { publicKey: undefined }, "publicKey"],
+	["lets its plugin keep an address that a page set", { persistModifyUrl: true }, "persistModifyUrl"],
+] as const) {
+	releases.it(`a signed file that ${what} is not uploaded`, [takesUpdates("it takes"), builds(what, { updater })], function* ({ releases: release }) {
+		expect(yield* release("android")).toContain(`its updater's plugin is set up otherwise in ${named}`);
+	});
+}

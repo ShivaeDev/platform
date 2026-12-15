@@ -1,8 +1,8 @@
 import { Effect, Path } from "effect";
 import { Argument, Command } from "effect/cli";
+import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { makeKeys } from "#server/feed/makeKeys.ts";
 import { publishPage } from "#server/feed/publishPage.ts";
-import { SIGNING_KEY } from "#server/feed/signingKey.ts";
 
 const build = Command.make(
 	"build",

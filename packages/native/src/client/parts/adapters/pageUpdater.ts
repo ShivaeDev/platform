@@ -4,7 +4,7 @@ import { PageUpdateFailed } from "#client/PageUpdateFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { UpdatePlugins } from "#client/parts/UpdatePlugins.ts";
 import { archivePath, FEED_PATH, Feed, type PageRelease } from "#feed/PageRelease.ts";
-import { pageVersion, versionText } from "#feed/PageVersion.ts";
+import { PAGE_META, pageVersion, versionText } from "#feed/PageVersion.ts";
 
 const ANSWER_LIMIT = "10 seconds";
 const DOWNLOAD_LIMIT = "10 minutes";
@@ -19,7 +19,6 @@ function answer<A>(message: string, run: () => Promise<A>, duration: "10 minutes
 	return call(message, run).pipe(Effect.timeoutOrElse({ duration, orElse: () => Effect.fail(new PageUpdateFailed({ message })) }));
 }
 
-// The phone's side of an update: which pages it holds, and what it can do with them.
 export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 	const { platform } = yield* PhonePlugins;
 	const { app, fetch, updater } = yield* UpdatePlugins;
@@ -52,7 +51,8 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 				"The update did not arrive whole",
 				() =>
 					updater.download({
-						checksum: release.archive,
+						checksum: release.checksum,
+						sessionKey: release.sessionKey,
 						url: new URL(archivePath(release.archive), origin).href,
 						version: versionText({ builtAt: release.iat, page: release.page }),
 					}),
@@ -69,10 +69,11 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 			({ bundles }) => bundles,
 		),
 		openStore: call("The store's page did not open", () => updater.openAppStore()),
+		// The page tells its own version. The label the plugin keeps is whatever the caller of its download chose.
 		running: Effect.gen(function* () {
 			const { bundle } = yield* answer("The phone did not say which page runs", () => updater.current());
-			const version = bundle.id === "builtin" ? yield* embedded : pageVersion(bundle.version);
-			return { ...version, confirmed: bundle.status === "success" };
+			const stamp = document.head.querySelector(`meta[name="${PAGE_META}"]`)?.getAttribute("content") ?? "";
+			return { ...pageVersion(stamp), confirmed: bundle.status === "success", id: bundle.id, installed: bundle.id === "builtin" };
 		}),
 		startEmbedded: call("The phone did not go back to the page the app was installed with", () => updater.reset()),
 		startLastPage: call("The phone did not go back to the page before this one", () => updater.reset({ toLastSuccessful: true })),

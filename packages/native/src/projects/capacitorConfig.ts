@@ -22,7 +22,7 @@ export function capacitorConfig({ app, host }: SyncedApp, page: PageVersion): st
 		loggingBehavior: "none",
 		plugins: {
 			CapacitorHttp: { enabled: false },
-			...Object.assign({}, ...partsOf(app).map(({ capacitor }) => capacitor?.(page))),
+			...Object.assign({}, ...partsOf(app).map(({ capacitor }) => capacitor?.(page, app))),
 			SystemBars: { insetsHandling: "css", style: isLight(app.background) ? "LIGHT" : "DARK" },
 		},
 		server: { hostname: nativeHostname(app) },

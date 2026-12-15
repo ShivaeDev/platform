@@ -13,7 +13,9 @@ function remembered<A>(key: string, schema: Schema.Codec<A, string>) {
 // the host may hear of it only days later.
 export const rolledBackPage = remembered("rolled-back", Schema.fromJsonString(Schema.Struct({ reported: Schema.Boolean, version: Schema.String })));
 
-// How often an update has begun to start while none of its starts worked.
+// The update that the host offered last and the phone holds, by the checksum of its archive, since a script can give a held page any
+// label; and how often an update began to start while none of its starts worked.
+export const offeredPage = remembered("offered", Schema.fromJsonString(Schema.Struct({ archive: Schema.String, version: Schema.String })));
 export const unconfirmedStarts = remembered(
 	"unconfirmed-starts",
 	Schema.fromJsonString(Schema.Struct({ starts: Schema.Int, version: Schema.String })),

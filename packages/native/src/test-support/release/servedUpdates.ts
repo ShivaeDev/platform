@@ -1,4 +1,4 @@
-import { releaseKey } from "@shivaedev/test-kits/native/signedRelease.ts";
+import { nativeSeal, releaseKey } from "@shivaedev/test-kits/native/signedRelease.ts";
 import { writePackages } from "#test/notesApp.ts";
 import { declare, given, releases } from "#test/release/story.ts";
 import type { World } from "#test/release/World.ts";
@@ -21,10 +21,11 @@ export function takesUpdates(what: string, { declared = 8, key = "the declared",
 				archive: "a".repeat(64),
 				aud: id,
 				channel: "stable",
-				iat: 1_800_000_000,
+				iat: 1_700_000_000,
 				iss: origin,
 				minimumBuild: { android: needs, ios: needs },
 				page: "b".repeat(64),
+				...nativeSeal("a".repeat(64)),
 			}),
 		};
 		const app = { ...world.app, parts: { ...parts, updates } };

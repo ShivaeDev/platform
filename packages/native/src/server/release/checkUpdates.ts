@@ -1,9 +1,9 @@
 import { Effect } from "effect";
 import { HttpClientRequest } from "effect/http";
 import { FEED_PATH, Feed } from "#feed/PageRelease.ts";
+import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { Platform } from "#projects/platform.ts";
-import { SIGNING_KEY } from "#server/feed/signingKey.ts";
 import { askStore, storeProblem } from "#server/release/askStore.ts";
 import { refuse } from "#server/release/Refused.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
@@ -25,7 +25,9 @@ export const checkUpdates = Effect.fn("Native.checkUpdates")(function* (platform
 		Effect.mapError((error) => refuse(`Deploy the site with nativeUpdates among its routes; ${storeProblem(error)}`)),
 	);
 	if (release === null) {
-		return yield* refuse(`Set the variable ${SIGNING_KEY} where production is built, and deploy the site; ${app.origin} has no update`);
+		return yield* refuse(
+			`Run shivaedev-native updates build with ${SIGNING_KEY} in the build that makes updates, and deploy the site; ${app.origin} has no update`,
+		);
 	}
 	const { minimumBuild } = yield* verifyRelease(app, updates.publicKey, release).pipe(
 		Effect.mapError(() =>

@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder, linkTarget } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
-import { androidRelease, configs, releaseRefusals } from "#test/buildClaims.ts";
+import { androidRelease, configs, releaseRefusals, updaterSettings } from "#test/buildClaims.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, PAGE, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
@@ -166,6 +166,7 @@ export const phoneProjects = storyKit({
 			return yield* runSync(engine.root, [], tools);
 		}),
 		unencryptedHosts: () => unencryptedHosts(engine.root),
+		updaterSettings: () => updaterSettings(engine.root),
 		writtenAt: () => Effect.map(filesOf(engine.root), (files) => [...files].map(([file, { written }]) => `${file} at ${written}`)),
 	}),
 });

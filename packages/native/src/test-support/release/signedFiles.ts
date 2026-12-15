@@ -32,6 +32,15 @@ const projectText = Effect.fn("ReleaseStory.projectText")(function* (world: Worl
 	return yield* fs.readFileString(path.join(world.root, file));
 });
 
+function bundled(text: string, { updater }: World["made"]): string {
+	if (updater === undefined) {
+		return text;
+	}
+	const config = JSON.parse(text);
+	const settings = { ...config.plugins?.CapacitorUpdater, ...updater };
+	return JSON.stringify({ ...config, plugins: { ...config.plugins, CapacitorUpdater: settings } });
+}
+
 // Makes what Gradle makes of the generated project: its own id, the permissions of the app and its plugins, its verified links and
 // asset_statements, and the page's settings.
 export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (world: World, call: ToolCall) {
@@ -62,7 +71,7 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 		version: made.version ?? argument(call, "-PappVersion"),
 	});
 	yield* writeFiles(folder, {
-		"base/assets/capacitor.config.json": made.config ?? (yield* projectText(world, "android/app/src/main/assets/capacitor.config.json")),
+		"base/assets/capacitor.config.json": made.config ?? bundled(yield* projectText(world, "android/app/src/main/assets/capacitor.config.json"), made),
 		"base/manifest/AndroidManifest.xml": manifest,
 		"base/resources.pb": resourcesBytes(id, statement === undefined ? {} : { "asset_statements": statement }),
 	});
@@ -77,7 +86,7 @@ export const xcodeArchive = Effect.fn("ReleaseStory.xcodeArchive")(function* (wo
 	const { usageReasons } = yield* iosClaims(world.root);
 	const explanations = [...usageReasons, ...(made.explanations ?? [])];
 	yield* writeFiles(`${argument(call, "-archivePath")}/Products/Applications/App.app`, {
-		"capacitor.config.json": made.config ?? (yield* projectText(world, "ios/App/App/capacitor.config.json")),
+		"capacitor.config.json": made.config ?? bundled(yield* projectText(world, "ios/App/App/capacitor.config.json"), made),
 		"Info.plist": JSON.stringify({
 			"CFBundleIdentifier": made.id ?? /PRODUCT_BUNDLE_IDENTIFIER = (?<id>[^;]+);/u.exec(project)?.groups?.id,
 			"CFBundleShortVersionString": made.version ?? argument(call, "MARKETING_VERSION"),

@@ -1,15 +1,19 @@
-import { Effect, Layer } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import { UpdatePlugins } from "@shivaedev/native/client/parts/UpdatePlugins.ts";
 import type { DeclaredApp } from "@shivaedev/native/DeclaredApp.ts";
 import { archivePath, FEED_PATH } from "@shivaedev/native/feed/PageRelease.ts";
 import { versionText } from "@shivaedev/native/feed/PageVersion.ts";
 import type { NativeApp, PartName } from "@shivaedev/native/NativeApp.ts";
+import { pageScript } from "#native/adapters/pageScript.ts";
 import { phoneAnswers } from "#native/adapters/phoneAnswers.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
 import { updaterPlugin } from "#native/adapters/updaterPlugin.ts";
 import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 import { BUILTIN, bundleOf } from "#native/bundleOf.ts";
-import { altered, releaseKey } from "#native/signedRelease.ts";
+import type { Forgery } from "#native/Forgery.ts";
+import { phoneEvents } from "#native/phoneEvents.ts";
+import { altered, nativeSeal, releaseKey } from "#native/signedRelease.ts";
+import { stampRunningPage } from "#native/stampRunningPage.ts";
 import type { UpdaterState } from "#native/UpdaterState.ts";
 
 export interface FakeUpdatesOptions<TPart extends PartName> {
@@ -18,19 +22,18 @@ export interface FakeUpdatesOptions<TPart extends PartName> {
 	readonly build?: number;
 }
 
-export type Forgery = "altered" | "for another app" | "for another channel" | "for another host" | "signed with another key";
-
 interface Publication {
 	readonly forged?: Forgery;
 	readonly minimumBuild?: { readonly android: number; readonly ios: number };
 }
 
-const FIRST_BUILD = 1_800_000_000;
-const AN_HOUR = 3600;
+const A_MINUTE = 60;
+const TWO_DAYS = 2 * 24 * 60 * 60;
 
 // The updater's plugin of an installed app and the pages of its host. Give it to fakePhone as one of its parts and start its `app`, which
 // is the given one with a key that this fake signs with. The document cannot load another page, so a story that sees a restart ends the
-// app and opens it again. `build` is the number of the installed store build.
+// app and opens it again; each start writes the version of the page that runs into the document. `build` is the number of the installed store
+// build, and the pages are built a minute apart from the story's clock on.
 export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart extends PartName>({
 	app,
 	broken,
@@ -39,6 +42,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	const key = yield* releaseKey;
 	const strangersKey = yield* releaseKey;
 	const phone = yield* phoneAnswers;
+	const firstBuild = Math.floor((yield* Clock.currentTimeMillis) / 1000);
 	const { parts }: NativeApp = app;
 	const declared = parts?.updates?.minimumBuild ?? { android: 1, ios: 1 };
 	const keyed = { parts: { ...parts, updates: { minimumBuild: declared, publicKey: key.publicKey } } };
@@ -47,8 +51,8 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	function nextPage(name: string) {
 		made += 1;
 		const page = made.toString(16).padStart(64, "0");
-		const builtAt = FIRST_BUILD + made * AN_HOUR;
-		return { archive: page, builtAt, name, page, version: versionText({ builtAt, page }) };
+		const builtAt = firstBuild + made * A_MINUTE;
+		return { archive: page, builtAt, name, page, version: versionText({ builtAt, page }), ...nativeSeal(page) };
 	}
 	const state: UpdaterState = {
 		current: BUILTIN,
@@ -66,11 +70,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	};
 	let feed: { readonly refusable: boolean; readonly release: string | null } = { refusable: false, release: null };
 	const refuse = broken === undefined ? undefined : brokenCall("CapacitorUpdater", broken);
-	const updater = updaterPlugin(
-		state,
-		(call) => (refuse === undefined ? phone.answers(call) : refuse()),
-		() => phone.decides(false),
-	);
+	const updater = updaterPlugin(state, (call) => (refuse === undefined ? phone.answers(call) : refuse()));
 	function answerFeed(url: string) {
 		return phone.answers(() => {
 			if (state.offline || url !== new URL(FEED_PATH, app.origin).href) {
@@ -82,6 +82,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	}
 
 	return {
+		...phoneEvents(state, nextPage),
 		app: signedApp,
 		damagesDownloads: (damages: boolean) =>
 			Effect.sync(() => {
@@ -92,47 +93,35 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				state.offline = offline;
 			}),
 		holds: () => [...state.held.values()].map(({ name, status }) => `${name}, ${status}`),
-		installsStoreBuild: (number: number, name: string) =>
-			Effect.sync(() => {
-				if (number !== state.installedBuild) {
-					state.held.clear();
-					state.current = BUILTIN;
-					state.fallback = BUILTIN;
-				}
-				state.installedBuild = number;
-				state.installed = nextPage(name);
-			}),
 		layer: (_system: PhoneSystem) =>
-			Layer.succeed(UpdatePlugins, {
-				app: { getInfo: () => phone.answers(() => ({ build: String(state.installedBuild), id: app.id, name: app.name, version: "1.0.0" })) },
-				fetch: answerFeed,
-				updater,
-			}),
+			Layer.effect(
+				UpdatePlugins,
+				Effect.sync(() => {
+					stampRunningPage(state);
+					return {
+						app: { getInfo: () => phone.answers(() => ({ build: String(state.installedBuild), id: app.id, name: app.name, version: "1.0.0" })) },
+						fetch: answerFeed,
+						updater,
+					};
+				}),
+			),
+		pageScriptInstalls: pageScript(state, updater),
 		pending: phone.pending,
-		phoneWaitsForPage: () =>
-			Effect.sync(() => {
-				const bundle = bundleOf(state, state.current);
-				if (bundle.status === "success") {
-					return false;
-				}
-				state.failed = bundle;
-				state.held.delete(state.current);
-				state.current = state.fallback;
-				return true;
-			}),
 		publishes: Effect.fnUntraced(function* (name: string, { forged, minimumBuild = declared }: Publication = {}) {
-			const { archive, builtAt, page, version } = nextPage(name);
+			const { archive, builtAt, checksum, page, sessionKey, version } = nextPage(name);
 			const signer = forged === "signed with another key" ? strangersKey : key;
 			const release = yield* signer.sign({
 				archive,
 				aud: forged === "for another app" ? `${app.id}.other` : app.id,
 				channel: forged === "for another channel" ? "beta" : "stable",
-				iat: builtAt,
+				checksum,
+				iat: forged === "dated two days ahead" ? builtAt + TWO_DAYS : builtAt,
 				iss: forged === "for another host" ? "https://other.example" : app.origin,
 				minimumBuild,
 				page,
+				sessionKey,
 			});
-			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, name, version });
+			state.published.set(new URL(archivePath(archive), app.origin).href, { archive, checksum, name, sessionKey, version });
 			const before = feed;
 			feed = { refusable: forged !== undefined, release: forged === "altered" ? altered(release) : release };
 			return {

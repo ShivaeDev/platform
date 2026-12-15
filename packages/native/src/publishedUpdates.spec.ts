@@ -20,12 +20,13 @@ publishedUpdates.it(
 		expect(sha256).toBe(release?.archive);
 		expect(kept).toBe("public, max-age=31536000, immutable");
 		expect(files.get("index.html")).toContain("<title>Notes</title>");
+		expect(files.get("index.html")).toContain(`<meta name="shivaedev-native-page" content="0.0.0+${release?.iat}-${release?.page}" />`);
 		expect([...files.values()].join("\n")).toContain("The second page");
 	},
 );
 
 publishedUpdates.it(
-	"building the same page again keeps its identity and its archive, and a changed page gets others",
+	"building the same page again makes the same release, and a changed page gets a later one even in the same second",
 	[declaresUpdates()],
 	function* ({ builds, changesPage, feed, hostStarts }) {
 		yield* builds();
@@ -35,8 +36,7 @@ publishedUpdates.it(
 		yield* builds();
 		yield* hostStarts();
 		const { release: second } = yield* feed();
-		expect(second).toMatchObject({ archive: first?.archive, page: first?.page });
-		expect(second?.iat).toBeGreaterThan(first?.iat ?? 0);
+		expect(second).toStrictEqual(first);
 
 		yield* changesPage("Another page");
 		yield* builds();
@@ -44,6 +44,7 @@ publishedUpdates.it(
 		const { release: third } = yield* feed();
 		expect(third?.page).not.toBe(first?.page);
 		expect(third?.archive).not.toBe(first?.archive);
+		expect(third?.iat).toBeGreaterThan(first?.iat ?? 0);
 	},
 );
 
@@ -108,7 +109,7 @@ publishedUpdates.it("updates keys writes the private key for its owner alone and
 	const secret = made.key.split("\n")[1] ?? "";
 	expect(made.key).toContain("PRIVATE KEY");
 	expect(made.mode).toBe("600");
-	expect(made.publicKey).toMatch(/^MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/u);
+	expect(made.publicKey).toMatch(/^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA/u);
 	expect(secret).not.toBe("");
 	expect(made.printed.join("\n")).not.toContain(secret);
 });
@@ -132,5 +133,35 @@ publishedUpdates.it(
 		const { release } = yield* feed();
 
 		expect(yield* embeddedPage()).toBe(release?.page);
+	},
+);
+
+publishedUpdates.it(
+	"the page's own build never sees the signing key",
+	[declaresUpdates()],
+	function* ({ archive, buildReadsSigningKey, builds, feed, hostStarts }) {
+		yield* buildReadsSigningKey();
+		yield* builds();
+		yield* hostStarts();
+		yield* feed();
+
+		const page = [...(yield* archive()).files.values()].join("\n");
+		expect(page).toContain("key: none");
+		expect(page).not.toContain("PRIVATE KEY");
+	},
+);
+
+publishedUpdates.it(
+	"a changed page is newer than the release before it, also when this computer's clock says otherwise",
+	[declaresUpdates()],
+	function* ({ builds, changesPage, feed, hostStarts, lastReleaseMovesAhead }) {
+		yield* builds();
+		const ahead = yield* lastReleaseMovesAhead(3600);
+
+		yield* changesPage("Another page");
+		yield* builds();
+		yield* hostStarts();
+
+		expect((yield* feed()).release?.iat).toBe(ahead + 1);
 	},
 );

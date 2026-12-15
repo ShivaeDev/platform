@@ -3,8 +3,9 @@ import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts
 import { PageUpdateFailed } from "#client/PageUpdateFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
 import { offerPageUpdates } from "#client/pageUpdate.ts";
-import { rolledBackPage, unconfirmedStarts } from "#client/parts/adapters/pageMemory.ts";
+import { offeredPage, rolledBackPage } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
+import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
@@ -70,20 +71,19 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		const { number, system } = yield* updater.build;
 		const newer = release !== undefined && release.iat > running.builtAt && release.page !== running.page && release.page !== refused;
 		const fits = newer && number >= release.minimumBuild[system];
-		const wanted = fits ? versionText({ builtAt: release.iat, page: release.page }) : undefined;
-		const waiting = held.filter(({ status, version }) => status === "pending" && pageVersion(version).builtAt > running.builtAt);
-		const useless = waiting.filter(({ version }) => version !== wanted);
-		yield* Effect.forEach([...useless, ...held.filter(({ status }) => status === "error")], updater.discard, { discard: true });
+		const page = fits ? held.find(({ checksum, status }) => status === "pending" && checksum === release.archive) : undefined;
+		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");
+		yield* Effect.forEach(useless, updater.discard, { discard: true });
 		if (!fits) {
 			next = updater.openStore;
 			return show(newer ? "tooOld" : "none");
 		}
-		let page = waiting.find(({ version }) => version === wanted);
 		if (page === undefined) {
 			show("downloading");
-			page = yield* updater.download(release).pipe(Effect.onError(() => Effect.sync(() => show("none"))));
 		}
-		next = updater.startPage(page).pipe(Effect.tapError(report));
+		const ready = page ?? (yield* updater.download(release).pipe(Effect.onError(() => Effect.sync(() => show("none")))));
+		yield* offeredPage.write({ archive: release.archive, version: versionText({ builtAt: release.iat, page: release.page }) });
+		next = updater.startPage(ready).pipe(Effect.tapError(report));
 		return show("ready");
 	}).pipe(Effect.catchTag("PageUpdateFailed", report));
 
@@ -92,45 +92,14 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 	return yield* Effect.forever(Effect.andThen(check, Queue.take(asked)));
 });
 
-const STARTS = 2;
-
-// The phone waits up to half a minute before it takes a page back, and begins again whenever the person opens the app again. So a page that
-// worked in none of its starts ends that itself.
-const failsAgain = Effect.fnUntraced(function* (version: string) {
-	const before = yield* unconfirmedStarts.read;
-	const starts = before?.version === version ? before.starts : 0;
-	yield* unconfirmedStarts.write({ starts: starts + 1, version });
-	if (starts < STARTS) {
-		return false;
-	}
-	yield* rolledBackPage.write({ reported: false, version });
-	return true;
-});
-
 function declared({ parts }: NativeApp) {
 	return pageHost() === undefined ? parts?.updates : undefined;
 }
 
 export const updates: PhonePart<"updates"> = {
 	first: Effect.fnUntraced(function* (app) {
-		if (declared(app) === undefined) {
-			return;
-		}
-		const updater = yield* pageUpdater(app.origin);
-		const running = yield* updater.running;
-		if (!running.confirmed && (yield* failsAgain(versionText(running)))) {
-			return yield* updater.startLastPage;
-		}
-		if ((yield* updater.embedded).builtAt > running.builtAt) {
-			return yield* updater.startEmbedded;
-		}
-		const rolledBack = yield* rolledBackPage.read;
-		const newer = (yield* updater.held).filter(
-			({ status, version }) => status === "pending" && version !== rolledBack?.version && pageVersion(version).builtAt > running.builtAt,
-		);
-		const [newest] = newer.toSorted((left, right) => pageVersion(right.version).builtAt - pageVersion(left.version).builtAt);
-		if (newest !== undefined) {
-			yield* updater.startPage(newest);
+		if (declared(app) !== undefined) {
+			yield* pageAtStart(app);
 		}
 	}),
 	name: "updates",

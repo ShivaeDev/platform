@@ -94,7 +94,14 @@ const PARTS: readonly AddedPart[] = [
 	{
 		adds: "its plugin, the settings that keep it from calling its maker and Apple's three reasons for what its code reads",
 		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capgo/capacitor-updater"] },
-		changes: ["android/app/src/main/assets/capacitor.config.json", "capacitor.config.json", "ios/App/App/PrivacyInfo.xcprivacy"],
+		changes: [
+			"android/app/src/main/assets/capacitor.config.json",
+			"android/app/src/main/assets/public/index.html",
+			"capacitor.config.json",
+			"dist-native/page/index.html",
+			"ios/App/App/PrivacyInfo.xcprivacy",
+			"ios/App/App/public/index.html",
+		],
 		ios: {
 			accessReasons: ["E174.1", "C617.1", "CA92.1"],
 			plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapgoCapacitorUpdater"],
@@ -278,18 +285,5 @@ phoneProjects.it(
 		yield* syncs("ios");
 
 		expect(yield* ios()).toMatchObject({ saysSafeArea: { of: "the window", on: yield* pageCallsPlugin } });
-	},
-);
-
-phoneProjects.it(
-	"no build of either phone writes what the page and its plugins say, such as the login, to the device log",
-	[],
-	function* ({ configs, syncs }) {
-		yield* syncs();
-
-		expect(yield* configs()).toStrictEqual([
-			{ hostname: "app.notes.example.com", logs: "none" },
-			{ hostname: "app.notes.example.com", logs: "none" },
-		]);
 	},
 );

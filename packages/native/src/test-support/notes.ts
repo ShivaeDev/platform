@@ -24,7 +24,8 @@ export const notes = {
 		},
 		updates: {
 			minimumBuild: { android: 1, ios: 1 },
-			publicKey: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdRtBwVNztgz0y8R+c1xVY3mUpqJGkv87gDqbYdMz/iCkyH5CwoQvHGPHNhuV6RM2q+0oxziECNWAJ8N6xSE1g==",
+			publicKey:
+				"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhMdxZRj53Z2PorumlGlTG/ZFFAxMGD9urJw0bdlys/XH61CxlsbWvqkaQTDOomYY7P5S77cfsCrvWgKEBrRO8hll9U0Mla7HrgoU+Q5t3rGbiphcdZbu2o4aNZWp2oAWczvmCnGPwNmbjac/5t0iDVPCc36/80rfwcrpiwLqr05XYVvR86vlCVFefBYWDuy6du6h5HG02CzEQJt3iOR2qhmQYhxrqnawbm/fXCFOoZq39xAZg/2kiwzLrXP/hRpb/DHu/GbRXjMlMDRkWAUe+DKvhUpeGcqcQtxzXmesdXEmf9fh+kr749kKIS6z7WPeMhU92y7eMV7P9KvvJj3V0QIDAQAB",
 		},
 	} satisfies Required<NonNullable<NativeApp["parts"]>>,
 };
