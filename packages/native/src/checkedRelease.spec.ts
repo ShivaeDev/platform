@@ -1,8 +1,9 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import type { Platform } from "#projects/platform.ts";
+import { notes } from "#test/notes.ts";
 import { CERTIFICATES } from "#test/release/certificates.ts";
-import { breaks, builds, releases, withoutAssociation } from "#test/release/story.ts";
+import { breaks, builds, declares, releases, withoutAssociation } from "#test/release/story.ts";
 
 const OTHER_HOST = JSON.stringify({ appId: "app.acme.notes", server: { hostname: "localhost" } });
 const LIVE_RELOAD = JSON.stringify({ appId: "app.acme.notes", server: { hostname: "app.notes.acme.app", url: "http://192.168.1.20:5173" } });
@@ -95,6 +96,39 @@ releases.it(
 				),
 			],
 			["signed files", () => signedFiles(), []],
+		]);
+	},
+);
+
+const OWN_PLUGINS = declares("names what the app's own plugins need on iOS", { ios: notes.ios });
+
+releases.it(
+	"a signed file for ios that asks for a purpose string besides those the declaration names is not uploaded, and that one alone is named",
+	[OWN_PLUGINS, builds("also asks for the location", { explanations: ["NSLocationWhenInUseUsageDescription"] })],
+	function* ({ releases: release, signedFiles, testFlight }) {
+		const printed = yield* release("ios");
+
+		expect(printed).toMatch(
+			/^refused: The signed file is not what src\/nativeApp\.ts and the command ask for:\n- it asks for NSLocationWhenInUseUsageDescription, which the declaration does not\nApp Store Connect released nothing/u,
+		);
+		yield* outcomes([
+			["TestFlight", () => testFlight(), []],
+			["signed files", () => signedFiles(), []],
+		]);
+	},
+);
+
+releases.it(
+	"a signed file for ios whose entitlement differs from the one that the declaration names is not uploaded",
+	[OWN_PLUGINS, builds("lost HealthKit's background delivery", { signature: { "com.apple.developer.healthkit.background-delivery": false } })],
+	function* ({ releases: release, testFlight }) {
+		yield* outcomes([
+			[
+				"release",
+				() => release("ios"),
+				expect.stringMatching(/its entitlement com\.apple\.developer\.healthkit\.background-delivery is false instead of true/u),
+			],
+			["TestFlight", () => testFlight(), []],
 		]);
 	},
 );

@@ -1,4 +1,5 @@
 import { Effect, FileSystem, Path, Schema } from "effect";
+import { isPurposeName } from "#isPurposeName.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { partsOf } from "#projects/partsOf.ts";
@@ -34,7 +35,7 @@ function entitlementProblems(app: NativeApp, team: string, entitlements: Readonl
 
 // What iOS asks the person for has to be explained in the app's properties, so an explanation there is a permission.
 function permissionsIn(properties: Readonly<Record<string, unknown>>): readonly string[] {
-	return Object.keys(properties).filter((name) => /^NS\w+UsageDescription$/u.test(name));
+	return Object.keys(properties).filter(isPurposeName);
 }
 
 // Compares the signed app with the declaration and the command, and answers with what a person should know of it.

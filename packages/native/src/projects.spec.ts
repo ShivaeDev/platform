@@ -40,8 +40,8 @@ phoneProjects.it(
 					minimum: ["16.4"],
 					name: "Notes",
 					plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp"],
+					purposes: [],
 					schemes: [],
-					usageReasons: [],
 				},
 			],
 		]);

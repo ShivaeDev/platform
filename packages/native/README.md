@@ -61,6 +61,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 - `collects` names the data the app collects, in the words of Apple's privacy manifest, such as `EmailAddress`. The manifest says that each is linked to the person, serves the app itself and is not used for tracking.
 - `appScheme: true` is optional and lets links that start with the app's id in lower case open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build has an id of its own and answers to `com.example.notes.debug`.
 - `association` is optional and connects the installed app to the site, as described below.
+- `ios` is optional and names what the app's [own native plugins](#bring-native-plugins-of-your-own) need on iOS: `purposes` the sentence of each question iOS asks the person, by Apple's name such as `NSCameraUsageDescription`, and `entitlements` each entitlement by its name, such as `com.apple.developer.healthkit`, with `true`, `false`, a text or a list of texts as its value.
 - `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true`, `storeUpdates: true`, `tabBar` with its colors and `updates` with its key.
 
 `defineNativeApp` throws when a value is wrong or a key is unknown, so a mistake stops the program that imports the file. The message says what was expected and where, such as `at ["association"]["links"][1]`, and lists every problem at once. `NativeApp` from `@shivaedev/native/NativeApp.ts` is the declaration's type.
@@ -304,7 +305,7 @@ Run `shivaedev-native sync` in the application's folder after a change to the de
 
 The projects hold what the declaration asks for and nothing else: an app without optional keys asks Android for `INTERNET` alone, and opens no links. Android is told to leave the app's data out of cloud backups and out of the transfer to another Android phone. A file input with `capture` opens the camera on Android, which needs no permission there. A key you remove takes its entries with it on the next run. A run that changes nothing writes nothing, so Gradle and Xcode build only what changed.
 
-Change the declaration, not the projects: a run puts back every generated file that was edited. Never run `cap` yourself: `sync` keeps the two projects apart, while `cap` would copy the page of one, such as a development build's, into the other. Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it like an installed one. Whatever Capacitor plugin the application lists is linked with the permissions its own manifest brings. The projects leave out the Firebase setup of Capacitor's template, so `google-services.json` and push notifications through Firebase are not supported.
+Change the declaration, not the projects: a run puts back every generated file that was edited. Never run `cap` yourself: `sync` keeps the two projects apart, while `cap` would copy the page of one, such as a development build's, into the other. Native code of your own goes into a [plugin of your own](#bring-native-plugins-of-your-own). The projects leave out the Firebase setup of Capacitor's template, so `google-services.json` and push notifications through Firebase are not supported.
 
 `sync` adds what it generates to `.gitignore` when git does not ignore it yet. It checks everything before it writes, and refuses to touch:
 
@@ -313,6 +314,94 @@ Change the declaration, not the projects: a run puts back every generated file t
 - a plugin with a link that leads nowhere or back to itself, which stops Capacitor halfway.
 - an application whose `package.json` lists the plugin of a part the declaration does not name.
 - a Capacitor version whose project template has another list of files, or differs in a file that `sync` edits, replaces or leaves out. The message names the version and each file.
+
+### Bring native plugins of your own
+
+Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it as it links every Capacitor plugin the application lists. Such a plugin can read health data, capture a barcode with the camera or record from the microphone for the page.
+
+On Android the plugin's own manifest carries its permissions, activities with their intent filters, an `activity-alias`, `<queries>`, services, receivers and providers, so the declaration has nothing for Android. Gradle merges that manifest into the app's, and `release` accepts the permissions it names. Android creates every provider of an app each time it starts the app's process, with or without an activity, so a provider is where a plugin runs code at launch there.
+
+On iOS the generated `Info.plist` and `App.entitlements` belong to `sync`, so the declaration names the purpose strings and entitlements that the plugins need there:
+
+```ts
+export const nativeApp = defineNativeApp({
+	// the keys above
+	ios: {
+		entitlements: {
+			"com.apple.developer.healthkit": true,
+			"com.apple.developer.healthkit.access": [],
+			"com.apple.developer.healthkit.background-delivery": true,
+		},
+		purposes: {
+			"NSCameraUsageDescription": "Notes scans a barcode into a note.",
+			"NSHealthShareUsageDescription": "Notes shows your steps beside your notes of the day.",
+			"NSHealthUpdateUsageDescription": "Notes saves the walks you note down.",
+			"NSMicrophoneUsageDescription": "Notes records a voice note.",
+		},
+	},
+});
+```
+
+`sync` writes each purpose string into `Info.plist` and each entitlement into `App.entitlements`, and takes them out again once they leave the declaration. A name that is not a purpose string, such as `NSCameraUsage`, an entitlement that `association` already writes, and a key it does not know stop the program and name their place, such as `at ["ios"]["purposes"]["NSCameraUsage"]`. `release` accepts exactly the purpose strings that the declaration names, and refuses a signed app that asks for another, or that lacks a declared entitlement or holds another value for it. Declare each entitlement with the value that the App Store's signature holds. Apple signs an entitlement only for an app id that has its capability, such as HealthKit, in your developer account.
+
+#### Run code when iOS starts the app
+
+Some plugins have to start before the page, or without it. HealthKit wakes an app in the background to deliver new samples, and its observer queries have to be running again in `application(_:didFinishLaunchingWithOptions:)`. The generated `AppDelegate` stays Capacitor's, and the plugin needs nothing in it: an Objective-C class of the plugin observes `UIApplication.didFinishLaunchingNotification` from its `+load`, which runs while the app's binary loads, before UIKit starts the launch. Give the plugin's Swift package an Objective-C target beside its Swift one, and list both in its library:
+
+```swift
+products: [.library(name: "NotesHealth", targets: ["NotesHealthPlugin", "NotesHealthLaunch"])],
+targets: [
+    .target(name: "NotesHealthLaunch", path: "ios/Sources/NotesHealthLaunch"),
+    .target(
+        name: "NotesHealthPlugin",
+        dependencies: [.product(name: "Capacitor", package: "capacitor-swift-pm")],
+        path: "ios/Sources/NotesHealthPlugin")
+]
+```
+
+The Objective-C target holds its header in `include/NotesHealthLaunch.h`:
+
+```objc
+#import <Foundation/Foundation.h>
+
+@interface NotesHealthLaunch : NSObject
+@end
+```
+
+and the class in `NotesHealthLaunch.m`, which finds the Swift class by its Objective-C name while the app runs, because the Objective-C target cannot import the Swift one:
+
+```objc
+#import <UIKit/UIKit.h>
+#import "NotesHealthLaunch.h"
+
+@implementation NotesHealthLaunch
+
++ (void)load {
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil queue:nil
+        usingBlock:^(NSNotification *notification) {
+            [NSClassFromString(@"NotesHealthDelivery") performSelector:@selector(resume)];
+        }];
+}
+
+@end
+```
+
+```swift
+import HealthKit
+
+@objc(NotesHealthDelivery)
+public class NotesHealthDelivery: NSObject {
+    static let store = HKHealthStore()
+
+    @objc public static func resume() {
+        let steps = HKQuantityType(.stepCount)
+        store.execute(HKObserverQuery(sampleType: steps, predicate: nil) { _, done, _ in done() })
+        store.enableBackgroundDelivery(for: steps, frequency: .immediate) { _, _ in }
+    }
+}
+```
+
+A plugin's `load()` comes too late for this: Capacitor calls it while a scene connects and builds the page's bridge, and iOS promises no scene in a background launch. On the iOS 27 simulator, in Debug and Release builds, the observer ran at a launch from the home screen and at a background launch for a finished background download, both times before any scene connected and before Capacitor loaded the plugins. The simulator never wakes an app for HealthKit's background delivery, so try that part on an iPhone.
 
 ### Develop against a host on your computer
 
@@ -461,7 +550,7 @@ A refusal before the build begins with "Nothing was built or uploaded" and lists
 
 #### Permissions from libraries
 
-The bundle for Android may ask only for what the declaration and the manifests of the Capacitor plugins in your `package.json` name. A library behind a plugin can bring a permission that no manifest there names, and the release then stops and says which. Decide on it in the manifest of a Capacitor plugin of your own: name the permission to keep it, or remove it with `tools:node="remove"`. On iOS a question to the person, such as `NSCameraUsageDescription`, stops the release in the same way, and the declaration has no way yet to add one for a plugin.
+The bundle for Android may ask only for what the declaration and the manifests of the Capacitor plugins in your `package.json` name. A library behind a plugin can bring a permission that no manifest there names, and the release then stops and says which. Decide on it in the manifest of a Capacitor plugin of your own: name the permission to keep it, or remove it with `tools:node="remove"`. On iOS a question to the person, such as `NSCameraUsageDescription`, stops the release in the same way. When a plugin of yours asks it, name it with its sentence under [`ios.purposes`](#bring-native-plugins-of-your-own) in the declaration.
 
 #### Try a signed bundle on a phone
 

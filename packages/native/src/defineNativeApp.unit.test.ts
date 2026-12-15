@@ -7,6 +7,7 @@ describe("defineNativeApp", () => {
 		const app = {
 			...notes.app,
 			association: { ...notes.association, links: ["/", "/join/*", "/reset-password", "/help/getting-started"] },
+			ios: notes.ios,
 			parts: notes.parts,
 		} as const;
 
@@ -95,6 +96,50 @@ describe("defineNativeApp", () => {
 		expect(() => defineNativeApp({ ...notes.app, parts: { tabBar: { dark, light: { ...light, tint: "green" } } } })).toThrow(
 			/Expected a color[\s\S]*at \["parts"\]\["tabBar"\]\["light"\]\["tint"\]/u,
 		);
+	});
+
+	it.each(["NSCameraUsage", "CameraUsageDescription", "nsCameraUsageDescription", "NSUsageDescription"])(
+		"refuses the purpose string %s and names it",
+		(name) => {
+			expect(() => defineNativeApp({ ...notes.app, ios: { purposes: { [name]: "Notes scans a barcode into a note." } } })).toThrow(
+				new RegExp(String.raw`Expected the name of a purpose string[\s\S]*at \["ios"\]\["purposes"\]\["${name}"\]`, "u"),
+			);
+		},
+	);
+
+	it("accepts NFCReaderUsageDescription, the one purpose string whose name has no NS", () => {
+		const ios = { purposes: { "NFCReaderUsageDescription": "Notes reads a tag into a note." } };
+
+		expect(defineNativeApp({ ...notes.app, ios }).ios).toStrictEqual(ios);
+	});
+
+	it.each(["", " Notes scans a barcode.", "Notes scans\na barcode."])("refuses the purpose text %j and names its purpose string", (text) => {
+		expect(() => defineNativeApp({ ...notes.app, ios: { purposes: { "NSCameraUsageDescription": text } } })).toThrow(
+			/Expected the sentence iOS shows the person[\s\S]*at \["ios"\]\["purposes"\]\["NSCameraUsageDescription"\]/u,
+		);
+	});
+
+	it.each(["com.apple.developer.health kit", "com..apple.developer.healthkit", "com.apple.developer.healthkit.", ""])(
+		"refuses the entitlement %j and names it",
+		(name) => {
+			const place = JSON.stringify(name).replaceAll(".", String.raw`\.`);
+
+			expect(() => defineNativeApp({ ...notes.app, ios: { entitlements: { [name]: true } } })).toThrow(
+				new RegExp(String.raw`Expected the name of an entitlement[\s\S]*at \["ios"\]\["entitlements"\]\[${place}\]`, "u"),
+			);
+		},
+	);
+
+	it("refuses the associated domains as an entitlement and points to the association, which writes them", () => {
+		expect(() =>
+			defineNativeApp({ ...notes.app, ios: { entitlements: { "com.apple.developer.associated-domains": ["applinks:notes.example.com"] } } }),
+		).toThrow(/comes from association[\s\S]*at \["ios"\]\["entitlements"\]\["com\.apple\.developer\.associated-domains"\]/u);
+	});
+
+	it("refuses a key under ios that it does not know", () => {
+		const misspelled = { ...notes.ios, purpose: notes.ios.purposes };
+
+		expect(() => defineNativeApp({ ...notes.app, ios: misspelled })).toThrow(/at \["ios"\]\["purpose"\]/u);
 	});
 
 	it("names every bad field and every key it does not know", () => {
