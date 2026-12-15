@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import type { Deferred } from "effect";
 import type { NativeApp } from "#NativeApp.ts";
+import type { LinkData } from "#projects/Part.ts";
 
 export interface ToolCall {
 	readonly args: readonly string[];
@@ -62,9 +63,11 @@ export interface World {
 		readonly debuggable?: boolean;
 		readonly explanations?: readonly string[];
 		readonly id?: string;
+		readonly links?: readonly (readonly LinkData[])[];
 		readonly permissions?: readonly string[];
 		readonly signature?: Readonly<Record<string, unknown>>;
 		readonly signer?: string;
+		readonly statements?: string;
 		readonly version?: string;
 	};
 	readonly play: { readonly apps: Map<string, PlayApp>; readonly edits: Map<string, OpenEdit>; invited: boolean; opened: number };

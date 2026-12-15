@@ -7,8 +7,10 @@ import {
 	rejectedInPlay,
 	releases,
 	savedDuringBuild,
+	setTo,
 	unknownToPlay,
 	waitsInPlay,
+	withoutAssociation,
 	withoutBuilds,
 } from "#test/release/story.ts";
 
@@ -43,6 +45,29 @@ releases.it(
 			["tracks", () => playTracks(), PUBLIC],
 			["signed files", () => signedFiles(), [KEPT]],
 			["unfinished drafts in Google Play", () => openEdits(), 0],
+		]);
+	},
+);
+
+releases.it(
+	"a dry run without a Google Play key asks Google Play nothing, makes the signed file and names the checks it skipped, and a release refuses",
+	[setTo("PLAY_SERVICE_ACCOUNT_FILE", "")],
+	function* ({ releases: release, signedFiles, storeRequests }) {
+		yield* outcomes([
+			[
+				"dry run",
+				() => release("android", { dryRun: true }),
+				expect.stringMatching(
+					/goes to Google Play's internal testing\.\nThis dry run asked Google Play nothing, because PLAY_SERVICE_ACCOUNT_FILE is not set, so it skipped two checks: that Google Play has no build 8 or higher of app\.acme\.notes, and that no release waits in Play Console/u,
+				),
+			],
+			["signed files", () => signedFiles(), [KEPT]],
+			["requests to the stores", () => storeRequests(), []],
+			[
+				"release",
+				() => release("android"),
+				expect.stringMatching(/^refused: Nothing was built or uploaded[\s\S]*Set the variable PLAY_SERVICE_ACCOUNT_FILE/u),
+			],
 		]);
 	},
 );
@@ -84,6 +109,10 @@ releases.it(
 		]);
 	},
 );
+
+releases.it("an app without an association goes out without verified links", [withoutAssociation], function* ({ releases: release }) {
+	expect(yield* release("android")).toContain("Google Play released build 8 (1.2.0) of app.acme.notes");
+});
 
 releases.it(
 	"a permission under the app's own id that a plugin asks for goes out with the release",

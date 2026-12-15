@@ -18,6 +18,7 @@ import {
 	releases,
 	setTo,
 	toolVersion,
+	unreadable,
 	uploadCertificate,
 	waitsInPlay,
 	withoutTool,
@@ -139,6 +140,12 @@ const REFUSALS: readonly Refusal[] = [
 		"android",
 		keyInside("PLAY_SERVICE_ACCOUNT_FILE"),
 		/Move the service account key out of the repository/u,
+	],
+	[
+		"a Google Play key that the user may not read",
+		"android",
+		unreadable("PLAY_SERVICE_ACCOUNT_FILE"),
+		/Let your user read \S+\/keys\/play\.json; the check was denied access to it/u,
 	],
 	[
 		"a service account without access to the app, with its address",

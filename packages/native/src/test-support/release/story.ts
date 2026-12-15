@@ -84,6 +84,7 @@ export const releases = storyKit({
 			const found = yield* Effect.forEach(["android", "ios"], (platform) => filesUnder(path.join(world.root, platform, "releases")));
 			return found.flat();
 		}),
+		storeRequests: () => Effect.sync(() => [...world.requests]),
 		temporaryFiles: Effect.fn("ReleaseStory.temporaryFiles")(function* () {
 			const path = yield* Path.Path;
 			return (yield* filesUnder(path.join(world.folder, "temporary"))).filter((file) => file !== ".keep");
@@ -130,6 +131,12 @@ export function keyInside(name: string) {
 		yield* fs.copyFile(world.environment.get(name) ?? "", inside);
 		world.environment.set(name, inside);
 	});
+}
+
+export function unreadable(name: string) {
+	return releases.trait("world", `${name} names a file that the user may not read`, (world) =>
+		Effect.flatMap(FileSystem.FileSystem, (fs) => fs.chmod(world.environment.get(name) ?? "", 0o000)),
+	);
 }
 
 export function keyLinkedInside(name: string) {

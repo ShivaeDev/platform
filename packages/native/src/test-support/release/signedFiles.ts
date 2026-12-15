@@ -1,11 +1,18 @@
 import { Effect, FileSystem, Path } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
+import type { LinkData } from "#projects/Part.ts";
 import { writeFiles } from "#test/notesApp.ts";
 import { androidClaims, iosClaims } from "#test/projectClaims.ts";
-import { manifestBytes } from "#test/release/manifestBytes.ts";
+import { manifestBytes, resourcesBytes } from "#test/release/manifestBytes.ts";
 import type { ToolCall, World } from "#test/release/World.ts";
 
 const SIGNATURE = "signature.json";
+
+function linkData(attributes: string): LinkData {
+	return Object.fromEntries(
+		[...attributes.matchAll(/android:(?<name>\w+)="(?<value>[^"]*)"/gu)].map(({ groups }) => [groups?.name ?? "", groups?.value ?? ""]),
+	);
+}
 
 export function argument({ args }: ToolCall, name: string): string {
 	const joined = args.find((arg) => arg.startsWith(`${name}=`));
@@ -25,12 +32,13 @@ const projectText = Effect.fn("ReleaseStory.projectText")(function* (world: Worl
 	return yield* fs.readFileString(path.join(world.root, file));
 });
 
-// Makes what Gradle makes of the generated project: its own id, the permissions of the app and its plugins, and the page's settings.
+// Makes what Gradle makes of the generated project: its own id, the permissions of the app and its plugins, its verified links and
+// asset_statements, and the page's settings.
 export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (world: World, call: ToolCall) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const folder = yield* fs.makeTempDirectoryScoped({ prefix: "release-story-" });
-	const { permissions, pluginPermissions } = yield* androidClaims(world.root);
+	const { links, permissions, pluginPermissions, statements } = yield* androidClaims(world.root);
 	const gradle = yield* projectText(world, "android/app/build.gradle");
 	yield* writeFiles(world.folder, {
 		...(call.args.includes("--no-daemon") ? {} : { "home/.gradle/daemon/registry.bin": `ANDROID_UPLOAD_PASSWORD=${world.keystore.password}` }),
@@ -42,16 +50,21 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 	const build = made.build ?? argument(call, "-PappBuild");
 	const id = made.id ?? /applicationId "(?<id>[^"]+)"/u.exec(gradle)?.groups?.id ?? "";
 	const brought = pluginPermissions.map((permission) => permission.replaceAll(/\$\{applicationId\}/gu, id));
+	const verified = links.filter(({ verified: autoVerify }) => autoVerify).map(({ opens }) => opens.map(linkData));
+	const statement = made.statements ?? statements[0];
 	const manifest = manifestBytes({
 		build,
 		debuggable: made.debuggable === true,
 		id,
+		links: made.links ?? verified,
 		permissions: [...permissions, ...brought, ...(made.permissions ?? [])],
+		...(statement === undefined ? {} : { statements: "@string/asset_statements" }),
 		version: made.version ?? argument(call, "-PappVersion"),
 	});
 	yield* writeFiles(folder, {
 		"base/assets/capacitor.config.json": made.config ?? (yield* projectText(world, "android/app/src/main/assets/capacitor.config.json")),
 		"base/manifest/AndroidManifest.xml": manifest,
+		"base/resources.pb": resourcesBytes(id, statement === undefined ? {} : { "asset_statements": statement }),
 	});
 	const file = path.join(world.root, "android/app/build/outputs/bundle/release/app-release.aab");
 	yield* fs.makeDirectory(path.dirname(file), { recursive: true });
