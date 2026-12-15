@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 - 2026-12-15
+
+### Fixed
+
+- The `updates` part remembers a rolled-back page by the checksum of its archive instead of the plugin's label, so a script that starts a broken page under the version of the host's update can no longer make the phone refuse that update.
+
 ## 0.9.0 - 2026-12-15
 
 ### Added
