@@ -19,13 +19,39 @@ function element(name: string, content: readonly Buffer[]): Buffer {
 	return Buffer.concat([field(1, Buffer.concat([field(3, name), ...content])), position]);
 }
 
-// The manifest the way aapt2 puts it into an app bundle.
-export function manifestBytes({ build, debuggable, id, permissions, version }: BundleManifest): Buffer {
+function child(name: string, content: readonly Buffer[]): Buffer {
+	return field(5, element(name, content));
+}
+
+// The manifest and the string resources the way aapt2 puts them into an app bundle.
+export function manifestBytes({ build, debuggable, id, links, permissions, statements, version }: BundleManifest): Buffer {
+	const filters = links.map((data) =>
+		child("intent-filter", [
+			attribute("autoVerify", "true"),
+			...data.map((each) =>
+				child(
+					"data",
+					Object.entries(each).map(([name, value]) => attribute(name, value)),
+				),
+			),
+		]),
+	);
 	return element("manifest", [
 		attribute("versionCode", build),
 		attribute("versionName", version),
 		attribute("package", id),
-		...permissions.map((permission) => field(5, element("uses-permission", [attribute("name", permission)]))),
-		field(5, element("application", debuggable ? [attribute("debuggable", "true")] : [])),
+		...permissions.map((permission) => child("uses-permission", [attribute("name", permission)])),
+		child("application", [
+			...(debuggable ? [attribute("debuggable", "true")] : []),
+			child("activity", [attribute("name", ".MainActivity"), ...filters]),
+			...(statements === undefined ? [] : [child("meta-data", [attribute("name", "asset_statements"), attribute("resource", statements)])]),
+		]),
 	]);
+}
+
+export function resourcesBytes(id: string, strings: Readonly<Record<string, string>>): Buffer {
+	const entries = Object.entries(strings).map(([name, text]) =>
+		field(3, Buffer.concat([field(2, name), field(6, field(2, field(4, field(2, field(1, text)))))])),
+	);
+	return field(2, Buffer.concat([field(2, id), field(3, Buffer.concat([field(2, "string"), ...entries]))]));
 }

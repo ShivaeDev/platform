@@ -1,7 +1,9 @@
 import { Effect, FileSystem, Option, Path } from "effect";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { readCertificate } from "#server/release/adapters/readCertificate.ts";
+import { associationProblems } from "#server/release/android/associationProblems.ts";
 import { bundleManifest } from "#server/release/android/bundleManifest.ts";
+import { bundleStrings } from "#server/release/android/bundleStrings.ts";
 import { expectedPermissions } from "#server/release/android/expectedPermissions.ts";
 import { javaTool } from "#server/release/android/javaTool.ts";
 import type { UploadKey } from "#server/release/android/uploadKey.ts";
@@ -14,6 +16,7 @@ import { unpack } from "#server/release/unpack.ts";
 
 const MANIFEST = "base/manifest/AndroidManifest.xml";
 const CONFIG = "base/assets/capacitor.config.json";
+const RESOURCES = "base/resources.pb";
 
 const signatureProblems = Effect.fn("Native.signatureProblems")(function* (file: string, { alias, certificate }: UploadKey) {
 	const english = "-J-Duser.language=en";
@@ -33,7 +36,7 @@ export const checkBundle = Effect.fn("Native.checkBundle")(function* ({ app, bui
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const folder = path.join(path.dirname(file), "bundle");
-	yield* unpack(file, folder, [MANIFEST, CONFIG]);
+	yield* unpack(file, folder, [MANIFEST, CONFIG, RESOURCES]);
 	const manifest = bundleManifest(yield* fs.readFile(path.join(folder, MANIFEST)));
 	if (Option.isNone(manifest)) {
 		return yield* new ReleaseFailed({ message: "The manifest in the signed app bundle cannot be read" });
@@ -47,6 +50,7 @@ export const checkBundle = Effect.fn("Native.checkBundle")(function* ({ app, bui
 		...difference("its version", manifest.value.version, version),
 		...difference("its build number", manifest.value.build, String(build)),
 		...configProblems(yield* fs.readFileString(path.join(folder, CONFIG)), app),
+		...associationProblems(app, manifest.value, bundleStrings(yield* fs.readFile(path.join(folder, RESOURCES)))),
 		...declared.filter((name) => !permissions.includes(name)).map((name) => `it does not ask for ${name}`),
 		...permissions
 			.filter((name) => !allowed.includes(name))

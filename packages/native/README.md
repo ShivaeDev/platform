@@ -372,7 +372,7 @@ Everything secret stays outside the repository, and the command refuses a key fi
 | ---------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `ANDROID_SIGNING_STORE_FILE` | Android | The path of the keystore with your upload key                                                                                            |
 | `ANDROID_SIGNING_KEY_ALIAS`  | Android | The name of the key inside the keystore                                                                                                  |
-| `PLAY_SERVICE_ACCOUNT_FILE`  | Android | The path of the JSON key of a Google Cloud service account                                                                               |
+| `PLAY_SERVICE_ACCOUNT_FILE`  | Android | The path of the JSON key of a Google Cloud service account. A dry run goes without it and skips the questions to Google Play             |
 | `JAVA_HOME`                  | Android | The folder of a JDK from 21 to 24, because the project's Gradle runs on none above. Without it the `java` on your `PATH` counts          |
 | `ANDROID_HOME`               | Android | The folder of the Android SDK. Android Studio's `android/local.properties` counts first                                                  |
 | `APPLE_API_KEY_ID`           | iOS     | The ID of an App Store Connect team key                                                                                                  |
@@ -380,13 +380,12 @@ Everything secret stays outside the repository, and the command refuses a key fi
 | `APPLE_API_KEY_FILE`         | iOS     | The path of the key's `.p8` file. Without it the command looks where Apple's tools do: `~/.appstoreconnect/private_keys/AuthKey_<ID>.p8` |
 | `APPLE_TEAM_ID`              | iOS     | Your team id. Only needed when the declaration has no `association.appleTeam`                                                            |
 
-The variables hold names and paths and no secret, so they may stand in a file. Keep one beside your keys, for example `~/keys/notes.env` with a line such as `ANDROID_SIGNING_KEY_ALIAS=notes-upload` for each. Write out the paths in it from `/`, and put quotes around one with a space: `ANDROID_HOME="/Volumes/My Disk/sdk"`. A script in `package.json` loads it:
+The variables hold names and paths and no secret, so they may stand in a file. Keep one beside your keys, for example `~/keys/notes.env` with a line such as `ANDROID_SIGNING_KEY_ALIAS=notes-upload` for each. Write out the paths in it from `/`, and put quotes around one with a space: `ANDROID_HOME="/Volumes/My Disk/sdk"`. Load it into your terminal before a release, so that its path stays out of the repository. The variables then hold until you close that terminal:
 
-```json
-"release": "set -a && . ~/keys/notes.env && set +a && shivaedev-native release"
+```sh
+set -a; . ~/keys/notes.env; set +a
+pnpm shivaedev-native release android --build 8 --version 1.2.0
 ```
-
-Then run `pnpm release android --build 8 --version 1.2.0`.
 
 The password of the keystore lives in your Mac's login Keychain. No secret is an argument of a program, where other users of the Mac could read it, and the command takes the secrets it knows out of what it prints when a tool fails. Files on the way to the signed one are in a temporary folder that is gone when the command ends, also when it fails or you stop it with Ctrl-C.
 
@@ -412,15 +411,16 @@ Do these steps once.
    security add-generic-password -s com.example.notes-android-upload -a notes-upload -w
    ```
 
-6. Let the command into Google Play. In the [Google Cloud console](https://console.cloud.google.com), create a project, enable the **Google Play Android Developer API** in it, create a service account under **IAM & Admin > Service Accounts**, and under its **Keys** tab add a JSON key, which downloads the file. Then invite the service account's email address in Play Console under **Users and permissions**, with **View app information** and **Release apps to testing tracks** for your app.
-7. Make the first file. Google Play takes the first build of an app only by hand, so the command stops without `--dry-run`:
+6. Make the first file. Google Play takes the first build of an app only by hand, so the command stops without `--dry-run`. The dry run needs no service account yet: without `PLAY_SERVICE_ACCOUNT_FILE` it asks Google Play nothing and says which checks it skipped.
 
    ```sh
-   pnpm release android --build 1 --version 1.0.0 --dry-run
+   pnpm shivaedev-native release android --build 1 --version 1.0.0 --dry-run
    ```
 
-8. In Play Console, open your app and **Test and release > Testing > Internal testing**. Create a release there, upload the file the command named, and roll it out. On the **Testers** tab, add the email addresses of your testers. Once the release is out, the tab shows a link, which can take several hours to work the first time. Your testers open it on their phone, accept, and install the app from Google Play.
-9. If the declaration has an `association`, copy the SHA-256 fingerprint of the **app signing key** from Play Console's page on Play app signing into `playCertificates` and deploy your site. Google signs the app again with that key, so the upload key's fingerprint is the wrong one.
+7. In Play Console, open your app and **Test and release > Testing > Internal testing**. Create a release there, upload the file the command named, and roll it out.
+8. If the declaration has an `association`, copy the SHA-256 fingerprint of the **app signing key** from Play Console's page on Play app signing into `playCertificates`, commit, and deploy your site. Google signs the app again with that key, so the upload key's fingerprint is the wrong one. Do this before your testers install the app: Android 14 and lower read the site's `assetlinks.json` only when the app is installed or updated, and Android 15 and higher can take up to a week to read it again.
+9. On the **Testers** tab, add the email addresses of your testers. Once the release is out, the tab shows a link, which can take several hours to work the first time. Your testers open it on their phone, accept, and install the app from Google Play.
+10. Let the command into Google Play for the next builds. In the [Google Cloud console](https://console.cloud.google.com), create a project, enable the **Google Play Android Developer API** in it, create a service account under **IAM & Admin > Service Accounts**, and under its **Keys** tab add a JSON key, which downloads the file. Then invite the service account's email address in Play Console under **Users and permissions**, with **View app information** and **Release apps to testing tracks** for your app.
 
 Every later build goes out with the command alone. While Google Play still counts the app itself as a draft, it takes a build only as a draft release: the command then says so, and you roll it out in Play Console under **Internal testing**.
 
@@ -443,10 +443,11 @@ Do these steps once.
 7. Release the first build. The team id comes from `association.appleTeam`, or from `APPLE_TEAM_ID`:
 
    ```sh
-   pnpm release ios --build 1 --version 1.0.0
+   pnpm shivaedev-native release ios --build 1 --version 1.0.0
    ```
 
-8. Apple processes the build, usually within half an hour. Then open **TestFlight** in App Store Connect and add your testers, who install the app with Apple's TestFlight app. Internal testers are people with a user in your App Store Connect account, and get the build without a review. Everybody else is an external tester, and Apple reviews the first build for them.
+8. If the declaration has an `association`, deploy your site before your first tester installs the app. An iPhone reads the site's file when it installs the app, from the copy that Apple keeps of it.
+9. Apple processes the build, usually within half an hour. Then open **TestFlight** in App Store Connect and add your testers, who install the app with Apple's TestFlight app. Internal testers are people with a user in your App Store Connect account, and get the build without a review. Everybody else is an external tester, and Apple reviews the first build for them.
 
 The app says in its properties that it uses no encryption of its own beyond HTTPS, so App Store Connect does not ask about it for each build.
 
@@ -461,9 +462,28 @@ A refusal before the build begins with "Nothing was built or uploaded" and lists
 
 The bundle for Android may ask only for what the declaration and the manifests of the Capacitor plugins in your `package.json` name. A library behind a plugin can bring a permission that no manifest there names, and the release then stops and says which. Decide on it in the manifest of a Capacitor plugin of your own: name the permission to keep it, or remove it with `tools:node="remove"`. On iOS a question to the person, such as `NSCameraUsageDescription`, stops the release in the same way, and the declaration has no way yet to add one for a plugin.
 
+#### Try a signed bundle on a phone
+
+Google Play makes the APKs that a phone installs from the bundle, and Google's `bundletool` does the same on your Mac. Install it with `brew install bundletool`, or download `bundletool-all-<version>.jar` from its [releases](https://github.com/google/bundletool/releases) and run it with `java -jar`. The `bundletool` jar in Gradle's cache is a library and does not run. Connect the phone with `adb`, remove the app from it if it came from Google Play, and run:
+
+```sh
+bundletool build-apks --connected-device --bundle android/releases/com.example.notes-1.2.0-8.aab --output notes.apks --ks ~/keys/notes-upload.jks --ks-key-alias notes-upload
+bundletool install-apks --apks notes.apks
+```
+
+`bundletool` asks for the keystore's password. These APKs carry the upload key's signature and not Google Play's, so the site's `assetlinks.json` does not name them.
+
 #### Build a release without the command
 
-`./gradlew bundleRelease` in `android/` signs the bundle too and stops when it cannot. It reads `ANDROID_SIGNING_STORE_FILE`, `ANDROID_SIGNING_KEY_ALIAS` and the same Keychain entry, and takes the version from `-PappVersion=1.2.0` and the build number from `-PappBuild=8`. Without them they are `1.0.0` and `1`. It checks nothing else.
+A dry run makes the signed file, also without a service account. To make it by hand, start from a checkout with every change in a commit:
+
+```sh
+pnpm shivaedev-native sync android
+cd android
+./gradlew bundleRelease --no-daemon --no-configuration-cache -PappVersion=1.2.0 -PappBuild=8
+```
+
+`sync` without `--host` makes the project for a release. Gradle signs the bundle with `ANDROID_SIGNING_STORE_FILE`, `ANDROID_SIGNING_KEY_ALIAS` and the same Keychain entry, and stops when it cannot. Without `--no-daemon` and `--no-configuration-cache`, a Gradle daemon or Gradle's cache keeps the keystore's password. Without `-PappVersion` and `-PappBuild` the version is `1.0.0` and the build number `1`. The bundle is `android/app/build/outputs/bundle/release/app-release.aab`, and nothing in it is checked.
 
 ### Admit the app's page
 

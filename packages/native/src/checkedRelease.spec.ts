@@ -2,10 +2,12 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import type { Platform } from "#projects/platform.ts";
 import { CERTIFICATES } from "#test/release/certificates.ts";
-import { breaks, builds, releases } from "#test/release/story.ts";
+import { breaks, builds, releases, withoutAssociation } from "#test/release/story.ts";
 
 const OTHER_HOST = JSON.stringify({ appId: "app.acme.notes", server: { hostname: "localhost" } });
 const LIVE_RELOAD = JSON.stringify({ appId: "app.acme.notes", server: { hostname: "app.notes.acme.app", url: "http://192.168.1.20:5173" } });
+
+const OTHER_STATEMENTS = JSON.stringify([{ include: "https://other.acme.app/.well-known/assetlinks.json" }]);
 
 const EITHER: readonly (readonly [string, Parameters<typeof builds>[1], RegExp])[] = [
 	["has another id", { id: "app.acme.other" }, /its id is app\.acme\.other instead of app\.acme\.notes/u],
@@ -23,6 +25,16 @@ const ANDROID: typeof EITHER = [
 	],
 	["can be debugged", { debuggable: true }, /it can be debugged: a manifest sets android:debuggable/u],
 	["is signed with another key", { signer: CERTIFICATES.other }, /its signer is \S+ instead of \S+, the certificate of upload/u],
+	[
+		"opens every link of the site as verified",
+		{ links: [[{ host: "notes.acme.app", scheme: "https" }]] },
+		/its verified links are https:\/\/notes\.acme\.app\/\* instead of https:\/\/notes\.acme\.app\/join\/\*/u,
+	],
+	[
+		"shares the logins of another site",
+		{ statements: OTHER_STATEMENTS },
+		/its asset_statements entry is \[\{"include":"https:\/\/other\.acme\.app\/[^\n]* instead of \[\{"include":"https:\/\/notes\.acme\.app\/\.well-known\/assetlinks\.json"\}\]/u,
+	],
 ];
 
 const IOS: typeof EITHER = [
@@ -66,6 +78,26 @@ for (const [platform, [what, made, message]] of CHECKED) {
 		},
 	);
 }
+
+releases.it(
+	"a signed file for android that claims the site although the declaration has no association is not uploaded",
+	[
+		withoutAssociation,
+		builds("claims the site", { links: [[{ host: "notes.acme.app", scheme: "https" }, { path: "/join" }]], statements: OTHER_STATEMENTS }),
+	],
+	function* ({ releases: release, signedFiles }) {
+		yield* outcomes([
+			[
+				"release",
+				() => release("android"),
+				expect.stringMatching(
+					/its verified links are https:\/\/notes\.acme\.app\/join instead of none\n- it has the asset_statements entry \[[^\n]*\], and the declaration has no association/u,
+				),
+			],
+			["signed files", () => signedFiles(), []],
+		]);
+	},
+);
 
 for (const [platform, tool, answer, message] of [
 	["android", "jarsigner", { exitCode: 0, stdout: "jar is unsigned.\n" }, /it is not signed/u],
