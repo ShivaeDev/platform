@@ -82,3 +82,23 @@ pageUpdates.it(
 		expect(yield* running()).toBe("the third page");
 	},
 );
+
+pageUpdates.it(
+	"a broken page that a script starts under the version of the host's update is rolled back, and the host's update still arrives",
+	[installed()],
+	function* ({ closesAndReopens, offer, publishes, resumes, running, scriptInstalls, tenSecondsPass }) {
+		yield* publishes("a broken page", { blank: true });
+		yield* publishes("the third page");
+		const started = yield* scriptInstalls("a broken page", { label: { of: "the third page" }, sealed: true });
+		const rolledBack = yield* tenSecondsPass();
+		yield* outcomes([
+			["script", () => Effect.succeed(started), "installed"],
+			["rolled back", () => Effect.succeed(rolledBack), true],
+		]);
+		yield* resumes();
+		expect(yield* offer()).toBe("The new version is ready");
+		yield* closesAndReopens();
+
+		expect(yield* running()).toBe("the third page");
+	},
+);

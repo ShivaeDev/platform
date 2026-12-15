@@ -62,7 +62,7 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 		// The phone tells of a page that it rolled back once, and Android's plugin answers with nothing where there is none.
 		failed: Effect.map(
 			answer("The phone did not say whether an update failed", () => updater.getFailedUpdate()),
-			(failed) => failed?.bundle?.version,
+			(failed) => failed?.bundle ?? undefined,
 		),
 		held: Effect.map(
 			answer("The phone did not say which updates it holds", () => updater.list()),
@@ -73,7 +73,13 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 		running: Effect.gen(function* () {
 			const { bundle } = yield* answer("The phone did not say which page runs", () => updater.current());
 			const stamp = document.head.querySelector(`meta[name="${PAGE_META}"]`)?.getAttribute("content") ?? "";
-			return { ...pageVersion(stamp), confirmed: bundle.status === "success", id: bundle.id, installed: bundle.id === "builtin" };
+			return {
+				...pageVersion(stamp),
+				archive: bundle.checksum,
+				confirmed: bundle.status === "success",
+				id: bundle.id,
+				installed: bundle.id === "builtin",
+			};
 		}),
 		startEmbedded: call("The phone did not go back to the page the app was installed with", () => updater.reset()),
 		startLastPage: call("The phone did not go back to the page before this one", () => updater.reset({ toLastSuccessful: true })),
