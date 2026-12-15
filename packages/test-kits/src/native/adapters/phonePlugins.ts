@@ -1,6 +1,7 @@
 import { KeychainAccess, type SecureStoragePlugin } from "@aparajita/capacitor-secure-storage";
 import { SystemBarsStyle, WebPlugin } from "@capacitor/core";
 import { Deferred, Effect } from "effect";
+import type { PageHistory } from "@shivaedev/native/client/adapters/pageHistory.ts";
 import type { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import { iphoneBottom } from "#native/pageBottom.ts";
 
@@ -99,7 +100,7 @@ function secureStorage(phone: Phone): PhonePlugins["storage"] {
 	};
 }
 
-export function phonePlugins(phone: Phone, events: AppEvents): PhonePlugins {
+export function phonePlugins(phone: Phone, events: AppEvents, history: PageHistory): PhonePlugins {
 	return {
 		app: events,
 		bars: {
@@ -109,6 +110,7 @@ export function phonePlugins(phone: Phone, events: AppEvents): PhonePlugins {
 					return Promise.resolve();
 				}),
 		},
+		history,
 		page: {
 			safeArea: () =>
 				phone.system === "iOS"

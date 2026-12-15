@@ -4,10 +4,10 @@ import { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
 import { pageHost } from "@shivaedev/native/pageHost.ts";
-import { domHistoryIndex } from "@shivaedev/test-story/server/adapters/domHistoryIndex.ts";
 import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
+import { webViewHistory } from "#native/adapters/webViewHistory.ts";
 import type { FakePart } from "#native/FakePart.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
 
@@ -46,7 +46,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		stored: new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]),
 		system,
 	};
-	let firstEntry = domHistoryIndex();
+	const pageHistory = webViewHistory();
 	let events = new AppEvents(phone);
 	function launch(launchLink: string | undefined) {
 		events = new AppEvents(phone);
@@ -63,7 +63,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		}
 		window.sessionStorage.clear();
 		window.history.pushState(null, "", "/");
-		firstEntry = domHistoryIndex();
+		pageHistory.restart();
 		launch(launchLink);
 	}
 	window.localStorage.clear();
@@ -80,7 +80,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
 		inFront: () => phone.inFront,
 		layer: Layer.mergeAll(
-			Layer.sync(PhonePlugins, () => phonePlugins(phone, events)),
+			Layer.sync(PhonePlugins, () => phonePlugins(phone, events, pageHistory.page)),
 			...parts.map(({ layer }) => layer(system)),
 		),
 		listening: () => events.listening(),
@@ -94,13 +94,13 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 				if (system === "iOS") {
 					phone.link = url;
 				}
-				events.tell("appUrlOpen", { url });
+				pageHistory.withoutTap(() => events.tell("appUrlOpen", { url }));
 			}),
 		pageOrigin,
 		pressesBack: () =>
 			system === "iOS"
 				? Effect.die(new Error("An iPhone has no back button"))
-				: Effect.sync(() => events.tell("backButton", { canGoBack: domHistoryIndex() > firstEntry })),
+				: Effect.sync(() => events.tell("backButton", { canGoBack: pageHistory.backButtonCanGoBack() })),
 		reinstalls: () =>
 			Effect.sync(() => {
 				window.localStorage.clear();

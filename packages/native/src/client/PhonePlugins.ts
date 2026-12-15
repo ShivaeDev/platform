@@ -2,6 +2,7 @@ import { SecureStorage, type SecureStoragePlugin } from "@aparajita/capacitor-se
 import { App, type AppPlugin } from "@capacitor/app";
 import { Capacitor, type CapacitorGlobal, registerPlugin, SystemBars } from "@capacitor/core";
 import { Context } from "effect";
+import { type PageHistory, pageHistory } from "#client/adapters/pageHistory.ts";
 import { NATIVE_PAGE } from "#nativePage.ts";
 
 // The generated projects hold this plugin themselves. Only Android has to be shown the page's color, because WebKit follows the page, and
@@ -14,6 +15,7 @@ export interface NativePage {
 export interface PhonePlugins {
 	readonly app: Pick<AppPlugin, "addListener" | "getLaunchUrl" | "minimizeApp">;
 	readonly bars: Pick<typeof SystemBars, "setStyle">;
+	readonly history: PageHistory;
 	readonly page: NativePage;
 	readonly platform: Pick<CapacitorGlobal, "getPlatform" | "isNativePlatform">;
 	readonly storage: Pick<SecureStoragePlugin, "get" | "remove" | "set">;
@@ -23,5 +25,5 @@ const page = registerPlugin<NativePage>(NATIVE_PAGE);
 
 // The phone's own plugins unless a story provides a phone of its own.
 export const PhonePlugins = Context.Reference<PhonePlugins>("@shivaedev/native/PhonePlugins", {
-	defaultValue: () => ({ app: App, bars: SystemBars, page, platform: Capacitor, storage: SecureStorage }),
+	defaultValue: () => ({ app: App, bars: SystemBars, history: pageHistory, page, platform: Capacitor, storage: SecureStorage }),
 });
