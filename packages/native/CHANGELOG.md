@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0 - 2026-12-15
+
+### Added
+
+- `parts.tabBar` takes `badge` and `badgeText` for each theme, the colors of a badge and of the number in it. Without them a badge is red with a white number on both systems.
+
+### Changed
+
+- `badge: true` is a small dot beside the icon instead of a disc over it, as long as no tab of the bar shows a number.
+- On Android the tab bar is gone at once when a dialog or a screen without tabs opens, instead of sliding away over it.
+
+### Fixed
+
+- On iOS 26 and later the page and an opening dialog no longer jump by the height of the tab bar when a dialog hides the bar or lets it return. Run `sync` to get it. `--safe-bottom` no longer includes the bar there, so content above the bar needs `--safe-bar-bottom`: with `--safe-bottom` its last 49 points lie under the bar.
+
 ## 0.7.0 - 2026-12-14
 
 ### Added

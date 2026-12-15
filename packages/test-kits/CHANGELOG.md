@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.0 - 2026-12-15
+
+### Added
+
+- `fakePhone` has `safeAreaBottom()`, and with `fakeTabBar` an iPhone's page gets iOS 26's safe area, which grows with the bar. `bar()` names the colors of the `badges`, the bar reports its height when the phone turns, and `silences("page")` keeps an iPhone from saying its safe area.
+
+### Changed
+
+- `fakeTabBar` reads `badge: true` as `"a dot"`, or as `"an empty badge"` beside a number, instead of `"a mark"`.
+
 ## 0.36.1 - 2026-12-14
 
 ### Changed
