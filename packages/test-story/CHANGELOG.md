@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.0 - 2026-12-15
+
+### Added
+
+- `domHistoryAddresses()` returns the addresses of the document's history entries before the current one.
+
 ## 0.68.1 - 2026-12-15
 
 ### Changed

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.4 - 2026-12-15
+
+### Fixed
+
+- a restart into a page update reopens the screen the person is on when they restart. Until now it reopened the one on screen when the download had finished.
+- back after a restart into a page update goes to the screen before. Until now the first back showed the same screen again, and on Android the next one left the app.
+- a page that loads again by itself and starts a waiting update stays on its own screen. Until now it went to the one on which the person had last left the app, or to the link that had launched it.
+
 ## 0.10.3 - 2026-12-15
 
 ### Changed
