@@ -20,11 +20,10 @@ function shownRoute(): ShownRoute {
 
 // The phone loads an update at the start of its page, so the person would lose their place. The update reopens the route on screen when
 // the person restarts into it, and the one the app was left on when it starts with the app. An iPhone runs the page's handler of the app's
-// pause only once the app is back in front, but tells the page that it is hidden before it suspends it.
+// pause only once the app is back in front, but tells the page that its visibility changes before it suspends it. The last change before
+// the phone ends the app in the background is the one that hid it.
 export function rememberLeftRoute(): void {
-	if (document.visibilityState === "hidden") {
-		leftRoute.writeNow(shownRoute());
-	}
+	leftRoute.writeNow(shownRoute());
 }
 
 export function restartsInto({ checksum }: BundleInfo) {

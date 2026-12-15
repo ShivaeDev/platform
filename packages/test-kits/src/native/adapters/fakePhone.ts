@@ -9,7 +9,6 @@ import { AppEvents, type Phone, type PhoneSystem, phonePlugins, silences } from 
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
-import { pageVisibility } from "#native/pageVisibility.ts";
 import { webViewHistory } from "#native/webViewHistory.ts";
 
 export interface FakePhoneOptions {
@@ -48,12 +47,10 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		system,
 	};
 	const pageHistory = webViewHistory();
-	const visibility = yield* pageVisibility;
 	let events = new AppEvents(phone);
 	function launch(launchLink: string | undefined) {
 		events = new AppEvents(phone);
 		phone.inFront = true;
-		visibility.shows();
 		phone.link = launchLink;
 		// An iPhone also reports the link that started the app as an event, to the first listener.
 		if (launchLink !== undefined && system === "iOS") {
@@ -84,7 +81,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		goesToBackground: () =>
 			Effect.sync(() => {
 				phone.inFront = false;
-				visibility.hides();
+				document.dispatchEvent(new Event("visibilitychange"));
 			}),
 		inFront: () => phone.inFront,
 		layer: Layer.mergeAll(
@@ -124,7 +121,6 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		resumes: () =>
 			Effect.sync(() => {
 				phone.inFront = true;
-				visibility.shows();
 				events.tell("resume", {});
 			}),
 		safeAreaBottom,

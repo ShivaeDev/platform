@@ -9,4 +9,4 @@
 
 ### Added
 
-- `@shivaedev/test-kits`: `fakePhone` has `goesToBackground()`, which hides the page as the WebView does when the person goes to another app, and `fakeUpdates` has `loadsStartedPage()`, which takes the address back to the start of the page that the plugin started.
+- `@shivaedev/test-kits`: `fakePhone` has `goesToBackground()`, which sends the page `visibilitychange` as the WebView does when the person goes to another app, and `fakeUpdates` has `loadsStartedPage()`, which takes the address back to the start of the page that the plugin started.
