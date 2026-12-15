@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.4 - 2026-12-15
+
+### Changed
+
+- the story-testing skill says that `settle()` waits for a resume.
+
 ## 0.10.3 - 2026-12-09
 
 ### Changed
