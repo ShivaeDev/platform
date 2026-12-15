@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.1 - 2026-12-15
+
+### Changed
+
+- `taps(title)` of the fake tab bar reports a tap on the selected tab on Android too, once the page has asked the phone to watch the bar, as the `tabBar` part does.
+
 ## 0.39.0 - 2026-12-15
 
 ### Added
