@@ -56,6 +56,17 @@ const build = Effect.fn("NativeStory.build")(function* (engine: Published, key: 
 	return yield* runCommandLine(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key ?? "" });
 });
 
+const buildSite = Effect.fn("NativeStory.buildSite")(function* (engine: Published, key: string) {
+	const { exitCode, stderr } = yield* runCommand("node", ["node_modules/vite/bin/vite.js", "build"], {
+		cwd: rootOf(engine),
+		env: { "NATIVE_UPDATE_KEY": key },
+		extendEnv: true,
+	});
+	if (exitCode !== 0) {
+		return yield* Effect.die(new Error(`The site's web build failed: ${stderr}`));
+	}
+});
+
 function hostOf({ host }: Published) {
 	return host === undefined ? Effect.die(new Error("No host runs; call hostStarts first")) : Effect.succeed(host);
 }
@@ -108,6 +119,7 @@ export const publishedUpdates = storyKit({
 				return yield* build(engine, what === "with its key" ? engine.key : undefined);
 			});
 		},
+		builtSiteFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist"))),
 		changesPage: (text: string) => {
 			story.tell("the app's author changes the page");
 			return writeFiles(rootOf(engine), { "src/main.ts": `document.documentElement.title = ${JSON.stringify(text)};\n` });
@@ -128,6 +140,12 @@ export const publishedUpdates = storyKit({
 			// The build ran on the computer's clock, so the phone that checks it does too.
 			engine.release = release === null ? undefined : yield* withLive(verifyRelease(engine.app, publicKey, release));
 			return { cached: response.headers.get("cache-control"), release: engine.release };
+		}),
+		hostBuilds: Effect.fn("NativeStory.hostBuilds")(function* () {
+			story.tell("the host's build runs the site's vite build and then shivaedev-native updates build, with NATIVE_UPDATE_KEY among its variables");
+			const key = engine.key ?? "";
+			yield* buildSite(engine, key);
+			return yield* build(engine, key);
 		}),
 		hostStarts: Effect.fn("NativeStory.hostStarts")(function* () {
 			story.tell("the host starts with what the build left");

@@ -41,7 +41,7 @@ export const makeKeys = Effect.fn("Native.makeKeys")(function* (file: string) {
 	);
 	yield* Console.log(
 		[
-			`The private key is in ${place}. Set the variable ${SIGNING_KEY} to the content of that file as a secret of the build that makes updates, where the running site cannot read it, and keep a copy in a password manager. Never commit it.`,
+			`The private key is in ${place}. Set the content of that file as the secret variable ${SIGNING_KEY} of the build for production, such as your host's, and keep a copy in a password manager. Never commit it.`,
 			"The public key belongs in src/nativeApp.ts, with the numbers of the first store builds that take updates:",
 			`updates: { minimumBuild: { android: 1, ios: 1 }, publicKey: "${publicKey}" },`,
 		].join("\n"),

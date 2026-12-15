@@ -26,6 +26,22 @@ publishedUpdates.it(
 );
 
 publishedUpdates.it(
+	"a host's build that holds the key leaves the site in dist/ and the signed update beside it, which the host started there serves",
+	[declaresUpdates()],
+	function* ({ archive, builtSiteFiles, feed, hostBuilds, hostStarts }) {
+		expect(yield* hostBuilds()).toStrictEqual(["dist-updates/ holds the signed update, for Android from build 4 and for iOS from build 2"]);
+
+		yield* hostStarts();
+		const { release } = yield* feed();
+		yield* outcomes([
+			["built site files", () => builtSiteFiles(), expect.arrayContaining(["index.html"])],
+			["update", () => Effect.succeed(release), { channel: "stable", minimumBuild: { android: 4, ios: 2 } }],
+			["downloaded archive", () => archive(), { sha256: release?.archive ?? "" }],
+		]);
+	},
+);
+
+publishedUpdates.it(
 	"building the same page again makes the same release, and a changed page gets a later one even in the same second",
 	[declaresUpdates()],
 	function* ({ builds, changesPage, feed, hostStarts }) {

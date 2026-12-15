@@ -591,7 +591,7 @@ With the `updates` part, an installed app takes a newer page from its own host: 
 
    The command makes an RSA key of 2048 bits, because the plugin's native code checks with no other kind. It writes the private key into that file, readable by you alone, and prints the public key as a line for the declaration. It never prints the private key, refuses a file inside a git repository and never replaces a key that is there. Keep a copy in a password manager.
 
-   The key belongs where only the build that makes the update can read it, never where the running site can. Set it as the secret variable `NATIVE_UPDATE_KEY` of a build that runs apart from the host, such as a CI job that runs `updates build` and deploys what it wrote with the site. On a host where every build variable is also a variable of the running service, such as Railway, do not set it on the host: there a single flaw in the site would hand out the key.
+   Set the content of that file as the variable `NATIVE_UPDATE_KEY` of the host that builds and runs your site, as a secret where the host offers one. The host gives its build variables to the running service too, so a flaw in the running site could expose the key. If you want the running site never to hold it, leave it off the host and give it only to a separate build, such as a CI job, that runs step 3 and deploys the site with the `dist-updates/` it wrote.
 
 2. Declare the part with the printed public key and the numbers of the first store builds that take updates. Run `sync`, add the plugin it names, and hand the part to `startNative`:
 
@@ -607,18 +607,15 @@ With the `updates` part, an installed app takes a newer page from its own host: 
    startNative(nativeApp, render, { updates });
    ```
 
-3. Make the update in the job that deploys to production, after the web build, as a step of its own. Give `NATIVE_UPDATE_KEY` to that step alone: set for the whole job, it would also reach `vite build` and every plugin of the page's build. In GitHub Actions:
+3. Make the update in the host's build, after the web build. Set the host's build command to:
 
-   ```yaml
-   - run: pnpm build
-   - run: pnpm exec shivaedev-native updates build
-     env:
-       NATIVE_UPDATE_KEY: ${{ secrets.NATIVE_UPDATE_KEY }}
+   ```sh
+   pnpm build && pnpm exec shivaedev-native updates build
    ```
 
-   `updates build` builds the page as `sync` does and writes the page's version into its `index.html`. It packs the page into an archive, encrypts it for the plugin and signs a release that names the archive's SHA-256, the app, the host and the minimum builds, and carries the checksum and the key that only the private key can make for the plugin. It writes both into `dist-updates/`, which it adds to `.gitignore`. While the `dist-updates/` of the build before is on disk, the same page makes the same release again, and a changed page gets a later time than the one before it. A job that starts from a fresh checkout gives each build the time it runs, and a phone that already runs the same page ignores it. Vite runs without `NATIVE_UPDATE_KEY`, so no plugin of the page's build can put the key into the page. Without the key it builds the page, writes no update and says so, so previews need no key. With a key that does not belong to the declared public key, it stops, because every phone would refuse what it signed.
+   `updates build` builds the page as `sync` does and writes the page's version into its `index.html`. It packs the page into an archive, encrypts it for the plugin and signs a release that names the archive's SHA-256, the app, the host and the minimum builds, and carries the checksum and the key that only the private key can make for the plugin. It writes both into `dist-updates/` during the build and adds the folder to `.gitignore`, so it is never committed and ships in the deployed image beside `dist/`. While the `dist-updates/` of the build before is on disk, the same page makes the same release again, and a changed page gets a later time than the one before it. A build that starts from a fresh checkout, as a host's usually does, gives each build the time it runs, and a phone that already runs the same page ignores it. The Vite build inside `updates build` runs without `NATIVE_UPDATE_KEY`, so no plugin of the page's build can put the key into the update; `pnpm build` before it runs with every variable of the build, the key included. Without the key it builds the page, writes no update and says so, so previews need no key. With a key that does not belong to the declared public key, it stops, because every phone would refuse what it signed.
 
-4. Serve them from the host. `nativeUpdates(app)` is a Layer of routes like `nativeAssociation`, and reads `dist-updates/` in the folder where the host starts, so ship that folder beside `dist/`:
+4. Serve them from the host. `nativeUpdates(app)` is a Layer of routes like `nativeAssociation`, and reads `dist-updates/` in the folder where the host starts, where the build left it beside `dist/`:
 
    ```ts
    import { nativeUpdates } from "@shivaedev/native/server/nativeUpdates.ts";
