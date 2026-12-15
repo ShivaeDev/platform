@@ -18,7 +18,7 @@ releases.it("a release uploads the app signed for the App Store to TestFlight", 
 });
 
 releases.it(
-	"a release uploads an app with the purpose strings and entitlements that the declaration names for the app's own plugins",
+	"a release uploads an app that asks the questions that the declaration names for the app's own plugins",
 	[declares("names what the app's own plugins need on iOS", { ios: notes.ios })],
 	function* ({ releases: release, testFlight }) {
 		yield* outcomes([

@@ -317,11 +317,11 @@ Change the declaration, not the projects: a run puts back every generated file t
 
 ### Bring native plugins of your own
 
-Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it like an installed one, and so does it with every Capacitor plugin the application lists. Such a plugin can read health data, capture a barcode with the camera or record from the microphone for the page.
+Native code of your own goes into a local Capacitor plugin, a package with its own Android manifest and Swift package that the application lists in its `package.json`; Capacitor links it as it links every Capacitor plugin the application lists. Such a plugin can read health data, capture a barcode with the camera or record from the microphone for the page.
 
-On Android the plugin's own manifest carries all it needs: its permissions, activities with their intent filters, an `activity-alias`, `<queries>`, services, receivers and providers. Gradle merges it into the app's manifest, and `release` accepts the permissions it names. A provider is also how a plugin runs code each time Android starts the app's process, with or without an activity.
+On Android the plugin's own manifest carries its permissions, activities with their intent filters, an `activity-alias`, `<queries>`, services, receivers and providers, so the declaration has nothing for Android. Gradle merges that manifest into the app's, and `release` accepts the permissions it names. Android creates every provider of an app each time it starts the app's process, with or without an activity, so a provider is where a plugin runs code at launch there.
 
-On iOS the generated `Info.plist` and `App.entitlements` belong to `sync`, so the declaration names what the plugins need there:
+On iOS the generated `Info.plist` and `App.entitlements` belong to `sync`, so the declaration names the purpose strings and entitlements that the plugins need there:
 
 ```ts
 export const nativeApp = defineNativeApp({
@@ -342,7 +342,7 @@ export const nativeApp = defineNativeApp({
 });
 ```
 
-`sync` writes each purpose string into `Info.plist` and each entitlement into `App.entitlements`, and takes them out again once they leave the declaration. A name that is not a purpose string, such as `NSCameraUsage`, an entitlement that `association` already writes, and a key it does not know stop the program and name their place, such as `at ["ios"]["purposes"]["NSCameraUsage"]`. `release` accepts exactly the purpose strings that the declaration names, and refuses a signed app that asks for another or whose entitlements differ from the declared ones. Apple signs an entitlement only for an app id that has its capability, such as HealthKit, in your developer account.
+`sync` writes each purpose string into `Info.plist` and each entitlement into `App.entitlements`, and takes them out again once they leave the declaration. A name that is not a purpose string, such as `NSCameraUsage`, an entitlement that `association` already writes, and a key it does not know stop the program and name their place, such as `at ["ios"]["purposes"]["NSCameraUsage"]`. `release` accepts exactly the purpose strings that the declaration names, and refuses a signed app that asks for another, or that lacks a declared entitlement or holds another value for it. Declare each entitlement with the value that the App Store's signature holds. Apple signs an entitlement only for an app id that has its capability, such as HealthKit, in your developer account.
 
 #### Run code when iOS starts the app
 
@@ -368,7 +368,7 @@ The Objective-C target holds its header in `include/NotesHealthLaunch.h`:
 @end
 ```
 
-and the class in `NotesHealthLaunch.m`, which calls the Swift target by the class's Objective-C name, because the Swift target is the one that depends on Capacitor:
+and the class in `NotesHealthLaunch.m`, which finds the Swift class by its Objective-C name while the app runs, because the Objective-C target cannot import the Swift one:
 
 ```objc
 #import <UIKit/UIKit.h>

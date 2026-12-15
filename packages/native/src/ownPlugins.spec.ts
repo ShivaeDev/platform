@@ -4,7 +4,7 @@ import { notes } from "#test/notes.ts";
 import { phoneProjects, synced } from "#test/phoneProjects.ts";
 
 phoneProjects.it(
-	"the purpose strings and entitlements that the app's own plugins need reach the iOS project, and change no other file",
+	"the purpose strings and entitlements that the app's own plugins need reach the iOS project, which Xcode signs with them, and change no other file",
 	[synced()],
 	function* ({ declares, differences, ios, syncs }) {
 		yield* declares("names what the app's own plugins need on iOS", { ...notes.app, ios: notes.ios });

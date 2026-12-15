@@ -119,7 +119,7 @@ releases.it(
 );
 
 releases.it(
-	"a signed file for ios without an entitlement that the declaration names is not uploaded",
+	"a signed file for ios whose entitlement differs from the one that the declaration names is not uploaded",
 	[OWN_PLUGINS, builds("lost HealthKit's background delivery", { signature: { "com.apple.developer.healthkit.background-delivery": false } })],
 	function* ({ releases: release, testFlight }) {
 		yield* outcomes([

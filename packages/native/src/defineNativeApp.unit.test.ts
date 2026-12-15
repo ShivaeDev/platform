@@ -107,6 +107,12 @@ describe("defineNativeApp", () => {
 		},
 	);
 
+	it("accepts NFCReaderUsageDescription, the one purpose string whose name has no NS", () => {
+		const ios = { purposes: { "NFCReaderUsageDescription": "Notes reads a tag into a note." } };
+
+		expect(defineNativeApp({ ...notes.app, ios }).ios).toStrictEqual(ios);
+	});
+
 	it.each(["", " Notes scans a barcode.", "Notes scans\na barcode."])("refuses the purpose text %j and names its purpose string", (text) => {
 		expect(() => defineNativeApp({ ...notes.app, ios: { purposes: { "NSCameraUsageDescription": text } } })).toThrow(
 			/Expected the sentence iOS shows the person[\s\S]*at \["ios"\]\["purposes"\]\["NSCameraUsageDescription"\]/u,

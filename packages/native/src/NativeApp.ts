@@ -83,7 +83,7 @@ const PurposeText = Schema.String.check(
 );
 
 const Purposes = keysOf(PurposeText, (key) =>
-	isPurposeName(key) ? undefined : "Expected the name of a purpose string, NS and a word and UsageDescription, such as NSCameraUsageDescription",
+	isPurposeName(key) ? undefined : "Expected the name of a purpose string, such as NSCameraUsageDescription",
 );
 
 const ASSOCIATED_DOMAINS = "com.apple.developer.associated-domains";
