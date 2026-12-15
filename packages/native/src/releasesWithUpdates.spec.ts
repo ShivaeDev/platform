@@ -52,7 +52,7 @@ for (const [what, feed, message] of [
 	[
 		"has no update",
 		{ release: null },
-		/Run shivaedev-native updates build with NATIVE_UPDATE_KEY in the build that makes updates, and deploy the site/u,
+		/Set NATIVE_UPDATE_KEY for the build for production, run shivaedev-native updates build after the web build there, and deploy the site/u,
 	],
 	["does not serve updates", 404, /Deploy the site with nativeUpdates among its routes; https:\/\/notes\.acme\.app answered 404/u],
 ] as const) {

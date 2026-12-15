@@ -26,7 +26,7 @@ export const checkUpdates = Effect.fn("Native.checkUpdates")(function* (platform
 	);
 	if (release === null) {
 		return yield* refuse(
-			`Run shivaedev-native updates build with ${SIGNING_KEY} in the build that makes updates, and deploy the site; ${app.origin} has no update`,
+			`Set ${SIGNING_KEY} for the build for production, run shivaedev-native updates build after the web build there, and deploy the site; ${app.origin} has no update`,
 		);
 	}
 	const { minimumBuild } = yield* verifyRelease(app, updates.publicKey, release).pipe(
