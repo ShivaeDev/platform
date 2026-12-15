@@ -30,7 +30,7 @@ phoneProjects.it(
 	"parts that are added and then removed leave no trace",
 	[synced()],
 	function* ({ addsParts, android, differences, removesParts, syncs }) {
-		yield* addsParts("haptics", "storeUpdates", "tabBar");
+		yield* addsParts("haptics", "storeUpdates", "tabBar", "updates");
 		yield* syncs();
 		expect((yield* android()).plugins).toContain("@capacitor/haptics");
 
@@ -41,7 +41,9 @@ phoneProjects.it(
 	},
 );
 
-phoneProjects.it("running sync again writes no file", [synced()], function* ({ syncs, writtenAt }) {
+phoneProjects.it("running sync again writes no file, whatever the app declares", [synced()], function* ({ addsParts, syncs, writtenAt }) {
+	yield* addsParts("haptics", "storeUpdates", "tabBar", "updates");
+	yield* syncs();
 	const before = yield* writtenAt();
 
 	yield* outcomes([

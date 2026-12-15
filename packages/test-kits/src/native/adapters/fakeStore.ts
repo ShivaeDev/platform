@@ -7,7 +7,7 @@ import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
 import { playAnswers } from "#native/adapters/playAnswers.ts";
 import { reached } from "#native/adapters/reached.ts";
 import { appStoreAnswers } from "#native/appStoreAnswers.ts";
-import { type BrokenPlugin, brokenUpdates } from "#native/brokenUpdates.ts";
+import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 import type { StoreState } from "#native/StoreState.ts";
 
 export interface FakeStoreOptions {
@@ -76,7 +76,8 @@ export function fakeStore({ app, broken, inApp = true, installedFrom = "store", 
 	}
 	function updatesOn(system: PhoneSystem): StorePlugins["updates"] {
 		if (broken !== undefined) {
-			return brokenUpdates(broken);
+			const call = brokenCall("AppUpdate", broken);
+			return { addListener: call, completeFlexibleUpdate: call, getAppUpdateInfo: call, openAppStore: call, startFlexibleUpdate: call };
 		}
 		const answers = system === "iOS" ? appStoreAnswers(store) : playAnswers(store);
 		return { ...answers, addListener: (event, listener) => events.addListener(event, listener) };

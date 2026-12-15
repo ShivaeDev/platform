@@ -2,6 +2,7 @@ import { Console, Effect, FileSystem, Path, Ref, Result } from "effect";
 import type { Platform } from "#projects/platform.ts";
 import type { Arrival } from "#server/release/Arrival.ts";
 import { prepareAndroid } from "#server/release/android/prepare.ts";
+import { checkUpdates } from "#server/release/checkUpdates.ts";
 import { cleanCheckout } from "#server/release/cleanCheckout.ts";
 import { exampleValues } from "#server/release/exampleValues.ts";
 import { ReleaseFailed } from "#server/release/Failed.ts";
@@ -26,6 +27,7 @@ const prepare = Effect.fn("Native.prepare")(function* (platform: Platform, reque
 			declaration: checkDeclaration(request),
 			project: refuseDevelopmentProject(request.root, platform),
 			store: platform === "android" ? prepareAndroid(request) : prepareIos(request),
+			updates: checkUpdates(platform, request),
 		},
 		{ mode: "result" },
 	);

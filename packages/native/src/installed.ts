@@ -52,6 +52,14 @@ const findPackage = Effect.fn("Native.findPackage")(function* (root: string, nam
 	}
 });
 
+export const installedVite = Effect.fn("Native.installedVite")(function* (root: string) {
+	const vite = yield* findPackage(root, "vite");
+	if (Option.isNone(vite)) {
+		return yield* new SyncFailed({ message: "The phone app shows the page Vite builds, and this application has no vite" });
+	}
+	return vite.value;
+});
+
 const peers = new Map(Object.entries(packageInfo.peerDependencies));
 
 function addCommand(flags: readonly string[], names: readonly string[]): readonly string[] {
@@ -82,16 +90,13 @@ export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: 
 		...addCommand(saved, unlisted(packagesFor(app, platforms), found)),
 		...addCommand(["--save-dev", ...saved], unlisted([COMMAND_LINE], found)),
 	];
-	if (commands.length > 0) {
+	const capacitor = found.find(({ name }) => name === COMMAND_LINE);
+	if (commands.length > 0 || capacitor === undefined) {
 		return yield* new SyncFailed({ message: `The phone app needs packages this application does not have. Run: ${commands.join(" && ")}` });
 	}
-	const capacitor = found.find(({ name }) => name === COMMAND_LINE);
-	const vite = yield* findPackage(root, "vite");
-	if (capacitor === undefined || Option.isNone(vite)) {
-		return yield* new SyncFailed({ message: "The phone app shows the page Vite builds, and this application has no vite" });
-	}
+	const vite = yield* installedVite(root);
 	const plugins = found.filter(({ manifest }) => manifest.capacitor !== undefined || manifest.cordova !== undefined);
-	return { capacitor, plugins, runtimes: found.filter(({ name }) => name.startsWith("@capacitor/")), vite: vite.value };
+	return { capacitor, plugins, runtimes: found.filter(({ name }) => name.startsWith("@capacitor/")), vite };
 });
 
 export const binOf = Effect.fn("Native.binOf")(function* ({ folder, manifest, name }: Installed, command: string) {

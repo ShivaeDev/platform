@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { BrokenPlugin } from "#native/brokenUpdates.ts";
+import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 
 // How a plugin answers: at once, never, with a refusal, or late. A phone takes calls in their order, so those after a late one wait for it.
 export function callOrder(name: string, broken: BrokenPlugin | undefined) {
@@ -16,7 +16,7 @@ export function callOrder(name: string, broken: BrokenPlugin | undefined) {
 	return {
 		answers: <A>(answer: () => A | Promise<A>): Promise<A> => {
 			if (fault !== undefined) {
-				return fault === "silent" ? Promise.race<never>([]) : Promise.reject(new Error(`"${name}" plugin is not implemented on this phone`));
+				return brokenCall(name, fault)();
 			}
 			if (!holdsNext && waiting.length === 0) {
 				return Promise.resolve(answer());

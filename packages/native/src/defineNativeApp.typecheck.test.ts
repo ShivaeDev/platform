@@ -34,6 +34,7 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 		readonly haptics?: true;
 		readonly storeUpdates?: true;
 		readonly tabBar?: { readonly dark: TabBarColors; readonly light: TabBarColors };
+		readonly updates?: { readonly minimumBuild: { readonly android: number; readonly ios: number }; readonly publicKey: string };
 	};
 }>();
 
@@ -47,7 +48,7 @@ defineNativeApp({
 	mark: "native/mark.png",
 	name: "Notes",
 	origin: "https://notes.example.com",
-	parts: { haptics: true, storeUpdates: true, tabBar: notes.parts.tabBar },
+	parts: { haptics: true, storeUpdates: true, tabBar: notes.parts.tabBar, updates: notes.parts.updates },
 });
 
 // @ts-expect-error The collected data is named in Apple's words.
@@ -64,6 +65,9 @@ defineNativeApp({ ...notes.app, parts: { tabBar: true } });
 
 // @ts-expect-error The bar has colors for both themes of the page.
 defineNativeApp({ ...notes.app, parts: { tabBar: { dark: notes.parts.tabBar.dark } } });
+
+// @ts-expect-error Updates need the first build of each store that takes them.
+defineNativeApp({ ...notes.app, parts: { updates: { publicKey: notes.parts.updates.publicKey } } });
 
 // @ts-expect-error A part is named as the package names it.
 defineNativeApp({ ...notes.app, parts: { haptic: true } });

@@ -20,9 +20,20 @@ const declaration = files(
 	"packages/native/src/NativeApp.ts",
 	"packages/native/src/nativePage.ts",
 	"packages/native/src/nativeScheme.ts",
+	"packages/native/src/pageHost.ts",
+);
+const updates = files(
+	"packages/native/src/feed/PageRelease.ts",
+	"packages/native/src/feed/PageVersion.ts",
+	"packages/native/src/feed/verifyRelease.ts",
 );
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
-const partPlugins = modules("@capacitor/haptics", "@capawesome/capacitor-app-update", "@capgo/capacitor-native-navigation");
+const partPlugins = modules(
+	"@capacitor/haptics",
+	"@capawesome/capacitor-app-update",
+	"@capgo/capacitor-native-navigation",
+	"@capgo/capacitor-updater",
+);
 
 export default [
 	fence("native-shell-knows-only-the-phone")
@@ -40,6 +51,7 @@ export default [
 			anything.except(
 				folders("packages/native/src/client"),
 				declaration,
+				updates,
 				packages("access", "changes", "contract", "errors", "identity", "service", "types"),
 				plugins,
 				partPlugins,
@@ -53,7 +65,7 @@ export default [
 	fence("native-client-leaves-out-its-parts")
 		.because("An app ships an optional part only when its phone entry imports it, so nothing else in the client reaches a part or its plugin.")
 		.from(folders("packages/native/src/client").except(parts))
-		.mayNotReach(parts, partPlugins)
+		.mayNotReach(parts, partPlugins, updates)
 		.demonstratedBy({
 			illegal: ["packages/native/src/client/startNative.ts", "packages/native/src/client/parts/haptics.ts"],
 			legal: ["packages/native/src/client/parts/haptics.ts", "packages/native/src/client/lightTap.ts"],

@@ -13,7 +13,18 @@ import { partsNamed } from "#test/partsNamed.ts";
 import { writeStartedApp } from "#test/writeStartedApp.ts";
 
 // Text that only the code of Capacitor, its plugins and the parts holds, so one of them in a file means that code is in it.
-const PHONE_CODE = ["androidBridge", "AppUpdate", "Capacitor", "Haptics", "itunes.apple.com", "NativeNavigation", "SecureStorage", "SystemBars"];
+const PHONE_CODE = [
+	"androidBridge",
+	"AppUpdateWeb",
+	"Capacitor",
+	"CapacitorUpdater",
+	"Haptics",
+	"itunes.apple.com",
+	"NativeNavigation",
+	"native-update+jwt",
+	"SecureStorage",
+	"SystemBars",
+];
 
 interface NotesBundle {
 	app: NativeApp;

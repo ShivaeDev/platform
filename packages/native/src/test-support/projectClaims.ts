@@ -91,6 +91,7 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 	const [controller = ""] = attributes(window, /rootViewController = (?<value>\w+)\(\)/gu);
 	const released = new RegExp(`class ${controller}: CAPBridgeViewController \\{[^}]*scrollView\\.backgroundColor = nil`, "u").test(window);
 	return {
+		accessReasons: attributes(privacy, /<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
 		aroundPage: released ? "the page's color" : "a color of the app",
 		collects: attributes(privacy, /<string>NSPrivacyCollectedDataType(?!Purpose)(?<value>[^<]+)<\/string>/gu),
 		domains: attributes(entitlements ?? "", /<string>(?<value>[^<]+)<\/string>/gu),

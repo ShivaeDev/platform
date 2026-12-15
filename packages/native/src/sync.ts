@@ -1,15 +1,18 @@
 import { Effect, FileSystem, Option, Path } from "effect";
 import { readArtwork } from "#artwork.ts";
 import { buildWeb } from "#buildWeb.ts";
+import { embeddedPage } from "#feed/embeddedPage.ts";
+import { stampPage } from "#feed/stampPage.ts";
 import { applyPlan, planFiles, refuseLinks } from "#filePlan.ts";
 import { readIfPresent } from "#files.ts";
 import { ignoreGenerated } from "#ignoreGenerated.ts";
 import { type Installed, readInstalled } from "#installed.ts";
+import { planOutput, writeOutput } from "#output.ts";
 import { CONFIG_FILE, capacitorConfig, GENERATED, WEB_FOLDER } from "#projects/capacitorConfig.ts";
 import { projectFiles } from "#projects/files.ts";
 import { linkedPackages, linkedPaths, linkedState } from "#projects/linkedState.ts";
 import type { Platform } from "#projects/platform.ts";
-import { type GeneratedFolder, type ProjectRecord, RECORD_FILE, readRecord, writeRecord } from "#projects/record.ts";
+import { readRecord, writeRecord } from "#projects/record.ts";
 import { readDeclaration } from "#readDeclaration.ts";
 import { runTool } from "#runTool.ts";
 import { SyncFailed } from "#SyncFailed.ts";
@@ -36,27 +39,6 @@ export interface SyncedProject {
 	readonly changed: boolean;
 	readonly platform: Platform;
 }
-
-interface GeneratedOutput {
-	readonly files: ReadonlyMap<string, Uint8Array>;
-	readonly folder: GeneratedFolder;
-	readonly record: ProjectRecord;
-}
-
-const planOutput = Effect.fn("Native.planOutput")(function* (root: string, output: GeneratedOutput) {
-	const path = yield* Path.Path;
-	yield* refuseLinks(root, [path.join(output.folder, RECORD_FILE)]);
-	return { ...output, plan: yield* planFiles(root, output.folder, output.files, output.record.files) };
-});
-
-// Recorded first and with what is about to be removed, so a run that stops halfway is continued by the next one.
-const writeOutput = Effect.fn("Native.writeOutput")(function* (
-	root: string,
-	{ files, folder, plan, record }: Effect.Success<ReturnType<typeof planOutput>>,
-) {
-	yield* writeRecord(root, folder, { files: [...new Set([...files.keys(), ...record.files])], linked: record.linked });
-	return yield* applyPlan(plan);
-});
 
 const writeProject = Effect.fn("Native.writeProject")(function* (
 	root: string,
@@ -100,9 +82,13 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 			return { ...output, folder: platform };
 		}),
 	);
-	const config = yield* planFiles(root, ".", new Map([[CONFIG_FILE, new TextEncoder().encode(capacitorConfig(synced))]]), []);
 	const webRecord = yield* readRecord(root, WEB_FOLDER);
-	const web = yield* planOutput(root, { files: yield* buildWeb(root, installed.vite, host), folder: WEB_FOLDER, record: webRecord });
+	const built = yield* buildWeb(root, installed.vite, host);
+	const version = yield* embeddedPage(root, built);
+	const page = app.parts?.updates === undefined ? built : stampPage(built, version);
+	const web = yield* planOutput(root, { files: page, folder: WEB_FOLDER, record: webRecord });
+	const settings = new TextEncoder().encode(capacitorConfig(synced, version));
+	const config = yield* planFiles(root, ".", new Map([[CONFIG_FILE, settings]]), []);
 
 	yield* ignoreGenerated(root, [...platforms, WEB_FOLDER], [CONFIG_FILE]);
 	yield* applyPlan(config);

@@ -22,5 +22,10 @@ export const notes = {
 			dark: { background: "#161b22", badge: "#f2cc60", badgeText: "#0d1117", inactive: "#8b949e", tint: "#4ade80" },
 			light: { background: "#ffffff", inactive: "#57606a", tint: "#15803d" },
 		},
+		updates: {
+			minimumBuild: { android: 1, ios: 1 },
+			publicKey:
+				"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhMdxZRj53Z2PorumlGlTG/ZFFAxMGD9urJw0bdlys/XH61CxlsbWvqkaQTDOomYY7P5S77cfsCrvWgKEBrRO8hll9U0Mla7HrgoU+Q5t3rGbiphcdZbu2o4aNZWp2oAWczvmCnGPwNmbjac/5t0iDVPCc36/80rfwcrpiwLqr05XYVvR86vlCVFefBYWDuy6du6h5HG02CzEQJt3iOR2qhmQYhxrqnawbm/fXCFOoZq39xAZg/2kiwzLrXP/hRpb/DHu/GbRXjMlMDRkWAUe+DKvhUpeGcqcQtxzXmesdXEmf9fh+kr749kKIS6z7WPeMhU92y7eMV7P9KvvJj3V0QIDAQAB",
+		},
 	} satisfies Required<NonNullable<NativeApp["parts"]>>,
 };

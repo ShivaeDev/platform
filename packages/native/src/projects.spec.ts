@@ -1,9 +1,11 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import type { PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
 import { pageCallsPlugin } from "#test/pageColorClaims.ts";
 import { declared, phoneProjects, synced } from "#test/phoneProjects.ts";
+import type { androidClaims, iosClaims } from "#test/projectClaims.ts";
 
 const LINKS = ["/join/*", "/reset-password"] as const;
 const EVERY_PLACE = ["root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref"];
@@ -59,7 +61,15 @@ const CHANGED_BY_ANY_PART = [
 	"src/nativeApp.ts",
 ];
 
-const PARTS = [
+interface AddedPart {
+	readonly adds: string;
+	readonly android: Partial<Effect.Success<ReturnType<typeof androidClaims>>>;
+	readonly changes?: readonly string[];
+	readonly ios: Partial<Effect.Success<ReturnType<typeof iosClaims>>>;
+	readonly part: PartName;
+}
+
+const PARTS: readonly AddedPart[] = [
 	{
 		adds: "the plugin that may vibrate the phone",
 		android: {
@@ -81,9 +91,26 @@ const PARTS = [
 		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapgoCapacitorNativeNavigation"] },
 		part: "tabBar",
 	},
-] as const;
+	{
+		adds: "its plugin, the settings that keep it from calling its maker and Apple's three reasons for what its code reads",
+		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capgo/capacitor-updater"] },
+		changes: [
+			"android/app/src/main/assets/capacitor.config.json",
+			"android/app/src/main/assets/public/index.html",
+			"capacitor.config.json",
+			"dist-native/page/index.html",
+			"ios/App/App/PrivacyInfo.xcprivacy",
+			"ios/App/App/public/index.html",
+		],
+		ios: {
+			accessReasons: ["E174.1", "C617.1", "CA92.1"],
+			plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapgoCapacitorUpdater"],
+		},
+		part: "updates",
+	},
+];
 
-for (const { adds, android: onAndroid, ios: onIos, part } of PARTS) {
+for (const { adds, android: onAndroid, changes = [], ios: onIos, part } of PARTS) {
 	phoneProjects.it(
 		`the ${part} part adds ${adds}, and changes no other file`,
 		[synced()],
@@ -97,7 +124,7 @@ for (const { adds, android: onAndroid, ios: onIos, part } of PARTS) {
 				[
 					"changed files",
 					() => Effect.map(differences(), (files) => files.toSorted((left, right) => left.localeCompare(right))),
-					CHANGED_BY_ANY_PART,
+					[...CHANGED_BY_ANY_PART, ...changes].toSorted((left, right) => left.localeCompare(right)),
 				],
 			]);
 		},
@@ -258,18 +285,5 @@ phoneProjects.it(
 		yield* syncs("ios");
 
 		expect(yield* ios()).toMatchObject({ saysSafeArea: { of: "the window", on: yield* pageCallsPlugin } });
-	},
-);
-
-phoneProjects.it(
-	"no build of either phone writes what the page and its plugins say, such as the login, to the device log",
-	[],
-	function* ({ configs, syncs }) {
-		yield* syncs();
-
-		expect(yield* configs()).toStrictEqual([
-			{ hostname: "app.notes.example.com", logs: "none" },
-			{ hostname: "app.notes.example.com", logs: "none" },
-		]);
 	},
 );

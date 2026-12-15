@@ -4,7 +4,7 @@ import { Effect, Layer } from "effect";
 import { TabBarPlugin } from "@shivaedev/native/client/parts/TabBarPlugin.ts";
 import { callOrder } from "#native/adapters/callOrder.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
-import type { BrokenPlugin } from "#native/brokenUpdates.ts";
+import type { BrokenPlugin } from "#native/brokenCall.ts";
 import { type DrawnTabs, drawnTabs } from "#native/drawnTabs.ts";
 import { iphoneBar, iphoneBottom, liesDown, pageBottomMoved } from "#native/pageBottom.ts";
 

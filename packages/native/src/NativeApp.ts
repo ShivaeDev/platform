@@ -58,10 +58,23 @@ const TabBarColors = Schema.Struct({
 	tint: Color,
 });
 
+const RSA_2048_PUBLIC_KEY_PREFIX = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA";
+
+const UpdateKey = Schema.String.check(
+	Schema.isPattern(new RegExp(`^${RSA_2048_PUBLIC_KEY_PREFIX}[\\d+/a-z]{342}IDAQAB$`, "iu"), {
+		expected: "the public key that shivaedev-native updates keys printed, in one line",
+	}),
+);
+
+const StoreBuild = Schema.Int.check(Schema.isGreaterThan(0, { expected: "the number of a store build, from 1" }));
+
+const Updates = Schema.Struct({ minimumBuild: Schema.Struct({ android: StoreBuild, ios: StoreBuild }), publicKey: UpdateKey });
+
 const Parts = Schema.Struct({
 	haptics: Schema.optionalKey(Schema.Literal(true)),
 	storeUpdates: Schema.optionalKey(Schema.Literal(true)),
 	tabBar: Schema.optionalKey(Schema.Struct({ dark: TabBarColors, light: TabBarColors })),
+	updates: Schema.optionalKey(Updates),
 });
 
 export const NativeApp = Schema.Struct({

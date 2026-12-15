@@ -55,7 +55,7 @@
 	"mcp": [{ "entries": ["./routes.ts"], "fixtures": ["core.ts.txt"], "omitOptionalPeers": true, "run": ["core.ts"] }],
 	"native": [
 		{
-			"entries": ["./NativeApp.ts", "./defineNativeApp.ts", "./nativeOrigins.ts", "./server/nativeAssociation.ts"],
+			"entries": ["./NativeApp.ts", "./defineNativeApp.ts", "./nativeOrigins.ts", "./server/nativeAssociation.ts", "./server/nativeUpdates.ts"],
 			"fixtures": ["declaration.ts.txt"],
 			"omitOptionalPeers": true,
 			"run": ["declaration.ts"]

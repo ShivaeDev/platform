@@ -25,10 +25,11 @@ export const PART_PLUGINS: Readonly<Record<PartName, string>> = {
 	haptics: "@capacitor/haptics",
 	storeUpdates: "@capawesome/capacitor-app-update",
 	tabBar: "@capgo/capacitor-native-navigation",
+	updates: "@capgo/capacitor-updater",
 };
 
 function packagesOf({ parts = {} }: NativeApp): Readonly<Record<string, string>> {
-	const names: readonly PartName[] = ["haptics", "storeUpdates", "tabBar"];
+	const names: readonly PartName[] = ["haptics", "storeUpdates", "tabBar", "updates"];
 	const plugins = names.filter((name) => parts[name] !== undefined).map((name) => PART_PLUGINS[name]);
 	return { ...DEPENDENCIES, ...Object.fromEntries(plugins.map((name) => [name, createRequire(import.meta.url).resolve(`${name}/package.json`)])) };
 }

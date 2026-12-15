@@ -122,6 +122,28 @@ const phone = yield* fakePhone({ app: nativeApp, host: host.url, parts: [haptics
 | `page()`                                                    | The address of the store page the app opened                                                         |
 | `runningVersion()`                                          | `"old"` until the app restarts into the update, then `"new"`                                         |
 
+`fakeUpdates` from `@shivaedev/test-kits/native/adapters/fakeUpdates.ts` is the updater's plugin of the [`updates` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#update-the-page-without-a-store-release) together with the host's pages. It signs with a key of its own, so start its `app`, which is the given declaration with that key:
+
+```ts
+const updates = yield* fakeUpdates({ app: nativeApp, build: 3 });
+const phone = yield* fakePhone({ app: updates.app, host: host.url, parts: [updates] });
+yield* act(startPhone(container).pipe(Effect.provide(phone.layer), Scope.provide(scope)));
+```
+
+`build` is the number of the installed store build, 1 by default, and `broken` is the same as for the store. Each start of the app writes the version of the page that runs into the document's head, as a page that `updates build` made carries it. The plugin installs only what a release sealed, as the real one does in native code. The document cannot load another page, so when `restarts()` counts one more after a start or an action, unmount the app, call `phone.reloadsPage()` and start it again: the app then runs the page the phone switched to. Give `pending` to `screenDriver` beside the phone's `pending`, because an app answers the host only after several calls to the phone.
+
+| Verb or readout                                       | What happens                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `publishes(name, options?)`                           | The host serves a new page called `name`. `minimumBuild` makes it one for newer store builds, and `forged` one that no phone may take: `"altered"`, `"dated two days ahead"`, `"for another app"`, `"for another channel"`, `"for another host"` or `"signed with another key"`. It returns `withdrawn`, which serves the page before again |
+| `pageScriptInstalls(name, { label, sealed, starts })` | A script in the page hands the plugin a page that the host published, under the version `label` or `{ of }` another published page, with the seal of its release or with one of its own, and starts it unless `starts` is false. It gives `"installed"`, after which the app restarts, `"downloaded"` or `"refused"`                        |
+| `damagesDownloads(damages)`, `goesOffline(off)`       | Later downloads arrive damaged, or the phone reaches the host no more; `false` ends either                                                                                                                                                                                                                                                  |
+| `installsStoreBuild(build, name)`                     | The person installs another store build with its own page, which drops every downloaded page when the number differs                                                                                                                                                                                                                        |
+| `phoneWaitsForPage()`                                 | The phone's wait for the new page's start ends. A page that did not confirm its start is rolled back, and it says `true`; then start the app again as after a restart                                                                                                                                                                       |
+| `running()`, `holds()`                                | The name of the page that runs, and each page the phone holds with its status                                                                                                                                                                                                                                                               |
+| `restarts()`, `storeOpened()`                         | How often the app restarted into another page, and whether it opened its store page                                                                                                                                                                                                                                                         |
+
+A page counts as started in the fake as soon as the app confirms it, so give a story that needs a page which never starts a render of its own that draws nothing.
+
 `fakeTabBar` from `@shivaedev/test-kits/native/adapters/fakeTabBar.ts` is the phone's tab bar for the `tabBar` part:
 
 ```ts
@@ -311,4 +333,4 @@ const stubbed = ChildProcessSpawner.make((command) => spawner.spawn(rewriteComma
 
 ### Development setup
 
-Install `@shivaedev/test-kits` as a development dependency alongside `effect`, Better Auth and the runtime packages used by the kit. The package depends on `@shivaedev/test-story` and `@shivaedev/test-sql`; runtime packages are peers. [Phones](#phones) also need `@shivaedev/native`, `@capacitor/core` and `@aparajita/capacitor-secure-storage`, which are optional peers. The [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md) describes how to compose an application's facade and prove its behavior.
+Install `@shivaedev/test-kits` as a development dependency alongside `effect`, Better Auth and the runtime packages used by the kit. The package depends on `@shivaedev/test-story` and `@shivaedev/test-sql`; runtime packages are peers. [Phones](#phones) also need `@shivaedev/native`, `@capacitor/core` and `@aparajita/capacitor-secure-storage`, and each part's fake its plugin, which are optional peers. The [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md) describes how to compose an application's facade and prove its behavior.

@@ -93,7 +93,7 @@ export const releases = storyKit({
 	}),
 });
 
-function given(line: string, change: (world: World) => void) {
+export function given(line: string, change: (world: World) => void) {
 	return releases.trait("world", line, (world) => Effect.sync(() => change(world)));
 }
 
@@ -104,7 +104,7 @@ function setPlayApp(world: World, change: Partial<PlayApp>) {
 	}
 }
 
-const declare = Effect.fn("ReleaseStory.declare")(function* (world: World, app: NativeApp) {
+export const declare = Effect.fn("ReleaseStory.declare")(function* (world: World, app: NativeApp) {
 	world.app = app;
 	yield* writeFiles(world.root, { "src/nativeApp.ts": declarationOf(app) });
 	yield* commitAll(world.root);
