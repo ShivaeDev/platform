@@ -42,11 +42,16 @@ export function barState(colors: BarColors) {
 		sent: () => {
 			sending = false;
 		},
-		// An iPhone also reports a tap on the selected tab, which changes nothing.
+		// A tap on the selected tab changes nothing on the phone and is the app's to answer. One more on a tab that the app has yet to follow to
+		// is not, because an app may add a page to its history for each.
 		tapped: (id: string): PhoneBar | undefined => {
 			const bar = openBar();
-			if (bar === undefined || id === (asked?.to ?? bar.selected)) {
+			const awaited = asked?.from === bar?.selected ? asked?.to : undefined;
+			if (bar === undefined || id === awaited) {
 				return undefined;
+			}
+			if (awaited === undefined && id === bar.selected) {
+				return bar;
 			}
 			asked = { from: bar.selected, to: id };
 			shown = sending || typeof shown === "string" ? "unknown" : { ...shown, selected: id };

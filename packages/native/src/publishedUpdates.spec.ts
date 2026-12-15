@@ -20,6 +20,7 @@ publishedUpdates.it(
 		expect(sha256).toBe(release?.archive);
 		expect(kept).toBe("public, max-age=31536000, immutable");
 		expect(files.get("index.html")).toContain("<title>Notes</title>");
+		expect(files.get("index.html")).toContain("maximum-scale=1");
 		expect(files.get("index.html")).toContain(`<meta name="shivaedev-native-page" content="0.0.0+${release?.iat}-${release?.page}" />`);
 		expect([...files.values()].join("\n")).toContain("The second page");
 	},

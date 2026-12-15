@@ -1,20 +1,16 @@
 import { KeychainAccess, type SecureStoragePlugin } from "@aparajita/capacitor-secure-storage";
 import { SystemBarsStyle, WebPlugin } from "@capacitor/core";
-import { Deferred, Effect } from "effect";
 import type { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { PageHistory } from "@shivaedev/native/client/pageHistory.ts";
-import { iphoneBottom } from "#native/pageBottom.ts";
+import { generatedPage } from "#native/adapters/generatedPage.ts";
+import { answers, type Silence } from "#native/adapters/silences.ts";
+import type { FakePart } from "#native/FakePart.ts";
 
 export type PhoneSystem = "Android" | "iOS";
 
 interface Stored {
 	readonly leavesPhone: boolean;
 	readonly value: Parameters<SecureStoragePlugin["set"]>[1];
-}
-
-export interface Silence {
-	readonly asked: Deferred.Deferred<void>;
-	readonly over: Deferred.Deferred<void>;
 }
 
 export interface Phone {
@@ -29,27 +25,6 @@ export interface Phone {
 	storageAnswers: (() => Promise<void>) | undefined;
 	readonly stored: Map<string, Stored>;
 	readonly system: PhoneSystem;
-}
-
-function answers<A>({ silent }: Phone, plugin: keyof PhonePlugins, answer: () => Promise<A>): Promise<A> {
-	const silence = silent.get(plugin);
-	return silence === undefined
-		? answer()
-		: Effect.runPromise(Effect.andThen(Deferred.succeed(silence.asked, undefined), Deferred.await(silence.over))).then(answer);
-}
-
-export function silences(phone: Phone, plugin: keyof PhonePlugins) {
-	return Effect.sync(() => {
-		const silence = { asked: Deferred.makeUnsafe<void>(), over: Deferred.makeUnsafe<void>() };
-		phone.silent.set(plugin, silence);
-		return {
-			asked: Deferred.await(silence.asked),
-			ends: Effect.suspend(() => {
-				phone.silent.delete(plugin);
-				return Effect.asVoid(Deferred.succeed(silence.over, undefined));
-			}),
-		};
-	});
 }
 
 export class AppEvents extends WebPlugin {
@@ -114,7 +89,7 @@ function secureStorage(phone: Phone): PhonePlugins["storage"] {
 	};
 }
 
-export function phonePlugins(phone: Phone, events: AppEvents, history: PageHistory, themesTabBars: (dark: boolean) => void): PhonePlugins {
+export function phonePlugins(phone: Phone, events: AppEvents, history: PageHistory, parts: readonly FakePart[]): PhonePlugins {
 	return {
 		app: events,
 		bars: {
@@ -125,25 +100,7 @@ export function phonePlugins(phone: Phone, events: AppEvents, history: PageHisto
 				}),
 		},
 		history,
-		page: {
-			safeArea: () =>
-				phone.system === "iOS"
-					? answers(phone, "page", () => Promise.resolve({ bottom: iphoneBottom() }))
-					: Promise.reject(new Error('"NativePage.safeArea()" is not implemented on android')),
-			show: ({ background, dark }) =>
-				answers(phone, "bars", () => {
-					phone.background = background;
-					phone.bars = dark ? "dark" : "light";
-					return Promise.resolve();
-				}),
-			tabBarTheme: ({ dark }) =>
-				phone.system === "iOS"
-					? answers(phone, "page", () => {
-							themesTabBars(dark);
-							return Promise.resolve();
-						})
-					: Promise.reject(new Error('"NativePage.tabBarTheme()" is not implemented on android')),
-		},
+		page: generatedPage(phone, parts),
 		platform: { getPlatform: () => (phone.system === "iOS" ? "ios" : "android"), isNativePlatform: () => true },
 		storage: secureStorage(phone),
 	};

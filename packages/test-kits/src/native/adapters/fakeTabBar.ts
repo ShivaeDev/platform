@@ -33,7 +33,8 @@ class TabBarEvents extends WebPlugin {
 
 // The phone's tab bar as @capgo/capacitor-native-navigation draws it. Give it to fakePhone as one of its parts. `reportsTurn` says
 // when the plugin tells the bar's height on the other side: before the page turns, with the turn, or after the page has answered to it.
-// iOS 26 draws the bar's glass in the phone's own theme until the page gives the bar that exists its own.
+// iOS 26 draws the bar's glass in the phone's own theme until the page gives the bar that exists its own. Android's plugin keeps a tap on
+// the selected tab to itself, so it reaches the page only once the page has had the bar that exists watched.
 export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after" }: FakeTabBarOptions = {}) {
 	const { answers, ...faults } = callOrder("NativeNavigation", broken);
 	const events = new TabBarEvents();
@@ -43,6 +44,7 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 	let covering = false;
 	let seen: string[] = [];
 	let glass: "dark" | "light" | "the phone's theme" = "the phone's theme";
+	let watched: ((index: number) => void) | undefined;
 
 	function drawnByIos() {
 		return system === "iOS" && iosVersion === 26;
@@ -95,6 +97,7 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 			covering = false;
 			seen = [];
 			glass = "the phone's theme";
+			watched = undefined;
 		},
 		seen: (): readonly string[] => [...seen],
 		tabBarTheme: (dark: boolean) => {
@@ -111,7 +114,7 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 				}
 				const again = index === tabs.selected;
 				tabs = tabs.select(index);
-				return again && system === "Android" ? Effect.void : Effect.sync(() => events.selected(id, index, title));
+				return Effect.sync(() => (again && system === "Android" ? watched?.(index) : events.selected(id, index, title)));
 			}),
 		turns: (turn: Effect.Effect<void>) => {
 			if (reportsTurn === "before") {
@@ -121,6 +124,11 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 				);
 			}
 			return turn.pipe(Effect.andThen(reportsTurn === "with" ? Effect.void : pageAnswers), Effect.andThen(Effect.sync(() => void report())));
+		},
+		watchTabs: (tapped: (index: number) => void) => {
+			if (tabs !== undefined) {
+				watched = tapped;
+			}
 		},
 	};
 }

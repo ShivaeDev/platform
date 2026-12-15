@@ -18,6 +18,20 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
+	"Android watches every button that the tab bar builds and tells the plugin that the page calls of a tap on the selected one",
+	[],
+	function* ({ androidWatchesTabs, syncs }) {
+		yield* syncs("android");
+
+		expect(yield* androidWatchesTabs()).toStrictEqual({
+			of: "every button the bar builds",
+			on: yield* pageCallsPlugin,
+			tells: "a tap on the selected tab",
+		});
+	},
+);
+
+phoneProjects.it(
 	"an iPhone says the safe area of its window, without the tab bar, to the plugin that the page calls",
 	[],
 	function* ({ ios, syncs }) {

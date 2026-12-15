@@ -27,13 +27,13 @@ interface TabsStory {
 }
 
 function unknown() {
-	return Promise.reject(new Error('"NativePage" plugin is not implemented on ios'));
+	return Promise.reject(new Error("The generated project does not implement the call"));
 }
 
 type Project = "older" | "late safe area";
 
-// The iOS project of an app that has not run sync since the page began to ask for the safe area and to give the tab bar its theme, which
-// knows neither call, or one that does not say its safe area at first.
+// The project of an app that has not run sync since the page began to ask for the safe area, to give the tab bar its theme and to have its
+// tabs watched, which knows none of these calls, or one that does not say its safe area at first.
 function refusing(project: Project) {
 	let left = project === "older" ? Number.POSITIVE_INFINITY : 1;
 	return Layer.effect(
@@ -43,7 +43,7 @@ function refusing(project: Project) {
 				left -= 1;
 				return left < 0 ? plugins.page.safeArea() : unknown();
 			}
-			return { ...plugins, page: { ...plugins.page, safeArea, ...(project === "older" ? { tabBarTheme: unknown } : {}) } };
+			return { ...plugins, page: { ...plugins.page, safeArea, ...(project === "older" ? { tabBarTheme: unknown, watchTabs: unknown } : {}) } };
 		}),
 	);
 }
@@ -79,13 +79,13 @@ const close = Effect.fnUntraced(function* (story: TabsStory) {
 	}
 });
 
-function touchField(container: HTMLElement, name: string) {
+function fieldOf(container: HTMLElement, name: string) {
 	const label = [...container.querySelectorAll("label")].find(({ textContent }) => textContent?.trim() === name);
 	const field = label?.querySelector("input");
 	if (field === null || field === undefined) {
 		throw new Error(`The screen has no field ${name}`);
 	}
-	field.focus();
+	return field;
 }
 
 function driver(story: TabsStory, tell: (line: string) => void) {
@@ -148,12 +148,13 @@ export const phoneTabs = storyKit({
 			opensKeyboard: (label: string) =>
 				happens(`the person touches the field ${label} and the keyboard opens`, () =>
 					Effect.andThen(
-						Effect.sync(() => touchField(runningOf(engine).container, label)),
+						Effect.sync(() => fieldOf(runningOf(engine).container, label).focus()),
 						phoneOf(engine).opensKeyboard(),
 					),
 				)(),
 			opensLink: (url: string) => happens(`the link ${url} opens the running app`, () => phoneOf(engine).opensLink(url))(),
 			pressesBack: happens("the person presses back", () => phoneOf(engine).pressesBack()),
+			refusals: () => Effect.sync(() => runningOf(engine).container.querySelector("output")?.textContent),
 			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
 			room: () => Effect.sync(() => lengthOf("--safe-bar-bottom", engine.phone?.safeAreaBottom() ?? 0)),
 			roomOfDialog: () => Effect.sync(() => lengthOf("--safe-bottom", engine.phone?.safeAreaBottom() ?? 0)),
@@ -163,6 +164,7 @@ export const phoneTabs = storyKit({
 				happens(`the page turns ${theme}`, () => Effect.sync(() => void document.documentElement.classList.toggle("dark", theme === "dark")))(),
 			taps: (title: string) => happens(`the person taps the phone's tab ${title}`, () => engine.tabs.taps(title))(),
 			turnsPhone: happens("the person turns the phone", () => phoneOf(engine).turns()),
+			typed: (label: string) => Effect.sync(() => fieldOf(runningOf(engine).container, label).value),
 			webTabs: () => Effect.sync(() => [...runningOf(engine).container.querySelectorAll("nav a")].map(({ textContent }) => textContent)),
 		};
 	},
