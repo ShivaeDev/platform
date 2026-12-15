@@ -1,6 +1,7 @@
 import { Effect, Option } from "effect";
 import { offeredPage, rolledBackPage, unconfirmedStarts } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
+import { leftRoute, reopenRoute, startsInto } from "#client/parts/routeAfterUpdate.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -36,7 +37,9 @@ const stillOffered = Effect.fnUntraced(function* (app: NativeApp, updater: PageU
 
 export const pageAtStart = Effect.fnUntraced(function* (app: NativeApp) {
 	const updater = yield* pageUpdater(app.origin);
+	const left = yield* leftRoute.take;
 	const running = yield* updater.running;
+	yield* reopenRoute(running.archive);
 	if (!running.confirmed && (yield* failsAgain({ archive: running.archive, version: versionText(running) }))) {
 		return yield* updater.startLastPage;
 	}
@@ -49,6 +52,7 @@ export const pageAtStart = Effect.fnUntraced(function* (app: NativeApp) {
 	}
 	const waiting = (yield* updater.held).find(({ checksum, status }) => status === "pending" && checksum === offered.archive);
 	if (waiting !== undefined && (yield* stillOffered(app, updater, offered.archive))) {
+		yield* startsInto(waiting, left);
 		yield* updater.startPage(waiting);
 	}
 });

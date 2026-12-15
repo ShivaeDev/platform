@@ -1,153 +1,31 @@
-import { RegistryProvider } from "@effect/atom-react";
-import { Effect, Fiber, Layer } from "effect";
-import { TestClock } from "effect/testing";
-import { createRoot, type Root } from "react-dom/client";
-import { type FakePhone, fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
-import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
+import { Effect, Layer } from "effect";
+import { fakePhone } from "@shivaedev/test-kits/native/adapters/fakePhone.ts";
 import type { ScriptInstall } from "@shivaedev/test-kits/native/adapters/pageScript.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { updates } from "#client/parts/updates.ts";
-import { startNative } from "#client/startNative.ts";
-import { defineNativeApp } from "#defineNativeApp.ts";
 import { PAGE_HOST } from "#pageHost.ts";
-import { notes } from "#test/notes.ts";
-import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
-import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import { openRun } from "#test/screenRun.ts";
 import { reportReceiver } from "#test/updates/reportReceiver.ts";
-
-const FIRST_LIMIT = "3 seconds";
-const LOGIN = "alice-signed-credential";
-
-const notesApp = defineNativeApp({ ...notes.app, parts: { updates: { ...notes.parts.updates, minimumBuild: { android: 3, ios: 3 } } } });
-
-type Updates = Effect.Success<ReturnType<typeof newUpdates>>;
-
-function newUpdates(build: number, broken?: BrokenPlugin) {
-	return fakeUpdates({ app: notesApp, broken, build });
-}
-
-type Host = Effect.Success<ReturnType<typeof reportReceiver>>;
-
-type Publication = Parameters<Updates["publishes"]>[1] & { readonly blank?: boolean; readonly flickers?: boolean };
-
-interface UpdatesStory {
-	readonly blankPages: Set<string>;
-	readonly flickeringPages: Set<string>;
-	host?: Host;
-	phone?: FakePhone;
-	running?: ScreenRun | undefined;
-	screen?: Root;
-	silent: boolean;
-	takesReports: boolean;
-	updates?: Updates;
-}
-
-function openOf({ host, phone, updates: given }: UpdatesStory) {
-	if (host === undefined || phone === undefined || given === undefined) {
-		throw new Error("No phone holds the app; give the story an installed trait");
-	}
-	return { host, phone, updates: given };
-}
-
-function runningOf({ running }: UpdatesStory) {
-	if (running === undefined) {
-		throw new Error("The screen is not open; give the story an installed or web trait");
-	}
-	return running;
-}
-
-function showScreen(container: HTMLElement) {
-	const root = createRoot(container);
-	root.render(
-		<RegistryProvider>
-			<DraftScreen />
-		</RegistryProvider>,
-	);
-	return root;
-}
-
-function driver(story: UpdatesStory, tell: (line: string) => void) {
-	const { phone, running, updates: given } = story;
-	return screenDriver({
-		act: reactAct,
-		pending: given?.pending ?? (() => false),
-		root: running?.container ?? document.body,
-		tell,
-		transport: phone?.pending,
-	});
-}
-
-const settles = Effect.fnUntraced(function* (story: UpdatesStory) {
-	yield* driver(story, () => undefined).settle();
-});
-
-// The page has stood long enough to count as started, and has asked the host. A flickering page takes back what it drew at once.
-const starts = Effect.fnUntraced(function* (story: UpdatesStory) {
-	if (story.flickeringPages.has(openOf(story).updates.running())) {
-		yield* settles(story);
-		yield* act(Effect.sync(() => story.screen?.render(null)));
-	}
-	for (const second of ["1 second", "1 second", "1 second"] as const) {
-		yield* settles(story);
-		yield* act(TestClock.adjust(second));
-	}
-	yield* settles(story);
-});
-
-const close = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const { running } = story;
-	story.running = undefined;
-	if (running !== undefined) {
-		yield* closeRun(running);
-	}
-});
-
-const load = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const { phone, updates: given } = openOf(story);
-	const opening = yield* Effect.forkChild(
-		openRun(
-			(container) =>
-				startNative(
-					given.app,
-					() => {
-						story.screen = story.blankPages.has(given.running()) ? createRoot(container) : showScreen(container);
-						return story.screen;
-					},
-					{ updates },
-				),
-			phone.layer,
-		),
-	);
-	if (story.silent) {
-		yield* untilTimer(FIRST_LIMIT);
-		yield* TestClock.adjust(FIRST_LIMIT);
-	}
-	story.running = yield* Fiber.join(opening);
-});
-
-const open = Effect.fnUntraced(function* (story: UpdatesStory) {
-	const { phone, updates: given } = openOf(story);
-	const before = given.restarts().length;
-	yield* load(story);
-	if (given.restarts().length > before) {
-		yield* close(story);
-		yield* phone.reloadsPage();
-		yield* load(story);
-	}
-	yield* starts(story);
-});
-
-const reopen = Effect.fnUntraced(function* (story: UpdatesStory) {
-	yield* close(story);
-	yield* openOf(story).phone.closesAndReopens();
-	yield* open(story);
-});
+import {
+	close,
+	driver,
+	type Host,
+	LOGIN,
+	loadsStarted,
+	newUpdates,
+	open,
+	openOf,
+	type Publication,
+	reopen,
+	restartCount,
+	routeShown,
+	runningOf,
+	settles,
+	showScreen,
+	type UpdatesStory,
+} from "#test/updates/screen.tsx";
 
 function reportsTo({ requests }: Host): readonly string[] {
 	return requests.filter(({ method }) => method === "POST").map(({ body }) => JSON.parse(body.toString()).message);
@@ -160,6 +38,7 @@ export const pageUpdates = storyKit({
 		holds: given?.holds(),
 		html: running?.container.innerHTML,
 		reports: host === undefined ? [] : reportsTo(host),
+		route: routeShown(),
 	}),
 	name: "updates of the installed notes app",
 	stages: ["build", "screen"],
@@ -171,13 +50,19 @@ export const pageUpdates = storyKit({
 			};
 		}
 		return {
-			click: (name: string) =>
-				driver(engine, story.tell)
-					.click({ name, role: "button" })
-					.pipe(Effect.andThen(settles(engine))),
-			closesAndReopens: () => {
-				story.tell("the phone ends the app, and the person opens it again");
-				return reopen(engine);
+			click: Effect.fnUntraced(function* (name: string) {
+				const before = restartCount(engine);
+				yield* driver(engine, story.tell).click({ name, role: "button" });
+				yield* settles(engine);
+				if (restartCount(engine) > before) {
+					story.tell("the phone loads the page that it started");
+					yield* loadsStarted(engine);
+					yield* open(engine);
+				}
+			}),
+			closesAndReopens: (link?: string) => {
+				story.tell(`the phone ends the app, and the person opens it again${link === undefined ? "" : ` through the link ${link}`}`);
+				return reopen(engine, link);
 			},
 			damagesDownloads: (damages: boolean) => {
 				story.tell(damages ? "downloads arrive damaged from now on" : "downloads arrive whole again");
@@ -186,6 +71,10 @@ export const pageUpdates = storyKit({
 			goesOffline: (offline: boolean) => {
 				story.tell(offline ? "the phone loses its connection" : "the phone has its connection again");
 				return openOf(engine).updates.goesOffline(offline);
+			},
+			goesTo: (route: string) => {
+				story.tell(`the person goes to ${route}`);
+				return act(Effect.sync(() => window.history.pushState(null, "", route)));
 			},
 			holds: () => Effect.sync(() => openOf(engine).updates.holds()),
 			hostTakesReports: (takes: boolean) => {
@@ -198,6 +87,7 @@ export const pageUpdates = storyKit({
 				story.tell(`the phone installs build ${build}, which holds ${name}`);
 				return openOf(engine).updates.installsStoreBuild(build, name);
 			},
+			leaves: happens("the person goes to another app", () => openOf(engine).phone.goesToBackground()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
 			offer: () => Effect.sync(() => runningOf(engine).container.querySelector("aside p")?.textContent),
 			problem: () => Effect.sync(() => runningOf(engine).container.querySelector('[role="status"]')?.textContent),
@@ -220,6 +110,7 @@ export const pageUpdates = storyKit({
 				),
 			restarts: () => Effect.sync(() => openOf(engine).updates.restarts()),
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
+			route: () => Effect.sync(routeShown),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
 			scriptInstalls: Effect.fnUntraced(function* (name: string, options: ScriptInstall) {
 				const seal = options.sealed ? "the seal that the host published" : "a seal of its own";
@@ -229,8 +120,7 @@ export const pageUpdates = storyKit({
 				const result = yield* act(openOf(engine).updates.pageScriptInstalls(name, options));
 				if (result === "installed") {
 					story.tell("the phone loads the page that the script started");
-					yield* close(engine);
-					yield* openOf(engine).phone.reloadsPage();
+					yield* loadsStarted(engine);
 					yield* open(engine);
 				}
 				return result;

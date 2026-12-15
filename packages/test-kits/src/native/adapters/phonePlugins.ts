@@ -38,6 +38,20 @@ function answers<A>({ silent }: Phone, plugin: keyof PhonePlugins, answer: () =>
 		: Effect.runPromise(Effect.andThen(Deferred.succeed(silence.asked, undefined), Deferred.await(silence.over))).then(answer);
 }
 
+export function silences(phone: Phone, plugin: keyof PhonePlugins) {
+	return Effect.sync(() => {
+		const silence = { asked: Deferred.makeUnsafe<void>(), over: Deferred.makeUnsafe<void>() };
+		phone.silent.set(plugin, silence);
+		return {
+			asked: Deferred.await(silence.asked),
+			ends: Effect.suspend(() => {
+				phone.silent.delete(plugin);
+				return Effect.asVoid(Deferred.succeed(silence.over, undefined));
+			}),
+		};
+	});
+}
+
 export class AppEvents extends WebPlugin {
 	readonly #phone: Phone;
 	constructor(phone: Phone) {

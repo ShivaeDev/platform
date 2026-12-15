@@ -1,11 +1,18 @@
 import { Effect, Option, Schema } from "effect";
 
-function remembered<A>(key: string, schema: Schema.Codec<A, string>) {
+export function remembered<A>(key: string, schema: Schema.Codec<A, string>) {
+	const name = `@shivaedev/native/${key}`;
 	const decode = Schema.decodeOption(schema);
 	const encode = Schema.encodeSync(schema);
+	const read = Effect.sync(() => Option.getOrUndefined(decode(window.localStorage.getItem(name) ?? "")));
 	return {
-		read: Effect.sync(() => Option.getOrUndefined(decode(window.localStorage.getItem(`@shivaedev/native/${key}`) ?? ""))),
-		write: (value: A) => Effect.sync(() => window.localStorage.setItem(`@shivaedev/native/${key}`, encode(value))),
+		read,
+		take: Effect.tap(
+			read,
+			Effect.sync(() => window.localStorage.removeItem(name)),
+		),
+		write: (value: A) => Effect.sync(() => window.localStorage.setItem(name, encode(value))),
+		writeNow: (value: A) => window.localStorage.setItem(name, encode(value)),
 	};
 }
 

@@ -1,11 +1,11 @@
-import { type Context, Deferred, type Duration, Effect, Layer } from "effect";
+import { type Context, type Duration, Effect, Layer } from "effect";
 import { INSTALLED } from "@shivaedev/native/client/adapters/onFirstStart.ts";
 import { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
 import { pageHost } from "@shivaedev/native/pageHost.ts";
 import { pageWindow } from "#native/adapters/pageWindow.ts";
-import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
+import { AppEvents, type Phone, type PhoneSystem, phonePlugins, silences } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
 import { type FakePart, themesTabBars } from "#native/FakePart.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
@@ -78,6 +78,11 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		bars: () => phone.bars,
 		barsBackground: () => phone.background,
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
+		goesToBackground: () =>
+			Effect.sync(() => {
+				phone.inFront = false;
+				document.dispatchEvent(new Event("visibilitychange"));
+			}),
 		inFront: () => phone.inFront,
 		layer: Layer.mergeAll(
 			Layer.sync(PhonePlugins, () => phonePlugins(phone, events, pageHistory.page, themesTabBars(parts))),
@@ -120,18 +125,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 			}),
 		safeAreaBottom,
 		savedLogin: () => phone.stored.get(key)?.value,
-		silences: (plugin: "app" | "bars" | "page" | "storage") =>
-			Effect.sync(() => {
-				const silence = { asked: Deferred.makeUnsafe<void>(), over: Deferred.makeUnsafe<void>() };
-				phone.silent.set(plugin, silence);
-				return {
-					asked: Deferred.await(silence.asked),
-					ends: Effect.suspend(() => {
-						phone.silent.delete(plugin);
-						return Effect.asVoid(Deferred.succeed(silence.over, undefined));
-					}),
-				};
-			}),
+		silences: (plugin: "app" | "bars" | "page" | "storage") => silences(phone, plugin),
 		slowsStorage: (answersAfter: Duration.Input | undefined) =>
 			Effect.contextWith((context: Context.Context<never>) =>
 				Effect.sync(() => {

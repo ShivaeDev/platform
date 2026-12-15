@@ -7,6 +7,7 @@ import { offeredPage, rolledBackPage } from "#client/parts/adapters/pageMemory.t
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
 import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
+import { rememberLeftRoute, restartsInto } from "#client/parts/routeAfterUpdate.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -83,7 +84,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		}
 		const ready = page ?? (yield* updater.download(release).pipe(Effect.onError(() => Effect.sync(() => show("none")))));
 		yield* offeredPage.write({ archive: release.archive, version: versionText({ builtAt: release.iat, page: release.page }) });
-		next = updater.startPage(ready).pipe(Effect.tapError(report));
+		next = Effect.andThen(restartsInto(ready), updater.startPage(ready)).pipe(Effect.tapError(report));
 		return show("ready");
 	}).pipe(Effect.catchTag("PageUpdateFailed", report));
 
@@ -112,6 +113,10 @@ export const updates: PhonePart<"updates"> = {
 		yield* Effect.acquireRelease(
 			Effect.sync(() => onResume(() => Queue.offerUnsafe(asked, undefined))),
 			(stop) => Effect.sync(stop),
+		);
+		yield* Effect.acquireRelease(
+			Effect.sync(() => document.addEventListener("visibilitychange", rememberLeftRoute)),
+			() => Effect.sync(() => document.removeEventListener("visibilitychange", rememberLeftRoute)),
 		);
 		yield* watchHost(app, chosen, yield* pageUpdater(app.origin), asked);
 	}),
