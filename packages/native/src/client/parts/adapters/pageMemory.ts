@@ -11,7 +11,10 @@ function remembered<A>(key: string, schema: Schema.Codec<A, string>) {
 
 // The page that this phone rolled back last. The phone tells of it once, so the page remembers it: it must not be downloaded again, and
 // the host may hear of it only days later.
-export const rolledBackPage = remembered("rolled-back", Schema.fromJsonString(Schema.Struct({ reported: Schema.Boolean, version: Schema.String })));
+export const rolledBackPage = remembered(
+	"rolled-back",
+	Schema.fromJsonString(Schema.Struct({ archive: Schema.String, reported: Schema.Boolean, version: Schema.String })),
+);
 
 // The update that the host offered last and the phone holds, by the checksum of its archive, since a script can give a held page any
 // label; and how often an update began to start while none of its starts worked.

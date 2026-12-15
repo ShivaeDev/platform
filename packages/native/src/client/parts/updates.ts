@@ -35,7 +35,7 @@ const failureReports = Effect.fnUntraced(function* (updater: PageUpdater) {
 const recallRollback = Effect.fnUntraced(function* (updater: PageUpdater, report: Effect.Success<ReturnType<typeof failureReports>>) {
 	const failed = yield* updater.failed;
 	if (failed !== undefined) {
-		yield* rolledBackPage.write({ reported: false, version: failed });
+		yield* rolledBackPage.write({ archive: failed.checksum, reported: false, version: failed.version });
 	}
 	const rolledBack = yield* rolledBackPage.read;
 	if (rolledBack?.reported === false) {
@@ -45,7 +45,7 @@ const recallRollback = Effect.fnUntraced(function* (updater: PageUpdater, report
 			yield* rolledBackPage.write({ ...rolledBack, reported: true });
 		}
 	}
-	return rolledBack === undefined ? undefined : pageVersion(rolledBack.version).page;
+	return rolledBack?.archive;
 });
 
 const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { publicKey }: Updates, updater: PageUpdater, asked: Queue.Queue<void>) {
@@ -69,7 +69,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		const running = yield* updater.running;
 		const held = yield* updater.held;
 		const { number, system } = yield* updater.build;
-		const newer = release !== undefined && release.iat > running.builtAt && release.page !== running.page && release.page !== refused;
+		const newer = release !== undefined && release.iat > running.builtAt && release.page !== running.page && release.archive !== refused;
 		const fits = newer && number >= release.minimumBuild[system];
 		const page = fits ? held.find(({ checksum, status }) => status === "pending" && checksum === release.archive) : undefined;
 		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");

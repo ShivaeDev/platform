@@ -9,14 +9,14 @@ const STARTS = 2;
 
 // The phone waits up to half a minute before it takes a page back, and begins again whenever the person opens the app again. So a page that
 // worked in none of its starts ends that itself.
-const failsAgain = Effect.fnUntraced(function* (version: string) {
+const failsAgain = Effect.fnUntraced(function* ({ archive, version }: { readonly archive: string; readonly version: string }) {
 	const before = yield* unconfirmedStarts.read;
 	const starts = before?.version === version ? before.starts : 0;
 	yield* unconfirmedStarts.write({ starts: starts + 1, version });
 	if (starts < STARTS) {
 		return false;
 	}
-	yield* rolledBackPage.write({ reported: false, version });
+	yield* rolledBackPage.write({ archive, reported: false, version });
 	return true;
 });
 
@@ -37,14 +37,14 @@ const stillOffered = Effect.fnUntraced(function* (app: NativeApp, updater: PageU
 export const pageAtStart = Effect.fnUntraced(function* (app: NativeApp) {
 	const updater = yield* pageUpdater(app.origin);
 	const running = yield* updater.running;
-	if (!running.confirmed && (yield* failsAgain(versionText(running)))) {
+	if (!running.confirmed && (yield* failsAgain({ archive: running.archive, version: versionText(running) }))) {
 		return yield* updater.startLastPage;
 	}
 	if (!running.installed && (yield* updater.embedded).builtAt > running.builtAt) {
 		return yield* updater.startEmbedded;
 	}
 	const [offered, rolledBack] = [yield* offeredPage.read, yield* rolledBackPage.read];
-	if (offered === undefined || offered.version === rolledBack?.version || pageVersion(offered.version).builtAt <= running.builtAt) {
+	if (offered === undefined || offered.archive === rolledBack?.archive || pageVersion(offered.version).builtAt <= running.builtAt) {
 		return;
 	}
 	const waiting = (yield* updater.held).find(({ checksum, status }) => status === "pending" && checksum === offered.archive);
