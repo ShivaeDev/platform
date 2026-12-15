@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2 - 2026-12-15
+
+### Fixed
+
+- from iOS 26 on, the phone's tab bar takes the page's theme instead of the phone's, so a dark page on a phone in light mode gets dark glass and readable tabs, and the other way round. It follows the page when it switches theme, and the page's `prefers-color-scheme` keeps telling the phone's. Run `shivaedev-native sync` to regenerate the iOS project; until then the bar keeps the phone's theme.
+- a page update of the `updates` part reopens the route the person was on, with its path, query and hash, instead of the app's start page: after `takePageUpdate` the route on screen, and for an update that starts with the app the route on screen when the person last left it. A link that opens the app still goes to its own screen, and a start without an update opens the start page as before.
+
 ## 0.10.1 - 2026-12-15
 
 ### Changed

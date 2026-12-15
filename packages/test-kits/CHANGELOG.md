@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0 - 2026-12-15
+
+### Added
+
+- on iOS 26 the fake tab bar's `bar()` says in `colors.glass` whether its glass is `"dark"`, `"light"` or still `"the phone's theme"`, and the fake phone takes the theme that the page gives its tab bar.
+- `fakePhone` has `goesToBackground()`, which sends the page `visibilitychange` as the WebView does when the person goes to another app, and `fakeUpdates` has `loadsStartedPage()`, which takes the address back to the start of the page that the plugin started.
+
 ## 0.38.3 - 2026-12-15
 
 ### Changed
