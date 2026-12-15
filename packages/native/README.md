@@ -665,6 +665,8 @@ A screen where the person types calls `useUnsavedWork(unsaved)` from `@shivaedev
 
 The app asks the host when it starts and each time the person returns to it. A new page starts at the next start of the app, also without a connection, and the login stays: it lives in the Keychain or the Keystore, and the page keeps its origin and with it its web storage.
 
+The phone loads a new page at its start, so the part puts the person back where they were, with the path, query and hash, before your router reads the address. After `takePageUpdate` that is the route on screen when the person restarted. When the update starts with the app, it is the route on screen when the person last left the app, and a link that opened the app still goes to its own screen. The part reopens a route only on the page's own origin, and only for the start that the update began with: a start without an update opens the start page, as before.
+
 #### What a phone refuses
 
 The phone holds only the public key, in the page and in the plugin's native code. The page refuses a release that the private key did not sign or that was changed after signing, one for another app, another host or another channel, one dated more than a day ahead of the phone's clock, and one built no later than the page it runs. The plugin's native code installs only an archive whose SHA-256 and AES key come in blocks that the private key made, so not even a script that runs in the page, such as one that a flaw let in, can install a page that the key did not seal. A failed check or download is written to the host's error log through `/_platform/errors`, as the page's own errors are, and the next check tries again. A damaged download blocks nothing.

@@ -5,6 +5,8 @@ import type { NativeApp } from "#NativeApp.ts";
 
 const LAUNCH_HANDLED = "@shivaedev/native/launch-handled";
 
+export const leaveLaunchToThisPage = Effect.sync(() => window.sessionStorage.removeItem(LAUNCH_HANDLED));
+
 // The page starts on the link that launched the app, and later links add a page to go back from. The router reads both from the history.
 export const openLinks = Effect.fn("Native.openLinks")(function* (app: NativeApp) {
 	let started = false;
