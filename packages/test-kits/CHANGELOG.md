@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.40.0 - 2026-12-15
+
+### Added
+
+- `fakeUpdates(...).refusesRestarts(true)` lets the phone refuse to start a page it holds, and a `FakePart`'s `layer` also gets the WebView's history.
+
+### Changed
+
+- `fakeUpdates(...).loadsStartedPage()` changes the history as the updater's plugin does: it adds the start address as a new entry unless the current entry already has it, and on Android it clears the entries before the current one first.
+
 ## 0.39.1 - 2026-12-15
 
 ### Changed
