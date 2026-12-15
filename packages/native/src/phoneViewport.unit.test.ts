@@ -26,6 +26,8 @@ it.each([
 		"<meta\n\tname=viewport\n\tdata-content=a content=viewport-fit=cover>",
 		`<meta\n\tname=viewport\n\tdata-content=a content="viewport-fit=cover, ${FIXED}">`,
 	],
+	['<meta content="viewport-fit=cover"name="viewport">', `<meta content="viewport-fit=cover, ${FIXED}"name="viewport">`],
+	['<meta name="viewport"content="viewport-fit=cover">', `<meta name="viewport"content="viewport-fit=cover, ${FIXED}">`],
 ])("%j is a viewport however it is written", (written, fixed) => {
 	expect(phoneViewport(written)).toBe(fixed);
 });

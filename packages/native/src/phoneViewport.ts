@@ -1,5 +1,5 @@
-const VIEWPORT = /<meta\b(?=[^>]*\sname\s*=\s*["']?viewport["'\s/>])[^>]*>/giu;
-const CONTENT = /(?<=\s)content\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'>]+))/iu;
+const VIEWPORT = /<meta\b(?=[^>]*[\s"']name\s*=\s*["']?viewport["'\s/>])[^>]*>/giu;
+const CONTENT = /(?<=[\s"'])content\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'>]+))/iu;
 const SETTING = /(?<name>[^\s,;="']+)\s*=\s*(?<value>[^\s,;="']+)/gu;
 const SCALE = /^(?:initial|maximum|minimum)-scale$/iu;
 
