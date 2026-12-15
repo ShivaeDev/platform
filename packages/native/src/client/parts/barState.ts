@@ -23,7 +23,8 @@ export function barState(colors: BarColors) {
 			return "hidden";
 		}
 		const tabs = bar.tabs();
-		return tabs.length === 0 ? "hidden" : { colors: colors[pageTheme()], selected: asked?.to ?? bar.selected, tabs };
+		const theme = pageTheme();
+		return tabs.length === 0 ? "hidden" : { colors: colors[theme], dark: theme === "dark", selected: asked?.to ?? bar.selected, tabs };
 	}
 	return {
 		forgetTap: () => {

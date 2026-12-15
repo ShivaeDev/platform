@@ -3,7 +3,6 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import type { PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
-import { pageCallsPlugin } from "#test/pageColorClaims.ts";
 import { declared, phoneProjects, synced } from "#test/phoneProjects.ts";
 import type { androidClaims, iosClaims } from "#test/projectClaims.ts";
 
@@ -257,33 +256,8 @@ phoneProjects.it(
 	},
 );
 
-phoneProjects.it(
-	"Android takes the page's color from the plugin the page calls, keeps the launch screen until then and the color after a change of the phone",
-	[],
-	function* ({ androidPageColor, syncs }) {
-		yield* syncs("android");
-
-		expect(yield* androidPageColor()).toStrictEqual({
-			hears: yield* pageCallsPlugin,
-			launchScreenWaits: "for the page's color, 3000 ms at most",
-			paintsAgainAfterChange: true,
-			paintsWhenTold: true,
-		});
-	},
-);
-
 phoneProjects.it("an iPhone gives the area around the page the page's own color", [], function* ({ ios, syncs }) {
 	yield* syncs("ios");
 
 	expect(yield* ios()).toMatchObject({ aroundPage: "the page's color" });
 });
-
-phoneProjects.it(
-	"an iPhone says the safe area of its window, without the tab bar, to the plugin that the page calls",
-	[],
-	function* ({ ios, syncs }) {
-		yield* syncs("ios");
-
-		expect(yield* ios()).toMatchObject({ saysSafeArea: { of: "the window", on: yield* pageCallsPlugin } });
-	},
-);

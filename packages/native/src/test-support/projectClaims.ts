@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path } from "effect";
 import { isPurposeName } from "#isPurposeName.ts";
+import { safeAreaClaim, tabBarThemeClaim } from "#test/pagePluginClaims.ts";
 import { attributes, plistEntries, textOf } from "#test/projectText.ts";
-import { safeAreaClaim } from "#test/safeAreaClaim.ts";
 
 function excluded(rules: string, section: string): readonly string[] {
 	const [body = ""] = attributes(rules, new RegExp(`<${section}>(?<value>[\\s\\S]*)</${section}>`, "gu"));
@@ -105,5 +105,6 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		saysSafeArea: safeAreaClaim(window, controller),
 		schemes: attributes(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
 		statusBarText: info.includes("<string>UIStatusBarStyleLightContent</string>") ? "light" : "dark",
+		themesTabBars: tabBarThemeClaim(window, controller),
 	};
 });
