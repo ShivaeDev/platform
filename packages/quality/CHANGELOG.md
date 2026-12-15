@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.100.8 - 2026-12-15
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.68.0 to 0.68.1.
+
 ## 0.100.7 - 2026-12-14
 
 ### Fixed

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.70.0 - 2026-12-15
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.36.6 to 0.36.7.
+- Update `@shivaedev/contract` from 0.67.0 to 0.68.0.
+- Update `@shivaedev/email` from 0.11.12 to 0.11.13.
+- Update `@shivaedev/identity` from 0.55.5 to 0.55.6.
+- Update `@shivaedev/mcp` from 0.15.6 to 0.15.7.
+- Update `@shivaedev/native` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/react` from 0.78.1 to 0.79.0.
+- Update `@shivaedev/server` from 0.58.6 to 0.58.7.
+
+### Breaking
+
+- `@shivaedev/react`: `client/adapters/sendErrorReport.ts` and `client/reportCredential.ts` moved to `@shivaedev/contract/adapters/sendErrorReport.ts` and `@shivaedev/contract/reportCredential.ts`. Import them from there; `sendErrorReport` now takes `{ kind, message, stack }` and adds the page's address itself.
+
 ## 0.69.5 - 2026-12-15
 
 ### Changed

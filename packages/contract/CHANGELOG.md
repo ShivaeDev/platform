@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.68.0 - 2026-12-15
+
+### Added
+
+- `sendErrorReport` from `adapters/sendErrorReport.ts` sends one report to the host's error log, with the stored credential of a named host, and says whether the host took it, refused it or never got it.
+
 ## 0.67.0 - 2026-12-14
 
 ### Added

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.0 - 2026-12-15
+
+### Breaking
+
+- `client/adapters/sendErrorReport.ts` and `client/reportCredential.ts` moved to `@shivaedev/contract/adapters/sendErrorReport.ts` and `@shivaedev/contract/reportCredential.ts`. Import them from there; `sendErrorReport` now takes `{ kind, message, stack }` and adds the page's address itself.
+
 ## 0.78.1 - 2026-12-14
 
 ### Changed
