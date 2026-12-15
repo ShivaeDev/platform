@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.38.0 - 2026-12-15
+
+### Added
+
+- `fakeUpdates` from `native/adapters/fakeUpdates.ts` is the updater and the host's pages for an application's stories, including a page script that installs a page itself.
+
+### Breaking
+
+- `native/brokenUpdates.ts` is gone. A story that needs the store's plugin broken gives `fakeStore` its `broken` option, and the `BrokenPlugin` type comes from `native/brokenCall.ts`.
+
 ## 0.37.1 - 2026-12-15
 
 ### Changed
