@@ -1,6 +1,7 @@
 import { Effect, Queue, Stream } from "effect";
 import { watchPageBottom } from "#client/parts/adapters/pageBottom.ts";
 import { phoneTabs } from "#client/parts/adapters/phoneTabs.ts";
+import { onSelectedTabTap } from "#client/parts/adapters/selectedTab.ts";
 import { barHeight } from "#client/parts/barHeight.ts";
 import { type BarColors, barState } from "#client/parts/barState.ts";
 import { signal } from "#client/parts/signal.ts";
@@ -36,12 +37,19 @@ export const drawTabs = Effect.fn("Native.drawTabs")(function* (colors: BarColor
 		height.drawnBySystem(covered);
 		tell(told);
 	});
-	yield* phone.onTap((id) => {
+	function tapped(id: string) {
 		const bar = state.tapped(id);
 		if (bar !== undefined) {
 			taps.give();
 			changes.give();
 			bar.onSelect(id);
+		}
+	}
+	yield* phone.onTap(tapped);
+	yield* onSelectedTabTap((index) => {
+		const tab = openBar()?.tabs()[index];
+		if (tab !== undefined) {
+			tapped(tab.id);
 		}
 	});
 	const keyboardOpen = yield* watchKeyboard(changes.give);

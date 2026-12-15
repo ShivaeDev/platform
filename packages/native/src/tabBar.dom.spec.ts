@@ -54,7 +54,7 @@ for (const [where, running] of [
 
 for (const system of ["Android", "iOS"] as const) {
 	phoneTabs.it(
-		`on ${system}, a tap on a tab opens its screen, and a tap on the selected tab leaves the person where they are`,
+		`on ${system}, a tap on a tab opens its screen, and a tap on the selected tab leads from a screen below it back to the tab's own`,
 		[installed(system)],
 		function* ({ follow, heading, selected, taps }) {
 			yield* taps("Tags & lists");
@@ -68,12 +68,77 @@ for (const system of ["Android", "iOS"] as const) {
 			yield* taps("Notes");
 
 			yield* outcomes([
-				["heading", () => heading(), "Buy milk"],
+				["heading", () => heading(), "Your notes"],
 				["selected", () => selected(), "Notes"],
 			]);
 		},
 	);
 }
+
+phoneTabs.it(
+	"taps on the selected tab of its own screen add no page to go back from",
+	[installed("Android")],
+	function* ({ follow, heading, pressesBack, taps }) {
+		yield* follow("Buy milk");
+		yield* taps("Notes");
+		yield* taps("Notes");
+		yield* taps("Notes");
+		expect(yield* heading()).toBe("Your notes");
+
+		yield* pressesBack();
+
+		expect(yield* heading()).toBe("Buy milk");
+	},
+);
+
+phoneTabs.it(
+	"a tap on the selected tab reaches an app that refuses to leave its screen, and loses nothing typed there",
+	[installed("Android")],
+	function* ({ enter, heading, selected, taps, typed }) {
+		yield* taps("Tags & lists");
+		yield* enter("New tag", "errands");
+
+		yield* taps("Tags & lists");
+
+		yield* outcomes([
+			["heading", () => heading(), "Your tags"],
+			["selected", () => selected(), "Tags & lists"],
+			["text", () => typed("New tag"), "errands"],
+		]);
+	},
+);
+
+phoneTabs.it(
+	"a second tap on a tab that the app has yet to open does not ask the app again",
+	[installed("Android")],
+	function* ({ enter, halfSecondPasses, refusals, taps }) {
+		yield* taps("Tags & lists");
+		yield* enter("New tag", "errands");
+
+		yield* taps("Notes");
+		yield* taps("Notes");
+		expect(yield* refusals()).toBe("Refused 1");
+
+		yield* halfSecondPasses();
+		yield* taps("Notes");
+		expect(yield* refusals()).toBe("Refused 2");
+	},
+);
+
+phoneTabs.it(
+	"on Android, an app whose project was generated before still draws its bar and opens its tabs, and hears of no tap on the selected one",
+	[installed("Android", { project: "older" })],
+	function* ({ follow, heading, taps }) {
+		yield* taps("Tags & lists");
+		yield* taps("Notes");
+		expect(yield* heading()).toBe("Your notes");
+
+		yield* follow("Buy milk");
+		yield* taps("Notes");
+
+		expect(yield* heading()).toBe("Buy milk");
+	},
+);
 
 phoneTabs.it("a link in the page, back and a link from outside each move the selection", [installed("Android")], function* (notesApp) {
 	yield* notesApp.follow("All tags");

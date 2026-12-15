@@ -5,6 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder, linkTarget } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
+import { androidWatchesTabs } from "#test/androidWatchesTabs.ts";
 import { androidRelease, configs, releaseRefusals, updaterSettings } from "#test/buildClaims.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { notes } from "#test/notes.ts";
@@ -15,6 +16,7 @@ import { type Picture, png } from "#test/png.ts";
 import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
 import { runSync } from "#test/runSync.ts";
 import { unencryptedHosts } from "#test/unencryptedHosts.ts";
+import { viewportsOf } from "#test/viewportsOf.ts";
 
 interface PhoneProjects {
 	app: NativeApp;
@@ -89,7 +91,13 @@ export const phoneProjects = storyKit({
 		android: () => androidClaims(engine.root),
 		androidPageColor: () => androidPageColor(engine.root, engine.app.id),
 		androidRelease: () => androidRelease(engine.root),
+		androidWatchesTabs: () => androidWatchesTabs(engine.root, engine.app.id),
 		androidWindowColor: () => androidWindowColor(engine.root),
+		buildsSite: Effect.fn("NativeStory.buildsSite")(function* () {
+			story.tell("the app's author builds the website with vite build");
+			const { exitCode, stderr } = yield* runCommand("node", ["node_modules/vite/bin/vite.js", "build"], { cwd: engine.root, extendEnv: true });
+			return exitCode === 0 ? "built" : stderr;
+		}),
 		configs: () => configs(engine.root),
 		declares: Effect.fn("NativeStory.declares")(function* (what: string, app: NativeApp) {
 			story.tell(`the declaration now ${what}`);
@@ -167,6 +175,7 @@ export const phoneProjects = storyKit({
 		}),
 		unencryptedHosts: () => unencryptedHosts(engine.root),
 		updaterSettings: () => updaterSettings(engine.root),
+		viewports: (folder: "dist" | "dist-native/page") => viewportsOf(engine.root, `${folder}/index.html`),
 		writtenAt: () => Effect.map(filesOf(engine.root), (files) => [...files].map(([file, { written }]) => `${file} at ${written}`)),
 	}),
 });
@@ -213,6 +222,12 @@ export function picture(file: "native/icon.png" | "native/mark.png", what: strin
 export function pageWithoutSafeAreas() {
 	return phoneProjects.trait("application", "the page does not say viewport-fit=cover", (engine) =>
 		writeFiles(engine.root, { "index.html": PAGE.replace(", viewport-fit=cover", "") }),
+	);
+}
+
+export function pageWithViewport(what: string, ...metas: readonly string[]) {
+	return phoneProjects.trait("application", `the page's viewport ${what}`, (engine) =>
+		writeFiles(engine.root, { "index.html": PAGE.replace(/<meta name="viewport"[^>]*>/u, metas.join("\n\t\t")) }),
 	);
 }
 

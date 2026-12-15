@@ -3,6 +3,7 @@ import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { filesUnder } from "#files.ts";
 import type { Installed } from "#installed.ts";
 import { pageHostScript } from "#pageHost.ts";
+import { phoneViewport } from "#phoneViewport.ts";
 import { PAGE_FOLDER } from "#projects/capacitorConfig.ts";
 import { runTool } from "#runTool.ts";
 import { SyncFailed } from "#SyncFailed.ts";
@@ -34,9 +35,10 @@ export const buildWeb = Effect.fn("Native.buildWeb")(function* (root: string, vi
 		Effect.map(fs.readFile(path.join(folder, file)), (content) => [path.join(PAGE_FOLDER, file), content] as const),
 	);
 	const built = new Map<string, Uint8Array>(contents);
+	const fixed = phoneViewport(page);
+	const named = host === undefined ? fixed : fixed.replace(COVERS_THE_SCREEN, (viewport) => `<script src="/${HOST_SCRIPT}"></script>${viewport}`);
+	built.set(path.join(PAGE_FOLDER, "index.html"), new TextEncoder().encode(named));
 	if (host !== undefined) {
-		const named = page.replace(COVERS_THE_SCREEN, (viewport) => `<script src="/${HOST_SCRIPT}"></script>${viewport}`);
-		built.set(path.join(PAGE_FOLDER, "index.html"), new TextEncoder().encode(named));
 		built.set(path.join(PAGE_FOLDER, HOST_SCRIPT), new TextEncoder().encode(pageHostScript(host)));
 	}
 	return built;

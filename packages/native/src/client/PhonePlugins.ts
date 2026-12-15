@@ -1,16 +1,19 @@
 import { SecureStorage, type SecureStoragePlugin } from "@aparajita/capacitor-secure-storage";
 import { App, type AppPlugin } from "@capacitor/app";
-import { Capacitor, type CapacitorGlobal, registerPlugin, SystemBars } from "@capacitor/core";
+import { Capacitor, type CapacitorGlobal, type PluginListenerHandle, registerPlugin, SystemBars } from "@capacitor/core";
 import { Context } from "effect";
 import { type PageHistory, pageHistory } from "#client/pageHistory.ts";
 import { NATIVE_PAGE } from "#nativePage.ts";
 
 // The generated projects hold this plugin themselves. Only Android has to be shown the page's color, because WebKit follows the page, and
 // only an iPhone has to say its own safe area, because iOS adds its tab bar to what the page reads, and to give its tab bar the page's theme.
+// Only Android has to watch the tabs, because its tab bar's plugin tells of a tap on the selected one only on an iPhone.
 export interface NativePage {
+	readonly addListener: (event: "selectedTabTap", listener: (tap: { readonly index: number }) => void) => Promise<PluginListenerHandle>;
 	readonly safeArea: () => Promise<{ readonly bottom: number }>;
 	readonly show: (page: { readonly background: string; readonly dark: boolean }) => Promise<void>;
 	readonly tabBarTheme: (page: { readonly dark: boolean }) => Promise<void>;
+	readonly watchTabs: () => Promise<void>;
 }
 
 export interface PhonePlugins {

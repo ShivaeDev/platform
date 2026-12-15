@@ -75,14 +75,25 @@ export function Note() {
 // A screen with text that nobody saved keeps the person until it is empty.
 export function Tags() {
 	const [name, setName] = useState("");
+	const [refused, setRefused] = useState(0);
 	const { history } = useRouter();
-	useEffect(() => history.block({ blockerFn: () => name !== "", enableBeforeUnload: false }), [history, name]);
+	useEffect(() => {
+		function refuses() {
+			const unsaved = name !== "";
+			if (unsaved) {
+				setRefused((count) => count + 1);
+			}
+			return unsaved;
+		}
+		return history.block({ blockerFn: refuses, enableBeforeUnload: false });
+	}, [history, name]);
 	return (
 		<main>
 			<h1>Your tags</h1>
 			<label>
 				New tag <input onChange={(event) => setName(event.target.value)} type="text" value={name} />
 			</label>
+			<output>Refused {refused}</output>
 			<NotesTabs selected="tags" />
 		</main>
 	);
