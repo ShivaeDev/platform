@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.1 - 2026-12-15
+
+### Changed
+
+- The README sets up page updates by signing them in the host's own build: `NATIVE_UPDATE_KEY` is a secret variable of the host, and its build command runs `pnpm build && pnpm exec shivaedev-native updates build`, so `dist-updates/` ships with the deployed site beside `dist/`. A separate build that alone holds the key stays an option. `updates keys` and the refusal of `release` for a host without an update name the build for production instead of a separate build.
+
+### Fixed
+
+- On Android, back on a page that a link opened while the app ran goes to the page before it. Android's WebView counts no page that the app left without a tap, so back used to leave the app there; it now also asks the page's own history.
+
 ## 0.10.0 - 2026-12-15
 
 ### Added

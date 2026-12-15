@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.3 - 2026-12-15
+
+### Changed
+
+- `pressesBack()` of `fakePhone` hands the app Android's view of the history, which leaves out a page that a link left, and the fake phone answers the page's own history as the WebView does.
+
 ## 0.38.2 - 2026-12-15
 
 ### Changed
