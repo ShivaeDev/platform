@@ -22,6 +22,17 @@ const connect = Effect.fnUntraced(function* (app: NativeApp) {
 	return { credential, shell };
 });
 
+const FIRST_LIMIT = "3 seconds";
+
+function runFirst(app: NativeApp, { first, name }: PhonePart<PartName>) {
+	return first === undefined
+		? Effect.void
+		: first(app).pipe(
+				Effect.timeout(FIRST_LIMIT),
+				Effect.catchCause((cause) => Effect.logWarning(`The app starts without what its ${name} part does first`, cause)),
+			);
+}
+
 // The app works without its optional parts, so one that refuses to start or stays silent neither fails nor holds up the start.
 function startPart(app: NativeApp, shell: PhoneShell, { name, start }: PhonePart<PartName>) {
 	return start(app, shell).pipe(
@@ -38,6 +49,7 @@ export const startNative = Effect.fn("Native.startNative")(function* <A, TPart e
 	...parts: PhoneParts<TPart>
 ) {
 	const chosen = parts.flatMap((named) => Object.values<PhonePart<PartName>>(named));
+	yield* Effect.forEach(chosen, (part) => runFirst(app, part), { discard: true });
 	const started = yield* Scope.fork(yield* Effect.scope);
 	return yield* connect(app).pipe(
 		Effect.tap(({ shell }) => Effect.forEach(chosen, (part) => startPart(app, shell, part), { discard: true })),

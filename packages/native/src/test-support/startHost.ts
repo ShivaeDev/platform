@@ -7,6 +7,7 @@ import { appHost } from "@shivaedev/server/appHost.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { nativeAssociation } from "#server/nativeAssociation.ts";
+import { nativeUpdates } from "#server/nativeUpdates.ts";
 
 const sessions = Effect.fnUntraced(function* (app: NativeApp) {
 	return {
@@ -16,13 +17,13 @@ const sessions = Effect.fnUntraced(function* (app: NativeApp) {
 	} satisfies SessionPolicy["Service"];
 });
 
-export const startHost = Effect.fnUntraced(function* (app: NativeApp) {
+export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: string) {
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },
 			group: RpcGroup.make(),
 			handlers: Layer.empty,
-			routes: nativeAssociation(app),
+			routes: Layer.merge(nativeAssociation(app), nativeUpdates(app, updates)),
 			sessions: Layer.effect(SessionPolicy, Effect.orDie(sessions(app))),
 		}),
 	);

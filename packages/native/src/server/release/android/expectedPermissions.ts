@@ -34,11 +34,13 @@ export const expectedPermissions = Effect.fn("Native.expectedPermissions")(funct
 	);
 	const projects = [...folders, path.join(root, "android/capacitor-cordova-android-plugins")];
 	const manifests = yield* Effect.forEach(projects, (folder) => readIfPresent(path.join(folder, "src/main/AndroidManifest.xml")));
-	const declared = permissionsIn(androidManifest(partsOf(app)));
+	const parts = partsOf(app);
+	const declared = permissionsIn(androidManifest(parts));
+	const behind = parts.flatMap(({ android }) => android?.broughtPermissions ?? []);
 	const brought = manifests
 		.flatMap(Option.toArray)
 		.flatMap((content) => permissionsIn(new TextDecoder().decode(content).replaceAll(/\$\{applicationId\}/gu, app.id)));
 	// AndroidX gives every app this one, which only the app itself can use.
 	const own = `${app.id}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
-	return { allowed: [...declared, ...brought, own], declared } satisfies ExpectedPermissions;
+	return { allowed: [...declared, ...brought, ...behind, own], declared } satisfies ExpectedPermissions;
 });

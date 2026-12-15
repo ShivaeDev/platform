@@ -94,6 +94,7 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		broken: new Map(),
 		calls: [],
 		environment: new Map(Object.entries(environmentOf(folder))),
+		feed: 404,
 		folder,
 		keychain: { identities: [`Apple Distribution: Notes (${TEAM})`], locked: false, password: KEYSTORE_PASSWORD },
 		keystore: { certificate: CERTIFICATES.upload, password: KEYSTORE_PASSWORD },

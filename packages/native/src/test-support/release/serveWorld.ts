@@ -31,6 +31,8 @@ function answerOf(world: World, request: StoreRequest) {
 			return appleAnswer(world, request);
 		case "oauth2.googleapis.com":
 			return googleLogin(request);
+		case "notes.acme.app":
+			return typeof world.feed === "number" ? { body: { message: "Not found" }, status: world.feed } : { body: world.feed, status: 200 };
 		default:
 			return { body: { message: `The story knows no ${request.url.hostname}` }, status: 599 };
 	}

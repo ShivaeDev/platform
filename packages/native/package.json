@@ -74,6 +74,7 @@
 		"@capacitor/ios": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
+		"@capgo/capacitor-updater": "catalog:",
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
@@ -111,6 +112,7 @@
 		"@capacitor/ios": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
+		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"effect": "catalog:",
@@ -144,6 +146,9 @@
 		"@capgo/capacitor-native-navigation": {
 			"optional": true
 		},
+		"@capgo/capacitor-updater": {
+			"optional": true
+		},
 		"@effect/platform-node": {
 			"optional": true
 		},
@@ -173,6 +178,9 @@
 		],
 		"./client/parts/tabBar.ts": [
 			"@capgo/capacitor-native-navigation"
+		],
+		"./client/parts/updates.ts": [
+			"@capgo/capacitor-updater"
 		],
 		"./defineNativeApp.ts": [
 			"@aparajita/capacitor-secure-storage",

@@ -1,10 +1,10 @@
 import { Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { type FakeHttpReply, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { sendErrorReport } from "#client/adapters/sendErrorReport.ts";
 import { nameForStory } from "#test/nameForStory.ts";
 import { Notes } from "#test/native-page/Notes.tsx";
 import { type PageAnswer, visit } from "#test/native-page/visit.ts";
@@ -92,12 +92,12 @@ export const credentialedReports = storyKit({
 			receivedElsewhere: () => Effect.sync(() => reports(servers(state).elsewhere).length),
 			reports: (message: string) => {
 				story.tell(`the page reports ${message}`);
-				return sendErrorReport(JSON.stringify({ message }));
+				return sendErrorReport({ kind: "error", message });
 			},
 			waitsForCredential: (message: string) =>
 				Effect.gen(function* () {
 					story.tell(`the page reports ${message} and waits for its stored credential`);
-					yield* Effect.forkScoped(sendErrorReport(JSON.stringify({ message })));
+					yield* Effect.forkScoped(sendErrorReport({ kind: "error", message }));
 					yield* untilTimer(LOOKUP_LIMIT);
 				}),
 		};
@@ -117,7 +117,7 @@ const LOOKUPS = {
 	"raises an error of its own 2 seconds later": (lookups: State["lookups"]) =>
 		Effect.gen(function* () {
 			if (lookups.count < ENOUGH_TO_SHOW_A_LOOP) {
-				yield* Effect.forkDetach(sendErrorReport(JSON.stringify({ message: "The keychain is locked" })).pipe(Effect.delay("2 seconds")));
+				yield* Effect.forkDetach(sendErrorReport({ kind: "error", message: "The keychain is locked" }).pipe(Effect.delay("2 seconds")));
 			}
 			return CREDENTIAL;
 		}),

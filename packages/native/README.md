@@ -61,7 +61,7 @@ Write the declaration in `src/nativeApp.ts` and export it as `nativeApp`. It is 
 - `collects` names the data the app collects, in the words of Apple's privacy manifest, such as `EmailAddress`. The manifest says that each is linked to the person, serves the app itself and is not used for tracking.
 - `appScheme: true` is optional and lets links that start with the app's id in lower case open it, such as `com.example.notes://signed-in`, which brings a sign-in back from the system browser. Android's debug build has an id of its own and answers to `com.example.notes.debug`.
 - `association` is optional and connects the installed app to the site, as described below.
-- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true`, `storeUpdates: true` and `tabBar` with its colors.
+- `parts` is optional and names the [optional parts](#choose-optional-parts) the app ships: `haptics: true`, `storeUpdates: true`, `tabBar` with its colors and `updates` with its key.
 
 `defineNativeApp` throws when a value is wrong or a key is unknown, so a mistake stops the program that imports the file. The message says what was expected and where, such as `at ["association"]["links"][1]`, and lists every problem at once. `NativeApp` from `@shivaedev/native/NativeApp.ts` is the declaration's type.
 
@@ -139,13 +139,14 @@ An application tests all of this in its own stories with `fakePhone` from [`@shi
 
 ### Choose optional parts
 
-What `startNative` does by itself is what every phone app needs. Three more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
+What `startNative` does by itself is what every phone app needs. Four more parts each bring a Capacitor plugin, so an app names the ones it wants and ships nothing of the others: no code in the page, no plugin in the projects and no permission.
 
-| Part           | What it does                                        | Plugin                               | Permission it brings |
-| -------------- | --------------------------------------------------- | ------------------------------------ | -------------------- |
-| `haptics`      | A light tap on an action                            | `@capacitor/haptics`                 | Android's `VIBRATE`  |
-| `storeUpdates` | Offers the newer version that the app's store holds | `@capawesome/capacitor-app-update`   | None                 |
-| `tabBar`       | The phone's own tab bar in place of the page's tabs | `@capgo/capacitor-native-navigation` | None                 |
+| Part           | What it does                                                                 | Plugin                               | Permission it brings                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `haptics`      | A light tap on an action                                                     | `@capacitor/haptics`                 | Android's `VIBRATE`                                                                                                              |
+| `storeUpdates` | Offers the newer version that the app's store holds                          | `@capawesome/capacitor-app-update`   | None                                                                                                                             |
+| `tabBar`       | The phone's own tab bar in place of the page's tabs                          | `@capgo/capacitor-native-navigation` | None                                                                                                                             |
+| `updates`      | [Takes a newer page from the host](#update-the-page-without-a-store-release) | `@capgo/capacitor-updater`           | On Android, four that its downloads need: `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK` |
 
 Adding a part takes three steps. Name it in the declaration:
 
@@ -171,7 +172,7 @@ To remove a part, take it out of both files, run `pnpm remove` with its plugin, 
 
 A part never holds up or fails the start. When its plugin refuses a call or stays silent, the app runs as if it did not have the part.
 
-Screens never import a part. They use the three modules below, which hold no plugin. On the web and in an app without the part the first two do nothing and the third shows the page's own tabs, so the same screen works everywhere without a condition.
+Screens never import a part. They use the three modules below and [`pageUpdate.ts`](#show-what-the-host-offers), which hold no plugin. On the web and in an app without the part the first two do nothing and the third shows the page's own tabs, so the same screen works everywhere without a condition.
 
 #### Give a light tap
 
@@ -424,7 +425,7 @@ Do these steps once.
 
 Every later build goes out with the command alone. While Google Play still counts the app itself as a draft, it takes a build only as a draft release: the command then says so, and you roll it out in Play Console under **Internal testing**.
 
-Before you release, send or discard everything in Play Console under **Publishing overview**. Google Play sends the changes of an app for review together, and Google does not document what an upload by a program does with changes that somebody saved there and has not sent for review, such as a release for the public. The command cannot see all of that, such as a new store listing, but it sees releases, and stops while one on another track than internal testing is in one of these states:
+An earlier release on internal testing that waits in Play Console, not sent for review or approved and not published, is replaced by the new one. Before you release, send or discard everything in Play Console under **Publishing overview**. Google Play sends the changes of an app for review together, and Google does not document what an upload by a program does with changes that somebody saved there and has not sent for review, such as a release for the public. The command cannot see all of that, such as a new store listing, but it sees releases, and stops while one on another track than internal testing is in one of these states:
 
 - **Not sent for review.** Send it or discard it, because this release could take it along.
 - **In review.** Wait until the review ends. Google Play refuses a release while a review runs, unless it may take the review back, which the command never allows. This holds for an internal release in review too.
@@ -484,6 +485,120 @@ cd android
 ```
 
 `sync` without `--host` makes the project for a release. Gradle signs the bundle with `ANDROID_SIGNING_STORE_FILE`, `ANDROID_SIGNING_KEY_ALIAS` and the same Keychain entry, and stops when it cannot. Without `--no-daemon` and `--no-configuration-cache`, a Gradle daemon or Gradle's cache keeps the keystore's password. Without `-PappVersion` and `-PappBuild` the version is `1.0.0` and the build number `1`. The bundle is `android/app/build/outputs/bundle/release/app-release.aab`, and nothing in it is checked.
+
+### Update the page without a store release
+
+With the `updates` part, an installed app takes a newer page from its own host: it downloads it in the background, checks its signature and uses it at the next start, or at once when the person agrees. A fix of the page then reaches people the hour you deploy it, without a store review. Only the page changes this way, the HTML, scripts, styles and pictures that Vite builds; native code and plugins still come with a store build.
+
+#### Set it up once
+
+1. Make the key pair that signs your updates. Name a file outside the repository:
+
+   ```sh
+   pnpm shivaedev-native updates keys ~/keys/notes-update.pem
+   ```
+
+   The command writes the private key into that file, readable by you alone, and prints the public key as a line for the declaration. It never prints the private key, refuses a file inside a git repository and never replaces a key that is there. Put the content of the file where production is built, as the secret variable `NATIVE_UPDATE_KEY`, and keep a copy in a password manager.
+
+2. Declare the part with the printed public key and the numbers of the first store builds that take updates. Run `sync`, add the plugin it names, and hand the part to `startNative`:
+
+   ```ts
+   parts: {
+   	updates: { minimumBuild: { android: 1, ios: 1 }, publicKey: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…" },
+   },
+   ```
+
+   ```tsx
+   import { updates } from "@shivaedev/native/client/parts/updates.ts";
+
+   startNative(nativeApp, render, { updates });
+   ```
+
+3. Make the update in the build that goes to production, after the web build:
+
+   ```json
+   "build": "vite build && shivaedev-native updates build"
+   ```
+
+   `updates build` builds the page as `sync` does, packs it into an archive and signs a release that names the archive's SHA-256, the app, the host and the minimum builds. It writes both into `dist-updates/`, which it adds to `.gitignore`. Without `NATIVE_UPDATE_KEY` it builds the page, writes no update and says so, so previews and CI need no key. With a key that does not belong to the declared public key, it stops, because every phone would refuse what it signed.
+
+4. Serve them from the host. `nativeUpdates(app)` is a Layer of routes like `nativeAssociation`, and reads `dist-updates/` in the folder where the host starts, so ship that folder beside `dist/`:
+
+   ```ts
+   import { nativeUpdates } from "@shivaedev/native/server/nativeUpdates.ts";
+
+   const routes = Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp), nativeUpdates(nativeApp));
+   ```
+
+   The phone asks `/_platform/native-update`, which is never cached, and downloads the archive under its hash, which is cached for good. A host without an update answers that it has none. Without the part the Layer adds no route.
+
+5. Deploy the site, then release the first store builds with the part. `release` refuses a build below its `minimumBuild`, and a host that serves no update or one the declared key did not sign, because a store build with a wrong key could take no update until the next store release.
+
+#### Show what the host offers
+
+`pageUpdate` is an atom that says where the update is, and `takePageUpdate` an action that takes the next step. As with the store's update, the words and the markup are yours:
+
+```tsx
+import { useAtomValue } from "@effect/atom-react";
+import { pageUpdate, takePageUpdate } from "@shivaedev/native/client/pageUpdate.ts";
+import { useAction } from "@shivaedev/react/client/resultState.ts";
+
+export function PageUpdateBar() {
+	const update = useAtomValue(pageUpdate);
+	const take = useAction(takePageUpdate);
+	if (update.status === "ready" && !update.unsaved) {
+		return (
+			<button onClick={() => take.dispatch()} type="button">
+				Restart into the new version
+			</button>
+		);
+	}
+	return update.status === "tooOld" ? (
+		<button onClick={() => take.dispatch()} type="button">
+			Update the app in the store
+		</button>
+	) : null;
+}
+```
+
+| `status`      | What it means                                                                                | What `takePageUpdate` does                                          |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `none`        | The host has nothing newer for this app, or did not answer                                   | Nothing                                                             |
+| `downloading` | The new page is on its way                                                                   | Nothing                                                             |
+| `ready`       | The new page is on the phone and starts with the next start. `unsaved` says whether it waits | Restarts into it, and fails with `PageUpdateFailed` while `unsaved` |
+| `tooOld`      | The host's page needs a newer store build than this one                                      | Opens the app's page in the store                                   |
+
+A screen where the person types calls `useUnsavedWork(unsaved)` from `@shivaedev/native/client/useUnsavedWork.ts` with whether something there is not saved. The app never restarts into an update while one such screen says so. On the web and in an app without the part, `pageUpdate` stays `none` and `useUnsavedWork` does nothing.
+
+The app asks the host when it starts and each time the person returns to it. A new page starts at the next start of the app, also without a connection, and the login stays: it lives in the Keychain or the Keystore, and the page keeps its origin and with it its web storage.
+
+#### What a phone refuses
+
+The phone holds only the public key. It refuses a release that the private key did not sign or that was changed after signing, one for another app, another host or another channel, and one built earlier than the page it runs, so an old release that somebody sends again changes nothing. It downloads the archive that the release names from the app's own host, and refuses one whose SHA-256 differs. A failed check or download is written to the host's error log through `/_platform/errors`, as the page's own errors are, and the next check tries again. A damaged download blocks nothing.
+
+#### An update that does not start
+
+A new page counts as started once it has drawn something of its own and that still stands a second later. A page that throws while it renders, or draws nothing, is taken back by the phone: on iOS after ten seconds, on Android after thirty, and in either case at the third start that did not work, so a person who closes the blank app and opens it again gets the page before it. The phone never takes that page again, and the host's error log says that the update built at its time did not start and was rolled back, as soon as the host takes reports. A page that draws an error screen of its own, or fails later, counts as started: test a page before you deploy it, as before.
+
+#### Native code and `minimumBuild`
+
+A page update cannot change native code. A page that calls a plugin the installed app does not have breaks on every phone that takes it. So when a change adds or changes a plugin or anything native, raise `minimumBuild` to the number of the first store build that has it, in the same commit. Release that store build, then deploy: phones with an older build keep their page and show `tooOld` until the person updates from the store, and the host goes on serving them nothing they cannot run. Raise it also for a page that only works with what a newer store build adds, such as a new permission.
+
+#### Store builds, deploys and rollbacks
+
+- A store build starts with the page it was built with. The host's update of the same page is the same page to a phone, so it is not downloaded again.
+- A newer store build throws away every page that the phone downloaded before, also one that waited, and starts with its own. It takes only an update built after it.
+- An update that waits and that the host no longer offers is deleted at the next check.
+- When you roll the host back to an older build, phones that already run the newer page keep it, because a phone refuses older pages, and phones on which it only waited drop it. To bring every phone back to the old code, deploy a revert as a new build.
+- A development build of `sync --host` takes no update and goes back to its own page.
+
+#### When the key is lost or leaked
+
+Without the private key no installed app takes another update. Make a new pair with `updates keys`, put its public key into the declaration, raise `minimumBuild` to the next store build, release that build and deploy with the new key. Phones with an older build refuse what the new key signs and keep their page, and the host's error log shows each refusal, until the person installs the new build from the store. The `storeUpdates` part offers it to them.
+
+A leaked key lets whoever has it sign pages for your app. They still have to serve them from your host over `https`, but take the same steps at once: the older builds trust the leaked key until people update them.
+
+An application tests its screens against updates with `fakeUpdates` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones).
 
 ### Admit the app's page
 

@@ -22,5 +22,9 @@ export const notes = {
 			dark: { background: "#161b22", badge: "#f2cc60", badgeText: "#0d1117", inactive: "#8b949e", tint: "#4ade80" },
 			light: { background: "#ffffff", inactive: "#57606a", tint: "#15803d" },
 		},
+		updates: {
+			minimumBuild: { android: 1, ios: 1 },
+			publicKey: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdRtBwVNztgz0y8R+c1xVY3mUpqJGkv87gDqbYdMz/iCkyH5CwoQvHGPHNhuV6RM2q+0oxziECNWAJ8N6xSE1g==",
+		},
 	} satisfies Required<NonNullable<NativeApp["parts"]>>,
 };

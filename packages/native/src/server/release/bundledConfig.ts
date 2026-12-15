@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { pageVersion } from "#feed/PageVersion.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeHostname } from "#nativeHostname.ts";
 import { GENERATED } from "#projects/capacitorConfig.ts";
@@ -7,6 +8,11 @@ const Config = Schema.fromJsonString(
 	Schema.Struct({
 		"//": Schema.optionalKey(Schema.String),
 		appId: Schema.optionalKey(Schema.String),
+		plugins: Schema.optionalKey(
+			Schema.Struct({ capacitorUpdater: Schema.optionalKey(Schema.Struct({ version: Schema.optionalKey(Schema.String) })) }).pipe(
+				Schema.encodeKeys({ capacitorUpdater: "CapacitorUpdater" }),
+			),
+		),
 		server: Schema.optionalKey(Schema.Struct({ hostname: Schema.optionalKey(Schema.String), url: Schema.optionalKey(Schema.String) })),
 	}),
 );
@@ -24,11 +30,14 @@ export function developmentNote(text: string): Option.Option<string> {
 
 // What the configuration inside a signed app says otherwise than the declaration.
 export function configProblems(text: string, app: NativeApp): readonly string[] {
-	const { appId, server } = Option.getOrElse(decode(text), (): typeof Config.Type => ({}));
+	const { appId, plugins, server } = Option.getOrElse(decode(text), (): typeof Config.Type => ({}));
 	const hostname = nativeHostname(app);
 	return [
 		...Option.toArray(developmentNote(text)),
 		...(appId === app.id ? [] : [`its page belongs to the app ${appId} instead of ${app.id}`]),
+		...(app.parts?.updates === undefined || pageVersion(plugins?.capacitorUpdater?.version ?? "").builtAt > 0
+			? []
+			: ["it does not know when its page was built, so it could not tell a newer one"]),
 		...(server?.hostname === hostname ? [] : [`its page has the origin of ${server?.hostname} instead of ${hostname}`]),
 	];
 }

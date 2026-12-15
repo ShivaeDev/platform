@@ -1,5 +1,5 @@
 import { Effect, Exit, Fiber, Option } from "effect";
-import type { NamedHost } from "@shivaedev/contract/namedHost.ts";
+import type { NamedHost } from "#namedHost.ts";
 
 const LOOKUP_LIMIT = "3 seconds";
 const REUSED_FOR = "10 seconds";
