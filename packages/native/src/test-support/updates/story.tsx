@@ -18,6 +18,7 @@ import {
 	open,
 	openOf,
 	type Publication,
+	reload,
 	reopen,
 	restartCount,
 	routeShown,
@@ -90,6 +91,23 @@ export const pageUpdates = storyKit({
 			leaves: happens("the person goes to another app", () => openOf(engine).phone.goesToBackground()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
 			offer: () => Effect.sync(() => runningOf(engine).container.querySelector("aside p")?.textContent),
+			pageReloads: () => {
+				story.tell("the page loads again");
+				return reload(engine);
+			},
+			pressesBack: Effect.fnUntraced(function* () {
+				const { phone } = openOf(engine);
+				story.tell("the person presses back");
+				yield* act(phone.pressesBack());
+				yield* settles(engine);
+				return phone.inFront() ? routeShown() : "another app";
+			}),
+			pressesPageBack: Effect.fnUntraced(function* () {
+				story.tell("the person presses the page's own back button, which loads the page again because the entry before is of the page before");
+				yield* act(Effect.sync(() => window.history.back()));
+				yield* reload(engine);
+				return routeShown();
+			}),
 			problem: () => Effect.sync(() => runningOf(engine).container.querySelector('[role="status"]')?.textContent),
 			publishes: (name: string, options: Publication = {}) => {
 				const { blank = false, flickers = false, forged } = options;
@@ -108,6 +126,10 @@ export const pageUpdates = storyKit({
 					settles(engine),
 					Effect.sync(() => reportsTo(openOf(engine).host)),
 				),
+			refusesRestarts: (refuses: boolean) => {
+				story.tell(refuses ? "the phone refuses to start another page" : "the phone starts other pages again");
+				return openOf(engine).updates.refusesRestarts(refuses);
+			},
 			restarts: () => Effect.sync(() => openOf(engine).updates.restarts()),
 			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),

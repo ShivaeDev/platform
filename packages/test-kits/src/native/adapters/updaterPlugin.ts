@@ -66,7 +66,7 @@ export function updaterPlugin(state: UpdaterState, answer: <A>(call: () => A) =>
 			}),
 		set: ({ id }) =>
 			answer(() => {
-				if (state.held.get(id)?.status !== "pending") {
+				if (state.refusesRestarts || state.held.get(id)?.status !== "pending") {
 					throw new Error(`Update failed, id ${id} does not exist.`);
 				}
 				restartInto(id);

@@ -15,6 +15,7 @@ import { phoneEvents } from "#native/phoneEvents.ts";
 import { altered, nativeSeal, releaseKey } from "#native/signedRelease.ts";
 import { stampRunningPage } from "#native/stampRunningPage.ts";
 import type { UpdaterState } from "#native/UpdaterState.ts";
+import type { WebViewHistory } from "#native/webViewHistory.ts";
 
 export interface FakeUpdatesOptions<TPart extends PartName> {
 	readonly app: DeclaredApp<TPart>;
@@ -32,7 +33,7 @@ const TWO_DAYS = 2 * 24 * 60 * 60;
 
 // The updater's plugin of an installed app and the pages of its host. Give it to fakePhone as one of its parts and start its `app`, which
 // is the given one with a key that this fake signs with. The document cannot load another page, so a story that sees a restart ends the
-// page, calls `loadsStartedPage`, which goes to the start of the page as the plugin does, and starts the app again; each start writes the
+// page, calls `loadsStartedPage`, which opens the start of the page as the plugin does, and starts the app again; each start writes the
 // version of the page that runs into the document. `build` is the number of the installed store build, and the pages are built a minute
 // apart from the story's clock on.
 export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart extends PartName>({
@@ -62,10 +63,12 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 		failed: undefined,
 		fallback: BUILTIN,
 		held: new Map(),
+		history: undefined,
 		installed: nextPage("the installed page"),
 		installedBuild: build,
 		offline: false,
 		published: new Map(),
+		refusesRestarts: false,
 		restarts: [],
 		storeOpened: false,
 	};
@@ -94,10 +97,11 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 				state.offline = offline;
 			}),
 		holds: () => [...state.held.values()].map(({ name, status }) => `${name}, ${status}`),
-		layer: (_system: PhoneSystem) =>
+		layer: (_system: PhoneSystem, history: WebViewHistory) =>
 			Layer.effect(
 				UpdatePlugins,
 				Effect.sync(() => {
+					state.history = history;
 					stampRunningPage(state);
 					return {
 						app: { getInfo: () => phone.answers(() => ({ build: String(state.installedBuild), id: app.id, name: app.name, version: "1.0.0" })) },
@@ -106,10 +110,6 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 					};
 				}),
 			),
-		loadsStartedPage: () =>
-			Effect.sync(() => {
-				window.history.replaceState(null, "", "/");
-			}),
 		pageScriptInstalls: pageScript(state, updater),
 		pending: phone.pending,
 		publishes: Effect.fnUntraced(function* (name: string, { forged, minimumBuild = declared }: Publication = {}) {

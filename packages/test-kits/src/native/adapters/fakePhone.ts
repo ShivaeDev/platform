@@ -47,7 +47,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		stored: new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]),
 		system,
 	};
-	const pageHistory = webViewHistory();
+	const pageHistory = webViewHistory(system);
 	let events = new AppEvents(phone);
 	function launch(launchLink: string | undefined) {
 		events = new AppEvents(phone);
@@ -87,7 +87,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		inFront: () => phone.inFront,
 		layer: Layer.mergeAll(
 			Layer.sync(PhonePlugins, () => phonePlugins(phone, events, pageHistory.page, parts)),
-			...parts.map(({ layer }) => layer(system)),
+			...parts.map(({ layer }) => layer(system, pageHistory)),
 		),
 		listening: () => events.listening(),
 		locksStorage: (locked: boolean) =>

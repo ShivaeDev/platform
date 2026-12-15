@@ -1047,7 +1047,7 @@ Stories can edit and save through this view while the next story starts with its
 
 Acquire `domPage(url)` from `@shivaedev/test-story/server/domPage.ts` in the DOM kit's `create` hook before mounting a page that calls global `fetch`. While its Scope is open, string URLs resolve against the window's current address, including after navigation. Native `URL` and `Request` inputs and fetch options pass through to the existing Node transport. Closing the Scope restores global fetch and the previous page address; outside it, relative global fetch URLs keep Node's behavior. This helper uses the single shared window, so acquire and close pages serially.
 
-`domHistoryIndex()` from `@shivaedev/test-story/server/adapters/domHistoryIndex.ts` returns how many entries the document's history holds before the current one, which the History API does not say. A kit that stands in for a browser's or a phone's back button compares it with the index at which the page opened.
+`domHistoryIndex()` from `@shivaedev/test-story/server/adapters/domHistoryIndex.ts` returns how many entries the document's history holds before the current one, which the History API does not say, and `domHistoryAddresses()` from the same module returns their addresses, the oldest first. A kit that stands in for a browser's or a phone's back button compares it with the index at which the page opened.
 
 ```ts
 const page = yield* domPage(`${host.url}/notes`);
