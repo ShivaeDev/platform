@@ -45,14 +45,19 @@ export const screenConnections = storyKit({
 		const root = document.createElement("main");
 		document.body.append(root);
 		yield* Effect.addFinalizer(() => Effect.sync(() => root.remove()));
-		return { connected, otherViewer, root, shownSession };
+		return { connected, otherViewer, root, shownSession, stored };
 	},
 	inspect: ({ root }) => ({ text: root.textContent }),
 	name: "app screens that connect inside a session",
 	stages: [],
-	verbs: ({ connected, otherViewer, root, shownSession }, story) => {
+	verbs: ({ connected, otherViewer, root, shownSession, stored }, story) => {
 		const driver = screenDriver({ activity: connected.activity(), root, sync: connected.sync, tell: story.tell });
 		return {
+			comesBack: (event: "online" | "visibilitychange") => {
+				story.tell(`the person comes back to the page, which hears ${event}`);
+				window.dispatchEvent(new Event(event));
+				return driver.settle();
+			},
 			connects: (user: string) => {
 				story.tell(`${user} signs in and the app connects and shows the board`);
 				shownSession.close();
@@ -77,6 +82,10 @@ export const screenConnections = storyKit({
 			otherViewerWrites: (value: string) => {
 				story.tell(`another viewer writes ${value} to the board`);
 				return otherViewer("board.write", { value });
+			},
+			otherViewerWritesUnannounced: (value: string) => {
+				story.tell(`another viewer writes ${value} to the board, and no news of it reaches the screen`);
+				stored.value = value;
 			},
 			shown: () => Effect.sync(() => driver.text()),
 			sync: () => driver.sync(),

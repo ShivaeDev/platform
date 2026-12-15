@@ -11,7 +11,7 @@ export type ActivityTracker = ReturnType<typeof makeActivity>;
 export function makeActivity(factory: Atom.RuntimeFactory) {
 	const { activity, change, excuse, hold, rendered, setConnection } = activityState();
 	const connection = clientConnection(factory, setConnection, activity);
-	function begin(key: "rpcCalls" | "commands" | "unreflectedCommands") {
+	function begin(key: "catchUps" | "rpcCalls" | "commands" | "unreflectedCommands") {
 		change(key, 1);
 		return () => change(key, -1);
 	}
@@ -43,6 +43,7 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 		const watched = wrapAtom(atom, (get) => {
 			get.mount(connection.status);
 			const refreshing = counter((delta) => change("refreshingAtoms", delta));
+			const resuming = counter((delta) => change("resumingQueries", delta));
 			const initial = counter((delta) => change("initialQueries", delta));
 			// A warm query no screen reads, or one that shows a stored or retained result, does not hold back the first reveal.
 			const excused = counter(excuse);
@@ -74,6 +75,7 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			get.addFinalizer(() => {
 				active = false;
 				refreshing.release();
+				resuming.release();
 				excused.release();
 				initial.release();
 			});
@@ -86,8 +88,12 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 			const context = new Proxy(get, { get: (target, key, receiver) => (key === "setSelf" ? publish : Reflect.get(target, key, receiver)) });
 			const value = atom.read(context);
 			if (subscription !== undefined) {
-				get.subscribe(subscription, () => {
-					if (active && shown !== undefined) {
+				get.subscribe(subscription, (status) => {
+					if (!active) {
+						return;
+					}
+					resuming.set(status.resuming);
+					if (shown !== undefined) {
 						refreshing.set(busy(shown));
 					}
 				});
@@ -102,6 +108,12 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 	}
 	return {
 		activity: Object.assign(activity, { connectionStatus: connection.status, firstSettled: connection.firstSettled, rendered }),
+		catchUp: <A, E, R>(request: Effect.Effect<A, E, R>) =>
+			Effect.acquireUseRelease(
+				Effect.sync(() => begin("catchUps")),
+				() => request,
+				(end) => Effect.sync(end),
+			),
 		hint: () => change("liveHints", 1),
 		hold: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 			track(

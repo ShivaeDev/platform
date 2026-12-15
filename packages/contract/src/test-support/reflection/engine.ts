@@ -52,6 +52,7 @@ export const reflectionEngine = Effect.gen(function* () {
 	const host = { listening: true, refusing: false, value: "First" };
 	const reads = yield* makeGate;
 	const writes = yield* makeGate;
+	const catchUps = yield* makeGate;
 	const reactivity = yield* Reactivity.make;
 	const local = CommandPublication.defaultValue();
 	const live = yield* Layer.build(liveServerLayer).pipe(Effect.provideService(Reactivity.Reactivity, reactivity));
@@ -83,7 +84,13 @@ export const reflectionEngine = Effect.gen(function* () {
 				Layer.succeed(Reactivity.Reactivity, reactivity),
 				// While the host's listener is down, nothing a command publishes reaches its streams.
 				Layer.succeed(CommandPublication, {
-					publish: (keys, sync) => Effect.suspend(() => (host.listening ? local.publish(keys, sync) : Effect.void)),
+					publish: (keys, sync) => {
+						const catchUp = keys.length === 0;
+						return Effect.andThen(
+							Effect.suspend(() => (host.listening ? local.publish(keys, sync) : Effect.void)),
+							catchUp ? pass(catchUps) : Effect.void,
+						);
+					},
 					recover: local.recover,
 				}),
 			),
@@ -132,6 +139,7 @@ export const reflectionEngine = Effect.gen(function* () {
 	const flight: { command: Fiber.Fiber<string> | undefined } = { command: undefined };
 	return {
 		activity: clientActivity(tab),
+		catchUps,
 		connections,
 		flight,
 		host,

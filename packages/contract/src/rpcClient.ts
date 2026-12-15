@@ -71,7 +71,7 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		const observed = observeClient(native, wait);
 		// Only the shared socket proves a command reaches the host that holds its streams; any other protocol syncs after the reply.
 		reflections.set(observed, { piggyback: options.protocol === undefined, reflection });
-		yield* catchUp(reflection, native, wait);
+		yield* catchUp(reflection, native, wait, activity);
 		return observed;
 	});
 	const Client = AtomRpc.Service<unknown>()(`${name}/Client`, {

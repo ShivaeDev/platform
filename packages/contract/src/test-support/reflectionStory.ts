@@ -4,6 +4,7 @@ import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
+import { isClientSettled } from "#clientActivity.ts";
 import { screenSync } from "#screenSync.ts";
 import { answered, shown } from "#test/answers.ts";
 import { commandFlights } from "#test/commandFlights.ts";
@@ -43,7 +44,7 @@ export const reflectionStory = storyKit({
 	name: "commands reflected in live queries over a real socket",
 	stages: ["viewers", "view"],
 	verbs: (engine, story) => {
-		const { host, reads, registry, tab, writes } = engine;
+		const { catchUps, host, reads, registry, tab, writes } = engine;
 		const flights = commandFlights(engine, story.tell);
 		const { begin, complete } = flights;
 		return {
@@ -60,6 +61,17 @@ export const reflectionStory = storyKit({
 				}),
 			beginSync: () => begin("the tab starts a sync", tab.sync),
 			beginWrite: (value: string) => begin(`the tab starts writing ${value}`, tab.api.board.write.run({ value })),
+			changesUnannounced: (value: string) => {
+				story.tell(`the board changes to ${value}, and no news of it reaches the tab`);
+				host.value = value;
+			},
+			closeHost: () =>
+				Effect.gen(function* () {
+					story.tell("the tab's socket drops and does not connect again");
+					yield* Queue.clear(engine.connections);
+					engine.sockets.opened.at(-1)?.close(4000);
+					yield* Queue.take(engine.connections);
+				}),
 			dropSocket: () =>
 				Effect.gen(function* () {
 					story.tell("the tab's socket drops and connects again");
@@ -74,6 +86,10 @@ export const reflectionStory = storyKit({
 				}),
 			finished: flights.finished,
 			framesOf: (viewer: Viewer, count: number) => frames(engine, viewer, count),
+			holdCatchUps: () => {
+				story.tell("the host confirms a catch-up and goes on working for it");
+				return hold(catchUps);
+			},
 			holdReads: () => {
 				story.tell("the host holds every read of the board");
 				return hold(reads);
@@ -109,6 +125,10 @@ export const reflectionStory = storyKit({
 				story.tell("the host refuses writes");
 				host.refusing = true;
 			},
+			releaseCatchUps: () => {
+				story.tell("the host ends its work for the catch-up");
+				return release(catchUps);
+			},
 			releaseReads: () => {
 				story.tell("the host answers its held reads");
 				return release(reads);
@@ -117,6 +137,11 @@ export const reflectionStory = storyKit({
 				story.tell("the host lets its held writes through");
 				return release(writes);
 			},
+			resumes: () => {
+				story.tell("the person comes back to the tab");
+				engine.native.resume();
+			},
+			settles: () => until(engine.activity, isClientSettled, { name: "settled client" }),
 			shown: () => Effect.sync(() => shown(registry.get(engine.view), (value) => value)),
 			signals: flights.signals,
 			sync: () => complete("the tab syncs", tab.sync),
@@ -126,6 +151,7 @@ export const reflectionStory = storyKit({
 				registry.set(tab.api.board[LiveConnection].paused, false);
 			},
 			untilAccepted: flights.untilAccepted,
+			untilCatchUpConfirmed: () => Queue.take(catchUps.reached),
 			untilHeldBack: (count: number) =>
 				until(AtomRegistry.toStream(registry, tab.api.board[LiveConnection].status), (status) => status.pending >= count, {
 					name: `${count} updates held back by the pause`,

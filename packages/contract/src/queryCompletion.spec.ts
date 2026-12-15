@@ -125,6 +125,31 @@ completionStory.it(
 );
 
 completionStory.it(
+	"a resume the service still refuses settles the query on its failure again",
+	[unavailable, watching()],
+	function* ({ resume, settles, shown }) {
+		resume();
+		yield* settles();
+
+		expect(yield* shown()).toBe("failed with service unavailable: Records are resting.");
+	},
+);
+
+completionStory.it(
+	"a screen that closes at the moment its first result arrives leaves no work behind",
+	[],
+	function* ({ closesOnceSettled, idle, open, work }) {
+		open();
+		expect(yield* work()).toStrictEqual({ initialQueries: 1, refreshingAtoms: 1 });
+
+		yield* closesOnceSettled();
+		yield* idle();
+
+		expect(yield* work()).toStrictEqual({ initialQueries: 0, refreshingAtoms: 0 });
+	},
+);
+
+completionStory.it(
 	"a retry that reads a ServiceUnavailable failure again keeps the client busy until the answer shows",
 	[unavailable, watching()],
 	function* ({ idle, recovers, secondsPass, shown }) {
