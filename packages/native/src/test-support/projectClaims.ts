@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Path } from "effect";
-import { attributes, textOf } from "#test/projectText.ts";
+import { isPurposeName } from "#isPurposeName.ts";
+import { attributes, plistEntries, textOf } from "#test/projectText.ts";
 import { safeAreaClaim } from "#test/safeAreaClaim.ts";
 
 function excluded(rules: string, section: string): readonly string[] {
@@ -96,12 +97,13 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		collects: attributes(privacy, /<string>NSPrivacyCollectedDataType(?!Purpose)(?<value>[^<]+)<\/string>/gu),
 		domains: attributes(entitlements ?? "", /<string>(?<value>[^<]+)<\/string>/gu),
 		entitled: entitlements !== undefined && project.includes("CODE_SIGN_ENTITLEMENTS"),
+		entitlements: Object.entries(plistEntries(entitlements ?? "")),
 		minimum: [...new Set(attributes(project, /IPHONEOS_DEPLOYMENT_TARGET = (?<value>[^;]+);/gu))],
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
 		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu),
+		purposes: Object.entries(plistEntries(info)).filter(([name]) => isPurposeName(name)),
 		saysSafeArea: safeAreaClaim(window, controller),
 		schemes: attributes(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
 		statusBarText: info.includes("<string>UIStatusBarStyleLightContent</string>") ? "light" : "dark",
-		usageReasons: attributes(info, /<key>(?<value>NS\w+UsageDescription)<\/key>/gu),
 	};
 });

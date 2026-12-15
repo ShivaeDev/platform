@@ -17,6 +17,7 @@ const declaration = files(
 	"packages/native/src/CollectedData.ts",
 	"packages/native/src/DeclaredApp.ts",
 	"packages/native/src/isJavaWord.ts",
+	"packages/native/src/isPurposeName.ts",
 	"packages/native/src/NativeApp.ts",
 	"packages/native/src/nativePage.ts",
 	"packages/native/src/nativeScheme.ts",

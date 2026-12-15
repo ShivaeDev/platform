@@ -3,6 +3,7 @@ import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import type { LinkData } from "#projects/Part.ts";
 import { writeFiles } from "#test/notesApp.ts";
 import { androidClaims, iosClaims } from "#test/projectClaims.ts";
+import { plistEntries } from "#test/projectText.ts";
 import { manifestBytes, resourcesBytes } from "#test/release/manifestBytes.ts";
 import type { ToolCall, World } from "#test/release/World.ts";
 
@@ -83,8 +84,8 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 export const xcodeArchive = Effect.fn("ReleaseStory.xcodeArchive")(function* (world: World, call: ToolCall) {
 	const { made } = world;
 	const project = yield* projectText(world, "ios/App/App.xcodeproj/project.pbxproj");
-	const { usageReasons } = yield* iosClaims(world.root);
-	const explanations = [...usageReasons, ...(made.explanations ?? [])];
+	const { purposes } = yield* iosClaims(world.root);
+	const explanations = [...purposes.map(([name]) => name), ...(made.explanations ?? [])];
 	yield* writeFiles(`${argument(call, "-archivePath")}/Products/Applications/App.app`, {
 		"capacitor.config.json": made.config ?? bundled(yield* projectText(world, "ios/App/App/capacitor.config.json"), made),
 		"Info.plist": JSON.stringify({
@@ -100,13 +101,7 @@ export const localSignature = Effect.fn("ReleaseStory.localSignature")(function*
 	const fs = yield* FileSystem.FileSystem;
 	const file = call.args.includes("--entitlements") ? argument(call, "--entitlements") : undefined;
 	const text = file === undefined ? "" : yield* fs.readFileString(file);
-	const entries = [...text.matchAll(/<key>(?<key>[^<]+)<\/key>\s*<array>(?<items>[\s\S]*?)<\/array>/gu)].map(
-		({ groups: { items = "", key = "" } = {} }) => [
-			key,
-			[...items.matchAll(/<string>(?<item>[^<]*)<\/string>/gu)].map(({ groups: { item = "" } = {} }) => item),
-		],
-	);
-	yield* writeFiles(call.args.at(-1) ?? "", { [SIGNATURE]: JSON.stringify(Object.fromEntries(entries)) });
+	yield* writeFiles(call.args.at(-1) ?? "", { [SIGNATURE]: JSON.stringify(plistEntries(text)) });
 });
 
 // The store's signature: what the local one carried, with the team the export was asked for.

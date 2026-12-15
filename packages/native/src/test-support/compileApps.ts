@@ -11,6 +11,7 @@ const APPS = {
 		association: { ...notes.association, links: ["/join/*", "/reset-password"] },
 		background: "#f6f8fa",
 		id: "com.example.Notes",
+		ios: notes.ios,
 		name: "Tom & Ana's Notes",
 		parts: notes.parts,
 	},

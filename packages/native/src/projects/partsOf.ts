@@ -33,10 +33,16 @@ function associationPart({ origin }: NativeApp, { links }: NonNullable<NativeApp
 	};
 }
 
+// What the app's own native plugins need on iOS and nothing in this package knows of.
+function iosPart({ entitlements = {}, purposes = {} }: NonNullable<NativeApp["ios"]>): ProjectPart {
+	return { ios: { entitlements, info: purposes } };
+}
+
 export function partsOf(app: NativeApp): readonly ProjectPart[] {
 	return [
 		...(app.appScheme === undefined ? [] : [schemePart(app)]),
 		...(app.association === undefined ? [] : [associationPart(app, app.association)]),
+		...(app.ios === undefined ? [] : [iosPart(app.ios)]),
 		...chosenParts(app),
 	];
 }

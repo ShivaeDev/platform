@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { olderCertificateName, releases, setTo, withoutAssociation } from "#test/release/story.ts";
+import { notes } from "#test/notes.ts";
+import { declares, olderCertificateName, releases, setTo, withoutAssociation } from "#test/release/story.ts";
 import { TEAM } from "#test/release/World.ts";
 
 const KEPT = "app.acme.notes-1.2.0-8.ipa";
@@ -15,6 +16,23 @@ releases.it("a release uploads the app signed for the App Store to TestFlight", 
 		["signed files", () => signedFiles(), [KEPT]],
 	]);
 });
+
+releases.it(
+	"a release uploads an app with the purpose strings and entitlements that the declaration names for the app's own plugins",
+	[declares("names what the app's own plugins need on iOS", { ios: notes.ios })],
+	function* ({ releases: release, testFlight }) {
+		yield* outcomes([
+			[
+				"release",
+				() => release("ios"),
+				expect.stringContaining(
+					"permissions NSCameraUsageDescription, NSHealthShareUsageDescription, NSHealthUpdateUsageDescription, NSMicrophoneUsageDescription",
+				),
+			],
+			["TestFlight", () => testFlight(), ["the signed file"]],
+		]);
+	},
+);
 
 releases.it(
 	"a dry run makes the signed file, says where it would go, and uploads nothing",

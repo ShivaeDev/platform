@@ -27,6 +27,10 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 	readonly collects: readonly (typeof CollectedData.Type)[];
 	readonly icon: string;
 	readonly id: string;
+	readonly ios?: {
+		readonly entitlements?: Readonly<Record<string, boolean | string | readonly string[]>>;
+		readonly purposes?: Readonly<Record<string, string>>;
+	};
 	readonly mark: string;
 	readonly name: string;
 	readonly origin: string;
@@ -45,6 +49,7 @@ defineNativeApp({
 	collects: ["Name", "EmailAddress", "UserID"],
 	icon: "native/icon.png",
 	id: "com.example.notes",
+	ios: notes.ios,
 	mark: "native/mark.png",
 	name: "Notes",
 	origin: "https://notes.example.com",
@@ -71,6 +76,9 @@ defineNativeApp({ ...notes.app, parts: { updates: { publicKey: notes.parts.updat
 
 // @ts-expect-error A part is named as the package names it.
 defineNativeApp({ ...notes.app, parts: { haptic: true } });
+
+// @ts-expect-error An entitlement is true or false, a text or a list of texts, as in Xcode.
+defineNativeApp({ ...notes.app, ios: { entitlements: { "com.apple.developer.healthkit": 1 } } });
 
 // @ts-expect-error A link is a path on the host, not a URL.
 defineNativeApp({ ...notes.app, association: { ...notes.association, links: ["https://notes.example.com/join"] } });

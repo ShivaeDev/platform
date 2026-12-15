@@ -10,11 +10,12 @@ phoneProjects.it(
 	"a declaration that returns to what it was leaves no trace of what it added or of another id",
 	[synced()],
 	function* ({ declares, differences, syncs }) {
-		yield* declares("has another id, an association with links and its app scheme", {
+		yield* declares("has another id, an association with links, its app scheme and what its own plugins need on iOS", {
 			...notes.app,
 			appScheme: true,
 			association: { ...notes.association, links: LINKS },
 			id: "org.example.journal",
+			ios: notes.ios,
 		});
 		yield* syncs();
 		expect(yield* differences()).toContain("android/app/src/main/java/org/example/journal/MainActivity.java");

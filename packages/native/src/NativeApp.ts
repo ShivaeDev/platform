@@ -1,6 +1,7 @@
 import { Result, Schema } from "effect";
 import { CollectedData } from "#CollectedData.ts";
 import { isJavaWord } from "#isJavaWord.ts";
+import { isPurposeName } from "#isPurposeName.ts";
 
 // Android allows no hyphen and Apple no underscore, so an id both stores accept has neither.
 const AppId = Schema.String.check(
@@ -66,6 +67,36 @@ const UpdateKey = Schema.String.check(
 	}),
 );
 
+function keysOf<TValue extends Schema.Top>(value: TValue, accepts: (key: string) => string | undefined) {
+	return Schema.Record(Schema.String, value).check(
+		Schema.makeFilter((record) =>
+			Object.keys(record).flatMap((key) => {
+				const problem = accepts(key);
+				return problem === undefined ? [] : [{ issue: problem, path: [key] }];
+			}),
+		),
+	);
+}
+
+const PurposeText = Schema.String.check(
+	Schema.isPattern(/^\S(?:.*\S)?$/u, { expected: "the sentence iOS shows the person: one line without a space at either end" }),
+);
+
+const Purposes = keysOf(PurposeText, (key) =>
+	isPurposeName(key) ? undefined : "Expected the name of a purpose string, NS and a word and UsageDescription, such as NSCameraUsageDescription",
+);
+
+const ASSOCIATED_DOMAINS = "com.apple.developer.associated-domains";
+
+const Entitlements = keysOf(Schema.Union([Schema.Boolean, Schema.String, Schema.Array(Schema.String)]), (key) => {
+	if (key === ASSOCIATED_DOMAINS) {
+		return `Expected an entitlement that the declaration does not write itself; ${ASSOCIATED_DOMAINS} comes from association`;
+	}
+	return /^[a-z][\da-z-]*(?:\.[\da-z-]+)*$/iu.test(key)
+		? undefined
+		: "Expected the name of an entitlement, words joined by dots, such as com.apple.developer.healthkit";
+});
+
 const StoreBuild = Schema.Int.check(Schema.isGreaterThan(0, { expected: "the number of a store build, from 1" }));
 
 const Updates = Schema.Struct({ minimumBuild: Schema.Struct({ android: StoreBuild, ios: StoreBuild }), publicKey: UpdateKey });
@@ -90,6 +121,7 @@ export const NativeApp = Schema.Struct({
 	collects: Schema.Array(CollectedData),
 	icon: Png,
 	id: AppId,
+	ios: Schema.optionalKey(Schema.Struct({ entitlements: Schema.optionalKey(Entitlements), purposes: Schema.optionalKey(Purposes) })),
 	mark: Png,
 	name: AppName,
 	origin: HttpsOrigin,
