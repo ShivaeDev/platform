@@ -1,0 +1,37 @@
+import { attributes } from "#test/projectText.ts";
+
+// The plugin that the page's controller registers, with the name by which the page calls it.
+function pagePlugin(text: string, controller: string) {
+	const registers = new RegExp(`class ${controller}: CAPBridgeViewController \\{[^}]*registerPluginInstance\\((?<value>\\w+)\\(\\)\\)`, "gu");
+	const [, plugin = ""] = text.split(`class ${attributes(text, registers).join("")}: CAPPlugin, CAPBridgedPlugin {`);
+	return { name: attributes(plugin, /let jsName = "(?<value>\w+)"/gu).join(""), plugin };
+}
+
+export function safeAreaClaim(text: string, controller: string) {
+	const { name, plugin } = pagePlugin(text, controller);
+	const answers =
+		plugin.includes('CAPPluginMethod(name: "safeArea"')
+		&& /let window = self\.bridge\?\.webView\?\.window[\s\S]*call\.resolve\(\["bottom": window\.safeAreaInsets\.bottom\]\)/u.test(plugin);
+	return { of: answers ? "the window" : "nothing", on: name };
+}
+
+// Which views the method of that plugin gives the page's theme, and whether the page itself keeps the phone's.
+export function tabBarThemeClaim(text: string, controller: string) {
+	const { name, plugin } = pagePlugin(text, controller);
+	const [method = ""] = attributes(plugin, /@objc func tabBarTheme\(_ call: CAPPluginCall\) \{(?<value>[\s\S]*?)\n {4}\}\n/gu);
+	const named = plugin.includes('CAPPluginMethod(name: "tabBarTheme"') && /call\.getBool\("dark", false\) \? \.dark : \.light/u.test(method);
+	const views = [
+		[/Self\.controllerView\(of: bar\)\?\.overrideUserInterfaceStyle = style/u, "the bar's controller"],
+		[/page\.scrollView\.overrideUserInterfaceStyle = style/u, "the page's scroll view"],
+	] as const;
+	const keepsPhone =
+		/page\.overrideUserInterfaceStyle = window\.traitCollection\.userInterfaceStyle/u.test(plugin)
+		&& /window\.registerForTraitChanges\(\[UITraitUserInterfaceStyle\.self\]\)[^}]*page\.overrideUserInterfaceStyle = window\.traitCollection\.userInterfaceStyle/u.test(
+			plugin,
+		);
+	return {
+		on: name,
+		page: keepsPhone ? "the phone's theme" : "another theme",
+		themed: named ? views.filter(([pattern]) => pattern.test(method)).map(([, view]) => view) : [],
+	};
+}

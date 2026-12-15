@@ -4,6 +4,7 @@ import type { TabBarColors } from "#NativeApp.ts";
 
 export interface DrawnBar {
 	readonly colors: TabBarColors;
+	readonly dark: boolean;
 	readonly selected: string;
 	readonly tabs: readonly PhoneTab[];
 }

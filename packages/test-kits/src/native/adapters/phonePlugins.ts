@@ -100,7 +100,7 @@ function secureStorage(phone: Phone): PhonePlugins["storage"] {
 	};
 }
 
-export function phonePlugins(phone: Phone, events: AppEvents, history: PageHistory): PhonePlugins {
+export function phonePlugins(phone: Phone, events: AppEvents, history: PageHistory, themesTabBars: (dark: boolean) => void): PhonePlugins {
 	return {
 		app: events,
 		bars: {
@@ -122,6 +122,13 @@ export function phonePlugins(phone: Phone, events: AppEvents, history: PageHisto
 					phone.bars = dark ? "dark" : "light";
 					return Promise.resolve();
 				}),
+			tabBarTheme: ({ dark }) =>
+				phone.system === "iOS"
+					? answers(phone, "page", () => {
+							themesTabBars(dark);
+							return Promise.resolve();
+						})
+					: Promise.reject(new Error('"NativePage.tabBarTheme()" is not implemented on android')),
 		},
 		platform: { getPlatform: () => (phone.system === "iOS" ? "ios" : "android"), isNativePlatform: () => true },
 		storage: secureStorage(phone),

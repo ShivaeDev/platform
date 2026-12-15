@@ -6,10 +6,11 @@ import { type PageHistory, pageHistory } from "#client/pageHistory.ts";
 import { NATIVE_PAGE } from "#nativePage.ts";
 
 // The generated projects hold this plugin themselves. Only Android has to be shown the page's color, because WebKit follows the page, and
-// only an iPhone has to say its own safe area, because iOS adds its tab bar to what the page reads.
+// only an iPhone has to say its own safe area, because iOS adds its tab bar to what the page reads, and to give its tab bar the page's theme.
 export interface NativePage {
 	readonly safeArea: () => Promise<{ readonly bottom: number }>;
 	readonly show: (page: { readonly background: string; readonly dark: boolean }) => Promise<void>;
+	readonly tabBarTheme: (page: { readonly dark: boolean }) => Promise<void>;
 }
 
 export interface PhonePlugins {

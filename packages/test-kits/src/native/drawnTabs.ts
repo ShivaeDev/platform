@@ -11,7 +11,12 @@ export interface ShownTab {
 
 export interface ShownTabs {
 	readonly badges: { readonly background: string | undefined; readonly text: string | undefined };
-	readonly colors: { readonly background?: string | undefined; readonly inactive?: string | undefined; readonly tint?: string | undefined };
+	readonly colors: {
+		readonly background?: string | undefined;
+		readonly glass?: "dark" | "light" | "the phone's theme";
+		readonly inactive?: string | undefined;
+		readonly tint?: string | undefined;
+	};
 	readonly selected: string | undefined;
 	readonly tabs: readonly ShownTab[];
 }

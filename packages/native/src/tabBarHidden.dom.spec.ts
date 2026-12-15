@@ -135,7 +135,7 @@ phoneTabs.it(
 
 phoneTabs.it(
 	"on iOS 26, a phone that does not say its safe area at first is asked again at the next change",
-	[installed("iOS", { refusesArea: "once" })],
+	[installed("iOS", { project: "late safe area" })],
 	function* ({ click, room, roomOfDialog }) {
 		yield* click("Filter");
 
@@ -171,7 +171,7 @@ for (const reportsTurn of ["before", "with", "after"] as const) {
 
 phoneTabs.it(
 	"on iOS 26, an app whose project was generated before leaves the room that the browser gives it",
-	[installed("iOS", { refusesArea: "always" })],
+	[installed("iOS", { project: "older" })],
 	function* ({ room, selected }) {
 		yield* outcomes([
 			["selected", () => selected(), "Notes"],

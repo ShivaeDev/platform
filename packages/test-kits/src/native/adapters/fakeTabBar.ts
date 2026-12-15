@@ -33,6 +33,7 @@ class TabBarEvents extends WebPlugin {
 
 // The phone's tab bar as @capgo/capacitor-native-navigation draws it. Give it to fakePhone as one of its parts. `reportsTurn` says
 // when the plugin tells the bar's height on the other side: before the page turns, with the turn, or after the page has answered to it.
+// iOS 26 draws the bar's glass in the phone's own theme until the page gives the bar that exists its own.
 export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after" }: FakeTabBarOptions = {}) {
 	const { answers, ...faults } = callOrder("NativeNavigation", broken);
 	const events = new TabBarEvents();
@@ -41,6 +42,7 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 	let visible = left !== undefined;
 	let covering = false;
 	let seen: string[] = [];
+	let glass: "dark" | "light" | "the phone's theme" = "the phone's theme";
 
 	function drawnByIos() {
 		return system === "iOS" && iosVersion === 26;
@@ -69,10 +71,16 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 		visible = tabs.titles.length > 0;
 		return changed(visible);
 	}
+	function shown() {
+		if (!visible || tabs === undefined) {
+			return undefined;
+		}
+		return drawnByIos() ? { ...tabs.shown, colors: { ...tabs.shown.colors, glass } } : tabs.shown;
+	}
 	return {
 		...faults,
 		addsToBottom: () => (drawnByIos() && visible ? iphoneBar() : 0),
-		bar: () => (visible ? tabs?.shown : undefined),
+		bar: shown,
 		layer: (installedOn: PhoneSystem) =>
 			Layer.sync(TabBarPlugin, () => {
 				system = installedOn;
@@ -86,8 +94,14 @@ export function fakeTabBar({ broken, iosVersion = 26, left, reportsTurn = "after
 			visible = false;
 			covering = false;
 			seen = [];
+			glass = "the phone's theme";
 		},
 		seen: (): readonly string[] => [...seen],
+		tabBarTheme: (dark: boolean) => {
+			if (tabs !== undefined) {
+				glass = dark ? "dark" : "light";
+			}
+		},
 		taps: (title: string) =>
 			Effect.suspend(() => {
 				const index = visible ? (tabs?.titles.indexOf(title) ?? -1) : -1;

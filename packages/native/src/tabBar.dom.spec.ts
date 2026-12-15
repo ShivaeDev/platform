@@ -152,6 +152,30 @@ phoneTabs.it("the bar takes the colors of the page's theme and follows it", [ins
 	expect((yield* bar())?.colors).toStrictEqual(light);
 });
 
+phoneTabs.it(
+	"on iOS 26, the bar's glass takes the page's theme rather than the phone's, and follows it",
+	[installed("iOS")],
+	function* ({ bar, switchesTheme }) {
+		expect((yield* bar())?.colors).toStrictEqual({ glass: "light", tint: light.tint });
+
+		yield* switchesTheme("dark");
+		expect((yield* bar())?.colors).toStrictEqual({ glass: "dark", tint: dark.tint });
+
+		yield* switchesTheme("light");
+		expect((yield* bar())?.colors).toStrictEqual({ glass: "light", tint: light.tint });
+	},
+);
+
+phoneTabs.it(
+	"on iOS 26, an app whose project was generated before still draws its bar and follows the page's theme, with glass in the phone's theme",
+	[installed("iOS", { project: "older" })],
+	function* ({ bar, switchesTheme }) {
+		yield* switchesTheme("dark");
+
+		expect((yield* bar())?.colors).toStrictEqual({ glass: "the phone's theme", tint: dark.tint });
+	},
+);
+
 phoneTabs.it("a number and a dot take the badge colors that the app declares for the theme", [installed("Android")], function* (notesApp) {
 	const { badges, click, switchesTheme } = notesApp;
 	yield* switchesTheme("dark");

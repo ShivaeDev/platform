@@ -7,7 +7,7 @@ import { pageHost } from "@shivaedev/native/pageHost.ts";
 import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
-import type { FakePart } from "#native/FakePart.ts";
+import { type FakePart, themesTabBars } from "#native/FakePart.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
 import { webViewHistory } from "#native/webViewHistory.ts";
 
@@ -80,7 +80,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
 		inFront: () => phone.inFront,
 		layer: Layer.mergeAll(
-			Layer.sync(PhonePlugins, () => phonePlugins(phone, events, pageHistory.page)),
+			Layer.sync(PhonePlugins, () => phonePlugins(phone, events, pageHistory.page, themesTabBars(parts))),
 			...parts.map(({ layer }) => layer(system)),
 		),
 		listening: () => events.listening(),
