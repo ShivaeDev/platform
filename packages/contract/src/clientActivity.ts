@@ -4,12 +4,14 @@ import type * as Atom from "effect/reactivity/Atom";
 export type ConnectionStatus = "live" | "reconnecting" | "waiting-for-connection";
 
 export interface ClientActivityState {
+	readonly catchUps: number;
 	readonly commands: number;
 	readonly connectionStatus: ConnectionStatus;
 	readonly firstSettled: boolean;
 	readonly initialQueries: number;
 	readonly liveHints: number;
 	readonly refreshingAtoms: number;
+	readonly resumingQueries: number;
 	readonly rpcCalls: number;
 	readonly unreflectedCommands: number;
 }
@@ -32,11 +34,11 @@ export function clientActivity(client: ActiveClient): ClientActivity {
 }
 
 export function isClientIdle(state: ClientActivityState): boolean {
-	return state.rpcCalls === 0 && state.refreshingAtoms === 0;
+	return state.rpcCalls === 0 && state.refreshingAtoms === 0 && state.resumingQueries === 0 && state.catchUps === 0;
 }
 
 export function isClientSettled(state: ClientActivityState): boolean {
-	return state.commands === 0 && state.initialQueries === 0 && state.unreflectedCommands === 0;
+	return state.commands === 0 && state.initialQueries === 0 && state.unreflectedCommands === 0 && state.resumingQueries === 0 && state.catchUps === 0;
 }
 
 export function activityScreenSignal(activity: ClientActivity, settled = isClientSettled) {

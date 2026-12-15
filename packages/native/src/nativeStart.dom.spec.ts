@@ -102,13 +102,13 @@ nativeShell.it(
 nativeShell.it(
 	"coming back to the app shows a note whose news never reached the phone",
 	[installed("Android", { login: "alice" })],
-	function* ({ notes, otherDeviceAddsUnannounced, resumes, seesNote }) {
+	function* ({ notes, otherDeviceAddsUnannounced, resumes }) {
 		yield* otherDeviceAddsUnannounced("Call the plumber");
 		expect(yield* notes()).toStrictEqual(["Buy milk"]);
 
 		yield* resumes();
 
-		yield* seesNote("Call the plumber");
+		expect(yield* notes()).toStrictEqual(["Buy milk", "Call the plumber"]);
 	},
 );
 

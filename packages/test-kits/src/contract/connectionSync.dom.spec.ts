@@ -35,3 +35,19 @@ screenConnections.it(
 		expect(yield* shown()).toBe("Second");
 	},
 );
+
+for (const event of ["online", "visibilitychange"] as const) {
+	screenConnections.it(
+		`after the page hears ${event}, the screen settles with a write it had no news of`,
+		[],
+		function* ({ comesBack, connects, otherViewerWritesUnannounced, shown }) {
+			yield* connects("alice");
+			otherViewerWritesUnannounced("Second");
+			expect(yield* shown()).toBe("First");
+
+			yield* comesBack(event);
+
+			expect(yield* shown()).toBe("Second");
+		},
+	);
+}

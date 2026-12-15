@@ -4,7 +4,7 @@ import { TestClock } from "effect/testing";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
-import { isClientIdle } from "#clientActivity.ts";
+import { isClientIdle, isClientSettled } from "#clientActivity.ts";
 import { querySignals } from "#querySignals.ts";
 import { answered, shown } from "#test/answers.ts";
 import { completionEngine, records } from "#test/completionEngine.ts";
@@ -28,6 +28,10 @@ export const completionStory = storyKit({
 			return engine.reactivity.invalidate(invalidationKeys([records.item(1)]));
 		},
 		busy: () => until(engine.activity, (state) => !isClientIdle(state), { name: "busy client" }),
+		closesOnceSettled: () => {
+			story.tell("the screen closes at the moment its client settles");
+			return until(engine.activity, isClientSettled, { name: "settled client" }).pipe(Effect.andThen(Effect.sync(() => engine.registry.dispose())));
+		},
 		failRefresh: () => {
 			story.tell("the server fails the announced read");
 			engine.mark = markQuery(engine.registry, engine.view);
@@ -69,6 +73,7 @@ export const completionStory = storyKit({
 			story.tell(`${seconds} seconds pass with the query open`);
 			return TestClock.adjust(`${seconds} seconds`);
 		},
+		settles: () => until(engine.activity, isClientSettled, { name: "settled client" }),
 		shown: () => Effect.sync(() => shown(engine.registry.get(engine.view), (value) => value)),
 		signals: () => Effect.sync(() => engine.registry.get(querySignals(engine.view))),
 		subscriptionAnswered: () =>
@@ -78,6 +83,7 @@ export const completionStory = storyKit({
 				{ name: "answered subscription" },
 			),
 		waiting: () => Effect.sync(() => engine.registry.get(engine.view).waiting),
+		work: () => Effect.map(engine.activity.current, ({ initialQueries, refreshingAtoms }) => ({ initialQueries, refreshingAtoms })),
 	}),
 });
 
