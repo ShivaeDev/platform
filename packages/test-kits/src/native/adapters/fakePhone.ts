@@ -7,9 +7,9 @@ import { pageHost } from "@shivaedev/native/pageHost.ts";
 import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { webView } from "#native/adapters/webView.ts";
-import { webViewHistory } from "#native/adapters/webViewHistory.ts";
 import type { FakePart } from "#native/FakePart.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
+import { webViewHistory } from "#native/webViewHistory.ts";
 
 export interface FakePhoneOptions {
 	readonly app: NativeApp;

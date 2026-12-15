@@ -1,8 +1,8 @@
 import { KeychainAccess, type SecureStoragePlugin } from "@aparajita/capacitor-secure-storage";
 import { SystemBarsStyle, WebPlugin } from "@capacitor/core";
 import { Deferred, Effect } from "effect";
-import type { PageHistory } from "@shivaedev/native/client/adapters/pageHistory.ts";
 import type { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
+import type { PageHistory } from "@shivaedev/native/client/pageHistory.ts";
 import { iphoneBottom } from "#native/pageBottom.ts";
 
 export type PhoneSystem = "Android" | "iOS";

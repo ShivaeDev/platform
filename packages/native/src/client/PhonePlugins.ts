@@ -2,7 +2,7 @@ import { SecureStorage, type SecureStoragePlugin } from "@aparajita/capacitor-se
 import { App, type AppPlugin } from "@capacitor/app";
 import { Capacitor, type CapacitorGlobal, registerPlugin, SystemBars } from "@capacitor/core";
 import { Context } from "effect";
-import { type PageHistory, pageHistory } from "#client/adapters/pageHistory.ts";
+import { type PageHistory, pageHistory } from "#client/pageHistory.ts";
 import { NATIVE_PAGE } from "#nativePage.ts";
 
 // The generated projects hold this plugin themselves. Only Android has to be shown the page's color, because WebKit follows the page, and

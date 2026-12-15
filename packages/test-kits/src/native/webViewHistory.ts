@@ -1,4 +1,4 @@
-import type { PageHistory } from "@shivaedev/native/client/adapters/pageHistory.ts";
+import type { PageHistory } from "@shivaedev/native/client/pageHistory.ts";
 import { domHistoryIndex } from "@shivaedev/test-story/server/adapters/domHistoryIndex.ts";
 
 // The page's history as Android's WebView keeps it from where the app started. Its back button leaves out an entry once the page added the
