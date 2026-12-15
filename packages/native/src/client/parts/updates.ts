@@ -2,12 +2,14 @@ import { Effect, Queue } from "effect";
 import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
 import { PageUpdateFailed } from "#client/PageUpdateFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
+import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { offerPageUpdates } from "#client/pageUpdate.ts";
 import { offeredPage, rolledBackPage } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
 import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
-import { rememberLeftRoute, restartsInto } from "#client/parts/routeAfterUpdate.ts";
+import { restartInto } from "#client/parts/restartInto.ts";
+import { rememberLeftRoute } from "#client/parts/routeAfterUpdate.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -52,6 +54,7 @@ const recallRollback = Effect.fnUntraced(function* (updater: PageUpdater, report
 const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { publicKey }: Updates, updater: PageUpdater, asked: Queue.Queue<void>) {
 	const drawn = yield* pageBeforeDrawing;
 	const report = yield* failureReports(updater);
+	const phone = yield* PhonePlugins;
 	let next: Effect.Effect<void, PageUpdateFailed> = Effect.void;
 	const show = yield* offerPageUpdates(Effect.suspend(() => next));
 	const offer = Effect.gen(function* () {
@@ -84,7 +87,8 @@ const watchHost = Effect.fn("Native.watchHost")(function* (app: NativeApp, { pub
 		}
 		const ready = page ?? (yield* updater.download(release).pipe(Effect.onError(() => Effect.sync(() => show("none")))));
 		yield* offeredPage.write({ archive: release.archive, version: versionText({ builtAt: release.iat, page: release.page }) });
-		next = Effect.andThen(restartsInto(ready), updater.startPage(ready)).pipe(Effect.tapError(report));
+		// The screen's action runs it, which knows no phone.
+		next = restartInto(updater, ready).pipe(Effect.provideService(PhonePlugins, phone), Effect.tapError(report));
 		return show("ready");
 	}).pipe(Effect.catchTag("PageUpdateFailed", report));
 

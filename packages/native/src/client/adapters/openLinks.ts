@@ -1,11 +1,8 @@
 import { Effect } from "effect";
+import { handleLaunch, launchHandled } from "#client/adapters/launchMark.ts";
 import { launchLink, listen } from "#client/adapters/phoneCalls.ts";
 import { linkPath } from "#client/linkPath.ts";
 import type { NativeApp } from "#NativeApp.ts";
-
-const LAUNCH_HANDLED = "@shivaedev/native/launch-handled";
-
-export const leaveLaunchToThisPage = Effect.sync(() => window.sessionStorage.removeItem(LAUNCH_HANDLED));
 
 // The page starts on the link that launched the app, and later links add a page to go back from. The router reads both from the history.
 export const openLinks = Effect.fn("Native.openLinks")(function* (app: NativeApp) {
@@ -24,11 +21,11 @@ export const openLinks = Effect.fn("Native.openLinks")(function* (app: NativeApp
 	}
 	const launch = yield* launchLink;
 	// The phone still names a link after the page reloads, an iPhone even the latest one, when the person may be elsewhere in the app.
-	if (window.sessionStorage.getItem(LAUNCH_HANDLED) === null) {
+	if (!(yield* launchHandled)) {
 		if (launch !== undefined) {
 			open(launch);
 		}
-		window.sessionStorage.setItem(LAUNCH_HANDLED, "true");
+		yield* handleLaunch;
 	}
 	yield* listen(({ app: phone }) => phone.addListener("appUrlOpen", ({ url }) => open(url)));
 	started = true;

@@ -152,6 +152,13 @@ export const open = Effect.fnUntraced(function* (story: UpdatesStory) {
 	yield* starts(story);
 });
 
+// The app starts again in the same WebView, with its history and the mark of the link that launched it.
+export const reload = Effect.fnUntraced(function* (story: UpdatesStory) {
+	yield* close(story);
+	yield* openOf(story).phone.reloadsPage();
+	yield* open(story);
+});
+
 export const reopen = Effect.fnUntraced(function* (story: UpdatesStory, link?: string) {
 	yield* close(story);
 	yield* openOf(story).phone.closesAndReopens(link);

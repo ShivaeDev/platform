@@ -1,7 +1,10 @@
 import { Effect, Option } from "effect";
+import { launchHandled } from "#client/adapters/launchMark.ts";
 import { offeredPage, rolledBackPage, unconfirmedStarts } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
-import { leftRoute, reopenRoute, startsInto } from "#client/parts/routeAfterUpdate.ts";
+import { reopenRoute } from "#client/parts/reopenRoute.ts";
+import { restartInto, startInto } from "#client/parts/restartInto.ts";
+import { leftRoute } from "#client/parts/routeAfterUpdate.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -52,7 +55,6 @@ export const pageAtStart = Effect.fnUntraced(function* (app: NativeApp) {
 	}
 	const waiting = (yield* updater.held).find(({ checksum, status }) => status === "pending" && checksum === offered.archive);
 	if (waiting !== undefined && (yield* stillOffered(app, updater, offered.archive))) {
-		yield* startsInto(waiting, left);
-		yield* updater.startPage(waiting);
+		yield* (yield* launchHandled) ? restartInto(updater, waiting) : startInto(updater, waiting, left);
 	}
 });
