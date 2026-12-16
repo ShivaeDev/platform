@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.8 - 2026-12-16
+
+### Fixed
+
+- A session lookup that is cancelled while the server shuts down ends as cancelled. Better Auth no longer logs it as an `INTERNAL_SERVER_ERROR` with "Pinned connection was released". A query that fails before the cancellation is still logged, also when the server shuts down right after it.
+
 ## 0.55.7 - 2026-12-15
 
 ### Changed
