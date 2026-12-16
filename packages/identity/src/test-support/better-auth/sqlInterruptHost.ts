@@ -7,6 +7,7 @@ import { signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
+import { heldDatabase } from "#test/better-auth/heldDatabase.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 
 export type AuthCall = "session lookup" | "provider-account lookup" | "mounted request";
@@ -14,11 +15,17 @@ const SessionReply = Schema.Struct({ user: Schema.Struct({ name: Schema.String }
 const ORIGIN = "http://localhost:3000";
 // Better Auth sees only the request, so the caller rides along in a header to tell whose calls are still unwinding.
 const CALLER = "x-story-caller";
+const isRefusal = Schema.is(Schema.Struct({ body: Schema.Struct({ code: Schema.String }) }));
+
+function answerCode(reason: unknown): string {
+	return isRefusal(reason) ? reason.body.code : String(reason);
+}
 
 export const sqlInterruptHost = Effect.gen(function* () {
+	const held = heldDatabase(yield* betterAuthDatabase());
 	const options = {
 		"baseURL": ORIGIN,
-		database: yield* betterAuthDatabase(),
+		database: held.pool,
 		plugins: [testUtils()],
 		session: { cookieCache: { enabled: false } },
 	};
@@ -47,7 +54,17 @@ export const sqlInterruptHost = Effect.gen(function* () {
 	aroundApi(mounted.auth, "getSession", (headers, lookup) => track(headers, lookup()));
 	aroundApi(mounted.auth, "listUserAccounts", (headers, lookup) => track(headers, lookup()));
 	const { provider } = mounted.sessions;
+	function settledCalls(caller?: string) {
+		return Effect.suspend(() => {
+			const started = caller === undefined ? [...calls.values()].flat() : calls.get(caller);
+			return started === undefined
+				? Effect.die(new Error(`${caller} started no Better Auth call`))
+				: Effect.promise(() => Promise.allSettled(started));
+		});
+	}
 	return {
+		answers: (caller: string) =>
+			Effect.map(settledCalls(caller), (settled) => settled.map((call) => (call.status === "rejected" ? answerCode(call.reason) : "answered"))),
 		call: Effect.fnUntraced(function* (kind: AuthCall, signedIn: Headers, caller: string) {
 			const headers = new Headers(signedIn);
 			headers.set(CALLER, caller);
@@ -61,18 +78,13 @@ export const sqlInterruptHost = Effect.gen(function* () {
 			}
 			return session.user.name;
 		}),
+		held,
 		mint: () =>
 			signedInUser(mounted.auth, {
 				email: "alice@interrupt.test",
 				name: "alice",
 				providerAccounts: [{ accountId: "alice-github", providerId: "github" }],
 			}),
-		settled: (caller?: string) =>
-			Effect.suspend(() => {
-				const started = caller === undefined ? [...calls.values()].flat() : calls.get(caller);
-				return started === undefined
-					? Effect.die(new Error(`${caller} started no Better Auth call`))
-					: Effect.promise(() => Promise.allSettled(started)).pipe(Effect.asVoid);
-			}),
+		settled: (caller?: string) => Effect.asVoid(settledCalls(caller)),
 	};
 });
