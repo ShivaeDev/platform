@@ -377,6 +377,18 @@ Set `LISTEN_DATABASE_URL` to a direct or session-mode connection when `DATABASE_
 
 Database-backed hosts enable PostgreSQL change delivery by default and serve each contract's reserved change stream under its middleware. After a command handler succeeds, its declared invalidation keys publish without repeating keys already announced by repository commits. The handler keeps ownership of its transactions and error mapping. `config.changes.channel` overrides the app-derived default, and heartbeat and retry settings remain optional. Use the same application name or channel across web and worker processes. A worker can provide `appDatabase({ migrations, config, postgresSettings })` without starting HTTP. See [commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) for defaults and limits.
 
+### Send other hosts to the public origin
+
+When the application answers on more than one host, such as `example.com` beside `www.example.com`, list the others as `aliasHosts`:
+
+```ts
+appHost({ aliasHosts: ["example.com"], group, handlers, sessions });
+```
+
+A request for an alias host gets a permanent redirect (308, which keeps the method and body) to the same path and query on `PUBLIC_URL`, so the app never runs on a second origin: no page, RPC call or sign-in is served there. The host reads the alias from `X-Forwarded-Host` only when the peer matches `TRUSTED_PROXY`, and from `Host` otherwise. Only the request's path and query are carried over, so an address such as `//elsewhere.example` stays on the public origin. `PUBLIC_URL`'s own host is never treated as an alias, so the same list works in every deployment.
+
+Paths under `/.well-known/` are answered on the alias itself, because password managers and Apple read files such as `assetlinks.json` and `apple-app-site-association` from the host they ask and follow no redirect. The application's own routes and static files there answer as usual, and a missing one is not found: the SPA's page is never served in its place.
+
 ### Public client configuration
 
 Use one `publicConfig` declaration per application as the one path for server configuration that a client needs. Declare only public fields in a shared Schema; the declaration creates a standard contract query, so applications write no config RPC. Keep private configuration in server modules.
