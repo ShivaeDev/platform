@@ -7,6 +7,8 @@ import { Busy, Counter, Level, shared, type Tree } from "#modules/refused/shared
 
 class Hidden extends Schema.TaggedError<Hidden>()("Hidden", { message: Schema.String }) {}
 
+export class Doomed extends Schema.TaggedError<Doomed>()("Doomed", { message: Schema.String }) {}
+
 class Secret extends Schema.Class<Secret>("Secret")({ code: Schema.String }) {}
 
 const Draft = Schema.Struct({ title: Schema.String });
@@ -147,6 +149,14 @@ export const FailsUnexported = query("failsUnexported", {
 	reads: () => [shared.list],
 	*run() {
 		yield* new Hidden({ message: "hidden" });
+		return 1;
+	},
+});
+
+export const FailsLocal = query("failsLocal", {
+	reads: () => [shared.list],
+	*run() {
+		yield* new Doomed({ message: "doomed" });
 		return 1;
 	},
 });

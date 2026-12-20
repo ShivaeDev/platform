@@ -69,14 +69,17 @@ export function discordDirectory() {
 	const state = {
 		bot,
 		channels: new Map<string, DiscordChannelSeed>(),
+		closedDirectMessages: new Set<string>(),
 		directMessages: new Map<string, string>(),
 		guilds: new Map<string, DiscordGuildSeed>(),
 		members: new Map<string, DiscordMember>(),
 		roles: new Map<string, DiscordRoleSeed>(),
 		threads: new Map<string, DiscordThreadSeed & { readonly guild: string | undefined }>(),
+		tokens: new Set(["story-discord-token"]),
 		users: new Map<string, DiscordUser>([[bot.id, bot]]),
 	};
 	const controls = {
+		acceptToken: (token: string) => Effect.sync(() => void state.tokens.add(token)),
 		addChannel: (channel: DiscordChannelSeed) => Effect.sync(() => void state.channels.set(channel.id, channel)),
 		addGuild: (guild: DiscordGuildSeed) => Effect.sync(() => void state.guilds.set(guild.id, guild)),
 		addMember: (member: DiscordMemberSeed) =>
@@ -104,6 +107,16 @@ export function discordDirectory() {
 					username: user.username,
 				});
 			}),
+		archiveThread: (id: string, archivedAt: string) =>
+			Effect.suspend(() => {
+				const thread = state.threads.get(id);
+				if (thread === undefined) {
+					return Effect.die(new Error(`The fake Discord has no thread ${id}`));
+				}
+				state.threads.set(id, { ...thread, archivedAt });
+				return Effect.void;
+			}),
+		refuseDirectMessages: (user: string) => Effect.sync(() => void state.closedDirectMessages.add(user)),
 	};
 	return { controls, state };
 }

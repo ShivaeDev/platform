@@ -94,15 +94,20 @@ export function discordMessages(directory: DiscordDirectory) {
 		return message?.channel_id === request.params.channel ? message : undefined;
 	}
 	const routes = {
-		create: botRoute({
+		create: botRoute(directory, {
 			method: "POST",
 			path: "/channels/:channel/messages",
 			reply: (request) => {
+				const channel = request.params.channel ?? "";
+				const recipient = [...directory.directMessages].find(([, dm]) => dm === channel)?.[0];
+				if (recipient !== undefined && directory.closedDirectMessages.has(recipient)) {
+					return discordError(403, 50_007, "Cannot send messages to this user");
+				}
 				const fields = messageFields(request.body.toString(), true);
-				return isReply(fields) ? fields : post(request.params.channel ?? "", directory.bot.id, fields);
+				return isReply(fields) ? fields : post(channel, directory.bot.id, fields);
 			},
 		}),
-		edit: botRoute({
+		edit: botRoute(directory, {
 			method: "PATCH",
 			path: "/channels/:channel/messages/:message",
 			reply: (request) => {
@@ -117,8 +122,8 @@ export function discordMessages(directory: DiscordDirectory) {
 				return isReply(fields) ? fields : edit(message, fields);
 			},
 		}),
-		list: botRoute({ path: "/channels/:channel/messages", reply: (request) => messagePage(messages.values(), request) }),
-		remove: botRoute({
+		list: botRoute(directory, { path: "/channels/:channel/messages", reply: (request) => messagePage(messages.values(), request) }),
+		remove: botRoute(directory, {
 			method: "DELETE",
 			path: "/channels/:channel/messages/:message",
 			reply: (request) => {

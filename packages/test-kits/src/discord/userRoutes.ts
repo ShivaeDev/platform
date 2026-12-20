@@ -27,6 +27,10 @@ export function userRoutes(directory: DiscordDirectory) {
 			return invalidForm();
 		}
 		const id = recipient.value.recipientId;
+		if (!/^\d+$/u.test(id)) {
+			const errors = { "recipient_id": { "_errors": [{ code: "NUMBER_TYPE_COERCE", message: `Value "${id}" is not snowflake.` }] } };
+			return { body: { code: 50_035, errors, message: "Invalid Form Body" }, status: 400 };
+		}
 		if (!directory.users.has(id)) {
 			return discordError(404, 10_013, "Unknown User");
 		}
@@ -57,18 +61,18 @@ export function userRoutes(directory: DiscordDirectory) {
 				};
 	}
 	return {
-		archivedThreads: botRoute({ path: "/channels/:channel/threads/archived/public", reply: archivedThreads }),
-		botGuilds: botRoute({ path: "/users/@me/guilds", reply: botGuilds }),
-		channel: botRoute({
+		archivedThreads: botRoute(directory, { path: "/channels/:channel/threads/archived/public", reply: archivedThreads }),
+		botGuilds: botRoute(directory, { path: "/users/@me/guilds", reply: botGuilds }),
+		channel: botRoute(directory, {
 			path: "/channels/:channel",
 			reply: (request) => {
 				const body = channelBody(directory, request.params.channel ?? "");
 				return body === undefined ? discordError(404, 10_003, "Unknown Channel") : { body };
 			},
 		}),
-		currentUser: botRoute({ path: "/users/@me", reply: () => ({ body: directory.bot }) }),
-		openDirectMessage: botRoute({ method: "POST", path: "/users/@me/channels", reply: openDirectMessage }),
-		user: botRoute({
+		currentUser: botRoute(directory, { path: "/users/@me", reply: () => ({ body: directory.bot }) }),
+		openDirectMessage: botRoute(directory, { method: "POST", path: "/users/@me/channels", reply: openDirectMessage }),
+		user: botRoute(directory, {
 			path: "/users/:user",
 			reply: (request) => {
 				const user = directory.users.get(request.params.user ?? "");
