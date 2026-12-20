@@ -39,6 +39,11 @@ export function usersReadouts(engine: ScreenState, driver: ScreenDriver) {
 				const row = rowOf(engine, name);
 				return row.querySelector("select") === null ? row.querySelectorAll("td > div")[2]?.textContent : driver.within(row).selection("select").value;
 			}),
+		shownRoleName: (name: string) =>
+			Effect.sync(() => {
+				const row = rowOf(engine, name);
+				return row.querySelector("select")?.selectedOptions[0]?.textContent ?? row.querySelectorAll("td > div")[2]?.textContent;
+			}),
 		shownUsername: (name: string) =>
 			Effect.sync(() => rowOf(engine, name).querySelector("td > div > span:nth-child(2)")?.textContent ?? "no username"),
 		shownUsers: () =>
