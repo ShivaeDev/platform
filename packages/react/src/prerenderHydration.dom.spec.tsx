@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { hydratedAt, hydrations, openedFromAppShellAt } from "#test/prerender/hydration.tsx";
+import { aliceRemembered, hydratedAt, hydrations, openedFromAppShellAt } from "#test/prerender/hydration.tsx";
 
 for (const [path, heading] of [
 	["/", "Welcome to Tally"],
@@ -73,5 +73,60 @@ hydrations.it(
 		yield* checkAnswers("alice");
 
 		expect([yield* path(), yield* heading()]).toStrictEqual(["/notes", "Notes"]);
+	},
+);
+
+hydrations.it(
+	"a session remembered on this device hydrates the sent welcome page without a mismatch and keeps it on screen until alice's home replaces it",
+	[aliceRemembered, hydratedAt("/")],
+	function* ({ frames, headingAppears, hydrationProblems }) {
+		yield* headingAppears("Your tallies");
+
+		yield* outcomes([
+			["screens", () => frames(), ["Welcome to Tally", "Your tallies"]],
+			["hydration problems", () => hydrationProblems(), []],
+		]);
+	},
+);
+
+hydrations.it(
+	"following a link from the hydrated welcome page gives the document the about page's title and description",
+	[hydratedAt("/")],
+	function* ({ description, follow, title }) {
+		expect([yield* title(), yield* description()]).toStrictEqual(["Tally", "Count anything, together."]);
+
+		yield* follow("About Tally");
+
+		yield* outcomes([
+			["title", () => title(), "About Tally"],
+			["description", () => description(), "What Tally is for"],
+		]);
+	},
+);
+
+hydrations.it(
+	"following a link from the hydrated about page to a page that names no head gives the document the app's own title and description back",
+	[hydratedAt("/about")],
+	function* ({ description, follow, title }) {
+		expect([yield* title(), yield* description()]).toStrictEqual(["About Tally", "What Tally is for"]);
+
+		yield* follow("Back to the welcome page");
+
+		yield* outcomes([
+			["title", () => title(), "Tally"],
+			["description", () => description(), "Count anything, together."],
+		]);
+	},
+);
+
+hydrations.it(
+	"a signed-in answer on an app page opened from the app shell gives the document that page's title",
+	[openedFromAppShellAt("/notes")],
+	function* ({ checkAnswers, title }) {
+		expect(yield* title()).toBe("Tally");
+
+		yield* checkAnswers("alice");
+
+		expect(yield* title()).toBe("Your notes");
 	},
 );

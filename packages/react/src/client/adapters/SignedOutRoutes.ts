@@ -1,6 +1,7 @@
 import { createElement, type ReactNode, Suspense, use } from "react";
 import { marketingLocation } from "#client/marketingRoutes.ts";
 import type { SignedOutRouter } from "#client/signedOutRouter.ts";
+import { useRouteHead } from "#client/useRouteHead.ts";
 import { RouterProvider } from "#RouterProvider.ts";
 
 export interface SignedOutStart {
@@ -32,6 +33,7 @@ export function SignedOutRoutes({
 	readonly pending: boolean;
 	readonly start: SignedOutStart;
 }): ReactNode {
+	useRouteHead(start.prepared.router);
 	if (start.loaded !== undefined) {
 		return createElement(Suspense, { fallback: checking }, createElement(LoadedRoutes, { start }));
 	}

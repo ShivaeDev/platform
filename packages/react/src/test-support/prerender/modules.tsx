@@ -21,7 +21,13 @@ export const marketingModule = clientModule({}, () => ({
 // The app's own pages: a signed-in page and one that reads the server, neither of which is rendered at build time.
 export const appModule = clientModule({ tally: Counter }, ({ tally }) => ({
 	routes: (root) => [
-		createRoute({ component: () => <h1>Notes</h1>, getParentRoute: () => root, path: "/notes", staticData: { signedIn: true } }),
+		createRoute({
+			component: () => <h1>Notes</h1>,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "Your notes" }] }),
+			path: "/notes",
+			staticData: { signedIn: true },
+		}),
 		createRoute({ component: () => <CountView counter={tally} name="Count" />, getParentRoute: () => root, path: "/count" }),
 	],
 }));

@@ -52,6 +52,18 @@ for (const [answer, token, body] of ANSWERS) {
 	);
 }
 
+host.it(
+	"/prerendered.json serves the build's list of prerendered paths, which a service worker revalidates on every fetch",
+	[prerenderedFiles],
+	function* ({ request }) {
+		const response = yield* request("/prerendered.json");
+
+		expect(response.status).toBe(HttpStatus.fromLiteral("OK"));
+		expect(JSON.parse(response.body)).toStrictEqual({ paths: ["/", "/about"] });
+		expect(response.headers.get("cache-control")).toBe("no-cache");
+	},
+);
+
 host.it("an app route still serves the app shell", [prerenderedFiles], function* ({ request }) {
 	const response = yield* request("/notes", { headers: { accept: "text/html" } });
 

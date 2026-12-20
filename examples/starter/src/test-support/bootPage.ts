@@ -2,8 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { vi } from "vitest";
+import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browserSessionMemory.ts";
+import { forgetSession, rememberSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { themeStorage } from "#client/adapters/themeStorage.ts";
 import { prerender } from "#client/prerender.ts";
@@ -16,6 +19,14 @@ function rootElement() {
 		throw new Error("The page has no #root; load the page first");
 	}
 	return root;
+}
+
+function screen(root: HTMLElement): string {
+	const headings = [...root.querySelectorAll("h1")].map((heading) => heading.textContent);
+	if (headings.length > 0) {
+		return headings.join(" and ");
+	}
+	return root.textContent === "" ? "a blank page" : "no heading";
 }
 
 function inNodeLikeTheBuild<A, E>(effect: Effect.Effect<A, E>) {
@@ -67,7 +78,9 @@ export const bootPage = storyKit({
 				}),
 		);
 		const heading: { element?: Element | null } = {};
-		return { heading, html, sessionHeld: { value: false }, system };
+		const frames: string[] = [];
+		const problems: string[] = [];
+		return { frames, heading, html, problems, sessionHeld: { value: false }, system };
 	},
 	name: "boot page",
 	stages: ["browser"],
@@ -76,11 +89,35 @@ export const bootPage = storyKit({
 			Effect.gen(function* () {
 				tell("the bundle runs and starts the app in the page's root");
 				const auth = appAuth({ baseUrl: location.origin, sessionHeld: engine.sessionHeld.value }).auth;
+				const root = rootElement();
+				engine.frames.push(screen(root));
+				const observer = new MutationObserver(() => {
+					engine.frames.push(screen(root));
+				});
+				observer.observe(root, { characterData: true, childList: true, subtree: true });
+				yield* Effect.addFinalizer(() => Effect.sync(() => observer.disconnect()));
+				// React reports a mismatch between the sent markup and its first render as a recoverable error on the console.
+				const errors = console.error;
+				yield* Effect.acquireRelease(
+					Effect.sync(() => {
+						console.error = (...args: unknown[]) => {
+							engine.problems.push(args.map(String).join(" "));
+						};
+					}),
+					() =>
+						Effect.sync(() => {
+							console.error = errors;
+						}),
+				);
 				yield* Effect.acquireRelease(
 					Effect.promise(() => reactAct(async () => startApp(rootElement(), auth))),
 					(root) => Effect.sync(() => reactAct(() => root.unmount())),
 				);
 			}),
+		frames: () => Effect.sync(() => engine.frames.filter((frame, index) => frame !== engine.frames[index - 1])),
+		sessionTakesOver: () =>
+			screenDriver({ act: reactAct, pending: () => engine.heading.element?.isConnected === true, root: rootElement(), tell }).settle(),
+		hydrationProblems: () => Effect.sync(() => [...engine.problems]),
 		documentMarks: () => Effect.sync(() => [...document.documentElement.attributes].map(({ name, value }) => `${name}="${value}"`)),
 		headingKept: () =>
 			Effect.sync(() => {
@@ -147,4 +184,13 @@ export const sessionCheckRunning = bootPage.trait("browser", "the session check 
 	Effect.sync(() => {
 		engine.sessionHeld.value = true;
 	}),
+);
+
+export const sessionRemembered = bootPage.trait("browser", "alice's last verified session is remembered on this device", () =>
+	Effect.acquireRelease(
+		rememberSession({ session: { expiresAt: new Date("2099-01-01T00:00:00.000Z"), id: "alice-session" }, user: { id: "alice" } }).pipe(
+			Effect.provide(browserSessionMemory),
+		),
+		() => forgetSession.pipe(Effect.provide(browserSessionMemory)),
+	).pipe(Effect.asVoid),
 );

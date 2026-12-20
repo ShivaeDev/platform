@@ -23,6 +23,7 @@ export interface PrerenderedPage {
 
 export interface PrerenderRouting extends SessionRouting {
 	readonly auth: RegisteredAuth;
+	readonly image?: string | undefined;
 }
 
 type Meta = NonNullable<NonNullable<AnyRouteMatch["meta"]>[number]>;
@@ -39,11 +40,31 @@ function routerAt(app: ClientApp, routing: PrerenderRouting, history: RouterHist
 	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make()).router;
 }
 
+function attributeOf(meta: Meta, name: string): unknown {
+	return Object.entries(meta).find(([key]) => key === name)?.[1];
+}
+
+function contentNamed(metas: readonly Meta[], key: "name" | "property", value: string): unknown {
+	const found = metas.findLast((meta) => attributeOf(meta, key) === value);
+	return found === undefined ? undefined : attributeOf(found, "content");
+}
+
+function openGraph(metas: readonly Meta[], image: string | undefined): readonly Meta[] {
+	const derived = [
+		["og:title", metas.map((meta) => attributeOf(meta, "title")).findLast((title) => typeof title === "string")],
+		["og:description", contentNamed(metas, "name", "description")],
+		["og:image", image],
+	] as const;
+	return derived.flatMap(([property, content]) =>
+		typeof content === "string" && contentNamed(metas, "property", property) === undefined ? [{ content, property }] : [],
+	);
+}
+
 const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const router = routerAt(app, routing, createMemoryHistory({ initialEntries: [path] }));
 	yield* routerLoad(path, router);
-	const metas = router.state.matches.flatMap((match) => match.meta ?? []);
-	const elements = metas.flatMap((meta, index) => (meta === undefined ? [] : (headElement(meta, index) ?? [])));
+	const metas = router.state.matches.flatMap((match) => match.meta ?? []).filter((meta) => meta !== undefined);
+	const elements = [...metas, ...openGraph(metas, routing.image)].flatMap((meta, index) => headElement(meta, index) ?? []);
 	return elements.length === 0 ? "" : renderToStaticMarkup(createElement("head", null, elements)).replace(/^<head>|<\/head>$/gu, "");
 });
 
