@@ -1,17 +1,17 @@
 import { Cause, Clock, Deferred, Effect, Exit, Fiber } from "effect";
 import { batchClockOffset, databaseNow } from "#server/adapters/batchClockOffset.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
+import { failAttempt } from "#server/adapters/failAttempt.ts";
 import { deadlineLogged, failureLogged } from "#server/attemptLog.ts";
 import { deadlineOf, validateDeadline } from "#server/deadlineOf.ts";
 import { deferredAttempt } from "#server/deferral.ts";
 import { type PgBossError, toPgBossError } from "#server/error.ts";
-import { failureOutput } from "#server/failureOutput.ts";
 import type { WorkerJob } from "#server/job.ts";
 import { settleBound, waitForBatchExpiry } from "#server/waitForBatchExpiry.ts";
 
 function settleAttempt(
 	complete: NonNullable<PgBossClient["complete"]>,
-	fail: NonNullable<PgBossClient["fail"]>,
+	fail: ReturnType<typeof failAttempt>,
 	name: string,
 	job: WorkerJob<unknown>,
 	exit: Exit.Exit<unknown, unknown>,
@@ -21,7 +21,7 @@ function settleAttempt(
 	}
 	return Effect.tryPromise({
 		catch: (error) => toPgBossError("settle", error, name),
-		try: () => (Exit.isSuccess(exit) ? complete(name, job) : fail(name, job, failureOutput(exit.cause))),
+		try: () => (Exit.isSuccess(exit) ? complete(name, job) : fail(name, job, exit.cause)),
 	});
 }
 
@@ -75,6 +75,7 @@ export function batchHandler<R>(
 	if (complete === undefined || fail === undefined) {
 		throw new TypeError("This pg-boss client does not support complete and fail");
 	}
+	const failed = failAttempt(client, schema, fail);
 	// pg-boss aborts every signal of a batch when its own batch timeout fires, which can come before this handler's deadline timer.
 	// So a job left to pg-boss is logged as timed out when its claim ends after its window has passed on PostgreSQL's clock.
 	const deadlineWhenReleased = Effect.fnUntraced(function* (job: WorkerJob<unknown>, released: Deferred.Deferred<void>) {
@@ -117,7 +118,7 @@ export function batchHandler<R>(
 		if (ended !== "ended") {
 			return ended;
 		}
-		yield* settleAttempt(complete, fail, name, job, exit);
+		yield* settleAttempt(complete, failed, name, job, exit);
 		if (Exit.isFailure(exit) || exit.value === deferredAttempt) {
 			yield* afterRetry(job);
 		}

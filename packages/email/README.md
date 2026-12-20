@@ -103,6 +103,12 @@ Each auth message becomes one job, addressed to the new address for `ConfirmNewA
 
 `mailerLayer()` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share. Only under `NODE_ENV=development` or `test` is it the development `Mailer`, which prints each message to the terminal; `pnpm dev` from `@shivaedev/server` sets `development`. Every other process, including one with no `NODE_ENV` or with `staging`, is a deployment: it requires `EMAIL_FROM` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`, and a missing variable fails the worker's startup with a configuration error naming it, so a forgotten setting never prints live links to the log.
 
+### When Resend refuses an email
+
+A failed attempt's log line and the job's failure name Resend's HTTP status and error type, such as `Resend could not deliver the email: 403 validation_error`. Resend's own message can quote the recipient, so it stays redacted.
+
+When Resend answers 422, the message itself is invalid, such as a malformed recipient. The mailer fails with `PermanentFailure` from `@shivaedev/jobs/server/PermanentFailure.ts`, so the job fails on its first attempt and stays listed as failed. A 429 defers the job to the time Resend gives. Every other failure, such as a bad API key, an unverified domain, a server error or a dropped connection, fails with `MailerError` and keeps its retries.
+
 ### Read email in stories
 
 Install `@shivaedev/test-kits` as a development dependency. In a scoped story setup, acquire `inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` and provide its `mailerLayer` to the real worker. It uses the Resend SDK against a loopback fake HTTP endpoint.

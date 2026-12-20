@@ -1,4 +1,4 @@
-import { Clock, Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
+import { Cause, Clock, Config, ConfigProvider, Effect, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -77,11 +77,22 @@ export const email = storyKit({
 					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
 					return JSON.stringify(yield* jobs.failedJobs(Emails.queue, { limit: 10 }));
 				}),
+			failedOutputs: () =>
+				Effect.gen(function* () {
+					const jobs = yield* Emails.Jobs.pipe(Effect.provideContext(engine.producerContext));
+					return (yield* jobs.failedJobs(Emails.queue, { limit: 10 })).jobs.map(({ output }) => output);
+				}),
 			fallbackRetryDelayPasses: () => {
 				story.tell("the one-second fallback retry delay passes");
 				return engine.testing.timePasses("1 second");
 			},
-			logs: () => Effect.map(engine.logs.messages(), (messages) => JSON.stringify(messages)),
+			loggedFailures: () =>
+				Effect.sync(() =>
+					engine.logs.logs
+						.filter(({ annotations }) => annotations["job.outcome"] === "failed")
+						.map(({ cause }) => Cause.prettyErrors(cause).map(({ message }) => message)),
+				),
+			logs: () => Effect.sync(() => JSON.stringify(engine.logs.logs.map(({ cause, message }) => [message, Cause.pretty(cause)]))),
 			nextEmail: () => engine.mail.nextEmail,
 			nextLink: () => Effect.flatMap(engine.mail.nextEmail, emailLink),
 			providerRequests: () =>

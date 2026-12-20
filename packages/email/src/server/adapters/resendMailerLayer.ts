@@ -1,7 +1,8 @@
-import { Config, DateTime, Effect, Layer, Redacted } from "effect";
-import { Resend } from "resend";
+import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { type ErrorResponse, Resend } from "resend";
 import { parseRetryAfter } from "@shivaedev/http/parseRetryAfter.ts";
 import { RetryAt } from "@shivaedev/jobs/server/definition.ts";
+import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
 import type { Email } from "#Email.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { MailerError } from "#server/MailerError.ts";
@@ -15,6 +16,16 @@ export function resendMailerLayer(config: Config.Config<Redacted.Redacted<string
 			return { send: sendEmail(resend) };
 		}),
 	);
+}
+
+// Resend answers 422 when the message itself is invalid. Its other refusals, such as a bad key or an unverified domain, can be put right.
+const MESSAGE_REFUSED = 422;
+const isStatus = Schema.is(Schema.Int);
+const isErrorType = Schema.is(Schema.String.check(Schema.isPattern(/^[a-z_]+$/u)));
+
+// Resend's message can quote the recipient, so only its status and error type are read into the open.
+function answerOf({ name, statusCode }: ErrorResponse) {
+	return { ...(isStatus(statusCode) ? { status: statusCode } : {}), ...(isErrorType(name) ? { type: name } : {}) };
 }
 
 function sendEmail(resend: Resend) {
@@ -37,9 +48,10 @@ function sendEmail(resend: Resend) {
 					reason: "Resend rate limit",
 				});
 			}
-			return yield* new MailerError({
-				original: Redacted.make(response.error),
-				...(response.error.statusCode === null ? {} : { status: response.error.statusCode }),
-			});
+			const error = new MailerError({ original: Redacted.make(response.error), ...answerOf(response.error) });
+			if (error.status === MESSAGE_REFUSED) {
+				return yield* new PermanentFailure({ reason: error.message });
+			}
+			return yield* error;
 		});
 }
