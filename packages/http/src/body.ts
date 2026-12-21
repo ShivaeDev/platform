@@ -1,6 +1,7 @@
 import { Effect, Schema, Stream } from "effect";
 import type { HttpClientResponse } from "effect/http";
 import { InvalidBodyLimit, ResponseBodyTooLarge } from "#errors.ts";
+import { releaseBody } from "#releaseBody.ts";
 
 export const readBoundedBody = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse, limit: number) {
 	const empty = response.request.method === "HEAD" || response.status === 204 || response.status === 205 || response.status === 304;
@@ -8,7 +9,7 @@ export const readBoundedBody = Effect.fnUntraced(function* (response: HttpClient
 	const length = response.headers["content-length"];
 	const oversized = response.headers["content-encoding"] === undefined && length !== undefined && Number(length) > limit;
 	if (invalid || empty || oversized) {
-		yield* Effect.scoped(Stream.toPull(response.stream));
+		yield* releaseBody(response);
 		if (invalid) {
 			return yield* new InvalidBodyLimit({ limit });
 		}

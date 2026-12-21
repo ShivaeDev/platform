@@ -1,13 +1,15 @@
 import { Cache, type Duration, Effect, Exit, Option, Schema } from "effect";
-import { HttpClient, HttpClientRequest, UrlParams } from "effect/http";
+import { HttpClient, HttpClientRequest, type HttpClientResponse, UrlParams } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
+import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
 import { errorBody } from "#errorBody.ts";
 import { InvalidBodyLimit, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
-import { loggedUrl, type PathScrub, privateExchange, scrubPath } from "#privateExchange.ts";
+import { logRequest } from "#logRequest.ts";
+import { type PathScrub, privateExchange, scrubPath } from "#privateExchange.ts";
 import { RequestKey } from "#RequestKey.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
@@ -79,6 +81,7 @@ export interface ApiClientOptions<TSchema extends Schema.Constraint, TError = ne
 // R holds the services the payload schema needs to decode: none for a plain Struct.
 export interface ApiClient<A, R = never, TError = never> {
 	readonly read: (request: HttpClientRequest.HttpClientRequest | string) => Effect.Effect<Option.Option<A>, ApiClientFailure<TError>, R>;
+	readonly send: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void, ApiClientFailure<TError>>;
 	readonly write: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<A, ApiClientFailure<TError>, R>;
 }
 
@@ -94,22 +97,18 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 	function timedOut() {
 		return new ApiClientError({ reason: "timeout", source: options.source });
 	}
-	function exchange<TAnswer>(
+	function decoded(response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) {
+		return Effect.flatMap(response, (answered) => readBoundedJson(answered, options.bodyLimit, options.schema));
+	}
+	function exchange<TAnswer, R>(
 		request: HttpClientRequest.HttpClientRequest,
-		answer: <E, R>(response: Effect.Effect<TSchema["Type"], E, R>) => Effect.Effect<TAnswer, E, R>,
+		answer: (response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) => Effect.Effect<TAnswer, unknown, R>,
 	) {
 		const exchanged = Effect.gen(function* () {
-			yield* Effect.logDebug("Outside API request").pipe(
-				Effect.annotateLogs({
-					method: request.method,
-					source: options.source,
-					url: loggedUrl(request.url, options.privatePath),
-				}),
-			);
-			const response = yield* options.privatePath
+			yield* logRequest(request, options.source, options.privatePath);
+			return yield* options.privatePath
 				? privateExchange(request).pipe(Effect.provideService(HttpClient.HttpClient, native))
 				: client.execute(request);
-			return yield* readBoundedJson(response, options.bodyLimit, options.schema);
 		}).pipe(
 			answer,
 			Effect.mapError((error) =>
@@ -127,14 +126,17 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		return guarded.pipe(Effect.catch((error) => (errorBodies.typed(error) ? Effect.fail(error) : Effect.die(error))));
 	}
 	function fetch(request: HttpClientRequest.HttpClientRequest) {
-		return exchange(request, absentWhenNotFound);
+		return exchange(request, (response) => absentWhenNotFound(decoded(response)));
 	}
 	function write(request: HttpClientRequest.HttpClientRequest) {
-		return exchange(request, (response) => response);
+		return exchange(request, decoded);
+	}
+	function send(request: HttpClientRequest.HttpClientRequest) {
+		return exchange(request, accepted);
 	}
 	const { cacheFor } = options;
 	if (cacheFor === undefined) {
-		return { read: (request) => fetch(typeof request === "string" ? HttpClientRequest.get(request) : request), write };
+		return { read: (request) => fetch(typeof request === "string" ? HttpClientRequest.get(request) : request), send, write };
 	}
 	const cache = yield* Cache.makeWith((key: RequestKey) => fetch(key.request), {
 		capacity: CACHE_CAPACITY,
@@ -144,5 +146,5 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		const resolved = typeof request === "string" ? HttpClientRequest.get(request) : request;
 		return ["Empty", "Uint8Array"].includes(resolved.body._tag) ? Cache.get(cache, new RequestKey(resolved)) : fetch(resolved);
 	}
-	return { read, write };
+	return { read, send, write };
 });
