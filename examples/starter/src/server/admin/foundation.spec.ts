@@ -34,7 +34,7 @@ foundationAdmin.it(
 		}
 		expect(yield* jobDetail("operator", "email.auth-emails", jobs[0].id)).toMatchObject({
 			data: { kind: "ResetPassword", to: "operator@app.test", url: "<redacted>" },
-			output: { message: "Resend could not deliver the email" },
+			output: { message: "Resend could not deliver the email: 400 validation_error" },
 			queue: "email.auth-emails",
 			state: "failed",
 		});
