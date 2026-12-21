@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.9 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/github` from 0.27.0 to 0.27.1.
+- Update `@shivaedev/http` from 0.17.0 to 0.18.0.
+
 ## 0.15.8 - 2026-12-21
 
 ### Changed

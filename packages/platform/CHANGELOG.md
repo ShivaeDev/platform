@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.72.3 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.37.0 to 0.37.1.
+- Update `@shivaedev/agent-opencode` from 0.7.6 to 0.7.7.
+- Update `@shivaedev/discord` from 0.9.4 to 0.9.5.
+- Update `@shivaedev/email` from 0.12.0 to 0.12.1.
+- Update `@shivaedev/github` from 0.27.0 to 0.27.1.
+- Update `@shivaedev/http` from 0.17.0 to 0.18.0.
+- Update `@shivaedev/identity` from 0.56.0 to 0.56.1.
+- Update `@shivaedev/mcp` from 0.15.11 to 0.15.12.
+- Update `@shivaedev/native` from 0.10.7 to 0.10.8.
+- Update `@shivaedev/react` from 0.80.0 to 0.80.1.
+- Update `@shivaedev/server` from 0.60.0 to 0.60.1.
+- Update `@shivaedev/webhooks` from 0.15.8 to 0.15.9.
+
 ## 0.72.2 - 2026-12-21
 
 ### Changed
