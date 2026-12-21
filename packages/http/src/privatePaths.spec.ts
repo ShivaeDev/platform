@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { outsideReply, readApis } from "#test/http-client/readApis.ts";
+import { outsideJsonText, outsideReply, readApis } from "#test/http-client/readApis.ts";
 
 readApis.it(
 	"a client whose paths are private names only the outside host in its span, its request log and its failure, while another client's span keeps its path",
@@ -71,7 +71,20 @@ readApis.it(
 
 		yield* outcomes([
 			["answer", () => answer(), "orders: status 409"],
-			["failure excerpt", () => failureExcerpt(), '{"error":"closed","order":<redacted>}'],
+			["failure excerpt", () => failureExcerpt(), '{"error":"closed","order":"<redacted>"}'],
+		]);
+	},
+);
+
+readApis.it(
+	"a private client whose error body repeats a 19-digit order id as a number, which JSON rounds, still leaves the id out",
+	[outsideJsonText('{"error":"closed","order":1234567890123456789}', 409)],
+	function* ({ answer, failureExcerpt, readOrder }) {
+		yield* readOrder("orders", "1234567890123456789");
+
+		yield* outcomes([
+			["answer", () => answer(), "orders: status 409"],
+			["failure excerpt", () => failureExcerpt(), '{"error":"closed","order":"<redacted>"}'],
 		]);
 	},
 );

@@ -30,7 +30,7 @@ function statusFailure(
 ) {
 	const raw = error.bodyExcerpt;
 	const decoded = raw === undefined ? Option.none() : decodeError(raw, scrub);
-	const bodyExcerpt = raw === undefined || scrub === undefined ? raw : scrub.text(raw);
+	const bodyExcerpt = raw === undefined || scrub === undefined ? raw : scrub.excerpt(raw);
 	const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
 	return new ApiClientError({
 		reason: "status",

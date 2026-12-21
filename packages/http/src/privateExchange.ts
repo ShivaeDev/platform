@@ -22,40 +22,51 @@ export function shownUrl(url: string) {
 }
 
 export interface PathScrub {
+	readonly excerpt: (excerpt: string) => string;
 	readonly text: (text: string) => string;
 	readonly value: (value: unknown) => unknown;
 }
 
 const decodedPart = Option.liftThrowable(decodeURIComponent);
+const parsedJson = Option.liftThrowable((text: string): unknown => JSON.parse(text));
 function decoded(part: string) {
 	return Option.getOrElse(decodedPart(part), () => part);
 }
 
 // Outside APIs often repeat the path or its ids in an error body, so a private client's failure loses the path and each segment that
 // maskedPath takes for an id, wherever they stand whole, also decoded. Words such as `orders` stay; `v1` has a digit, so it counts as an id.
+// A JSON excerpt arrives re-serialised, its long numbers already rounded, so it is scrubbed as JSON, with numbers compared as numbers.
 export function scrubPath(url: string): PathScrub {
 	const { pathname } = new URL(url, "http://outside.invalid");
 	const ids = pathname.split("/").filter(isIdentifierSegment);
 	const parts = [...new Set([pathname, ...ids].flatMap((part) => [part, decoded(part)]))]
 		.filter((part) => part !== "/" && part !== "")
 		.toSorted((a, b) => b.length - a.length);
-	const numbers = new Set(ids.map(decoded).filter((id) => /^\d+$/u.test(id)));
-	function text(excerpt: string) {
-		return parts.reduce((scrubbed, part) => replaceWhole(scrubbed, part, "<redacted>"), excerpt);
+	const numbers = new Set(
+		ids
+			.map(decoded)
+			.filter((id) => /^\d+$/u.test(id))
+			.map(Number),
+	);
+	function text(written: string) {
+		return parts.reduce((scrubbed, part) => replaceWhole(scrubbed, part, "<redacted>"), written);
 	}
 	function value(json: unknown): unknown {
 		if (typeof json === "string") {
 			return text(json);
 		}
 		if (typeof json === "number") {
-			return numbers.has(String(json)) ? "<redacted>" : json;
+			return numbers.has(json) ? "<redacted>" : json;
 		}
 		if (Array.isArray(json)) {
 			return json.map(value);
 		}
 		return Predicate.isObject(json) ? Object.fromEntries(Object.entries(json).map(([key, nested]) => [text(key), value(nested)])) : json;
 	}
-	return { text, value };
+	function excerpt(scrubbed: string) {
+		return Option.match(parsedJson(scrubbed), { onNone: () => text(scrubbed), onSome: (json) => JSON.stringify(value(json)) });
+	}
+	return { excerpt, text, value };
 }
 
 function describe(span: Tracer.Span | undefined, response: HttpClientResponse.HttpClientResponse) {

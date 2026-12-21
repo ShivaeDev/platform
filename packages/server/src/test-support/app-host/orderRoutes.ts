@@ -9,6 +9,7 @@ const items = Effect.gen(function* () {
 	const { url } = yield* HttpServerRequest.HttpServerRequest;
 	yield* Effect.logInfo(`Loading the items of ${url}`);
 	yield* Effect.void.pipe(Effect.withSpan("load items", { attributes: { "app.address": url } }));
+	yield* Effect.void.pipe(Effect.withSpan(`load ${url}`));
 	return HttpServerResponse.text("items");
 });
 const broken = Effect.gen(function* () {

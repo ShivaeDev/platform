@@ -3,7 +3,7 @@ import { redactRecord } from "@shivaedev/errors/redact.ts";
 import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { type HostRedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
-import { requestPathMask } from "#requestPathMask.ts";
+import { requestPathMask, requestTextMask } from "#requestPathMask.ts";
 
 function redactLinks(values: readonly Tracer.SpanLink[], sensitive: SensitiveKey) {
 	return values.map((link) => ({ ...link, attributes: redactRecord(link.attributes, sensitive) }));
@@ -49,7 +49,10 @@ export function redactingTracer(sensitive: HostRedactionPolicy) {
 						onNone: () => undefined,
 						onSome: (parent) => (parent._tag === "Span" ? parent.attributes.get("rpc.method") : undefined),
 					});
-					const span = tracer.span({ ...options, links: redactLinks(options.links, redactionForTrace(sensitive, method)) });
+					const fiber = Fiber.getCurrent();
+					const mask = fiber === undefined ? undefined : requestTextMask(fiber.context);
+					const name = mask === undefined ? options.name : mask(options.name);
+					const span = tracer.span({ ...options, links: redactLinks(options.links, redactionForTrace(sensitive, method)), name });
 					if (typeof method === "string") {
 						span.attribute("rpc.method", method);
 					}

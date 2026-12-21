@@ -9,14 +9,9 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import { type ApiClientError, makeApiClient } from "#apiClient.ts";
 import { optionalField } from "#optionalField.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
+import { OrderError } from "#test/http-client/OrderError.ts";
 import { switched, type TracingSwitch } from "#test/http-client/switched.ts";
 
-const OrderError = Schema.Struct({
-	error: Schema.String,
-	order: Schema.optionalKey(Schema.Number),
-	orderId: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
-	status: Schema.optionalKey(Schema.Number),
-});
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
 const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
 	Schema.encodeKeys({ refreshToken: "refresh_token" }),
@@ -284,6 +279,12 @@ export function outsideReply(body: unknown, status = 200, headers?: Readonly<Rec
 	const named = headers === undefined ? "" : ` and headers ${JSON.stringify(headers)}`;
 	return readApis.trait("routes", `the outside API answers with HTTP ${status} and ${JSON.stringify(body)}${named}`, ({ replies }) => {
 		replies.body = headers === undefined ? { body, status } : { body, headers, status };
+	});
+}
+
+export function outsideJsonText(text: string, status: number) {
+	return readApis.trait("routes", `the outside API answers with HTTP ${status} and the JSON text ${text}`, ({ replies }) => {
+		replies.body = { chunks: [text], headers: { "content-type": "application/json" }, status };
 	});
 }
 

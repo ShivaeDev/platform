@@ -77,7 +77,7 @@ function redactTraces(data: OtlpTracer.TraceData, policy: HostRedactionPolicy, t
 						attributes: attributes(maskAddresses(withoutVisitorAddress(span, trustedPeer), attributeOf(span, "http.route")), sensitive),
 						events: span.events.map((event) => ({
 							...event,
-							attributes: attributes(event.attributes, sensitive),
+							attributes: attributes(maskAddresses(event.attributes), sensitive),
 							name: text(event.name),
 						})),
 						links: span.links.map((link) => ({ ...link, attributes: attributes(link.attributes, sensitive) })),

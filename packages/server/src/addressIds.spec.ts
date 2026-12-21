@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector } from "#test/app-host/collector.ts";
 import { browserErrors } from "#test/app-host/diagnostics.ts";
@@ -83,6 +84,42 @@ host.it(
 		]);
 	},
 );
+
+host.it(
+	"a span a handler names after its path exports under the masked path",
+	[collector(), orderRoutes],
+	function* ({ close, exportedSpanNames, exportMentions, request }) {
+		yield* request("/orders/12345/items");
+
+		yield* close();
+
+		yield* outcomes([
+			[
+				"span names",
+				() => Effect.map(exportedSpanNames(), (names) => names.filter((name) => name.startsWith("load /"))),
+				["load /orders/:order/items"],
+			],
+			["exported ids", () => exportMentions("12345"), []],
+		]);
+	},
+);
+
+for (const target of ["http://%zz/x", "http://[x/"]) {
+	host.it(
+		`a request target no URL parser reads, ${target}, is still answered and its spans export`,
+		[collector(), orderRoutes],
+		function* ({ close, exportedSpanNames, rawTargetRequest }) {
+			const status = yield* rawTargetRequest(target);
+
+			yield* close();
+
+			yield* outcomes([
+				["answered", () => Effect.succeed(status.startsWith("HTTP/1.1 ")), true],
+				["server span", () => Effect.map(exportedSpanNames(), (names) => names.includes("GET")), true],
+			]);
+		},
+	);
+}
 
 host.it(
 	"a browser error report names the page it happened on with each id masked, in its exported report and its log",
