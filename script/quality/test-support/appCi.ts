@@ -22,7 +22,7 @@ export const appCi = storyKit({
 					scripts: Object.fromEntries(
 						["lint", "typecheck", "build", "test"].map((name) => [
 							name,
-							`node -e "require('fs').appendFileSync('checks.log', '${name}\\n');${name === "build" && engine.failingBuild ? "process.exit(3);" : ""}"${name === "test" && engine.testing ? " && node --conditions=@shivaedev/source node_modules/vitest/vitest.mjs run --configLoader native" : ""}`,
+							`node -e "require('fs').appendFileSync('checks.log', '${name}\\n');"${name === "test" && engine.testing ? " && node --conditions=@shivaedev/source node_modules/vitest/vitest.mjs run --configLoader native" : ""}`,
 						]),
 					),
 					type: "module",
@@ -34,7 +34,7 @@ export const appCi = storyKit({
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const root = seedTree([]);
-				return { failingBuild: false, failingTest: false, root, testing: false };
+				return { failingTest: false, root, testing: false };
 			}),
 			({ root }) => Effect.sync(() => rmSync(root, { force: true, recursive: true })),
 		),
@@ -49,10 +49,6 @@ export const appCi = storyKit({
 			return runQuality(engine.root, "ci", ...args);
 		},
 	}),
-});
-
-export const failingBuild = appCi.trait("application", "the application's build fails", (engine) => {
-	engine.failingBuild = true;
 });
 
 export const passingTest = appCi.trait("application", "the application has a passing Vitest test", (engine) => {

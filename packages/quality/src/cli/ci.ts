@@ -10,9 +10,16 @@ export const ci = Effect.fn("Cli.ci")(function* (cwd: string, coverage = false) 
 	const failed: string[] = [];
 	for (const args of steps) {
 		yield* Console.log(`quality: running \`pnpm ${args.join(" ")}\``);
-		const { exitCode } = yield* runCommand("pnpm", args, { cwd, inherit: true });
-		if (exitCode !== 0) {
-			failed.push(`  pnpm ${args.slice(0, 2).join(" ")} (exit ${exitCode})`);
+		const outcome = yield* runCommand("pnpm", args, { cwd, inherit: true }).pipe(
+			Effect.map(({ exitCode }) => (exitCode === 0 ? undefined : `exit ${exitCode}`)),
+			// A step killed for using too much memory has no exit code. Any other error means pnpm did not start, which every later step would repeat.
+			Effect.catchIf(
+				({ reason }) => reason.method === "exitCode",
+				() => Effect.succeed("killed before it exited"),
+			),
+		);
+		if (outcome !== undefined) {
+			failed.push(`  pnpm ${args.slice(0, 2).join(" ")} (${outcome})`);
 		}
 	}
 	if (failed.length > 0) {
