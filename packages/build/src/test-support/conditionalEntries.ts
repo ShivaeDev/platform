@@ -26,34 +26,7 @@ console.log(browserOrDefault, moduleOrDefault);
 `,
 };
 
-// Vitest hands a package in node_modules to Node, which resolves it with Node's own conditions, so the test reaches its entries
-// through the application's own subpath import, which the test server resolves.
-const TEST = {
-	"package.json": `{
-	"name": "fixture-app",
-	"private": true,
-	"type": "module",
-	"imports": {
-		"#entry": { "module": "./src/entry/module.ts", "default": "./src/entry/default.ts" },
-		"#*": "./src/*"
-	}
-}
-`,
-	"src/entry.test.ts": `import { test } from "vitest";
-import { entry } from "#entry";
-
-test(\`the test imported \${entry}\`, () => {});
-`,
-	"src/entry/default.ts": entry("default"),
-	"src/entry/module.ts": entry("module"),
-	"vitest.config.mjs": `import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
-
-export default appTestConfig(["@shivaedev/source"]);
-`,
-};
-
 export const conditionalEntries = {
 	dependency: { ...DEPENDENCY, ...PAGE },
 	names: ["the browser entry", "the module entry", "the default entry"],
-	test: TEST,
 } as const;

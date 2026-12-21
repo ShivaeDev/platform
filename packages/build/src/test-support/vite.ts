@@ -267,12 +267,6 @@ export function pageImportingConditionalDependency() {
 	);
 }
 
-export function testImportingModuleEntry() {
-	return vite.trait("page", "an appTestConfig test imports the project's own subpath with a module entry beside a default entry", (engine) =>
-		writeFiles(engine.root, conditionalEntries.test),
-	);
-}
-
 export function solutionTsconfig() {
 	return vite.trait(
 		"project",
