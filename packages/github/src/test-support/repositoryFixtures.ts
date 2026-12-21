@@ -55,7 +55,21 @@ export const repositoryFixtures = new Map<string, unknown>([
 	[`${ROOT}/issues/3`, issue],
 	[`${ROOT}/pulls/3`, mergedPullRequest],
 	[`${ROOT}/pulls/4`, draftPullRequest],
-	[`${ROOT}/issues?per_page=100&state=all`, [issue]],
+	[
+		`${ROOT}/issues?per_page=100&state=all`,
+		[
+			issue,
+			{
+				...issue,
+				"closed_at": "2026-10-12T12:00:00Z",
+				"html_url": "https://github.com/acme/widgets/issues/5",
+				id: 50,
+				number: 5,
+				state: "closed",
+				"state_reason": "not_planned",
+			},
+		],
+	],
 	[`${ROOT}/pulls/3/files?per_page=100`, [file]],
 	[`${ROOT}/pulls/3/files?per_page=100&page=2`, [{ ...file, filename: "binary.png", "previous_filename": undefined, status: "added" }]],
 	[

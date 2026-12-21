@@ -108,12 +108,37 @@ github.it("an issue GitHub closed as not planned reads with that state reason", 
 	expect(yield* readRepository("issue")).toStrictEqual({ ...issue, closedAt: "2026-10-12T12:00:00Z", state: "closed", stateReason: "not_planned" });
 });
 
-github.it("an issue GitHub sends without a state reason reads with none", [dailyRepositoryReads], function* ({ readRepository }) {
-	expect(yield* readRepository("issue")).toStrictEqual(issue);
+const openWithNullReason = githubAnswersRepositoryFixture(ISSUE, "an open issue with a null state reason", (answer) => ({
+	...answer,
+	"state_reason": null,
+}));
+
+github.it("an open issue GitHub sends with a null state reason reads with a null state reason", [openWithNullReason], function* ({ readRepository }) {
+	expect(yield* readRepository("issue")).toStrictEqual({ ...issue, stateReason: null });
 });
 
 const lists: ReadonlyArray<readonly [RepositoryList, unknown]> = [
-	["issues", [{ hasNext: false, items: [issue], skipped: 0 }]],
+	[
+		"issues",
+		[
+			{
+				hasNext: false,
+				items: [
+					issue,
+					{
+						...issue,
+						closedAt: "2026-10-12T12:00:00Z",
+						htmlUrl: "https://github.com/acme/widgets/issues/5",
+						id: 50,
+						number: 5,
+						state: "closed",
+						stateReason: "not_planned",
+					},
+				],
+				skipped: 0,
+			},
+		],
+	],
 	["commits", [{ hasNext: false, items: [commit], skipped: 0 }]],
 	[
 		"files",

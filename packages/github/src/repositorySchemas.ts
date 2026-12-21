@@ -34,7 +34,7 @@ export const Issue = Schema.Struct({
 	}),
 );
 
-const PullRequestBranch = Schema.Struct({ ref: Name, sha: Sha });
+const PullRequestBranch = Schema.Struct({ ref: Path, sha: Sha });
 
 export const PullRequest = Schema.Struct({
 	base: PullRequestBranch,
