@@ -1,16 +1,17 @@
 import type { Effect } from "effect";
-import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
+import { recordErrorReports } from "#test/errorReports.ts";
 import { queryStories } from "#test/queryStories.ts";
 import { queryVerbs } from "#test/queryVerbs.ts";
 import { queryView } from "#test/queryView.ts";
 
 type Steps = (verbs: ReturnType<typeof queryVerbs>) => Generator<Effect.Effect<unknown, unknown, never>, void>;
 
-function feedbackAfter(line: string, steps: Steps | undefined, defect?: Error) {
+function feedbackAfter(line: string, steps?: Steps, panels = 1) {
 	return queryStories.trait("screen", `query feedback inside an application shell and error boundary: ${line}`, function* ({ screen, state }) {
-		const root = yield* screen.open(null, defect ? { onCaughtError: yield* expectCaughtError((error) => error === defect) } : undefined);
+		yield* recordErrorReports(state.errorReports);
+		const root = yield* screen.open();
 		state.reads.next("first");
-		state.view = yield* queryView(root, state.reads.queries("first"), {}, true);
+		state.view = yield* queryView(root, state.reads.queries("first"), {}, panels);
 		if (steps) {
 			yield* steps(queryVerbs(state, screen));
 		}
@@ -18,8 +19,19 @@ function feedbackAfter(line: string, steps: Steps | undefined, defect?: Error) {
 	});
 }
 
-export function feedbackWaiting(defect?: Error) {
-	return feedbackAfter("the first read waits", undefined, defect);
+export function feedbackWaiting() {
+	return feedbackAfter("the first read waits");
+}
+
+export function feedbackWaitingInTwoPanels() {
+	return feedbackAfter("two panels show the same query and its first read waits", undefined, 2);
+}
+
+export function feedbackFirstReadCrashed() {
+	return feedbackAfter("the shell input holds Shell draft and the first read crashed with Broken query", function* (verbs) {
+		yield* verbs.type("shell", "Shell draft");
+		yield* verbs.die("first", new Error("Broken query"));
+	});
 }
 
 export function feedbackFirstReadFailed() {

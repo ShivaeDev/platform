@@ -1,12 +1,13 @@
 import { RegistryContext } from "@effect/atom-react";
 import { type AnyRouteMatch, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { routerLoad } from "#client/adapters/routerLoad.ts";
 import { staticMarkup } from "#client/adapters/staticMarkup.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
+import { crashedQuery } from "#client/crashedQuery.ts";
 import { marketingPages } from "#client/marketingPages.ts";
 import type { ClientModule, RegisteredAuth } from "#client/module.ts";
 import { offlineProtocol } from "#client/offlineProtocol.ts";
@@ -63,7 +64,10 @@ function openGraph(metas: readonly Meta[], image: string | undefined): readonly 
 const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const router = routerAt(app, routing, createMemoryHistory({ initialEntries: [path] }));
 	yield* routerLoad(path, router);
-	const metas = router.state.matches.flatMap((match) => match.meta ?? []).filter((meta) => meta !== undefined);
+	const metas = router.stores.matches
+		.get()
+		.flatMap((match) => match.meta ?? [])
+		.filter((meta) => meta !== undefined);
 	const elements = [...metas, ...openGraph(metas, routing.image)].flatMap((meta, index) => headElement(meta, index) ?? []);
 	return elements.length === 0 ? "" : renderToStaticMarkup(createElement("head", null, elements)).replace(/^<head>|<\/head>$/gu, "");
 });
@@ -92,11 +96,17 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 		),
 	);
 	const before = requests.count;
-	const body = yield* staticMarkup(path, rendered).pipe(Effect.ensuring(Effect.sync(() => registry.dispose())));
+	const { body, crash } = yield* staticMarkup(path, rendered).pipe(
+		Effect.map((markup) => ({ body: markup, crash: crashedQuery(registry) })),
+		Effect.ensuring(Effect.sync(() => registry.dispose())),
+	);
 	if (requests.count > before) {
 		return yield* new PrerenderFailure({
 			message: `the marketing page ${path} reads the server; a marketing page renders at build time, where no server answers`,
 		});
+	}
+	if (Option.isSome(crash)) {
+		return yield* new PrerenderFailure({ message: `the marketing page ${path} shows a query that crashed: ${crash.value}` });
 	}
 	return { body, head: yield* prerenderHead(path, app, routing), path } satisfies PrerenderedPage;
 });

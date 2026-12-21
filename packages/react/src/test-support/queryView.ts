@@ -63,14 +63,18 @@ function QueryProbe({ atom, options }: { readonly atom: Query; readonly options:
 	return createElement("button", { onClick: query.refresh, type: "button" }, JSON.stringify(shown));
 }
 
-export const queryView = Effect.fnUntraced(function* (view: Rendered, atom: Query, options: QueryOptions = {}, feedback = false) {
+export const queryView = Effect.fnUntraced(function* (view: Rendered, atom: Query, options: QueryOptions = {}, feedbackPanels = 0) {
 	const { registry, container } = view;
 	function render(next: Query, nextOptions = options, owner = registry) {
 		return view.render(
 			createElement(
 				RegistryContext.Provider,
 				{ value: owner },
-				createElement(feedback ? QueryFeedbackScreen : QueryProbe, { atom: next, options: nextOptions }),
+				feedbackPanels === 0
+					? createElement(QueryProbe, { atom: next, options: nextOptions })
+					: Array.from({ length: feedbackPanels }, (_, panel) =>
+							createElement(QueryFeedbackScreen, { atom: next, key: panel, options: nextOptions }),
+						),
 			),
 		);
 	}

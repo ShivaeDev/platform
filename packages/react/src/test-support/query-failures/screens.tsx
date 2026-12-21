@@ -1,4 +1,6 @@
 import { Option, Predicate } from "effect";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 import type { ReactElement } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useField } from "@shivaedev/form/react.ts";
@@ -32,6 +34,18 @@ export function ReportView({ reports }: { readonly reports: ContractClient<typeo
 		<main>
 			<QueryView content={(data) => <h1>{data.title}</h1>} failure={(error) => <p role="alert">{error._tag}</p>} query={report} />
 			<button data-pending={report.pending} onClick={report.refresh} type="button">
+				Refresh
+			</button>
+		</main>
+	);
+}
+
+export function SummaryView({ summary }: { readonly summary: Atom.Atom<AsyncResult.AsyncResult<Report, string>> }): ReactElement {
+	const query = useQuery(summary);
+	return (
+		<main>
+			<QueryView content={(data) => <h1>{data.title}</h1>} failure={(error) => <p role="alert">{error}</p>} query={query} />
+			<button data-pending={query.pending} onClick={query.refresh} type="button">
 				Refresh
 			</button>
 		</main>

@@ -2,7 +2,7 @@ import { createRoute, Link } from "@tanstack/react-router";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
-import { About, ThrowingPage, Welcome } from "#test/prerender/pages.tsx";
+import { About, CrashedQueryPage, ThrowingPage, Welcome } from "#test/prerender/pages.tsx";
 
 // Two public pages, one of which names its title through TanStack's own head option.
 export const marketingModule = clientModule({}, () => ({
@@ -93,6 +93,10 @@ export const readingPageModule = clientModule({ tally: Counter }, ({ tally }) =>
 			staticData: { marketing: true },
 		}),
 	],
+}));
+
+export const crashedQueryModule = clientModule({}, () => ({
+	routes: (root) => [createRoute({ component: CrashedQueryPage, getParentRoute: () => root, path: "/quotes", staticData: { marketing: true } })],
 }));
 
 export const throwingPageModule = clientModule({}, () => ({

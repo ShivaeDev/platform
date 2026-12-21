@@ -1,11 +1,14 @@
-import type { Effect } from "effect";
+import type { Effect, Exit } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { QueryOptions } from "#client/resultState.ts";
+import type { ErrorReport } from "#test/errorReports.ts";
 import { type heldReads, queryView, type Unavailable } from "#test/queryView.ts";
 import type { Screen } from "#test/Screen.ts";
 
 export interface State {
+	crash?: Exit.Exit<never>;
+	readonly errorReports: ErrorReport[];
 	marked?: { readonly content: Element | null; readonly shell: Element | null };
 	native?: Atom.Writable<AsyncResult.AsyncResult<string, Unavailable>> | undefined;
 	payload: string;
