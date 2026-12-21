@@ -116,7 +116,11 @@ export function discordDirectory() {
 				state.threads.set(id, { ...thread, archivedAt });
 				return Effect.void;
 			}),
-		refuseDirectMessages: (user: string) => Effect.sync(() => void state.closedDirectMessages.add(user)),
+		refuseDirectMessages: (user: string) =>
+			Effect.sync(() => {
+				state.closedDirectMessages.add(user);
+				return { lift: Effect.sync(() => void state.closedDirectMessages.delete(user)) };
+			}),
 	};
 	return { controls, state };
 }

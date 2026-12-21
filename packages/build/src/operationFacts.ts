@@ -47,11 +47,11 @@ function refuseUnread(context: OperationReading, label: string, literal: ts.Obje
 	}
 }
 
-function refuseLocalRejections(context: OperationReading, label: string, file: string, failures: readonly Failure[]) {
+function refuseLocalRejections(context: OperationReading, label: string, file: string, source: "run" | "readPolicy", failures: readonly Failure[]) {
 	for (const failure of failures) {
 		if (failure.kind === "class" && failure.declared.file === file) {
 			context.refuse(
-				`${label}: run fails with ${failure.declared.className}, which is declared in ${file}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
+				`${label}: ${source} fails with ${failure.declared.className} (${failure.tag}), which is declared in ${file}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
 			);
 		}
 	}
@@ -74,11 +74,12 @@ export function operationFacts(context: OperationReading, element: ts.Expression
 	}
 	const [, policyError] = kind === "query" ? effectArguments(reading.checker, type, "readPolicy", found.declaration) : [];
 	const payload = initializerOf(propertyOf(found.literal, "payload"));
-	const failures = failuresOf(
-		context.reading(label),
-		[runError, policyError].flatMap((error) => error ?? []),
-	);
-	refuseLocalRejections(context, label, found.declaration.getSourceFile().fileName, failures);
+	const file = found.declaration.getSourceFile().fileName;
+	const runFailures = failuresOf(context.reading(label), runError === undefined ? [] : [runError]);
+	const policyFailures = failuresOf(context.reading(label), policyError === undefined ? [] : [policyError]);
+	refuseLocalRejections(context, label, file, "run", runFailures);
+	refuseLocalRejections(context, label, file, "readPolicy", policyFailures);
+	const failures = [...runFailures, ...policyFailures];
 	return {
 		failures,
 		kind,

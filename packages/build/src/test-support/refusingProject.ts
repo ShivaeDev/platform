@@ -153,6 +153,14 @@ export const FailsUnexported = query("failsUnexported", {
 	},
 });
 
+export const DeniesLocal = query("deniesLocal", {
+	readPolicy: () => Effect.fail(new Doomed({ message: "denied" })),
+	reads: () => [shared.list],
+	*run() {
+		return yield* Effect.succeed(1);
+	},
+});
+
 export const FailsLocal = query("failsLocal", {
 	reads: () => [shared.list],
 	*run() {

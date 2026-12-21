@@ -5,15 +5,19 @@ import { directoryStory, storyGuild } from "#test/discord/directoryStory.ts";
 const MISSING_ACCESS = { code: 50_001, message: "Missing Access", refused: 403 };
 
 directoryStory.it(
-	"a channel denied to the bot answers 403 Missing Access to reading it, its history and a post, and answers again once the denial is lifted",
+	"a channel denied to the bot answers 403 Missing Access to reading it, its history and archived threads, a post, an edit and a delete, and answers again once the denial is lifted",
 	[storyGuild],
-	function* ({ channel, denyChannel, messages, post }) {
+	function* ({ archivedThreads, botMessageIn, channel, deleteMessage, denyChannel, editMessage, messages, post }) {
+		const earlier = yield* botMessageIn("111", "earlier");
 		const denial = yield* denyChannel("111");
 
 		yield* outcomes([
 			["the channel", () => channel("111"), MISSING_ACCESS],
 			["its history", () => messages("111"), MISSING_ACCESS],
+			["its archived threads", () => archivedThreads(), MISSING_ACCESS],
 			["a post", () => post("111", "hello"), MISSING_ACCESS],
+			["an edit", () => editMessage("111", earlier, "changed"), MISSING_ACCESS],
+			["a delete", () => deleteMessage("111", earlier), MISSING_ACCESS],
 			["another channel", () => post("112", "hello"), "hello"],
 		]);
 
@@ -24,23 +28,27 @@ directoryStory.it(
 );
 
 directoryStory.it(
-	"a member list denied to the bot answers 403 Missing Access, while one member still reads",
+	"a member list denied to the bot answers 403 Missing Access while one member still reads, and lists again once the denial is lifted",
 	[storyGuild],
 	function* ({ denyMemberList, member, members }) {
-		yield* denyMemberList();
+		const denial = yield* denyMemberList();
 
 		yield* outcomes([
 			["member list", () => members("?limit=2"), MISSING_ACCESS],
 			["bob", () => member("202"), expect.objectContaining({ nick: "Bobby" })],
 		]);
+
+		yield* denial.lift;
+
+		yield* outcomes([["member list after the lift", () => members("?limit=2"), [expect.objectContaining({}), expect.objectContaining({})]]]);
 	},
 );
 
 directoryStory.it(
-	"a direct message to a user who refuses them answers 403 code 50007, and another user still receives theirs",
+	"a direct message to a user who refuses them answers 403 code 50007 until lifted, and another user still receives theirs",
 	[storyGuild],
 	function* ({ directMessage, openDirectMessage, refuseDirectMessages }) {
-		yield* refuseDirectMessages("202");
+		const refusal = yield* refuseDirectMessages("202");
 
 		yield* openDirectMessage("201");
 		yield* openDirectMessage("202");
@@ -49,6 +57,10 @@ directoryStory.it(
 			["to bob", () => directMessage("502", "hi bob"), { code: 50_007, message: "Cannot send messages to this user", refused: 403 }],
 			["to alice", () => directMessage("501", "hi alice"), "hi alice"],
 		]);
+
+		yield* refusal.lift;
+
+		expect(yield* directMessage("502", "hi again")).toBe("hi again");
 	},
 );
 
@@ -123,6 +135,29 @@ directoryStory.it(
 			["second token", () => statusWith("second-bot-token", "/users/@me"), 200],
 			["first token", () => statusWith("story-discord-token", "/users/@me"), 200],
 			["unknown token", () => statusWith("unknown-token", "/users/@me"), 401],
+		]);
+	},
+);
+
+directoryStory.it(
+	"in an archived thread an edit answers 400 code 50083 and a delete still works, and a new message unarchives the thread",
+	[storyGuild],
+	function* ({ activeThreads, archiveThread, botMessageIn, channel, deleteMessage, editMessage, post }) {
+		const first = yield* botMessageIn("401", "first");
+		const second = yield* botMessageIn("401", "second");
+		yield* archiveThread("401", "2026-04-01T00:00:00.000000+00:00");
+
+		yield* outcomes([
+			["an edit", () => editMessage("401", first, "changed"), { code: 50_083, message: "Thread is archived", refused: 400 }],
+			["a delete", () => deleteMessage("401", second), "deleted"],
+		]);
+
+		yield* post("401", "back again");
+
+		yield* outcomes([
+			["active threads", () => activeThreads(), expect.objectContaining({ threads: [expect.objectContaining({ id: "401" })] })],
+			["the thread", () => channel("401"), expect.objectContaining({ "thread_metadata": expect.objectContaining({ archived: false }) })],
+			["an edit now", () => editMessage("401", first, "changed"), "changed"],
 		]);
 	},
 );

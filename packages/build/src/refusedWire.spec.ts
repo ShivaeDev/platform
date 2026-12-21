@@ -6,9 +6,10 @@ const REFUSED = "src/generated/modules/refused/refused.ts";
 const OPERATIONS = "src/modules/refused/operations.ts";
 
 const REFUSALS = {
+	deniesLocal: `refused.deniesLocal: readPolicy fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
 	failsDataTagged:
 		'refused.failsDataTagged: run fails with Busy (Busy), which is not a Schema class, so the browser cannot decode it; declare it as a Schema tagged error, such as class Busy extends Schema.TaggedError<Busy>()("Busy", { ... })',
-	failsLocal: `refused.failsLocal: run fails with Doomed, which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
+	failsLocal: `refused.failsLocal: run fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
 	failsUnexported:
 		"refused.failsUnexported: run fails with Hidden (Hidden), which is not an exported class; export its class so the browser can decode it",
 	failsUntagged: "refused.failsUntagged: run fails with string, which has no _tag; fail with an exported tagged error class instead",

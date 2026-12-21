@@ -37,8 +37,16 @@ export const directoryStory = storyKit({
 			},
 			bot: () => call("GET", "/users/@me"),
 			botGuilds: (query = "") => call("GET", `/users/@me/guilds${query}`),
+			botMessageIn: (channel: string, content: string) => {
+				story.tell(`the bot's message ${JSON.stringify(content)} is in channel ${channel}`);
+				return Effect.map(engine.addMessage({ author: engine.bot.id, channel, content }), ({ id }) => String(id));
+			},
 			channel: (id: string) => call("GET", `/channels/${id}`),
 			connect,
+			deleteMessage: (channel: string, id: string) => {
+				story.tell(`the bot deletes message ${id} in channel ${channel}`);
+				return call("DELETE", `/channels/${channel}/messages/${id}`).pipe(Effect.map((answer) => answer ?? "deleted"));
+			},
 			denyChannel: (channel: string) => {
 				story.tell(`Discord denies the bot access to channel ${channel}`);
 				return engine.denyChannel(channel);
@@ -50,6 +58,10 @@ export const directoryStory = storyKit({
 			directMessage: (channel: string, content: string) => {
 				story.tell(`the bot sends ${JSON.stringify(content)} to DM channel ${channel}`);
 				return call("POST", `/channels/${channel}/messages`, { content }).pipe(Effect.map(sentOrRefused));
+			},
+			editMessage: (channel: string, id: string, content: string) => {
+				story.tell(`the bot edits message ${id} in channel ${channel} to ${JSON.stringify(content)}`);
+				return call("PATCH", `/channels/${channel}/messages/${id}`, { content }).pipe(Effect.map(sentOrRefused));
 			},
 			goesDown: () => {
 				story.tell("Discord's REST API goes down");

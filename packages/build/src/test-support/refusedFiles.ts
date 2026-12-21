@@ -37,6 +37,7 @@ import {
 	ReturnsUnexportedTemplate,
 } from "#modules/refused/ids.ts";
 import {
+	DeniesLocal,
 	FailsDataTagged,
 	FailsLocal,
 	FailsUnexported,
@@ -104,6 +105,7 @@ export const Refused = defineModule({
 		FailsUnexported,
 		FailsDataTagged,
 		FailsLocal,
+		DeniesLocal,
 		LocalPayload,
 		RelativePayload,
 	],
