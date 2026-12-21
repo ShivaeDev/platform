@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.3 - 2026-12-21
+
+### Fixed
+
+- an `outcomes` call whose wrong row sits beside a row that a matching `expect.objectContaining` or `expect.arrayContaining` checks reports the labelled diff instead of failing with "Maximum call stack size exceeded" while Vitest prints the difference.
+
 ## 0.69.2 - 2026-12-21
 
 ### Changed
