@@ -41,11 +41,30 @@ export const apnsConnections = Effect.acquireRelease(
 			return session;
 		}
 		return {
+			// A session that hangs or failed would take every later request with it, so the caller drops it.
+			discard: (origin: string) =>
+				Effect.sync(() => {
+					const session = sessions.get(origin);
+					sessions.delete(origin);
+					session?.destroy();
+				}),
 			post: (origin: string, path: string, headers: Readonly<Record<string, string>>, body: string) =>
 				Effect.callback<ApnsExchange, Error>((resume) => {
 					const stream = sessionFor(origin).request({ ...headers, ":method": "POST", ":path": path });
-					let status = 0;
+					let status: number | undefined;
 					let answer = "";
+					let settled = false;
+					function settle(outcome: Effect.Effect<ApnsExchange, Error>) {
+						if (!settled) {
+							settled = true;
+							resume(outcome);
+						}
+					}
+					function finish() {
+						settle(
+							status === undefined ? Effect.fail(new Error("APNs closed the stream before it answered")) : Effect.succeed({ body: answer, status }),
+						);
+					}
 					stream.setEncoding("utf8");
 					stream.on("response", (response) => {
 						status = Number(response[":status"]);
@@ -53,10 +72,12 @@ export const apnsConnections = Effect.acquireRelease(
 					stream.on("data", (chunk: string) => {
 						answer += chunk;
 					});
-					stream.on("end", () => resume(Effect.succeed({ body: answer, status })));
-					stream.on("error", (cause) => resume(Effect.fail(cause)));
+					stream.on("end", finish);
+					stream.on("close", finish);
+					stream.on("error", (cause) => settle(Effect.fail(cause)));
 					stream.end(body);
 					return Effect.sync(() => {
+						settled = true;
 						if (!stream.closed) {
 							stream.close(constants.NGHTTP2_CANCEL);
 						}

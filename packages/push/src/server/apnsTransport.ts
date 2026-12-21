@@ -1,4 +1,4 @@
-import { Cache, Clock, Effect, Redacted, Schema } from "effect";
+import { Cache, Clock, DateTime, Effect, Option, Redacted, Schema } from "effect";
 import { Jwk, Jwt } from "effect/jose";
 import { ApnsHosts } from "#server/ApnsHosts.ts";
 import { apnsConnections } from "#server/adapters/apnsConnections.ts";
@@ -19,6 +19,7 @@ const ProviderClaims = Schema.Struct({ iat: Schema.Number, iss: Schema.String })
 
 // Apple refuses a provider token older than an hour and throttles one renewed more often than every twenty minutes.
 const PROVIDER_TOKEN_LIFETIME = "50 minutes";
+const REQUEST_TIMEOUT = "10 seconds";
 
 export const apnsTransport = Effect.fnUntraced(function* ({ key, keyId, teamId, topic }: ApnsSettings) {
 	const signingKey = yield* Jwk.importPkcs8(key, "ES256").pipe(
@@ -36,27 +37,35 @@ export const apnsTransport = Effect.fnUntraced(function* ({ key, keyId, teamId, 
 	});
 	const connections = yield* apnsConnections;
 	const hosts = yield* ApnsHosts;
-	return Effect.fn("PushTransport.apns")(function* ({ collapseId, device, placeholder, sealed }: PushDelivery) {
+	function expire(refused: Redacted.Redacted<string>) {
+		return Cache.getOption(providerTokens, undefined).pipe(
+			Effect.flatMap((cached) =>
+				Option.isSome(cached) && Redacted.value(cached.value) === Redacted.value(refused) ? Cache.invalidate(providerTokens, undefined) : Effect.void,
+			),
+		);
+	}
+	return Effect.fn("PushTransport.apns")(function* ({ collapseId, device, expiresAt, placeholder, sealed }: PushDelivery) {
 		const providerToken = yield* Cache.get(providerTokens, undefined);
+		const environment = device.apns ?? "production";
+		const origin = hosts[environment];
 		const headers = {
+			"apns-collapse-id": collapseId,
 			"apns-priority": "10",
 			"apns-push-type": "alert",
 			"apns-topic": topic,
 			authorization: `bearer ${Redacted.value(providerToken)}`,
 			"content-type": "application/json",
-			...(collapseId === undefined ? {} : { "apns-collapse-id": collapseId }),
+			...(expiresAt === undefined ? {} : { "apns-expiration": `${Math.floor(DateTime.toEpochMillis(expiresAt) / 1000)}` }),
 		};
+		const dropConnection = connections.discard(origin);
 		const exchange = yield* connections
-			.post(
-				hosts[device.apns ?? "production"],
-				`/3/device/${encodeURIComponent(device.token)}`,
-				headers,
-				JSON.stringify(apnsPayload(sealed, placeholder)),
-			)
+			.post(origin, `/3/device/${encodeURIComponent(device.token)}`, headers, JSON.stringify(apnsPayload(sealed, placeholder)))
 			.pipe(
-				Effect.timeout("20 seconds"),
-				Effect.mapError(() => new PushUnavailable({ provider: "APNs", reason: "the connection failed or timed out" })),
+				Effect.timeout(REQUEST_TIMEOUT),
+				Effect.catch(() =>
+					dropConnection.pipe(Effect.andThen(Effect.fail(new PushUnavailable({ provider: "APNs", reason: "the connection failed or timed out" })))),
+				),
 			);
-		return yield* apnsOutcome(exchange, Cache.invalidate(providerTokens, undefined));
+		return yield* apnsOutcome(exchange, { dropConnection, environment, expireProviderToken: expire(providerToken), topic });
 	});
 });
