@@ -10,8 +10,7 @@ export interface QueryDefect {
 	readonly retry: () => void;
 }
 
-// Every view of one query meets the same cause.
-const reported = new WeakSet<Cause.Cause<unknown>>();
+const causesReportedByAnyView = new WeakSet<Cause.Cause<unknown>>();
 
 export function defectOf(result: AsyncResult.AsyncResult<unknown, unknown>): Option.Option<unknown> {
 	return Option.flatMap(AsyncResult.cause(result), (cause) => Result.getSuccess(Cause.findDefect(cause)));
@@ -31,8 +30,8 @@ export function useQueryDefect<A, E>({ refresh, result }: QueryState<A, E>): Opt
 			return;
 		}
 		const message = crashMessage(crashed.value);
-		if (!(messagesRef.current.has(message) || reported.has(result.cause))) {
-			reported.add(result.cause);
+		if (!(messagesRef.current.has(message) || causesReportedByAnyView.has(result.cause))) {
+			causesReportedByAnyView.add(result.cause);
 			reportBrowserError("error", crashed.value);
 		}
 		messagesRef.current.add(message);
@@ -41,7 +40,7 @@ export function useQueryDefect<A, E>({ refresh, result }: QueryState<A, E>): Opt
 		messagesRef.current.clear();
 		// An effect built once dies with the same cause on every run.
 		if (AsyncResult.isFailure(result)) {
-			reported.delete(result.cause);
+			causesReportedByAnyView.delete(result.cause);
 		}
 		refresh();
 	}
