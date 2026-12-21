@@ -10,6 +10,7 @@ import { type ApiClientError, makeApiClient } from "#apiClient.ts";
 import { optionalField } from "#optionalField.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
 import { OrderError } from "#test/http-client/OrderError.ts";
+import { promotionVerbs } from "#test/http-client/promotionVerbs.ts";
 import { switched, type TracingSwitch } from "#test/http-client/switched.ts";
 
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
@@ -139,6 +140,7 @@ export const readApis = storyKit({
 				: settled(client.read(`${remote.url}/body?q=${encodeURIComponent(query)}`).pipe(Effect.map(Option.getOrElse(() => "not found"))));
 		}
 		return {
+			...promotionVerbs({ clientOf, remote, settled }, story),
 			answer: () => Effect.sync(() => pending.answer),
 			circuitOpenTimePasses: () => {
 				story.tell("the circuit's thirty-second open time passes");

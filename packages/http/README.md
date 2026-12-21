@@ -75,12 +75,13 @@ export const Meals = defineService({
 });
 ```
 
-The client has two calls. Both check the status with `filterStatus` and decode through `readBoundedJson`.
+The client has three calls. Each checks the status with `filterStatus`; `read` and `write` then decode the body through `readBoundedJson`.
 
 - `read(request)` asks the API for something. It takes a URL, which it sends as a GET, or any native `HttpClientRequest`, such as a search that takes its criteria as a POST body. It always answers with an `Option`: an HTTP 404 is the API answering that the thing does not exist, so it succeeds as `Option.none()`, and every other answer is `Option.some(value)`. Other statuses fail.
 - `write(request)` changes something at the API, such as a token refresh or a mutation. It answers with the decoded value, is never cached, and an HTTP 404 fails with reason `status` like any other status. A timed-out write may still have reached the API, so retry it only when the API makes it idempotent.
+- `send(request)` is a `write` whose answer says nothing beyond its status, such as promoting a deployment. It succeeds with no value on any successful status, whatever the body holds, and lets go of the connection without reading it. A redirect fails with reason `status` instead of being followed, because the page it leads to says nothing about the command.
 
-Each exchange, from sending the request to decoding the body, has a time budget: `timeout` when the client sets one, and 30 seconds otherwise. Set a shorter `timeout` where a caller waits, such as an interactive search, so a dead source answers quickly.
+Each exchange, from sending the request to decoding or dropping the body, has a time budget: `timeout` when the client sets one, and 30 seconds otherwise. Set a shorter `timeout` where a caller waits, such as an interactive search, so a dead source answers quickly.
 
 Set `cacheFor` to reuse `read` answers. The cache keeps each successful answer, `Option.none()` from a 404 included, for that long, holds at most 256 answers and evicts the least recently read one; a failed read is fetched again on the next call. The cache key is everything the outside API sees: the method, URL, query parameters, headers and body, so `read(url)` and `read(HttpClientRequest.get(url))` share one entry. A request whose body is a stream, raw value or form data cannot be compared and is sent uncached. Leave out `cacheFor` for an API whose answers must not be reused, such as a provider's measurements or account state; every `read` then reaches the outside API.
 
@@ -104,7 +105,7 @@ const refreshed = yield* tokens
 	);
 ```
 
-Both calls share the status check, the bounded JSON read, the time budget, the `ApiClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A cached read's request log and spans use the context the client was built in; an uncached call's use its caller's.
+All three calls share the status check, the time budget, the `ApiClientError` failures, the request log and the circuit breaker below, keyed by `source`, so clients of one source with different schemas share one circuit. A cached read's request log and spans use the context the client was built in; an uncached call's use its caller's.
 
 Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
 
