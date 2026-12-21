@@ -11,7 +11,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Answer } from "#test/Answer.ts";
-import { connect, tool } from "#test/requests/client.ts";
+import { call, connect, tool } from "#test/requests/client.ts";
 import { startServer } from "#test/requests/startServer.ts";
 import { resourceFile, resourceTools } from "#test/stdio/tools.ts";
 
@@ -150,23 +150,23 @@ export const ledgerStdioStory = storyKit({
 	create: startLedger,
 	inspect: (engine: Effect.Success<ReturnType<typeof startLedger>>) => ({ reports: engine.reports }),
 	layer: NodeServices.layer,
-	name: "An MCP stdio server whose ledger tool dies",
+	name: "An MCP stdio server with ledger tools",
 	stages: [],
 	verbs: (engine: Effect.Success<ReturnType<typeof startLedger>>, story: { readonly tell: (line: string) => void }) => ({
 		applicationReports: () => Effect.promise(() => readFile(engine.reports, "utf8")),
-		close: () => {
-			story.tell("the client closes its stdio connection");
-			return Scope.close(engine.scope, Exit.void);
-		},
-		reconcile: () => {
-			story.tell("the client calls reconcile");
-			return engine.client.callTool({ schema: Answer, tool: tool("reconcile") }).pipe(
-				Effect.map(({ text }) => text),
+		call: (name: string) => {
+			story.tell(`the client calls ${name}`);
+			return call(engine.client, name).pipe(
 				Effect.catchReason("McpClientError", "ToolError", (reason) =>
 					Effect.succeed({ failed: reason.result.content.map((content) => (content.type === "text" ? content.text : content.type)).join("\n") }),
 				),
 			);
 		},
+		close: () => {
+			story.tell("the client closes its stdio connection");
+			return Scope.close(engine.scope, Exit.void);
+		},
+		stderr: () => engine.stderr,
 		stderrMentions: (text: string) => Effect.map(engine.stderr, (stderr) => stderr.includes(text)),
 		stdoutLines: () =>
 			Effect.sync(() =>

@@ -1,4 +1,4 @@
-import { Cause, Console, Data, Effect, ErrorReporter, Layer, Logger, Runtime } from "effect";
+import { Cause, Console, Data, Effect, ErrorReporter, Layer, Logger, LogLevel, Runtime } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { redactingErrorReporter } from "@shivaedev/errors/redactCause.ts";
 
@@ -22,10 +22,13 @@ export class StdioServerFailed extends Data.TaggedError("StdioServerFailed")<{ r
 }
 
 // Tool boundaries answer unexpected failures generically and hand the cause only to error reporters, and Effect installs none by default.
+// Effect reports a client's mistake, such as a call to an unknown tool, at Info, so only Error and worse reach stderr.
 const stderrReporter = redactingErrorReporter(
-	ErrorReporter.make(({ error, fiber, severity }) =>
-		fiber.getRef(Console.Console).error(`${severity.toUpperCase()} (#${fiber.id}): ${Cause.pretty(Cause.die(error))}`),
-	),
+	ErrorReporter.make(({ error, fiber, severity }) => {
+		if (LogLevel.isGreaterThanOrEqualTo(severity, "Error")) {
+			fiber.getRef(Console.Console).error(`${severity.toUpperCase()} (#${fiber.id}): ${Cause.pretty(Cause.die(error))}`);
+		}
+	}),
 );
 
 export function mcpStdio<E, R>(options: StdioOptions<E, R>) {
