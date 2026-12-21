@@ -1,9 +1,11 @@
-import { Effect } from "effect";
+import { Effect, Record } from "effect";
 import { type FakeHttpFault, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { discordDirectory } from "#discord/directory.ts";
+import { guildDenial } from "#discord/guildDenial.ts";
 import { guildRoutes } from "#discord/guildRoutes.ts";
 import { discordInteractions } from "#discord/interactions.ts";
 import { discordMessages } from "#discord/messages.ts";
+import { discordReadback } from "#discord/readback.ts";
 import { MISSING_ACCESS } from "#discord/replies.ts";
 import { userRoutes } from "#discord/userRoutes.ts";
 
@@ -14,10 +16,9 @@ export const discordRest = Effect.fnUntraced(function* () {
 	const directory = discordDirectory();
 	const messages = discordMessages(directory.state);
 	const interactions = discordInteractions(directory.state, messages);
+	const { denyGuild, guarded } = guildDenial(directory.state);
 	const routes = {
-		...guildRoutes(directory.state),
-		...userRoutes(directory.state),
-		...messages.routes,
+		...Record.map({ ...guildRoutes(directory.state), ...userRoutes(directory.state), ...messages.routes }, guarded),
 		...interactions.routes,
 		gatewayBot: {
 			method: "GET",
@@ -42,9 +43,11 @@ export const discordRest = Effect.fnUntraced(function* () {
 	const denied = { kind: "status", reply: MISSING_ACCESS } as const;
 	return {
 		...directory.controls,
+		...discordReadback(directory.state, messages.messages),
 		addMessage: messages.addMessage,
 		bot: directory.state.bot,
 		denyChannel: (channel: string) => refuse(CHANNEL_ROUTES, denied, { channel }),
+		denyGuild,
 		denyMemberList: (guild: string) => refuse(["members"], denied, { guild }),
 		outage: () => refuse(Object.keys(routes), OUTAGE),
 		registerInteraction: interactions.register,

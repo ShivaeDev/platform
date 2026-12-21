@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import type { FakeHttpReply, FakeHttpRequest, FakeHttpRoute } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { type DiscordDirectory, memberKey } from "#discord/directory.ts";
-import { isReply, type MessageFields, messageFields } from "#discord/messageBody.ts";
+import { EPHEMERAL, isReply, LOADING, type MessageFields, messageFields } from "#discord/messageBody.ts";
 import type { DiscordMessage, discordMessages } from "#discord/messages.ts";
 import { discordError, invalidForm } from "#discord/replies.ts";
 import { memberBody } from "#discord/shapes.ts";
@@ -41,7 +41,8 @@ export function discordInteractions(directory: DiscordDirectory, store: ReturnTy
 		return request.params.app === directory.bot.id ? interaction : undefined;
 	}
 	function original(interaction: Interaction, type: number, fields: MessageFields): FakeHttpReply {
-		const created = store.create(interaction.channel, directory.bot.id, type === 5 ? { flags: 128 } : fields, {
+		const deferred = { flags: LOADING | ((fields.flags ?? 0) & EPHEMERAL) };
+		const created = store.create(interaction.channel, directory.bot.id, type === 5 ? deferred : fields, {
 			"interaction_metadata": { id: interaction.id, type: 2 },
 		});
 		if (!store.isMessage(created)) {

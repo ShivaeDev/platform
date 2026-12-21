@@ -46,6 +46,7 @@ export interface DiscordThreadSeed {
 	readonly archivedAt?: string;
 	readonly id: string;
 	readonly name: string;
+	readonly ownerId?: string;
 	readonly parent: string;
 }
 

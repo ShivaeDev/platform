@@ -1,5 +1,7 @@
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import type { DiscordMessageSeed } from "#discord/messages.ts";
+import { defectLine } from "#test/discord/defectLine.ts";
 import { clientCalls, fakeWithClient } from "#test/discord/fakeClient.ts";
 
 const Message = Schema.Struct({
@@ -15,7 +17,8 @@ const Message = Schema.Struct({
 	referencedMessage: Schema.optionalKey(Schema.Struct({ content: Schema.String })),
 	timestamp: Schema.String,
 	type: Schema.Number,
-}).pipe(Schema.encodeKeys({ editedTimestamp: "edited_timestamp", referencedMessage: "referenced_message" }));
+	webhookId: Schema.optionalKey(Schema.String),
+}).pipe(Schema.encodeKeys({ editedTimestamp: "edited_timestamp", referencedMessage: "referenced_message", webhookId: "webhook_id" }));
 const History = Schema.Array(Message);
 const Interaction = Schema.Struct({ id: Schema.String, token: Schema.String });
 
@@ -81,7 +84,10 @@ export const messageStory = storyKit({
 				}),
 			lastMessage: () => history("?limit=1").pipe(Effect.map(([latest]) => (latest === undefined ? undefined : summarize(latest)))),
 			message: (content: string) => history().pipe(Effect.map((messages) => messages.find((message) => message.content === content))),
+			messagesIn: (channel: string) => engine.messagesIn(channel),
 			nextEvent,
+			refusedSeed: (seed: Omit<DiscordMessageSeed, "author" | "channel">) =>
+				defectLine(engine.addMessage({ author: "201", channel: "111", ...seed })),
 			removeMessage: (id: string) => call("DELETE", `/channels/111/messages/${id}`),
 			replyTo: (content: string, body: Record<string, unknown>) =>
 				Effect.flatMap(idOf(content), (id) => call("POST", "/channels/111/messages", { ...body, "message_reference": { "message_id": id } })).pipe(
@@ -109,3 +115,9 @@ export const chatHistory = messageStory.trait("provider", "alice has posted five
 		}
 	}),
 );
+
+export function messageSent(seed: Omit<DiscordMessageSeed, "author" | "channel">) {
+	return messageStory.trait("provider", `alice has posted ${JSON.stringify(seed)} in #general`, (fake) =>
+		fake.addMessage({ author: "201", channel: "111", ...seed }),
+	);
+}

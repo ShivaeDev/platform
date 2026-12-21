@@ -32,11 +32,12 @@ export function memberBody(directory: DiscordDirectory, member: DiscordMember) {
 	return { deaf: false, "joined_at": member.joinedAt, mute: false, nick: member.nick, roles: member.roles, user: directory.users.get(member.user) };
 }
 
-export function threadBody(thread: DiscordThreadSeed & { readonly guild: string | undefined }) {
+export function threadBody(directory: DiscordDirectory, thread: DiscordThreadSeed & { readonly guild: string | undefined }) {
 	return {
 		"guild_id": thread.guild,
 		id: thread.id,
 		name: thread.name,
+		"owner_id": thread.ownerId ?? directory.bot.id,
 		"parent_id": thread.parent,
 		"thread_metadata": {
 			"archive_timestamp": thread.archivedAt ?? SEED_TIME,
@@ -51,7 +52,7 @@ export function threadBody(thread: DiscordThreadSeed & { readonly guild: string 
 export function channelBody(directory: DiscordDirectory, id: string) {
 	const thread = directory.threads.get(id);
 	if (thread !== undefined) {
-		return threadBody(thread);
+		return threadBody(directory, thread);
 	}
 	const recipient = [...directory.directMessages].find(([, dm]) => dm === id)?.[0];
 	if (recipient !== undefined) {
