@@ -42,7 +42,9 @@ export function guildRoutes(directory: DiscordDirectory) {
 				withGuild(request, (guild) => ({
 					body: {
 						members: [],
-						threads: [...directory.threads.values()].filter((thread) => thread.guild === guild.id && thread.archivedAt === undefined).map(threadBody),
+						threads: [...directory.threads.values()]
+							.filter((thread) => thread.guild === guild.id && thread.archivedAt === undefined)
+							.map((thread) => threadBody(directory, thread)),
 					},
 				})),
 		}),

@@ -19,7 +19,13 @@ export function userRoutes(directory: DiscordDirectory) {
 			.sort((left, right) => Date.parse(right.archivedAt ?? SEED_TIME) - Date.parse(left.archivedAt ?? SEED_TIME));
 		return limit === undefined
 			? invalidForm()
-			: { body: { "has_more": archived.length > limit, members: [], threads: archived.slice(0, limit).map(threadBody) } };
+			: {
+					body: {
+						"has_more": archived.length > limit,
+						members: [],
+						threads: archived.slice(0, limit).map((thread) => threadBody(directory, thread)),
+					},
+				};
 	}
 	function openDirectMessage(request: FakeHttpRequest) {
 		const recipient = Schema.decodeUnknownOption(DirectMessageRequest)(request.body.toString());

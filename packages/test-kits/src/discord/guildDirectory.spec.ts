@@ -24,6 +24,7 @@ function thread(id: string, name: string, archivedAt?: string) {
 		"guild_id": "222",
 		id,
 		name,
+		"owner_id": id === "401" ? "202" : "100",
 		"parent_id": "111",
 		"thread_metadata": {
 			"archive_timestamp": archivedAt ?? "2026-01-01T00:00:00.000000+00:00",

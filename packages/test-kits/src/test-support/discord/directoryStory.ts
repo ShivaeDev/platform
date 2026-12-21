@@ -51,6 +51,10 @@ export const directoryStory = storyKit({
 				story.tell(`Discord denies the bot access to channel ${channel}`);
 				return engine.denyChannel(channel);
 			},
+			denyGuild: () => {
+				story.tell("Discord denies the bot access to the Story Guild");
+				return engine.denyGuild("222");
+			},
 			denyMemberList: () => {
 				story.tell("Discord denies the bot the Story Guild's member list");
 				return engine.denyMemberList("222");
@@ -95,10 +99,16 @@ export const directoryStory = storyKit({
 				return call("DELETE", `/guilds/222/members/${user}/roles/${role}`);
 			},
 			roles: () => call("GET", "/guilds/222/roles"),
+			rolesOf: (user: string) => engine.rolesOf("222", user),
 			statusWith: (token: string, path: string) =>
 				Effect.promise(() => fetch(`${engine.server.url}${path}`, { headers: { authorization: `Bot ${token}` } })).pipe(
 					Effect.map(({ status }) => status),
 				),
+			thread: (id: string) => engine.thread(id),
+			threadOpens: (id: string, name: string) => {
+				story.tell(`a member opens thread ${id}, named ${name}, in channel 111`);
+				return engine.addThread({ id, name, parent: "111" });
+			},
 			user: (id: string) => call("GET", `/users/${id}`),
 		};
 	},
@@ -117,7 +127,7 @@ export const storyGuild = directoryStory.trait("provider", "Discord knows the St
 		fake.addMember({ guild: "222", joinedAt: "2026-01-02T00:00:00.000000+00:00", online: true, roles: ["333"], user: "201" }),
 		fake.addMember({ guild: "222", nick: "Bobby", user: "202" }),
 		fake.addMember({ guild: "222", user: "203" }),
-		fake.addThread({ id: "401", name: "Release walk", parent: "111" }),
+		fake.addThread({ id: "401", name: "Release walk", ownerId: "202", parent: "111" }),
 		fake.addThread({ archivedAt: "2026-02-01T00:00:00.000000+00:00", id: "402", name: "January retro", parent: "111" }),
 		fake.addThread({ archivedAt: "2026-03-01T00:00:00.000000+00:00", id: "403", name: "February retro", parent: "111" }),
 	]),

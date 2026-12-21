@@ -1,18 +1,22 @@
-import { DateTime, Effect, Option } from "effect";
+import { Effect } from "effect";
 import type { FakeHttpReply, FakeHttpRequest } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { blankMessage } from "#discord/blankMessage.ts";
 import type { DiscordDirectory, DiscordUser } from "#discord/directory.ts";
-import { isReply, type MessageFields, messageFields, richEmbeds } from "#discord/messageBody.ts";
+import { richEmbeds } from "#discord/embeds.ts";
+import { EPHEMERAL, isReply, LOADING, type MessageFields, messageFields } from "#discord/messageBody.ts";
+import { type MessageMoment, messageClock, type SentMoment } from "#discord/messageClock.ts";
 import { messagePage } from "#discord/messagePage.ts";
 import { botRoute, discordError, invalidForm } from "#discord/replies.ts";
 import { unarchive } from "#discord/unarchive.ts";
 
-export interface DiscordMessageSeed {
+export interface DiscordMessageSeed extends MessageMoment {
 	readonly attachments?: readonly { readonly filename: string; readonly size?: number; readonly url: string }[];
 	readonly author: string;
 	readonly channel: string;
 	readonly content?: string;
 	readonly reactions?: readonly { readonly count: number; readonly emoji: string }[];
+	readonly type?: number;
+	readonly webhookId?: string;
 }
 
 export type DiscordMessage = Record<string, unknown> & {
@@ -22,19 +26,9 @@ export type DiscordMessage = Record<string, unknown> & {
 	readonly id: string;
 };
 
-const DISCORD_EPOCH = 1_420_070_400_000n;
-const LOADING = 128;
-
 export function discordMessages(directory: DiscordDirectory) {
 	const messages = new Map<string, DiscordMessage>();
-	let clock = Date.UTC(2026, 0, 1);
-	function tick() {
-		clock += 1000;
-		return {
-			id: String((BigInt(clock) - DISCORD_EPOCH) << 22n),
-			timestamp: Option.match(DateTime.make(clock), { onNone: () => "", onSome: DateTime.formatIso }),
-		};
-	}
+	const clock = messageClock((id) => messages.has(id));
 	function apply(message: DiscordMessage, fields: MessageFields) {
 		Object.assign(
 			message,
@@ -42,24 +36,22 @@ export function discordMessages(directory: DiscordDirectory) {
 			fields.embeds === undefined ? {} : { embeds: richEmbeds(fields.embeds) },
 			fields.components === undefined ? {} : { components: fields.components },
 		);
-		message.flags = (fields.flags ?? message.flags) & ~LOADING;
+		// An edit cannot change whether a reply is private.
+		message.flags = ((fields.flags ?? message.flags) & ~(LOADING | EPHEMERAL)) | (message.flags & EPHEMERAL);
 		return message;
 	}
-	function insert(channel: string, author: string, fields: MessageFields, extra: Record<string, unknown>, referenced?: DiscordMessage) {
-		const { id, timestamp } = tick();
+	function insert(channel: string, author: string, fields: MessageFields, extra: Record<string, unknown> & SentMoment, referenced?: DiscordMessage) {
 		const message: DiscordMessage = {
 			...blankMessage(),
 			author: directory.users.get(author),
 			"channel_id": channel,
-			id,
-			timestamp,
 			type: referenced === undefined ? 0 : 19,
 			...(referenced === undefined
 				? {}
 				: { "message_reference": { "channel_id": referenced.channel_id, "message_id": referenced.id }, "referenced_message": referenced }),
 			...extra,
 		};
-		messages.set(id, apply(message, fields));
+		messages.set(message.id, apply(message, fields));
 		message.flags = fields.flags ?? 0;
 		return message;
 	}
@@ -69,7 +61,7 @@ export function discordMessages(directory: DiscordDirectory) {
 		if (reference !== undefined && referenced === undefined && reference.failIfNotExists !== false) {
 			return invalidForm();
 		}
-		return insert(channel, author, fields, extra, referenced);
+		return insert(channel, author, fields, { ...extra, ...clock.next() }, referenced);
 	}
 	function isMessage(created: DiscordMessage | FakeHttpReply): created is DiscordMessage {
 		return "channel_id" in created;
@@ -79,7 +71,7 @@ export function discordMessages(directory: DiscordDirectory) {
 		return isMessage(created) ? { body: created } : created;
 	}
 	function edit(message: DiscordMessage, fields: MessageFields) {
-		return { body: apply(Object.assign(message, { "edited_timestamp": tick().timestamp }), fields) };
+		return { body: apply(Object.assign(message, { "edited_timestamp": clock.next().timestamp }), fields) };
 	}
 	function found(request: FakeHttpRequest) {
 		const message = messages.get(request.params.message ?? "");
@@ -133,10 +125,21 @@ export function discordMessages(directory: DiscordDirectory) {
 	};
 	return {
 		addMessage: (seed: DiscordMessageSeed) =>
-			Effect.sync(() => {
+			Effect.map(clock.seeded(seed), (moment) => {
 				const reactions = (seed.reactions ?? []).map(({ count, emoji }) => ({ count, emoji: { id: null, name: emoji }, me: false }));
 				const attachments = (seed.attachments ?? []).map((attachment, index) => ({ id: String(900 + index), size: 0, ...attachment }));
-				return insert(seed.channel, seed.author, { content: seed.content ?? "" }, { attachments, ...(reactions.length > 0 ? { reactions } : {}) });
+				return insert(
+					seed.channel,
+					seed.author,
+					{ content: seed.content ?? "" },
+					{
+						...moment,
+						attachments,
+						...(reactions.length > 0 ? { reactions } : {}),
+						...(seed.type === undefined ? {} : { type: seed.type }),
+						...(seed.webhookId === undefined ? {} : { "webhook_id": seed.webhookId }),
+					},
+				);
 			}),
 		create,
 		edit,

@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { Embeds, embedsTooLong } from "#discord/embeds.ts";
 import { discordError, invalidForm } from "#discord/replies.ts";
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
@@ -21,11 +22,14 @@ const Body = Schema.fromJsonString(
 		allowedMentions: Schema.optionalKey(AllowedMentions),
 		components: Schema.optionalKey(Schema.Array(Component)),
 		content: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(2000))),
-		embeds: Schema.optionalKey(Schema.Array(Fields).check(Schema.isMaxLength(10))),
+		embeds: Schema.optionalKey(Embeds),
 		flags: Schema.optionalKey(Schema.Number),
 		messageReference: Schema.optionalKey(Reference),
 	}).pipe(Schema.encodeKeys({ allowedMentions: "allowed_mentions", messageReference: "message_reference" })),
 );
+
+export const EPHEMERAL = 64;
+export const LOADING = 128;
 
 export type MessageFields = typeof Body.Type;
 
@@ -35,7 +39,7 @@ function conflicting(mentions: typeof AllowedMentions.Type | undefined) {
 
 export function messageFields(raw: string, creating: boolean): MessageFields | FakeHttpReply {
 	const decoded = Schema.decodeUnknownOption(Body)(raw);
-	if (Option.isNone(decoded) || conflicting(decoded.value.allowedMentions)) {
+	if (Option.isNone(decoded) || conflicting(decoded.value.allowedMentions) || embedsTooLong(decoded.value.embeds ?? [])) {
 		return invalidForm();
 	}
 	const fields = decoded.value;
@@ -45,8 +49,4 @@ export function messageFields(raw: string, creating: boolean): MessageFields | F
 
 export function isReply(value: MessageFields | FakeHttpReply): value is FakeHttpReply {
 	return "status" in value;
-}
-
-export function richEmbeds(embeds: readonly (typeof Fields.Type)[]) {
-	return embeds.map((embed) => ({ type: "rich", ...embed }));
 }
