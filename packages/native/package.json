@@ -62,7 +62,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
-		"@shivaedev/identity": "workspace:*"
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/push": "workspace:*"
 	},
 	"devDependencies": {
 		"@aparajita/capacitor-secure-storage": "catalog:",
@@ -72,6 +73,7 @@
 		"@capacitor/core": "catalog:",
 		"@capacitor/haptics": "catalog:",
 		"@capacitor/ios": "catalog:",
+		"@capacitor/push-notifications": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
@@ -110,6 +112,7 @@
 		"@capacitor/core": "catalog:",
 		"@capacitor/haptics": "catalog:",
 		"@capacitor/ios": "catalog:",
+		"@capacitor/push-notifications": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
@@ -138,6 +141,9 @@
 			"optional": true
 		},
 		"@capacitor/ios": {
+			"optional": true
+		},
+		"@capacitor/push-notifications": {
 			"optional": true
 		},
 		"@capawesome/capacitor-app-update": {
@@ -172,6 +178,9 @@
 	"companions": {
 		"./client/parts/haptics.ts": [
 			"@capacitor/haptics"
+		],
+		"./client/parts/push.ts": [
+			"@capacitor/push-notifications"
 		],
 		"./client/parts/storeUpdates.ts": [
 			"@capawesome/capacitor-app-update"

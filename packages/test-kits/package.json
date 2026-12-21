@@ -58,6 +58,7 @@
 		"@capacitor/app": "catalog:",
 		"@capacitor/core": "catalog:",
 		"@capacitor/haptics": "catalog:",
+		"@capacitor/push-notifications": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
@@ -76,6 +77,7 @@
 		"@aparajita/capacitor-secure-storage": "catalog:",
 		"@capacitor/core": "catalog:",
 		"@capacitor/haptics": "catalog:",
+		"@capacitor/push-notifications": "catalog:",
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
@@ -104,6 +106,9 @@
 			"optional": true
 		},
 		"@capacitor/haptics": {
+			"optional": true
+		},
+		"@capacitor/push-notifications": {
 			"optional": true
 		},
 		"@capawesome/capacitor-app-update": {
