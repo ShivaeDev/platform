@@ -65,7 +65,7 @@ export function messageClock(taken: (id: string) => boolean) {
 	return {
 		next: () => {
 			const millis = tick();
-			return { id: freeIdAt(millis), timestamp: DateTime.formatIso(DateTime.makeUnsafe(millis)) };
+			return { id: freeIdAt(millis), timestamp: Option.match(DateTime.make(millis), { onNone: () => "", onSome: DateTime.formatIso }) };
 		},
 		seeded,
 	};

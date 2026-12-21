@@ -3,7 +3,7 @@ import type { FakeHttpReply, FakeHttpRequest } from "@shivaedev/test-story/serve
 import { blankMessage } from "#discord/blankMessage.ts";
 import type { DiscordDirectory, DiscordUser } from "#discord/directory.ts";
 import { richEmbeds } from "#discord/embeds.ts";
-import { EPHEMERAL, isReply, LOADING, type MessageFields, messageFields } from "#discord/messageBody.ts";
+import { editedFlags, isReply, type MessageFields, messageFields } from "#discord/messageBody.ts";
 import { type MessageMoment, messageClock, type SentMoment } from "#discord/messageClock.ts";
 import { messagePage } from "#discord/messagePage.ts";
 import { botRoute, discordError, invalidForm } from "#discord/replies.ts";
@@ -36,8 +36,7 @@ export function discordMessages(directory: DiscordDirectory) {
 			fields.embeds === undefined ? {} : { embeds: richEmbeds(fields.embeds) },
 			fields.components === undefined ? {} : { components: fields.components },
 		);
-		// An edit cannot change whether a reply is private.
-		message.flags = ((fields.flags ?? message.flags) & ~(LOADING | EPHEMERAL)) | (message.flags & EPHEMERAL);
+		message.flags = editedFlags(message.flags, fields.flags);
 		return message;
 	}
 	function insert(channel: string, author: string, fields: MessageFields, extra: Record<string, unknown> & SentMoment, referenced?: DiscordMessage) {

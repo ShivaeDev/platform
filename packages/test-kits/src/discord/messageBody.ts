@@ -31,6 +31,11 @@ const Body = Schema.fromJsonString(
 export const EPHEMERAL = 64;
 export const LOADING = 128;
 
+// An edit ends the loading state, and it cannot change whether a reply is private.
+export function editedFlags(current: number, asked: number | undefined) {
+	return ((asked ?? current) & ~(LOADING | EPHEMERAL)) | (current & EPHEMERAL);
+}
+
 export type MessageFields = typeof Body.Type;
 
 function conflicting(mentions: typeof AllowedMentions.Type | undefined) {

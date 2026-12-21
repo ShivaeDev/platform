@@ -1,10 +1,11 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { chatHistory, messageStory } from "#test/discord/messageStory.ts";
 
 const REFUSED = { code: 50_035, message: "Invalid Form Body", refused: 400 };
 const field = { name: "n", value: "v" };
 
-const limits: readonly (readonly [string, readonly unknown[], readonly unknown[]])[] = [
+const limits: readonly (readonly [string, readonly object[], readonly object[]])[] = [
 	["a title of 256 characters", [{ title: "t".repeat(256) }], [{ title: "t".repeat(257) }]],
 	["a description of 4096 characters", [{ description: "d".repeat(4096) }], [{ description: "d".repeat(4097) }]],
 	["25 fields", [{ fields: Array.from({ length: 25 }, () => field) }], [{ fields: Array.from({ length: 26 }, () => field) }]],
@@ -21,9 +22,10 @@ const limits: readonly (readonly [string, readonly unknown[], readonly unknown[]
 
 for (const [limit, allowed, over] of limits) {
 	messageStory.it(`Discord accepts ${limit} and refuses one more with code 50035`, [chatHistory], function* ({ send }) {
-		expect(yield* send({ embeds: allowed })).toMatchObject({ embeds: allowed });
-
-		expect(yield* send({ embeds: over })).toStrictEqual(REFUSED);
+		yield* outcomes([
+			["at the limit", () => send({ embeds: allowed }), expect.objectContaining({ embeds: allowed.map((embed) => ({ type: "rich", ...embed })) })],
+			["one more", () => send({ embeds: over }), REFUSED],
+		]);
 	});
 }
 
@@ -43,8 +45,9 @@ messageStory.it(
 	function* ({ editMessage, message, send }) {
 		yield* send({ content: "Release", embeds: [{ title: "1.2" }] });
 
-		expect(yield* editMessage("Release", { embeds: [{ title: "t".repeat(257) }] })).toStrictEqual(REFUSED);
-
-		expect(yield* message("Release")).toMatchObject({ embeds: [{ title: "1.2", type: "rich" }] });
+		yield* outcomes([
+			["the edit", () => editMessage("Release", { embeds: [{ title: "t".repeat(257) }] }), REFUSED],
+			["the message", () => message("Release"), expect.objectContaining({ embeds: [{ title: "1.2", type: "rich" }] })],
+		]);
 	},
 );
