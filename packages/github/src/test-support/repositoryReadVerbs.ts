@@ -3,7 +3,16 @@ import { Effect, Stream } from "effect";
 import type { GitHub } from "#github/service.ts";
 import { answered } from "#test/outcome.ts";
 
-export type RepositoryRead = "authenticated user" | "issue" | "compare" | "tree" | "commit" | "permission" | "user";
+export type RepositoryRead =
+	| "authenticated user"
+	| "issue"
+	| "merged pull request"
+	| "draft pull request"
+	| "compare"
+	| "tree"
+	| "commit"
+	| "permission"
+	| "user";
 export type RepositoryList = "issues" | "files" | "commits";
 
 export function repositoryReadVerbs(client: Context.Service.Shape<typeof GitHub>, tell: (line: string) => void) {
@@ -11,7 +20,9 @@ export function repositoryReadVerbs(client: Context.Service.Shape<typeof GitHub>
 		"authenticated user": (responseByteLimit?: number) => client.getUser(undefined, responseByteLimit),
 		commit: (responseByteLimit?: number) => client.getCommit("acme", "widgets", "feature/widgets", responseByteLimit),
 		compare: (responseByteLimit?: number) => client.compareCommits("acme", "widgets", "main", "feature/widgets", responseByteLimit),
+		"draft pull request": (responseByteLimit?: number) => client.getPullRequest("acme", "widgets", 4, responseByteLimit),
 		issue: (responseByteLimit?: number) => client.getIssue("acme", "widgets", 3, responseByteLimit),
+		"merged pull request": (responseByteLimit?: number) => client.getPullRequest("acme", "widgets", 3, responseByteLimit),
 		permission: (responseByteLimit?: number) => client.getCollaboratorPermission("acme", "widgets", "alice", responseByteLimit),
 		tree: (responseByteLimit?: number) => client.getTree("acme", "widgets", "feature/widgets", { recursive: true, responseByteLimit }),
 		user: (responseByteLimit?: number) => client.getUser("alice", responseByteLimit),

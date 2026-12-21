@@ -15,6 +15,19 @@ const oversized: readonly (readonly [RepositoryRead, string, string, (answer: Re
 	["user", "/users/alice", "a 40-character login", (answer) => ({ ...answer, login: "a".repeat(40) })],
 	["user", "/users/alice", "a 2049-character avatar URL", (answer) => ({ ...answer, "avatar_url": `https://avatars.example/${"a".repeat(2025)}` })],
 	["issue", `${ROOT}/issues/3`, "a 256-character label name", (answer) => ({ ...answer, labels: [{ name: "r".repeat(256) }] })],
+	["issue", `${ROOT}/issues/3`, "a 33-character state reason", (answer) => ({ ...answer, "state_reason": "n".repeat(33) })],
+	[
+		"merged pull request",
+		`${ROOT}/pulls/3`,
+		"a 65-character head sha",
+		(answer) => ({ ...answer, head: { ref: "feature/widgets", sha: "f".repeat(65) } }),
+	],
+	[
+		"merged pull request",
+		`${ROOT}/pulls/3`,
+		"a 4097-character base ref",
+		(answer) => ({ ...answer, base: { ref: "r".repeat(4097), sha: "base-sha" } }),
+	],
 	["commit", `${ROOT}/commits/feature%2Fwidgets`, "a 65-character sha", (answer) => ({ ...answer, sha: "f".repeat(65) })],
 	[
 		"commit",
@@ -50,6 +63,19 @@ github.it(
 	],
 	function* ({ readRepository }) {
 		expect(yield* readRepository("permission")).toMatchObject({ permission: "w".repeat(32), roleName: "m".repeat(255) });
+	},
+);
+
+github.it(
+	"the typed pull request read accepts a head ref at the 4096-character path cap",
+	[
+		githubAnswersRepositoryFixture(`${ROOT}/pulls/3`, "a 4096-character head ref", (answer) => ({
+			...answer,
+			head: { ref: "r".repeat(4096), sha: "head-sha" },
+		})),
+	],
+	function* ({ readRepository }) {
+		expect(yield* readRepository("merged pull request")).toMatchObject({ head: { ref: "r".repeat(4096), sha: "head-sha" } });
 	},
 );
 

@@ -11,6 +11,7 @@ import { findLatestCheckRun } from "#github/findLatestCheckRun.ts";
 import { getCollaboratorPermission } from "#github/getCollaboratorPermission.ts";
 import { getCommit } from "#github/getCommit.ts";
 import { getIssue } from "#github/getIssue.ts";
+import { getPullRequest } from "#github/getPullRequest.ts";
 import { getTree } from "#github/getTree.ts";
 import { getUser } from "#github/getUser.ts";
 import { graphql } from "#github/graphql.ts";
@@ -43,6 +44,7 @@ export const GitHub = defineService({
 		getCollaboratorPermission: getCollaboratorPermission(state),
 		getCommit: getCommit(state),
 		getIssue: getIssue(state),
+		getPullRequest: getPullRequest(state),
 		getTree: getTree(state),
 		getUser: getUser(state),
 		graphql: graphql(state),
