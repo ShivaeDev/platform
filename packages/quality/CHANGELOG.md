@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.100.11 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.21.1 to 0.22.0.
+- Update `@shivaedev/test-story` from 0.69.1 to 0.69.2.
+
 ## 0.100.10 - 2026-12-15
 
 ### Changed

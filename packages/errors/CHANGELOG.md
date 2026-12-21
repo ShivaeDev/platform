@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 - 2026-12-21
+
+### Added
+
+- `maskedPath` and `maskedAddress` from `maskedPath.ts` show each identifier segment of an address path as `:id`, or a matched route instead of the path; `isIdentifierSegment` tells such a segment, and `replaceWhole` replaces only whole occurrences of a path or segment. A `SensitiveKey` may carry a `maskText` function, added with `withTextMask`, which `redactText` applies to every text it redacts.
+
+### Fixed
+
+- `redactText` masks the values PostgreSQL quotes in its errors, including ones with quotes and line breaks of their own: an input it cannot read as a type, a number out of range, an impossible date, a malformed array literal and a value that does not fit a date pattern.
+
 ## 0.21.1 - 2026-12-13
 
 ### Fixed

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.0 - 2026-12-21
+
+### Added
+
+- `fakeDiscord()` models Discord's refusals. `denyChannel(id)` and `denyMemberList(guildId)` answer 403 `Missing Access` (50001) to a channel, thread or member list until lifted; `refuseDirectMessages(userId)` answers 403 (50007) to a direct message until lifted; opening a DM with a recipient that is not a snowflake answers 400 (50035); `archiveThread(id, archivedAt)` archives a thread, after which an edit there answers 400 (50083), a delete still works and a new message unarchives it; `outage()` answers 503 on every REST route until lifted; and `acceptToken(token)` accepts another bot token.
+
+### Changed
+
+- `discord/replies.ts` no longer exports `botRequest`, and `botRoute(directory, route)` takes the fake's directory first, whose accepted tokens it checks. A fake route of your own passes the directory: `botRoute(directory, { path, reply })`.
+
 ## 0.40.2 - 2026-12-16
 
 ### Changed

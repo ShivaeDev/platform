@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.0 - 2026-12-21
+
+### Added
+
+- `vite build` writes an `og:image` that names a path as the path's address under the origin of `PUBLIC_URL`; a deployment's build without `PUBLIC_URL` then fails, saying to set it.
+- `vite build` writes `dist/prerendered.json`, `{ "paths": [...] }`, listing the prerendered pages, for a service worker to fetch and send those paths to the server instead of answering them with the app shell.
+- A prerendered page's own `<title>` or `<meta name="description">` replaces the app's and keeps the app's value in a `data-default` attribute, where the browser finds it for a route that names none.
+
+### Fixed
+
+- `generate` refuses a rejection class declared in an operation's own file, naming the operation, whether `run` or its read policy fails with it, the class and its tag, and the file, and asks to move the class to a module the operation imports. The generated file imports each rejection from its file, so the browser would otherwise import server code.
+- A prerendered page whose title or head contains `$` keeps it as written instead of reading it as a replacement pattern.
+
 ## 0.19.14 - 2026-12-15
 
 ### Changed

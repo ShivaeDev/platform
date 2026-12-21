@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/email",
-	"version": "0.11.15",
+	"version": "0.12.0",
 	"description": "Transactional email with Resend and durable Effect jobs",
 	"keywords": [
 		"effect"

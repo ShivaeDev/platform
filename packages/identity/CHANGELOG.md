@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.56.0 - 2026-12-21
+
+### Changed
+
+- the auth route's span no longer records the visitor's address in `auth.rate_limit.address`; `auth.rate_limit.address_source` stays.
+
+### Breaking
+
+- `LastRoleAssigner`'s `userId` is marked sensitive, so a client receives it as `<redacted>`. A client that showed or compared that id uses the id of the user it asked to change instead. An application RPC that declares a public `userId` in an operation that can fail with `LastRoleAssigner` fails at startup with `SensitiveFieldConflict`; mark that field sensitive too.
+
 ## 0.55.8 - 2026-12-16
 
 ### Fixed

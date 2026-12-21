@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.59.0 - 2026-12-21
+
+### Added
+
+- `appHost({ aliasHosts: ["example.com"] })` permanently redirects requests for those hosts to the same path and query on `PUBLIC_URL` and never serves the app there. Paths under `/.well-known/`, such as the phone-app association files, are still answered on the alias, and a missing one is not found instead of the SPA's page. Each entry must be a bare lowercase host name, or startup fails with `InvalidAliasHost`, and a trailing dot names the same host. The alias is read from the first `X-Forwarded-Host` value only from a trusted proxy.
+
+### Changed
+
+- server spans no longer export a `client.address` that is neither loopback nor the trusted proxy.
+
+### Fixed
+
+- every log, error report and span of an RPC shows its payload only as `<redacted>`, while the local developer trace store keeps masking it field by field. Server spans show the matched route, or the path with each identifier masked, in `url.path` and `url.full`, also for pages and requests no route matches. Every span, log and error report made while serving a request masks that request's path, raw and decoded, in its name, attributes, events, status and exception events, and masks a request target no URL parser reads whole, so a log, child span or failure that repeats it is exported masked however spans are batched. Address attributes show their ids masked on every span and span event. A browser error report's page address, and the addresses and quoted text of browser spans, are masked the same way.
+
+### Breaking
+
+- `safeOtlpSerialization` from `safeOtlpSerialization.ts` is now a function that takes the trusted proxy check and returns the serialization layer. Replace `safeOtlpSerialization` with `safeOtlpSerialization(trustedPeer)`, where `trustedPeer(address)` answers whether an address is the trusted proxy; `() => false` keeps every visitor address out of server spans.
+
 ## 0.58.9 - 2026-12-16
 
 ### Changed

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.71.0 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/access` from 0.8.1 to 0.8.2.
+- Update `@shivaedev/admin` from 0.36.9 to 0.37.0.
+- Update `@shivaedev/agent-opencode` from 0.7.5 to 0.7.6.
+- Update `@shivaedev/contract` from 0.69.0 to 0.69.1.
+- Update `@shivaedev/discord` from 0.9.3 to 0.9.4.
+- Update `@shivaedev/email` from 0.11.15 to 0.12.0.
+- Update `@shivaedev/errors` from 0.21.1 to 0.22.0.
+- Update `@shivaedev/events` from 0.5.5 to 0.5.6.
+- Update `@shivaedev/form` from 0.23.3 to 0.23.4.
+- Update `@shivaedev/github` from 0.26.2 to 0.26.3.
+- Update `@shivaedev/http` from 0.16.3 to 0.17.0.
+- Update `@shivaedev/identity` from 0.55.8 to 0.56.0.
+- Update `@shivaedev/jobs` from 0.53.1 to 0.54.0.
+- Update `@shivaedev/mcp` from 0.15.9 to 0.15.10.
+- Update `@shivaedev/native` from 0.10.6 to 0.10.7.
+- Update `@shivaedev/rate-limit` from 0.9.8 to 0.9.9.
+- Update `@shivaedev/react` from 0.79.2 to 0.80.0.
+- Update `@shivaedev/server` from 0.58.9 to 0.59.0.
+- Update `@shivaedev/sql` from 0.63.1 to 0.63.2.
+- Update `@shivaedev/supervisor` from 0.5.5 to 0.5.6.
+- Update `@shivaedev/webhooks` from 0.15.6 to 0.15.7.
+
+### Breaking
+
+- `@shivaedev/identity`: `LastRoleAssigner`'s `userId` is marked sensitive, so a client receives it as `<redacted>`. A client that showed or compared that id uses the id of the user it asked to change instead. An application RPC that declares a public `userId` in an operation that can fail with `LastRoleAssigner` fails at startup with `SensitiveFieldConflict`; mark that field sensitive too.
+- `@shivaedev/server`: `safeOtlpSerialization` from `safeOtlpSerialization.ts` is now a function that takes the trusted proxy check and returns the serialization layer. Replace `safeOtlpSerialization` with `safeOtlpSerialization(trustedPeer)`, where `trustedPeer(address)` answers whether an address is the trusted proxy; `() => false` keeps every visitor address out of server spans.
+
 ## 0.70.8 - 2026-12-16
 
 ### Changed
