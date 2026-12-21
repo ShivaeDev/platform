@@ -10,11 +10,15 @@ interface Reported {
 const reported = new WeakMap<AnyRouter, Reported>();
 const failing = new WeakSet<AnyRouter>();
 
+export function crashMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
 // Each load renders the page on screen several times, so one that keeps failing arrives here several times. It counts once until a page renders or
 // the viewer asks for another try.
 export function reportCrash(router: AnyRouter, error: unknown): void {
 	const address = router.state.location.href;
-	const message = error instanceof Error ? error.message : String(error);
+	const message = crashMessage(error);
 	const earlier = reported.get(router);
 	const messages = earlier?.address === address ? earlier.messages : new Set<string>();
 	if (!messages.has(message)) {

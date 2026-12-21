@@ -5,6 +5,7 @@ import { type PrerenderedPage, prerenderPages } from "#client/prerender.ts";
 import { auth } from "#test/prerender/auth.ts";
 import {
 	appModule,
+	crashedQueryModule,
 	guardedPageModule,
 	guardedParentModule,
 	loaderPageModule,
@@ -27,6 +28,7 @@ const APPS = {
 	"a perks page under a route that requires a signed-in viewer": [marketingModule, guardedParentModule],
 	"a press page that throws while it renders": [marketingModule, throwingPageModule],
 	"a pricing page with a loader": [marketingModule, loaderPageModule],
+	"a quotes page whose query crashes": [marketingModule, crashedQueryModule],
 	"a welcome page, an about page and signed-in app pages": [marketingModule, appModule],
 	"no marketing pages": [appModule],
 } satisfies Record<string, readonly ClientModule[]>;

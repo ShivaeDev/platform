@@ -83,17 +83,3 @@ queryStories.it(
 		]);
 	},
 );
-
-const defect = new Error("Broken query");
-queryStories.it(
-	"a query defect reaches the unexpected-error boundary instead of the alert",
-	[feedbackWaiting(defect)],
-	function* ({ alert, crash, die }) {
-		yield* die("first", defect);
-
-		yield* outcomes([
-			["alert", () => alert(), "none"],
-			["crash", () => crash(), "Unexpected failure"],
-		]);
-	},
-);

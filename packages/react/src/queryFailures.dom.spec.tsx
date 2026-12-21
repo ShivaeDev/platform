@@ -275,3 +275,18 @@ reportApps.it(
 		]);
 	},
 );
+
+reportApps.it(
+	"a QueryView whose query dies in the browser keeps its data and shows the failure host's own wording with Retry, not its own failure renderer",
+	[openedAt("/summary/view", "its failure host's own wording")],
+	function* ({ heading, pressRefresh, screenFailure, summaryAnswers }) {
+		yield* summaryAnswers("a defect");
+
+		yield* pressRefresh();
+
+		yield* outcomes([
+			["heading", () => heading(), "Quarterly report summary"],
+			["failure", () => screenFailure(), ["Out of service (unexpected) Retry"]],
+		]);
+	},
+);

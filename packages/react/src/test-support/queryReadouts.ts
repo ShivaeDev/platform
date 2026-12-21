@@ -19,6 +19,7 @@ export function queryReadouts(state: State) {
 		alert: () => Effect.sync(() => text(state, '[role="alert"]')),
 		crash: () => Effect.sync(() => text(state, "[data-crash]")),
 		elements: () => Effect.sync(() => ({ content: marked(state, "content", "article"), shell: marked(state, "shell", '[name="shell"]') })),
+		errorReports: () => Effect.sync(() => state.errorReports.map(({ message }) => message)),
 		field: (name: string) => Effect.sync(() => view(state).container.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? "missing"),
 		loading: () => Effect.sync(() => text(state, '[role="status"]')),
 		nativeAnswer: () => Effect.sync(() => Option.getOrElse(AsyncResult.value(view(state).registry.get(native(state))), () => "none")),

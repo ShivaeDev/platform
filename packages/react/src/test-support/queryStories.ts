@@ -4,4 +4,6 @@ import { queryVerbs } from "#test/queryVerbs.ts";
 import { heldReads } from "#test/queryView.ts";
 import { screenKit } from "#test/screenKit.ts";
 
-export const queryStories = storyKit(screenKit("query screen", (): State => ({ payload: "first", reads: heldReads() }), queryVerbs));
+export const queryStories = storyKit(
+	screenKit("query screen", (): State => ({ errorReports: [], payload: "first", reads: heldReads() }), queryVerbs),
+);

@@ -1,9 +1,9 @@
 import { type Cause, Option } from "effect";
 import { createElement, Fragment, type ReactNode } from "react";
-import { rethrowQueryDefect } from "#client/adapters/rethrowQueryDefect.ts";
 import type { Unhandled } from "#client/failures.ts";
 import type { QueryState } from "#client/resultState.ts";
 import { useFailureWording } from "#client/useFailureWording.ts";
+import { useQueryDefect } from "#client/useQueryDefect.ts";
 
 export interface FailureLayout {
 	readonly error: unknown;
@@ -42,21 +42,21 @@ export type QueryViewProps<A, E> = {
 export function QueryView<A, E>(props: QueryViewProps<A, E>): ReactNode {
 	const { content, query } = props;
 	const word = useFailureWording();
+	const defect = useQueryDefect(query);
 	const loading = props.loading ?? defaultLoading;
-	const error = Option.flatMap(query.cause, (cause) => {
-		rethrowQueryDefect(cause);
-		return Option.map(query.refusal, (refusal) => ({ cause, refusal }));
-	});
-	function failure({ cause, refusal }: { readonly cause: Cause.Cause<E>; readonly refusal: Exclude<E, { readonly _tag: "RpcClientError" }> }) {
-		return props.failure === undefined
-			? createElement(FailureMessage, { message: word(cause), retry: query.refresh, retrying: query.pending })
-			: props.failure(refusal, query);
+	function failed(cause: Cause.Cause<unknown>, retry: () => void) {
+		return createElement(FailureMessage, { message: word(cause), retry, retrying: query.pending });
 	}
+	const refused = Option.map(Option.all([query.refusal, query.cause]), ([refusal, cause]) =>
+		props.failure === undefined ? failed(cause, query.refresh) : props.failure(refusal, query),
+	);
+	// A defect carries no typed error, so the application's `failure` cannot render it.
+	const failure = Option.isSome(defect) ? Option.some(failed(defect.value.cause, defect.value.retry)) : refused;
 	return createElement(
 		Fragment,
 		null,
 		Option.isSome(query.data) ? content(query.data.value, query) : null,
-		query.pending || (Option.isNone(query.data) && Option.isNone(error)) ? loading(query) : null,
-		Option.isSome(error) ? failure(error.value) : null,
+		query.pending || (Option.isNone(query.data) && Option.isNone(failure)) ? loading(query) : null,
+		Option.getOrNull(failure),
 	);
 }

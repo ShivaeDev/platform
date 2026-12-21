@@ -25,7 +25,11 @@ export function queryVerbs(state: State, screen: Screen) {
 			state.reads.next("retry");
 			return screen.driver(view(state).container).click({ name: "Retry", role: "button" });
 		},
-		die: (label: string, defect: unknown) => settle(label, `read ${label} dies`, Exit.die(defect)),
+		die: (label: string, defect: unknown) => {
+			state.crash = Exit.die(defect);
+			return settle(label, `read ${label} dies`, state.crash);
+		},
+		dieAgain: (label: string) => settle(label, `read ${label} dies with the same cause as before`, state.crash ?? Exit.die("no earlier crash")),
 		fail: (label: string, message: string) =>
 			settle(label, `read ${label} fails as Unavailable: ${message}`, Exit.fail({ _tag: "Unavailable", message })),
 		interruptedReads: () =>

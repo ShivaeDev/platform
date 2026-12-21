@@ -1,12 +1,14 @@
 import { RegistryContext } from "@effect/atom-react";
 import { type AnyRouteMatch, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { routerLoad } from "#client/adapters/routerLoad.ts";
 import { staticMarkup } from "#client/adapters/staticMarkup.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
+import { crashMessage } from "#client/crashReports.ts";
 import { marketingPages } from "#client/marketingPages.ts";
 import type { ClientModule, RegisteredAuth } from "#client/module.ts";
 import { offlineProtocol } from "#client/offlineProtocol.ts";
@@ -14,6 +16,7 @@ import { PrerenderFailure } from "#client/PrerenderFailure.ts";
 import { SessionApp } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
+import { defectOf } from "#client/useQueryDefect.ts";
 
 export interface PrerenderedPage {
 	readonly body: string;
@@ -68,6 +71,13 @@ const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, 
 	return elements.length === 0 ? "" : renderToStaticMarkup(createElement("head", null, elements)).replace(/^<head>|<\/head>$/gu, "");
 });
 
+// A view shows a crashed query in place, so the render itself succeeds.
+function crashedQuery(registry: AtomRegistry.AtomRegistry): Option.Option<string> {
+	const values = [...registry.getNodes().values()].map((node) => Option.getOrUndefined(node.valueOption()));
+	const crashes = values.flatMap((value) => (AsyncResult.isAsyncResult(value) ? Option.toArray(defectOf(value)) : []));
+	return Option.map(Option.fromUndefinedOr(crashes[0]), crashMessage);
+}
+
 const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 	path: string,
 	app: ClientApp,
@@ -92,11 +102,17 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 		),
 	);
 	const before = requests.count;
-	const body = yield* staticMarkup(path, rendered).pipe(Effect.ensuring(Effect.sync(() => registry.dispose())));
+	const { body, crash } = yield* staticMarkup(path, rendered).pipe(
+		Effect.map((markup) => ({ body: markup, crash: crashedQuery(registry) })),
+		Effect.ensuring(Effect.sync(() => registry.dispose())),
+	);
 	if (requests.count > before) {
 		return yield* new PrerenderFailure({
 			message: `the marketing page ${path} reads the server; a marketing page renders at build time, where no server answers`,
 		});
+	}
+	if (Option.isSome(crash)) {
+		return yield* new PrerenderFailure({ message: `the marketing page ${path} shows a query that crashed: ${crash.value}` });
 	}
 	return { body, head: yield* prerenderHead(path, app, routing), path } satisfies PrerenderedPage;
 });

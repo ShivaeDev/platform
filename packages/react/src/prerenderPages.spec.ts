@@ -90,6 +90,7 @@ const REFUSED = [
 		"the marketing page /live reads the server; a marketing page renders at build time, where no server answers",
 	],
 	["a press page that throws while it renders", "the marketing page /press failed to render: The press page is not written yet"],
+	["a quotes page whose query crashes", "the marketing page /quotes shows a query that crashed: The quotes are not sorted yet"],
 ] as const;
 
 for (const [app, refusal] of REFUSED) {
