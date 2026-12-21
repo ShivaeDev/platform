@@ -54,6 +54,33 @@ phoneProjects.it(
 	},
 );
 
+phoneProjects.it(
+	"the key of an install stays on its phone: no backup and no transfer takes it, and an iPhone reads it while locked",
+	[partWithPlugin("push")],
+	function* ({ android, push, syncs }) {
+		yield* syncs();
+
+		yield* outcomes([
+			[
+				"Android",
+				() => android(),
+				{ keepsFromCloud: expect.arrayContaining(["sharedpref"]), keepsFromNextPhone: expect.arrayContaining(["sharedpref"]) },
+			],
+			["iPhone", () => push(), { ios: { keyReadable: ["kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"] } }],
+		]);
+	},
+);
+
+phoneProjects.it(
+	"Android shows a message under its collapse id or else its own id, so a second delivery replaces the first",
+	[partWithPlugin("push")],
+	function* ({ push, syncs }) {
+		yield* syncs("android");
+
+		yield* outcomes([["Android", () => push(), { android: { replaces: ['"k", id'] } }]]);
+	},
+);
+
 phoneProjects.it("a development build answers its own host", [partWithPlugin("push")], function* ({ push, syncsFor }) {
 	yield* syncsFor("http://localhost:3000");
 
