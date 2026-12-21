@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.72.0 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/server` from 0.59.0 to 0.60.0.
+
+### Breaking
+
+- `@shivaedev/server`: `appHost({ migrations, postgresSettings, application })` refuses HTTP host options beside `application`, such as `aliasHosts`, `assets`, `browserTraces`, `routes`, `sessions`, `policy` or HTTP `config` keys, as a type error. The host never read them there and served only the options the `application` Effect returns, so an alias host or asset root given beside it was silently dropped. Move each such option into the object the `application` Effect returns; `config.sensitiveKeys` and the database `config` stay beside `application`.
+
 ## 0.71.0 - 2026-12-21
 
 ### Changed

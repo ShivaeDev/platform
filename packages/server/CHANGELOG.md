@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.60.0 - 2026-12-21
+
+### Fixed
+
+- a request to a prerendered `/` that carries cookies waits at most one second for the session lookup and then serves the app shell, which checks the session again in the browser, so a slow auth database no longer holds back the page.
+
+### Breaking
+
+- `appHost({ migrations, postgresSettings, application })` refuses HTTP host options beside `application`, such as `aliasHosts`, `assets`, `browserTraces`, `routes`, `sessions`, `policy` or HTTP `config` keys, as a type error. The host never read them there and served only the options the `application` Effect returns, so an alias host or asset root given beside it was silently dropped. Move each such option into the object the `application` Effect returns; `config.sensitiveKeys` and the database `config` stay beside `application`.
+
 ## 0.59.0 - 2026-12-21
 
 ### Added
