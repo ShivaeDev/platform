@@ -56,13 +56,13 @@ it("replaces the template's description with the page's own, which records the t
 });
 
 it("keeps a page title's dollar signs as written", () => {
-	const document = prerenderedDocument(TEMPLATE.replace("<title>Tally</title>", "<title>$1 Tally</title>"), {
+	const document = prerenderedDocument(TEMPLATE.replace("<title>Tally</title>", "<title>$1 Example</title>"), {
 		body: "",
 		head: "<title>Pricing from $&amp; $1</title>",
 		path: "/pricing",
 	});
 	expect(Result.map(document, ({ html }) => html)).toStrictEqual(
-		Result.succeed(expect.stringContaining('<title data-default="$1 Tally">Pricing from $&amp; $1</title></head>')),
+		Result.succeed(expect.stringContaining('<title data-default="$1 Example">Pricing from $&amp; $1</title></head>')),
 	);
 });
 

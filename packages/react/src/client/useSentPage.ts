@@ -13,7 +13,7 @@ export function useSentPage(answered: RegisteredSession | null | undefined, redi
 		() => true,
 	);
 	const session = hydrating ? undefined : answered;
-	// The sent page stays beside the session's routes until they have rendered, so the visitor sees neither a blank page nor both at once. React leaves a page that is still hydrating alone only while it receives the same element, so it keeps its props until then.
+	// The sent page stays beside the session's routes until they have rendered, so the visitor sees neither a blank page nor both at once. React leaves a page that is still hydrating alone only while it receives the same element, so SessionApp rebuilds that element only when one of its own props or this flag changes.
 	const [kept, keep] = useState(() => hydrating && redirectTo === undefined);
 	if (kept && session === null) {
 		keep(false);

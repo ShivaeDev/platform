@@ -1,4 +1,4 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, Link } from "@tanstack/react-router";
 import { clientModule } from "#client/module.ts";
 import { Counter } from "#test/client-app/backend.ts";
 import { CountView } from "#test/client-app/views.tsx";
@@ -22,10 +22,22 @@ export const marketingModule = clientModule({}, () => ({
 export const appModule = clientModule({ tally: Counter }, ({ tally }) => ({
 	routes: (root) => [
 		createRoute({
-			component: () => <h1>Notes</h1>,
+			component: () => (
+				<main>
+					<h1>Notes</h1>
+					<Link to="/archive">Archive</Link>
+				</main>
+			),
 			getParentRoute: () => root,
-			head: () => ({ meta: [{ title: "Your notes" }] }),
+			head: () => ({ meta: [{ title: "Your notes" }, { content: "Notes, newest first", name: "description" }] }),
 			path: "/notes",
+			staticData: { signedIn: true },
+		}),
+		createRoute({
+			component: () => <h1>Archive</h1>,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "Archived notes" }] }),
+			path: "/archive",
 			staticData: { signedIn: true },
 		}),
 		createRoute({ component: () => <CountView counter={tally} name="Count" />, getParentRoute: () => root, path: "/count" }),

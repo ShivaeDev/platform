@@ -114,6 +114,12 @@ export const prerenderPages = Effect.fn("React.prerenderPages")(function* (modul
 		catch: (cause) => new PrerenderFailure({ message: cause instanceof Error ? cause.message : String(cause) }),
 		try: () => routerAt(app, routing, createMemoryHistory({ initialEntries: ["/"] })),
 	});
+	const { image } = routing;
+	if (image !== undefined && !/^(?:\/(?!\/)|https?:\/\/)/u.test(image)) {
+		return yield* new PrerenderFailure({
+			message: `the preview image ${image} is neither a path from the site's root, such as /social.png, nor an http or https address`,
+		});
+	}
 	const { paths, refusals } = marketingPages(router);
 	if (refusals.length > 0) {
 		return yield* new PrerenderFailure({ message: refusals.join("\n") });

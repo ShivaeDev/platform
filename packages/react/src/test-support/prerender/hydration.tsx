@@ -17,6 +17,7 @@ import { appModule, marketingModule } from "#test/prerender/modules.tsx";
 import { RememberedHost } from "#test/prerender/RememberedHost.tsx";
 import { providerSession, type RememberedClient, rememberedClient } from "#test/remembered-session/client.ts";
 import { sessionBackendProtocol } from "#test/session-app/backend.ts";
+import { workspaceShellModule } from "#test/session-app/modules.tsx";
 import { Notices } from "#test/session-app/screens.tsx";
 
 interface State {
@@ -29,10 +30,11 @@ interface State {
 	remembered: boolean;
 	root?: Root;
 	serverHeading?: Element | null;
+	shellFails: boolean;
 }
 
 const SHELL =
-	'<!doctype html><html><head><title>Tally</title><meta content="Count anything, together." name="description"></head><body><div id="root"></div></body></html>';
+	'<!doctype html><html><head><title>Example</title><meta content="An example app." name="description"></head><body><div id="root"></div></body></html>';
 
 const HOUR = 3_600_000;
 
@@ -75,12 +77,17 @@ export const hydrations = storyKit({
 				document.head.innerHTML = head;
 			}),
 		);
-		const state: State = { check: { answer: () => undefined }, client, frames: [], problems: [], remembered: false };
+		const state: State = { check: { answer: () => undefined }, client, frames: [], problems: [], remembered: false, shellFails: false };
 		return state;
 	},
 	name: "a prerendered marketing page hydrating in the browser",
 	stages: ["device", "page"],
 	verbs: (state, story) => ({
+		alert: () => Effect.sync(() => opened(state).container.querySelector('[role="alert"]')?.textContent ?? "no alert"),
+		alertAppears: () =>
+			screenDriver({ act: reactAct, root: opened(state).container, tell: story.tell })
+				.find({ name: /./u, role: "alert" })
+				.pipe(Effect.asVoid),
 		checkAnswers: (viewer: "alice" | "signed out") =>
 			acted(`the session check answers ${viewer}`, story.tell, () => {
 				if (state.remembered) {
@@ -133,9 +140,10 @@ function inNodeLikeTheBuild<A, E>(effect: Effect.Effect<A, E>) {
 
 const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: string, served: "prerendered" | "app shell") {
 	const container = document.createElement("div");
+	const modules = state.shellFails ? [marketingModule, appModule, workspaceShellModule] : [marketingModule, appModule];
 	let html = SHELL;
 	if (served === "prerendered") {
-		const pages = yield* inServerRender(inNodeLikeTheBuild(prerenderPages([marketingModule, appModule], { auth, notices: Notices })));
+		const pages = yield* inServerRender(inNodeLikeTheBuild(prerenderPages(modules, { auth, notices: Notices })));
 		const page = pages.find((candidate) => candidate.path === path);
 		if (page === undefined) {
 			return yield* Effect.die(new Error(`The build prerendered no page at ${path}`));
@@ -160,8 +168,14 @@ const mounted = Effect.fn("Hydrations.mounted")(function* (state: State, path: s
 	yield* Effect.addFinalizer(() => Effect.sync(() => observer.disconnect()));
 	const history = createMemoryHistory({ initialEntries: [path] });
 	state.history = history;
-	const app = clientApp([marketingModule, appModule], {
-		protocol: sessionBackendProtocol({ count: 3, countReads: 0, diaryReads: 0, viewer: "", workspaceAnswers: [] }),
+	const app = clientApp(modules, {
+		protocol: sessionBackendProtocol({
+			count: 3,
+			countReads: 0,
+			diaryReads: 0,
+			viewer: "",
+			workspaceAnswers: state.shellFails ? ["InternalServerError"] : [],
+		}),
 		url: "memory://prerender",
 	});
 	const registry = AtomRegistry.make();
@@ -230,5 +244,11 @@ export const aliceRemembered = hydrations.trait("device", "alice's last verified
 	Effect.gen(function* () {
 		state.remembered = true;
 		yield* state.client.remember(providerSession("alice", [], 2 * HOUR));
+	}),
+);
+
+export const shellReadFails = hydrations.trait("device", "the server fails the first read of the signed-in shell's workspace", (state) =>
+	Effect.sync(() => {
+		state.shellFails = true;
 	}),
 );

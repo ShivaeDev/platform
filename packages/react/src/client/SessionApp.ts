@@ -72,20 +72,45 @@ function returnTarget(history: RouterHistory | undefined): string | undefined {
 	return location.pathname === SIGN_IN ? (new URLSearchParams(location.search).get("returnTo") ?? "/") : undefined;
 }
 
-function signedOutApp(
-	{ app, checking = null, history, persist: _persist, recheck: _recheck, session: _session, ...routing }: SessionAppProps,
-	pending: boolean,
-) {
-	return createElement(SignedOutApp, { ...routing, app, checking, history, pending });
-}
-
-export function SessionApp(props: SessionAppProps): ReactNode {
-	const { app, history, persist, recheck, session: answered, ...routing } = props;
+export function SessionApp({
+	app,
+	auth,
+	checking = null,
+	history,
+	home,
+	loadFailure,
+	notFound,
+	notices,
+	parseSearch,
+	persist,
+	recheck,
+	session: answered,
+	shell,
+	stringifySearch,
+}: SessionAppProps): ReactNode {
+	const routing = { auth, home, loadFailure, notFound, notices, parseSearch, shell, stringifySearch };
 	const redirectTo = returnTarget(history);
 	const { kept, release, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
 	const signedOutPending = pending || kept;
-	const signedOut = useMemo(() => signedOutApp(props, signedOutPending), [props, signedOutPending]);
+	const signedOut = useMemo(
+		() =>
+			createElement(SignedOutApp, {
+				app,
+				auth,
+				checking,
+				history,
+				home,
+				loadFailure,
+				notFound,
+				notices,
+				parseSearch,
+				pending: signedOutPending,
+				shell,
+				stringifySearch,
+			}),
+		[app, auth, checking, history, home, loadFailure, notFound, notices, parseSearch, signedOutPending, shell, stringifySearch],
+	);
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });
 	}
@@ -101,7 +126,7 @@ export function SessionApp(props: SessionAppProps): ReactNode {
 		redirectTo,
 		session: session ?? undefined,
 		signedOut,
-		signOut: routing.auth.signOut,
+		signOut: auth.signOut,
 		warm: app.warm,
 	});
 }

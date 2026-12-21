@@ -108,3 +108,14 @@ prerenderBuild.it(
 		);
 	},
 );
+
+prerenderBuild.it(
+	"vite build writes the preview image prerenderPages names as its address under the development origin a test process gives PUBLIC_URL",
+	[marketingApplication("marketing pages and a preview image")],
+	function* ({ builds, prerendered }) {
+		expect(yield* builds()).toBe("built");
+
+		const pages = yield* prerendered();
+		expect(pages["index.html"]).toContain('<meta content="http://127.0.0.1:5173/social.png" property="og:image"/>');
+	},
+);

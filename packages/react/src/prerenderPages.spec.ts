@@ -46,6 +46,28 @@ prerenders.it(
 	},
 );
 
+prerenders.it(
+	"an https preview image becomes every page's og:image as written",
+	[appWith("a welcome page, an about page and signed-in app pages"), previewImageNamed("https://images.example.com/social.png")],
+	function* ({ head, prerender }) {
+		yield* prerender();
+
+		expect(yield* head("/")).toBe('<meta content="https://images.example.com/social.png" property="og:image"/>');
+	},
+);
+
+for (const image of ["social.png", "//images.example.com/social.png", "ftp://example.com/social.png"]) {
+	prerenders.it(
+		`the build refuses ${image} as the preview image, which is neither a path from the site's root nor an http address`,
+		[appWith("a welcome page, an about page and signed-in app pages"), previewImageNamed(image)],
+		function* ({ prerender }) {
+			expect(yield* prerender()).toBe(
+				`refused: the preview image ${image} is neither a path from the site's root, such as /social.png, nor an http or https address`,
+			);
+		},
+	);
+}
+
 prerenders.it("an app with no marketing pages renders none", [appWith("no marketing pages")], function* ({ paths, prerender }) {
 	yield* prerender();
 

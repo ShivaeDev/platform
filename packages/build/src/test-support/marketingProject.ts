@@ -58,6 +58,8 @@ import { marketing } from "#client/pages.ts";
 export const prerender = prerenderPages([marketing], { auth: { signOut: Atom.make(AsyncResult.initial()) } });
 `;
 
+const PRERENDER_WITH_IMAGE = PRERENDER.replace("{ auth:", '{ image: "/social.png", auth:');
+
 const MAIN = `console.log("the app boots");
 `;
 
@@ -69,5 +71,11 @@ export const MARKETING_PROJECT = {
 		"src/main.ts": MAIN,
 	},
 	"marketing pages": { "index.html": INDEX_HTML, "src/client/pages.ts": PAGES, "src/client/prerender.ts": PRERENDER, "src/main.ts": MAIN },
+	"marketing pages and a preview image": {
+		"index.html": INDEX_HTML,
+		"src/client/pages.ts": PAGES,
+		"src/client/prerender.ts": PRERENDER_WITH_IMAGE,
+		"src/main.ts": MAIN,
+	},
 	"marketing pages and no prerender entry": { "index.html": INDEX_HTML, "src/client/pages.ts": PAGES, "src/main.ts": MAIN },
 } as const satisfies Record<string, Readonly<Record<string, string>>>;

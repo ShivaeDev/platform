@@ -42,7 +42,8 @@ export function RoutedApp({ connection, onShown, preload, session, ...routing }:
 	const sessionRef = useRef(session);
 	sessionRef.current = session;
 	const [router] = useState(() => sessionRouter({ ...routing, connection, registry, session: () => sessionRef.current }));
-	const [loaded] = useState(() => (preload ? router.load() : undefined));
+	// A load that rejects still renders the router, which loads again and shows its own failure screen instead of throwing past it.
+	const [loaded] = useState(() => (preload ? router.load().catch(() => undefined) : undefined));
 	useRouteHead(router);
 	if (loaded === undefined) {
 		return createElement(RouterProvider, { router });
