@@ -9,6 +9,7 @@ import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
+import { failureText } from "@shivaedev/test-kits/jobs/testingIdle.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -126,15 +127,20 @@ export const push = storyKit({
 			).pipe(Effect.provide(engine.process));
 		});
 		const started = Effect.suspend(() => (engine.worker === undefined ? buildWorker : Effect.void));
-		const deliver = started.pipe(
-			Effect.andThen(engine.testing.runUntilIdle()),
-			Effect.tap((failed) =>
-				Effect.sync(() => {
-					engine.failures = failed;
-				}),
-			),
-			Effect.asVoid,
-		);
+		const failedJobs = Effect.gen(function* () {
+			const jobs = yield* (yield* PgBossInspection).jobs(pushDeliveries);
+			return jobs.filter(({ state }) => state === "failed");
+		}).pipe(Effect.provideContext(engine.producer));
+		// A worker that starts with this verb can fail a job before runUntilIdle reads which jobs had already failed, so the kit reads them
+		// before the worker starts.
+		const deliver = Effect.gen(function* () {
+			const before = new Set((yield* failedJobs).map(({ id }) => id));
+			yield* started;
+			yield* engine.testing.runUntilIdle();
+			engine.failures = (yield* failedJobs)
+				.filter(({ id }) => !before.has(id))
+				.map(({ output }) => ({ failure: failureText(output) ?? "no failure recorded" }));
+		});
 		const register = Effect.fnUntraced(function* (owner: string, registration: PushRegistration) {
 			yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
 		});
