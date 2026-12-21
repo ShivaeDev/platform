@@ -36,6 +36,10 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 	readonly origin: string;
 	readonly parts?: {
 		readonly haptics?: true;
+		readonly push?: {
+			readonly actions?: Readonly<Record<string, readonly { readonly id: string; readonly opens?: true; readonly title: string }[]>>;
+			readonly channel: string;
+		};
 		readonly storeUpdates?: true;
 		readonly tabBar?: { readonly dark: TabBarColors; readonly light: TabBarColors };
 		readonly updates?: { readonly minimumBuild: { readonly android: number; readonly ios: number }; readonly publicKey: string };

@@ -2,6 +2,8 @@ import { Result, Schema } from "effect";
 import { CollectedData } from "#CollectedData.ts";
 import { isJavaWord } from "#isJavaWord.ts";
 import { isPurposeName } from "#isPurposeName.ts";
+import { keysOf } from "#keysOf.ts";
+import { PUSH_ENTITLEMENTS, Push } from "#Push.ts";
 
 // Android allows no hyphen and Apple no underscore, so an id both stores accept has neither.
 const AppId = Schema.String.check(
@@ -67,17 +69,6 @@ const UpdateKey = Schema.String.check(
 	}),
 );
 
-function keysOf<TValue extends Schema.Top>(value: TValue, accepts: (key: string) => string | undefined) {
-	return Schema.Record(Schema.String, value).check(
-		Schema.makeFilter((record) =>
-			Object.keys(record).flatMap((key) => {
-				const problem = accepts(key);
-				return problem === undefined ? [] : [{ issue: problem, path: [key] }];
-			}),
-		),
-	);
-}
-
 const PurposeText = Schema.String.check(
 	Schema.isPattern(/^\S(?:.*\S)?$/u, { expected: "the sentence iOS shows the person: one line without a space at either end" }),
 );
@@ -103,6 +94,7 @@ const Updates = Schema.Struct({ minimumBuild: Schema.Struct({ android: StoreBuil
 
 const Parts = Schema.Struct({
 	haptics: Schema.optionalKey(Schema.Literal(true)),
+	push: Schema.optionalKey(Push),
 	storeUpdates: Schema.optionalKey(Schema.Literal(true)),
 	tabBar: Schema.optionalKey(Schema.Struct({ dark: TabBarColors, light: TabBarColors })),
 	updates: Schema.optionalKey(Updates),
@@ -126,7 +118,16 @@ export const NativeApp = Schema.Struct({
 	name: AppName,
 	origin: HttpsOrigin,
 	parts: Schema.optionalKey(Parts),
-});
+}).check(
+	Schema.makeFilter(({ ios, parts }) =>
+		(parts?.push === undefined ? [] : PUSH_ENTITLEMENTS)
+			.filter((name) => ios?.entitlements?.[name] !== undefined)
+			.map((name) => ({
+				issue: `Expected an entitlement that the declaration does not write itself; ${name} comes from parts.push`,
+				path: ["ios", "entitlements", name],
+			})),
+	),
+);
 
 export const STRICTLY = { errors: "all", onExcessProperty: "error" } as const;
 
