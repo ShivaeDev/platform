@@ -59,3 +59,15 @@ export const resourceTools = Layer.unwrap(
 		return McpServer.toolkit(Tools).pipe(Layer.provide(handlers));
 	}),
 );
+
+const LedgerTools = Toolkit.make(Tool.make("reconcile", { failure: Outage, success: Answer }));
+
+export const LEDGER_SECRET = "hunter2";
+
+export const ledgerTools = McpServer.toolkit(LedgerTools).pipe(
+	Layer.provide(
+		toolHandlers(LedgerTools, {
+			reconcile: () => Effect.die(new Error(`postgres://ledger:${LEDGER_SECRET}@db.internal returned a row the ledger cannot decode`)),
+		}),
+	),
+);

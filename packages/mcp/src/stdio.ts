@@ -1,5 +1,6 @@
-import { Cause, Data, Effect, Layer, Logger, Runtime } from "effect";
+import { Cause, Console, Data, Effect, ErrorReporter, Layer, Logger, Runtime } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
+import { redactingErrorReporter } from "@shivaedev/errors/redactCause.ts";
 
 export interface StdioOptions<E, R> {
 	readonly name: string;
@@ -20,6 +21,13 @@ export class StdioServerFailed extends Data.TaggedError("StdioServerFailed")<{ r
 	}
 }
 
+// Tool boundaries answer unexpected failures generically and hand the cause only to error reporters, and Effect installs none by default.
+const stderrReporter = redactingErrorReporter(
+	ErrorReporter.make(({ error, fiber, severity }) =>
+		fiber.getRef(Console.Console).error(`${severity.toUpperCase()} (#${fiber.id}): ${Cause.pretty(Cause.die(error))}`),
+	),
+);
+
 export function mcpStdio<E, R>(options: StdioOptions<E, R>) {
 	return options.tools.pipe(
 		Layer.provide(
@@ -29,6 +37,7 @@ export function mcpStdio<E, R>(options: StdioOptions<E, R>) {
 		Effect.catchCause((cause) =>
 			Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.logError(cause).pipe(Effect.andThen(Effect.fail(new StdioServerFailed({ cause })))),
 		),
+		Effect.provide(ErrorReporter.layer([stderrReporter], { mergeWithExisting: true })),
 		Effect.provideService(Logger.LogToStderr, true),
 	);
 }
