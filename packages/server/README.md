@@ -246,7 +246,7 @@ When the root holds a `prerendered/manifest.json`, which `@shivaedev/build` writ
 - A request without a `Cookie` header gets the marketing home, and no session is looked up.
 - A request with cookies goes through the session policy's provider, the same lookup RPC uses. With no session the visitor gets the marketing home; with a session, or when the auth owner is unavailable, the visitor gets the app shell, which checks again in the browser.
 
-Both answers at `/` carry `Vary: Cookie`, and the marketing home there is `private, no-cache`. The build's own `/prerendered/...` paths answer 404, and a root without a manifest serves the app shell at every path as before.
+Both answers at `/` carry `Vary: Cookie`, and the marketing home there is `private, no-cache`. The build's own `/prerendered/...` paths answer 404, and a root without a manifest serves the app shell at every path as before. The build's list of those paths, `/prerendered.json`, is served like any other asset, with `Cache-Control: no-cache`, so a service worker that fetches it gets the current deploy's list.
 
 Static layers mounted manually through `routes` keep Effect's native behavior. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter) uses `routes` for static assets and Better Auth at `/api/auth/*`, with provider-owned cookies and the host's RPC session middleware.
 

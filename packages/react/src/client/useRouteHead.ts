@@ -1,0 +1,81 @@
+import type { AnyRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
+
+const DEFAULT = "data-default";
+
+interface RouteHead {
+	readonly description: string | undefined;
+	readonly title: string | undefined;
+}
+
+function routeHead(router: AnyRouter): RouteHead {
+	let title: string | undefined;
+	let description: string | undefined;
+	for (const meta of router.state.matches.flatMap((match) => match.meta ?? [])) {
+		if (meta !== undefined && "title" in meta && typeof meta.title === "string") {
+			title = meta.title;
+		}
+		if (meta !== undefined && "name" in meta && meta.name === "description" && "content" in meta && typeof meta.content === "string") {
+			description = meta.content;
+		}
+	}
+	return { description, title };
+}
+
+// The first change records the app's own value on the element, and a prerendered page arrives with it already recorded, so a route that names none gets the app's value back.
+function element<TTag extends "meta" | "title">(
+	tag: TTag,
+	selector: string,
+	setup: (created: HTMLElementTagNameMap[TTag]) => void,
+): HTMLElementTagNameMap[TTag] {
+	const found = document.head.querySelector<HTMLElementTagNameMap[TTag]>(selector);
+	if (found !== null) {
+		return found;
+	}
+	const created = document.createElement(tag);
+	setup(created);
+	created.setAttribute(DEFAULT, "");
+	document.head.append(created);
+	return created;
+}
+
+function applyTitle(title: string | undefined): void {
+	const shown = element("title", "title", () => undefined);
+	if (!shown.hasAttribute(DEFAULT)) {
+		shown.setAttribute(DEFAULT, shown.text);
+	}
+	shown.text = title ?? shown.getAttribute(DEFAULT) ?? "";
+}
+
+function applyDescription(description: string | undefined): void {
+	const existing = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
+	if (description === undefined && existing === null) {
+		return;
+	}
+	const shown = existing ?? element("meta", 'meta[name="description"]', (created) => created.setAttribute("name", "description"));
+	if (!shown.hasAttribute(DEFAULT)) {
+		shown.setAttribute(DEFAULT, shown.content);
+	}
+	const next = description ?? shown.getAttribute(DEFAULT) ?? "";
+	if (next === "") {
+		shown.remove();
+	} else {
+		shown.content = next;
+	}
+}
+
+function applyRouteHead(router: AnyRouter): void {
+	const { description, title } = routeHead(router);
+	applyTitle(title);
+	applyDescription(description);
+}
+
+// The deepest route that names a title or description sets the document's, on every page the router shows and not only in the HTML the build prerendered.
+export function useRouteHead(router: AnyRouter): void {
+	useEffect(() => {
+		if (router.state.resolvedLocation !== undefined) {
+			applyRouteHead(router);
+		}
+		return router.subscribe("onResolved", () => applyRouteHead(router));
+	}, [router]);
+}

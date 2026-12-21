@@ -18,6 +18,7 @@ export interface SessionBoundaryProps<TSession, TClient> {
 	readonly children: (client: TClient) => ReactNode;
 	readonly connect: (session: TSession, registry: AtomRegistry.AtomRegistry) => TClient;
 	readonly identify: (session: TSession) => string;
+	readonly keepSignedOut?: boolean | undefined;
 	readonly navigate?: ((href: string) => void) | undefined;
 	readonly pending?: boolean | undefined;
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
@@ -46,6 +47,7 @@ export function useSessionRecheck(): () => void {
 export function SessionBoundary<TSession, TClient>({
 	session,
 	identify,
+	keepSignedOut = false,
 	connect,
 	recheck,
 	signedOut,
@@ -63,8 +65,10 @@ export function SessionBoundary<TSession, TClient>({
 	const shared = useSharedRecheck(recheck);
 	useStoredQueryWipes(persist, id, pending);
 	const wipe = useDeviceWipe(persist);
+	// The signed-out subtree keeps its place beside the session's, so a page kept on screen while the session's first screen loads is the same page.
+	const shownSignedOut = session === undefined || keepSignedOut ? (signedOut ?? null) : null;
 	if (session === undefined) {
-		return createElement(RecheckContext.Provider, { value: shared }, signedOut);
+		return createElement(RecheckContext.Provider, { value: shared }, null, shownSignedOut);
 	}
 	const generation = createElement(SessionGeneration<TSession, TClient>, {
 		children,
@@ -75,7 +79,7 @@ export function SessionBoundary<TSession, TClient>({
 		session,
 		warm,
 	});
-	return createElement(
+	const signedIn = createElement(
 		SignOutRegistryContext.Provider,
 		{ value: registry },
 		createElement(
@@ -88,4 +92,5 @@ export function SessionBoundary<TSession, TClient>({
 			),
 		),
 	);
+	return createElement(RecheckContext.Provider, { value: shared }, signedIn, shownSignedOut);
 }

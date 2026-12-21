@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { bootPage, savedChoice, sessionCheckRunning, storageBlocked, systemPrefers } from "#test-support/bootPage.ts";
+import { bootPage, savedChoice, sessionCheckRunning, sessionRemembered, storageBlocked, systemPrefers } from "#test-support/bootPage.ts";
 
 const visits = [
 	["a saved dark choice under a light system", [savedChoice("dark"), systemPrefers("light")], "dark"],
@@ -53,6 +53,22 @@ bootPage.it(
 		yield* outcomes([
 			["heading", () => headingKept(), "kept"],
 			["theme control", () => themeControl(), "shown"],
+		]);
+	},
+);
+
+bootPage.it(
+	"with a session remembered on this device, the app hydrates the prerendered about page without a mismatch and shows it once until alice's session renders it in its place",
+	[sessionRemembered, sessionCheckRunning],
+	function* ({ bundleRuns, frames, hydrationProblems, prerenderedPageLoads, sessionTakesOver }) {
+		yield* prerenderedPageLoads("/about");
+
+		yield* bundleRuns();
+		yield* sessionTakesOver();
+
+		yield* outcomes([
+			["screens", () => frames(), ["About"]],
+			["hydration problems", () => hydrationProblems(), []],
 		]);
 	},
 );
