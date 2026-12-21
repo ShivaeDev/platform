@@ -6,12 +6,25 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { type PushDelivery, PushTransport } from "#server/PushTransport.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { unseal } from "#server/seal.ts";
-import { ANSWER_PATH, AnswerReply, type PushRegistration } from "#wire.ts";
+import { ANSWER_PATH, AnswerReply, type PushRegistration, type SealedMessage } from "#wire.ts";
+
+function shownFrom({ a, b, c, i, k, r, t }: SealedMessage): ReceivedPush {
+	return {
+		body: b,
+		id: i,
+		title: t,
+		...(r === undefined ? {} : { route: r }),
+		...(k === undefined ? {} : { collapseId: k }),
+		...(c === undefined ? {} : { actions: c }),
+		...(a === undefined ? {} : { answer: a }),
+	};
+}
 
 export interface ReceivedPush {
 	readonly actions?: string;
 	readonly answer?: string;
 	readonly body: string;
+	readonly collapseId?: string;
 	readonly id?: string;
 	readonly route?: string;
 	readonly title: string;
@@ -35,7 +48,7 @@ interface Phone {
 	readonly arrivals: Queue.Queue<ReceivedPush>;
 	installed: boolean;
 	readonly received: ReceivedPush[];
-	readonly registration: PushRegistration;
+	registration: PushRegistration;
 }
 
 const decodeReply = Schema.decodeUnknownEffect(AnswerReply);
@@ -63,14 +76,7 @@ export const pushPhones = Effect.fnUntraced(function* () {
 				return "gone" as const;
 			}
 			const shown: ReceivedPush = yield* open(target.registration, sealed).pipe(
-				Effect.map(({ a, b, c, i, r, t }) => ({
-					body: b,
-					id: i,
-					title: t,
-					...(r === undefined ? {} : { route: r }),
-					...(c === undefined ? {} : { actions: c }),
-					...(a === undefined ? {} : { answer: a }),
-				})),
+				Effect.map(shownFrom),
 				Effect.catchTag("UnreadableSeal", () => Effect.succeed({ body: placeholder.body, title: placeholder.title })),
 			);
 			target.received.push(shown);
@@ -106,6 +112,16 @@ export const pushPhones = Effect.fnUntraced(function* () {
 		open: (name: string, sealed: string) => Effect.flatMap(phone(name), ({ registration }) => open(registration, sealed)),
 		received: (name: string) => Effect.map(phone(name), ({ received }) => [...received]),
 		registration: (name: string) => Effect.map(phone(name), ({ registration }) => registration),
+		renewKey: Effect.fnUntraced(function* (name: string) {
+			const found = yield* phone(name);
+			found.registration = { ...found.registration, key: Base64.encode(yield* random.randomBytes(32)) };
+			return found.registration;
+		}),
+		renewToken: Effect.fnUntraced(function* (name: string) {
+			const found = yield* phone(name);
+			found.registration = { ...found.registration, token: Hex.encode(yield* random.randomBytes(32)) };
+			return found.registration;
+		}),
 		uninstall: (name: string) =>
 			Effect.map(phone(name), (found) => {
 				found.installed = false;

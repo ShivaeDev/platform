@@ -1,5 +1,6 @@
 import { Effect, Option, Redacted, Schema } from "effect";
 import { Model } from "effect/schema";
+import { SqlClient } from "effect/sql";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -15,14 +16,17 @@ export class PushDevice extends Model.Class<PushDevice>("PushDevice")({
 }) {}
 
 const initialize = Effect.gen(function* () {
+	const sql = yield* SqlClient.SqlClient;
 	const rows = yield* makeRepository(PushDevice, {
 		conflictColumns: ["token"],
 		idColumn: "token",
 		spanPrefix: "PushDevices",
 		tableName: "push_devices",
 	});
-	// A token names one installed app, so registering it again, for this owner or another, replaces what was stored for it.
+	// A token names one installed app, so registering it again, for this owner or another, replaces what was stored for it. A device key
+	// names one install too, so a row that holds it under an older token is that install's old token.
 	const register = Effect.fn("PushDevices.register")(function* (deviceOwner: string, registration: PushRegistration) {
+		yield* sql`delete from push_devices where key = ${registration.key} and token <> ${registration.token}`;
 		yield* rows.upsert(
 			{
 				apns: registration.platform === "ios" ? registration.apns : null,

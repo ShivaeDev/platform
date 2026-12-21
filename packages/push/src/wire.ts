@@ -19,6 +19,7 @@ export const SealedMessage = Schema.Struct({
 	b: Schema.String,
 	c: Schema.optionalKey(Schema.String),
 	i: Schema.String,
+	k: Schema.optionalKey(Schema.String),
 	r: Schema.optionalKey(PushRoute),
 	t: Schema.String,
 });

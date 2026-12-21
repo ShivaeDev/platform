@@ -1,4 +1,4 @@
-import { Context, type Effect } from "effect";
+import { Context, type DateTime, type Effect } from "effect";
 import type { RetryAt } from "@shivaedev/jobs/server/definition.ts";
 import type { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
 import type { PushDevice } from "#server/PushDevices.ts";
@@ -7,8 +7,9 @@ import type { PushUnavailable } from "#server/PushUnavailable.ts";
 import type { Placeholder } from "#server/payloads.ts";
 
 export interface PushDelivery {
-	readonly collapseId?: string | undefined;
+	readonly collapseId: string;
 	readonly device: PushDevice;
+	readonly expiresAt?: DateTime.Utc | undefined;
 	readonly placeholder: Placeholder;
 	readonly sealed: string;
 }
