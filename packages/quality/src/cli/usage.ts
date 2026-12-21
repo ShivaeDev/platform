@@ -13,7 +13,7 @@ export const USAGE = `Usage:
   quality hooks status
   quality hooks pre-commit [--config <file>]
 
-ci                Check pnpm peers, then run the application scripts lint, typecheck, build and test, stopping on failure.
+ci                Check pnpm peers, then run the application scripts lint, typecheck, build and test. Runs every step, then lists the ones that failed and exits 1.
 setup             Install the Quality hook when the current folder owns a .git entry; skip unversioned and enclosed apps.
 lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_REMOTE is true or --full is given.
                   A fast run names the deep rules and deep halves it skipped and sets aside the baseline entries and exceptions they own.

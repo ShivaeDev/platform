@@ -1,19 +1,12 @@
 import { expect } from "vitest";
 import { CLI_EXIT } from "@shivaedev/quality/testing/adapters/cli.ts";
-import { appCi, failingBuild, failingTest, passingTest } from "#quality/test-support/appCi.ts";
+import { appCi, failingTest, passingTest } from "#quality/test-support/appCi.ts";
 
 appCi.it("checks peers then runs the application's lint, types, build and tests", [], function* ({ run, completed }) {
 	const result = yield* run();
 	expect(result.exitCode, result.stdout + result.stderr).toBe(CLI_EXIT.passed);
 	expect(result.stdout).toContain("pnpm peers check");
 	expect(completed()).toBe("lint\ntypecheck\nbuild\ntest\n");
-});
-
-appCi.it("stops the gate at the failed application command", [failingBuild], function* ({ run, completed }) {
-	const result = yield* run();
-	expect(result.exitCode).toBe(CLI_EXIT.rejected);
-	expect(result.stderr).toContain("pnpm run build failed");
-	expect(completed()).toBe("lint\ntypecheck\nbuild\n");
 });
 
 for (const [trait, status, failures] of [
