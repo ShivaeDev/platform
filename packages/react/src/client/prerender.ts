@@ -64,7 +64,10 @@ function openGraph(metas: readonly Meta[], image: string | undefined): readonly 
 const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const router = routerAt(app, routing, createMemoryHistory({ initialEntries: [path] }));
 	yield* routerLoad(path, router);
-	const metas = router.state.matches.flatMap((match) => match.meta ?? []).filter((meta) => meta !== undefined);
+	const metas = router.stores.matches
+		.get()
+		.flatMap((match) => match.meta ?? [])
+		.filter((meta) => meta !== undefined);
 	const elements = [...metas, ...openGraph(metas, routing.image)].flatMap((meta, index) => headElement(meta, index) ?? []);
 	return elements.length === 0 ? "" : renderToStaticMarkup(createElement("head", null, elements)).replace(/^<head>|<\/head>$/gu, "");
 });
