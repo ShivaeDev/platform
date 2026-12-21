@@ -31,7 +31,7 @@ export interface StartedScript {
 	readonly version: string | undefined;
 }
 
-export function startedScript(file: string): StartedScript {
+export function startedScript({ filename: file, main }: ImportMeta): StartedScript {
 	const path = manifestAbove(dirname(file));
 	const manifest = path === undefined ? undefined : Option.getOrUndefined(Schema.decodeUnknownOption(Manifest)(readFileSync(path, "utf8")));
 	const bins = typeof manifest?.bin === "string" ? { [basename(manifest.name ?? "")]: manifest.bin } : (manifest?.bin ?? {});
@@ -42,7 +42,7 @@ export function startedScript(file: string): StartedScript {
 	const packageName = fileName === "cli" && names.length === 1 ? names[0] : undefined;
 	return {
 		name: bin?.[0] ?? packageName ?? fileName,
-		started: started === file || bin !== undefined,
+		started: main || bin !== undefined,
 		version: manifest?.version,
 	};
 }

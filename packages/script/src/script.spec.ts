@@ -44,7 +44,11 @@ scripts.it("missing Config is reported, closes the scope and exits 1", [missingG
 	yield* start("Ada");
 
 	const result = yield* finished();
-	expect(result).toMatchObject({ code: 1, output: expect.stringContaining("SCRIPT_GREETING"), stdout: expect.stringContaining("resource released") });
+	expect(result).toMatchObject({
+		code: 1,
+		stderr: expect.stringMatching(/^example: [^\n]*\n?[^\n]*SCRIPT_GREETING[^\{]*$/v),
+		stdout: expect.stringContaining("resource released"),
+	});
 });
 
 scripts.it("help describes the arguments and exits 0 without running work or loading its Config", [missingGreeting], function* ({ start, finished }) {

@@ -11,11 +11,12 @@ interface Engine {
 	file: string;
 	greeting: string | undefined;
 	process: Effect.Success<ReturnType<typeof scriptProcess>> | undefined;
+	source: string;
 }
 
 export const scripts = storyKit({
 	create() {
-		const engine: Engine = { file: EXAMPLE, greeting: "Hello", process: undefined };
+		const engine: Engine = { file: EXAMPLE, greeting: "Hello", process: undefined, source: EXAMPLE };
 		return engine;
 	},
 	layer: NodeServices.layer,
@@ -44,7 +45,7 @@ export const scripts = storyKit({
 				return Effect.flip(Command.runWith(example, { version: "" })(args)).pipe(Effect.scoped);
 			},
 			start: (...args: readonly string[]) => started(engine.file, args),
-			startSource: (...args: readonly string[]) => started(engine.file.replace("bin.ts", "cli.ts"), args),
+			startSource: (...args: readonly string[]) => started(engine.source, args),
 			waiting: () => Effect.suspend(() => running().waiting()),
 		};
 	},
@@ -55,7 +56,15 @@ export const missingGreeting = scripts.trait("configuration", "SCRIPT_GREETING i
 });
 
 export const packagedAsGreeter = scripts.trait("configuration", "package.json 2.5.0 starts the script through its bin named greeter", (engine) =>
-	Effect.map(packagedScript, (file) => {
-		engine.file = file;
+	Effect.map(packagedScript("ts"), ({ bin, source }) => {
+		engine.file = bin;
+		engine.source = source;
+	}),
+);
+
+export const compiledAsGreeter = scripts.trait("configuration", "the script is compiled to cli.js in package.json 2.5.0", (engine) =>
+	Effect.map(packagedScript("js"), ({ bin, source }) => {
+		engine.file = bin;
+		engine.source = source;
 	}),
 );

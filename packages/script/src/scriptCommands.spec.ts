@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { packagedAsGreeter, scripts } from "#test/kit.ts";
+import { compiledAsGreeter, packagedAsGreeter, scripts } from "#test/kit.ts";
 
 scripts.it("help names the script after its file and lists its subcommands", [], function* ({ start, finished }) {
 	yield* start("--help");
@@ -45,3 +45,10 @@ scripts.it(
 		expect(result).toMatchObject({ code: 0, output: expect.stringContaining("greeter") });
 	},
 );
+
+scripts.it("a compiled script starts when its file extension is left out", [compiledAsGreeter], function* ({ finished, startSource }) {
+	yield* startSource("--version");
+
+	const result = yield* finished();
+	expect(result).toMatchObject({ code: 0, output: expect.stringContaining("2.5.0") });
+});

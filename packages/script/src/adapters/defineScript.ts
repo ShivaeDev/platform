@@ -45,7 +45,7 @@ export function defineScript(
 		subcommands = [],
 	}: ScriptOptions<Command.Command.Config, unknown, readonly Command.Command<string, never, unknown, unknown, ScriptServices>[]>,
 ): Script<Command.Command.Config, unknown, Subcommands> {
-	const { name, started, version } = startedScript(meta.filename);
+	const { name, started, version } = startedScript(meta);
 	const own = run === undefined ? Command.make(name, args) : Command.make(name, args, run);
 	const described = description === undefined ? own : Command.withDescription(own, description);
 	const command = Command.withSubcommands(described, subcommands);
