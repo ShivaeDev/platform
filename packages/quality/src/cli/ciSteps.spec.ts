@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { application } from "#test/ciApplication.ts";
+import { ciApplication } from "#test/ciApplication.ts";
 import { ciSignal } from "#test/ciSignal.ts";
 import { repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
@@ -8,7 +8,7 @@ const EVERY_STEP = "lint\ntypecheck\nbuild\ntest\n";
 
 repositoryStory.it(
 	"quality ci runs typecheck, build and test after lint failed, then names both failed steps and rejects",
-	[repositoryHas(application({ lint: "exit 1", test: "exit 3" }))],
+	[repositoryHas(ciApplication({ lint: "exit 1", test: "exit 3" }))],
 	function* ({ outcome, reads, runs, stderr }) {
 		yield* runs("ci");
 
@@ -23,7 +23,7 @@ repositoryStory.it(
 
 repositoryStory.it(
 	"quality ci lists a step that was killed, such as for using too much memory, and still runs the later steps",
-	[repositoryHas(application({ lint: "exit 1", typecheck: "kill -9 $$" }))],
+	[repositoryHas(ciApplication({ lint: "exit 1", typecheck: "kill -9 $$" }))],
 	function* ({ outcome, reads, runs, stderr }) {
 		yield* runs("ci");
 
