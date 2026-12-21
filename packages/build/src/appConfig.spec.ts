@@ -5,8 +5,10 @@ import {
 	notesApplication,
 	notesTestThroughTheAppConfig,
 	pageImporting,
+	pageImportingConditionalDependency,
 	pageImportingOldForm,
 	pageImportingOperations,
+	testImportingModuleEntry,
 	vite,
 } from "#test/vite.ts";
 
@@ -121,5 +123,25 @@ vite.it(
 		const run = yield* runsVitest();
 
 		expect(run).toStrictEqual({ ran: { "the generated notes wire lists the module's operations": "passed" } });
+	},
+);
+
+vite.it(
+	"an application's browser bundle through appViteConfig takes a dependency's browser and module entries over its default entry",
+	[notesApplication(), generatedOnce(), pageImportingConditionalDependency()],
+	function* ({ bundledEntries }) {
+		const entries = yield* bundledEntries();
+
+		expect(entries).toStrictEqual(["the browser entry", "the module entry"]);
+	},
+);
+
+vite.it(
+	"a test through appTestConfig imports the module entry of the application's own subpath over its default entry",
+	[notesApplication(), testImportingModuleEntry()],
+	function* ({ runsVitest }) {
+		const run = yield* runsVitest();
+
+		expect(run).toStrictEqual({ ran: { "the test imported the module entry": "passed" } });
 	},
 );
