@@ -80,7 +80,6 @@ export const pushPhones = Effect.fnUntraced(function* () {
 	}
 
 	return {
-		/** Taps an action button the way the phone does in the background, posting the message's answer token to the app's origin. */
 		answer: Effect.fnUntraced(function* (origin: string, push: ReceivedPush, action: string) {
 			const request = yield* HttpClientRequest.post(new URL(ANSWER_PATH, origin)).pipe(
 				HttpClientRequest.bodyJson({ action, answer: push.answer ?? "" }),
@@ -95,7 +94,6 @@ export const pushPhones = Effect.fnUntraced(function* () {
 				orElse: (other) => Effect.fail(new UnexpectedAnswer({ status: other.status })),
 			})(response);
 		}),
-		/** The registration a phone sends after its person allowed notifications; the app registers it like one from a real phone. */
 		askForPush: Effect.fnUntraced(function* (name: string, platform: "android" | "ios" = "ios", apns: "development" | "production" = "development") {
 			const key = Base64.encode(yield* random.randomBytes(32));
 			const token = Hex.encode(yield* random.randomBytes(32));
@@ -104,13 +102,10 @@ export const pushPhones = Effect.fnUntraced(function* () {
 			return registration;
 		}),
 		layer: Layer.succeed(PushTransport, { deliver }),
-		/** Waits for the next notification that reaches the phone. */
 		nextPush: (name: string) => Effect.flatMap(phone(name), ({ arrivals }) => Queue.take(arrivals)),
-		/** Opens a sealed text with the phone's device key, as its notification extension or messaging service does. */
 		open: (name: string, sealed: string) => Effect.flatMap(phone(name), ({ registration }) => open(registration, sealed)),
 		received: (name: string) => Effect.map(phone(name), ({ received }) => [...received]),
 		registration: (name: string) => Effect.map(phone(name), ({ registration }) => registration),
-		/** The app is removed from the phone, so the provider answers that its token is gone. */
 		uninstall: (name: string) =>
 			Effect.map(phone(name), (found) => {
 				found.installed = false;

@@ -58,8 +58,10 @@ push.it(
 
 		const second = yield* answer(yield* nextPush("alice's tablet"), "log");
 
-		expect(second).toStrictEqual({ outcome: "gone" });
-		expect(yield* handledAnswers()).toHaveLength(1);
+		yield* outcomes([
+			["second phone's notification", () => Effect.succeed(second), { outcome: "gone" }],
+			["handled answers", () => handledAnswers(), [{ action: "log", data: { noteId: "fern" }, owner: "alice" }]],
+		]);
 	},
 );
 
@@ -74,16 +76,20 @@ push.it(
 
 		yield* timePasses("1 day");
 
-		expect(yield* answer(reminder, "log")).toStrictEqual({ outcome: "gone" });
-		expect(yield* handledAnswers()).toStrictEqual([]);
+		yield* outcomes([
+			["notification", () => answer(reminder, "log"), { outcome: "gone" }],
+			["handled answers", () => handledAnswers(), []],
+		]);
 	},
 );
 
 push.it("an answer token the server never issued is gone", [], function* ({ answer, handledAnswers }) {
 	const forged = { answer: "A".repeat(43), body: "Water the plants", title: "Water the plants" };
 
-	expect(yield* answer(forged, "log")).toStrictEqual({ outcome: "gone" });
-	expect(yield* handledAnswers()).toStrictEqual([]);
+	yield* outcomes([
+		["notification", () => answer(forged, "log"), { outcome: "gone" }],
+		["handled answers", () => handledAnswers(), []],
+	]);
 });
 
 push.it(
@@ -99,7 +105,9 @@ push.it(
 
 		const retried = yield* answer(reminder, "log");
 
-		expect(retried).toMatchObject({ outcome: "replaced", title: "Logged" });
-		expect(yield* handledAnswers()).toHaveLength(1);
+		yield* outcomes([
+			["notification", () => Effect.succeed(retried), { outcome: "replaced", title: "Logged" }],
+			["handled answers", () => handledAnswers(), [{ action: "log", data: { noteId: "fern" }, owner: "alice" }]],
+		]);
 	},
 );

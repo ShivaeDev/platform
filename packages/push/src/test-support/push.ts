@@ -1,13 +1,12 @@
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
-import { ByteSize, Cause, Config, ConfigProvider, Context, Effect, Layer, Schema } from "effect";
+import { ByteSize, Cause, Config, ConfigProvider, Context, Effect, Layer, Option, Schema } from "effect";
 import { FetchHttpClient, HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
-import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -35,7 +34,11 @@ const hostRequestLimit = HttpRouter.middleware(
 	{ global: true },
 );
 
-const Grant = Schema.Struct({ assertion: Schema.String, grantType: Schema.String }).pipe(Schema.encodeKeys({ grantType: "grant_type" }));
+const decodeGrant = Schema.decodeUnknownSync(
+	Schema.Struct({ assertion: Schema.String, grantType: Schema.String }).pipe(Schema.encodeKeys({ grantType: "grant_type" })),
+);
+const sealedOf = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.Struct({ data: Schema.Struct({ s: Schema.String }) }) }));
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 const serveAnswers = Effect.fnUntraced(function* (answers: { failures: number; readonly handled: NoteAnswer[] }) {
 	const database = yield* Effect.context<SqlClient.SqlClient | Reactivity.Reactivity>();
@@ -54,7 +57,7 @@ const serveAnswers = Effect.fnUntraced(function* (answers: { failures: number; r
 			return answer.action === "log" ? { body: `Note ${answer.data.noteId} is logged`, title: "Logged" } : undefined;
 		}),
 	);
-	yield* Layer.build(HttpRouter.serve(Layer.merge(route, hostRequestLimit), { disableLogger: true })).pipe(
+	yield* Layer.build(HttpRouter.serve(Layer.merge(route, hostRequestLimit), { disableListenLog: true, disableLogger: true })).pipe(
 		Effect.provideContext(Context.merge(server, database)),
 	);
 	return `http://127.0.0.1:${address.port}`;
@@ -199,25 +202,36 @@ export const push = storyKit({
 				);
 			},
 			failedDeliveries: () => Effect.sync(() => engine.failures.map(({ failure }) => failure)),
-			fcmRequests: (route: "grant" | "send") =>
+			fcmAnswersNext: (status: number, body: unknown, headers: Readonly<Record<string, string>> = {}) => {
+				story.tell(`FCM will answer ${status}`);
+				return engine.fcm.scriptFault("send", { kind: "status", reply: { body, headers, status } });
+			},
+			fcmMessages: () =>
 				Effect.sync(() =>
 					engine.fcm.requests
-						.filter((request) => request.path.includes(route === "grant" ? "/token" : "/v1/projects/"))
-						.map(({ body, headers, path, status }) => ({ authorization: headers.authorization, body: body.toString(), path, status })),
+						.filter(({ path }) => path.startsWith("/v1/projects/"))
+						.map(({ body, headers, path }) => {
+							const message = decodeJson(body.toString());
+							return { authorization: headers.authorization, message, path, sealed: Option.getOrUndefined(sealedOf(message))?.message.data.s };
+						}),
 				),
-			fcmScript: engine.fcm.scriptFault,
 			forget: (phone: string) =>
 				Effect.gen(function* () {
 					story.tell(`the app forgets ${phone}`);
 					const { token } = yield* engine.phones.registration(phone);
 					yield* Effect.flatMap(PushDevices, (devices) => devices.forget(token)).pipe(Effect.provideContext(engine.producer));
 				}),
-			grantClaims: (request: string) => {
-				const { assertion } = Schema.decodeUnknownSync(Grant)(Object.fromEntries(new URLSearchParams(request)));
-				return Effect.succeed(readJwt(assertion, engine.keys.googlePublicKey));
-			},
 			handledAnswers: () => Effect.sync(() => [...engine.answers.handled]),
 			nextPush: (phone: string) => engine.phones.nextPush(phone),
+			oauthGrants: () =>
+				Effect.sync(() =>
+					engine.fcm.requests
+						.filter(({ path }) => path === "/token")
+						.map(({ body }) => {
+							const { assertion, grantType } = decodeGrant(Object.fromEntries(new URLSearchParams(body.toString())));
+							return { assertion: readJwt(assertion, engine.keys.googlePublicKey), grantType };
+						}),
+				),
 			open: engine.phones.open,
 			providerToken: (authorization: string | undefined) =>
 				Effect.succeed(readJwt((authorization ?? "").replace(/^bearer /u, ""), engine.keys.apnsPublicKey)),
@@ -232,6 +246,7 @@ export const push = storyKit({
 					const registration = yield* engine.phones.askForPush(phone, platform, apns);
 					yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
 				}),
+			registeredToken: (phone: string) => Effect.map(engine.phones.registration(phone), ({ token }) => token),
 			reRegister: (owner: string, phone: string) =>
 				Effect.gen(function* () {
 					story.tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);
@@ -272,32 +287,3 @@ export const push = storyKit({
 		};
 	},
 });
-
-export const providers = push.trait("transport", "the worker sends through APNs and FCM with the app's keys", (engine) => {
-	engine.transport = "providers";
-});
-
-export function deployedWithout(variable: "APNS_KEY" | "FCM_SERVICE_ACCOUNT") {
-	return push.trait("transport", `a deployment runs the worker without ${variable}`, (engine) => {
-		engine.transport = "providers";
-		engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
-		const { [variable]: _left, ...rest } = engine.environment;
-		engine.environment = rest;
-	});
-}
-
-export function developmentWithout(variable: "APNS_KEY" | "FCM_SERVICE_ACCOUNT") {
-	return push.trait("transport", `a development process runs the worker without ${variable}`, (engine) => {
-		engine.transport = "providers";
-		engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "development" }));
-		const { [variable]: _left, ...rest } = engine.environment;
-		engine.environment = rest;
-	});
-}
-
-export function configured(variable: "APNS_KEY" | "FCM_SERVICE_ACCOUNT", value: string) {
-	return push.trait("transport", `the worker's ${variable} holds "${value}"`, (engine) => {
-		engine.transport = "providers";
-		engine.environment = { ...engine.environment, [variable]: value };
-	});
-}

@@ -80,8 +80,10 @@ push.it(
 
 		yield* deliver();
 
-		expect(yield* send("alice", { body: "Bring the ladder", title: "Fix the shelf" })).toStrictEqual({ devices: 0 });
-		expect(yield* received("alice's iPhone")).toStrictEqual([]);
+		yield* outcomes([
+			["phones reached by the next message", () => send("alice", { body: "Bring the ladder", title: "Fix the shelf" }), { devices: 0 }],
+			["alice's iPhone", () => received("alice's iPhone"), []],
+		]);
 	},
 );
 
