@@ -3,22 +3,23 @@ import { HttpClient, HttpClientRequest, type HttpClientResponse, HttpTraceContex
 import { isIdentifierSegment, replaceWhole } from "@shivaedev/errors/maskedPath.ts";
 import { checkStatus } from "#checkStatus.ts";
 import { isRemoteStatusError, type RemoteStatusError } from "#errors.ts";
+import { parsedUrl } from "#parsedUrl.ts";
 
 export const PRIVATE_PATH = "/REDACTED";
 
 export class PrivateTransportFailure extends Data.TaggedError("PrivateTransportFailure") {}
 
 export function loggedUrl(url: string, privatePath: boolean | undefined) {
-	const parsed = URL.parse(url);
 	if (privatePath) {
 		return shownUrl(url);
 	}
-	return parsed === null ? "<invalid>" : `${parsed.origin}${parsed.pathname}`;
+	const parsed = parsedUrl(url);
+	return parsed === undefined ? "<invalid>" : `${parsed.origin}${parsed.pathname}`;
 }
 
 export function shownUrl(url: string) {
-	const parsed = URL.parse(url);
-	return parsed === null ? PRIVATE_PATH : `${parsed.protocol}//${parsed.host}${PRIVATE_PATH}`;
+	const parsed = parsedUrl(url);
+	return parsed === undefined ? PRIVATE_PATH : `${parsed.protocol}//${parsed.host}${PRIVATE_PATH}`;
 }
 
 export interface PathScrub {
@@ -73,7 +74,7 @@ function describe(span: Tracer.Span | undefined, response: HttpClientResponse.Ht
 	return Effect.sync(() => {
 		span?.attribute("http.response.status_code", response.status);
 		span?.attribute("url.full", shownUrl(response.request.url));
-		span?.attribute("server.address", URL.parse(response.request.url)?.hostname);
+		span?.attribute("server.address", parsedUrl(response.request.url)?.hostname);
 	});
 }
 
