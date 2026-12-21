@@ -7,6 +7,7 @@ import {
 	cannotAssignRoles,
 	mappedUsersScreen,
 	onLastPage,
+	openInAreaNaming,
 	twentyOneUsers,
 	usernameUsersScreen,
 	usersScreen,
@@ -161,6 +162,38 @@ usernameUsersScreen.it(
 			["shown names", () => shownNames(), ["alice", "bob", "carol"]],
 			["alice's username", () => shownUsername("alice"), "Username: AliceW"],
 			["bob's username", () => shownUsername("bob"), "no username"],
+		]);
+	},
+);
+
+const NAMES = { auditor: "Read-only reviewer", owner: "Account owner" };
+
+usersScreen.it(
+	"in an admin area that names roles, alice's role select shows each name, a role without one shows its key, and choosing a named role saves it",
+	[openInAreaNaming(NAMES)],
+	function* ({ chooseRole, shownRole, shownRoleName }) {
+		yield* outcomes([
+			["alice's role", () => shownRoleName("alice"), "Account owner"],
+			["bob's role", () => shownRoleName("bob"), "user"],
+		]);
+
+		yield* chooseRole("bob", "auditor");
+
+		yield* outcomes([
+			["bob's saved role", () => shownRole("bob"), "auditor"],
+			["bob's role name", () => shownRoleName("bob"), "Read-only reviewer"],
+		]);
+	},
+);
+
+usersScreen.it(
+	"carol, who cannot assign roles, reads the admin area's role names as text",
+	[cannotAssignRoles, openInAreaNaming(NAMES)],
+	function* ({ roleControl, shownRoleName }) {
+		yield* outcomes([
+			["alice's role control", () => roleControl("alice"), "no role control"],
+			["alice's role", () => shownRoleName("alice"), "Account owner"],
+			["bob's role", () => shownRoleName("bob"), "user"],
 		]);
 	},
 );
