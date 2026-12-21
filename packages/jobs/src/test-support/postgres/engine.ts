@@ -8,7 +8,14 @@ import { registrationName } from "#server/adapters/register.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
-import { observeStops, observeWakes, pauseChangeNotifications, pauseCompletion, sortBatches } from "#test/postgres/clientObservers.ts";
+import {
+	observeStops,
+	observeWakes,
+	pauseChangeNotifications,
+	pauseCompletion,
+	refuseRetryLimits,
+	sortBatches,
+} from "#test/postgres/clientObservers.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
 import { ApplicationLog, Jobs, type Registration, registrations } from "#test/workers.ts";
@@ -22,6 +29,7 @@ export type StartOptions = PgBossOptions & {
 	readonly pausesCompletionAt?: string;
 	readonly changeNotificationsWaitFor?: string;
 	readonly jobLookupsFailWith?: string;
+	readonly retryLimitWritesFailWith?: string;
 	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
 	readonly wrapsClient?: true;
 };
@@ -59,6 +67,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 		pausesCompletionAt,
 		changeNotificationsWaitFor,
 		jobLookupsFailWith,
+		retryLimitWritesFailWith,
 		startsUnderLogAnnotations,
 		wrapsClient,
 		...layerOptions
@@ -82,6 +91,9 @@ export const startRuntime = Effect.fnUntraced(function* (
 				}
 				if (jobLookupsFailWith !== undefined) {
 					Object.defineProperty(client, "findJobs", { configurable: true, value: () => Promise.reject(new Error(jobLookupsFailWith)) });
+				}
+				if (retryLimitWritesFailWith !== undefined) {
+					refuseRetryLimits(client, retryLimitWritesFailWith);
 				}
 				return wrapsClient === true ? new Proxy(client, {}) : client;
 			}),
