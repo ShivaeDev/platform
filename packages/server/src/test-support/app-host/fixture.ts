@@ -55,6 +55,9 @@ export function sessions(lookups: string[]): SessionPolicy["Service"] {
 			get: (headers) => {
 				const token = headers.authorization ?? "";
 				lookups.push(token);
+				if (token === "stalled") {
+					return Effect.never;
+				}
 				return token === "outage"
 					? Effect.fail(new AuthUnavailable({ message: "Try later" }))
 					: Effect.succeed(token === "" ? Option.none() : Option.some({ user: { id: token } }));

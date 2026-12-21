@@ -1,9 +1,12 @@
 import { request } from "node:http";
-import { Effect, Layer, Result } from "effect";
+import { Effect, Fiber, Layer, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
+import { TestClock } from "effect/testing";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { answered, decodedErrorWords, resultOf } from "@shivaedev/test-story/server/answers.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { SESSION_LOOKUP_TIMEOUT } from "#prerenderedPages.ts";
 import { call, post } from "#test/app-host/fixture.ts";
 import { healthVerbs } from "#test/app-host/healthVerbs.ts";
 import { createInvite } from "#test/app-host/invites.ts";
@@ -169,6 +172,15 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		request: (path = "/", init?: RequestInit) => {
 			tell(`${init?.method ?? "GET"} ${path}`);
 			return fetched(path, init);
+		},
+		requestWhileSessionLookupStalls: (path: string, init?: RequestInit) => {
+			tell(`${init?.method ?? "GET"} ${path} while the session lookup stalls past its ${SESSION_LOOKUP_TIMEOUT} bound`);
+			return Effect.gen(function* () {
+				const answer = yield* fetched(path, init).pipe(Effect.forkChild);
+				yield* untilTimer(SESSION_LOOKUP_TIMEOUT);
+				yield* TestClock.adjust(SESSION_LOOKUP_TIMEOUT);
+				return yield* Fiber.join(answer);
+			});
 		},
 	};
 }

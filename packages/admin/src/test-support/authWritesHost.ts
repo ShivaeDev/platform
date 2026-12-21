@@ -51,6 +51,7 @@ const application = Effect.gen(function* () {
 	);
 	const registration = adminPages(serveAdminPage(UsersPage, Users), serveAdminPage(SessionsPage, Sessions));
 	return {
+		config: { host: "127.0.0.1", port: 0 },
 		group: registration.group,
 		handlers: registration.handlers,
 		routes,
@@ -65,7 +66,7 @@ export const authWritesHost = Effect.gen(function* () {
 	const services = yield* Layer.build(
 		appHost({
 			application,
-			config: { databaseUrl: database.url, host: "127.0.0.1", port: 0 },
+			config: { databaseUrl: database.url },
 			migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 			postgresSettings: {},
 		}),

@@ -52,7 +52,7 @@ export type AppHostInput<
 					TApplicationError,
 					TApplicationRequirements
 				>;
-		  })
+		  } & DeferredHostOptions)
 		| (HostCoreOptions<
 				TRpcs,
 				THandlers,
@@ -66,8 +66,11 @@ export type AppHostInput<
 		  > &
 				HostRoutes<TRouteError, TRouteRequirements> &
 				HostPolicy<TSessions> &
-				(AppDatabaseOptions<TMigrations, TMigrationError> | { readonly migrations?: undefined }))
+				(AppDatabaseOptions<TMigrations, TMigrationError> | { readonly migrations?: undefined }) & { readonly application?: never })
 	);
+
+// The deferred host serves only the HTTP options its application Effect returns, so the same options beside it are refused rather than ignored.
+type DeferredHostOptions = Readonly<Partial<Record<Exclude<keyof AppHttpHostOptions, "config" | "migrations" | "preflight">, never>>>;
 
 export type AppHostOptions<
 	TRpcs extends Rpc.Any = never,

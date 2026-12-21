@@ -53,6 +53,19 @@ for (const [answer, token, body] of ANSWERS) {
 }
 
 host.it(
+	"/ with cookies serves the app shell when the session lookup stalls past its bound",
+	[prerenderedFiles, sessionPolicy],
+	function* ({ requestWhileSessionLookupStalls, sessionLookups }) {
+		const response = yield* requestWhileSessionLookupStalls("/", { headers: { accept: "text/html", authorization: "stalled", cookie: "session=1" } });
+
+		expect(response.status).toBe(HttpStatus.fromLiteral("OK"));
+		expect(response.body).toBe(SHELL);
+		expect(response.headers.get("vary")).toBe("Cookie");
+		expect(yield* sessionLookups()).toStrictEqual(["stalled"]);
+	},
+);
+
+host.it(
 	"/prerendered.json serves the build's list of prerendered paths, which a service worker revalidates on every fetch",
 	[prerenderedFiles],
 	function* ({ request }) {
