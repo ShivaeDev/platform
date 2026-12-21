@@ -53,7 +53,7 @@ export const fcmOutcome = Effect.fnUntraced(function* (
 		}
 		return yield* new PushRefused({ provider: "FCM", reason: answer });
 	}
-	if (failure.retryAfter !== undefined && (status === 429 || status >= 500)) {
+	if (failure.retryAfter !== undefined && (status === 429 || status === 503)) {
 		return yield* new RetryAt({ at: failure.retryAfter, reason: `FCM answered ${answer}` });
 	}
 	if (status === 429) {
