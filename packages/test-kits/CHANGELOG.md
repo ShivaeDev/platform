@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.42.1 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/discord` from 0.9.4 to 0.9.5.
+- Update `@shivaedev/email` from 0.12.0 to 0.12.1.
+- Update `@shivaedev/identity` from 0.56.0 to 0.56.1.
+- Update `@shivaedev/native` from 0.10.7 to 0.10.8.
+- Update `@shivaedev/server` from 0.60.0 to 0.60.1.
+- Update `@shivaedev/webhooks` from 0.15.8 to 0.15.9.
+
 ## 0.42.0 - 2026-12-21
 
 ### Added
