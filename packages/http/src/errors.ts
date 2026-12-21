@@ -9,8 +9,8 @@ const answer = {
 };
 
 function describe(answered: { readonly bodyExcerpt?: string; readonly method: string; readonly status: number; readonly url: string }): string {
-	const url = new URL(answered.url);
-	const call = `HTTP ${answered.status}: ${answered.method} ${url.host}${url.pathname}`;
+	const url = URL.parse(answered.url);
+	const call = `HTTP ${answered.status}: ${answered.method} ${url === null ? answered.url : `${url.host}${url.pathname}`}`;
 	return answered.bodyExcerpt === undefined ? call : `${call}: ${answered.bodyExcerpt}`;
 }
 

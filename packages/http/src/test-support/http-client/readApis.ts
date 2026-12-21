@@ -17,7 +17,7 @@ const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.op
 // The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb, tmdb-unshared and
 // withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
 // Withings is built without a cache, so none of its calls are cached, and untimed without a timeout, so the client's default
-// exchange budget applies. Records keeps its paths private. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
+// exchange budget applies. Orders and relative-orders keep their paths private; relative-orders sends paths its client prefixes with the outside origin. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
 const SOURCES = [
 	["food", 64],
 	["usda", 64],
@@ -26,7 +26,8 @@ const SOURCES = [
 	["tmdb-unshared", 64],
 	["withings", 64],
 	["untimed", 64],
-	["records", 64],
+	["orders", 64],
+	["relative-orders", 64],
 ] as const;
 type Source = (typeof SOURCES)[number][0];
 
@@ -69,8 +70,12 @@ export const readApis = storyKit({
 		const clients = yield* Effect.forEach(SOURCES, ([source, bodyLimit]) => {
 			const cache = source === "withings" || source === "untimed" ? {} : ({ cacheFor: "1 minute" } as const);
 			const timeout = source === "untimed" ? {} : ({ timeout: "5 seconds" } as const);
-			const build = makeApiClient({ bodyLimit, privatePath: source === "records", schema: Food, source, ...cache, ...timeout }).pipe(
-				Effect.provideService(HttpClient.HttpClient, engine.rawClient()),
+			const http =
+				source === "relative-orders"
+					? engine.rawClient().pipe(HttpClient.mapRequestInput(HttpClientRequest.prependUrl(engine.remote.url)))
+					: engine.rawClient();
+			const build = makeApiClient({ bodyLimit, privatePath: source.endsWith("orders"), schema: Food, source, ...cache, ...timeout }).pipe(
+				Effect.provideService(HttpClient.HttpClient, http),
 				Effect.provide(recording),
 			);
 			const guard = breakers[source];
@@ -147,6 +152,12 @@ export const readApis = storyKit({
 					replies.body = { body, status };
 				});
 			},
+			outsideTraceContexts: () =>
+				Effect.sync(() =>
+					remote.requests
+						.filter(({ path }) => path.startsWith("/orders/"))
+						.map(({ headers }) => (headers.traceparent === undefined ? "none" : "traceparent")),
+				),
 			read,
 			readMentions: (...texts: readonly string[]) =>
 				Effect.sync(() => {
@@ -156,12 +167,15 @@ export const readApis = storyKit({
 					]);
 					return texts.filter((text) => recorded.includes(text));
 				}),
-			readRecord: (source: Source, record: string) => {
-				story.tell(`${source} reads the record ${record}`);
+			readOrder: (source: Source, order: string, tracing: "traced" | "tracing disabled" = "traced") => {
+				story.tell(`${source} reads the order ${order}${tracing === "traced" ? "" : " with client tracing disabled"}`);
 				const client = clientOf(source);
-				return client === undefined
-					? Effect.die("No API client was built")
-					: settled(client.read(`${remote.url}/records/${record}`).pipe(Effect.map(Option.getOrElse(() => "not found"))));
+				const address = source === "relative-orders" ? `/orders/${order}` : `${remote.url}/orders/${order}`;
+				if (client === undefined) {
+					return Effect.die("No API client was built");
+				}
+				const answered = client.read(address).pipe(Effect.map(Option.getOrElse(() => "not found")));
+				return settled(answered.pipe(Effect.provideService(HttpClient.TracerDisabledWhen, () => tracing !== "traced")));
 			},
 			readsBarcode: (code: string) => {
 				story.tell(`the client looks up barcode ${code}`);

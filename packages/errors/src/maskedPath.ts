@@ -21,5 +21,5 @@ export function maskedAddress(address: string, route?: string): string {
 		return address;
 	}
 	const url = new URL(address);
-	return `${url.origin}${path ?? maskedPath(url.pathname)}${url.search}${url.hash}`;
+	return `${url.protocol}//${url.host}${path ?? maskedPath(url.pathname)}${url.search}${url.hash}`;
 }

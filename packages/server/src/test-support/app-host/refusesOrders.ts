@@ -4,15 +4,15 @@ import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { host } from "#test/app-host/story.ts";
 
-class NoteRefused extends Schema.TaggedError<NoteRefused>()("NoteRefused", {}) {}
+class OrderRefused extends Schema.TaggedError<OrderRefused>()("OrderRefused", {}) {}
 
-const group = RpcGroup.make(Rpc.make("saveNote", { error: NoteRefused, payload: { note: Schema.String }, success: Schema.Void }));
-const handlers = rpcHandlers(group, { saveNote: () => Effect.fail(new NoteRefused()) });
+const group = RpcGroup.make(Rpc.make("saveOrder", { error: OrderRefused, payload: { comment: Schema.String }, success: Schema.Void }));
+const handlers = rpcHandlers(group, { saveOrder: () => Effect.fail(new OrderRefused()) });
 
 // Effect's tracer logger copies each log's annotations onto the span it runs in, here the RPC's own span.
-export const refusesNotes = host.trait(
+export const refusesOrders = host.trait(
 	"configured",
-	"the host refuses every note, whose payload field no policy names, and its logs also become events of their span",
+	"the host refuses every order, whose comment field no policy names, and its logs also become events of their span",
 	(state) => {
 		state.build = () =>
 			appHost({

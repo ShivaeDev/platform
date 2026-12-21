@@ -74,7 +74,7 @@ for (const [mode, method] of [
 					() => interruptionLogs(),
 					[
 						{
-							annotations: { requestId: `abort-${method}`, "rpc.method": method, "rpc.payload": { password: "<redacted>" } },
+							annotations: { requestId: `abort-${method}`, "rpc.method": method, "rpc.payload": "<redacted>" },
 							duration: "recorded",
 							level: "Debug",
 						},

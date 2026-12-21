@@ -1,13 +1,13 @@
 import { Cache, type Duration, Effect, Exit, Option, Schema } from "effect";
-import { HttpClient, HttpClientRequest, HttpTraceContext, UrlParams } from "effect/http";
+import { HttpClient, HttpClientRequest, UrlParams } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { readBoundedJson } from "#body.ts";
-import { checkStatus } from "#checkStatus.ts";
 import { errorBody } from "#errorBody.ts";
 import { InvalidBodyLimit, isRemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
+import { loggedUrl, privateExchange, scrubPath } from "#privateExchange.ts";
 import { RequestKey } from "#RequestKey.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
@@ -22,9 +22,15 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 
-function exchangeFailure(error: unknown, source: string, decodeError: (excerpt: string) => Option.Option<unknown>): ApiClientError {
+function exchangeFailure(
+	error: unknown,
+	source: string,
+	decodeError: (excerpt: string) => Option.Option<unknown>,
+	scrub: (text: string | undefined) => string | undefined,
+): ApiClientError {
 	if (isRemoteStatusError(error)) {
-		const { bodyExcerpt, status } = error;
+		const { status } = error;
+		const bodyExcerpt = scrub(error.bodyExcerpt);
 		const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
 		const decoded = bodyExcerpt === undefined ? Option.none() : decodeError(bodyExcerpt);
 		return new ApiClientError({
@@ -68,24 +74,6 @@ export interface ApiClient<A, R = never, TError = never> {
 }
 
 const CACHE_CAPACITY = 256;
-const PRIVATE_PATH = "/REDACTED";
-
-// Effect's own client span records the path it sends, so a private path gets this span instead, which names the host and the method.
-const privateExchange = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest, url: URL, source: string) {
-	const shown = `${url.origin}${PRIVATE_PATH}`;
-	const attributes = { "http.request.method": request.method, "server.address": url.hostname, "url.full": shown, "url.path": PRIVATE_PATH };
-	const client = yield* HttpClient.HttpClient;
-	return yield* Effect.gen(function* () {
-		const span = yield* Effect.orDie(Effect.currentSpan);
-		const response = yield* client.execute(HttpClientRequest.setHeaders(request, HttpTraceContext.toHeaders(span)));
-		span.attribute("http.response.status_code", response.status);
-		return yield* checkStatus(response, { url: shown });
-	}).pipe(
-		Effect.mapError((error) => (isRemoteStatusError(error) ? error : new ApiClientError({ reason: "transport", source }))),
-		Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
-		Effect.withSpan(`http.client ${request.method}`, { attributes, kind: "client" }),
-	);
-});
 
 export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema.Constraint, TError = never>(
 	options: ApiClientOptions<TSchema, TError>,
@@ -101,22 +89,23 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		request: HttpClientRequest.HttpClientRequest,
 		answer: <E, R>(response: Effect.Effect<TSchema["Type"], E, R>) => Effect.Effect<TAnswer, E, R>,
 	) {
-		const parsed = URL.parse(request.url);
 		const exchanged = Effect.gen(function* () {
 			yield* Effect.logDebug("Outside API request").pipe(
 				Effect.annotateLogs({
 					method: request.method,
 					source: options.source,
-					url: parsed === null ? "<invalid>" : `${parsed.origin}${options.privatePath ? PRIVATE_PATH : parsed.pathname}`,
+					url: loggedUrl(request.url, options.privatePath),
 				}),
 			);
-			const response = yield* options.privatePath && parsed !== null
-				? privateExchange(request, parsed, options.source).pipe(Effect.provideService(HttpClient.HttpClient, native))
+			const response = yield* options.privatePath
+				? privateExchange(request).pipe(Effect.provideService(HttpClient.HttpClient, native))
 				: client.execute(request);
 			return yield* readBoundedJson(response, options.bodyLimit, options.schema);
 		}).pipe(
 			answer,
-			Effect.mapError((error) => exchangeFailure(error, options.source, errorBodies.decode)),
+			Effect.mapError((error) =>
+				exchangeFailure(error, options.source, errorBodies.decode, options.privatePath ? scrubPath(request.url) : (text) => text),
+			),
 			withinExchangeBudget(options.timeout ?? DEFAULT_EXCHANGE_BUDGET, timedOut),
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),
 		);

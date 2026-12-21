@@ -33,14 +33,18 @@ function failureTag(cause: Cause.Cause<unknown>, sensitive: SensitiveKey = isSen
 		},
 	});
 }
+// A policy that names rpc.payload itself keeps the payload out whole, since its fields repeat what the visitor typed.
+function redactedPayload(payload: unknown, sensitive: SensitiveKey | undefined) {
+	return sensitive?.("rpc.payload") === true ? REDACTED : redact(payload, sensitive);
+}
 function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: SensitiveKey | undefined): Effect.Effect<void> {
 	if (Cause.hasInterruptsOnly(cause)) {
 		return Effect.annotateCurrentSpan("rpc.interrupted", true).pipe(
 			Effect.andThen(Effect.logDebug("RPC interrupted")),
-			Effect.annotateLogs({ "rpc.payload": redact(payload, sensitive) }),
+			Effect.annotateLogs({ "rpc.payload": redactedPayload(payload, sensitive) }),
 		);
 	}
-	const annotations = { "rpc.payload": redact(payload, sensitive) };
+	const annotations = { "rpc.payload": redactedPayload(payload, sensitive) };
 	const mapped = Option.flatMap(Cause.findErrorOption(cause), (error) =>
 		ErrorReporter.isIgnored(error) && Predicate.hasProperty(error, "cause") && Cause.isCause(error.cause) ? Option.some(error.cause) : Option.none(),
 	);

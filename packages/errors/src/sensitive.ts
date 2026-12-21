@@ -1,4 +1,5 @@
 import { Option, Predicate, Schema } from "effect";
+import { maskPostgresValues } from "#maskPostgresValues.ts";
 import { privateKeyBlocks } from "#privateKeyBlocks.ts";
 import { sensitiveAssignmentValues } from "#sensitiveAssignmentValues.ts";
 
@@ -71,11 +72,10 @@ function redactQuotedValues(text: string): string {
 			/(?<expected>\bExpected(?:(?!\bExpected\b)[^\r\n])*?, (?:got|actual)[ \t]+)(?:"(?:\\[\s\S]|[^"\\])*"|[^\r\n]*)/gu,
 			`$<expected>${REDACTED}`,
 		)
-		.replaceAll(/\bgot[ \t]+"(?:\\[\s\S]|[^"\\])*"/gu, `got ${REDACTED}`)
-		.replaceAll(/(?<lead>\bfor (?:type|enum) [^:\r\n]+:[ \t]*)"(?:""|[^"\r\n])*"/gu, `$<lead>"${REDACTED}"`);
+		.replaceAll(/\bgot[ \t]+"(?:\\[\s\S]|[^"\\])*"/gu, `got ${REDACTED}`);
 }
 export function redactText(text: string, sensitive: SensitiveKey, maxLength = MAX_STRING, key = ""): string {
-	const scrubbed = scrub(redactUrl(redactQuotedValues(text), key), sensitive);
+	const scrubbed = scrub(redactUrl(maskPostgresValues(redactQuotedValues(text), REDACTED), key), sensitive);
 	return scrubbed.length > maxLength ? `${scrubbed.slice(0, maxLength)}…<${scrubbed.length - maxLength} more chars>` : scrubbed;
 }
 export function redactErrorStack(error: Error, sensitive: SensitiveKey): string | undefined {

@@ -15,6 +15,7 @@ import type { HostOptions, HostPolicy, HostRouteRequirements } from "#hostOption
 import { hostRpcRoutes } from "#hostRpcRoutes.ts";
 import { hostTransport } from "#hostTransport.ts";
 import { type HostSensitivePolicy, redactedHost } from "#redactedHost.ts";
+import { recordTraceAddress } from "#traceAddresses.ts";
 
 export function appHostHttp<
 	TRpcs extends Rpc.Any,
@@ -107,6 +108,7 @@ export function servedHost<
 				admin,
 			).pipe(
 				Layer.provide(hostCors(trustedProxy)),
+				Layer.provide(recordTraceAddress),
 				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),
 			);

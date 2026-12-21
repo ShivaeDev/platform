@@ -26,7 +26,7 @@ const ListUsers = query("list", {
 });
 
 const ChangeRole = command("changeRole", {
-	payload: { role: Schema.String.annotate({ sensitive: true }), userId: Schema.String.annotate({ sensitive: true }) },
+	payload: { role: Schema.String, userId: Schema.String.annotate({ sensitive: true }) },
 	*run(input) {
 		yield* changeUserRole(input);
 	},

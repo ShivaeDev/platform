@@ -1,9 +1,9 @@
 import { Effect, Layer } from "effect";
 import type { OtlpResource, OtlpTracer } from "effect/observability";
 import { OtlpSerialization } from "effect/observability";
-import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { type HostRedactionPolicy, RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
+import { type TraceAddressBook, TraceAddresses } from "#traceAddresses.ts";
 
 function attributeValue(value: OtlpResource.AnyValue, key: string, sensitive: SensitiveKey): OtlpResource.AnyValue {
 	return {
@@ -20,20 +20,20 @@ function attributes(values: OtlpResource.KeyValue[], sensitive: SensitiveKey): O
 	}));
 }
 
-// A server span's path names the visitor's records by their ids, and its trace repeats it elsewhere, such as in a not-found failure's
-// report. Its trace shows the route the request matched instead, or the path with each id masked.
 type Span = OtlpTracer.TraceData["resourceSpans"][number]["scopeSpans"][number]["spans"][number];
-function addressMasks(data: OtlpTracer.TraceData): (span: Span) => (text: string) => string {
-	const paths = new Map<string, Map<string, string>>();
-	for (const span of data.resourceSpans.flatMap(({ scopeSpans }) => scopeSpans.flatMap(({ spans }) => spans))) {
-		const path = span.kind === 2 ? span.attributes.find(({ key }) => key === "url.path")?.value.stringValue : undefined;
-		if (typeof path !== "string" || path === "" || path === "/") {
-			continue;
-		}
-		const route = span.attributes.find(({ key }) => key === "http.route")?.value.stringValue ?? undefined;
-		paths.set(span.traceId, (paths.get(span.traceId) ?? new Map()).set(path, maskedAddress(path, route)));
-	}
-	return (span) => (text) => [...(paths.get(span.traceId) ?? [])].reduce((masked, [path, shown]) => masked.replaceAll(path, shown), text);
+function attributeOf(span: Span, key: string) {
+	return span.attributes.find((attribute) => attribute.key === key)?.value.stringValue ?? undefined;
+}
+const LOOPBACK = /^(?:127\.|::1$|::ffff:127\.)/u;
+
+// A server span's client address is the visitor's own, unless the request came from this machine or through the trusted proxy.
+function withoutVisitorAddress(span: Span, trustedPeer: (address: string) => boolean): OtlpResource.KeyValue[] {
+	return span.kind === 2
+		? span.attributes.filter(
+				({ key, value }) =>
+					key !== "client.address" || (typeof value.stringValue === "string" && (LOOPBACK.test(value.stringValue) || trustedPeer(value.stringValue))),
+			)
+		: span.attributes;
 }
 function maskStrings(values: OtlpResource.KeyValue[], mask: (text: string) => string): OtlpResource.KeyValue[] {
 	return values.map(({ key, value }) =>
@@ -52,9 +52,18 @@ function spanName(span: { readonly name: string; readonly kind: number; readonly
 	return span.name;
 }
 
-function redactTraces(data: OtlpTracer.TraceData, policy: HostRedactionPolicy): OtlpTracer.TraceData {
+function redactTraces(
+	data: OtlpTracer.TraceData,
+	policy: HostRedactionPolicy,
+	{ mask, record }: Pick<TraceAddressBook, "mask" | "record">,
+	trustedPeer: (address: string) => boolean,
+): OtlpTracer.TraceData {
+	for (const span of data.resourceSpans.flatMap(({ scopeSpans }) => scopeSpans.flatMap(({ spans }) => spans))) {
+		if (span.kind === 2) {
+			record(span.traceId, attributeOf(span, "url.path"), attributeOf(span, "http.route"));
+		}
+	}
 	const resourceSensitive = policy;
-	const maskFor = addressMasks(data);
 	return {
 		...data,
 		resourceSpans: data.resourceSpans.map((resource) => ({
@@ -65,13 +74,13 @@ function redactTraces(data: OtlpTracer.TraceData, policy: HostRedactionPolicy): 
 				spans: scope.spans.map((span) => {
 					const method = span.attributes.find(({ key }) => key === "rpc.method")?.value.stringValue;
 					const sensitive = redactionForRpc(policy, method);
-					const masked = maskFor(span);
+					const masked = mask(span.traceId);
 					function text(value: string) {
 						return redactText(masked(value), sensitive);
 					}
 					return {
 						...span,
-						attributes: attributes(maskStrings(span.attributes, masked), sensitive),
+						attributes: attributes(maskStrings(withoutVisitorAddress(span, trustedPeer), masked), sensitive),
 						events: span.events.map((event) => ({
 							...event,
 							attributes: attributes(maskStrings(event.attributes, masked), sensitive),
@@ -86,14 +95,17 @@ function redactTraces(data: OtlpTracer.TraceData, policy: HostRedactionPolicy): 
 		})),
 	};
 }
-export const safeOtlpSerialization = Layer.effect(
-	OtlpSerialization.OtlpSerialization,
-	Effect.gen(function* () {
-		const serialization = yield* OtlpSerialization.OtlpSerialization;
-		const sensitive = yield* RedactionPolicy;
-		return OtlpSerialization.OtlpSerialization.of({
-			...serialization,
-			traces: (data) => serialization.traces(redactTraces(data, sensitive)),
-		});
-	}),
-);
+export function safeOtlpSerialization(trustedPeer: (address: string) => boolean) {
+	return Layer.effect(
+		OtlpSerialization.OtlpSerialization,
+		Effect.gen(function* () {
+			const serialization = yield* OtlpSerialization.OtlpSerialization;
+			const sensitive = yield* RedactionPolicy;
+			const addresses = yield* TraceAddresses;
+			return OtlpSerialization.OtlpSerialization.of({
+				...serialization,
+				traces: (data) => serialization.traces(redactTraces(data, sensitive, addresses, trustedPeer)),
+			});
+		}),
+	);
+}

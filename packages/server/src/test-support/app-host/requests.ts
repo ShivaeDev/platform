@@ -155,7 +155,7 @@ export function requests(state: HostState, tell: (line: string) => void) {
 					kind: options?.kind ?? "error",
 					message,
 					stack: options?.stack,
-					url: `${state.url}/customers/12345/notes?token=hidden-url-token`,
+					url: `${state.url}/orders/12345/items?token=hidden-url-token`,
 				}),
 				headers: { "content-type": "application/json", ...options?.headers },
 				method: "POST",

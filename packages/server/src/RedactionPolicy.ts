@@ -4,12 +4,9 @@ import { isSensitiveKey, type SensitiveKey } from "@shivaedev/errors/sensitive.t
 export interface HostRedactionPolicy extends SensitiveKey {
 	readonly forRpc?: (tag: string | undefined) => SensitiveKey;
 }
+// A payload repeats what the visitor typed under keys no policy can name, so diagnostics keep only that the payload was there.
 export function redactionForRpc(policy: HostRedactionPolicy, tag: unknown): SensitiveKey {
-	return policy.forRpc?.(typeof tag === "string" ? tag : undefined) ?? policy;
-}
-// A payload repeats what the visitor typed under keys no policy can name, so a trace keeps only that the payload was there.
-export function redactionForTrace(policy: HostRedactionPolicy, tag: unknown): SensitiveKey {
-	const sensitive = redactionForRpc(policy, tag);
+	const sensitive = policy.forRpc?.(typeof tag === "string" ? tag : undefined) ?? policy;
 	return (key) => key === "rpc.payload" || sensitive(key);
 }
 export const RedactionPolicy = Context.Reference<HostRedactionPolicy>("@shivaedev/server/RedactionPolicy", { defaultValue: () => isSensitiveKey });

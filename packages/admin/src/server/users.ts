@@ -19,7 +19,7 @@ export const changeUserRole = Effect.fn("Admin.changeUserRole")(function* (input
 	const changed = yield* (yield* UserDirectory).assignRole(input.userId, input.role);
 	if (changed) {
 		const changedAt = DateTime.formatIso(yield* DateTime.now);
-		yield* Effect.logInfo("User role changed").pipe(Effect.annotateLogs({ actorId: actor.id, changedAt, ...input }));
+		yield* Effect.logInfo("User role changed").pipe(Effect.annotateLogs({ actorId: actor.id, changedAt, role: input.role, targetId: input.userId }));
 	}
 });
 
@@ -32,5 +32,5 @@ export const deleteUser = Effect.fn("Admin.deleteUser")(function* (input: { read
 	}
 	yield* (yield* UserDirectory).deleteUser(input.userId);
 	const deletedAt = DateTime.formatIso(yield* DateTime.now);
-	yield* Effect.logInfo("User deleted").pipe(Effect.annotateLogs({ actorId: actor.id, deletedAt, ...input }));
+	yield* Effect.logInfo("User deleted").pipe(Effect.annotateLogs({ actorId: actor.id, deletedAt, targetId: input.userId }));
 });

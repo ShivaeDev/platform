@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 
@@ -106,8 +107,16 @@ function redactValue(value: AnyValue, key: string, sensitive: SensitiveKey, mask
 	// Bytes are opaque, so they cannot be checked for secrets.
 	return value.bytesValue === undefined ? value : { stringValue: REDACTED };
 }
+const ADDRESS_KEYS = new Set(["http.target", "http.url", "url.full", "url.path"]);
+
+function addressless(value: AnyValue, key: string): AnyValue {
+	return ADDRESS_KEYS.has(key) && typeof value.stringValue === "string" ? { stringValue: maskedAddress(value.stringValue) } : value;
+}
 function redactAttributes(attributes: readonly KeyValue[], sensitive: SensitiveKey, mask: Mask): KeyValue[] {
-	return attributes.map(({ key, value }) => ({ key, value: sensitive(key) ? { stringValue: REDACTED } : redactValue(value, key, sensitive, mask) }));
+	return attributes.map(({ key, value }) => ({
+		key,
+		value: sensitive(key) ? { stringValue: REDACTED } : redactValue(addressless(value, key), key, sensitive, mask),
+	}));
 }
 function redactOptional<T extends { readonly attributes?: readonly KeyValue[] | undefined }>(
 	item: T,
