@@ -22,8 +22,8 @@ outcomeTable.it("keeps a failing readout in the typed error channel", [], functi
 });
 
 for (const [name, line, changedRows] of [
-	["one wrong row", 6, ['-     "first reading": 10,', '+     "first reading": 1,']],
-	["two wrong rows", 13, ['-     "first reading": 10,', '+     "first reading": 1,', '-     "second reading": 20,', '+     "second reading": 2,']],
+	["one wrong row", 7, ['-     "first reading": 10,', '+     "first reading": 1,']],
+	["two wrong rows", 14, ['-     "first reading": 10,', '+     "first reading": 1,', '-     "second reading": 20,', '+     "second reading": 2,']],
 ] as const) {
 	storyRunner.it(
 		`reports only the mismatched rows of an outcomes call with ${name} at its line in the spec`,
@@ -38,6 +38,15 @@ for (const [name, line, changedRows] of [
 		},
 	);
 }
+
+storyRunner.it("reports the wrong row's diff when a containing matcher in another row matches", [], function* ({ changedRows, message, runStory }) {
+	yield* runStory("outcomeStories", "Outcome Table Story: wrong row beside a matching containing matcher");
+
+	yield* outcomes([
+		["message", () => message(), "expected [ …(2) ] to match object [ …(2) ]"],
+		["changed rows", () => changedRows(), ['-     "first reading": 10,', '+     "first reading": 1,']],
+	]);
+});
 
 storyRunner.it(
 	"stops before building later readouts with its readout's error and no diff",

@@ -28,8 +28,10 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 	return new Map(pages.map((page) => [page.path, path.join(folder, page.file)]));
 });
 
+export const SESSION_LOOKUP_TIMEOUT = "1 second";
+
 // `/` is the marketing home to a visitor without a session and the app to one with a session. A visitor without cookies has none,
-// and one the auth owner cannot answer for gets the app, which checks again in the browser.
+// and one the auth owner cannot answer for in time gets the app, which is safe for anyone since it checks again in the browser.
 export const servesMarketingHome = Effect.fn("Server.servesMarketingHome")(function* () {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	if (request.headers.cookie === undefined || request.headers.cookie === "") {
@@ -42,5 +44,6 @@ export const servesMarketingHome = Effect.fn("Server.servesMarketingHome")(funct
 	return yield* policy.value.provider.get(request.headers).pipe(
 		Effect.map(Option.isNone),
 		Effect.catchTag("AuthUnavailable", () => Effect.succeed(false)),
+		Effect.timeoutOrElse({ duration: SESSION_LOOKUP_TIMEOUT, orElse: () => Effect.succeed(false) }),
 	);
 });

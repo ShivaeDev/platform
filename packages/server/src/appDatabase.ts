@@ -138,7 +138,7 @@ export const appHost: AppHostFactory = <
 ) => {
 	const preflight = hostPreflight(options.preflight, hostSensitiveKeys(options));
 	const hosted = Layer.merge(hostCrypto, hostModels());
-	if ("application" in options) {
+	if (options.application !== undefined) {
 		return deferredHost(options.application, appDatabase(options), options).pipe(Layer.provideMerge(preflight), Layer.provide(hosted));
 	}
 	return options.migrations === undefined

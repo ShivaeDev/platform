@@ -136,3 +136,20 @@ appHost({ application: Effect.succeed({}), migrations, postgresSettings: {} });
 databaseHost({ application: Effect.succeed({}), config: { sensitiveKeys: ["contact"] }, migrations, postgresSettings: {} });
 // @ts-expect-error An application lists its sensitive names in appHost's own config, which masks them while its application Effect runs.
 databaseHost({ application: Effect.succeed({ config: { sensitiveKeys: ["contact"] } }), migrations, postgresSettings: {} });
+
+it("host options beside a deferred application are refused, since only the options its Effect returns are served", () => {
+	const application = Effect.succeed({ routes: databaseRoute });
+	// @ts-expect-error Alias hosts belong in the options the application Effect returns.
+	databaseHost({ aliasHosts: ["www.example.test"], application, migrations, postgresSettings: {} });
+	// @ts-expect-error Assets belong in the options the application Effect returns.
+	databaseHost({ application, assets: "dist/client", migrations, postgresSettings: {} });
+	// @ts-expect-error Browser traces belong in the options the application Effect returns.
+	databaseHost({ application, browserTraces: true, migrations, postgresSettings: {} });
+	// @ts-expect-error Routes belong in the options the application Effect returns.
+	databaseHost({ application, migrations, postgresSettings: {}, routes: databaseRoute });
+	// @ts-expect-error The session policy belongs in the options the application Effect returns.
+	databaseHost({ application, migrations, policy: "loopback", postgresSettings: {} });
+	// @ts-expect-error HTTP config belongs in the options the application Effect returns.
+	databaseHost({ application, config: { port: 3000 }, migrations, postgresSettings: {} });
+	databaseHost({ application: Effect.succeed({ aliasHosts: ["www.example.test"], routes: databaseRoute }), migrations, postgresSettings: {} });
+});

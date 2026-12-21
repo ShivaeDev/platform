@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { atLeast, atMost, greaterThan, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
 import { outcomeTable } from "#test/outcomeTable.ts";
@@ -47,3 +48,10 @@ for (const [name, bound] of [
 		yield* outcomes([["counter reading", () => next(), bound]]);
 	});
 }
+
+outcomeTable.it("wrong row beside a matching containing matcher", [], function* ({ details, next }) {
+	yield* outcomes([
+		["counter details", () => details(), expect.objectContaining({ status: "ready" })],
+		["first reading", () => next(), 10],
+	]);
+});
