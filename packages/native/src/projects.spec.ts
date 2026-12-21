@@ -79,6 +79,40 @@ const PARTS: readonly AddedPart[] = [
 		part: "haptics",
 	},
 	{
+		adds: "its plugin, native code of the app's own and an extension for the iPhone, and asks Android for one permission",
+		android: {
+			classes: ["com.example.notes.PushService", "com.example.notes.PushAnswer"],
+			permissions: ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"],
+			pluginPermissions: [],
+			plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/push-notifications"],
+		},
+		changes: [
+			"android/app/build.gradle",
+			"android/app/google-services.json",
+			"android/app/src/main/AndroidManifest.xml",
+			"android/app/src/main/assets/capacitor.config.json",
+			...["MainActivity", "NativePush", "PushAnswer", "PushKey", "PushMessage", "PushNotices", "PushSeal", "PushService"].map(
+				(name) => `android/app/src/main/java/com/example/notes/${name}.java`,
+			),
+			"android/app/src/main/res/drawable/push_mark.xml",
+			"capacitor.config.json",
+			"ios/App/App.xcodeproj/project.pbxproj",
+			"ios/App/App/App.entitlements",
+			"ios/App/App/AppDelegate.swift",
+			"ios/App/App/PushNotifications.swift",
+			"ios/App/App/SceneDelegate.swift",
+			...["Info.plist", "NotificationService.swift", "Push.entitlements", "PushKey.swift", "PushSeal.swift"].map((name) => `ios/App/Push/${name}`),
+		],
+		ios: {
+			entitlements: [
+				["aps-environment", "$(APS_ENVIRONMENT)"],
+				["keychain-access-groups", ["$(AppIdentifierPrefix)com.example.notes", "$(AppIdentifierPrefix)com.example.notes.push"]],
+			],
+			plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapacitorPushNotifications"],
+		},
+		part: "push",
+	},
+	{
 		adds: "its plugin without a permission",
 		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capawesome/capacitor-app-update"] },
 		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapawesomeCapacitorAppUpdate"] },
@@ -118,7 +152,7 @@ for (const { adds, android: onAndroid, changes = [], ios: onIos, part } of PARTS
 			yield* syncs();
 
 			yield* outcomes([
-				["Android", () => android(), { ...onAndroid, permissions: ["android.permission.INTERNET"] }],
+				["Android", () => android(), { permissions: ["android.permission.INTERNET"], ...onAndroid }],
 				["iOS", () => ios(), onIos],
 				[
 					"changed files",

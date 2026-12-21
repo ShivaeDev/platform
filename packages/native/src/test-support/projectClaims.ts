@@ -53,7 +53,15 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 	const linked = attributes(plugins, /"pkg": "(?<value>[^"]+)"/gu);
 	const pluginManifests = yield* Effect.forEach(linked, (name) => textOf(root, `node_modules/${name}/android/src/main/AndroidManifest.xml`));
 	const [providedPaths = ""] = attributes(manifest, /FILE_PROVIDER_PATHS" android:resource="@(?<value>[^"]+)"/gu);
+	const named = [manifest, ...pluginManifests.map((text) => text ?? "")].join("\n").matchAll(/<(?:service|receiver)\s(?<value>[^>]*)>/gu);
+	const components = [...named].map(({ groups }) => groups?.value ?? "");
+	const [id = ""] = attributes(gradle, /applicationId "(?<value>[^"]+)"/gu);
+	const removed = components
+		.filter((each) => each.includes('tools:node="remove"'))
+		.flatMap((each) => attributes(each, /android:name="(?<value>[^"]+)"/gu));
+	const classes = components.flatMap((each) => attributes(each, /android:name="(?<value>[^"]+)"/gu));
 	return {
+		classes: [...new Set(classes)].filter((name) => !removed.includes(name)).map((name) => (name.startsWith(".") ? `${id}${name}` : name)),
 		fileProvider: {
 			authorities: attributes(manifest, /android:authorities="(?<value>[^"]+)"/gu),
 			places: attributes((yield* textOf(root, `android/app/src/main/res/${providedPaths}.xml`)) ?? "", /<(?<value>[\w-]+-path) /gu),

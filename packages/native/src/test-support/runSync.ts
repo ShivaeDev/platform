@@ -1,5 +1,10 @@
 import { runCommandLine } from "#test/runCommandLine.ts";
 
-export function runSync(root: string, args: readonly string[], searched?: string) {
-	return runCommandLine(root, ["sync", ...args], searched === undefined ? {} : { "PATH": searched });
+interface SyncedPlace {
+	readonly root: string;
+	readonly services: string;
+}
+
+export function runSync({ root, services }: SyncedPlace, args: readonly string[], searched?: string) {
+	return runCommandLine(root, ["sync", ...args], { "GOOGLE_SERVICES_FILE": services, ...(searched === undefined ? {} : { "PATH": searched }) });
 }

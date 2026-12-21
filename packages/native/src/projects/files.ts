@@ -16,6 +16,7 @@ import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
 import { sceneDelegate } from "#projects/sceneDelegate.ts";
+import { supplied } from "#projects/supplied.ts";
 import { ANDROID_VARIABLES_EDITS, editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
 import type { SyncedApp } from "#SyncedApp.ts";
 
@@ -26,11 +27,13 @@ type Contents = Readonly<Record<string, Uint8Array | string>>;
 function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {
 	const resources = Object.entries(androidResources(app, parts)).map(([file, text]) => [`app/src/main/res/${file}`, text]);
 	const debug = parts.flatMap(({ android }) => Object.entries(android?.debugFiles ?? {})).map(([file, text]) => [`app/src/debug/${file}`, text]);
+	const folder = `app/src/main/java/${app.id.replaceAll(".", "/")}`;
+	const code = parts.flatMap(({ android }) => Object.entries(android?.code ?? {})).map(([name, text]) => [`${folder}/${name}.java`, text]);
 	return {
-		...Object.fromEntries([...resources, ...debug]),
+		...Object.fromEntries([...resources, ...debug, ...code]),
 		"app/build.gradle": appBuildGradle(app.id, parts),
 		"app/src/main/AndroidManifest.xml": androidManifest(parts),
-		[`app/src/main/java/${app.id.replaceAll(".", "/")}/MainActivity.java`]: mainActivity(app.id),
+		[`${folder}/MainActivity.java`]: mainActivity(app.id, parts),
 		"app/src/main/res/drawable-nodpi/app_mark.png": artwork.mark,
 	};
 }
@@ -43,6 +46,7 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 	const entitlements = entitlementsOf(parts);
 	const launchImage = { images: [{ filename: "mark.png", idiom: "universal" }], info: { author: "xcode", version: 1 } };
 	return {
+		...Object.assign({}, ...parts.map(({ ios }) => ios?.files)),
 		...(Object.keys(entitlements).length === 0 ? {} : { "App/App/App.entitlements": plist(entitlements) }),
 		"App/App/Base.lproj/LaunchScreen.storyboard": launchScreen(app),
 		"App/App/Info.plist": infoPlist(app, parts),
@@ -55,22 +59,33 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 	};
 }
 
-function editsOf(platform: Platform, app: NativeApp, parts: readonly ProjectPart[]): readonly TemplateEdit[] {
-	return platform === "android" ? ANDROID_VARIABLES_EDITS : xcodeProjectEdits(app.id, Object.keys(entitlementsOf(parts)).length > 0);
+function editsOf(platform: Platform, app: NativeApp, parts: readonly ProjectPart[]): readonly (readonly [string, readonly TemplateEdit[]])[] {
+	return platform === "android"
+		? [["variables.gradle", ANDROID_VARIABLES_EDITS]]
+		: [
+				["App/App.xcodeproj/project.pbxproj", xcodeProjectEdits(app.id, Object.keys(entitlementsOf(parts)).length > 0)],
+				...parts.flatMap(({ ios }) => Object.entries(ios?.edits ?? {})),
+			];
 }
 
 // Every file of the project that comes from the template and the declaration; `cap sync` adds the page and the plugins.
 export const projectFiles = Effect.fn("Native.projectFiles")(function* (
+	root: string,
 	platform: Platform,
 	{ app, host }: SyncedApp,
 	artwork: Artwork,
 	capacitor: Installed,
 ) {
-	const parts = [...partsOf(app), ...(host === undefined ? [] : [developmentPart(host)])];
-	const { edited, files } = yield* readTemplate(platform, capacitor);
-	const original = new TextDecoder().decode(files.get(edited));
+	const parts = [...partsOf(app, host), ...(host === undefined ? [] : [developmentPart(host)])];
+	const files = yield* readTemplate(platform, capacitor);
 	const encoder = new TextEncoder();
-	files.set(edited, encoder.encode(yield* Effect.fromResult(editTemplate(edited, original, editsOf(platform, app, parts), capacitor.version))));
+	for (const [file, edits] of editsOf(platform, app, parts)) {
+		const text = new TextDecoder().decode(files.get(file));
+		files.set(file, encoder.encode(yield* Effect.fromResult(editTemplate(file, text, edits, capacitor.version))));
+	}
+	for (const [file, content] of platform === "android" ? Object.entries((yield* supplied(root, parts)).files) : []) {
+		files.set(file, content);
+	}
 	for (const [file, content] of Object.entries(platform === "android" ? androidFiles(app, artwork, parts) : iosFiles(app, artwork, parts))) {
 		files.set(file, typeof content === "string" ? encoder.encode(content) : content);
 	}

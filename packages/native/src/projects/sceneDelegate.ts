@@ -8,6 +8,7 @@ import type { ProjectPart } from "#projects/Part.ts";
 // takes the phone's theme and the plugin offers no other, so the page names its own.
 export function sceneDelegate(parts: readonly ProjectPart[]): string {
 	const reason = noReleaseReason(parts);
+	const plugins = ["NativePage", ...parts.flatMap(({ ios }) => ios?.pagePlugins ?? [])];
 	const refusal = reason === undefined ? "" : `\n#if !DEBUG\n#error("${reason}")\n#endif\n`;
 	return `import UIKit
 import Capacitor
@@ -15,7 +16,7 @@ ${refusal}
 class PageViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         webView?.scrollView.backgroundColor = nil
-        bridge?.registerPluginInstance(NativePage())
+${plugins.map((name) => `        bridge?.registerPluginInstance(${name}())`).join("\n")}
     }
 }
 

@@ -38,11 +38,12 @@ function iosPart({ entitlements = {}, purposes = {} }: NonNullable<NativeApp["io
 	return { ios: { entitlements, info: purposes } };
 }
 
-export function partsOf(app: NativeApp): readonly ProjectPart[] {
+// The host is the one on the developer's computer in a development build, and the declared origin in every other.
+export function partsOf(app: NativeApp, host: string = app.origin): readonly ProjectPart[] {
 	return [
 		...(app.appScheme === undefined ? [] : [schemePart(app)]),
 		...(app.association === undefined ? [] : [associationPart(app, app.association)]),
 		...(app.ios === undefined ? [] : [iosPart(app.ios)]),
-		...chosenParts(app),
+		...chosenParts(app, host),
 	];
 }

@@ -75,7 +75,7 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 			const record = yield* readRecord(root, platform);
 			yield* refuseLinks(root, linkedPaths(platform));
 			const output = yield* planOutput(root, {
-				files: yield* projectFiles(platform, synced, artwork, installed.capacitor),
+				files: yield* projectFiles(root, platform, synced, artwork, installed.capacitor),
 				folder: platform,
 				record,
 			});
