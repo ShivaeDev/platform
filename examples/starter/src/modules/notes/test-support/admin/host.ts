@@ -36,7 +36,7 @@ function roleChange(engine: AdminEngine, annotations: Readonly<Record<string, un
 		by: nameOf(engine, annotations.actorId),
 		role: annotations.role,
 		stamped: typeof annotations.changedAt === "string" && !Number.isNaN(Date.parse(annotations.changedAt)) ? "with a time" : "without a time",
-		user: nameOf(engine, annotations.userId),
+		user: nameOf(engine, annotations.targetId),
 	};
 }
 

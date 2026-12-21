@@ -26,14 +26,14 @@ const ListUsers = query("list", {
 });
 
 const ChangeRole = command("changeRole", {
-	payload: { role: Schema.String, userId: Schema.String },
+	payload: { role: Schema.String, userId: Schema.String.annotate({ sensitive: true }) },
 	*run(input) {
 		yield* changeUserRole(input);
 	},
 });
 
 const DeleteUser = command("delete", {
-	payload: { userId: Schema.String },
+	payload: { userId: Schema.String.annotate({ sensitive: true }) },
 	*run(input) {
 		yield* deleteUser(input);
 	},

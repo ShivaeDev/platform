@@ -13,7 +13,6 @@ export function authRouteHandler(auth: MountedAuth, options: MountRouteOptions) 
 		return yield* fetchRoute((web, address) => {
 			const clientIp = setClientIp(web, address);
 			if (Option.isSome(span)) {
-				span.value.attribute("auth.rate_limit.address", clientIp.address);
 				span.value.attribute("auth.rate_limit.address_source", clientIp.source);
 			}
 			return response(auth, web, options).pipe(

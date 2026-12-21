@@ -46,7 +46,7 @@ function roleChangeLog(engine: Engine) {
 					actor: annotations.actorId,
 					changedAt: during ? "during the assignment" : String(annotations.changedAt),
 					role: annotations.role,
-					user: annotations.userId,
+					user: annotations.targetId,
 				};
 			}),
 	);

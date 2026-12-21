@@ -9,6 +9,8 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import { type ApiClientError, makeApiClient } from "#apiClient.ts";
 import { optionalField } from "#optionalField.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
+import { OrderError } from "#test/http-client/OrderError.ts";
+import { switched, type TracingSwitch } from "#test/http-client/switched.ts";
 
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
 const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
@@ -17,7 +19,7 @@ const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.op
 // The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb, tmdb-unshared and
 // withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
 // Withings is built without a cache, so none of its calls are cached, and untimed without a timeout, so the client's default
-// exchange budget applies. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
+// exchange budget applies. Orders and relative-orders keep their paths private; relative-orders sends paths its client prefixes with the outside origin. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
 const SOURCES = [
 	["food", 64],
 	["usda", 64],
@@ -26,6 +28,8 @@ const SOURCES = [
 	["tmdb-unshared", 64],
 	["withings", 64],
 	["untimed", 64],
+	["orders", 64],
+	["relative-orders", 64],
 ] as const;
 type Source = (typeof SOURCES)[number][0];
 
@@ -68,8 +72,13 @@ export const readApis = storyKit({
 		const clients = yield* Effect.forEach(SOURCES, ([source, bodyLimit]) => {
 			const cache = source === "withings" || source === "untimed" ? {} : ({ cacheFor: "1 minute" } as const);
 			const timeout = source === "untimed" ? {} : ({ timeout: "5 seconds" } as const);
-			const build = makeApiClient({ bodyLimit, schema: Food, source, ...cache, ...timeout }).pipe(
-				Effect.provideService(HttpClient.HttpClient, engine.rawClient()),
+			const http =
+				source === "relative-orders"
+					? engine.rawClient().pipe(HttpClient.mapRequestInput(HttpClientRequest.prependUrl(engine.remote.url)))
+					: engine.rawClient();
+			const orders = source.endsWith("orders") ? ({ errorSchema: OrderError, privatePath: true } as const) : {};
+			const build = makeApiClient({ bodyLimit, schema: Food, source, ...cache, ...orders, ...timeout }).pipe(
+				Effect.provideService(HttpClient.HttpClient, http),
 				Effect.provide(recording),
 			);
 			const guard = breakers[source];
@@ -146,7 +155,31 @@ export const readApis = storyKit({
 					replies.body = { body, status };
 				});
 			},
+			outsideTraceContexts: () =>
+				Effect.sync(() =>
+					remote.requests
+						.filter(({ path }) => path.startsWith("/orders/"))
+						.map(({ headers }) => (headers.traceparent === undefined ? "none" : "traceparent")),
+				),
 			read,
+			readMentions: (...texts: readonly string[]) =>
+				Effect.sync(() => {
+					const recorded = JSON.stringify([
+						spans.map(({ attributes }) => Object.fromEntries(attributes)),
+						logs.logs.map(({ annotations, message }) => ({ annotations, message })),
+					]);
+					return texts.filter((text) => recorded.includes(text));
+				}),
+			readOrder: (source: Source, order: string, tracing: TracingSwitch = "traced") => {
+				story.tell(`${source} reads the order ${order}${tracing === "traced" ? "" : ` with ${tracing}`}`);
+				const client = clientOf(source);
+				const address = source === "relative-orders" ? `/orders/${order}` : `${remote.url}/orders/${order}`;
+				if (client === undefined) {
+					return Effect.die("No API client was built");
+				}
+				const answered = client.read(address).pipe(Effect.map(Option.getOrElse(() => "not found")));
+				return settled(switched(answered, tracing));
+			},
 			readsBarcode: (code: string) => {
 				story.tell(`the client looks up barcode ${code}`);
 				return barcodes.read(`${remote.url}/body?q=${code}`).pipe(
@@ -246,6 +279,12 @@ export function outsideReply(body: unknown, status = 200, headers?: Readonly<Rec
 	const named = headers === undefined ? "" : ` and headers ${JSON.stringify(headers)}`;
 	return readApis.trait("routes", `the outside API answers with HTTP ${status} and ${JSON.stringify(body)}${named}`, ({ replies }) => {
 		replies.body = headers === undefined ? { body, status } : { body, headers, status };
+	});
+}
+
+export function outsideJsonText(text: string, status: number) {
+	return readApis.trait("routes", `the outside API answers with HTTP ${status} and the JSON text ${text}`, ({ replies }) => {
+		replies.body = { chunks: [text], headers: { "content-type": "application/json" }, status };
 	});
 }
 

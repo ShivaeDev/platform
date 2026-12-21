@@ -1,4 +1,5 @@
 import { Option, Predicate, Schema } from "effect";
+import { maskPostgresValues } from "#maskPostgresValues.ts";
 import { privateKeyBlocks } from "#privateKeyBlocks.ts";
 import { sensitiveAssignmentValues } from "#sensitiveAssignmentValues.ts";
 
@@ -26,7 +27,13 @@ const SENSITIVE_PARTS = [
 ];
 const SENSITIVE_WORDS = ["otp", "pin", "cvv", "cvc", "ssn", "iban"];
 const SENSITIVE_NAMES = ["session", "pan", "sig", "db.user", "db.user.name", "db.connectionstring"];
-export type SensitiveKey = (key: string) => boolean;
+export interface SensitiveKey {
+	readonly maskText?: ((text: string) => string) | undefined;
+	(key: string): boolean;
+}
+export function withTextMask(sensitive: SensitiveKey, maskText: (text: string) => string): SensitiveKey {
+	return Object.assign((key: string) => sensitive(key), { maskText });
+}
 function wordsOf(key: string): string[] {
 	return key
 		.replaceAll(/(?<lower>[a-z0-9])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
@@ -65,7 +72,7 @@ function scrub(text: string, sensitive: SensitiveKey): string {
 		.replaceAll(PREFIXED_TOKEN, REDACTED);
 	return mask(credentials, sensitiveAssignmentValues(credentials, sensitive));
 }
-function redactSchemaValues(text: string): string {
+function redactQuotedValues(text: string): string {
 	return text
 		.replaceAll(
 			/(?<expected>\bExpected(?:(?!\bExpected\b)[^\r\n])*?, (?:got|actual)[ \t]+)(?:"(?:\\[\s\S]|[^"\\])*"|[^\r\n]*)/gu,
@@ -74,7 +81,8 @@ function redactSchemaValues(text: string): string {
 		.replaceAll(/\bgot[ \t]+"(?:\\[\s\S]|[^"\\])*"/gu, `got ${REDACTED}`);
 }
 export function redactText(text: string, sensitive: SensitiveKey, maxLength = MAX_STRING, key = ""): string {
-	const scrubbed = scrub(redactUrl(redactSchemaValues(text), key), sensitive);
+	const masked = sensitive.maskText?.(text) ?? text;
+	const scrubbed = scrub(redactUrl(maskPostgresValues(redactQuotedValues(masked), REDACTED), key), sensitive);
 	return scrubbed.length > maxLength ? `${scrubbed.slice(0, maxLength)}…<${scrubbed.length - maxLength} more chars>` : scrubbed;
 }
 export function redactErrorStack(error: Error, sensitive: SensitiveKey): string | undefined {

@@ -4,9 +4,10 @@ import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { readBoundedJson } from "#body.ts";
 import { errorBody } from "#errorBody.ts";
-import { InvalidBodyLimit, isRemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
+import { InvalidBodyLimit, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
+import { loggedUrl, type PathScrub, privateExchange, scrubPath } from "#privateExchange.ts";
 import { RequestKey } from "#RequestKey.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
@@ -21,19 +22,34 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 
-function exchangeFailure(error: unknown, source: string, decodeError: (excerpt: string) => Option.Option<unknown>): ApiClientError {
+function statusFailure(
+	error: RemoteStatusError,
+	source: string,
+	decodeError: (excerpt: string, scrub: PathScrub | undefined) => Option.Option<unknown>,
+	scrub?: PathScrub,
+) {
+	const raw = error.bodyExcerpt;
+	const decoded = raw === undefined ? Option.none() : decodeError(raw, scrub);
+	const bodyExcerpt = raw === undefined || scrub === undefined ? raw : scrub.excerpt(raw);
+	const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
+	return new ApiClientError({
+		reason: "status",
+		source,
+		status: error.status,
+		...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
+		...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
+		...(retryAfter === undefined ? {} : { retryAfter }),
+	});
+}
+
+function exchangeFailure(
+	error: unknown,
+	source: string,
+	decodeError: (excerpt: string, scrub: PathScrub | undefined) => Option.Option<unknown>,
+	scrub?: PathScrub,
+): ApiClientError {
 	if (isRemoteStatusError(error)) {
-		const { bodyExcerpt, status } = error;
-		const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
-		const decoded = bodyExcerpt === undefined ? Option.none() : decodeError(bodyExcerpt);
-		return new ApiClientError({
-			reason: "status",
-			source,
-			status,
-			...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
-			...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
-			...(retryAfter === undefined ? {} : { retryAfter }),
-		});
+		return statusFailure(error, source, decodeError, scrub);
 	}
 	let reason: ApiClientError["reason"] = "transport";
 	if (error instanceof ResponseBodyTooLarge) {
@@ -54,6 +70,7 @@ export interface ApiClientOptions<TSchema extends Schema.Constraint, TError = ne
 	readonly bodyLimit: number;
 	readonly cacheFor?: Duration.Input | undefined;
 	readonly errorSchema?: Schema.ConstraintDecoder<TError> | undefined;
+	readonly privatePath?: boolean | undefined;
 	readonly schema: TSchema;
 	readonly source: string;
 	readonly timeout?: Duration.Input | undefined;
@@ -70,7 +87,8 @@ const CACHE_CAPACITY = 256;
 export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema.Constraint, TError = never>(
 	options: ApiClientOptions<TSchema, TError>,
 ): Effect.fn.Return<ApiClient<TSchema["Type"], TSchema["DecodingServices"], TError>, never, HttpClient.HttpClient | TSchema["DecodingServices"]> {
-	const client = filterStatus(yield* HttpClient.HttpClient);
+	const native = yield* HttpClient.HttpClient;
+	const client = filterStatus(native);
 	const breaker = yield* Effect.serviceOption(CircuitBreaker.CircuitBreaker);
 	const errorBodies = errorBody(options.errorSchema);
 	function timedOut() {
@@ -80,20 +98,23 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		request: HttpClientRequest.HttpClientRequest,
 		answer: <E, R>(response: Effect.Effect<TSchema["Type"], E, R>) => Effect.Effect<TAnswer, E, R>,
 	) {
-		const parsed = URL.parse(request.url);
 		const exchanged = Effect.gen(function* () {
 			yield* Effect.logDebug("Outside API request").pipe(
 				Effect.annotateLogs({
 					method: request.method,
 					source: options.source,
-					url: parsed === null ? "<invalid>" : `${parsed.origin}${parsed.pathname}`,
+					url: loggedUrl(request.url, options.privatePath),
 				}),
 			);
-			const response = yield* client.execute(request);
+			const response = yield* options.privatePath
+				? privateExchange(request).pipe(Effect.provideService(HttpClient.HttpClient, native))
+				: client.execute(request);
 			return yield* readBoundedJson(response, options.bodyLimit, options.schema);
 		}).pipe(
 			answer,
-			Effect.mapError((error) => exchangeFailure(error, options.source, errorBodies.decode)),
+			Effect.mapError((error) =>
+				exchangeFailure(error, options.source, errorBodies.decode, options.privatePath ? scrubPath(request.url) : undefined),
+			),
 			withinExchangeBudget(options.timeout ?? DEFAULT_EXCHANGE_BUDGET, timedOut),
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),
 		);

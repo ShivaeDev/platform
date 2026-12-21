@@ -45,8 +45,8 @@ for (const protocol of ["http/json", "http/protobuf"]) {
 					["error span", () => exportedSpanNames(), expect.arrayContaining(["effect.error"])],
 					[
 						"browser diagnostics",
-						() => exportMentions("browser failure", "browserFrame", kind, "/notes?token=<redacted>"),
-						["browser failure", "browserFrame", kind, "/notes?token=<redacted>"],
+						() => exportMentions("browser failure", "browserFrame", kind, "/items?token=<redacted>"),
+						["browser failure", "browserFrame", kind, "/items?token=<redacted>"],
 					],
 					["secrets", () => exportMentions("hidden-"), []],
 				]);

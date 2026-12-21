@@ -2,6 +2,8 @@ import { Config, ConfigProvider, Context, Effect, Layer, Option, References, Sch
 import { SecureRandom } from "effect/crypto";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { runtimeMode } from "@shivaedev/environment/deployment.ts";
+import { TrustedProxy } from "@shivaedev/http/server/adapters/trustedProxy.ts";
+import { trustedProxyPeer } from "@shivaedev/identity/server/adapters/local.ts";
 import { traceDiagnostics } from "#adapters/traceDiagnostics.ts";
 import { localTracing } from "#localTracing.ts";
 import { otlpHeaders, otlpRequestTimeout, otlpTracesEndpoint } from "#otlpExportConfig.ts";
@@ -49,6 +51,11 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 		const exportInterval = yield* Config.Int("OTEL_BSP_SCHEDULE_DELAY").pipe(Config.withDefault(5000));
 		const maxBatchSize = yield* Config.Int("OTEL_BSP_MAX_EXPORT_BATCH_SIZE").pipe(Config.withDefault(1000));
 		const exportTimeout = yield* Config.Int("OTEL_BSP_EXPORT_TIMEOUT").pipe(Config.withDefault(3000));
+		const trustedProxy = yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(
+			Config.option,
+			Config.orElse(() => Config.succeed(Option.none())),
+		);
+		const trustedPeer = trustedProxyPeer(Option.getOrUndefined(trustedProxy));
 		const tracer = OtlpTracer.layer({
 			exportInterval,
 			headers,
@@ -60,7 +67,9 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			// Effect 4.2 warns with the unredacted cause whenever an export fails; otlpHttpClient already warns once, redacted.
 			Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
 			Layer.provide(
-				safeOtlpSerialization.pipe(Layer.provide(protocol === "http/protobuf" ? OtlpSerialization.layerProtobuf : OtlpSerialization.layerJson)),
+				safeOtlpSerialization(trustedPeer).pipe(
+					Layer.provide(protocol === "http/protobuf" ? OtlpSerialization.layerProtobuf : OtlpSerialization.layerJson),
+				),
 			),
 			Layer.provide(otlpHttpClient(requestTimeout)),
 		);

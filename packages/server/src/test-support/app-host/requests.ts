@@ -10,6 +10,7 @@ import { createInvite } from "#test/app-host/invites.ts";
 import { directPing, ping } from "#test/app-host/ping.ts";
 import { postBody } from "#test/app-host/postBody.ts";
 import { callPublicFailure } from "#test/app-host/publicFailureRpc.ts";
+import { rawTarget } from "#test/app-host/rawTarget.ts";
 import { type HostState, io } from "#test/app-host/state.ts";
 
 type Headers = Readonly<Record<string, string>>;
@@ -148,10 +149,19 @@ export function requests(state: HostState, tell: (line: string) => void) {
 			const message = { _tag: "Request", headers: [], id: "1", payload, tag: "publicFailure" };
 			return io(() => postNdjson(state.url, `${JSON.stringify(message)}\n`, false)).pipe(Effect.map(({ body }) => body));
 		},
+		rawTargetRequest: (target: string) => {
+			tell(`a client sends GET ${target} over a raw socket`);
+			return io(() => rawTarget(state.url, target));
+		},
 		reportBrowserError: (message: string, options?: { readonly kind?: string; readonly stack?: string; readonly headers?: Headers }) => {
 			tell("the browser reports an uncaught error over HTTP");
 			return fetched("/_platform/errors", {
-				body: JSON.stringify({ kind: options?.kind ?? "error", message, stack: options?.stack, url: `${state.url}/notes?token=hidden-url-token` }),
+				body: JSON.stringify({
+					kind: options?.kind ?? "error",
+					message,
+					stack: options?.stack,
+					url: `${state.url}/orders/12345/items?token=hidden-url-token`,
+				}),
 				headers: { "content-type": "application/json", ...options?.headers },
 				method: "POST",
 			});

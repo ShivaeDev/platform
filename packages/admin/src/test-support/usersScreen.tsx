@@ -113,7 +113,7 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 					Effect.sync(() =>
 						engine.logs
 							.filter(({ message }) => JSON.stringify(message).includes("User deleted"))
-							.map(({ annotations }) => ({ actor: annotations.actorId, user: annotations.userId })),
+							.map(({ annotations }) => ({ actor: annotations.actorId, user: annotations.targetId })),
 					),
 				nextUsers: () => Effect.andThen(driver.click({ name: "Next users", role: "button" }), driver.settle()),
 				nextUsersButton: () =>

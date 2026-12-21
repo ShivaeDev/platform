@@ -8,9 +8,20 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
+import { redactDiagnosticCause } from "#redactCause.ts";
 import { rpcBoundary } from "#rpcBoundary.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
+
+// Each statement makes PostgreSQL quote the value it was given in its error message.
+export const REFUSED_VALUES = {
+	"a date in the wrong pattern": { sql: "select to_date($1, 'YYYY-MM-DD')", value: "qqqq-01-01" },
+	"a number too large": { sql: "select $1::integer", value: "98765432109" },
+	"an impossible date": { sql: "select $1::date", value: "2026-13-45" },
+	"text cast to a number": { sql: "select $1::integer", value: "alice@example.com" },
+	"text read as an array": { sql: "select $1::integer[]", value: "hidden-array-value" },
+	"text with a line break and quotes cast to a number": { sql: "select $1::integer", value: 'first hidden line\nsecond "hidden" line' },
+} as const;
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const { url } = testDatabase;
@@ -95,7 +106,7 @@ export const postgresBoundary = storyKit({
 	name: "RPC boundary on PostgreSQL",
 	runIf: testDatabase,
 	stages: ["rows"],
-	verbs: ({ answers, client, logs, reports, secretWorded, worded }, story) => {
+	verbs: ({ answers, client, logs, reports, secretWorded, sql, worded }, story) => {
 		function call(request: Effect.Effect<void, unknown>) {
 			return request.pipe(
 				Effect.match({ onFailure: (rejection) => rejection, onSuccess: () => "renamed" }),
@@ -105,6 +116,12 @@ export const postgresBoundary = storyKit({
 		}
 		return {
 			answer: () => Effect.sync(() => answers.at(-1)),
+			diagnosedFailure: (statement: keyof typeof REFUSED_VALUES) => {
+				story.tell(`PostgreSQL refuses ${statement}, and the failure is redacted for diagnostics`);
+				return sql
+					.unsafe(REFUSED_VALUES[statement].sql, [REFUSED_VALUES[statement].value])
+					.pipe(Effect.matchCause({ onFailure: (cause) => Cause.pretty(redactDiagnosticCause(cause)), onSuccess: () => "no failure" }));
+			},
 			loggedWarnings: () => Effect.sync(() => warningsOf(logs.logs)),
 			recordedReports: () => Effect.sync(() => [...reports]),
 			renameShopping: (title: string) => {

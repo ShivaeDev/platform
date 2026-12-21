@@ -8,9 +8,22 @@ const deployment = { key: "deployment", value: { kvlistValue: { values: [text("a
 const urls = { key: "app.urls", value: { arrayValue: { values: [{ stringValue: "https://app.example/?token=hidden-array-token" }] } } };
 const nestedSpan = {
 	...ids,
-	attributes: [urls, { key: "app.blob", value: { bytesValue: hiddenBytes } }, text("app.kept", "kept-nested-note")],
+	attributes: [
+		urls,
+		{ key: "app.blob", value: { bytesValue: hiddenBytes } },
+		text("app.kept", "kept-nested-note"),
+		text("url.full", "https://app.example/orders/hidden-12345/items"),
+		text("url.path", "/orders/hidden-12345/items"),
+		text("http.url", "https://app.example/orders/hidden-12345/items"),
+	],
 	endTimeUnixNano: "2",
-	events: [{ attributes: [text("secret", "hidden-event-secret")], name: "kept-event", timeUnixNano: "1" }],
+	events: [
+		{
+			attributes: [text("secret", "hidden-event-secret"), text("exception.message", 'Cannot save "hidden-quoted-order"')],
+			name: "kept-event",
+			timeUnixNano: "1",
+		},
+	],
 	links: [{ ...ids, attributes: [text("password", "hidden-link-password")], spanId: "0000000000000002" }],
 	name: "nested render",
 	startTimeUnixNano: "1",

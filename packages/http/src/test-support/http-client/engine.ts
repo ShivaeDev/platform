@@ -33,6 +33,7 @@ export const createClientEngine = Effect.fnUntraced(function* () {
 			archive: { path: "/archive/pages/:page", reply: ({ params }) => pageReply(params.page) },
 			body: { path: "/body", reply: () => replies.body },
 			head: { method: "HEAD", path: "/body", reply: () => ({ headers: { "content-length": "1000" } }) },
+			order: { path: "/orders/:order", reply: () => replies.body },
 			page: { path: "/pages/:page", reply: ({ params }) => replies.pageRedirect ?? pageReply(params.page) },
 			paper: { path: "/paper", reply: () => ({ chunks: ["paper"] }) },
 			search: { method: "POST", path: "/search", reply: () => replies.body },

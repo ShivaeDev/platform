@@ -16,7 +16,7 @@ for (const source of ["schema", "host"] as const) {
 				[
 					"failure log",
 					() => diagnosticLog("RPC failure"),
-					expect.objectContaining({ "rpc.failure": "<redacted>", "rpc.method": "taggedFailure", "rpc.payload": { _tag: "<redacted>" } }),
+					expect.objectContaining({ "rpc.failure": "<redacted>", "rpc.method": "taggedFailure", "rpc.payload": "<redacted>" }),
 				],
 				["leaked into logs", () => logMentions("private-marker"), []],
 			]);

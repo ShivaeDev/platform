@@ -91,3 +91,21 @@ postgresBoundary.it(
 		]);
 	},
 );
+
+for (const [statement, secrets] of [
+	["a date in the wrong pattern", ["qqqq"]],
+	["a number too large", ["98765432109"]],
+	["an impossible date", ["2026-13-45"]],
+	["text cast to a number", ["alice@example.com"]],
+	["text read as an array", ["hidden-array-value"]],
+	["text with a line break and quotes cast to a number", ["hidden"]],
+] as const) {
+	postgresBoundary.it(`a PostgreSQL error for ${statement} reaches diagnostics without the value it quotes`, [], function* ({ diagnosedFailure }) {
+		const diagnosed = yield* diagnosedFailure(statement);
+
+		yield* outcomes([
+			["names the failure", () => Effect.succeed(/SqlError/u.test(diagnosed)), true],
+			["quoted values", () => Effect.succeed(secrets.filter((value) => diagnosed.includes(value))), []],
+		]);
+	});
+}

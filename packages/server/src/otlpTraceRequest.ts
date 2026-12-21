@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 
@@ -87,24 +88,42 @@ export const OtlpTraceRequest = Schema.Struct({
 });
 export type OtlpTraceRequest = typeof OtlpTraceRequest.Type;
 
-function redactValue(value: AnyValue, key: string, sensitive: SensitiveKey): AnyValue {
+type Mask = (text: string, sensitive: SensitiveKey, key: string) => string;
+
+function plainText(text: string, sensitive: SensitiveKey, key: string) {
+	return redactText(text, sensitive, undefined, key);
+}
+
+function redactValue(value: AnyValue, key: string, sensitive: SensitiveKey, mask: Mask): AnyValue {
 	if (typeof value.stringValue === "string") {
-		return { stringValue: redactText(value.stringValue, sensitive, undefined, key) };
+		return { stringValue: mask(value.stringValue, sensitive, key) };
 	}
 	if (value.arrayValue !== undefined) {
-		return { arrayValue: { values: value.arrayValue.values.map((item) => redactValue(item, key, sensitive)) } };
+		return { arrayValue: { values: value.arrayValue.values.map((item) => redactValue(item, key, sensitive, mask)) } };
 	}
 	if (value.kvlistValue !== undefined) {
-		return { kvlistValue: { values: redactAttributes(value.kvlistValue.values, sensitive) } };
+		return { kvlistValue: { values: redactAttributes(value.kvlistValue.values, sensitive, mask) } };
 	}
 	// Bytes are opaque, so they cannot be checked for secrets.
 	return value.bytesValue === undefined ? value : { stringValue: REDACTED };
 }
-function redactAttributes(attributes: readonly KeyValue[], sensitive: SensitiveKey): KeyValue[] {
-	return attributes.map(({ key, value }) => ({ key, value: sensitive(key) ? { stringValue: REDACTED } : redactValue(value, key, sensitive) }));
+const ADDRESS_KEYS = new Set(["http.target", "http.url", "url.full", "url.path"]);
+
+function addressless(value: AnyValue, key: string): AnyValue {
+	return ADDRESS_KEYS.has(key) && typeof value.stringValue === "string" ? { stringValue: maskedAddress(value.stringValue) } : value;
 }
-function redactOptional<T extends { readonly attributes?: readonly KeyValue[] | undefined }>(item: T, sensitive: SensitiveKey): T {
-	return item.attributes === undefined ? item : { ...item, attributes: redactAttributes(item.attributes, sensitive) };
+function redactAttributes(attributes: readonly KeyValue[], sensitive: SensitiveKey, mask: Mask): KeyValue[] {
+	return attributes.map(({ key, value }) => ({
+		key,
+		value: sensitive(key) ? { stringValue: REDACTED } : redactValue(addressless(value, key), key, sensitive, mask),
+	}));
+}
+function redactOptional<T extends { readonly attributes?: readonly KeyValue[] | undefined }>(
+	item: T,
+	sensitive: SensitiveKey,
+	mask: Mask = plainText,
+): T {
+	return item.attributes === undefined ? item : { ...item, attributes: redactAttributes(item.attributes, sensitive, mask) };
 }
 
 export function redactTraceRequest(request: OtlpTraceRequest, sensitive: SensitiveKey): OtlpTraceRequest {
@@ -117,7 +136,7 @@ export function redactTraceRequest(request: OtlpTraceRequest, sensitive: Sensiti
 				...(scopeSpan.scope === undefined ? {} : { scope: redactOptional(scopeSpan.scope, sensitive) }),
 				spans: scopeSpan.spans.map((span) => ({
 					...redactOptional(span, sensitive),
-					...(span.events === undefined ? {} : { events: span.events.map((event) => redactOptional(event, sensitive)) }),
+					...(span.events === undefined ? {} : { events: span.events.map((event) => redactOptional(event, sensitive, redactBrowserText)) }),
 					...(span.links === undefined ? {} : { links: span.links.map((link) => redactOptional(link, sensitive)) }),
 					...(span.status?.message === undefined ? {} : { status: { ...span.status, message: redactBrowserText(span.status.message, sensitive) } }),
 				})),
