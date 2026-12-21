@@ -12,7 +12,6 @@ import { RedactionPolicy } from "#RedactionPolicy.ts";
 import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 import { redactingTracer } from "#redactingTracer.ts";
 import { safeOtlpSerialization } from "#safeOtlpSerialization.ts";
-import { TraceAddresses, traceAddresses } from "#traceAddresses.ts";
 
 const OtlpProtocol = Schema.Literals(["http/protobuf", "http/json"]);
 
@@ -52,7 +51,6 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 		const exportInterval = yield* Config.Int("OTEL_BSP_SCHEDULE_DELAY").pipe(Config.withDefault(5000));
 		const maxBatchSize = yield* Config.Int("OTEL_BSP_MAX_EXPORT_BATCH_SIZE").pipe(Config.withDefault(1000));
 		const exportTimeout = yield* Config.Int("OTEL_BSP_EXPORT_TIMEOUT").pipe(Config.withDefault(3000));
-		const addresses = traceAddresses();
 		const trustedProxy = yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(
 			Config.option,
 			Config.orElse(() => Config.succeed(Option.none())),
@@ -70,19 +68,17 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
 			Layer.provide(
 				safeOtlpSerialization(trustedPeer).pipe(
-					Layer.provide(Layer.succeed(TraceAddresses, addresses)),
 					Layer.provide(protocol === "http/protobuf" ? OtlpSerialization.layerProtobuf : OtlpSerialization.layerJson),
 				),
 			),
 			Layer.provide(otlpHttpClient(requestTimeout)),
 		);
 		const sensitive = yield* RedactionPolicy;
-		const built = yield* Layer.build(
+		return yield* Layer.build(
 			redactingDiagnostics(sensitive).pipe(
 				Layer.provideMerge(traceDiagnostics),
 				Layer.provideMerge(redactingTracer(sensitive).pipe(Layer.provideMerge(tracer))),
 			),
 		);
-		return Context.add(built, TraceAddresses, addresses);
 	}),
 );

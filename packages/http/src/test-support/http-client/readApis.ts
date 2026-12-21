@@ -11,7 +11,12 @@ import { optionalField } from "#optionalField.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
 import { switched, type TracingSwitch } from "#test/http-client/switched.ts";
 
-const OrderError = Schema.Struct({ error: Schema.String, status: Schema.optionalKey(Schema.Number) });
+const OrderError = Schema.Struct({
+	error: Schema.String,
+	order: Schema.optionalKey(Schema.Number),
+	orderId: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
+	status: Schema.optionalKey(Schema.Number),
+});
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
 const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
 	Schema.encodeKeys({ refreshToken: "refresh_token" }),

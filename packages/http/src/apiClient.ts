@@ -22,10 +22,14 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 
-// The error body is decoded before a private client scrubs the excerpt, so scrubbing never breaks the body a caller branches on.
-function statusFailure(error: RemoteStatusError, source: string, decodeError: (excerpt: string) => Option.Option<unknown>, scrub?: PathScrub) {
+function statusFailure(
+	error: RemoteStatusError,
+	source: string,
+	decodeError: (excerpt: string, scrub: PathScrub | undefined) => Option.Option<unknown>,
+	scrub?: PathScrub,
+) {
 	const raw = error.bodyExcerpt;
-	const decoded = raw === undefined ? Option.none() : decodeError(raw);
+	const decoded = raw === undefined ? Option.none() : decodeError(raw, scrub);
 	const bodyExcerpt = raw === undefined || scrub === undefined ? raw : scrub.text(raw);
 	const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
 	return new ApiClientError({
@@ -33,7 +37,7 @@ function statusFailure(error: RemoteStatusError, source: string, decodeError: (e
 		source,
 		status: error.status,
 		...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
-		...(Option.isNone(decoded) ? {} : { errorBody: scrub === undefined ? decoded.value : scrub.value(decoded.value) }),
+		...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
 		...(retryAfter === undefined ? {} : { retryAfter }),
 	});
 }
@@ -41,7 +45,7 @@ function statusFailure(error: RemoteStatusError, source: string, decodeError: (e
 function exchangeFailure(
 	error: unknown,
 	source: string,
-	decodeError: (excerpt: string) => Option.Option<unknown>,
+	decodeError: (excerpt: string, scrub: PathScrub | undefined) => Option.Option<unknown>,
 	scrub?: PathScrub,
 ): ApiClientError {
 	if (isRemoteStatusError(error)) {

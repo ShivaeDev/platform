@@ -13,6 +13,8 @@ const items = Effect.gen(function* () {
 });
 const broken = Effect.gen(function* () {
 	const { method, url } = yield* HttpServerRequest.HttpServerRequest;
+	yield* Effect.logWarning(`Serving ${url} failed`);
+	yield* Effect.void.pipe(Effect.withSpan("serve order", { attributes: { "app.address": url } }));
 	return yield* Effect.die(new Error(`Cannot serve ${method} http://app.example${url}`));
 });
 

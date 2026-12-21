@@ -15,6 +15,9 @@ export function maskedPath(path: string): string {
 }
 
 export function replaceWhole(text: string, part: string, shown: string): string {
+	if (part === "") {
+		return text;
+	}
 	let result = "";
 	let from = 0;
 	for (let at = text.indexOf(part); at !== -1; at = text.indexOf(part, at + part.length)) {

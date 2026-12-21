@@ -50,6 +50,32 @@ readApis.it(
 	},
 );
 
+readApis.it(
+	"a private client whose error body names the order by a UUID the body schema checks still fails with its typed failure, without the body",
+	[outsideReply({ error: "closed", orderId: "6f1c2b9e-3d4a-4f5b-8c7d-1e2f3a4b5c6d" }, 409)],
+	function* ({ answer, failureExcerpt, readOrder }) {
+		yield* readOrder("orders", "6f1c2b9e-3d4a-4f5b-8c7d-1e2f3a4b5c6d");
+
+		yield* outcomes([
+			["answer", () => answer(), "orders: status 409"],
+			["failure excerpt", () => failureExcerpt(), '{"error":"closed","orderId":"<redacted>"}'],
+		]);
+	},
+);
+
+readApis.it(
+	"a private client whose error body repeats a numeric order id as a number still fails with its typed failure, without the id",
+	[outsideReply({ error: "closed", order: 4711 }, 409)],
+	function* ({ answer, failureExcerpt, readOrder }) {
+		yield* readOrder("orders", "4711");
+
+		yield* outcomes([
+			["answer", () => answer(), "orders: status 409"],
+			["failure excerpt", () => failureExcerpt(), '{"error":"closed","order":<redacted>}'],
+		]);
+	},
+);
+
 for (const [tracing, spans, contexts] of [
 	["TracerDisabledWhen", "no private span", ["none"]],
 	["TracerEnabled off", "no private span", ["none"]],

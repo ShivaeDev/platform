@@ -26,35 +26,24 @@ host.it(
 );
 
 host.it(
-	"a handler's log and child span that repeat the path are exported masked even when each span leaves in its own export, before the request's own",
+	"a request whose handler logs, opens a child span and dies with its path exports no raw id anywhere, even one span per export",
 	[collector({ env: { "OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1" } }), orderRoutes],
-	function* ({ close, exportMentions, logMentions, request, spanAttributes }) {
-		yield* request("/orders/12345/items");
-
-		yield* close();
-
-		yield* outcomes([
-			["child span exported before the request's own", () => spanAttributes("load items"), [{ "app.address": "/orders/:id/items" }]],
-			["exported log", () => exportMentions("Loading the items of /orders/:order/items"), ["Loading the items of /orders/:order/items"]],
-			["exported ids", () => exportMentions("12345"), []],
-			["logged ids", () => logMentions("12345"), []],
-		]);
-	},
-);
-
-host.it(
-	"a request failure whose reported error names the full address reaches the error reports, logs and exports with the path masked",
-	[collector(), orderRoutes],
-	function* ({ close, exportMentions, logMentions, reportMentions, request }) {
+	function* ({ close, exportMentions, logMentions, reportMentions, request, spanAttributes }) {
 		yield* request("/orders/12345/broken");
 
 		yield* close();
 
 		yield* outcomes([
-			["reported failure", () => reportMentions("Cannot serve GET http://app.example/orders/"), ["Cannot serve GET http://app.example/orders/"]],
+			["child span", () => spanAttributes("serve order"), [{ "app.address": "/orders/:order/broken" }]],
+			[
+				"exported log and failure",
+				() => exportMentions("Serving /orders/:order/broken failed", "Cannot serve GET http://app.example/orders/:"),
+				["Serving /orders/:order/broken failed", "Cannot serve GET http://app.example/orders/:"],
+			],
+			["reported failure", () => reportMentions("Cannot serve GET http://app.example/orders/:"), ["Cannot serve GET http://app.example/orders/:"]],
+			["exported ids", () => exportMentions("12345"), []],
 			["reported ids", () => reportMentions("12345"), []],
 			["logged ids", () => logMentions("12345"), []],
-			["exported ids", () => exportMentions("12345"), []],
 		]);
 	},
 );
@@ -77,18 +66,20 @@ host.it(
 );
 
 host.it(
-	"a client that sends many requests under one trace id still gets every exported address masked",
-	[collector(), assets],
-	function* ({ close, exportMentions, request }) {
+	"failing requests that share one trace id each export, report and log their own path masked",
+	[collector(), orderRoutes],
+	function* ({ close, exportMentions, logMentions, reportMentions, request }) {
 		for (const order of ORDERS) {
-			yield* request(`/orders/${order}/items`, { headers: { accept: "text/html", traceparent: TRACEPARENT } });
+			yield* request(`/orders/${order}/broken`, { headers: { traceparent: TRACEPARENT } });
 		}
 
 		yield* close();
 
 		yield* outcomes([
-			["masked address", () => exportMentions("/orders/:id/items"), ["/orders/:id/items"]],
+			["exported failures", () => exportMentions("Cannot serve GET http://app.example/orders/:"), ["Cannot serve GET http://app.example/orders/:"]],
 			["exported ids", () => exportMentions(...ORDERS), []],
+			["reported ids", () => reportMentions(...ORDERS), []],
+			["logged ids", () => logMentions(...ORDERS), []],
 		]);
 	},
 );

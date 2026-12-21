@@ -4,7 +4,6 @@ import { OtlpSerialization } from "effect/observability";
 import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { type HostRedactionPolicy, RedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
-import { type TraceAddressBook, TraceAddresses } from "#traceAddresses.ts";
 
 function attributeValue(value: OtlpResource.AnyValue, key: string, sensitive: SensitiveKey): OtlpResource.AnyValue {
 	return {
@@ -38,14 +37,13 @@ function withoutVisitorAddress(span: Span, trustedPeer: (address: string) => boo
 }
 const ADDRESS_KEYS = new Set(["http.target", "http.url", "url.full", "url.path"]);
 
-function maskStrings(values: OtlpResource.KeyValue[], mask: (text: string) => string, route?: string): OtlpResource.KeyValue[] {
-	return values.map(({ key, value }) => {
-		if (typeof value.stringValue !== "string") {
-			return { key, value };
-		}
-		const masked = mask(value.stringValue);
-		return { key, value: { ...value, stringValue: ADDRESS_KEYS.has(key) ? maskedAddress(masked, route) : masked } };
-	});
+// Spans made outside a request, such as the browser's, carry addresses no request path masks, so every address shows its ids masked.
+function maskAddresses(values: OtlpResource.KeyValue[], route?: string): OtlpResource.KeyValue[] {
+	return values.map(({ key, value }) =>
+		ADDRESS_KEYS.has(key) && typeof value.stringValue === "string"
+			? { key, value: { ...value, stringValue: maskedAddress(value.stringValue, route) } }
+			: { key, value },
+	);
 }
 
 function spanName(span: { readonly name: string; readonly kind: number; readonly attributes: OtlpResource.KeyValue[] }) {
@@ -59,17 +57,7 @@ function spanName(span: { readonly name: string; readonly kind: number; readonly
 	return span.name;
 }
 
-function redactTraces(
-	data: OtlpTracer.TraceData,
-	policy: HostRedactionPolicy,
-	{ mask, record }: Pick<TraceAddressBook, "mask" | "record">,
-	trustedPeer: (address: string) => boolean,
-): OtlpTracer.TraceData {
-	for (const span of data.resourceSpans.flatMap(({ scopeSpans }) => scopeSpans.flatMap(({ spans }) => spans))) {
-		if (span.kind === 2) {
-			record(span.traceId, attributeOf(span, "url.path"), attributeOf(span, "http.route"));
-		}
-	}
+function redactTraces(data: OtlpTracer.TraceData, policy: HostRedactionPolicy, trustedPeer: (address: string) => boolean): OtlpTracer.TraceData {
 	const resourceSensitive = policy;
 	return {
 		...data,
@@ -81,16 +69,15 @@ function redactTraces(
 				spans: scope.spans.map((span) => {
 					const method = span.attributes.find(({ key }) => key === "rpc.method")?.value.stringValue;
 					const sensitive = redactionForTrace(policy, method);
-					const masked = mask(span.traceId);
 					function text(value: string) {
-						return redactText(masked(value), sensitive);
+						return redactText(value, sensitive);
 					}
 					return {
 						...span,
-						attributes: attributes(maskStrings(withoutVisitorAddress(span, trustedPeer), masked, attributeOf(span, "http.route")), sensitive),
+						attributes: attributes(maskAddresses(withoutVisitorAddress(span, trustedPeer), attributeOf(span, "http.route")), sensitive),
 						events: span.events.map((event) => ({
 							...event,
-							attributes: attributes(maskStrings(event.attributes, masked), sensitive),
+							attributes: attributes(event.attributes, sensitive),
 							name: text(event.name),
 						})),
 						links: span.links.map((link) => ({ ...link, attributes: attributes(link.attributes, sensitive) })),
@@ -108,10 +95,9 @@ export function safeOtlpSerialization(trustedPeer: (address: string) => boolean)
 		Effect.gen(function* () {
 			const serialization = yield* OtlpSerialization.OtlpSerialization;
 			const sensitive = yield* RedactionPolicy;
-			const addresses = yield* TraceAddresses;
 			return OtlpSerialization.OtlpSerialization.of({
 				...serialization,
-				traces: (data) => serialization.traces(redactTraces(data, sensitive, addresses, trustedPeer)),
+				traces: (data) => serialization.traces(redactTraces(data, sensitive, trustedPeer)),
 			});
 		}),
 	);

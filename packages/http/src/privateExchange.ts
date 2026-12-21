@@ -1,4 +1,4 @@
-import { Data, Effect, Exit, Predicate, References, Tracer } from "effect";
+import { Data, Effect, Exit, Option, Predicate, References, Tracer } from "effect";
 import { HttpClient, HttpClientRequest, type HttpClientResponse, HttpTraceContext } from "effect/http";
 import { isIdentifierSegment, replaceWhole } from "@shivaedev/errors/maskedPath.ts";
 import { checkStatus } from "#checkStatus.ts";
@@ -26,24 +26,34 @@ export interface PathScrub {
 	readonly value: (value: unknown) => unknown;
 }
 
-// Outside APIs often repeat the path or its ids in an error body, so a private client's failure loses the path and each of its ids,
-// wherever they stand whole; words such as `orders` or `v1` stay.
+const decodedPart = Option.liftThrowable(decodeURIComponent);
+function decoded(part: string) {
+	return Option.getOrElse(decodedPart(part), () => part);
+}
+
+// Outside APIs often repeat the path or its ids in an error body, so a private client's failure loses the path and each segment that
+// maskedPath takes for an id, wherever they stand whole, also decoded. Words such as `orders` stay; `v1` has a digit, so it counts as an id.
 export function scrubPath(url: string): PathScrub {
 	const { pathname } = new URL(url, "http://outside.invalid");
-	const parts = [pathname, ...pathname.split("/").filter(isIdentifierSegment)].filter((part) => part !== "/").toSorted((a, b) => b.length - a.length);
+	const ids = pathname.split("/").filter(isIdentifierSegment);
+	const parts = [...new Set([pathname, ...ids].flatMap((part) => [part, decoded(part)]))]
+		.filter((part) => part !== "/" && part !== "")
+		.toSorted((a, b) => b.length - a.length);
+	const numbers = new Set(ids.map(decoded).filter((id) => /^\d+$/u.test(id)));
 	function text(excerpt: string) {
 		return parts.reduce((scrubbed, part) => replaceWhole(scrubbed, part, "<redacted>"), excerpt);
 	}
-	function value(decoded: unknown): unknown {
-		if (typeof decoded === "string") {
-			return text(decoded);
+	function value(json: unknown): unknown {
+		if (typeof json === "string") {
+			return text(json);
 		}
-		if (Array.isArray(decoded)) {
-			return decoded.map(value);
+		if (typeof json === "number") {
+			return numbers.has(String(json)) ? "<redacted>" : json;
 		}
-		return Predicate.isObject(decoded) && Object.getPrototypeOf(decoded) === Object.prototype
-			? Object.fromEntries(Object.entries(decoded).map(([key, nested]) => [key, value(nested)]))
-			: decoded;
+		if (Array.isArray(json)) {
+			return json.map(value);
+		}
+		return Predicate.isObject(json) ? Object.fromEntries(Object.entries(json).map(([key, nested]) => [text(key), value(nested)])) : json;
 	}
 	return { text, value };
 }
