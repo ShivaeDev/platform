@@ -1,5 +1,5 @@
 import { Effect, Queue } from "effect";
-import { build, createServer, type InlineConfig, type Logger, type ViteDevServer } from "vite";
+import { build, createServer, defaultClientConditions, type InlineConfig, type Logger, type ViteDevServer } from "vite";
 import { buildPlugin } from "#adapters/vitePlugin.ts";
 import { type AppViteOptions, appViteConfig } from "#appViteConfig.ts";
 
@@ -24,8 +24,6 @@ function terminalOf(lines: string[]): Logger {
 	};
 }
 
-const CONDITIONS = ["@shivaedev/source", "module", "browser", "development|production"];
-
 function configFor(root: string, terminal: string[]): InlineConfig {
 	return {
 		build: { minify: false, write: false },
@@ -36,7 +34,7 @@ function configFor(root: string, terminal: string[]): InlineConfig {
 		// Dependency discovery reloads the page once it has optimized what the first request found, which no story is about.
 		optimizeDeps: { include: [], noDiscovery: true },
 		plugins: [buildPlugin()],
-		resolve: { conditions: CONDITIONS },
+		resolve: { conditions: ["@shivaedev/source", ...defaultClientConditions] },
 		root,
 		server: { fs: { strict: false }, host: "127.0.0.1", port: 0 },
 	};
@@ -54,18 +52,30 @@ export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: stri
 	);
 });
 
-export const appConfigBuild = Effect.fn("BuildStory.appConfigBuild")(function* (root: string, options: AppViteOptions) {
-	const config = {
-		...appViteConfig([], CONDITIONS, [], options),
+function appConfigFor(root: string, options: AppViteOptions) {
+	return {
+		...appViteConfig([], ["@shivaedev/source"], [], options),
 		build: { minify: false, write: false },
 		configFile: false as const,
 		logLevel: "silent" as const,
 		root,
 	};
-	return yield* attempt(() => build(config)).pipe(
+}
+
+export const appConfigBuild = Effect.fn("BuildStory.appConfigBuild")(function* (root: string, options: AppViteOptions) {
+	return yield* attempt(() => build(appConfigFor(root, options))).pipe(
 		Effect.as("built" as const),
 		Effect.catch((failure) => Effect.succeed(failure)),
 	);
+});
+
+export const appConfigBundle = Effect.fn("BuildStory.appConfigBundle")(function* (root: string) {
+	const built = yield* attempt(() => build(appConfigFor(root, {})));
+	if (!(Array.isArray(built) || "output" in built)) {
+		return yield* Effect.die(new Error("vite build started a watcher instead of building once"));
+	}
+	const outputs = Array.isArray(built) ? built : [built];
+	return outputs.flatMap(({ output }) => output.flatMap((file) => (file.type === "chunk" ? [file.code] : []))).join("\n");
 });
 
 function messageOf(data: unknown): BrowserMessage | undefined {

@@ -5,6 +5,7 @@ import {
 	notesApplication,
 	notesTestThroughTheAppConfig,
 	pageImporting,
+	pageImportingConditionalDependency,
 	pageImportingOldForm,
 	pageImportingOperations,
 	vite,
@@ -121,5 +122,15 @@ vite.it(
 		const run = yield* runsVitest();
 
 		expect(run).toStrictEqual({ ran: { "the generated notes wire lists the module's operations": "passed" } });
+	},
+);
+
+vite.it(
+	"an application's browser bundle through appViteConfig takes a dependency's browser and module entries over its default entry",
+	[notesApplication(), generatedOnce(), pageImportingConditionalDependency()],
+	function* ({ bundledEntries }) {
+		const entries = yield* bundledEntries();
+
+		expect(entries).toStrictEqual(["the browser entry", "the module entry"]);
 	},
 );

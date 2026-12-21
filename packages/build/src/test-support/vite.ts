@@ -4,13 +4,14 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppViteOptions } from "#appViteConfig.ts";
 import { readIfPresent, writeAtomically } from "#files.ts";
 import { generate } from "#generate.ts";
+import { conditionalEntries } from "#test/conditionalEntries.ts";
 import { emptyProject, generatedOncePerFile, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
 import { operationImportPages } from "#test/operationImportPages.ts";
 import { refusedFiles } from "#test/refusedFiles.ts";
 import { VITE_PROJECT } from "#test/viteProject.ts";
-import { appConfigBuild, type DevServer, viteBuild, viteDevServer } from "#test/viteRuns.ts";
+import { appConfigBuild, appConfigBundle, type DevServer, viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
 const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
 
@@ -82,6 +83,11 @@ export const vite = storyKit({
 			story.tell(`the application runs vite build with appViteConfig and ${JSON.stringify(options)}`);
 			return appConfigBuild(engine.root, options);
 		},
+		bundledEntries: Effect.fn("BuildStory.bundledEntries")(function* () {
+			story.tell("the application runs vite build with appViteConfig");
+			const bundle = yield* appConfigBundle(engine.root);
+			return conditionalEntries.names.filter((name) => bundle.includes(name));
+		}),
 		createsTheTagsModule: Effect.fn("BuildStory.createsTheTagsModule")(function* () {
 			const { path: file, text } = VITE_PROJECT.tagsModule;
 			story.tell(`the developer creates ${file}, which defines the tags module`);
@@ -252,6 +258,12 @@ export function notesTestInTheClientFolder() {
 export function notesTestThroughTheAppConfig() {
 	return vite.trait("page", "the project has a test file that imports the generated notes wire and a vitest config made by appTestConfig", (engine) =>
 		writeFiles(engine.root, VITE_PROJECT.notesTestThroughTheAppConfig),
+	);
+}
+
+export function pageImportingConditionalDependency() {
+	return vite.trait("page", "the page's script imports a dependency's browser and module entries, each beside a default entry", (engine) =>
+		writeFiles(engine.root, conditionalEntries.dependency),
 	);
 }
 
