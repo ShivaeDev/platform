@@ -7,7 +7,7 @@ import { makeApiClient } from "#apiClient.ts";
 
 // Each transport keeps its own defaults here, redirects included, because an application's client does too.
 export function transportPromotions(transport: "fetch" | "node") {
-	const kit = storyKit({
+	return storyKit({
 		*create() {
 			const replies: { promotion: FakeHttpReply } = { promotion: { status: 202 } };
 			const remote = yield* fakeHttpService({
@@ -39,11 +39,16 @@ export function transportPromotions(transport: "fetch" | "node") {
 			requests: () => Effect.sync(() => remote.requests.map(({ method, path }) => `${method} ${path}`)),
 		}),
 	});
-	return {
-		bodyWithheld: kit.trait("routes", "the outside API withholds the body of its answer", ({ remote }) => remote.stall("promotion")),
-		kit,
-		redirectedToLogin: kit.trait("routes", "the outside API redirects a promotion to its login page", ({ remote, replies }) => {
-			replies.promotion = { headers: { location: `${remote.url}/login` }, status: 302 };
-		}),
-	};
+}
+
+type TransportPromotions = ReturnType<typeof transportPromotions>;
+
+export function bodyWithheld(promotions: TransportPromotions) {
+	return promotions.trait("routes", "the outside API withholds the body of its answer", ({ remote }) => remote.stall("promotion"));
+}
+
+export function redirectedToLogin(promotions: TransportPromotions) {
+	return promotions.trait("routes", "the outside API redirects a promotion to its login page", ({ remote, replies }) => {
+		replies.promotion = { headers: { location: `${remote.url}/login` }, status: 302 };
+	});
 }
