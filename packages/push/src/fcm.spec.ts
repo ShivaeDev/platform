@@ -127,8 +127,10 @@ push.it(
 
 		yield* deliver();
 
-		expect(yield* failedDeliveries()).toStrictEqual(["FCM refused the notification: 400 INVALID_ARGUMENT"]);
-		expect(yield* send("alice", { body: "Bring the ladder", title: "Fix the shelf" })).toStrictEqual({ devices: 1 });
+		yield* outcomes([
+			["failed deliveries", () => failedDeliveries(), ["FCM refused the notification: 400 INVALID_ARGUMENT"]],
+			["phones reached by the next message", () => send("alice", { body: "Bring the ladder", title: "Fix the shelf" }), { devices: 1 }],
+		]);
 	},
 );
 
