@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 - 2026-12-21
+
+### Added
+
+- `makeApiClient({ privatePath: true })` keeps a client's paths out of its span, its request log and its status failures, which show the path as `/REDACTED`. The failure's `bodyExcerpt` loses the path and each of its ids, also decoded; the error body is parsed from the excerpt, scrubbed in its keys, strings and numeric ids, and then decoded, and is left out when it no longer decodes, so the client still fails with its typed `ApiClientError`. Its span keeps the status, carries the trace context and follows Effect's client switches: `References.TracerEnabled`, `Tracer.DisablePropagation` and `HttpClient.TracerDisabledWhen` turn off the span and the trace headers, and `HttpClient.TracerPropagationEnabled` only the headers.
+
 ## 0.16.3 - 2026-12-13
 
 ### Changed

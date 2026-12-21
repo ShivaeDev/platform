@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.0 - 2026-12-21
+
+### Added
+
+- a queue handler that fails with `PermanentFailure({ reason })` from `server/PermanentFailure.ts` fails its job on the first attempt, without its remaining retries. The job stays listed as failed with the reason, and `retry` runs it again.
+
 ## 0.53.1 - 2026-12-13
 
 ### Changed

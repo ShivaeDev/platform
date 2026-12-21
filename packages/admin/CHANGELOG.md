@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.0 - 2026-12-21
+
+### Added
+
+- `adminApp({ modules, shell, roleNames })` from `client/adminApp.ts` takes a display name per role. The Users page shows it in the role cell and the role select, and a role without one shows its key.
+
+### Changed
+
+- the role change and deletion logs name the changed user as `targetId` instead of `userId`, so a log query that read `userId` reads `targetId`. They keep the role given. `admin.users.changeRole` and `admin.users.delete` mark their `userId` sensitive, as their `LastRoleAssigner` failure's `userId` now is.
+
 ## 0.36.9 - 2026-12-16
 
 ### Changed
