@@ -1,17 +1,18 @@
 import { Effect, FileSystem, Path } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import type { LinkData } from "#projects/Part.ts";
+import type { googleServicesOf } from "#test/googleServicesFor.ts";
 import { writeFiles } from "#test/notesApp.ts";
 import { androidClaims, iosClaims } from "#test/projectClaims.ts";
-import { plistEntries } from "#test/projectText.ts";
+import { attributes, plistEntries, textOf } from "#test/projectText.ts";
 import { manifestBytes, resourcesBytes } from "#test/release/manifestBytes.ts";
 import type { ToolCall, World } from "#test/release/World.ts";
 
 const SIGNATURE = "signature.json";
 
-function linkData(attributes: string): LinkData {
+function linkData(text: string): LinkData {
 	return Object.fromEntries(
-		[...attributes.matchAll(/android:(?<name>\w+)="(?<value>[^"]*)"/gu)].map(({ groups }) => [groups?.name ?? "", groups?.value ?? ""]),
+		[...text.matchAll(/android:(?<name>\w+)="(?<value>[^"]*)"/gu)].map(({ groups }) => [groups?.name ?? "", groups?.value ?? ""]),
 	);
 }
 
@@ -42,13 +43,45 @@ function bundled(text: string, { updater }: World["made"]): string {
 	return JSON.stringify({ ...config, plugins: { ...config.plugins, CapacitorUpdater: settings } });
 }
 
+const googleAppId = Effect.fn("ReleaseStory.googleAppId")(function* ({ made, root }: World, id: string) {
+	const text = yield* textOf(root, "android/app/google-services.json");
+	if (text === undefined) {
+		return {};
+	}
+	const settings: ReturnType<typeof googleServicesOf> = JSON.parse(text);
+	const found = settings.client.find((client) => client.client_info.android_client_info.package_name === id);
+	return { "google_app_id": made.googleAppId ?? found?.client_info.mobilesdk_app_id ?? "" };
+});
+
+const xcodeExtension = Effect.fn("ReleaseStory.xcodeExtension")(function* (world: World, call: ToolCall, app: string) {
+	const { extension } = world.made;
+	const text = yield* textOf(world.root, "ios/App/Push/Info.plist");
+	if (text === undefined) {
+		return;
+	}
+	const project = yield* projectText(world, "ios/App/App.xcodeproj/project.pbxproj");
+	const [, id = ""] = [...new Set(attributes(project, /PRODUCT_BUNDLE_IDENTIFIER = (?<value>[^;]+);/gu))];
+	const filled = text
+		.replace("$(PRODUCT_BUNDLE_IDENTIFIER)", id)
+		.replace("$(MARKETING_VERSION)", argument(call, "MARKETING_VERSION"))
+		.replace("$(CURRENT_PROJECT_VERSION)", argument(call, "CURRENT_PROJECT_VERSION"));
+	const point = plistEntries(filled).NSExtensionPointIdentifier;
+	yield* writeFiles(`${app}/PlugIns/Push.appex`, {
+		"Info.plist": JSON.stringify({
+			...plistEntries(filled),
+			"NSExtension": { "NSExtensionPointIdentifier": point },
+			...(extension === false ? {} : extension?.properties),
+		}),
+	});
+});
+
 // Makes what Gradle makes of the generated project: its own id, the permissions of the app and its plugins, its verified links and
 // asset_statements, and the page's settings.
 export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (world: World, call: ToolCall) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const folder = yield* fs.makeTempDirectoryScoped({ prefix: "release-story-" });
-	const { links, permissions, pluginPermissions, statements } = yield* androidClaims(world.root);
+	const { classes, links, permissions, pluginPermissions, statements } = yield* androidClaims(world.root);
 	const gradle = yield* projectText(world, "android/app/build.gradle");
 	yield* writeFiles(world.folder, {
 		...(call.args.includes("--no-daemon") ? {} : { "home/.gradle/daemon/registry.bin": `ANDROID_UPLOAD_PASSWORD=${world.keystore.password}` }),
@@ -64,6 +97,7 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 	const statement = made.statements ?? statements[0];
 	const manifest = manifestBytes({
 		build,
+		classes: [...classes.filter((name) => name !== made.losesClass), ...(made.addsClass === undefined ? [] : [made.addsClass])],
 		debuggable: made.debuggable === true,
 		id,
 		links: made.links ?? verified,
@@ -74,7 +108,10 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 	yield* writeFiles(folder, {
 		"base/assets/capacitor.config.json": made.config ?? bundled(yield* projectText(world, "android/app/src/main/assets/capacitor.config.json"), made),
 		"base/manifest/AndroidManifest.xml": manifest,
-		"base/resources.pb": resourcesBytes(id, statement === undefined ? {} : { "asset_statements": statement }),
+		"base/resources.pb": resourcesBytes(id, {
+			...(statement === undefined ? {} : { "asset_statements": statement }),
+			...(yield* googleAppId(world, id)),
+		}),
 	});
 	const file = path.join(world.root, "android/app/build/outputs/bundle/release/app-release.aab");
 	yield* fs.makeDirectory(path.dirname(file), { recursive: true });
@@ -86,7 +123,9 @@ export const xcodeArchive = Effect.fn("ReleaseStory.xcodeArchive")(function* (wo
 	const project = yield* projectText(world, "ios/App/App.xcodeproj/project.pbxproj");
 	const { purposes } = yield* iosClaims(world.root);
 	const explanations = [...purposes.map(([name]) => name), ...(made.explanations ?? [])];
-	yield* writeFiles(`${argument(call, "-archivePath")}/Products/Applications/App.app`, {
+	const app = `${argument(call, "-archivePath")}/Products/Applications/App.app`;
+	yield* xcodeExtension(world, call, app);
+	yield* writeFiles(app, {
 		"capacitor.config.json": made.config ?? bundled(yield* projectText(world, "ios/App/App/capacitor.config.json"), made),
 		"Info.plist": JSON.stringify({
 			"CFBundleIdentifier": made.id ?? /PRODUCT_BUNDLE_IDENTIFIER = (?<id>[^;]+);/u.exec(project)?.groups?.id,
@@ -119,9 +158,19 @@ export const exportedApp = Effect.fn("ReleaseStory.exportedApp")(function* (worl
 		yield* fs.writeFileString(file, JSON.stringify({ ...JSON.parse(yield* fs.readFileString(file)), "CFBundleVersion": "9" }));
 	}
 	const team = /<key>teamID<\/key>\s*<string>(?<team>[^<]+)</u.exec(options)?.groups?.team;
-	const carried = JSON.parse(yield* fs.readFileString(path.join(app, SIGNATURE)));
-	const signature = { ...carried, "com.apple.developer.team-identifier": team, "get-task-allow": false, ...world.made.signature };
-	yield* writeFiles(app, { [SIGNATURE]: JSON.stringify(signature) });
+	const { extension, signature: changed } = world.made;
+	const inside = path.join(app, "PlugIns/Push.appex");
+	if (extension === false) {
+		yield* fs.remove(inside, { recursive: true });
+	}
+	for (const [bundle, change] of [
+		[app, changed],
+		...((yield* fs.exists(inside)) ? [[inside, extension === false ? undefined : extension?.signature] as const] : []),
+	] as const) {
+		const carried = JSON.parse(yield* fs.readFileString(path.join(bundle, SIGNATURE)));
+		const signature = { ...carried, "com.apple.developer.team-identifier": team, "get-task-allow": false, ...change };
+		yield* writeFiles(bundle, { [SIGNATURE]: JSON.stringify(signature) });
+	}
 	const file = path.join(argument(call, "-exportPath"), "App.ipa");
 	yield* fs.makeDirectory(path.dirname(file), { recursive: true });
 	world.produced = { build: 0, content: yield* zipped(folder, file) };

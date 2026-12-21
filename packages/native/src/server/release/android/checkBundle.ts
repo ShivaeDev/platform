@@ -1,5 +1,7 @@
 import { Effect, FileSystem, Option, Path } from "effect";
 import { nativeOrigins } from "#nativeOrigins.ts";
+import { partsOf } from "#projects/partsOf.ts";
+import { supplied } from "#projects/supplied.ts";
 import { readCertificate } from "#server/release/adapters/readCertificate.ts";
 import { associationProblems } from "#server/release/android/associationProblems.ts";
 import { bundleManifest } from "#server/release/android/bundleManifest.ts";
@@ -41,7 +43,10 @@ export const checkBundle = Effect.fn("Native.checkBundle")(function* ({ app, bui
 	if (Option.isNone(manifest)) {
 		return yield* new ReleaseFailed({ message: "The manifest in the signed app bundle cannot be read" });
 	}
-	const { debuggable, id, permissions } = manifest.value;
+	const { classes, debuggable, id, permissions } = manifest.value;
+	const strings = bundleStrings(yield* fs.readFile(path.join(folder, RESOURCES)));
+	const parts = partsOf(app);
+	const outside = yield* supplied(root, parts).pipe(Effect.mapError(({ message }) => new ReleaseFailed({ message })));
 	const { allowed, declared } = yield* expectedPermissions(root, app);
 	yield* refuseSignedFile([
 		...(yield* signatureProblems(file, key)),
@@ -50,7 +55,14 @@ export const checkBundle = Effect.fn("Native.checkBundle")(function* ({ app, bui
 		...difference("its version", manifest.value.version, version),
 		...difference("its build number", manifest.value.build, String(build)),
 		...configProblems(yield* fs.readFileString(path.join(folder, CONFIG)), app),
-		...associationProblems(app, manifest.value, bundleStrings(yield* fs.readFile(path.join(folder, RESOURCES)))),
+		...associationProblems(app, manifest.value, strings),
+		...parts.flatMap(({ android }) => [
+			...(android?.classes?.needed ?? []).filter((name) => !classes.includes(name)).map((name) => `it has no ${name}`),
+			...(android?.classes?.removed ?? [])
+				.filter((name) => classes.includes(name))
+				.map((name) => `it still has ${name}, which takes the messages of the app's own class`),
+		]),
+		...Object.entries(outside.strings).flatMap(([name, text]) => difference(`its ${name}`, strings.get(name)?.[0], text)),
 		...declared.filter((name) => !permissions.includes(name)).map((name) => `it does not ask for ${name}`),
 		...permissions
 			.filter((name) => !allowed.includes(name))

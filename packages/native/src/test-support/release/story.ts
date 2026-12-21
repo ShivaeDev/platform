@@ -4,7 +4,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder } from "#files.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
-import { declarationOf, writeFiles } from "#test/notesApp.ts";
+import { notes } from "#test/notes.ts";
+import { declarationOf, writeFiles, writePackages } from "#test/notesApp.ts";
 import { interruptRelease, type ReleaseOptions, runCli, runRelease } from "#test/release/run.ts";
 import { nameOf } from "#test/release/toolAnswers.ts";
 import { APPLE_KEY, KEYSTORE_PASSWORD, PLAY_KEY, type PlayApp, type ToolAnswer, type World } from "#test/release/World.ts";
@@ -113,6 +114,12 @@ export const declare = Effect.fn("ReleaseStory.declare")(function* (world: World
 export function declares(what: string, change: Partial<NativeApp>) {
 	return releases.trait("world", `the app's declaration ${what}`, (world) => declare(world, { ...world.app, ...change }));
 }
+
+export const withPush = releases.trait("world", "the app declares the push part and lists its plugin", function* (world) {
+	const app = { ...world.app, parts: { ...world.app.parts, push: notes.parts.push } };
+	yield* writePackages(world.root, app);
+	yield* declare(world, app);
+});
 
 export const withoutAssociation = releases.trait("world", "the app's declaration has no association", (world) => {
 	const { association: _, ...app } = world.app;
