@@ -21,7 +21,9 @@ const PHONE_CODE = [
 	"Haptics",
 	"itunes.apple.com",
 	"NativeNavigation",
+	"NativePush",
 	"native-update+jwt",
+	"PushNotifications",
 	"SecureStorage",
 	"SystemBars",
 ];

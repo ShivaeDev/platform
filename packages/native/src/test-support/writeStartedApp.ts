@@ -20,6 +20,7 @@ import { createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { lightTap } from "@shivaedev/native/client/lightTap.ts";
 import { pageUpdate, takePageUpdate } from "@shivaedev/native/client/pageUpdate.ts";
+import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
 import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
 import { TabBar } from "@shivaedev/native/client/TabBar.ts";
 import { useUnsavedWork } from "@shivaedev/native/client/useUnsavedWork.ts";
@@ -49,9 +50,13 @@ export function showNotes(title) {
 	page.onclick = () => registry.set(takePageUpdate, undefined);
 	registry.mount(takePageUpdate);
 	registry.subscribe(pageUpdate, ({ status }) => { page.textContent = status; }, { immediate: true });
+	const reminders = document.createElement("button");
+	reminders.onclick = () => registry.set(askForPush, undefined);
+	registry.mount(askForPush);
+	registry.subscribe(pushPermission, ({ status }) => { reminders.textContent = status; }, { immediate: true });
 	const tabs = document.createElement("div");
 	createRoot(tabs).render(createElement(Tabs));
-	document.body.append(title, save, update, page, tabs);
+	document.body.append(title, save, update, page, reminders, tabs);
 }
 `;
 

@@ -18,19 +18,25 @@ const declaration = files(
 	"packages/native/src/DeclaredApp.ts",
 	"packages/native/src/isJavaWord.ts",
 	"packages/native/src/isPurposeName.ts",
+	"packages/native/src/keysOf.ts",
 	"packages/native/src/NativeApp.ts",
 	"packages/native/src/nativePage.ts",
 	"packages/native/src/nativeScheme.ts",
 	"packages/native/src/pageHost.ts",
+	"packages/native/src/Push.ts",
+	"packages/native/src/pushLink.ts",
 );
 const updates = files(
 	"packages/native/src/feed/PageRelease.ts",
 	"packages/native/src/feed/PageVersion.ts",
 	"packages/native/src/feed/verifyRelease.ts",
 );
+// What a phone tells the server that sends to it.
+const pushWire = files("packages/push/src/wire.ts");
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
 const partPlugins = modules(
 	"@capacitor/haptics",
+	"@capacitor/push-notifications",
 	"@capawesome/capacitor-app-update",
 	"@capgo/capacitor-native-navigation",
 	"@capgo/capacitor-updater",
@@ -53,6 +59,8 @@ export default [
 				folders("packages/native/src/client"),
 				declaration,
 				updates,
+				files("packages/native/src/nativePush.ts"),
+				pushWire,
 				packages("access", "changes", "contract", "errors", "identity", "service", "types"),
 				plugins,
 				partPlugins,
