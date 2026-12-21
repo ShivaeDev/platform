@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
@@ -47,6 +47,31 @@ database.it(
 		yield* outcomes([
 			["attempts", () => attempts(Letters), ["the letter", "the letter"]],
 			["failed jobs", () => listedNames("app", "failed", Letters), []],
+		]);
+	},
+);
+
+database.it(
+	"a PermanentFailure whose retries the database refuses to give up still fails its attempt, logs why, and the job retries as before",
+	[
+		running("app", [worker(Letters, { failsWith: new PermanentFailure({ reason: "No such address" }) }, "succeeds")], {
+			retryLimitWritesFailWith: "retry limits are locked",
+		}),
+		enqueued(Letters, {}, { as: "the letter" }),
+	],
+	function* ({ attempts, logged, untilJob }) {
+		yield* untilJob("the letter", "completed");
+
+		yield* outcomes([
+			["attempts", () => attempts(Letters), ["the letter", "the letter"]],
+			[
+				"logged refusal",
+				() =>
+					Effect.map(logged("app"), (lines) =>
+						lines.filter((line) => JSON.stringify(line).includes("retry limits are locked")).map(({ level }) => level),
+					),
+				["Error"],
+			],
 		]);
 	},
 );

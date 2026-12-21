@@ -79,6 +79,15 @@ export function pauseChangeNotifications(engine: DatabaseEngine, client: PgBossC
 		);
 }
 
+export function refuseRetryLimits(client: PgBossClient, message: string) {
+	const db = client.getDb?.();
+	if (db === undefined) {
+		throw new TypeError("This pg-boss client exposes no database to refuse");
+	}
+	const executeSql = db.executeSql.bind(db);
+	db.executeSql = (text, values) => (/SET retry_limit = retry_count/u.test(text) ? Promise.reject(new Error(message)) : executeSql(text, values));
+}
+
 export function pauseCompletion(engine: DatabaseEngine, client: PgBossClient, gate: string) {
 	const db = client.getDb?.();
 	if (db === undefined) {

@@ -6,26 +6,43 @@ import { answers, unreachable } from "#test/traits.ts";
 const LINK = "https://app.test/confirm?token=secret-link";
 const FAILED = "Resend could not deliver the email";
 
-email.it(
-	"an email Resend refuses as invalid fails on its first attempt, and its log line and stored failure say 422 validation_error without the recipient or the link",
-	[answers(422, "validation_error")],
-	function* ({ enqueue, failedOutputs, loggedFailures, logs, providerRequests, startWorker, untilIdle }) {
-		const id = yield* enqueue("Confirm", LINK);
+for (const { answer, failure, trait } of [
+	{ answer: "an invalid email", failure: `${FAILED}: 422 validation_error`, trait: answers(422, "validation_error") },
+	{ answer: "invalid fields", failure: `${FAILED}: 400 validation_error`, trait: answers(400, "validation_error") },
+	{ answer: "a missing field", failure: `${FAILED}: 422 missing_required_field`, trait: answers(422, "missing_required_field") },
+	{ answer: "a broken attachment", failure: `${FAILED}: 422 invalid_attachment`, trait: answers(422, "invalid_attachment") },
+]) {
+	email.it(
+		`an email Resend refuses for ${answer} fails on its first attempt, and its log line and stored failure say "${failure}" without the recipient or the link`,
+		[trait],
+		function* ({ enqueue, failedOutputs, loggedFailures, logs, providerRequests, startWorker, untilIdle }) {
+			const id = yield* enqueue("Confirm", LINK);
 
-		yield* startWorker();
-		yield* untilIdle();
+			yield* startWorker();
+			yield* untilIdle();
 
-		yield* outcomes([
-			["stored failures", () => failedOutputs(), [{ _tag: "PermanentFailure", message: `${FAILED}: 422 validation_error` }]],
-			["requests to Resend", () => providerRequests(), [{ idempotencyKey: id, status: 422 }]],
-			["recorded log failures", () => loggedFailures(), [[`${FAILED}: 422 validation_error`]]],
-			["recipient in the logs", () => logs(), expect.not.stringContaining("alice@example.test")],
-			["link in the logs", () => logs(), expect.not.stringContaining("secret-link")],
-		]);
-	},
-);
+			yield* outcomes([
+				["stored failures", () => failedOutputs(), [{ _tag: "PermanentFailure", message: failure }]],
+				["requests to Resend", () => providerRequests(), [{ idempotencyKey: id, status: expect.any(Number) }]],
+				["recorded log failures", () => loggedFailures(), [[failure]]],
+				["recipient in the logs", () => logs(), expect.not.stringContaining("alice@example.test")],
+				["link in the logs", () => logs(), expect.not.stringContaining("secret-link")],
+			]);
+		},
+	);
+}
 
 for (const { answer, failure, trait } of [
+	{
+		answer: "a sender the application configured wrongly",
+		failure: `${FAILED}: 422 invalid_from_address`,
+		trait: answers(422, "invalid_from_address"),
+	},
+	{
+		answer: "a domain not set up for its return path",
+		failure: `${FAILED}: 422 return_path_unavailable`,
+		trait: answers(422, "return_path_unavailable"),
+	},
 	{ answer: "a bad API key", failure: `${FAILED}: 401 validation_error`, trait: answers(401, "validation_error") },
 	{ answer: "an unverified domain", failure: `${FAILED}: 403 validation_error`, trait: answers(403, "validation_error") },
 	{ answer: "a server error", failure: `${FAILED}: 503 service_unavailable`, trait: answers(503, "service_unavailable") },

@@ -18,8 +18,10 @@ export function resendMailerLayer(config: Config.Config<Redacted.Redacted<string
 	);
 }
 
-// Resend answers 422 when the message itself is invalid. Its other refusals, such as a bad key or an unverified domain, can be put right.
-const MESSAGE_REFUSED = 422;
+// These refusals are about the email itself, which no retry changes. Every other one, such as a bad key, an unverified domain or a sender the
+// application configured wrongly, can be put right, and the email goes out once it is.
+const REFUSED_STATUSES = new Set([400, 422]);
+const REFUSED_EMAIL = new Set(["invalid_attachment", "missing_required_field", "validation_error"]);
 const isStatus = Schema.is(Schema.Int);
 const isErrorType = Schema.is(Schema.String.check(Schema.isPattern(/^[a-z_]+$/u)));
 
@@ -49,7 +51,7 @@ function sendEmail(resend: Resend) {
 				});
 			}
 			const error = new MailerError({ original: Redacted.make(response.error), ...answerOf(response.error) });
-			if (error.status === MESSAGE_REFUSED) {
+			if (REFUSED_STATUSES.has(error.status ?? 0) && REFUSED_EMAIL.has(error.type ?? "")) {
 				return yield* new PermanentFailure({ reason: error.message });
 			}
 			return yield* error;
