@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { defectLine } from "#test/discord/defectLine.ts";
 import { directoryStory, storyGuild } from "#test/discord/directoryStory.ts";
 import { chatHistory, messageStory } from "#test/discord/messageStory.ts";
 
@@ -70,6 +71,19 @@ directoryStory.it(
 		yield* outcomes([
 			["alice's roles", () => rolesOf("201"), ["333", "334"]],
 			["the thread", () => thread("402"), expect.objectContaining({ "thread_metadata": expect.objectContaining({ archived: false }) })],
+		]);
+	},
+);
+
+directoryStory.it(
+	"reading back a channel, member or thread the fake does not know fails the story, and a known channel without messages reads empty",
+	[storyGuild],
+	function* ({ messagesIn, rolesOf, thread }) {
+		yield* outcomes([
+			["an unknown channel", () => defectLine(messagesIn("999")), "The fake Discord has no channel 999"],
+			["an unknown member", () => defectLine(rolesOf("999")), "The fake Discord has no member 999 in guild 222"],
+			["an unknown thread", () => defectLine(thread("999")), "The fake Discord has no thread 999"],
+			["a silent channel", () => messagesIn("111"), []],
 		]);
 	},
 );

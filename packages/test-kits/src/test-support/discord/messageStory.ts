@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { DiscordMessageSeed } from "#discord/messages.ts";
+import { defectLine } from "#test/discord/defectLine.ts";
 import { clientCalls, fakeWithClient } from "#test/discord/fakeClient.ts";
 
 const Message = Schema.Struct({
@@ -86,10 +87,7 @@ export const messageStory = storyKit({
 			messagesIn: (channel: string) => engine.messagesIn(channel),
 			nextEvent,
 			refusedSeed: (seed: Omit<DiscordMessageSeed, "author" | "channel">) =>
-				engine.addMessage({ author: "201", channel: "111", ...seed }).pipe(
-					Effect.as("seeded"),
-					Effect.catchDefect((defect) => Effect.succeed(defect instanceof Error ? defect.message.split("\n")[0] : defect)),
-				),
+				defectLine(engine.addMessage({ author: "201", channel: "111", ...seed })),
 			removeMessage: (id: string) => call("DELETE", `/channels/111/messages/${id}`),
 			replyTo: (content: string, body: Record<string, unknown>) =>
 				Effect.flatMap(idOf(content), (id) => call("POST", "/channels/111/messages", { ...body, "message_reference": { "message_id": id } })).pipe(

@@ -82,6 +82,7 @@ export const directoryStory = storyKit({
 				call("GET", `/guilds/222/members/${user}`).pipe(Effect.map((member) => Schema.decodeUnknownSync(MemberRoles)(member).roles)),
 			members: (query = "") => call("GET", `/guilds/222/members${query}`),
 			messages: (channel: string) => call("GET", `/channels/${channel}/messages`).pipe(Effect.map(sentOrRefused)),
+			messagesIn: (channel: string) => engine.messagesIn(channel),
 			openDirectMessage: (user: string) => {
 				story.tell(`the bot opens a direct message with user ${user}`);
 				return call("POST", "/users/@me/channels", { "recipient_id": user });
