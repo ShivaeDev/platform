@@ -15,7 +15,7 @@ export function deployedWithout(variable: "APNS_KEY" | "FCM_SERVICE_ACCOUNT") {
 	});
 }
 
-export function developmentWithout(variable: "APNS_KEY" | "FCM_SERVICE_ACCOUNT") {
+export function developmentWithout(variable: "APNS_KEY" | "APNS_KEY_ID" | "APNS_TEAM_ID" | "APNS_TOPIC" | "FCM_SERVICE_ACCOUNT") {
 	return push.trait("transport", `a development process runs the worker without ${variable}`, (engine) => {
 		engine.transport = "providers";
 		engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "development" }));

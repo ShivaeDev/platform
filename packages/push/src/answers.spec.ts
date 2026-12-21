@@ -111,3 +111,20 @@ push.it(
 		]);
 	},
 );
+
+push.it(
+	"two phones answering the same message at the same moment get one handler run between them",
+	[],
+	function* ({ answerFromTwoPhones, deliver, handledAnswers, nextPush, register, send }) {
+		yield* register("alice", "alice's iPhone");
+		yield* send("alice", REMINDER);
+		yield* deliver();
+
+		const answers = yield* answerFromTwoPhones(yield* nextPush("alice's iPhone"), "log");
+
+		yield* outcomes([
+			["outcomes", () => Effect.succeed(answers.map(({ outcome }) => outcome).sort()), ["gone", "replaced"]],
+			["handled answers", () => Effect.map(handledAnswers(), (handled) => handled.length), 1],
+		]);
+	},
+);

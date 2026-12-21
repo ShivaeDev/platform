@@ -1,16 +1,18 @@
 import { DateTime, Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { PLACEHOLDER } from "#test/fixture.ts";
+import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
 import { providers } from "#test/traits.ts";
+
+const STORY_SECONDS = DateTime.toEpochMillis(STORY_START) / 1000;
 
 const SIGNED_GRANT = {
 	assertion: {
 		claims: {
 			aud: "https://oauth2.googleapis.com/token",
-			exp: 3600,
-			iat: 0,
+			exp: STORY_SECONDS + 3600,
+			iat: STORY_SECONDS,
 			iss: "push@notes-example.iam.gserviceaccount.com",
 			scope: "https://www.googleapis.com/auth/firebase.messaging",
 		},
@@ -117,34 +119,55 @@ for (const { answer, body, status } of [
 	);
 }
 
+for (const { answer, body } of [
+	{ answer: "404 without UNREGISTERED", body: { error: { code: 404, message: "Requested entity was not found.", status: "NOT_FOUND" } } },
+	{ answer: "400 INVALID_ARGUMENT about the message", body: INVALID_DATA },
+]) {
+	push.it(
+		`FCM answering ${answer} fails its delivery for good and keeps the phone`,
+		[providers],
+		function* ({ deliver, failedDeliveries, fcmAnswersNext, register, send }) {
+			yield* register("alice", "alice's tablet", "android");
+			yield* fcmAnswersNext(body.error.code, body);
+			yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
+
+			yield* deliver();
+
+			yield* outcomes([
+				["failed deliveries", () => failedDeliveries(), [`FCM refused the notification: ${body.error.code} ${body.error.status}`]],
+				["phones reached by the next message", () => send("alice", { body: "Bring the ladder", title: "Fix the shelf" }), { devices: 1 }],
+			]);
+		},
+	);
+}
+
+for (const status of [429, 503]) {
+	push.it(
+		`FCM answering ${status} with Retry-After defers the delivery until the time it names`,
+		[providers],
+		function* ({ deferredDeliveries, deliver, fcmAnswersNext, register, send }) {
+			yield* register("alice", "alice's tablet", "android");
+			yield* fcmAnswersNext(status, { error: { code: status, status: "UNAVAILABLE" } }, { "retry-after": "Wed, 01 Jan 2098 00:05:00 GMT" });
+			yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
+
+			yield* deliver();
+
+			expect((yield* deferredDeliveries()).map(({ at }) => DateTime.formatIso(at))).toStrictEqual(["2098-01-01T00:05:00.000Z"]);
+		},
+	);
+}
+
 push.it(
-	"FCM answering 400 INVALID_ARGUMENT about the message fails its delivery for good and keeps the phone",
-	[providers],
-	function* ({ deliver, failedDeliveries, fcmAnswersNext, register, send }) {
-		yield* register("alice", "alice's tablet", "android");
-		yield* fcmAnswersNext(400, INVALID_DATA);
-		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
-
-		yield* deliver();
-
-		yield* outcomes([
-			["failed deliveries", () => failedDeliveries(), ["FCM refused the notification: 400 INVALID_ARGUMENT"]],
-			["phones reached by the next message", () => send("alice", { body: "Bring the ladder", title: "Fix the shelf" }), { devices: 1 }],
-		]);
-	},
-);
-
-push.it(
-	"FCM answering 429 with Retry-After defers the delivery until the time it names",
+	"FCM answering 429 without Retry-After defers the delivery by a minute",
 	[providers],
 	function* ({ deferredDeliveries, deliver, fcmAnswersNext, register, send }) {
 		yield* register("alice", "alice's tablet", "android");
-		yield* fcmAnswersNext(429, { error: { code: 429, status: "RESOURCE_EXHAUSTED" } }, { "retry-after": "Wed, 01 Jan 2098 00:00:00 GMT" });
+		yield* fcmAnswersNext(429, { error: { code: 429, status: "RESOURCE_EXHAUSTED" } });
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 
 		yield* deliver();
 
-		expect((yield* deferredDeliveries()).map(({ at }) => DateTime.formatIso(at))).toStrictEqual(["2098-01-01T00:00:00.000Z"]);
+		expect((yield* deferredDeliveries()).map(({ at }) => DateTime.formatIso(at))).toStrictEqual(["2098-01-01T00:01:00.000Z"]);
 	},
 );
 
@@ -184,6 +207,68 @@ push.it(
 				() => Effect.map(fcmMessages(), (requests) => requests.map(({ authorization }) => authorization)),
 				["Bearer fcm-access-1", "Bearer fcm-access-2"],
 			],
+		]);
+	},
+);
+
+push.it(
+	"FCM answering 403 fails the attempt, and the retry keeps the same access token",
+	[providers],
+	function* ({ deliver, fcmAnswersNext, fcmMessages, oauthGrants, register, retryNow, send }) {
+		yield* register("alice", "alice's tablet", "android");
+		yield* fcmAnswersNext(403, { error: { code: 403, status: "PERMISSION_DENIED" } });
+		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
+		yield* deliver();
+
+		yield* retryNow();
+		yield* deliver();
+
+		yield* outcomes([
+			["grants", () => oauthGrants(), [SIGNED_GRANT]],
+			[
+				"authorizations",
+				() => Effect.map(fcmMessages(), (requests) => requests.map(({ authorization }) => authorization)),
+				["Bearer fcm-access-1", "Bearer fcm-access-1"],
+			],
+		]);
+	},
+);
+
+push.it(
+	"an FCM access token that lives an hour is renewed five minutes before it expires",
+	[providers],
+	function* ({ deliver, fcmMessages, register, send, timePasses }) {
+		yield* register("alice", "alice's tablet", "android");
+		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
+		yield* deliver();
+		yield* timePasses("50 minutes");
+		yield* send("alice", { body: "The cactus needs water", title: "Water the cactus" });
+		yield* deliver();
+
+		yield* timePasses("6 minutes");
+		yield* send("alice", { body: "The orchid needs water", title: "Water the orchid" });
+		yield* deliver();
+
+		expect((yield* fcmMessages()).map(({ authorization }) => authorization)).toStrictEqual([
+			"Bearer fcm-access-1",
+			"Bearer fcm-access-1",
+			"Bearer fcm-access-2",
+		]);
+	},
+);
+
+push.it(
+	"a message's lifetime reaches FCM as the time it has left when it is delivered",
+	[providers],
+	function* ({ deliver, fcmMessages, register, send, timePasses }) {
+		yield* register("alice", "alice's tablet", "android");
+		yield* send("alice", { body: "The fern needs water", lifetime: "1 hour", title: "Water the plants" });
+		yield* timePasses("50 minutes");
+
+		yield* deliver();
+
+		expect((yield* fcmMessages()).map(({ message }) => message)).toStrictEqual([
+			{ message: expect.objectContaining({ android: { priority: "high", ttl: "600s" } }) },
 		]);
 	},
 );

@@ -1,89 +1,38 @@
-import { createServer } from "node:http";
-import { NodeHttpServer } from "@effect/platform-node";
-import { ByteSize, Cause, Config, ConfigProvider, Context, Effect, Layer, Option, Schema } from "effect";
-import { FetchHttpClient, HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
+import { Cause, Config, ConfigProvider, Effect, Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
+import { PgBossInspection } from "@shivaedev/jobs/server/inspection.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
+import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ApnsHosts } from "#server/ApnsHosts.ts";
 import type { PushMessage } from "#server/definePush.ts";
+import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushDevices } from "#server/PushDevices.ts";
-import type { PushAnswer } from "#server/pushAnswerRoute.ts";
+import { pushCrypto } from "#server/pushCrypto.ts";
+import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushPhones, type ReceivedPush } from "#server/pushPhones.ts";
 import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { fakeApns } from "#test/fakeApns.ts";
-import { Notes, postgres, testDatabase } from "#test/fixture.ts";
-import { type ProviderKeys, providerKeys, readJwt } from "#test/providerKeys.ts";
-
-type NoteAnswer = PushAnswer<{ readonly noteId: string }>;
-
-// appHost's default body limit, which the answer route needs from a server built outside it.
-const hostRequestLimit = HttpRouter.middleware(
-	(effect) => Effect.provideService(effect, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(1024 * 1024)),
-	{ global: true },
-);
-
-const decodeGrant = Schema.decodeUnknownSync(
-	Schema.Struct({ assertion: Schema.String, grantType: Schema.String }).pipe(Schema.encodeKeys({ grantType: "grant_type" })),
-);
-const sealedOf = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.Struct({ data: Schema.Struct({ s: Schema.String }) }) }));
-const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
-
-const serveAnswers = Effect.fnUntraced(function* (answers: { failures: number; readonly handled: NoteAnswer[] }) {
-	const database = yield* Effect.context<SqlClient.SqlClient | Reactivity.Reactivity>();
-	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
-	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
-	if (!NetAddress.isInetAddress(address)) {
-		return yield* Effect.die("Push stories need a TCP listener");
-	}
-	const route = Notes.answerRoute((answer) =>
-		Effect.gen(function* () {
-			if (answers.failures > 0) {
-				answers.failures -= 1;
-				return yield* Effect.die("the app's answer handler failed");
-			}
-			answers.handled.push(answer);
-			return answer.action === "log" ? { body: `Note ${answer.data.noteId} is logged`, title: "Logged" } : undefined;
-		}),
-	);
-	yield* Layer.build(HttpRouter.serve(Layer.merge(route, hostRequestLimit), { disableListenLog: true, disableLogger: true })).pipe(
-		Effect.provideContext(Context.merge(server, database)),
-	);
-	return `http://127.0.0.1:${address.port}`;
-});
-
-interface PushEngine {
-	readonly answers: { failures: number; readonly handled: NoteAnswer[] };
-	readonly apns: { readonly production: Effect.Success<ReturnType<typeof fakeApns>>; readonly sandbox: Effect.Success<ReturnType<typeof fakeApns>> };
-	environment: Record<string, string>;
-	failures: readonly { readonly failure: string }[];
-	readonly fcm: Effect.Success<ReturnType<typeof fakeHttpService>>;
-	readonly keys: ProviderKeys;
-	readonly logs: LogRecorder;
-	readonly origin: string;
-	readonly phones: Effect.Success<ReturnType<typeof pushPhones>>;
-	process: Layer.Layer<never>;
-	readonly producer: Context.Context<Layer.Success<typeof Notes.producerLayer> | Layer.Success<typeof PushDevices.layer>>;
-	readonly sql: Context.Context<SqlClient.SqlClient | Reactivity.Reactivity>;
-	readonly testing: PgBossTesting;
-	transport: "phones" | "providers";
-	worker: Context.Context<never> | undefined;
-}
+import { Notes, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
+import { providerKeys } from "#test/providerKeys.ts";
+import { providerVerbs } from "#test/providerVerbs.ts";
+import { type NoteAnswer, type PushEngine, serveAnswers } from "#test/pushEngine.ts";
+import type { PushRegistration } from "#wire.ts";
 
 export const push = storyKit({
 	around: (effect) => withIsolatedDatabase(effect, { template: "migrated" }),
-	clock: "test",
+	clock: STORY_START,
 	*create() {
 		const database = yield* PostgresTestDatabase;
 		const sql = yield* Effect.context<SqlClient.SqlClient | Reactivity.Reactivity>();
@@ -91,7 +40,10 @@ export const push = storyKit({
 			Layer.provide(Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory)),
 		);
 		const producer = yield* Layer.build(
-			Layer.merge(Notes.producerLayer, PushDevices.layer).pipe(Layer.provide(producerJobs), Layer.provide(Layer.succeedContext(sql))),
+			Layer.mergeAll(Notes.producerLayer, PushDevices.layer, PgBossInspection.layer).pipe(
+				Layer.provide(producerJobs),
+				Layer.provide(Layer.succeedContext(sql)),
+			),
 		);
 		const handled: NoteAnswer[] = [];
 		const answers = { failures: 0, handled };
@@ -174,7 +126,20 @@ export const push = storyKit({
 			).pipe(Effect.provide(engine.process));
 		});
 		const started = Effect.suspend(() => (engine.worker === undefined ? buildWorker : Effect.void));
+		const deliver = started.pipe(
+			Effect.andThen(engine.testing.runUntilIdle()),
+			Effect.tap((failed) =>
+				Effect.sync(() => {
+					engine.failures = failed;
+				}),
+			),
+			Effect.asVoid,
+		);
+		const register = Effect.fnUntraced(function* (owner: string, registration: PushRegistration) {
+			yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
+		});
 		return {
+			...providerVerbs(engine, story.tell, deliver),
 			answer: (notification: ReceivedPush, action: string) => {
 				story.tell(`the phone posts the ${action} button's answer`);
 				return engine.phones.answer(engine.origin, notification, action).pipe(Effect.provide(FetchHttpClient.layer));
@@ -183,38 +148,17 @@ export const push = storyKit({
 				Effect.sync(() => {
 					engine.answers.failures = 1;
 				}),
-			apnsAnswersNext: (status: number, reason?: string) => {
-				story.tell(`APNs will answer ${status}${reason === undefined ? "" : ` ${reason}`}`);
-				return engine.apns.production.answerNext(status, reason).pipe(Effect.andThen(engine.apns.sandbox.answerNext(status, reason)));
+			answerFromTwoPhones: (notification: ReceivedPush, action: string) => {
+				story.tell(`two phones post the ${action} button's answer at the same time`);
+				const tap = engine.phones.answer(engine.origin, notification, action).pipe(Effect.provide(FetchHttpClient.layer));
+				return Effect.all([tap, tap], { concurrency: "unbounded" });
 			},
-			apnsRequests: (host: "production" | "sandbox" = "production") => engine.apns[host].requests(),
-			deferredDeliveries: () => engine.testing.deferred(Notes.queue),
+			deferredDeliveries: () => engine.testing.deferred(pushDeliveries),
 			deliver: () => {
 				story.tell("the delivery worker runs until its queue is idle");
-				return started.pipe(
-					Effect.andThen(engine.testing.runUntilIdle()),
-					Effect.tap((failed) =>
-						Effect.sync(() => {
-							engine.failures = failed;
-						}),
-					),
-					Effect.asVoid,
-				);
+				return deliver;
 			},
 			failedDeliveries: () => Effect.sync(() => engine.failures.map(({ failure }) => failure)),
-			fcmAnswersNext: (status: number, body: unknown, headers: Readonly<Record<string, string>> = {}) => {
-				story.tell(`FCM will answer ${status}`);
-				return engine.fcm.scriptFault("send", { kind: "status", reply: { body, headers, status } });
-			},
-			fcmMessages: () =>
-				Effect.sync(() =>
-					engine.fcm.requests
-						.filter(({ path }) => path.startsWith("/v1/projects/"))
-						.map(({ body, headers, path }) => {
-							const message = decodeJson(body.toString());
-							return { authorization: headers.authorization, message, path, sealed: Option.getOrUndefined(sealedOf(message))?.message.data.s };
-						}),
-				),
 			forget: (phone: string) =>
 				Effect.gen(function* () {
 					story.tell(`the app forgets ${phone}`);
@@ -223,18 +167,17 @@ export const push = storyKit({
 				}),
 			handledAnswers: () => Effect.sync(() => [...engine.answers.handled]),
 			nextPush: (phone: string) => engine.phones.nextPush(phone),
-			oauthGrants: () =>
-				Effect.sync(() =>
-					engine.fcm.requests
-						.filter(({ path }) => path === "/token")
-						.map(({ body }) => {
-							const { assertion, grantType } = decodeGrant(Object.fromEntries(new URLSearchParams(body.toString())));
-							return { assertion: readJwt(assertion, engine.keys.googlePublicKey), grantType };
-						}),
-				),
 			open: engine.phones.open,
-			providerToken: (authorization: string | undefined) =>
-				Effect.succeed(readJwt((authorization ?? "").replace(/^bearer /u, ""), engine.keys.apnsPublicKey)),
+			ownedTables: () =>
+				Effect.gen(function* () {
+					const owned = yield* (yield* RepositoryModels).owned;
+					return owned.map(({ owner, table }) => `${table}.${owner.column}`);
+				}).pipe(
+					Effect.provide(
+						Layer.mergeAll(PushDevices.layer, PushAnswers.layer).pipe(Layer.provide(pushCrypto), Layer.provideMerge(collectRepositoryModels)),
+					),
+					Effect.provideContext(engine.sql),
+				),
 			received: engine.phones.received,
 			recordedFailures: () =>
 				Effect.sync(() =>
@@ -243,19 +186,27 @@ export const push = storyKit({
 			register: (owner: string, phone: string, platform: "android" | "ios" = "ios", apns: "development" | "production" = "development") =>
 				Effect.gen(function* () {
 					story.tell(`${owner} allows notifications on ${phone}, and the app registers it`);
-					const registration = yield* engine.phones.askForPush(phone, platform, apns);
-					yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
+					yield* register(owner, yield* engine.phones.askForPush(phone, platform, apns));
 				}),
 			registeredToken: (phone: string) => Effect.map(engine.phones.registration(phone), ({ token }) => token),
+			renewKey: (owner: string, phone: string) =>
+				Effect.gen(function* () {
+					story.tell(`${phone} makes a new device key, and the app registers it for ${owner}`);
+					yield* register(owner, yield* engine.phones.renewKey(phone));
+				}),
+			renewToken: (owner: string, phone: string) =>
+				Effect.gen(function* () {
+					story.tell(`${phone} gets a new token for the same device key, and the app registers it for ${owner}`);
+					yield* register(owner, yield* engine.phones.renewToken(phone));
+				}),
 			reRegister: (owner: string, phone: string) =>
 				Effect.gen(function* () {
 					story.tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);
-					const registration = yield* engine.phones.registration(phone);
-					yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
+					yield* register(owner, yield* engine.phones.registration(phone));
 				}),
 			retryNow: () => {
 				story.tell("the delivery's retry becomes due");
-				return engine.testing.runDueNow(Notes.queue);
+				return engine.testing.runDueNow(pushDeliveries);
 			},
 			send: (owner: string, message: PushMessage<{ readonly noteId: string }>) => {
 				story.tell(`the app sends ${owner} "${message.title}"`);
@@ -263,6 +214,7 @@ export const push = storyKit({
 					Effect.provideContext(engine.producer),
 					Effect.map(({ devices }) => ({ devices })),
 					Effect.catchTag("PushTooLarge", ({ bytes }) => Effect.succeed(`refused: ${bytes} bytes is too large`)),
+					Effect.catchTag("CollapseIdTooLong", ({ bytes }) => Effect.succeed(`refused: a collapse id of ${bytes} bytes is too long`)),
 				);
 			},
 			startWorker: () => {
@@ -276,7 +228,7 @@ export const push = storyKit({
 				);
 			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
-			timePasses: (duration: "1 day" | "1 minute" | "50 minutes") => {
+			timePasses: (duration: "1 day" | "1 minute" | "50 minutes" | "6 minutes") => {
 				story.tell(`${duration} passes`);
 				return TestClock.adjust(duration);
 			},

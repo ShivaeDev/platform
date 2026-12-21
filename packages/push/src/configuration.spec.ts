@@ -48,3 +48,13 @@ for (const { value, variable } of [
 		},
 	);
 }
+
+for (const variable of ["APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC"] as const) {
+	push.it(
+		`APNS_KEY without ${variable} stops the worker at startup with an error that names ${variable}`,
+		[developmentWithout(variable)],
+		function* ({ startWorker }) {
+			expect(yield* startWorker()).toMatch(new RegExp(`^configuration failed: .*${variable}`, "su"));
+		},
+	);
+}
