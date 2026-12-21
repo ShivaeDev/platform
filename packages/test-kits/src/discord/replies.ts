@@ -1,4 +1,5 @@
 import type { FakeHttpReply, FakeHttpRequest, FakeHttpRoute } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import type { DiscordDirectory } from "#discord/directory.ts";
 
 export function discordError(status: number, code: number, message: string): FakeHttpReply {
 	return { body: { code, message }, status };
@@ -21,10 +22,12 @@ export function snowflakeOrder(left: string, right: string) {
 	return difference < 0n ? -1 : 1;
 }
 
-export function botRequest(request: FakeHttpRequest) {
-	return request.headers.authorization === "Bot story-discord-token";
-}
+export const MISSING_ACCESS = discordError(403, 50_001, "Missing Access");
 
-export function botRoute(route: FakeHttpRoute): FakeHttpRoute {
+export function botRoute(directory: Pick<DiscordDirectory, "tokens">, route: FakeHttpRoute): FakeHttpRoute {
+	function botRequest(request: FakeHttpRequest) {
+		const authorization = request.headers.authorization ?? "";
+		return authorization.startsWith("Bot ") && directory.tokens.has(authorization.slice("Bot ".length));
+	}
 	return { ...route, guard: botRequest };
 }

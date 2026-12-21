@@ -3,6 +3,18 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clientCalls, fakeWithClient } from "#test/discord/fakeClient.ts";
 
 const MemberRoles = Schema.Struct({ roles: Schema.Array(Schema.String) });
+const Sent = Schema.Struct({ content: Schema.String });
+const History = Schema.Array(Sent);
+
+// A refusal reads back as its status and code; anything Discord accepted reads back as the content it holds.
+function sentOrRefused(answer: unknown) {
+	const sent = Schema.decodeUnknownOption(Sent)(answer);
+	if (sent._tag === "Some") {
+		return sent.value.content;
+	}
+	const history = Schema.decodeUnknownOption(History)(answer);
+	return history._tag === "Some" ? history.value.map(({ content }) => content) : answer;
+}
 
 export const directoryStory = storyKit({
 	create: fakeWithClient,
@@ -13,12 +25,48 @@ export const directoryStory = storyKit({
 		engine.server.narrate(story.tell);
 		const { call, connect } = clientCalls(engine, story.tell);
 		return {
+			acceptToken: (token: string) => {
+				story.tell(`Discord accepts a second bot token, ${token}`);
+				return engine.acceptToken(token);
+			},
 			activeThreads: () => call("GET", "/guilds/222/threads/active"),
 			archivedThreads: (query = "") => call("GET", `/channels/111/threads/archived/public${query}`),
+			archiveThread: (id: string, archivedAt: string) => {
+				story.tell(`a moderator archives thread ${id}`);
+				return engine.archiveThread(id, archivedAt);
+			},
 			bot: () => call("GET", "/users/@me"),
 			botGuilds: (query = "") => call("GET", `/users/@me/guilds${query}`),
+			botMessageIn: (channel: string, content: string) => {
+				story.tell(`the bot's message ${JSON.stringify(content)} is in channel ${channel}`);
+				return Effect.map(engine.addMessage({ author: engine.bot.id, channel, content }), ({ id }) => String(id));
+			},
 			channel: (id: string) => call("GET", `/channels/${id}`),
 			connect,
+			deleteMessage: (channel: string, id: string) => {
+				story.tell(`the bot deletes message ${id} in channel ${channel}`);
+				return call("DELETE", `/channels/${channel}/messages/${id}`).pipe(Effect.map((answer) => answer ?? "deleted"));
+			},
+			denyChannel: (channel: string) => {
+				story.tell(`Discord denies the bot access to channel ${channel}`);
+				return engine.denyChannel(channel);
+			},
+			denyMemberList: () => {
+				story.tell("Discord denies the bot the Story Guild's member list");
+				return engine.denyMemberList("222");
+			},
+			directMessage: (channel: string, content: string) => {
+				story.tell(`the bot sends ${JSON.stringify(content)} to DM channel ${channel}`);
+				return call("POST", `/channels/${channel}/messages`, { content }).pipe(Effect.map(sentOrRefused));
+			},
+			editMessage: (channel: string, id: string, content: string) => {
+				story.tell(`the bot edits message ${id} in channel ${channel} to ${JSON.stringify(content)}`);
+				return call("PATCH", `/channels/${channel}/messages/${id}`, { content }).pipe(Effect.map(sentOrRefused));
+			},
+			goesDown: () => {
+				story.tell("Discord's REST API goes down");
+				return engine.outage();
+			},
 			grantRole: (user: string, role: string) => {
 				story.tell(`the bot gives user ${user} role ${role}`);
 				return call("PUT", `/guilds/222/members/${user}/roles/${role}`);
@@ -29,15 +77,28 @@ export const directoryStory = storyKit({
 			memberRoles: (user: string) =>
 				call("GET", `/guilds/222/members/${user}`).pipe(Effect.map((member) => Schema.decodeUnknownSync(MemberRoles)(member).roles)),
 			members: (query = "") => call("GET", `/guilds/222/members${query}`),
+			messages: (channel: string) => call("GET", `/channels/${channel}/messages`).pipe(Effect.map(sentOrRefused)),
 			openDirectMessage: (user: string) => {
 				story.tell(`the bot opens a direct message with user ${user}`);
 				return call("POST", "/users/@me/channels", { "recipient_id": user });
+			},
+			post: (channel: string, content: string) => {
+				story.tell(`the bot posts ${JSON.stringify(content)} in channel ${channel}`);
+				return call("POST", `/channels/${channel}/messages`, { content }).pipe(Effect.map(sentOrRefused));
+			},
+			refuseDirectMessages: (user: string) => {
+				story.tell(`user ${user} refuses direct messages from the bot`);
+				return engine.refuseDirectMessages(user);
 			},
 			revokeRole: (user: string, role: string) => {
 				story.tell(`the bot takes role ${role} from user ${user}`);
 				return call("DELETE", `/guilds/222/members/${user}/roles/${role}`);
 			},
 			roles: () => call("GET", "/guilds/222/roles"),
+			statusWith: (token: string, path: string) =>
+				Effect.promise(() => fetch(`${engine.server.url}${path}`, { headers: { authorization: `Bot ${token}` } })).pipe(
+					Effect.map(({ status }) => status),
+				),
 			user: (id: string) => call("GET", `/users/${id}`),
 		};
 	},

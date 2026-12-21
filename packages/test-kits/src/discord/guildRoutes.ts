@@ -36,7 +36,7 @@ export function guildRoutes(directory: DiscordDirectory) {
 				};
 	}
 	return {
-		activeThreads: botRoute({
+		activeThreads: botRoute(directory, {
 			path: "/guilds/:guild/threads/active",
 			reply: (request) =>
 				withGuild(request, (guild) => ({
@@ -46,7 +46,7 @@ export function guildRoutes(directory: DiscordDirectory) {
 					},
 				})),
 		}),
-		addMemberRole: botRoute({
+		addMemberRole: botRoute(directory, {
 			method: "PUT",
 			path: "/guilds/:guild/members/:user/roles/:role",
 			reply: (request) =>
@@ -54,22 +54,22 @@ export function guildRoutes(directory: DiscordDirectory) {
 					member.roles = [...member.roles.filter((held) => held !== role), role];
 				}),
 		}),
-		guild: botRoute({
+		guild: botRoute(directory, {
 			path: "/guilds/:guild",
 			reply: (request) => withGuild(request, (guild) => ({ body: guildBody(directory, guild, request.query.get("with_counts") === "true") })),
 		}),
-		guildChannels: botRoute({
+		guildChannels: botRoute(directory, {
 			path: "/guilds/:guild/channels",
 			reply: (request) =>
 				withGuild(request, (guild) => ({
 					body: [...directory.channels.values()].filter((channel) => channel.guild === guild.id).map(({ id }) => channelBody(directory, id)),
 				})),
 		}),
-		guildRoles: botRoute({
+		guildRoles: botRoute(directory, {
 			path: "/guilds/:guild/roles",
 			reply: (request) => withGuild(request, (guild) => ({ body: rolesBody(directory, guild.id) })),
 		}),
-		member: botRoute({
+		member: botRoute(directory, {
 			path: "/guilds/:guild/members/:user",
 			reply: (request) =>
 				withGuild(request, (guild) => {
@@ -77,8 +77,8 @@ export function guildRoutes(directory: DiscordDirectory) {
 					return member === undefined ? discordError(404, 10_007, "Unknown Member") : { body: memberBody(directory, member) };
 				}),
 		}),
-		members: botRoute({ path: "/guilds/:guild/members", reply: (request) => withGuild(request, (guild) => membersPage(request, guild)) }),
-		removeMemberRole: botRoute({
+		members: botRoute(directory, { path: "/guilds/:guild/members", reply: (request) => withGuild(request, (guild) => membersPage(request, guild)) }),
+		removeMemberRole: botRoute(directory, {
 			method: "DELETE",
 			path: "/guilds/:guild/members/:user/roles/:role",
 			reply: (request) =>

@@ -1,9 +1,11 @@
 import { DateTime, Effect, Option } from "effect";
 import type { FakeHttpReply, FakeHttpRequest } from "@shivaedev/test-story/server/fakeHttpService.ts";
+import { blankMessage } from "#discord/blankMessage.ts";
 import type { DiscordDirectory, DiscordUser } from "#discord/directory.ts";
 import { isReply, type MessageFields, messageFields, richEmbeds } from "#discord/messageBody.ts";
 import { messagePage } from "#discord/messagePage.ts";
 import { botRoute, discordError, invalidForm } from "#discord/replies.ts";
+import { unarchive } from "#discord/unarchive.ts";
 
 export interface DiscordMessageSeed {
 	readonly attachments?: readonly { readonly filename: string; readonly size?: number; readonly url: string }[];
@@ -46,21 +48,11 @@ export function discordMessages(directory: DiscordDirectory) {
 	function insert(channel: string, author: string, fields: MessageFields, extra: Record<string, unknown>, referenced?: DiscordMessage) {
 		const { id, timestamp } = tick();
 		const message: DiscordMessage = {
-			attachments: [],
+			...blankMessage(),
 			author: directory.users.get(author),
 			"channel_id": channel,
-			components: [],
-			content: "",
-			"edited_timestamp": null,
-			embeds: [],
-			flags: 0,
 			id,
-			"mention_everyone": false,
-			"mention_roles": [],
-			mentions: [],
-			pinned: false,
 			timestamp,
-			tts: false,
 			type: referenced === undefined ? 0 : 19,
 			...(referenced === undefined
 				? {}
@@ -94,15 +86,24 @@ export function discordMessages(directory: DiscordDirectory) {
 		return message?.channel_id === request.params.channel ? message : undefined;
 	}
 	const routes = {
-		create: botRoute({
+		create: botRoute(directory, {
 			method: "POST",
 			path: "/channels/:channel/messages",
 			reply: (request) => {
+				const channel = request.params.channel ?? "";
+				const recipient = [...directory.directMessages].find(([, dm]) => dm === channel)?.[0];
+				if (recipient !== undefined && directory.closedDirectMessages.has(recipient)) {
+					return discordError(403, 50_007, "Cannot send messages to this user");
+				}
 				const fields = messageFields(request.body.toString(), true);
-				return isReply(fields) ? fields : post(request.params.channel ?? "", directory.bot.id, fields);
+				if (isReply(fields)) {
+					return fields;
+				}
+				unarchive(directory, channel);
+				return post(channel, directory.bot.id, fields);
 			},
 		}),
-		edit: botRoute({
+		edit: botRoute(directory, {
 			method: "PATCH",
 			path: "/channels/:channel/messages/:message",
 			reply: (request) => {
@@ -114,11 +115,14 @@ export function discordMessages(directory: DiscordDirectory) {
 				if (message.author?.id !== directory.bot.id) {
 					return discordError(403, 50_005, "Cannot edit a message authored by another user");
 				}
+				if (directory.threads.get(message.channel_id)?.archivedAt !== undefined) {
+					return discordError(400, 50_083, "Thread is archived");
+				}
 				return isReply(fields) ? fields : edit(message, fields);
 			},
 		}),
-		list: botRoute({ path: "/channels/:channel/messages", reply: (request) => messagePage(messages.values(), request) }),
-		remove: botRoute({
+		list: botRoute(directory, { path: "/channels/:channel/messages", reply: (request) => messagePage(messages.values(), request) }),
+		remove: botRoute(directory, {
 			method: "DELETE",
 			path: "/channels/:channel/messages/:message",
 			reply: (request) => {

@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { copiedCode } from "#copiedCode.ts";
-import type { OperationFacts } from "#facts.ts";
+import type { Failure, OperationFacts } from "#facts.ts";
 import { failuresOf } from "#failuresOf.ts";
 import { initializerOf, propertyOf } from "#moduleCalls.ts";
 import { type TypeReading, typeArguments } from "#typeReading.ts";
@@ -47,6 +47,16 @@ function refuseUnread(context: OperationReading, label: string, literal: ts.Obje
 	}
 }
 
+function refuseLocalRejections(context: OperationReading, label: string, file: string, source: "run" | "readPolicy", failures: readonly Failure[]) {
+	for (const failure of failures) {
+		if (failure.kind === "class" && failure.declared.file === file) {
+			context.refuse(
+				`${label}: ${source} fails with ${failure.declared.className} (${failure.tag}), which is declared in ${file}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
+			);
+		}
+	}
+}
+
 export function operationFacts(context: OperationReading, element: ts.Expression): OperationFacts | undefined {
 	const reading = context.reading(context.moduleName);
 	const found = declarationOf(reading.checker, element);
@@ -64,11 +74,14 @@ export function operationFacts(context: OperationReading, element: ts.Expression
 	}
 	const [, policyError] = kind === "query" ? effectArguments(reading.checker, type, "readPolicy", found.declaration) : [];
 	const payload = initializerOf(propertyOf(found.literal, "payload"));
+	const file = found.declaration.getSourceFile().fileName;
+	const runFailures = failuresOf(context.reading(label), runError === undefined ? [] : [runError]);
+	const policyFailures = failuresOf(context.reading(label), policyError === undefined ? [] : [policyError]);
+	refuseLocalRejections(context, label, file, "run", runFailures);
+	refuseLocalRejections(context, label, file, "readPolicy", policyFailures);
+	const failures = [...runFailures, ...policyFailures];
 	return {
-		failures: failuresOf(
-			context.reading(label),
-			[runError, policyError].flatMap((error) => error ?? []),
-		),
+		failures,
 		kind,
 		name,
 		payload: payload === undefined ? undefined : copiedCode({ checker: reading.checker, label: `${label} payload`, refuse: context.refuse }, payload),
