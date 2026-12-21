@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.2 - 2026-12-21
+
+### Changed
+
+- Update `@shivaedev/webhooks` from 0.15.7 to 0.15.8.
+
 ## 0.41.1 - 2026-12-21
 
 ### Changed
