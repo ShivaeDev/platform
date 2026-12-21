@@ -27,7 +27,13 @@ const SENSITIVE_PARTS = [
 ];
 const SENSITIVE_WORDS = ["otp", "pin", "cvv", "cvc", "ssn", "iban"];
 const SENSITIVE_NAMES = ["session", "pan", "sig", "db.user", "db.user.name", "db.connectionstring"];
-export type SensitiveKey = (key: string) => boolean;
+export interface SensitiveKey {
+	readonly maskText?: ((text: string) => string) | undefined;
+	(key: string): boolean;
+}
+export function withTextMask(sensitive: SensitiveKey, maskText: (text: string) => string): SensitiveKey {
+	return Object.assign((key: string) => sensitive(key), { maskText });
+}
 function wordsOf(key: string): string[] {
 	return key
 		.replaceAll(/(?<lower>[a-z0-9])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
@@ -75,7 +81,8 @@ function redactQuotedValues(text: string): string {
 		.replaceAll(/\bgot[ \t]+"(?:\\[\s\S]|[^"\\])*"/gu, `got ${REDACTED}`);
 }
 export function redactText(text: string, sensitive: SensitiveKey, maxLength = MAX_STRING, key = ""): string {
-	const scrubbed = scrub(redactUrl(maskPostgresValues(redactQuotedValues(text), REDACTED), key), sensitive);
+	const masked = sensitive.maskText?.(text) ?? text;
+	const scrubbed = scrub(redactUrl(maskPostgresValues(redactQuotedValues(masked), REDACTED), key), sensitive);
 	return scrubbed.length > maxLength ? `${scrubbed.slice(0, maxLength)}…<${scrubbed.length - maxLength} more chars>` : scrubbed;
 }
 export function redactErrorStack(error: Error, sensitive: SensitiveKey): string | undefined {

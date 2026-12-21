@@ -1,8 +1,10 @@
 import { Context, Effect, Option } from "effect";
 import { HttpRouter, HttpServerRequest } from "effect/http";
-import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
+import { maskedAddress, replaceWhole } from "@shivaedev/errors/maskedPath.ts";
 
 const TRACES = 4096;
+// A client chooses its own trace id, so one trace keeps a handful of paths; exports mask every address attribute whatever the book holds.
+const PATHS_PER_TRACE = 8;
 
 export interface TraceAddressBook {
 	readonly mask: (traceId: string) => (text: string) => string;
@@ -16,16 +18,21 @@ export function traceAddresses(): TraceAddressBook {
 	const paths = new Map<string, Map<string, string>>();
 	return {
 		mask: (traceId) => {
-			const known = [...(paths.get(traceId) ?? [])];
-			return (text) => known.reduce((masked, [path, shown]) => masked.replaceAll(path, shown), text);
+			const known = [...(paths.get(traceId) ?? [])].toSorted(([left], [right]) => right.length - left.length);
+			return (text) => known.reduce((masked, [path, shown]) => replaceWhole(masked, path, shown), text);
 		},
 		record: (traceId, path, route) => {
 			if (typeof path !== "string" || path === "" || path === "/") {
 				return;
 			}
 			const trace = paths.get(traceId) ?? new Map<string, string>();
-			paths.delete(traceId);
-			paths.set(traceId, trace.set(path, maskedAddress(path, typeof route === "string" ? route : undefined)));
+			if (trace.size >= PATHS_PER_TRACE && !trace.has(path)) {
+				return;
+			}
+			trace.set(path, maskedAddress(path, typeof route === "string" ? route : undefined));
+			if (!paths.has(traceId)) {
+				paths.set(traceId, trace);
+			}
 			if (paths.size > TRACES) {
 				paths.delete(paths.keys().next().value ?? "");
 			}

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { outsideReply, readApis } from "#test/http-client/readApis.ts";
@@ -7,7 +8,7 @@ readApis.it(
 	[outsideReply({ error: "unavailable" }, 500)],
 	function* ({ answer, outsideTraceContexts, readMentions, readOrder, recordedSpans }) {
 		yield* readOrder("orders", "order-4711");
-		expect(yield* answer()).toBe("orders: status 500");
+		expect(yield* answer()).toBe('orders: status 500 {"error":"unavailable"}');
 
 		yield* readOrder("food", "shared-12");
 
@@ -27,7 +28,7 @@ readApis.it(
 		yield* readOrder("relative-orders", "order-4711");
 
 		yield* outcomes([
-			["answer", () => answer(), "relative-orders: status 500"],
+			["answer", () => answer(), 'relative-orders: status 500 {"error":"unavailable"}'],
 			["private path in spans and logs", () => readMentions("order-4711"), []],
 			["private span", () => recordedSpans(), expect.arrayContaining([expect.objectContaining({ "url.path": "/REDACTED" })])],
 		]);
@@ -35,29 +36,39 @@ readApis.it(
 );
 
 readApis.it(
-	"a private client's failure and span keep neither the path nor its id when the outside API repeats them in its error body",
-	[outsideReply({ error: "order order-4711 at /orders/order-4711 is closed" }, 422)],
+	"a private client's failure keeps its error body whole but without the order id, and the status number that contains the id stays a number",
+	[outsideReply({ error: "the orders service closed order 42", status: 422 }, 422)],
 	function* ({ answer, failureExcerpt, readMentions, readOrder, recordedSpans }) {
-		yield* readOrder("orders", "order-4711");
+		yield* readOrder("orders", "42");
 
 		yield* outcomes([
-			["answer", () => answer(), "orders: status 422"],
-			["failure excerpt", () => failureExcerpt(), expect.not.stringContaining("4711")],
-			["private path in spans and logs", () => readMentions("order-4711"), []],
+			["answer", () => answer(), 'orders: status 422 {"error":"the orders service closed order <redacted>","status":422}'],
+			["failure excerpt", () => failureExcerpt(), '{"error":"the orders service closed order <redacted>","status":422}'],
+			["private path in spans and logs", () => readMentions("/orders/42"), []],
 			["span failure", () => recordedSpans(), expect.arrayContaining([expect.objectContaining({ "http.response.status_code": 422 })])],
 		]);
 	},
 );
 
-readApis.it(
-	"a private client follows Effect's client tracing switch: with tracing disabled it records no span and sends no trace context",
-	[outsideReply({ name: "Oats" })],
-	function* ({ outsideTraceContexts, readOrder, recordedSpans }) {
-		yield* readOrder("orders", "order-4711", "tracing disabled");
+for (const [tracing, spans, contexts] of [
+	["TracerDisabledWhen", "no private span", ["none"]],
+	["TracerEnabled off", "no private span", ["none"]],
+	["DisablePropagation", "no private span", ["none"]],
+	["TracerPropagationEnabled off", "a private span", ["none"]],
+] as const) {
+	readApis.it(
+		`a private client follows Effect's client switch ${tracing}: it records ${spans} and sends no trace context`,
+		[outsideReply({ name: "Oats" })],
+		function* ({ outsideTraceContexts, readOrder, recordedSpans }) {
+			yield* readOrder("orders", "order-4711", tracing);
 
-		yield* outcomes([
-			["private spans", () => recordedSpans(), expect.not.arrayContaining([expect.objectContaining({ "url.path": "/REDACTED" })])],
-			["trace context sent outside", () => outsideTraceContexts(), ["none"]],
-		]);
-	},
-);
+			const privateSpans = Effect.map(recordedSpans(), (recorded) =>
+				recorded.some((span) => span["url.path"] === "/REDACTED") ? "a private span" : "no private span",
+			);
+			yield* outcomes([
+				["private spans", () => privateSpans, spans],
+				["trace context sent outside", () => outsideTraceContexts(), contexts],
+			]);
+		},
+	);
+}

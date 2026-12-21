@@ -9,7 +9,9 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import { type ApiClientError, makeApiClient } from "#apiClient.ts";
 import { optionalField } from "#optionalField.ts";
 import { createClientEngine } from "#test/http-client/engine.ts";
+import { switched, type TracingSwitch } from "#test/http-client/switched.ts";
 
+const OrderError = Schema.Struct({ error: Schema.String, status: Schema.optionalKey(Schema.Number) });
 const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
 const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
 	Schema.encodeKeys({ refreshToken: "refresh_token" }),
@@ -74,7 +76,8 @@ export const readApis = storyKit({
 				source === "relative-orders"
 					? engine.rawClient().pipe(HttpClient.mapRequestInput(HttpClientRequest.prependUrl(engine.remote.url)))
 					: engine.rawClient();
-			const build = makeApiClient({ bodyLimit, privatePath: source.endsWith("orders"), schema: Food, source, ...cache, ...timeout }).pipe(
+			const orders = source.endsWith("orders") ? ({ errorSchema: OrderError, privatePath: true } as const) : {};
+			const build = makeApiClient({ bodyLimit, schema: Food, source, ...cache, ...orders, ...timeout }).pipe(
 				Effect.provideService(HttpClient.HttpClient, http),
 				Effect.provide(recording),
 			);
@@ -167,15 +170,15 @@ export const readApis = storyKit({
 					]);
 					return texts.filter((text) => recorded.includes(text));
 				}),
-			readOrder: (source: Source, order: string, tracing: "traced" | "tracing disabled" = "traced") => {
-				story.tell(`${source} reads the order ${order}${tracing === "traced" ? "" : " with client tracing disabled"}`);
+			readOrder: (source: Source, order: string, tracing: TracingSwitch = "traced") => {
+				story.tell(`${source} reads the order ${order}${tracing === "traced" ? "" : ` with ${tracing}`}`);
 				const client = clientOf(source);
 				const address = source === "relative-orders" ? `/orders/${order}` : `${remote.url}/orders/${order}`;
 				if (client === undefined) {
 					return Effect.die("No API client was built");
 				}
 				const answered = client.read(address).pipe(Effect.map(Option.getOrElse(() => "not found")));
-				return settled(answered.pipe(Effect.provideService(HttpClient.TracerDisabledWhen, () => tracing !== "traced")));
+				return settled(switched(answered, tracing));
 			},
 			readsBarcode: (code: string) => {
 				story.tell(`the client looks up barcode ${code}`);

@@ -1,5 +1,6 @@
-import { Data, Effect, Exit, References, Tracer } from "effect";
+import { Data, Effect, Exit, Predicate, References, Tracer } from "effect";
 import { HttpClient, HttpClientRequest, type HttpClientResponse, HttpTraceContext } from "effect/http";
+import { isIdentifierSegment, replaceWhole } from "@shivaedev/errors/maskedPath.ts";
 import { checkStatus } from "#checkStatus.ts";
 import { isRemoteStatusError, type RemoteStatusError } from "#errors.ts";
 
@@ -20,11 +21,31 @@ export function shownUrl(url: string) {
 	return parsed === null ? PRIVATE_PATH : `${parsed.protocol}//${parsed.host}${PRIVATE_PATH}`;
 }
 
-// Outside APIs often repeat the path or its ids in an error body, so a private client's excerpt loses every segment of the path it asked for.
-export function scrubPath(url: string) {
+export interface PathScrub {
+	readonly text: (text: string) => string;
+	readonly value: (value: unknown) => unknown;
+}
+
+// Outside APIs often repeat the path or its ids in an error body, so a private client's failure loses the path and each of its ids,
+// wherever they stand whole; words such as `orders` or `v1` stay.
+export function scrubPath(url: string): PathScrub {
 	const { pathname } = new URL(url, "http://outside.invalid");
-	const parts = [pathname, ...pathname.split("/")].filter((part) => part !== "" && part !== "/").toSorted((a, b) => b.length - a.length);
-	return (text: string | undefined) => text && parts.reduce((scrubbed, part) => scrubbed.replaceAll(part, "<redacted>"), text);
+	const parts = [pathname, ...pathname.split("/").filter(isIdentifierSegment)].filter((part) => part !== "/").toSorted((a, b) => b.length - a.length);
+	function text(excerpt: string) {
+		return parts.reduce((scrubbed, part) => replaceWhole(scrubbed, part, "<redacted>"), excerpt);
+	}
+	function value(decoded: unknown): unknown {
+		if (typeof decoded === "string") {
+			return text(decoded);
+		}
+		if (Array.isArray(decoded)) {
+			return decoded.map(value);
+		}
+		return Predicate.isObject(decoded) && Object.getPrototypeOf(decoded) === Object.prototype
+			? Object.fromEntries(Object.entries(decoded).map(([key, nested]) => [key, value(nested)]))
+			: decoded;
+	}
+	return { text, value };
 }
 
 function describe(span: Tracer.Span | undefined, response: HttpClientResponse.HttpClientResponse) {
@@ -37,7 +58,8 @@ function describe(span: Tracer.Span | undefined, response: HttpClientResponse.Ht
 
 const exchanged = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest, span: Tracer.Span | undefined) {
 	const client = yield* HttpClient.HttpClient;
-	const sent = span === undefined ? request : HttpClientRequest.setHeaders(request, HttpTraceContext.toHeaders(span));
+	const propagated = span !== undefined && (yield* HttpClient.TracerPropagationEnabled);
+	const sent = propagated ? HttpClientRequest.setHeaders(request, HttpTraceContext.toHeaders(span)) : request;
 	return yield* client.execute(sent).pipe(
 		Effect.tap((response) => describe(span, response)),
 		Effect.flatMap((response) => checkStatus(response, { url: shownUrl(response.request.url) })),
@@ -61,7 +83,7 @@ const traced = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClien
 });
 
 // Effect's own client span records the path it sends, so a private path gets this span instead, with the method, the host and the status.
-// A failed exchange fails the span with PrivateExchangeFailed, since the exchange's own failure message can quote the response body.
+// It follows Effect's client switches, and a failed exchange fails the span with PrivateExchangeFailed, whose message quotes no body.
 export const privateExchange = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest) {
 	const enabled = (yield* References.TracerEnabled) && !(yield* Tracer.DisablePropagation) && !(yield* HttpClient.TracerDisabledWhen)(request);
 	if (!enabled) {

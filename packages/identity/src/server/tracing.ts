@@ -35,7 +35,7 @@ function failureTag(cause: Cause.Cause<unknown>, sensitive: SensitiveKey = isSen
 }
 // A policy that names rpc.payload itself keeps the payload out whole, since its fields repeat what the visitor typed.
 function redactedPayload(payload: unknown, sensitive: SensitiveKey | undefined) {
-	return sensitive?.("rpc.payload") === true ? REDACTED : redact(payload, sensitive);
+	return payload !== undefined && sensitive?.("rpc.payload") === true ? REDACTED : redact(payload, sensitive);
 }
 function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: SensitiveKey | undefined): Effect.Effect<void> {
 	if (Cause.hasInterruptsOnly(cause)) {

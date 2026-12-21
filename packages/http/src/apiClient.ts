@@ -4,10 +4,10 @@ import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { readBoundedJson } from "#body.ts";
 import { errorBody } from "#errorBody.ts";
-import { InvalidBodyLimit, isRemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
+import { InvalidBodyLimit, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
-import { loggedUrl, privateExchange, scrubPath } from "#privateExchange.ts";
+import { loggedUrl, type PathScrub, privateExchange, scrubPath } from "#privateExchange.ts";
 import { RequestKey } from "#RequestKey.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
@@ -22,25 +22,30 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 
+// The error body is decoded before a private client scrubs the excerpt, so scrubbing never breaks the body a caller branches on.
+function statusFailure(error: RemoteStatusError, source: string, decodeError: (excerpt: string) => Option.Option<unknown>, scrub?: PathScrub) {
+	const raw = error.bodyExcerpt;
+	const decoded = raw === undefined ? Option.none() : decodeError(raw);
+	const bodyExcerpt = raw === undefined || scrub === undefined ? raw : scrub.text(raw);
+	const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
+	return new ApiClientError({
+		reason: "status",
+		source,
+		status: error.status,
+		...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
+		...(Option.isNone(decoded) ? {} : { errorBody: scrub === undefined ? decoded.value : scrub.value(decoded.value) }),
+		...(retryAfter === undefined ? {} : { retryAfter }),
+	});
+}
+
 function exchangeFailure(
 	error: unknown,
 	source: string,
 	decodeError: (excerpt: string) => Option.Option<unknown>,
-	scrub: (text: string | undefined) => string | undefined,
+	scrub?: PathScrub,
 ): ApiClientError {
 	if (isRemoteStatusError(error)) {
-		const { status } = error;
-		const bodyExcerpt = scrub(error.bodyExcerpt);
-		const retryAfter = error._tag === "RemoteRateLimited" ? error.retryAfter : undefined;
-		const decoded = bodyExcerpt === undefined ? Option.none() : decodeError(bodyExcerpt);
-		return new ApiClientError({
-			reason: "status",
-			source,
-			status,
-			...(bodyExcerpt === undefined ? {} : { bodyExcerpt }),
-			...(Option.isNone(decoded) ? {} : { errorBody: decoded.value }),
-			...(retryAfter === undefined ? {} : { retryAfter }),
-		});
+		return statusFailure(error, source, decodeError, scrub);
 	}
 	let reason: ApiClientError["reason"] = "transport";
 	if (error instanceof ResponseBodyTooLarge) {
@@ -104,7 +109,7 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		}).pipe(
 			answer,
 			Effect.mapError((error) =>
-				exchangeFailure(error, options.source, errorBodies.decode, options.privatePath ? scrubPath(request.url) : (text) => text),
+				exchangeFailure(error, options.source, errorBodies.decode, options.privatePath ? scrubPath(request.url) : undefined),
 			),
 			withinExchangeBudget(options.timeout ?? DEFAULT_EXCHANGE_BUDGET, timedOut),
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),

@@ -1,7 +1,7 @@
 import { Clock, Context, Effect, ErrorReporter, Exit, Layer, Logger, Option, References, Tracer } from "effect";
 import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
 import { redactRecord } from "@shivaedev/errors/redact.ts";
-import { RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
+import { RedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
 
 // Railway's receiver accepts traces only, so diagnostics use the same span exporter.
 export const traceDiagnostics = Layer.unwrap(
@@ -10,7 +10,7 @@ export const traceDiagnostics = Layer.unwrap(
 		const clock = yield* Clock.Clock;
 		const policy = yield* RedactionPolicy;
 		function exportPolicy(annotations: Readonly<Record<string, unknown>>) {
-			return redactionForRpc(policy, annotations["rpc.method"]);
+			return redactionForTrace(policy, annotations["rpc.method"]);
 		}
 		function span(name: string, fiber: Logger.Options<unknown>["fiber"], timestamp: bigint) {
 			return tracer.span({

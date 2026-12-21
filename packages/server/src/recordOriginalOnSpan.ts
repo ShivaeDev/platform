@@ -1,7 +1,7 @@
 import { Cause, Clock, Effect, Predicate } from "effect";
 import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { InternalServerError } from "@shivaedev/errors/taxonomy.ts";
-import { RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
+import { RedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
 
 function originals(answer: Cause.Cause<unknown>) {
 	return answer.reasons.flatMap((reason) =>
@@ -20,7 +20,9 @@ export function recordOriginalOnSpan(answer: Cause.Cause<unknown>) {
 		Effect.flatMap(([span, policy, time]) =>
 			Effect.forEach(
 				originals(answer).flatMap((cause) =>
-					Cause.prettyErrors(redactDiagnosticCause(cause, redactionForRpc(policy, span.attributes.get("rpc.method"))), { includeCauseInStack: true }),
+					Cause.prettyErrors(redactDiagnosticCause(cause, redactionForTrace(policy, span.attributes.get("rpc.method"))), {
+						includeCauseInStack: true,
+					}),
 				),
 				(error) =>
 					Effect.sync(() =>

@@ -14,7 +14,7 @@ for (const position of ["omitted", "first", "last"] as const) {
 
 			expect(yield* rpcLogs("ping")).toStrictEqual([
 				{
-					annotations: { requestId, "rpc.failure": "Unauthorized", "rpc.method": "ping", "rpc.payload": "<redacted>" },
+					annotations: { requestId, "rpc.failure": "Unauthorized", "rpc.method": "ping", "rpc.payload": undefined },
 					level: "Info",
 					message: "RPC failure",
 				},

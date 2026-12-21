@@ -64,5 +64,7 @@ export function redactWire(value: unknown, sensitive: SensitiveKey = isSensitive
 	return walk(value, sensitive, 0, false);
 }
 export function redactRecord(values: Readonly<Record<string, unknown>>, sensitive: SensitiveKey = isSensitiveKey): Record<string, unknown> {
-	return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, sensitive(key) ? REDACTED : walk(value, sensitive, 0, true, key)]));
+	return Object.fromEntries(
+		Object.entries(values).map(([key, value]) => [key, sensitive(key) && value !== undefined ? REDACTED : walk(value, sensitive, 0, true, key)]),
+	);
 }

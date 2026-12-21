@@ -2,7 +2,7 @@ import { Effect, Exit, Layer, Option, Tracer } from "effect";
 import { redactRecord } from "@shivaedev/errors/redact.ts";
 import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import type { SensitiveKey } from "@shivaedev/errors/sensitive.ts";
-import { type HostRedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
+import { type HostRedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
 
 function redactLinks(values: readonly Tracer.SpanLink[], sensitive: SensitiveKey) {
 	return values.map((link) => ({ ...link, attributes: redactRecord(link.attributes, sensitive) }));
@@ -16,7 +16,7 @@ function redactSpan(span: Tracer.Span, policy: HostRedactionPolicy) {
 	const event = span.event.bind(span);
 	const addLinks = span.addLinks.bind(span);
 	function sensitive(key: string) {
-		return redactionForRpc(policy, span.attributes.get("rpc.method"))(key);
+		return redactionForTrace(policy, span.attributes.get("rpc.method"))(key);
 	}
 	return Object.assign(span, {
 		addLinks: (values: readonly Tracer.SpanLink[]) => addLinks(redactLinks(values, sensitive)),
@@ -41,7 +41,7 @@ export function redactingTracer(sensitive: HostRedactionPolicy) {
 						onNone: () => undefined,
 						onSome: (parent) => (parent._tag === "Span" ? parent.attributes.get("rpc.method") : undefined),
 					});
-					const span = tracer.span({ ...options, links: redactLinks(options.links, redactionForRpc(sensitive, method)) });
+					const span = tracer.span({ ...options, links: redactLinks(options.links, redactionForTrace(sensitive, method)) });
 					if (typeof method === "string") {
 						span.attribute("rpc.method", method);
 					}
