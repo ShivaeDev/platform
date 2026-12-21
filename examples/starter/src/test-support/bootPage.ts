@@ -111,19 +111,17 @@ export const bootPage = storyKit({
 				);
 				yield* Effect.acquireRelease(
 					Effect.promise(() => reactAct(async () => startApp(rootElement(), auth))),
-					(root) => Effect.sync(() => reactAct(() => root.unmount())),
+					(app) => Effect.sync(() => reactAct(() => app.unmount())),
 				);
 			}),
-		frames: () => Effect.sync(() => engine.frames.filter((frame, index) => frame !== engine.frames[index - 1])),
-		sessionTakesOver: () =>
-			screenDriver({ act: reactAct, pending: () => engine.heading.element?.isConnected === true, root: rootElement(), tell }).settle(),
-		hydrationProblems: () => Effect.sync(() => [...engine.problems]),
 		documentMarks: () => Effect.sync(() => [...document.documentElement.attributes].map(({ name, value }) => `${name}="${value}"`)),
+		frames: () => Effect.sync(() => engine.frames.filter((frame, index) => frame !== engine.frames[index - 1])),
 		headingKept: () =>
 			Effect.sync(() => {
 				const heading = rootElement().querySelector("h1");
 				return heading !== null && heading === engine.heading.element ? "kept" : "replaced";
 			}),
+		hydrationProblems: () => Effect.sync(() => [...engine.problems]),
 		outline: () => Effect.sync(() => (rootElement().querySelector("#boot-outline") === null ? "gone" : "shown")),
 		pageLoads: () =>
 			Effect.sync(() => {
@@ -151,6 +149,8 @@ export const bootPage = storyKit({
 				document.body.innerHTML = `<div id="root" data-prerendered>${page.body}</div>`;
 				engine.heading.element = rootElement().querySelector("h1");
 			}),
+		sessionTakesOver: () =>
+			screenDriver({ act: reactAct, pending: () => engine.heading.element?.isConnected === true, root: rootElement(), tell }).settle(),
 		themeControl: () => Effect.sync(() => (rootElement().querySelector("select") === null ? "missing" : "shown")),
 	}),
 });
