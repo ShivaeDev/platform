@@ -91,3 +91,14 @@ postgresBoundary.it(
 		]);
 	},
 );
+
+for (const statement of ["a title cast to a number", "a duplicate title"] as const) {
+	postgresBoundary.it(`a PostgreSQL error for ${statement} reaches diagnostics without the value it quotes`, [], function* ({ diagnosedFailure }) {
+		const diagnosed = yield* diagnosedFailure(statement);
+
+		yield* outcomes([
+			["names the failure", () => Effect.succeed(/SqlError/u.test(diagnosed)), true],
+			["quoted values", () => Effect.succeed(["alice@example.com", "Errands"].filter((value) => diagnosed.includes(value))), []],
+		]);
+	});
+}

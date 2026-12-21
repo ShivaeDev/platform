@@ -57,4 +57,4 @@ export const JobFields = {
 	state: Schema.Literals(["created", "retry", "active", "completed", "cancelled", "failed"]),
 };
 
-export const PageFields = { cursor: Schema.optionalKey(Schema.String), limit: Schema.Number };
+export const PageFields = { cursor: Schema.optionalKey(Schema.String.annotate({ sensitive: true })), limit: Schema.Number };

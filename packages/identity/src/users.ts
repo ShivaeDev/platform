@@ -13,7 +13,7 @@ export const DirectoryUser = Schema.Struct({
 	username: Schema.optionalKey(Schema.String),
 });
 export const UserListInput = Schema.Struct({
-	cursor: Schema.optionalKey(Schema.String),
+	cursor: Schema.optionalKey(Schema.String.annotate({ sensitive: true })),
 	limit: Schema.Number.check(Schema.isInt(), Schema.isBetween({ maximum: 100, minimum: 1 })),
 });
 export const UserList = Schema.Struct({ next: Schema.OptionFromNullOr(Schema.String), users: Schema.Array(DirectoryUser) });

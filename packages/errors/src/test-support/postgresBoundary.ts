@@ -8,6 +8,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { logRecorder, type RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { BoundaryWording } from "#BoundaryWording.ts";
+import { redactDiagnosticCause } from "#redactCause.ts";
 import { rpcBoundary } from "#rpcBoundary.ts";
 import { Conflict, InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
 import { recordingReporter } from "#test/errorObservations.ts";
@@ -95,7 +96,7 @@ export const postgresBoundary = storyKit({
 	name: "RPC boundary on PostgreSQL",
 	runIf: testDatabase,
 	stages: ["rows"],
-	verbs: ({ answers, client, logs, reports, secretWorded, worded }, story) => {
+	verbs: ({ answers, client, logs, reports, secretWorded, sql, worded }, story) => {
 		function call(request: Effect.Effect<void, unknown>) {
 			return request.pipe(
 				Effect.match({ onFailure: (rejection) => rejection, onSuccess: () => "renamed" }),
@@ -105,6 +106,14 @@ export const postgresBoundary = storyKit({
 		}
 		return {
 			answer: () => Effect.sync(() => answers.at(-1)),
+			diagnosedFailure: (statement: "a title cast to a number" | "a duplicate title") => {
+				story.tell(`PostgreSQL refuses ${statement}, and the failure is redacted for diagnostics`);
+				const run =
+					statement === "a duplicate title"
+						? sql`insert into notes (id, title) values (3, ${"Errands"})`
+						: sql`select ${"alice@example.com"}::integer`;
+				return run.pipe(Effect.matchCause({ onFailure: (cause) => Cause.pretty(redactDiagnosticCause(cause)), onSuccess: () => "no failure" }));
+			},
 			loggedWarnings: () => Effect.sync(() => warningsOf(logs.logs)),
 			recordedReports: () => Effect.sync(() => [...reports]),
 			renameShopping: (title: string) => {

@@ -28,7 +28,7 @@ host.it(
 );
 
 host.it(
-	"secrets nested in arrays, key-value lists, bytes, events, links and status messages of a browser export are masked before the collector sees them",
+	"secrets nested in arrays, key-value lists, bytes, events, links and status messages of a browser export, and quoted text in its events as in its error reports, are masked before the collector sees them",
 	proxied,
 	function* ({ exportMentions, postBrowserTraces }) {
 		yield* outcomes([

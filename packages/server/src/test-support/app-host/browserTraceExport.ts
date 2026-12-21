@@ -10,7 +10,13 @@ const nestedSpan = {
 	...ids,
 	attributes: [urls, { key: "app.blob", value: { bytesValue: hiddenBytes } }, text("app.kept", "kept-nested-note")],
 	endTimeUnixNano: "2",
-	events: [{ attributes: [text("secret", "hidden-event-secret")], name: "kept-event", timeUnixNano: "1" }],
+	events: [
+		{
+			attributes: [text("secret", "hidden-event-secret"), text("exception.message", 'Cannot save "hidden-quoted-note"')],
+			name: "kept-event",
+			timeUnixNano: "1",
+		},
+	],
 	links: [{ ...ids, attributes: [text("password", "hidden-link-password")], spanId: "0000000000000002" }],
 	name: "nested render",
 	startTimeUnixNano: "1",

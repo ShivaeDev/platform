@@ -108,6 +108,8 @@ Both calls share the status check, the bounded JSON read, the time budget, the `
 
 Failures are `ApiClientError` from `apiClient.ts`, with the configured `source` and a `reason`: `timeout`, `body-too-large`, `status`, `decode`, `transport`, `invalid-limit`, or `circuit-open` and `circuit-store` from a circuit breaker. A status failure also carries `status`, `bodyExcerpt` when the status failure has one, `errorBody` from `errorSchema` above, and `retryAfter`, the UTC instant from a `RemoteRateLimited` answer's `Retry-After` header, when there is one. They retain no raw request, response body or decoding cause. Each request emits an Effect debug log with the source, method and URL origin/path, dropping userinfo, query and fragment. Native HTTP spans redact query values too.
 
+A client whose paths name people or their records, such as `/patients/4711/visits`, sets `privatePath: true`. Its request log, its status failures and its span then show the path as `/REDACTED` and keep the outside host and the method; the span still carries the trace context to the outside API. Turning a client's span off is not needed for a private path, and Effect's `HttpClient.TracerDisabledWhen` reference does it for any other reason.
+
 An integration that keeps its own request stack, because its API answers in a shape the client does not decode, bounds each exchange with `withinExchangeBudget(duration, onTimeout)` from `withinExchangeBudget.ts`, the combinator the client uses: it fails with `onTimeout()` when the exchange, its body included, outlasts `duration`. `DEFAULT_EXCHANGE_BUDGET` from the same module is the client's thirty-second default, for an integration whose API answers in seconds.
 
 ### Guarding a flaky outside API with a circuit breaker

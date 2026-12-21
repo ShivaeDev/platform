@@ -151,7 +151,12 @@ export function requests(state: HostState, tell: (line: string) => void) {
 		reportBrowserError: (message: string, options?: { readonly kind?: string; readonly stack?: string; readonly headers?: Headers }) => {
 			tell("the browser reports an uncaught error over HTTP");
 			return fetched("/_platform/errors", {
-				body: JSON.stringify({ kind: options?.kind ?? "error", message, stack: options?.stack, url: `${state.url}/notes?token=hidden-url-token` }),
+				body: JSON.stringify({
+					kind: options?.kind ?? "error",
+					message,
+					stack: options?.stack,
+					url: `${state.url}/customers/12345/notes?token=hidden-url-token`,
+				}),
 				headers: { "content-type": "application/json", ...options?.headers },
 				method: "POST",
 			});

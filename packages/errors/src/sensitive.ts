@@ -65,16 +65,17 @@ function scrub(text: string, sensitive: SensitiveKey): string {
 		.replaceAll(PREFIXED_TOKEN, REDACTED);
 	return mask(credentials, sensitiveAssignmentValues(credentials, sensitive));
 }
-function redactSchemaValues(text: string): string {
+function redactQuotedValues(text: string): string {
 	return text
 		.replaceAll(
 			/(?<expected>\bExpected(?:(?!\bExpected\b)[^\r\n])*?, (?:got|actual)[ \t]+)(?:"(?:\\[\s\S]|[^"\\])*"|[^\r\n]*)/gu,
 			`$<expected>${REDACTED}`,
 		)
-		.replaceAll(/\bgot[ \t]+"(?:\\[\s\S]|[^"\\])*"/gu, `got ${REDACTED}`);
+		.replaceAll(/\bgot[ \t]+"(?:\\[\s\S]|[^"\\])*"/gu, `got ${REDACTED}`)
+		.replaceAll(/(?<lead>\bfor (?:type|enum) [^:\r\n]+:[ \t]*)"(?:""|[^"\r\n])*"/gu, `$<lead>"${REDACTED}"`);
 }
 export function redactText(text: string, sensitive: SensitiveKey, maxLength = MAX_STRING, key = ""): string {
-	const scrubbed = scrub(redactUrl(redactSchemaValues(text), key), sensitive);
+	const scrubbed = scrub(redactUrl(redactQuotedValues(text), key), sensitive);
 	return scrubbed.length > maxLength ? `${scrubbed.slice(0, maxLength)}…<${scrubbed.length - maxLength} more chars>` : scrubbed;
 }
 export function redactErrorStack(error: Error, sensitive: SensitiveKey): string | undefined {

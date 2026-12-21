@@ -2,6 +2,7 @@ import { ByteSize, Cause, Effect, ErrorReporter, Layer, Option, Schema } from "e
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as ProblemDetails from "effect/http/ProblemDetails";
+import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { BadRequest, isAuthUnavailable, isForbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
@@ -49,7 +50,11 @@ const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions,
 			yield* Effect.logError("Browser error", cause);
 		}
 	}).pipe(
-		Effect.annotateLogs({ "browser.kind": parsed.value.kind, "url.full": parsed.value.url, ...(userId === undefined ? {} : { "user.id": userId }) }),
+		Effect.annotateLogs({
+			"browser.kind": parsed.value.kind,
+			"url.full": maskedAddress(parsed.value.url),
+			...(userId === undefined ? {} : { "user.id": userId }),
+		}),
 	);
 	return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Accepted") });
 });

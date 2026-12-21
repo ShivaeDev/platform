@@ -1,7 +1,7 @@
 import { Clock, Context, Effect, ErrorReporter, Exit, Layer, Logger, Option, References, Tracer } from "effect";
 import { redactingLogger } from "@shivaedev/errors/adapters/redactingLogger.ts";
 import { redactRecord } from "@shivaedev/errors/redact.ts";
-import { RedactionPolicy, redactionForRpc } from "#RedactionPolicy.ts";
+import { RedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
 
 // Railway's receiver accepts traces only, so diagnostics use the same span exporter.
 export const traceDiagnostics = Layer.unwrap(
@@ -9,10 +9,8 @@ export const traceDiagnostics = Layer.unwrap(
 		const tracer = yield* Tracer.Tracer;
 		const clock = yield* Clock.Clock;
 		const policy = yield* RedactionPolicy;
-		// Request values can repeat sensitive error fields under otherwise public payload keys.
 		function exportPolicy(annotations: Readonly<Record<string, unknown>>) {
-			const sensitive = redactionForRpc(policy, annotations["rpc.method"]);
-			return (key: string) => key === "rpc.payload" || sensitive(key);
+			return redactionForTrace(policy, annotations["rpc.method"]);
 		}
 		function span(name: string, fiber: Logger.Options<unknown>["fiber"], timestamp: bigint) {
 			return tracer.span({

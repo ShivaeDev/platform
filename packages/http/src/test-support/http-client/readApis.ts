@@ -17,7 +17,7 @@ const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.op
 // The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb, tmdb-unshared and
 // withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
 // Withings is built without a cache, so none of its calls are cached, and untimed without a timeout, so the client's default
-// exchange budget applies. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
+// exchange budget applies. Records keeps its paths private. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
 const SOURCES = [
 	["food", 64],
 	["usda", 64],
@@ -26,6 +26,7 @@ const SOURCES = [
 	["tmdb-unshared", 64],
 	["withings", 64],
 	["untimed", 64],
+	["records", 64],
 ] as const;
 type Source = (typeof SOURCES)[number][0];
 
@@ -68,7 +69,7 @@ export const readApis = storyKit({
 		const clients = yield* Effect.forEach(SOURCES, ([source, bodyLimit]) => {
 			const cache = source === "withings" || source === "untimed" ? {} : ({ cacheFor: "1 minute" } as const);
 			const timeout = source === "untimed" ? {} : ({ timeout: "5 seconds" } as const);
-			const build = makeApiClient({ bodyLimit, schema: Food, source, ...cache, ...timeout }).pipe(
+			const build = makeApiClient({ bodyLimit, privatePath: source === "records", schema: Food, source, ...cache, ...timeout }).pipe(
 				Effect.provideService(HttpClient.HttpClient, engine.rawClient()),
 				Effect.provide(recording),
 			);
@@ -147,6 +148,21 @@ export const readApis = storyKit({
 				});
 			},
 			read,
+			readMentions: (...texts: readonly string[]) =>
+				Effect.sync(() => {
+					const recorded = JSON.stringify([
+						spans.map(({ attributes }) => Object.fromEntries(attributes)),
+						logs.logs.map(({ annotations, message }) => ({ annotations, message })),
+					]);
+					return texts.filter((text) => recorded.includes(text));
+				}),
+			readRecord: (source: Source, record: string) => {
+				story.tell(`${source} reads the record ${record}`);
+				const client = clientOf(source);
+				return client === undefined
+					? Effect.die("No API client was built")
+					: settled(client.read(`${remote.url}/records/${record}`).pipe(Effect.map(Option.getOrElse(() => "not found"))));
+			},
 			readsBarcode: (code: string) => {
 				story.tell(`the client looks up barcode ${code}`);
 				return barcodes.read(`${remote.url}/body?q=${code}`).pipe(
