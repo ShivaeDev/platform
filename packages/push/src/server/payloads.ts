@@ -11,8 +11,10 @@ export function fcmData(sealed: string, placeholder: Placeholder) {
 	return { pb: placeholder.body, pt: placeholder.title, s: sealed };
 }
 
-export function fcmMessage(token: string, sealed: string, placeholder: Placeholder) {
-	return { message: { android: { priority: "high" }, data: fcmData(sealed, placeholder), token } };
+// ttl is the seconds left of the message's lifetime; without one FCM keeps the message as long as it keeps any.
+export function fcmMessage(token: string, sealed: string, placeholder: Placeholder, ttl?: number) {
+	const android = ttl === undefined ? { priority: "high" } : { priority: "high", ttl: `${ttl}s` };
+	return { message: { android, data: fcmData(sealed, placeholder), token } };
 }
 
 function bytes(value: unknown) {

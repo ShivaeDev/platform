@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import type { ApiClientFailure } from "@shivaedev/http/apiClient.ts";
 import { RetryAt } from "@shivaedev/jobs/server/definition.ts";
 import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
@@ -16,9 +16,16 @@ export interface FcmError {
 	};
 }
 
+const RATE_LIMIT_WAIT = { seconds: 60 };
+
+function unregistered(body: FcmError | undefined) {
+	return (body?.error.details ?? []).some(({ errorCode }) => errorCode === "UNREGISTERED");
+}
+
 function namesToken(body: FcmError | undefined) {
-	return (body?.error.details ?? []).some(
-		({ errorCode, fieldViolations }) => errorCode === "UNREGISTERED" || (fieldViolations ?? []).some(({ field }) => field === "message.token"),
+	return (
+		body?.error.status === "INVALID_ARGUMENT"
+		&& (body.error.details ?? []).some(({ fieldViolations }) => (fieldViolations ?? []).some(({ field }) => field === "message.token"))
 	);
 }
 
@@ -26,10 +33,10 @@ function unavailable(failure: ApiClientFailure<unknown>) {
 	return new PushUnavailable({ provider: "FCM", reason: failure.status === undefined ? failure.reason : `${failure.status}` });
 }
 
-// Google documents FCM's answers: 404 and a 400 that names the token mean the app is gone from that device.
+// Only UNREGISTERED and an invalid argument naming the token mean the app is gone from that device; a bare 404 can be a wrong project.
 export const fcmOutcome = Effect.fnUntraced(function* (
 	failure: ApiClientFailure<FcmError>,
-	expireAccessToken: Effect.Effect<void>,
+	expireAccessToken: Effect.Effect<void, PushRefused | PushUnavailable>,
 ): Effect.fn.Return<DeliveryOutcome, PermanentFailure | PushRefused | PushUnavailable | RetryAt> {
 	const { status } = failure;
 	if (status === undefined) {
@@ -37,17 +44,22 @@ export const fcmOutcome = Effect.fnUntraced(function* (
 	}
 	const code = failure.errorBody?.error.status;
 	const answer = code === undefined ? `${status}` : `${status} ${code}`;
-	if (status === 404 || (status === 400 && namesToken(failure.errorBody))) {
+	if (unregistered(failure.errorBody) || (status === 400 && namesToken(failure.errorBody))) {
 		return "gone";
 	}
 	if (status === 401 || status === 403) {
-		yield* expireAccessToken;
+		if (status === 401) {
+			yield* expireAccessToken;
+		}
 		return yield* new PushRefused({ provider: "FCM", reason: answer });
 	}
-	if (status === 429 && failure.retryAfter !== undefined) {
-		return yield* new RetryAt({ at: failure.retryAfter, reason: "FCM rate limit" });
+	if (failure.retryAfter !== undefined && (status === 429 || status >= 500)) {
+		return yield* new RetryAt({ at: failure.retryAfter, reason: `FCM answered ${answer}` });
 	}
-	if (status === 429 || status >= 500) {
+	if (status === 429) {
+		return yield* new RetryAt({ at: DateTime.add(yield* DateTime.now, RATE_LIMIT_WAIT), reason: `FCM answered ${answer}` });
+	}
+	if (status >= 500) {
 		return yield* unavailable(failure);
 	}
 	return yield* new PermanentFailure({ reason: `FCM refused the notification: ${answer}` });
