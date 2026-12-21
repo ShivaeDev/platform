@@ -2,15 +2,15 @@ import { Cache, type Duration, Effect, Exit, Option, Schema } from "effect";
 import { HttpClient, HttpClientRequest, type HttpClientResponse, UrlParams } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
+import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
 import { errorBody } from "#errorBody.ts";
 import { InvalidBodyLimit, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
+import { logRequest } from "#logRequest.ts";
 import { type PathScrub, privateExchange, scrubPath } from "#privateExchange.ts";
 import { RequestKey } from "#RequestKey.ts";
-import { releaseBody } from "#releaseBody.ts";
-import { logRequest } from "#requestLog.ts";
 import { DEFAULT_EXCHANGE_BUDGET, withinExchangeBudget } from "#withinExchangeBudget.ts";
 
 export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiClientError", {
@@ -132,7 +132,7 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 		return exchange(request, decoded);
 	}
 	function send(request: HttpClientRequest.HttpClientRequest) {
-		return exchange(request, Effect.flatMap(releaseBody));
+		return exchange(request, accepted);
 	}
 	const { cacheFor } = options;
 	if (cacheFor === undefined) {

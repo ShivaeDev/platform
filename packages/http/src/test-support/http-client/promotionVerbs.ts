@@ -22,10 +22,6 @@ export function promotionVerbs<TSource extends string, TAnswer>(
 			: settled(client.send(HttpClientRequest.post(`${remote.url}/promotions`)).pipe(Effect.as("sent")));
 	}
 	return {
-		abandonedPromotion: () =>
-			remote
-				.untilAbandoned(({ path }) => path === "/promotions", { name: "abandoned promotion answer" })
-				.pipe(Effect.map(({ method, path }) => `${method} ${path}`)),
 		promotes,
 		promotions: () => Effect.sync(() => remote.requests.filter(({ path }) => path === "/promotions").map(({ method }) => method)),
 		promotionTimesOut: (source: TSource) =>

@@ -79,7 +79,7 @@ The client has three calls. Each checks the status with `filterStatus`; `read` a
 
 - `read(request)` asks the API for something. It takes a URL, which it sends as a GET, or any native `HttpClientRequest`, such as a search that takes its criteria as a POST body. It always answers with an `Option`: an HTTP 404 is the API answering that the thing does not exist, so it succeeds as `Option.none()`, and every other answer is `Option.some(value)`. Other statuses fail.
 - `write(request)` changes something at the API, such as a token refresh or a mutation. It answers with the decoded value, is never cached, and an HTTP 404 fails with reason `status` like any other status. A timed-out write may still have reached the API, so retry it only when the API makes it idempotent.
-- `send(request)` is a `write` whose answer says nothing beyond its status, such as promoting a deployment. It succeeds with no value on any successful status, whatever the body holds, and lets go of the connection without reading it.
+- `send(request)` is a `write` whose answer says nothing beyond its status, such as promoting a deployment. It succeeds with no value on any successful status, whatever the body holds, and lets go of the connection without reading it. A redirect fails with reason `status` instead of being followed, because the page it leads to says nothing about the command.
 
 Each exchange, from sending the request to decoding or dropping the body, has a time budget: `timeout` when the client sets one, and 30 seconds otherwise. Set a shorter `timeout` where a caller waits, such as an interactive search, so a dead source answers quickly.
 

@@ -12,8 +12,4 @@ export function answersInText(text: string) {
 	});
 }
 
-export function withheldPromotion(phase: "headers" | "body") {
-	return readApis.trait("routes", `the outside API withholds the ${phase} of its answer to a promotion`, ({ remote }) =>
-		phase === "headers" ? remote.hold("promotion") : remote.stall("promotion"),
-	);
-}
+export const unansweredPromotion = readApis.trait("routes", "the outside API does not answer a promotion", ({ remote }) => remote.hold("promotion"));

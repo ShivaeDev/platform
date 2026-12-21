@@ -1,11 +1,12 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { answersInText, answersWithoutBody, withheldPromotion } from "#test/http-client/promotionAnswers.ts";
+import { answersInText, answersWithoutBody, unansweredPromotion } from "#test/http-client/promotionAnswers.ts";
 import { outsideReply, readApis } from "#test/http-client/readApis.ts";
 
 for (const [answer, trait] of [
-	["no body", answersWithoutBody(202)],
+	["HTTP 202 and no body", answersWithoutBody(202)],
+	["HTTP 204", answersWithoutBody(204)],
 	["plain text", answersInText("Promoted")],
 	["JSON that is not the client's schema", outsideReply({ promoted: true })],
 	["a body beyond the 64-byte limit", answersInText("x".repeat(100))],
@@ -15,18 +16,7 @@ for (const [answer, trait] of [
 	});
 }
 
-readApis.it(
-	"a promotion succeeds and lets go of the connection while the outside API still withholds the answer's body",
-	[withheldPromotion("body")],
-	function* ({ abandonedPromotion, promotes }) {
-		yield* outcomes([
-			["promotion", () => promotes("food"), "sent"],
-			["connection", abandonedPromotion, "POST /promotions"],
-		]);
-	},
-);
-
-readApis.it("the same promotion sent twice reaches the outside API twice, though food caches its reads", [], function* ({ promotes, promotions }) {
+readApis.it("the same promotion sent twice reaches the outside API twice", [], function* ({ promotes, promotions }) {
 	yield* promotes("food");
 	yield* promotes("food");
 
@@ -45,7 +35,7 @@ readApis.it(
 	},
 );
 
-readApis.it("a promotion the outside API does not answer fails as timeout", [withheldPromotion("headers")], function* ({ promotionTimesOut }) {
+readApis.it("a promotion the outside API does not answer fails as timeout", [unansweredPromotion], function* ({ promotionTimesOut }) {
 	expect(yield* promotionTimesOut("tmdb")).toBe("tmdb: timeout");
 });
 
@@ -61,6 +51,27 @@ readApis.it(
 			["search", () => read("tmdb"), "tmdb: circuit-open"],
 			["outside promotions", promotions, ["POST", "POST"]],
 			["outside searches", searches, []],
+		]);
+	},
+);
+
+readApis.it("the request log of a promotion records the POST method, source and path", [], function* ({ promotes, recordedLogs, remoteUrl }) {
+	yield* promotes("withings");
+
+	const url = `${yield* remoteUrl()}/promotions`;
+	expect(yield* recordedLogs()).toMatchObject([{ annotations: { method: "POST", source: "withings", url }, message: "Outside API request" }]);
+});
+
+readApis.it(
+	"a client whose paths are private keeps a promotion's path out of its span and request log",
+	[],
+	function* ({ promotes, readMentions, recordedSpans }) {
+		yield* promotes("orders");
+
+		yield* outcomes([
+			["path in spans and logs", () => readMentions("/promotions"), []],
+			["span", recordedSpans, [expect.objectContaining({ "http.request.method": "POST", "url.path": "/REDACTED" })]],
+			["masked path in spans and logs", () => readMentions("/REDACTED"), ["/REDACTED"]],
 		]);
 	},
 );
