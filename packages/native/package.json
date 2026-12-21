@@ -62,7 +62,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
-		"@shivaedev/identity": "workspace:*"
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/script": "workspace:*"
 	},
 	"devDependencies": {
 		"@aparajita/capacitor-secure-storage": "catalog:",

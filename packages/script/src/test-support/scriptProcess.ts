@@ -10,9 +10,9 @@ interface Finished {
 	readonly stdout: string;
 }
 
-const EXAMPLE = fileURLToPath(new URL("./example.ts", import.meta.url));
+export const EXAMPLE = fileURLToPath(new URL("./example.ts", import.meta.url));
 
-export const scriptProcess = Effect.fn("ScriptStory.scriptProcess")(function* (greeting: string | undefined) {
+export const scriptProcess = Effect.fn("ScriptStory.scriptProcess")(function* (file: string, greeting: string | undefined) {
 	const closed = yield* Deferred.make<Finished, PlatformError.PlatformError>();
 	const waiting = yield* Deferred.make<void>();
 	let running: RunningCommand | undefined;
@@ -45,7 +45,7 @@ export const scriptProcess = Effect.fn("ScriptStory.scriptProcess")(function* (g
 		interrupt: () =>
 			Effect.suspend(() => (running === undefined ? Effect.die(new Error("Start the script before interrupting it")) : running.signal("SIGINT"))),
 		start: Effect.fn("ScriptStory.start")(function* (args: readonly string[]) {
-			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", EXAMPLE, ...args], {
+			const child = yield* startCommand(process.execPath, ["--conditions=@shivaedev/source", file, ...args], {
 				env: { "SCRIPT_GREETING": greeting },
 				killSignal: "SIGKILL",
 			});

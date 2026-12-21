@@ -1,5 +1,3 @@
-import { Data, Runtime } from "effect";
+import { Data } from "effect";
 
-export class BrowserCheckError extends Data.TaggedError("BrowserCheckError")<{ readonly message: string }> {
-	override readonly [Runtime.errorReported] = false;
-}
+export class BrowserCheckError extends Data.TaggedError("BrowserCheckError")<{ readonly message: string }> {}

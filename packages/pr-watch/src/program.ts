@@ -7,49 +7,50 @@ import packageInfo from "#package.json" with { type: "json" };
 import { polling } from "#polling.ts";
 import { requestFailure } from "#requestFailure.ts";
 
-export function watchCommand<E, R, TDiagnosticError, TDiagnosticRequirements>(
+export const watchArguments = {
+	apiUrl: Flag.String("api-url").pipe(Flag.withDefault("https://api.github.com")),
+	events: Flag.String("events").pipe(Flag.optional),
+	fleet: Flag.Boolean("fleet").pipe(Flag.withDefault(false)),
+	heartbeat: Flag.Finite("heartbeat").pipe(Flag.withDefault(900)),
+	interval: Flag.Finite("interval").pipe(Flag.withDefault(60)),
+	numbers: Argument.Int("PR_NUMBER").pipe(Argument.variadic()),
+	once: Flag.Boolean("once").pipe(Flag.withDefault(false)),
+	repository: Flag.String("repo"),
+	stateFile: Flag.String("state").pipe(Flag.optional),
+};
+
+export type WatchInput = Command.Command.Config.Infer<typeof watchArguments>;
+
+export const runWatch = Effect.fn("PrWatch.runWatch")(function* <E, R, TDiagnosticError, TDiagnosticRequirements>(
+	input: WatchInput,
 	emit: Emit<E, R>,
 	diagnostic: Diagnostic<TDiagnosticError, TDiagnosticRequirements>,
 ) {
-	return Command.make(
-		"pr-watch",
-		{
-			apiUrl: Flag.String("api-url").pipe(Flag.withDefault("https://api.github.com")),
-			events: Flag.String("events").pipe(Flag.optional),
-			fleet: Flag.Boolean("fleet").pipe(Flag.withDefault(false)),
-			heartbeat: Flag.Finite("heartbeat").pipe(Flag.withDefault(900)),
-			interval: Flag.Finite("interval").pipe(Flag.withDefault(60)),
-			numbers: Argument.Int("PR_NUMBER").pipe(Argument.variadic()),
-			once: Flag.Boolean("once").pipe(Flag.withDefault(false)),
-			repository: Flag.String("repo"),
-			stateFile: Flag.String("state").pipe(Flag.optional),
-		},
-		(input) =>
-			Effect.gen(function* () {
-				const parsed = yield* Effect.fromResult(
-					optionsFor({
-						...input,
-						events: Option.getOrUndefined(input.events),
-						stateFile: Option.getOrUndefined(input.stateFile),
-					}),
-				).pipe(
-					Effect.tapError((error) =>
-						health(emit, { errorTag: error instanceof Error ? error.name : "UnknownFailure", event: "error", message: error.message }).pipe(
-							Effect.andThen(health(emit, { event: "stopped", reason: "failed" })),
-						),
-					),
-				);
-				yield* watch(parsed.options, parsed, emit, diagnostic);
-			}),
+	const parsed = yield* Effect.fromResult(
+		optionsFor({
+			...input,
+			events: Option.getOrUndefined(input.events),
+			stateFile: Option.getOrUndefined(input.stateFile),
+		}),
+	).pipe(
+		Effect.tapError((error) =>
+			health(emit, { errorTag: error instanceof Error ? error.name : "UnknownFailure", event: "error", message: error.message }).pipe(
+				Effect.andThen(health(emit, { event: "stopped", reason: "failed" })),
+			),
+		),
 	);
-}
+	yield* watch(parsed.options, parsed, emit, diagnostic);
+});
 
 export const program = Effect.fn("PrWatch.program")(function* <E, R, TDiagnosticError, TDiagnosticRequirements>(
 	args: readonly string[],
 	emit: Emit<E, R>,
 	diagnostic: Diagnostic<TDiagnosticError, TDiagnosticRequirements>,
 ) {
-	yield* Command.runWith(watchCommand(emit, diagnostic), { version: packageInfo.version })(args);
+	yield* Command.runWith(
+		Command.make("pr-watch", watchArguments, (input) => runWatch(input, emit, diagnostic)),
+		{ version: packageInfo.version },
+	)(args);
 });
 
 export const watch = Effect.fn("PrWatch.watch")(function* <E, R, TDiagnosticError, TDiagnosticRequirements>(

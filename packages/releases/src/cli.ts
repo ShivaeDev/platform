@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 import process from "node:process";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Cause, Console, Effect, Option } from "effect";
-import { Argument, CliError, Command, Flag } from "effect/cli";
-import manifest from "@shivaedev/releases/package.json" with { type: "json" };
+import { Console, Effect, Option } from "effect";
+import { Argument, Command, Flag } from "effect/cli";
+import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { applyRelease } from "#applyRelease.ts";
 import { checkRepository } from "#check.ts";
 import { collectMigrationNotes } from "#collectMigrationNotes.ts";
@@ -42,24 +40,4 @@ const check = Command.make(
 	}),
 );
 
-NodeRuntime.runMain(
-	Command.make("releases").pipe(
-		Command.withSubcommands([plan, apply, check]),
-		Command.run({ version: manifest.version }),
-		Effect.tapCause((cause) => {
-			if (Cause.hasInterruptsOnly(cause)) {
-				return Effect.void;
-			}
-			const error = Cause.squash(cause);
-			if (CliError.isCliError(error)) {
-				return Effect.void;
-			}
-			if (Cause.hasDies(cause)) {
-				return Console.error(Cause.pretty(cause));
-			}
-			return Console.error(error instanceof Error ? error.message : String(error));
-		}),
-		Effect.provide(NodeServices.layer),
-	),
-	{ disableErrorReporting: true },
-);
+defineScript(import.meta, { subcommands: [plan, apply, check] });

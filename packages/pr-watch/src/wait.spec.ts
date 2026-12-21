@@ -259,7 +259,7 @@ watch.it(
 
 		yield* outcomes([
 			["stdout", () => cliStdout(), ""],
-			["stderr", () => cliStderr(), "GitHub HTTP 404 (GET /repos/acme/project/pulls/9)\n"],
+			["stderr", () => cliStderr(), "pr-watch: GitHub HTTP 404 (GET /repos/acme/project/pulls/9)\n"],
 			["exit", () => cliExit(), "exit code 1"],
 		]);
 	},

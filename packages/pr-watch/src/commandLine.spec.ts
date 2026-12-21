@@ -44,7 +44,7 @@ watch.it(
 		yield* outcomes([
 			["credentials", () => credentialsSent(), []],
 			["exit", () => cliExit(), "exit code 1"],
-			["stderr", () => cliStderr(), "GitHub authentication unavailable; set GH_TOKEN or GITHUB_TOKEN, or sign in with gh\n"],
+			["stderr", () => cliStderr(), "pr-watch: GitHub authentication unavailable; set GH_TOKEN or GITHUB_TOKEN, or sign in with gh\n"],
 		]);
 	},
 );
@@ -61,7 +61,11 @@ watch.it(
 		yield* outcomes([
 			["exit", () => cliExit(), "exit code 1"],
 			["printed", () => cliPrinted(), ["PR 1 merged", "error", "stopped: failed"]],
-			["stderr", () => cliStderr(), "GitHub HTTP 500 (GET /repos/acme/project/pulls/2)\nGitHub HTTP 500 (GET /repos/acme/project/pulls/2)\n"],
+			[
+				"stderr",
+				() => cliStderr(),
+				"GitHub HTTP 500 (GET /repos/acme/project/pulls/2)\npr-watch: GitHub HTTP 500 (GET /repos/acme/project/pulls/2)\n",
+			],
 		]);
 	},
 );

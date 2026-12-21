@@ -14,5 +14,5 @@ export const runCommandLine = Effect.fn("NativeStory.runCommandLine")(function* 
 		env,
 		extendEnv: true,
 	});
-	return exitCode === 0 ? stdout.trim().split("\n") : `refused: ${stderr.trim()}`;
+	return exitCode === 0 ? stdout.trim().split("\n") : `refused: ${stderr.trim().replace("shivaedev-native: ", "")}`;
 });

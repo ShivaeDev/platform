@@ -49,6 +49,7 @@
 	},
 	"dependencies": {
 		"@shivaedev/command": "workspace:*",
+		"@shivaedev/script": "workspace:*",
 		"playwright": "catalog:"
 	},
 	"devDependencies": {
