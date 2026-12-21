@@ -21,8 +21,6 @@ interface PrerenderBuildEngine {
 	readonly root: string;
 }
 
-const CONDITIONS = ["@shivaedev/source", "module", "browser", "development|production"];
-
 export const prerenderBuild = storyKit({
 	*create() {
 		const engine: PrerenderBuildEngine = { environment: { "NODE_ENV": "test" }, root: yield* emptyProject() };
@@ -37,7 +35,7 @@ export const prerenderBuild = storyKit({
 		builds: (mode: "native" | "production" = "production") => {
 			story.tell(`the application runs vite build --mode ${mode} with appViteConfig, which writes dist`);
 			const config = {
-				...appViteConfig([], CONDITIONS),
+				...appViteConfig([], ["@shivaedev/source"]),
 				build: { minify: false },
 				configFile: false as const,
 				logLevel: "silent" as const,
