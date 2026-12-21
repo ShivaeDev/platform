@@ -1,0 +1,66 @@
+import { DateTime, Effect, Layer, Option, Schema } from "effect";
+import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import * as Reactivity from "effect/reactivity/Reactivity";
+import { SqlClient } from "effect/sql";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
+import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
+import { transact } from "@shivaedev/sql/transact.ts";
+import { PushAnswers } from "#server/PushAnswers.ts";
+import { pushCrypto } from "#server/pushCrypto.ts";
+import { ANSWER_PATH, AnswerReply, AnswerRequest } from "#wire.ts";
+
+export interface PushAnswer<TData> {
+	readonly action: string;
+	readonly data: TData;
+	readonly owner: string;
+}
+
+const decodeAnswerRequest = Schema.decodeUnknownEffect(Schema.fromJsonString(AnswerRequest));
+const encodeAnswerReply = Schema.encodeEffect(AnswerReply);
+
+export function pushAnswerRoute<TData, E, R>(
+	answerJson: Schema.Codec<TData, string> | undefined,
+	handle: (answer: PushAnswer<TData>) => Effect.Effect<AnswerReply | undefined, E, R>,
+) {
+	return Layer.unwrap(
+		Effect.gen(function* () {
+			const answers = yield* PushAnswers;
+			const sql = yield* SqlClient.SqlClient;
+			const reactivity = yield* Reactivity.Reactivity;
+			const take = Effect.fnUntraced(function* (request: AnswerRequest) {
+				const claimed = yield* answers.claim(request.answer, yield* DateTime.now);
+				if (Option.isNone(claimed) || answerJson === undefined) {
+					return HttpServerResponse.empty({ status: 410 });
+				}
+				const data = yield* Schema.decodeEffect(answerJson)(claimed.value.data).pipe(Effect.orDie);
+				const reply = yield* handle({ action: request.action, data, owner: claimed.value.owner });
+				return reply === undefined ? HttpServerResponse.empty({ status: 204 }) : yield* HttpServerResponse.json(yield* encodeAnswerReply(reply));
+			});
+			return HttpRouter.add(
+				"POST",
+				ANSWER_PATH,
+				Effect.gen(function* () {
+					const body = yield* readBoundedBody().pipe(
+						Effect.map((bytes) => new TextDecoder().decode(bytes)),
+						Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
+					);
+					if (HttpServerResponse.isHttpServerResponse(body)) {
+						return body;
+					}
+					const request = yield* decodeAnswerRequest(body).pipe(Effect.option);
+					if (Option.isNone(request)) {
+						return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The answer is not { answer, action }" })));
+					}
+					// The app's handler runs in the transaction that takes the answer, so a handler that fails leaves the answer to be tried again.
+					return yield* take(request.value).pipe(
+						transact(),
+						Effect.provideService(SqlClient.SqlClient, sql),
+						Effect.provideService(Reactivity.Reactivity, reactivity),
+					);
+				}),
+			);
+		}),
+	).pipe(Layer.provide(PushAnswers.layer.pipe(Layer.provide(pushCrypto))));
+}

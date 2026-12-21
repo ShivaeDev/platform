@@ -1,0 +1,24 @@
+import { Context, type Effect } from "effect";
+import type { RetryAt } from "@shivaedev/jobs/server/definition.ts";
+import type { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
+import type { PushDevice } from "#server/PushDevices.ts";
+import type { PushRefused } from "#server/PushRefused.ts";
+import type { PushUnavailable } from "#server/PushUnavailable.ts";
+import type { Placeholder } from "#server/payloads.ts";
+
+export interface PushDelivery {
+	readonly collapseId?: string | undefined;
+	readonly device: PushDevice;
+	readonly placeholder: Placeholder;
+	readonly sealed: string;
+}
+
+// "gone" means the provider says the token will never reach the app again, so the device is forgotten.
+export type DeliveryOutcome = "delivered" | "gone";
+
+export type DeliveryFailure = PermanentFailure | PushRefused | PushUnavailable | RetryAt;
+
+export class PushTransport extends Context.Service<
+	PushTransport,
+	{ readonly deliver: (delivery: PushDelivery) => Effect.Effect<DeliveryOutcome, DeliveryFailure> }
+>()("@shivaedev/push/PushTransport") {}
