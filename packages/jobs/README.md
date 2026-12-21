@@ -299,7 +299,7 @@ import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
 const refuseAddress = Effect.fail(new PermanentFailure({ reason: "The provider refused the address" }));
 ```
 
-The job skips its remaining retries: it goes straight to `failed` and its dead-letter queue, with `reason` as the failure's message in the listings. Its stored `retryLimit` drops to the retries it had used. `retry(queue, id)` still runs it again. Failures that can recover, such as an outage or a wrong credential, belong in an ordinary typed failure, which keeps its retries.
+The job skips its remaining retries: it goes straight to `failed` and its dead-letter queue, with `reason` as the failure's message in the listings. Its stored `retryLimit` drops to the retries it had used. `retry(queue, id)` still runs it again. When the retries cannot be given up, because the pg-boss client offers no `getDb` or the database refuses the write, the worker logs why and fails the attempt as an ordinary failure, so the job retries as before. Failures that can recover, such as an outage or a wrong credential, belong in an ordinary typed failure, which keeps its retries.
 
 ### One active job per entity
 
