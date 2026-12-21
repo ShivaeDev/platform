@@ -4,7 +4,7 @@ import { fixtureCommit, repositoryFixtures } from "#test/repositoryFixtures.ts";
 
 export const dailyRepositoryReads = github.trait(
 	"github",
-	"GitHub has an issue, a renamed file, a commit, a recursive tree and Alice's access",
+	"GitHub has an issue, a merged and a draft pull request, a renamed file, a commit, a recursive tree and Alice's access",
 	({ readReplies }) => {
 		for (const [path, body] of repositoryFixtures) {
 			readReplies.set(path, { body });

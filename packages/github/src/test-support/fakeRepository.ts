@@ -34,6 +34,10 @@ export const fakeRepository = Effect.gen(function* () {
 		if (request.headers.accept === "application/vnd.github.diff") {
 			return core({ chunks: [DIFF.slice(0, 20), DIFF.slice(20)], headers: { "content-type": "text/x-diff" } });
 		}
+		const answer = readReplies.get(request.path);
+		if (answer !== undefined) {
+			return core(answer);
+		}
 		const etag = `"pull-${number}"`;
 		return request.headers["if-none-match"] === etag
 			? core({ headers: { "ETag": etag }, status: HttpStatus.fromLiteral("NotModified") })
