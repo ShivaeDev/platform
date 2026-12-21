@@ -12,11 +12,11 @@ function decoded(path: string) {
 	return Option.getOrElse(decodedPath(path), () => path);
 }
 function pathMask(url: string, route: string | undefined): TextMask | undefined {
-	const parsed = URL.parse(url, "http://host.invalid");
-	if (parsed === null) {
+	// URL.parse is newer than the oldest iPhone the projects support, and a phone app's story runs its host beside that page.
+	if (!URL.canParse(url, "http://host.invalid")) {
 		return (text) => replaceWhole(text, url, REDACTED);
 	}
-	const path = parsed.pathname;
+	const path = new URL(url, "http://host.invalid").pathname;
 	const shown = maskedAddress(path, route);
 	const forms = [...new Set([path, decoded(path)])].filter((form) => form !== shown);
 	return forms.length === 0 ? undefined : (text) => forms.reduce((masked, form) => replaceWhole(masked, form, shown), text);
