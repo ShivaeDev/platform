@@ -1,7 +1,7 @@
 import ts from "typescript";
 import type { Finding } from "#rule.ts";
 import { boundaryCalls } from "#rules/effect/boundaryCalls.ts";
-import { boundaryEntryPoint } from "#rules/effect/boundaryReference.ts";
+import { boundaryEntryPoint } from "#rules/effect/entryModule.ts";
 import { promiseBridge, UNNAMED_BRIDGE } from "#rules/effect/promiseBridge.ts";
 import { promiseParameter } from "#rules/effect/promiseParameter.ts";
 

@@ -13,6 +13,7 @@ import { deliveredDependencies } from "#manifests/deliveredDependencies.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import type { ReachableBuilds } from "#reachableBuilds.ts";
 import type { RuleInputs } from "#rule.ts";
+import { programs } from "#rules/effect/entryModule.ts";
 import { scriptPaths } from "#scriptPaths.ts";
 
 const ENTRIES = ["**/*.{test,spec,stories,story}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "*.config.{ts,mts,cts,js,mjs,cjs}"];
@@ -68,7 +69,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		{ concurrency: "unbounded" },
 	);
 	const scripted = new Set(manifests.flatMap(({ directory, manifest }) => scriptPaths(directory, manifest.scripts ?? {})));
-	const mocked = new Set(mockEntries(inputs));
+	const reached = new Set([...builds.entries, ...mockEntries(inputs), ...programs(inputs.sources)]);
 	const directories = new Map(packages.map(({ directory, name }) => [name, directory]));
 	const members = yield* Effect.forEach(
 		manifests,
@@ -80,7 +81,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 	);
 	const workspaces = members.map(({ directory, manifest, needed, sources }) => {
 		const scriptEntries = sources.filter((path) => scripted.has(posix.join(directory, path)));
-		const bundled = sources.filter((path) => builds.entries.has(posix.join(directory, path)) || mocked.has(posix.join(directory, path)));
+		const started = sources.filter((path) => reached.has(posix.join(directory, path)));
 		const bins = exportTargets(manifest.bin).map((target) => target.replace(/^\.\//u, ""));
 		const binaries = sources.filter(
 			(path) => bins.includes(path) || bins.includes(path.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)tsx?$/u, ".$<mode>js")),
@@ -110,7 +111,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 					...bins,
 					...binaries,
 					...scriptEntries,
-					...bundled,
+					...started,
 					...followed,
 					...styles,
 					...workspaceEntries,

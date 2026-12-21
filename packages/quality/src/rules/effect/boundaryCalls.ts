@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { inAdapters } from "#naming/unsafeFolders.ts";
-import { boundaryReference, runMainReference } from "#rules/effect/boundaryReference.ts";
+import { boundaryReference } from "#rules/effect/boundaryReference.ts";
+import { runMainReference } from "#rules/effect/entryModule.ts";
 
 function synchronousIo(reference: string): boolean {
 	return /^(?:node:)?fs\.[^.]+Sync$/u.test(reference) || /^(?:node:)?child_process\.(?:execSync|execFileSync|spawnSync)$/u.test(reference);
