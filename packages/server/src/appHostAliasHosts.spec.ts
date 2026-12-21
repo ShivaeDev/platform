@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { aliasing, PUBLIC_URL } from "#test/app-host/aliasing.ts";
-import { host } from "#test/app-host/story.ts";
+import { host, startupFails } from "#test/app-host/story.ts";
 
 const bare = aliasing(["example.com"]);
 const HTML = "text/html";
@@ -21,6 +21,7 @@ host.it("the public host and a host nobody declared are served by the app", [bar
 		["public host", () => askAt("/notes", { accept: HTML, host: "www.example.com" }), { body: "<main>Hosted app</main>", status: 200 }],
 		["undeclared host", () => askAt("/notes", { accept: HTML, host: "127.0.0.1" }), { body: "<main>Hosted app</main>", status: 200 }],
 		["alias with a port", () => askAt("/notes", { accept: HTML, host: "EXAMPLE.com:443" }), { status: 308 }],
+		["alias with a trailing dot", () => askAt("/notes", { accept: HTML, host: "example.com." }), { status: 308 }],
 	]);
 });
 
@@ -35,8 +36,13 @@ host.it(
 				{ body: "Association statements", location: undefined, status: 200 },
 			],
 			[
+				"static association file",
+				() => askAt("/.well-known/apple-app-site-association", { host: "example.com" }),
+				{ body: '{"applinks":{"details":[]}}', location: undefined, status: 200 },
+			],
+			[
 				"missing file asked for as a page",
-				() => askAt("/.well-known/apple-app-site-association", { accept: HTML, host: "example.com" }),
+				() => askAt("/.well-known/change-password", { accept: HTML, host: "example.com" }),
 				{ location: undefined, status: 404 },
 			],
 			[
@@ -64,6 +70,32 @@ host.it("the alias named by a trusted proxy's forwarded host is redirected", [al
 	});
 });
 
+host.it(
+	"a trusted proxy's comma-listed forwarded hosts name the host the visitor asked for first",
+	[aliasing(["example.com"], "127.0.0.1")],
+	function* ({ askAt }) {
+		yield* outcomes([
+			["alias first", () => askAt("/notes", { accept: HTML, forwardedHost: "example.com, internal.test", host: "internal.test" }), { status: 308 }],
+			[
+				"public host first",
+				() => askAt("/notes", { accept: HTML, forwardedHost: "www.example.com, example.com", host: "internal.test" }),
+				{ body: "<main>Hosted app</main>", status: 200 },
+			],
+		]);
+	},
+);
+
+host.it(
+	"a peer that is not the trusted proxy cannot escape the redirect by forwarding the public host",
+	[aliasing(["example.com"], "127.0.0.2")],
+	function* ({ askAt }) {
+		expect(yield* askAt("/notes", { accept: HTML, forwardedHost: "www.example.com", host: "example.com" })).toMatchObject({
+			location: `${PUBLIC_URL}/notes`,
+			status: 308,
+		});
+	},
+);
+
 host.it("a forwarded host from a peer that is not the trusted proxy names no alias", [aliasing(["example.com"], "127.0.0.2")], function* ({ askAt }) {
 	expect(yield* askAt("/notes", { accept: HTML, forwardedHost: "example.com", host: "www.example.com" })).toMatchObject({
 		body: "<main>Hosted app</main>",
@@ -74,3 +106,20 @@ host.it("a forwarded host from a peer that is not the trusted proxy names no ali
 host.it("an alias that is PUBLIC_URL's own host is served, not redirected to itself", [aliasing(["www.example.com"])], function* ({ askAt }) {
 	expect(yield* askAt("/notes", { accept: HTML, host: "www.example.com" })).toMatchObject({ body: "<main>Hosted app</main>", status: 200 });
 });
+
+host.it("an alias host declared with a trailing dot is the same host", [aliasing(["example.com."])], function* ({ askAt }) {
+	expect(yield* askAt("/notes", { accept: HTML, host: "example.com" })).toMatchObject({ location: `${PUBLIC_URL}/notes`, status: 308 });
+});
+
+for (const entry of ["https://example.com", "example.com:8443", "Example.com", "example.com/notes"]) {
+	host.it(
+		`an alias host declared as ${JSON.stringify(entry)} fails startup naming it`,
+		[aliasing([entry]), startupFails],
+		function* ({ startup, startupFailureMessage }) {
+			yield* outcomes([
+				["startup", () => startup(), "failed with invalid alias host"],
+				["message", () => startupFailureMessage(), expect.stringContaining(JSON.stringify(entry))],
+			]);
+		},
+	);
+}
