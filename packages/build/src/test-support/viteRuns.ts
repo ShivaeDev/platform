@@ -69,7 +69,6 @@ export const appConfigBuild = Effect.fn("BuildStory.appConfigBuild")(function* (
 	);
 });
 
-// The JavaScript of the browser bundle that appViteConfig builds, every chunk joined.
 export const appConfigBundle = Effect.fn("BuildStory.appConfigBundle")(function* (root: string) {
 	const built = yield* attempt(() => build(appConfigFor(root, {})));
 	if (!(Array.isArray(built) || "output" in built)) {

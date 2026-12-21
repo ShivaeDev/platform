@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppViteOptions } from "#appViteConfig.ts";
 import { readIfPresent, writeAtomically } from "#files.ts";
 import { generate } from "#generate.ts";
-import { CONDITIONAL_ENTRIES, ENTRY_NAMES } from "#test/conditionalEntries.ts";
+import { conditionalEntries } from "#test/conditionalEntries.ts";
 import { emptyProject, generatedOncePerFile, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
@@ -86,7 +86,7 @@ export const vite = storyKit({
 		bundledEntries: Effect.fn("BuildStory.bundledEntries")(function* () {
 			story.tell("the application runs vite build with appViteConfig");
 			const bundle = yield* appConfigBundle(engine.root);
-			return ENTRY_NAMES.filter((name) => bundle.includes(name));
+			return conditionalEntries.names.filter((name) => bundle.includes(name));
 		}),
 		createsTheTagsModule: Effect.fn("BuildStory.createsTheTagsModule")(function* () {
 			const { path: file, text } = VITE_PROJECT.tagsModule;
@@ -262,18 +262,14 @@ export function notesTestThroughTheAppConfig() {
 }
 
 export function pageImportingConditionalDependency() {
-	return vite.trait(
-		"page",
-		"the page's script imports a dependency that exports a browser entry and a module entry, each beside a default entry",
-		(engine) => writeFiles(engine.root, CONDITIONAL_ENTRIES.dependency),
+	return vite.trait("page", "the page's script imports a dependency's browser and module entries, each beside a default entry", (engine) =>
+		writeFiles(engine.root, conditionalEntries.dependency),
 	);
 }
 
 export function testImportingModuleEntry() {
-	return vite.trait(
-		"page",
-		"the project has a test file that imports its own subpath that has a module entry beside a default entry, and a vitest config made by appTestConfig",
-		(engine) => writeFiles(engine.root, CONDITIONAL_ENTRIES.test),
+	return vite.trait("page", "an appTestConfig test imports the project's own subpath with a module entry beside a default entry", (engine) =>
+		writeFiles(engine.root, conditionalEntries.test),
 	);
 }
 

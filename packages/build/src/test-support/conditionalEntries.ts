@@ -1,4 +1,3 @@
-// Each entry names itself, so the bundle or the test's title shows which one the export conditions picked.
 function entry(name: string) {
 	return `export const entry = "the ${name} entry";\n`;
 }
@@ -53,6 +52,8 @@ export default appTestConfig(["@shivaedev/source"]);
 `,
 };
 
-export const ENTRY_NAMES = ["the browser entry", "the module entry", "the default entry"] as const;
-
-export const CONDITIONAL_ENTRIES = { dependency: { ...DEPENDENCY, ...PAGE }, test: TEST };
+export const conditionalEntries = {
+	dependency: { ...DEPENDENCY, ...PAGE },
+	names: ["the browser entry", "the module entry", "the default entry"],
+	test: TEST,
+} as const;
