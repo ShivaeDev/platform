@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
-import { development, hostedWith, production, rejected, unavailableTwice } from "#test/traits.ts";
+import { development, hostedWith, production, unavailable, unavailableTwice } from "#test/traits.ts";
 
 for (const kind of ["Confirm", "Reset"] as const) {
 	email.it(
@@ -78,7 +78,7 @@ email.it(
 
 email.it(
 	"an exhausted failure is recorded without its redacted link",
-	[rejected],
+	[unavailable],
 	function* ({ enqueue, startWorker, failedDiagnostics, logs, retry, untilIdle }) {
 		yield* enqueue("Confirm", "https://app.test/confirm?token=secret-link");
 

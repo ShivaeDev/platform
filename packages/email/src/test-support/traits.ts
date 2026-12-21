@@ -24,16 +24,26 @@ export const unavailableTwice = email.trait("provider", "Resend fails the first 
 	}
 });
 
-export const rejected = email.trait("provider", "Resend rejects every attempt and echoes the secret link", function* (engine) {
-	yield* engine.mail.endpoint.scriptFault(
-		"send",
-		{
-			kind: "status",
-			reply: { body: { message: "Rejected https://app.test/confirm?token=secret-link", name: "validation_error", statusCode: 422 }, status: 422 },
-		},
-		{ repeat: true },
+function echoingLink(name: string, statusCode: number) {
+	return {
+		kind: "status",
+		reply: { body: { message: "alice@example.test https://app.test/confirm?token=secret-link", name, statusCode }, status: statusCode },
+	} as const;
+}
+
+export const unavailable = email.trait("provider", "Resend fails every attempt and echoes the secret link", (engine) =>
+	engine.mail.endpoint.scriptFault("send", echoingLink("internal_server_error", 500), { repeat: true }),
+);
+
+export function answers(status: number, type: string) {
+	return email.trait("provider", `Resend answers ${status} ${type} and quotes the recipient and the secret link`, (engine) =>
+		engine.mail.endpoint.scriptFault("send", echoingLink(type, status)),
 	);
-});
+}
+
+export const unreachable = email.trait("provider", "the connection to Resend drops", (engine) =>
+	engine.mail.endpoint.scriptFault("send", { kind: "drop" }),
+);
 
 export const development = email.trait("provider", "the worker uses the development log mailer", (engine) => {
 	engine.mailer = "log";

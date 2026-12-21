@@ -50,6 +50,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/heavy-lock": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"typescript": "catalog:compiler-api"

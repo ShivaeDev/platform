@@ -4,6 +4,7 @@ import type { Rpc } from "effect/rpc";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { nodeHttpServer } from "#adapters/nodeHttpServer.ts";
+import { aliasRedirect } from "#aliasRedirect.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";
 import { browserTraceRoute } from "#browserTraceRoute.ts";
 import { healthRoute } from "#healthRoute.ts";
@@ -84,6 +85,7 @@ export function servedHost<
 		Effect.gen(function* () {
 			const transport = yield* hostTransport(options);
 			const { bodySize, client, host, trustedProxy } = transport;
+			const aliased = options.aliasHosts === undefined ? undefined : yield* aliasRedirect(options.aliasHosts, trustedProxy);
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
 			const given = options.sessions === undefined ? [] : [options.sessions];
 			const rpcGiven: readonly Layer.Layer<SessionPolicy>[] = given;
@@ -114,7 +116,9 @@ export function servedHost<
 				HttpRouter.toHttpEffect(httpRoutes).pipe(
 					// Building the routes built every repository, so the policy is complete before the server takes a request.
 					Effect.tap(() => sensitive.complete),
-					Effect.map((handler) => HttpServer.serve(handler).pipe(HttpServer.withLogAddress, Layer.provideMerge(server))),
+					Effect.map((handler) =>
+						HttpServer.serve(aliased === undefined ? handler : aliased(handler)).pipe(HttpServer.withLogAddress, Layer.provideMerge(server)),
+					),
 				),
 			).pipe(Layer.provideMerge(application), Layer.provide(Layer.mergeAll(Layer.empty, ...sessions)), Layer.provideMerge(hostHttpServices));
 		}),

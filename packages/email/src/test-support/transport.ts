@@ -1,5 +1,6 @@
 import { Effect, Fiber, Layer } from "effect";
 import type { RetryAt } from "@shivaedev/jobs/server/definition.ts";
+import type { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
@@ -12,7 +13,7 @@ export const transport = storyKit({
 		const held = yield* mail.endpoint.hold("send");
 		const context = yield* Layer.build(mail.mailerLayer);
 		const mailer = yield* Mailer.pipe(Effect.provideContext(context));
-		const sending: { fiber?: Fiber.Fiber<void, MailerError | RetryAt> } = {};
+		const sending: { fiber?: Fiber.Fiber<void, MailerError | PermanentFailure | RetryAt> } = {};
 		return { held, mail, mailer, sending };
 	},
 	inspect: () => ({}),

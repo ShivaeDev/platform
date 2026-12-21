@@ -28,12 +28,12 @@ import type { ShellBrand } from "#client/shellQuery.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
 export interface SessionRouting extends SessionRootOptions {
-	readonly home?: RouteComponent;
-	readonly loadFailure?: ComponentType<FailureLayout>;
-	readonly notices?: ComponentType<{ readonly children: ReactNode }>;
-	readonly parseSearch?: SearchParser;
-	readonly shell?: ComponentType<{ readonly children: ReactNode }>;
-	readonly stringifySearch?: SearchSerializer;
+	readonly home?: RouteComponent | undefined;
+	readonly loadFailure?: ComponentType<FailureLayout> | undefined;
+	readonly notices?: ComponentType<{ readonly children: ReactNode }> | undefined;
+	readonly parseSearch?: SearchParser | undefined;
+	readonly shell?: ComponentType<{ readonly children: ReactNode }> | undefined;
+	readonly stringifySearch?: SearchSerializer | undefined;
 }
 
 export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends ShellQuery = ShellQuery> extends SessionRouting {

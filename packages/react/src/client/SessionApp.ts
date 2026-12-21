@@ -1,15 +1,16 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { Layer } from "effect";
-import { createElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
+import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, useState } from "react";
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
+import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { SessionBoundary, type SessionBoundaryProps } from "#client/sessionBoundary.ts";
-import { type SessionRouting, SIGN_IN, sessionRouter } from "#client/sessionRouter.ts";
+import { type SessionRouting, SIGN_IN } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
-import { RouterProvider } from "#RouterProvider.ts";
+import { useSentPage } from "#client/useSentPage.ts";
 import { signingOut } from "#signInSearch.ts";
 
 export interface SessionAppProps extends SessionRouting {
@@ -20,21 +21,6 @@ export interface SessionAppProps extends SessionRouting {
 	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly recheck: SessionBoundaryProps<unknown, unknown>["recheck"];
 	readonly session: RegisteredSession | null | undefined;
-}
-
-interface RoutedProps extends SessionRouting {
-	readonly auth: RegisteredAuth;
-	readonly connection: AppConnection;
-	readonly history: RouterHistory | undefined;
-	readonly session: RegisteredSession | null | undefined;
-}
-
-function RoutedApp({ connection, session, ...routing }: RoutedProps): ReactNode {
-	const registry = useContext(RegistryContext);
-	const sessionRef = useRef(session);
-	sessionRef.current = session;
-	const [router] = useState(() => sessionRouter({ ...routing, connection, registry, session: () => sessionRef.current }));
-	return createElement(RouterProvider, { router });
 }
 
 function landing(history: RouterHistory | undefined): boolean {
@@ -51,7 +37,7 @@ function land(history: RouterHistory | undefined): void {
 	}
 }
 
-interface SignedOutProps extends Omit<RoutedProps, "connection" | "session"> {
+interface SignedOutProps extends Omit<RoutedProps, "connection" | "onShown" | "preload" | "session"> {
 	readonly app: ClientApp;
 	readonly checking: ReactNode;
 	readonly pending: boolean;
@@ -86,23 +72,61 @@ function returnTarget(history: RouterHistory | undefined): string | undefined {
 	return location.pathname === SIGN_IN ? (new URLSearchParams(location.search).get("returnTo") ?? "/") : undefined;
 }
 
-export function SessionApp({ app, checking = null, history, persist, recheck, session, ...routing }: SessionAppProps): ReactNode {
-	function children(connection: AppConnection): ReactNode {
-		return createElement(RoutedApp, { ...routing, connection, history, session });
-	}
+export function SessionApp({
+	app,
+	auth,
+	checking = null,
+	history,
+	home,
+	loadFailure,
+	notFound,
+	notices,
+	parseSearch,
+	persist,
+	recheck,
+	session: answered,
+	shell,
+	stringifySearch,
+}: SessionAppProps): ReactNode {
+	const routing = { auth, home, loadFailure, notFound, notices, parseSearch, shell, stringifySearch };
+	const redirectTo = returnTarget(history);
+	const { kept, release, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
+	const signedOutPending = pending || kept;
+	const signedOut = useMemo(
+		() =>
+			createElement(SignedOutApp, {
+				app,
+				auth,
+				checking,
+				history,
+				home,
+				loadFailure,
+				notFound,
+				notices,
+				parseSearch,
+				pending: signedOutPending,
+				shell,
+				stringifySearch,
+			}),
+		[app, auth, checking, history, home, loadFailure, notFound, notices, parseSearch, signedOutPending, shell, stringifySearch],
+	);
+	function children(connection: AppConnection): ReactNode {
+		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });
+	}
 	return createElement(SessionBoundary<RegisteredSession, AppConnection>, {
 		children,
 		connect: app.connect,
 		identify,
+		keepSignedOut: kept,
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
 		pending,
 		persist,
 		recheck,
-		redirectTo: returnTarget(history),
+		redirectTo,
 		session: session ?? undefined,
-		signedOut: createElement(SignedOutApp, { ...routing, app, checking, history, pending }),
-		signOut: routing.auth.signOut,
+		signedOut,
+		signOut: auth.signOut,
 		warm: app.warm,
 	});
 }

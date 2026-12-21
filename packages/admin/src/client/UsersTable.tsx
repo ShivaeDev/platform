@@ -1,4 +1,6 @@
+import { useContext } from "react";
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
+import { RoleNamesContext } from "#client/RoleNamesContext.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
 import { UserActions } from "#client/UserActions.tsx";
 import { UserCell } from "#client/UserCell.tsx";
@@ -22,8 +24,12 @@ function UserRole<TRole extends string>({
 	readonly user: typeof DirectoryUser.Type;
 	readonly canChangeRoles: boolean;
 }) {
+	const names = useContext(RoleNamesContext);
+	function nameOf(role: string) {
+		return (Object.hasOwn(names, role) ? names[role] : undefined) ?? role;
+	}
 	if (!canChangeRoles) {
-		return user.role;
+		return nameOf(user.role);
 	}
 	return (
 		<select
@@ -40,7 +46,7 @@ function UserRole<TRole extends string>({
 		>
 			{roles.map((role) => (
 				<option key={role} value={role}>
-					{role}
+					{nameOf(role)}
 				</option>
 			))}
 		</select>

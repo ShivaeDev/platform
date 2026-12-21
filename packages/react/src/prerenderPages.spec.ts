@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { appWith, prerenders } from "#test/prerender/story.ts";
+import { appWith, prerenders, previewImageNamed } from "#test/prerender/story.ts";
 
 prerenders.it(
 	"the build renders each marketing page's copy into its markup and leaves the app's own pages out",
@@ -17,17 +17,56 @@ prerenders.it(
 );
 
 prerenders.it(
-	"a marketing page's head option becomes its document title and meta tags",
+	"a marketing page's head option becomes its document title and meta tags, and its title and description its Open Graph title and description",
 	[appWith("a welcome page, an about page and signed-in app pages")],
 	function* ({ head, prerender }) {
 		yield* prerender();
 
 		yield* outcomes([
-			["about page head", () => head("/about"), '<title>About Tally</title><meta content="What Tally is for" name="description"/>'],
+			[
+				"about page head",
+				() => head("/about"),
+				'<title>About Tally</title><meta content="What Tally is for" name="description"/><meta content="About Tally" property="og:title"/><meta content="What Tally is for" property="og:description"/>',
+			],
 			["welcome page head", () => head("/"), ""],
 		]);
 	},
 );
+
+prerenders.it(
+	"the app's preview image becomes every page's og:image, by the path the build addresses under PUBLIC_URL",
+	[appWith("a welcome page, an about page and signed-in app pages"), previewImageNamed("/social.png")],
+	function* ({ head, prerender }) {
+		yield* prerender();
+
+		yield* outcomes([
+			["welcome page head", () => head("/"), '<meta content="/social.png" property="og:image"/>'],
+			["about page head", () => head("/about"), expect.stringContaining('<meta content="/social.png" property="og:image"/>')],
+		]);
+	},
+);
+
+prerenders.it(
+	"an https preview image becomes every page's og:image as written",
+	[appWith("a welcome page, an about page and signed-in app pages"), previewImageNamed("https://images.example.com/social.png")],
+	function* ({ head, prerender }) {
+		yield* prerender();
+
+		expect(yield* head("/")).toBe('<meta content="https://images.example.com/social.png" property="og:image"/>');
+	},
+);
+
+for (const image of ["social.png", "//images.example.com/social.png", "ftp://example.com/social.png"]) {
+	prerenders.it(
+		`the build refuses ${image} as the preview image, which is neither a path from the site's root nor an http address`,
+		[appWith("a welcome page, an about page and signed-in app pages"), previewImageNamed(image)],
+		function* ({ prerender }) {
+			expect(yield* prerender()).toBe(
+				`refused: the preview image ${image} is neither a path from the site's root, such as /social.png, nor an http or https address`,
+			);
+		},
+	);
+}
 
 prerenders.it("an app with no marketing pages renders none", [appWith("no marketing pages")], function* ({ paths, prerender }) {
 	yield* prerender();

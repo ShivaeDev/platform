@@ -852,6 +852,9 @@ importers:
 
   packages/build:
     dependencies:
+      '@shivaedev/environment':
+        specifier: workspace:*
+        version: link:../environment
       '@shivaedev/heavy-lock':
         specifier: workspace:*
         version: link:../heavy-lock
@@ -2084,6 +2087,9 @@ importers:
       '@effect/sql-sqlite-node':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)
+      '@shivaedev/build':
+        specifier: workspace:*
+        version: link:../build
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes

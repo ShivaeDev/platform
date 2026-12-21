@@ -15,6 +15,7 @@ import {
 } from "#test/prerender/modules.tsx";
 
 interface State {
+	image?: string;
 	modules: readonly ClientModule[];
 	pages: readonly PrerenderedPage[];
 }
@@ -58,7 +59,7 @@ export const prerenders = storyKit({
 		prerender: () =>
 			Effect.gen(function* () {
 				story.tell("the build renders the app's marketing pages");
-				const exit = yield* Effect.exit(prerenderPages(state.modules, { auth }));
+				const exit = yield* Effect.exit(prerenderPages(state.modules, { auth, image: state.image }));
 				if (Exit.isSuccess(exit)) {
 					state.pages = exit.value;
 					return "rendered";
@@ -76,6 +77,14 @@ export function appWith(app: keyof typeof APPS) {
 	return prerenders.trait("app", `an app with ${app}`, (state) =>
 		Effect.sync(() => {
 			state.modules = APPS[app];
+		}),
+	);
+}
+
+export function previewImageNamed(image: string) {
+	return prerenders.trait("app", `the app names ${image} as its link preview image`, (state) =>
+		Effect.sync(() => {
+			state.image = image;
 		}),
 	);
 }

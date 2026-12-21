@@ -1,31 +1,37 @@
+import { createMemoryHistory } from "@tanstack/react-router";
 import { username } from "better-auth/plugins";
 import { Effect, Option, Stream } from "effect";
-import {
-	activityScreenSignal,
-	type ClientActivity,
-	type ClientActivityState,
-	clientActivity,
-	isClientIdle,
-} from "@shivaedev/contract/clientActivity.ts";
+import * as Atom from "effect/reactivity/Atom";
+import { activityScreenSignal, type ClientActivityState, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { clientApp } from "@shivaedev/react/client/app.ts";
+import { clientModule } from "@shivaedev/react/client/module.ts";
+import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
+import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { adminApp, adminScreen } from "#client/adminApp.ts";
 import { UsersView } from "#client/UsersView.ts";
+import { ReadUsers } from "#permissions.ts";
 import { Access } from "#test/Access.ts";
+import { AdminShell } from "#test/AdminShell.tsx";
 import { browserZone } from "#test/browserZone.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
 import { mappedTables } from "#test/mappedTables.ts";
+import { NotFound } from "#test/NotFound.tsx";
 import { makeUsersEngine, usersEngine } from "#test/usersEngine.ts";
 import { availability, rowOf, screenOf, usersReadouts } from "#test/usersScreenReadouts.ts";
 import { UsersPage } from "#users/Page.ts";
 
+type ScreenSignal = ReturnType<typeof activityScreenSignal>;
+
 type Engine = Effect.Success<typeof usersEngine> & {
 	actor: string;
-	activity: Option.Option<ClientActivity>;
+	activity: Option.Option<(settled?: (state: ClientActivityState) => boolean) => ScreenSignal>;
 	container: Option.Option<HTMLElement>;
 	readonly sessions: Map<string, Headers>;
 };
@@ -33,7 +39,7 @@ type Engine = Effect.Success<typeof usersEngine> & {
 function driverFor(engine: Engine, tell: (line: string) => void, settled?: (state: ClientActivityState) => boolean) {
 	// The view's client exists only once the screen opens, after the verbs are made.
 	function signal() {
-		return activityScreenSignal(Option.getOrThrow(engine.activity), settled);
+		return Option.getOrThrow(engine.activity)(settled);
 	}
 	return screenDriver({
 		act: async (action) => {
@@ -53,7 +59,7 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 		create: () =>
 			Effect.map(engineEffect, (engine) => ({
 				...engine,
-				activity: Option.none<ClientActivity>(),
+				activity: Option.none<(settled?: (state: ClientActivityState) => boolean) => ScreenSignal>(),
 				actor: "alice",
 				container: Option.none<HTMLElement>(),
 				sessions: new Map<string, Headers>(),
@@ -166,7 +172,7 @@ const openView = Effect.fnUntraced(function* (engine: Engine) {
 	const protocol = yield* engine.protocolAs(engine.actor);
 	const runtime = yield* clientRuntime;
 	const client = makeClient({ users: UsersPage.contract }, { protocol, runtime, url: "http://localhost/rpc" });
-	engine.activity = Option.some(clientActivity(client));
+	engine.activity = Option.some((settled) => activityScreenSignal(clientActivity(client), settled));
 	const view = yield* render(
 		<UsersView
 			changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}
@@ -187,6 +193,43 @@ export const viewOpen = usersScreen.trait(
 		yield* openView(engine);
 	},
 );
+
+// The view reads the role names its admin area declares, so the area is mounted the way an app mounts it.
+const openInArea = Effect.fnUntraced(function* (engine: Engine, roleNames: Readonly<Record<string, string>>) {
+	const protocol = yield* engine.protocolAs(engine.actor);
+	const runtime = yield* clientRuntime;
+	const usersModule = clientModule({}, () => ({}), {
+		admin: [
+			adminScreen(UsersPage, (users) => {
+				const changeRole = users.changeRole.runtime.fn(users.changeRole.run);
+				return {
+					component: () => <UsersView changeRole={changeRole} deleteUser={users.delete} list={users.list.query} roles={Access.Role.literals} />,
+				};
+			}),
+		],
+	});
+	const area = adminApp({ modules: [usersModule], roleNames, shell: AdminShell });
+	const tracked = yield* connectionActivity(clientApp([usersModule, area], { protocol, runtime, url: "http://localhost/rpc" }));
+	engine.activity = Option.some(tracked.activity);
+	const view = yield* render(
+		<SessionApp
+			app={tracked.app}
+			auth={{ signOut: Atom.fn<void>()(() => Effect.void) }}
+			history={createMemoryHistory({ initialEntries: ["/admin/users"] })}
+			notFound={NotFound}
+			recheck={() => undefined}
+			session={{ user: { id: engine.actor, permissions: [ReadUsers] } }}
+		/>,
+	);
+	engine.container = Option.some(view.container);
+	yield* driverFor(engine, () => undefined).settle();
+});
+
+export function openInAreaNaming(roleNames: Readonly<Record<string, string>>) {
+	return usersScreen.trait("screen", `the users page is open in an admin area that names the roles ${JSON.stringify(roleNames)}`, (engine) =>
+		openInArea(engine, roleNames),
+	);
+}
 
 export const aliceChoseUsername = usernameUsersScreen.trait("users", "alice signed up with the username AliceW; bob has none", (engine) =>
 	engine.setUsername("alice", "AliceW"),

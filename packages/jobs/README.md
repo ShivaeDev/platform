@@ -288,6 +288,19 @@ Set `queue: { maxDeferrals: 20 }` on a queue or schedule to change the default l
 
 A queue handler can use `job.deferralCount` to grow its `RetryAt` backoff without an application column. The count survives worker restarts and native retries; a deferral leaves `job.retryCount` unchanged.
 
+### Fail for good on the first attempt
+
+Fail a queue handler with `PermanentFailure` when another attempt cannot succeed, such as when a provider refuses the content itself:
+
+```ts
+import { Effect } from "effect";
+import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
+
+const refuseAddress = Effect.fail(new PermanentFailure({ reason: "The provider refused the address" }));
+```
+
+The job skips its remaining retries: it goes straight to `failed` and its dead-letter queue, with `reason` as the failure's message in the listings. Its stored `retryLimit` drops to the retries it had used. `retry(queue, id)` still runs it again. When the retries cannot be given up, because the pg-boss client offers no `getDb` or the database refuses the write, the worker logs why and fails the attempt as an ordinary failure, so the job retries as before. Failures that can recover, such as an outage or a wrong credential, belong in an ordinary typed failure, which keeps its retries.
+
 ### One active job per entity
 
 Put related job kinds in one tagged-union queue and choose the entity key in the definition:
@@ -543,7 +556,7 @@ export const failedEmails = (cursor?: string) =>
 	});
 ```
 
-`health` and `counts` say how many jobs failed; these two listings say which ones and why. `failedJobs(queue, options)` lists the queue's jobs in the `failed` state, the ones that used up their retries. `deadLetteredJobs(queue, options)` lists every job in the queue's dead-letter queue. Dead-letter entries live in the `-dlq` queue: each is a new job with its own ID that pg-boss copied there when the original failed for good. Both listings read pg-boss's `job` table on each call, through the jobs Layer's own pg-boss connection and in its configured schema, so applications never query pg-boss tables themselves. A custom client needs the native `getDb` capability for them. Automatic migration and the `pgBossSchema` migration component install the completion trigger that clears resolved copies, including copies whose retained source already completed. Applications using `migrate: false` must apply the component when upgrading.
+`health` and `counts` say how many jobs failed; these two listings say which ones and why. `failedJobs(queue, options)` lists the queue's jobs in the `failed` state: the ones that used up their retries or failed with `PermanentFailure`. `deadLetteredJobs(queue, options)` lists every job in the queue's dead-letter queue. Dead-letter entries live in the `-dlq` queue: each is a new job with its own ID that pg-boss copied there when the original failed for good. Both listings read pg-boss's `job` table on each call, through the jobs Layer's own pg-boss connection and in its configured schema, so applications never query pg-boss tables themselves. A custom client needs the native `getDb` capability for them. Automatic migration and the `pgBossSchema` migration component install the completion trigger that clears resolved copies, including copies whose retained source already completed. Applications using `migrate: false` must apply the component when upgrading.
 
 Each page holds at most `limit` jobs, newest first by creation time; a dead-letter copy is created when its original fails for good. `limit` must be a positive integer. When more jobs remain, `next` is `Some` opaque cursor; pass it back as `cursor` for the following page, and stop when `next` is `None`. Paging continues from the last job it returned, so jobs that fail while you page appear in a fresh listing instead of shifting later pages, and no job appears twice. A malformed cursor or limit fails with `SchemaError` before pg-boss is called.
 
@@ -620,6 +633,7 @@ Import the module that defines the name; the package has no root entry.
 | `@shivaedev/jobs/display.ts`                              | `QueueDisplay`, `SubjectColumn`                                                                                                                                                                                                          |
 | `@shivaedev/jobs/JobFailure.ts`                           | `JobFailure`: the schema of a failed job's stored output.                                                                                                                                                                                |
 | `@shivaedev/jobs/server/definition.ts`                    | `defineQueue`, `jobContext`, `RetryAt`; `DefineQueueOptions`, `JobContext`, `JobPayloadSchema`, `JobRegistration`, `PayloadParts`, `QueueDefinition`, `QueueWorker`, `RegistrationRequirements`, `ScheduleDefinition`, `ScheduledWorker` |
+| `@shivaedev/jobs/server/PermanentFailure.ts`              | `PermanentFailure`: the failure that gives up a job's remaining retries.                                                                                                                                                                 |
 | `@shivaedev/jobs/server/service.ts`                       | `makePgBoss`, `pgBossLayer`; `PgBossDefinition`, `PgBossLayerOptions`, `PgBossOptions`, `PgBossService`                                                                                                                                  |
 | `@shivaedev/jobs/server/PgBoss.ts`                        | `PgBoss`: the shared client Context service.                                                                                                                                                                                             |
 | `@shivaedev/jobs/server/JobsClientFactory.ts`             | `JobsClientFactory`: the client factory `pgBossLayer` uses, defaulting to `defaultClientFactory`.                                                                                                                                        |

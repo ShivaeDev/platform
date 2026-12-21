@@ -18,6 +18,7 @@ export interface HostState {
 	address: unknown;
 	adminSession: { role: string; unavailable: boolean };
 	agent?: Agent;
+	aliasHosts?: readonly string[];
 	applicationClockWakeups: number;
 	applicationName?: string;
 	assets?: string | AssetOptions;
