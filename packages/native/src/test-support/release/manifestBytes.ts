@@ -24,7 +24,7 @@ function child(name: string, content: readonly Buffer[]): Buffer {
 }
 
 // The manifest and the string resources the way aapt2 puts them into an app bundle.
-export function manifestBytes({ build, classes, debuggable, id, links, permissions, statements, version }: BundleManifest): Buffer {
+export function manifestBytes({ build, classes, id, links, permissions, statements, version }: BundleManifest): Buffer {
 	const filters = links.map((data) =>
 		child("intent-filter", [
 			attribute("autoVerify", "true"),
@@ -42,7 +42,6 @@ export function manifestBytes({ build, classes, debuggable, id, links, permissio
 		attribute("package", id),
 		...permissions.map((permission) => child("uses-permission", [attribute("name", permission)])),
 		child("application", [
-			...(debuggable ? [attribute("debuggable", "true")] : []),
 			...classes.map((name) => child("service", [attribute("name", name)])),
 			child("activity", [attribute("name", ".MainActivity"), ...filters]),
 			...(statements === undefined ? [] : [child("meta-data", [attribute("name", "asset_statements"), attribute("resource", statements)])]),

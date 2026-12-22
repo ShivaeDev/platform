@@ -1,4 +1,5 @@
 import { expect } from "@effect/vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
@@ -51,7 +52,7 @@ const NAMED = {
 
 const MISNAMED = {
 	".railway/helpers.ts": ["export default function infrastructure() {}", '"helpers" does not name its export infrastructure.'],
-	".railway/nested/railway.ts": ["export default function infrastructure() {}", '"railway" repeats its folder ".railway".'],
+	".railway/nested/railway.ts": ["export default function railway() {}", '"railway" repeats its folder ".railway".'],
 	"packages/app/src/Helpers.ts": [
 		"export function list() {} export function count() {}",
 		'"Helpers" exports several things, so it is a topic file named in camelCase, such as helpers.ts.',
@@ -115,8 +116,11 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(namedAfterExport);
 
-		yield* assertThat(Object.fromEntries(findings.map(({ file, message }) => [file, message])), (actual) =>
-			actual.toEqual(Object.fromEntries(Object.entries(MISNAMED).map(([path, [, reason]]) => [path, expect.stringContaining(reason)]))),
+		yield* outcomes(
+			Object.entries(MISNAMED).map(
+				([path, [, reason]]) =>
+					[path, findings.filter(({ file }) => file === path).map(({ message }) => message), [expect.stringContaining(reason)]] as const,
+			),
 		);
 	},
 );

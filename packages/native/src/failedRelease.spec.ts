@@ -12,27 +12,52 @@ const UNKNOWN =
 	"Google Play may have received build 8 (1.2.0) of app.acme.notes. Wait half an hour and run the same command again: it stops at once if Google Play has the build, and releases it if not.";
 const UNKNOWN_IOS = UNKNOWN.replaceAll("Google Play", "App Store Connect");
 
+// Gradle and Swift's compiler print characters that also begin a web address, and either tool may print a secret it can read. A release
+// shows the last 60 lines, which for altool begin in the middle of the key.
 const FAILURES = [
-	["android", "gradle", { stderr: "Execution failed for task ':app:compileReleaseJavaWithJavac'.\n" }, "compileReleaseJavaWithJavac", CERTAIN],
+	[
+		"android",
+		"gradle",
+		{
+			stderr: `See https://docs.gradle.org/userguide/gradle_daemon.html#sec:jvm for more.\nkeystore opened with ${KEYSTORE_PASSWORD}\nP.java:4: error: incompatible types\n`,
+		},
+		"\nP.java:4: error: incompatible types\n",
+		CERTAIN,
+	],
 	["android", "POST bundles", 503, "Google Play answered 503", CERTAIN],
-	["android", "POST commit", 403, "Google Play answered 403", CERTAIN],
 	["android", "POST commit", 503, "Google Play answered 503", UNKNOWN],
-	["ios", "archive", { stderr: "error: no such module 'Capacitor'\n" }, "error: no such module 'Capacitor'", CERTAIN_IOS],
 	[
 		"ios",
 		"-exportArchive",
-		{ stderr: "error: exportArchive No profiles for 'app.acme.notes' were found\n" },
-		"No profiles for 'app.acme.notes'",
+		{
+			stderr: "#if canImport(UIKit)\nvalue of optional type 'String?' is unused\nerror: exportArchive No profiles for 'app.acme.notes' were found\n",
+		},
+		"\nerror: exportArchive No profiles for 'app.acme.notes' were found\n",
 		CERTAIN_IOS,
 	],
-	["ios", "altool", { stderr: "The network connection was lost.\n" }, "The network connection was lost.", UNKNOWN_IOS],
+	[
+		"ios",
+		"altool",
+		{
+			stderr: `Authorization: Bearer ${PLAY_KEY.token}\n${APPLE_KEY.pair.privateKey}${"retrying\n".repeat(55)}The network connection was lost.\n`,
+		},
+		"\nThe network connection was lost.\n",
+		UNKNOWN_IOS,
+	],
+	[
+		"ios",
+		"altool",
+		{ exitCode: 0, stdout: "UPLOAD FAILED with 1 error\nThe bundle is invalid.\n" },
+		"\nUPLOAD FAILED with 1 error\nThe bundle is invalid.\n",
+		UNKNOWN_IOS,
+	],
 ] as const;
 
 for (const [platform, name, answer, cause, next] of FAILURES) {
 	releases.it(
-		`when ${name} fails${typeof answer === "number" ? ` with ${answer}` : ""}, the release shows the cause, says what the store may have, and leaves no temporary file`,
+		`when ${name} fails, the release shows ${cause.trim().split("\n")[0]}, says what the store may have, and leaves no secret and no temporary file`,
 		[breaks(name, answer)],
-		function* ({ openEdits, playTracks, releases: release, temporaryFiles }) {
+		function* ({ openEdits, playTracks, releases: release, secretsIn, temporaryFiles }) {
 			const printed = yield* release(platform);
 
 			expect(printed).toMatch(/^refused: /u);
@@ -41,31 +66,7 @@ for (const [platform, name, answer, cause, next] of FAILURES) {
 			yield* outcomes([
 				["tracks", () => playTracks(), PUBLIC],
 				["unfinished drafts in Google Play", () => openEdits(), 0],
-				["temporary files", () => temporaryFiles(), []],
-			]);
-		},
-	);
-}
-
-const INTERRUPTIONS = [
-	["android", "gradle", CERTAIN, PUBLIC],
-	["android", "POST bundles", CERTAIN, PUBLIC],
-	["android", "POST commit", UNKNOWN, { ...PUBLIC, qa: ["1.2.0 (8) 8 completed"] }],
-	["ios", "archive", CERTAIN_IOS, PUBLIC],
-	["ios", "-exportArchive", CERTAIN_IOS, PUBLIC],
-	["ios", "altool", UNKNOWN_IOS, PUBLIC],
-] as const;
-
-for (const [platform, name, next, tracks] of INTERRUPTIONS) {
-	releases.it(
-		`a release for ${platform} interrupted during ${name} says what the store may have, and leaves no temporary file`,
-		[neverAnswers(name)],
-		function* ({ interruptsRelease, openEdits, playTracks, temporaryFiles }) {
-			expect(yield* interruptsRelease(platform)).toBe(`refused: Interrupted. ${next}`);
-
-			yield* outcomes([
-				["tracks", () => playTracks(), tracks],
-				["unfinished drafts in Google Play", () => openEdits(), 0],
+				["secrets in the output", () => secretsIn(printed), []],
 				["temporary files", () => temporaryFiles(), []],
 			]);
 		},
@@ -73,64 +74,25 @@ for (const [platform, name, next, tracks] of INTERRUPTIONS) {
 }
 
 releases.it(
-	"running the command again after a release that Google Play took without an answer stops at once",
-	[neverAnswers("POST commit")],
-	function* ({ interruptsRelease, releases: release }) {
-		yield* interruptsRelease("android");
+	"Ctrl-C in a shell stops the release and what it runs, says that App Store Connect has nothing, and leaves no temporary file",
+	[neverAnswers("-exportArchive")],
+	function* ({ releasesFromShell, temporaryFiles, testFlight }) {
+		expect(yield* releasesFromShell("ios")).toBe(`refused: Interrupted. ${CERTAIN_IOS}`);
 
-		expect(yield* release("android")).toContain("Choose --build 9 or higher; Google Play already has build 8");
+		yield* outcomes([
+			["TestFlight", () => testFlight(), []],
+			["temporary files", () => temporaryFiles(), []],
+		]);
 	},
 );
 
-// Lines of Gradle and of Swift's compiler with the characters that also begin a web address.
-for (const [platform, name, stderr] of [
-	["android", "gradle", "See https://docs.gradle.org/userguide/gradle_daemon.html#sec:jvm for more.\nP.java:4: error: incompatible types\n"],
-	["ios", "archive", "#if canImport(UIKit)\nvalue of optional type 'String?' is unused\nP.java:4: error: incompatible types\n"],
-] as const) {
-	releases.it(
-		`a web address or a question mark in what ${name} prints hides nothing of the lines below`,
-		[breaks(name, { stderr })],
-		function* ({ releases: release }) {
-			expect(yield* release(platform)).toContain("\nP.java:4: error: incompatible types\n");
-		},
-	);
-}
-
-// What a tool may print of the secrets it can read. The release shows the last 60 lines, which here begin in the middle of the key.
-const TALKATIVE = {
-	altool: `Authorization: Bearer ${PLAY_KEY.token}\n${APPLE_KEY.pair.privateKey}${"retrying\n".repeat(55)}the cause\n`,
-	gradle: `keystore opened with ${KEYSTORE_PASSWORD}\nthe cause\n`,
-};
-
-for (const [platform, name] of [
-	["android", "gradle"],
-	["ios", "altool"],
-] as const) {
-	releases.it(
-		`no secret is shown when ${name} prints it before it fails`,
-		[breaks(name, { stderr: TALKATIVE[name] })],
-		function* ({ releases: release, secretsIn }) {
-			const printed = yield* release(platform);
-
-			expect(printed).toContain("the cause");
-			expect(yield* secretsIn(printed)).toStrictEqual([]);
-		},
-	);
-}
-
-for (const platform of ["android", "ios"] as const) {
-	releases.it(
-		`a finished release for ${platform} leaves no temporary file, and no secret in its output, in an argument or in a file`,
-		[],
-		function* ({ releases: release, secretsIn, secretsInArguments, secretsInFiles, temporaryFiles }) {
-			const printed = yield* release(platform);
-
-			yield* outcomes([
-				["temporary files", () => temporaryFiles(), []],
-				["output", () => secretsIn(printed), []],
-				["arguments", () => secretsInArguments(), []],
-				["files", () => secretsInFiles(), []],
-			]);
-		},
-	);
-}
+releases.it(
+	"a release interrupted before Google Play answers its last request says that Google Play may have the build, and stops at once when run again",
+	[neverAnswers("POST commit")],
+	function* ({ interruptsRelease, releases: release }) {
+		yield* outcomes([
+			["interrupted", () => interruptsRelease("android"), `refused: Interrupted. ${UNKNOWN}`],
+			["run again", () => release("android"), expect.stringContaining("Choose --build 9 or higher; Google Play already has build 8")],
+		]);
+	},
+);

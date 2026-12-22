@@ -1,4 +1,5 @@
 import { expect } from "@effect/vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
@@ -48,16 +49,26 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(namedAfterExport);
 
-		yield* assertThat(Object.fromEntries(findings.map(({ file, message }) => [file, message])), (actual) =>
-			actual.toEqual(Object.fromEntries(Object.entries(MISNAMED).map(([path, [, reason]]) => [path, expect.stringContaining(reason)]))),
+		yield* outcomes(
+			Object.entries(MISNAMED).map(
+				([path, [, reason]]) =>
+					[path, findings.filter(({ file }) => file === path).map(({ message }) => message), [expect.stringContaining(reason)]] as const,
+			),
 		);
 	},
 );
 
-ruleStory.it("files/named-after-export treats a computed value as a runtime export", [repositoryHas(...COMPUTED)], function* ({ check, messages }) {
-	yield* check(namedAfterExport);
+ruleStory.it("files/named-after-export treats a computed value as a runtime export", [repositoryHas(...COMPUTED)], function* ({ check }) {
+	const findings = yield* check(namedAfterExport);
 
-	yield* assertThat(yield* messages(), (actual) =>
-		actual.toEqual(COMPUTED.map(() => expect.stringContaining('"timeouts" does not name its export TIMEOUTS.'))),
+	yield* outcomes(
+		COMPUTED.map(
+			({ path }) =>
+				[
+					path,
+					findings.filter(({ file }) => file === path).map(({ message }) => message),
+					[expect.stringContaining('"timeouts" does not name its export TIMEOUTS.')],
+				] as const,
+		),
 	);
 });
