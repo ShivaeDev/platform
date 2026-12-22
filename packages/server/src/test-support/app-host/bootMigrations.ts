@@ -1,3 +1,4 @@
+import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Clock, type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Queue, type Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
@@ -12,7 +13,11 @@ import { logWords } from "#test/app-host/traceVerbs.ts";
 
 interface MigrationHost {
 	readonly lifecycle: string[];
-	readonly migrations: { readonly components: SchemaComponent[]; readonly loader: ReturnType<typeof migrationLoader>; readonly table: string };
+	readonly migrations: {
+		readonly components: SchemaComponent<PgClient.PgClient>[];
+		readonly loader: ReturnType<typeof migrationLoader>;
+		readonly table: string;
+	};
 	readonly table: string;
 	readonly url: Redacted.Redacted;
 }

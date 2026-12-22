@@ -130,7 +130,7 @@ A paused worker keeps its process registered with sql's worker release while act
 
 Worker registrations drain concurrently when their Layer closes. `stop.timeout` bounds each drain in milliseconds, defaulting to 30 seconds. Work that finishes within that budget completes normally. At the timeout, the adapter logs a warning naming the queue and interrupts its in-flight Effect fibers before releasing their services. Keep handlers interruptible, as described under [batch expiry](#size-batches-against-expiry). After the drain, shutdown waits for pg-boss's connections to close, for at most two seconds.
 
-The component installs or upgrades pg-boss through the provided Effect SQL client without starting workers or schedules. Put it in the `components` of `makePostgresTestLayer`'s migrations too, so stories inherit the schema from the migrated template:
+The component installs or upgrades the schema with pg-boss itself, without starting workers or schedules. It opens a connection of its own to the database of the provided `PgClient`, so a stand-in `SqlClient` is not enough. Put it in the `components` of `makePostgresTestLayer`'s migrations too, so stories inherit the schema from the migrated template:
 
 ```ts
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
@@ -141,7 +141,7 @@ const testLayer = makePostgresTestLayer({
 });
 ```
 
-Installation fails with `PgBossError` whose `operation` is `"install"`. The schema defaults to `"pgboss"`. Repeating installation preserves existing jobs. Upgrades apply pg-boss's migration SQL and concurrent index builds, including partition indexes, before returning. Pending index commands are recorded in pg-boss's BAM table in the same transaction as the schema version. A retry resumes unfinished commands and repairs invalid indexes left by failed builds, even when the schema version has already committed.
+Installation fails with `PgBossError` whose `operation` is `"install"`. The schema defaults to `"pgboss"`. Repeating installation preserves existing jobs. An upgrade returns only when pg-boss has also built its new indexes. A failed build fails the installation. Installing again resumes the unfinished builds and repairs an index that the failed one left invalid; within ten seconds of the failure it first waits for the rest of that time.
 
 After installation, pass the same schema and `migrate: false` to `pgBossLayer` to start producers and workers without schema installation or migration. Startup fails if the schema is missing. Ordinary Layer startup retains pg-boss's default migration behavior when `migrate` is omitted.
 
