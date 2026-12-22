@@ -760,9 +760,9 @@ The phone loads a new page at its start, so the part puts the person back where 
 
 #### What a phone refuses
 
-The phone holds only the public key, in the page and in the plugin's native code. The page refuses a release that the private key did not sign or that was changed after signing, one for another app, another host or another channel, one dated more than a day ahead of the phone's clock, and one built no later than the page it runs. The plugin's native code installs only an archive whose SHA-256 and AES key come in blocks that the private key made, so not even a script that runs in the page, such as one that a flaw let in, can install a page that the key did not seal. A failed check or download is written to the host's error log through `/_platform/errors`, as the page's own errors are, and the next check tries again. A damaged download blocks nothing.
+The phone holds only the public key, in the page and in the plugin's native code. The page refuses a release that the private key did not sign or that was changed after signing, one for another app, another host or another channel, one dated more than a day ahead of the phone's clock, and one built no later than the page it runs. The plugin's native code installs only an archive whose SHA-256 and AES key come in blocks that the private key made. A failed check or download is written to the host's error log through `/_platform/errors`, as the page's own errors are, and the next check tries again. A damaged download blocks nothing.
 
-A page knows its own version from its `index.html`, which the signed SHA-256 covers, and not from the label the plugin keeps, which whoever calls the plugin chooses. A script in the page can still start a page that the key sealed before. That page then runs as what it is, and the next check brings the newest. A release carries no expiry: whoever controls what the host answers can serve any earlier release that is newer than a phone's page, or none, so the host is part of what you trust.
+A release carries no expiry: whoever controls what the host answers can serve any earlier release that is newer than a phone's page, or none, so the host is part of what you trust.
 
 #### An update that does not start
 
@@ -788,7 +788,7 @@ A page update cannot change native code. A page that calls a plugin the installe
 
 Without the private key no installed app takes another update. Make a new pair with `updates keys`, put its public key into the declaration and raise `minimumBuild` to the next store build. Deploy the site with the new key first, then release that store build: `release` refuses a build whose host serves an update that the declared key did not sign. Phones with an older build refuse what the new key signs and keep their page, and the host's error log shows each refusal, until the person installs the new build from the store. The `storeUpdates` part offers it to them.
 
-A leaked key lets whoever has it seal pages that installed apps take: from your host, or through a script that a flaw lets into the page. Take the same steps at once, because the older builds trust the leaked key until people update them.
+A leaked key lets whoever has it make pages that installed apps take. Take the same steps at once, because the older builds trust the leaked key until people update them.
 
 An application tests its screens against updates with `fakeUpdates` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#phones).
 

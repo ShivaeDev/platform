@@ -11,7 +11,7 @@ function signedBlock(key: KeyObject, data: Uint8Array): Buffer {
 }
 
 // What the updater's plugin needs before its native code installs an archive: the archive encrypted, the AES key and the archive's SHA-256
-// each in a block that only the private key can make. A page script that hands the plugin an archive of its own has neither block.
+// each in a block that only the private key can make.
 // The key and the IV come from the private key and the page, so the same page always makes the same file and a host or a cache that still
 // holds an earlier one serves what the release names. The cause of a failure is dropped, because Node may quote the key in it.
 export function sealArchive(archive: Uint8Array, sha256: string, pem: Redacted.Redacted) {
