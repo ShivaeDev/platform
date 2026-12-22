@@ -73,14 +73,6 @@ const One = query("one", {
 	},
 });
 
-const OfDay = query("ofDay", {
-	payload: { day: Schema.Number, owner: Schema.String },
-	*run({ day, owner }) {
-		const { findMany } = yield* noteRepository;
-		return yield* reading(`${owner}'s day ${day}`, Effect.map(findMany({ ...byId, where: { day, owner } }), texts));
-	},
-});
-
 const Wall = query("wall", {
 	*run() {
 		const { findMany } = yield* noteRepository;
@@ -121,7 +113,7 @@ const Unmarked = query("unmarked", {
 	},
 });
 
-export const queries = [Of, All, Mine, One, OfDay, Wall, Lists, Shared, Unmarked] as const;
+export const queries = [Of, All, Mine, One, Wall, Lists, Shared, Unmarked] as const;
 
 const plain = { rejections: {}, success: Schema.String } as const;
 const personal = { rejections: { Unauthorized }, success: Schema.String } as const;
@@ -130,7 +122,6 @@ export const queryWire = {
 	lists: { rejections: { NotFound, Unauthorized }, success: Schema.String },
 	mine: personal,
 	of: plain,
-	ofDay: plain,
 	one: plain,
 	shared: personal,
 	unmarked: plain,
