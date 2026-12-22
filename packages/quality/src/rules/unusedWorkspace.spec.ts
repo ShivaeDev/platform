@@ -29,7 +29,6 @@ const ROOT = [
 const APP = [
 	{
 		content: JSON.stringify({
-			bin: { app: "./dist/launch.js" },
 			dependencies: { "left-pad": "1.3.0" },
 			imports: {
 				"#*.tsx": { [SOURCE]: "./src/*.tsx", default: "./dist/*.js", types: "./dist/*.d.ts" },
@@ -62,7 +61,6 @@ Number.isFinite(view + used);
 	{ content: "export const used = 1;\nexport const unused = 2;\nexport type Unused = string;\n", path: "packages/app/src/values.ts" },
 	{ content: "export const view = 1;\nexport const unusedView = 2;\n", path: "packages/app/src/view.tsx" },
 	{ content: "export const view = 1;\nexport const unusedView = 2;\n", path: "packages/app/dist/view.js" },
-	{ content: "Number.isFinite(1);\n", path: "packages/app/src/launch.ts" },
 	{ content: "Number.isFinite(1);\n", path: "packages/app/src/fromRoot.ts" },
 	{ content: "export const story = 1;\n", path: "packages/app/src/view.stories.ts" },
 	{ content: "export const helper = 1;\n", path: "packages/app/src/test-support/helper.ts" },
@@ -72,14 +70,19 @@ Number.isFinite(view + used);
 ];
 
 const NEIGHBOURS = [
-	{ content: '{"name":"tool","private":true,"type":"module"}\n', path: "packages/tool/package.json" },
+	{
+		content: `{"name":"tool","private":true,"type":"module","bin":"./dist/cli.js","imports":{"#*.ts":{"${SOURCE}":"./src/*.ts","default":"./dist/*.js"}}}`,
+		path: "packages/tool/package.json",
+	},
+	{ content: 'import { flags } from "#flags.ts";\nNumber.isFinite(flags);\n', path: "packages/tool/src/cli.ts" },
+	{ content: "export const flags = 1;\n", path: "packages/tool/src/flags.ts" },
 	{ content: "Number.isFinite(1);\n", path: "packages/tool/src/fromSibling.ts" },
 	{
 		content: `{"name":"library","type":"module","exports":{"./*.ts":{"${SOURCE}":"./src/*.ts","types":"./dist/*.d.ts","default":"./dist/*.js"}}}`,
 		path: "packages/library/package.json",
 	},
 	{ content: "export const publicValue = 1;\n", path: "packages/library/src/publicValue.ts" },
-	{ content: '{"name":"exact","type":"module","exports":{".":"./src/publicValue.ts"}}', path: "packages/exact/package.json" },
+	{ content: '{"name":"exact","type":"module","exports":{".":"./dist/publicValue.js"}}', path: "packages/exact/package.json" },
 	{ content: "export const publicValue = 1;\n", path: "packages/exact/src/publicValue.ts" },
 ];
 

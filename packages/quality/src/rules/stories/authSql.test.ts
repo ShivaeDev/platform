@@ -42,7 +42,7 @@ sql\`SELECT overlay("account" placing "user" FROM "session") FROM notes\`;
 sql\`GRANT SELECT ON orders TO "session", "user"\`;
 sql\`REVOKE ALL ON TABLE orders FROM "account", "verification"\`;
 sql\`GRANT USAGE ON SCHEMA "session", "account" TO app_role\`;
-sql\`REVOKE EXECUTE ON FUNCTION app_total(), public."account"() FROM app_role\`;
+sql\`REVOKE EXECUTE ON FUNCTION app_total, public."account" FROM app_role\`;
 sql\`CREATE INDEX notes_idx ON notes(id); GRANT USAGE ON SCHEMA "session", "account" TO app_role\`;
 `,
 	path: "src/accounts.ts",
