@@ -192,7 +192,7 @@ The dev server shows the same message over the page as soon as the browser asks 
 
 ## Prerendered marketing pages
 
-An app with [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#marketing-pages) exports them from `src/client/prerender.ts`:
+An app with [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript) exports them from `src/client/prerender.ts`:
 
 ```ts
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";

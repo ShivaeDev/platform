@@ -573,7 +573,7 @@ Always take the provider from the mount's `sessions`, even without a sign-in pol
 
 A native client keeps its signed credential behind identity's credential port and hands its storage to one Layer. `SessionCredential` from `@shivaedev/identity/client/SessionCredential.ts` is shaped like `SessionMemory`: `read`, `write` and `clear` Effects that fail with `SessionCredentialUnavailable`. In a phone app, [`startNative`](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) makes that Layer over the iOS Keychain and Android's Keystore and hands it to the application. Any other shell writes its own over the system's secure storage, in its `adapters/`; never use localStorage, sessionStorage or IndexedDB.
 
-Pass that Layer to the Better Auth client as a plugin, and to [`nameHost`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell) through `storedCredential`, so the contract clients, error reports and traces reach the same host. `startNative` names the host itself; another shell calls `nameHost` before the first render. When the mount captures [account preferences](#account-preferences-and-logical-days), install the same `preferencesPlugin()` the browser uses on the native auth client too, so the device's timezone and locale are captured at sign-in:
+Pass that Layer to the Better Auth client as a plugin, and to [`nameHost`](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) through `storedCredential`, so the contract clients, error reports and traces reach the same host. `startNative` names the host itself; another shell calls `nameHost` before the first render. When the mount captures [account preferences](#account-preferences-and-logical-days), install the same `preferencesPlugin()` the browser uses on the native auth client too, so the device's timezone and locale are captured at sign-in:
 
 ```ts
 import { createAuthClient } from "better-auth/client";
@@ -811,7 +811,7 @@ The failure's `_tag` remains `AuthFailure`; its `code` union includes the declar
 
 `authSession` returns a session Effect that preserves returned provider errors and maps rejected Promises to `AuthUnavailable` from `@shivaedev/errors/taxonomy.ts`. Both adapters pass Effect's abort signal to the supplied client function. It decodes `user.permissions` through `PermissionSession` from `@shivaedev/identity/PermissionSession.ts` while preserving the provider's session and user data. Its `SessionWithPermissions<A>` type is exported from the adapter. Missing grants stay optional, malformed grants fail with `AuthUnavailable`, and a successful `null` means signed out. The reader must return a nullable session with a `user` object; use `authCall` for other payloads.
 
-React's `authAction` and `authSession` consume these Effects to create atoms. See [React's Better Auth usage](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#better-auth-actions).
+React's `authAction` and `authSession` consume these Effects to create atoms. See [react's session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md).
 
 #### Start from the last verified session
 
@@ -1037,7 +1037,7 @@ Tracing uses the RPC headers for correlation. `requestTracingLayer()` accepts `x
 
 Caller-chosen request ids are correlation data. Keep authorization tied to the authenticated identity.
 
-The app host of `@shivaedev/server` adds this tracing to its RPC group and continues the caller's W3C trace; react's [action tracing](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#trace-an-action-across-rpcs) follows one browser action through RPC, SQL and a queued job.
+The app host of `@shivaedev/server` adds this tracing to its RPC group and continues the caller's W3C trace; react's [action tracing](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#traces) follows one browser action through RPC, SQL and a queued job.
 
 ### Reference users from app tables
 

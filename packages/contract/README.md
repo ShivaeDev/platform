@@ -475,7 +475,7 @@ export const client = makeClient({ notes: Notes, tasks: Tasks });
 export const notes = client.api.notes;
 ```
 
-Save it as `session.ts`. In a browser the client connects to `/rpc` on the page's origin, so browser code passes no URL. A native shell names its host once with [`nameHost`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell), and its clients connect there with its credential. Story kits and Node callers pass `url` or `protocol`; without one, or a named host, a client outside a page fails when it is first used and says which to pass.
+Save it as `session.ts`. In a browser the client connects to `/rpc` on the page's origin, so browser code passes no URL. In an installed phone app, [`startNative`](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) names the host once, and the clients connect there with its credential. Story kits and Node callers pass `url` or `protocol`; without one, or a named host, a client outside a page fails when it is first used and says which to pass.
 
 A binding's type depends only on its contract: `ContractClient<typeof Notes>` from the same module is the type of `client.api.notes` in every client whose record holds `Notes`, because every client made this way has the same service identity, `ContractsClient`. A screen typed with it accepts the binding of any client that contains the contract:
 
@@ -694,7 +694,7 @@ const self = preferences.self.query(undefined);
 const save = preferences.save.run({ title: "My preferences" });
 ```
 
-`registry` is the atom registry that owns the session's queries; a record that holds a session-scoped contract does not compile without it. In React, `SessionBoundary` supplies that registry to `connect`, as [react's session-scoped bindings](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#session-scoped-bindings) show.
+`registry` is the atom registry that owns the session's queries; a record that holds a session-scoped contract does not compile without it. In React, `SessionBoundary` supplies that registry to `connect`, as [react's session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#a-screen-without-sessionapp) shows.
 
 No owner or client key scope is accepted from a request. The database app host uses plain repository keys for every subscriber and rechecks each subscriber’s read policy before delivery.
 
@@ -704,7 +704,7 @@ Server subscriptions and committed writes use the same plain record, list and bu
 
 ### Compose feature bindings
 
-An application composes its feature modules with react's `clientApp`, as [react's client modules](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#an-applications-client-modules) describe; it builds the one connection over every module's bindings with `composeBindings(client, bindings)` from `@shivaedev/contract/composeBindings.ts`. The returned object keeps the client's fields and types and carries an explicit list of bound APIs. `liveBindings(connection)` reads this list; without an explicit list it finds bindings through nested object properties and arrays at any depth. It visits shared objects once and handles cycles. Explicit lists remain authoritative at each composition.
+An application composes its feature modules with react's `clientApp`, as [react's client modules](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address) describe; it builds the one connection over every module's bindings with `composeBindings(client, bindings)` from `@shivaedev/contract/composeBindings.ts`. The returned object keeps the client's fields and types and carries an explicit list of bound APIs. `liveBindings(connection)` reads this list; without an explicit list it finds bindings through nested object properties and arrays at any depth. It visits shared objects once and handles cycles. Explicit lists remain authoritative at each composition.
 
 ### 4. Server-pushed live queries
 

@@ -86,7 +86,7 @@ void Effect.runPromise(start);
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
 - **`Effect.never` keeps the app running.** When the scope closes, the app lets go of the phone.
 - **`showStartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button.
-- **Add [browser traces](https://github.com/ShivaeDev/platform/tree/main/packages/react#browser-traces) in `startApp`**, before the first render. At the top of a module the page may not know its host yet, and the traces do not reach it.
+- **Add [browser traces](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#traces) in `startApp`**, before the first render. At the top of a module the page may not know its host yet, and the traces do not reach it.
 
 `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 
@@ -127,7 +127,7 @@ The rest needs a hand from your pages:
 - **Android's back gesture closes an open dialog first.** A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape. Write `inert` on a closed drawer that is only moved off the screen, or back tries to close it.
 - **The status bar's text is light while `<html>` has the class `dark`.** Give `<html>` or `<body>` a background color, because the area behind the bars takes it.
 - **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. On a computer they are 0.
-- **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#name-the-host-of-a-native-shell)**, such as an invite. The page's own address means nothing outside the phone.
+- **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app)**, such as an invite. The page's own address means nothing outside the phone.
 - **Leave out what only a browser needs**, such as a button that gets the app, while `installedPage()` from `@shivaedev/react/client/hostOrigin.ts` is `true`.
 
 ## Run it on a phone
