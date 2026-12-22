@@ -35,6 +35,7 @@ export const makeLimiter = Effect.gen(function* () {
 		attempt,
 		burst: (count: number, options: RateLimitOptions) =>
 			Effect.forEach(Array.from({ length: count }), () => attempt(options), { concurrency: "unbounded" }),
+		forget: (key: string = limit.key) => store.forget(key),
 		invalid: (options: RateLimitOptions) =>
 			rateLimit(options).pipe(
 				Effect.provideService(Store, store),

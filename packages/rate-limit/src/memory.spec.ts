@@ -70,3 +70,13 @@ memory.it("the JSON RPC client decodes a rate-limit refusal as the shared TooMan
 memory.it("an attempt is traced as RateLimit.consume", [], function* ({ spanNamesOfAttempt }) {
 	expect(yield* spanNamesOfAttempt()).toStrictEqual(expect.arrayContaining(["RateLimit.consume"]));
 });
+
+memory.it("forgetting alice's attempts opens her window again, and forgetting bob's does not", [], function* ({ attempt, forget, useUpWindow }) {
+	yield* useUpWindow();
+	yield* forget("notes:bob");
+	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });
+
+	yield* forget();
+
+	expect(yield* attempt()).toBe("admitted");
+});

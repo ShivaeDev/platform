@@ -55,14 +55,16 @@ import { startApp } from "#client/startApp.tsx";
 import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone(container: Element) {
-	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential })));
+	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth(credential)));
 }
 ```
 
-`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web:
+`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web. `hostOrigin()` is your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you:
 
 ```ts
-const client = createAuthClient({ baseURL: baseUrl, plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
+import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
+
+const client = createAuthClient({ baseURL: hostOrigin(), plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
 ```
 
 The page's entry, `src/client/main.tsx`, chooses between the two:
@@ -77,7 +79,7 @@ const start = Effect.gen(function* () {
 			Effect.scoped,
 		);
 	}
-	startApp(container, makeAuth({ baseUrl: window.location.origin }));
+	startApp(container, makeAuth());
 });
 
 void Effect.runPromise(start);
@@ -111,7 +113,7 @@ export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), opt
 ```ts
 import { nativeAssociation } from "@shivaedev/native/server/nativeAssociation.ts";
 
-const host = appHost({ group, handlers, routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions });
+return { routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions } satisfies WebOptions;
 ```
 
 The page's address on the phone is `app.` before your host without its `www.`, here `app.notes.example.com`. Serve nothing there: Android answers every request to it from the app.
