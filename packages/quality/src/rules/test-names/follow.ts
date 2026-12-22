@@ -21,12 +21,16 @@ const TestsFollowOptions = Schema.Struct({
 });
 
 function siblingsIn(files: readonly string[]): ReadonlySet<string> {
-	return new Set(files.filter((file) => CODE.test(file) && testName(file) === undefined).map((file) => file.replace(CODE, "")));
+	return new Set(files.map((file) => file.replace(CODE, "")));
+}
+
+function suffixOf({ modifiers }: TestName): string | undefined {
+	const [only = "", ...rest] = modifiers;
+	return rest.length === 0 && ENVIRONMENT_NAMES.has(only) ? `.${only}` : undefined;
 }
 
 function suffixMessage(file: string, name: TestName): string | undefined {
-	const [first, ...rest] = name.modifiers;
-	if (first === undefined || (rest.length === 0 && ENVIRONMENT_NAMES.has(first))) {
+	if (name.modifiers.length === 0 || suffixOf(name) !== undefined) {
 		return undefined;
 	}
 	if (name.modifiers.includes("unit") && name.modifiers.includes("dom")) {
@@ -39,15 +43,11 @@ function suffixMessage(file: string, name: TestName): string | undefined {
 	return `"${file}" has the suffixes ".${name.modifiers.join(".")}". ${GRAMMAR} An aspect of a module gets its own file in the module's folder, or a .spec.`;
 }
 
-function suffixOf(name: TestName): string {
-	const [only, ...rest] = name.modifiers;
-	return only !== undefined && rest.length === 0 && ENVIRONMENT_NAMES.has(only) ? `.${only}` : "";
-}
-
 function placeMessage(file: string, name: TestName, siblings: ReadonlySet<string>): string | undefined {
 	const covered = siblings.has(`${name.folder}/${name.stem}`);
-	const test = `${suffixOf(name)}.test${name.extension}`;
-	const spec = `checkoutFlow${suffixOf(name)}.spec${name.extension}`;
+	const suffix = suffixOf(name) ?? "";
+	const test = `${suffix}.test${name.extension}`;
+	const spec = `checkoutFlow${suffix}.spec${name.extension}`;
 	if (name.kind === "test") {
 		return covered
 			? undefined

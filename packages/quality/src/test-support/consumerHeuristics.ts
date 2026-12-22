@@ -1,5 +1,5 @@
 import type { SeedFile } from "#testing/adapters/tree.ts";
-import { inStory, kitFiles } from "#testing/storySpecFiles.ts";
+import { inStory } from "#testing/storySpecFiles.ts";
 
 // Identity writes each auth migration as one DO block tagged $auth_migration$.
 export function identityMigration(table: string): string {
@@ -27,24 +27,6 @@ const AgentEvent = Schema.TaggedStruct("AgentStarted", { agentId: Schema.String 
 ${inStory("const history = yield* events();", 'expect(history[0]._tag).toBe(AgentEvent.make({ agentId: "one" })._tag);', "const { _tag: kind } = history[0];", 'expect(kind).toBe("AgentStarted");')}`,
 	path: "src/postgres.test.ts",
 };
-
-export function eventWaits(body: string, helper = "eventually", imports = ""): readonly SeedFile[] {
-	return [
-		...kitFiles,
-		{
-			content: 'import { app } from "#test/index.ts"; app.it("reconciles", [], function* ({ reconcile }) { yield* reconcile(); });',
-			path: "src/orders.spec.ts",
-		},
-		{
-			content: `import { storyKit } from "@shivaedev/test-story/server/storyKit.ts"; import { ${helper} } from "#test/reconciliation.ts"; export const orders = storyKit({ verbs: () => ({ reconcile: () => ${helper}() }) });`,
-			path: "src/test-support/orders.ts",
-		},
-		{
-			content: `import { Effect, Queue, Stream } from "effect"; ${imports}export const ${helper} = Effect.fn(function* () { ${body} });`,
-			path: "src/test-support/reconciliation.ts",
-		},
-	];
-}
 
 export const fileInputs: SeedFile = {
 	content:
