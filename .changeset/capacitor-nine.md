@@ -11,6 +11,11 @@
 - `@shivaedev/native`: `sync` points the `Package.swift` of a native plugin of your own at the app's Capacitor. Commit that change once.
 - `@shivaedev/test-kits`: The Capacitor peers move to `@capacitor/core` 9.2.0, `@capacitor/haptics` 9.0.0, `@capacitor/push-notifications` 9.0.2, `@capawesome/capacitor-app-update` 9.0.0, `@capgo/capacitor-native-navigation` 9.2.2 and `@capgo/capacitor-updater` 9.1.3. Install the ones your app uses.
 
+### Added
+
+- `@shivaedev/native`: A page update names the Capacitor it was built with. An installed app with an older one, the store builds with Capacitor 8 included, keeps its page and shows `tooOld`. You do not raise `minimumBuild` for it. Release the store build with Capacitor 9 before you deploy the site.
+- `@shivaedev/test-kits`: `publishes` of `fakeUpdates` takes `capacitor`, the major version that the page was built with.
+
 ### Changed
 
 - `@shivaedev/native`: An iPhone gives a light touch when the person switches tabs in the `tabBar` part, and Android release builds are smaller, because they leave out unused code.

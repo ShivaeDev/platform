@@ -125,7 +125,7 @@ engine.phone = yield* installedPhone({
 
 A page that an update switches to while the app starts is loaded at once. When the person restarts the app into it on the screen, `restarts()` lists one more: yield `phone.reloadsPage()`, and `running()` then names the new page.
 
-- `publishes(name, options?)` serves a new page. `minimumBuild` reserves it for newer store builds, and `forged` makes one that no phone may take. The `withdrawn` it returns serves the page before again.
+- `publishes(name, options?)` serves a new page. `minimumBuild` reserves it for newer store builds, `capacitor` says which major version of Capacitor it was built with, and `forged` makes one that no phone may take. The `withdrawn` it returns serves the page before again.
 - `damagesDownloads(damages)`, `goesOffline(offline)` and `refusesRestarts(refuses)` go wrong until you pass `false`.
 - `installsStoreBuild(build, name)` installs another build with its own page. The phone then drops the pages it had downloaded, unless the number is the same.
 - `phoneWaitsForPage()` ends the phone's wait for a new page to start. It is `true` when the page was rolled back; open the app again with `closesAndReopens()`. A page counts as started once the app confirms it, so a page that never starts needs a render of its own that draws nothing.
