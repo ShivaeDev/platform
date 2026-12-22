@@ -18,7 +18,7 @@ import { screenSync } from "#screenSync.ts";
 import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
-import { openDevice } from "#test/notes/openDevice.ts";
+import type { Device } from "#test/notes/openDevice.ts";
 import { pageViews, type Question, questions, type View } from "#test/notes/questions.ts";
 import { Cabin } from "#test/trips/Cabin.ts";
 import { TripsClient } from "#test/trips/Client.ts";
@@ -37,12 +37,11 @@ function posted(url: string, person: string) {
 	}).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]));
 }
 
-export const openPage = Effect.fnUntraced(function* (url: string, person: string, door: Door) {
+export const openPage = Effect.fnUntraced(function* (device: Device, url: string, person: string, door: Door) {
 	const registry = yield* Effect.acquireRelease(
 		Effect.sync(() => AtomRegistry.make()),
 		(current) => Effect.sync(() => current.dispose()),
 	);
-	const device = yield* openDevice(url, person);
 	const made = makeClient(
 		{ board: Board, cabin: Cabin, notes: Notes, trips: TripsClient },
 		{
