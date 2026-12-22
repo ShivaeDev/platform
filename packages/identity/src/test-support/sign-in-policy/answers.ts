@@ -12,7 +12,7 @@ export const requestFailures = new Map<string, RequestAnswer>([
 	["Unauthorized", "unauthorized"],
 ]);
 
-export type Revocation = RevokedSessions | "stopped by a configuration error" | "stopped by a failed policy check" | `stopped: ${string}`;
+type Revocation = RevokedSessions | "stopped by a configuration error" | "stopped by a failed policy check" | `stopped: ${string}`;
 
 export function revocationOf(exit: Exit.Exit<RevokedSessions, unknown>): Revocation {
 	if (Exit.isSuccess(exit)) {
