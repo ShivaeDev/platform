@@ -1,27 +1,16 @@
-import ts from "typescript";
+import { isExportAssignment, isExportDeclaration, type SourceFile, type Statement, SyntaxKind } from "@typescript/native/ast";
 import { ownExports } from "#naming/ownExports.ts";
-import { parse } from "#rules/parse.ts";
 
-function isDefault(statement: ts.Statement): boolean {
-	if (ts.isExportAssignment(statement)) {
-		return !statement.isExportEquals;
-	}
-	const modifiers = ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : [];
-	return modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword);
-}
-
-function reexports(statement: ts.Statement): boolean {
-	return ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined;
+function isDefault(statement: Statement): boolean {
+	return isExportAssignment(statement)
+		? !statement.isExportEquals
+		: (statement.getModifiers()?.some(({ kind }) => kind === SyntaxKind.DefaultKeyword) ?? false);
 }
 
 // A module that re-exports another may export any name that module does, so only a module without re-exports gets a definite answer.
-export function exportsName(path: string, text: string, name: string): boolean | undefined {
-	const source = parse({ lines: [], path, text });
-	if (source === undefined || source.statements.some(reexports)) {
+export function exportsName(tree: SourceFile, name: string): boolean | undefined {
+	if (tree.statements.some((statement) => isExportDeclaration(statement) && statement.moduleSpecifier !== undefined)) {
 		return undefined;
 	}
-	if (name === "default") {
-		return source.statements.some(isDefault);
-	}
-	return ownExports(source).some((entry) => entry.name === name);
+	return name === "default" ? tree.statements.some(isDefault) : ownExports(tree).some((entry) => entry.name === name);
 }

@@ -5,7 +5,7 @@ import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { application, type Flag } from "#test/application.ts";
 import { appScript } from "#test/environment.ts";
-import { createAppIn, generateApp } from "#test/generate.ts";
+import { generateApp } from "#test/generate.ts";
 import { templateSource } from "#test/templateSource.ts";
 
 export const configuredIdentity = application.trait("workspace", "the user's global Git config names App Author <author@example.com>", (engine) => {
@@ -21,14 +21,6 @@ export const guessableEmail = application.trait(
 		engine.environment.push("EMAIL=guessed@example.com");
 	},
 );
-
-export const restrictiveUmask = application.trait("workspace", "the user's umask is 077, so new files are private by default", (engine) => {
-	engine.environment.push("NODE_OPTIONS=--import=data:text/javascript,process.umask(0o077)");
-});
-
-export const permissiveUmask = application.trait("workspace", "the user's umask is 022, so new files are readable by others by default", (engine) => {
-	engine.environment.push("NODE_OPTIONS=--import=data:text/javascript,process.umask(0o022)");
-});
 
 export const linkedPackageScripts = application.trait(
 	"installation",
@@ -71,33 +63,29 @@ export const installationFails = application.trait("installation", "pnpm run set
 	engine.options = { ...engine.options, installationExit: 7 };
 });
 
-export function destination(kind: "empty" | "file" | "nonempty" | "environment") {
-	const described = {
-		empty: "my-app is an empty folder",
-		environment: "my-app is a folder holding only the user's .env.local",
-		file: "my-app is a file",
-		nonempty: "my-app is a folder holding the user's .keep",
-	}[kind];
-	return application.trait("installation", described, (engine) => {
-		engine.options = { ...engine.options, destination: kind };
+export function emptyFolder(name: string) {
+	return application.trait("workspace", `${name} is an empty folder`, (engine) => {
+		mkdirSync(join(engine.root, name));
 	});
 }
 
-export function customTemplate(files: Readonly<Record<string, string | Uint8Array>>, described = "the template holds its own files") {
-	return application.trait("template", described, (engine) => {
+function writeFiles(folder: string, files: Readonly<Record<string, string>>) {
+	for (const [path, content] of Object.entries(files)) {
+		mkdirSync(dirname(join(folder, path)), { recursive: true });
+		writeFileSync(join(folder, path), content);
+	}
+}
+
+export function workspaceHolds(files: Readonly<Record<string, string>>) {
+	return application.trait("workspace", `the workspace holds ${Object.keys(files).join(", ")}`, (engine) => writeFiles(engine.root, files));
+}
+
+export function templateHolds(files: Readonly<Record<string, string>>) {
+	return application.trait("template", `the template holds ${Object.keys(files).join(", ")}`, (engine) => {
 		engine.source = templateSource(dirname(dirname(engine.cli)));
 		engine.source.files(files);
 	});
 }
-
-export const localArtifacts = application.trait(
-	"template",
-	"the template folder holds app.ts and .env.example beside node_modules, dist, coverage, test-results, .browser-check, .git, .agents, .claude, .env.local, .env, .env.production and pnpm-lock.yaml from local work",
-	(engine) => {
-		engine.source = templateSource(dirname(dirname(engine.cli)), { localArtifacts: true });
-		engine.source.files({ "app.ts": "export const app = true;\n" });
-	},
-);
 
 export function generated(folder: string, ...flags: readonly Flag[]) {
 	return application.trait("generated", `create-app ${[folder, ...flags].join(" ")} created the app`, (engine) =>
@@ -117,17 +105,6 @@ export function generatedWithOwnDatabases(...flags: readonly Flag[]) {
 		(engine) => generateApp(engine, [name, ...flags]),
 	);
 }
-
-export const creationFailedOnce = application.trait(
-	"generated",
-	"create-app my-app --no-git already stopped once at the failed installation",
-	function* (engine) {
-		const answer = yield* createAppIn(engine, ["my-app", "--no-git"]);
-		if (answer === "created") {
-			return yield* Effect.die(new Error("create-app created my-app although its installation was meant to fail"));
-		}
-	},
-);
 
 const DROP_DATABASES = `import { Effect, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
@@ -161,23 +138,8 @@ export const databasesPrepared = application.trait(
 	},
 );
 
-export const generatedFilesWritten = application.trait(
-	"app",
-	"the app ran pnpm generate, as the prepare script of a real pnpm install does",
-	function* (engine) {
-		const result = yield* appScript(join(engine.root, engine.app), "generate", [], ["NODE_OPTIONS=--conditions=@shivaedev/source"]);
-		if (result.exitCode !== 0) {
-			return yield* Effect.die(new Error(`pnpm generate failed:\n${result.stdout}${result.stderr}`));
-		}
-	},
-);
-
 export function appAdds(path: string, content: string) {
 	return application.trait("app", `the app adds ${path} holding ${JSON.stringify(content)}`, (engine) =>
-		Effect.sync(() => {
-			const file = join(engine.root, engine.app, path);
-			mkdirSync(dirname(file), { recursive: true });
-			writeFileSync(file, content);
-		}),
+		writeFiles(join(engine.root, engine.app), { [path]: content }),
 	);
 }

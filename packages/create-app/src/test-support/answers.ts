@@ -13,13 +13,7 @@ export function cliAnswer(result: CommandResult, workspace: string, success: (st
 	}
 	const at = result.stderr.lastIndexOf(PREFIX);
 	if (result.exitCode === 1 && at !== -1) {
-		const message = result.stderr
-			.slice(at)
-			.split("\n")
-			.filter((line) => !line.startsWith("[generated app timing]"))
-			.join("\n")
-			.trim();
-		return withoutWorkspace(message, workspace);
+		return withoutWorkspace(result.stderr.slice(at).trim(), workspace);
 	}
 	return `crashed with exit ${result.exitCode}: ${result.stdout}${result.stderr}`;
 }

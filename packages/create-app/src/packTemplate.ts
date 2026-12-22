@@ -27,8 +27,6 @@ export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (start
 	const versions = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Versions))(
 		yield* fs.readFileString(join(starter, "published-versions.json")),
 	);
-	const workspace = join(starter, "pnpm-workspace.copy.yaml");
-	const cataloged = (yield* fs.exists(workspace)) && /^(?<quote>["']?)(?:catalog|catalogs)\k<quote>\s*:/mu.test(yield* fs.readFileString(workspace));
 	const entries: Template[number][] = [];
 	const visit = Effect.fn("CreateApp.visit")(function* (directory: string): Effect.fn.Return<void, PlatformError.PlatformError | CreateAppError> {
 		for (const name of (yield* fs.readDirectory(join(starter, directory))).sort()) {
@@ -44,7 +42,7 @@ export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (start
 				}
 				const target = appPaths.get(path) ?? path;
 				const source = yield* fs.readFile(join(starter, path));
-				const content = yield* prepareFile(path, source, versions, cataloged).pipe(
+				const content = yield* prepareFile(path, source, versions).pipe(
 					Effect.mapError((cause) => new CreateAppError({ message: `Failed to prepare template file ${path}` }, { cause })),
 				);
 				entries.push({ content: Base64.encode(content), path: target });
@@ -55,7 +53,7 @@ export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (start
 	const manifest = entries.find((entry) => entry.path === "package.json");
 	if (manifest !== undefined) {
 		const minimal = yield* Effect.fromResult(Base64.decode(manifest.content)).pipe(
-			Effect.flatMap((bytes) => prepareManifest(textOf(bytes), versions, true, cataloged)),
+			Effect.flatMap((bytes) => prepareManifest(textOf(bytes), versions, true)),
 			Effect.mapError((cause) => new CreateAppError({ message: "Failed to prepare minimal template file package.minimal.json" }, { cause })),
 		);
 		entries.push({ content: Base64.encode(bytesOf(minimal)), path: "package.minimal.json" });

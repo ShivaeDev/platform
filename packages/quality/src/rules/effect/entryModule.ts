@@ -1,5 +1,4 @@
 import {
-	canHaveModifiers,
 	type Expression,
 	isBinaryExpression,
 	isCallExpression,
@@ -17,7 +16,7 @@ import {
 } from "@typescript/native/ast";
 import type { Checker } from "@typescript/native/sync";
 import { Effect } from "effect";
-import { isFunctionLike } from "#compiler/nodes.ts";
+import { isExported, isFunctionLike } from "#compiler/nodes.ts";
 import type { ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
 import type { SourceFile } from "#rule.ts";
@@ -32,10 +31,7 @@ export function runMainReference(reference: string | undefined): boolean {
 }
 
 function exported(node: Node): boolean {
-	return (
-		isExportAssignment(node)
-		|| (canHaveModifiers(node) && (node.getModifiers()?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword) ?? false))
-	);
+	return isExportAssignment(node) || isExported(node);
 }
 
 function guard(node: Node, source: TypeScriptSourceFile): boolean {

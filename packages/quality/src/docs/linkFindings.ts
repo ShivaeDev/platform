@@ -1,6 +1,5 @@
 import { join, posix } from "node:path";
-import { Effect, Result } from "effect";
-import ts from "typescript";
+import { Effect, FileSystem, Result } from "effect";
 import type { MarkdownLine } from "#docs/markdownLines.ts";
 import { markdownLinks } from "#docs/markdownLinks.ts";
 import { type Repository, repositoryLink } from "#docs/repositoryLink.ts";
@@ -51,45 +50,40 @@ function exampleUrl(repository: Repository | undefined, to: Destination): string
 	return repository === undefined ? "" : `, such as https://github.com/${repository.owner}/${repository.name}/blob/HEAD/${to.path}${anchor}`;
 }
 
-function placement(context: LinkContext, target: string, to: Destination): string | undefined {
+const placement = Effect.fn("Docs.placement")(function* (context: LinkContext, target: string, to: Destination) {
+	const fs = yield* FileSystem.FileSystem;
 	if (to.path === ".." || to.path.startsWith("../")) {
 		return `"${target}" leaves the repository. Link to a file inside it, or use an absolute URL.`;
 	}
-	const absolute = join(context.root, to.path);
-	if (!(ts.sys.fileExists(absolute) || ts.sys.directoryExists(absolute))) {
+	if (!(yield* fs.exists(join(context.root, to.path)))) {
 		return `"${target}" links to ${to.path}, which does not exist. Link to the file's current path, or remove the link.`;
 	}
 	if (context.published !== undefined && !SCHEME.test(target) && !inside(to.path, context.published)) {
 		return `"${target}" leaves its package, and npm shows ${context.published}/README.md without the repository around it. Use an absolute URL${exampleUrl(context.repository, to)}.`;
 	}
 	return undefined;
-}
+});
 
-function problem(context: LinkContext, target: string, to: Destination): Effect.Effect<string | undefined, FilesystemFailure> {
-	const misplaced = placement(context, target, to);
-	const anchor = to.anchor;
-	if (misplaced !== undefined || anchor === undefined || anchor === "" || !to.path.endsWith(".md")) {
-		return Effect.succeed(misplaced);
+const problem = Effect.fn("Docs.problem")(function* (context: LinkContext, target: string, to: Destination) {
+	const misplaced = yield* placement(context, target, to);
+	const { anchor, path } = to;
+	if (misplaced !== undefined || anchor === undefined || anchor === "" || !path.endsWith(".md")) {
+		return misplaced;
 	}
-	return Effect.map(context.anchors(to.path), (anchors) =>
-		anchors === undefined || anchors.has(decoded(anchor).toLowerCase())
-			? undefined
-			: `"${target}" links to the heading #${anchor}, which ${to.path} does not have. Link to a current heading; GitHub forms its anchor from the heading text.`,
-	);
-}
+	const anchors = yield* context.anchors(path);
+	return anchors === undefined || anchors.has(decoded(anchor).toLowerCase())
+		? undefined
+		: `"${target}" links to the heading #${anchor}, which ${path} does not have. Link to a current heading; GitHub forms its anchor from the heading text.`;
+});
 
-export function linkFindings(
-	context: LinkContext,
-	file: string,
-	lines: readonly MarkdownLine[],
-): Effect.Effect<readonly Finding[], FilesystemFailure> {
-	return Effect.map(
-		Effect.forEach(markdownLinks(lines), (link) => {
-			const to = destination(file, link.target, context.repository);
-			return Effect.map(to === undefined ? Effect.succeed(undefined) : problem(context, link.target, to), (message): readonly Finding[] =>
-				message === undefined ? [] : [{ file, line: link.line, message, subject: link.target }],
-			);
-		}),
-		(findings) => findings.flat(),
-	);
-}
+export const linkFindings = Effect.fn("Docs.linkFindings")(function* (context: LinkContext, file: string, lines: readonly MarkdownLine[]) {
+	const findings: Finding[] = [];
+	for (const { line, target } of markdownLinks(lines)) {
+		const to = destination(file, target, context.repository);
+		const message = to === undefined ? undefined : yield* problem(context, target, to);
+		if (message !== undefined) {
+			findings.push({ file, line, message, subject: target });
+		}
+	}
+	return findings;
+});
