@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { failingStart, olderClientStory, stdioStory } from "#test/stdio/stdioStory.ts";
+import { failingStart, olderClientStory, stdioStory } from "#test/stdio/story.ts";
 
 const TOOLS = ["readFile", "holdFile", "journal", "balance", "reconcile"];
 

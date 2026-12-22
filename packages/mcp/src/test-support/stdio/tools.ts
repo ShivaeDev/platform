@@ -41,38 +41,37 @@ const openFile = Effect.fnUntraced(function* (note: (entry: string) => Effect.Ef
 	return handle;
 });
 
+const openJournal = Effect.fnUntraced(function* (file: string) {
+	const journal = yield* SubscriptionRef.make<readonly string[]>([]);
+	return {
+		note: (entry: string) =>
+			Effect.promise(() => appendFile(file, `${entry}\n`)).pipe(Effect.andThen(SubscriptionRef.update(journal, (entries) => [...entries, entry]))),
+		untilWritten: (entries: number) =>
+			SubscriptionRef.changes(journal).pipe(
+				Stream.filter((held) => held.length >= entries),
+				Stream.runHead,
+				Effect.flatMap(Effect.fromOption),
+			),
+	};
+});
+
+const readFile = openFile(() => Effect.void).pipe(
+	Effect.flatMap((handle) => Effect.promise(() => handle.readFile("utf8"))),
+	Effect.map((text) => ({ text })),
+	Effect.scoped,
+);
+
+const handlers = Effect.fnUntraced(function* (journalFile: string) {
+	const { note, untilWritten } = yield* openJournal(journalFile);
+	return toolHandlers(Tools, {
+		balance: () => balance,
+		holdFile: () => openFile(note).pipe(Effect.andThen(Effect.never), Effect.scoped),
+		journal: ({ entries }) => Effect.map(untilWritten(entries), (written) => ({ text: written.join(", ") })),
+		readFile: () => readFile,
+		reconcile: () => Effect.die(new Error(`${LEDGER} returned a row the ledger cannot decode`)),
+	});
+});
+
 export function programTools(journalFile: string) {
-	return Layer.unwrap(
-		Effect.gen(function* () {
-			const journal = yield* SubscriptionRef.make<readonly string[]>([]);
-			// The story reads the entries through a tool while the program runs and from the file once it has ended.
-			const note = Effect.fnUntraced(function* (entry: string) {
-				yield* Effect.promise(() => appendFile(journalFile, `${entry}\n`));
-				yield* SubscriptionRef.update(journal, (entries) => [...entries, entry]);
-			});
-			return McpServer.toolkit(Tools).pipe(
-				Layer.provide(
-					toolHandlers(Tools, {
-						balance: () => balance,
-						holdFile: () => openFile(note).pipe(Effect.andThen(Effect.never), Effect.scoped),
-						journal: Effect.fnUntraced(function* ({ entries }) {
-							const written = yield* SubscriptionRef.changes(journal).pipe(
-								Stream.filter((held) => held.length >= entries),
-								Stream.runHead,
-								Effect.flatMap(Effect.fromOption),
-							);
-							return { text: written.join(", ") };
-						}),
-						readFile: () =>
-							openFile(() => Effect.void).pipe(
-								Effect.flatMap((handle) => Effect.promise(() => handle.readFile("utf8"))),
-								Effect.map((text) => ({ text })),
-								Effect.scoped,
-							),
-						reconcile: () => Effect.die(new Error(`${LEDGER} returned a row the ledger cannot decode`)),
-					}),
-				),
-			);
-		}),
-	);
+	return McpServer.toolkit(Tools).pipe(Layer.provide(Layer.unwrap(handlers(journalFile))));
 }
