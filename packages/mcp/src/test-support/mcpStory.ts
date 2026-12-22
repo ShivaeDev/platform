@@ -26,8 +26,8 @@ type Device = Member | "Alice's desktop app" | "Alice's old token" | "Alice's ta
 type ForgedToken = "altered" | "for the grant of her tablet" | "made of three random parts" | "of one random word" | "signed by a stranger";
 type BadToken = keyof typeof BAD_TOKENS | ForgedToken;
 
-const startEngine = Effect.fnUntraced(function* (keys: Parameters<typeof startHost>[0]) {
-	const host = yield* startHost(keys);
+const startEngine = Effect.fnUntraced(function* () {
+	const host = yield* startHost();
 	const reading: { call: Fiber.Fiber<unknown, unknown> | undefined } = { call: undefined };
 	return {
 		...host,
@@ -83,138 +83,135 @@ const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 	return changesClaims(kind) ? yield* signedWith(engine, token, BAD_TOKENS[kind]) : yield* forgedToken(engine, token, kind);
 });
 
-function mcpKit(keys: Parameters<typeof startHost>[0]) {
-	return storyKit({
-		around: <A, E, R>(effect: Effect.Effect<A, E, R>) => withIsolatedDatabase(withControlledDate(effect)),
-		clock: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
-		create: () => startEngine(keys),
-		inspect: (engine) => ({ clients: [...engine.signedIn.keys()], warnings: warnings(engine.logs) }),
-		layer: postgres,
-		name: "an app's MCP endpoint",
-		runIf: testDatabase,
-		stages: ["outages", "clients"],
-		verbs: (engine, story) => {
-			const archive = `${engine.baseUrl}/archive/mcp`;
-			return {
-				account: (person: Member, change: AccountChange) => {
-					story.tell(`${change}: ${person}`);
-					return changeAccount(engine, person, change);
-				},
-				admits: (person: Member, admitted: boolean) =>
-					Effect.sync(() => {
-						story.tell(`the app ${admitted ? "admits" : "no longer admits"} ${person}`);
-						return admitted ? engine.state.admitted.add(person) : engine.state.admitted.delete(person);
-					}),
-				archive: {
-					calls: (person: Member, tool: string) =>
-						Effect.flatMap(connect(archive, bearer(held(engine.signedIn, person).token)), (client) => callTool(client, tool)),
-					tools: (person: Member) => Effect.flatMap(connect(archive, bearer(held(engine.signedIn, person).token)), listTools),
-				},
-				asksApp: ({ cookie, token }: { readonly cookie?: Member; readonly token?: Member }) =>
-					browserIdentity(engine.baseUrl, {
-						...(cookie === undefined ? {} : { cookie: engine.team[cookie].cookie }),
-						...(token === undefined ? {} : bearer(held(engine.signedIn, token).token)),
-					}),
-				asksMcp: ({
-					cookie,
-					page,
-					scheme,
-					token,
-				}: {
-					readonly cookie?: Member;
-					readonly page?: "elsewhere" | "of the app";
-					readonly scheme?: string;
-					readonly token?: Device;
-				}) =>
-					whoami(`${engine.baseUrl}/mcp`, {
-						...(cookie === undefined ? {} : { cookie: engine.team[cookie].cookie }),
-						...(page === undefined ? {} : { origin: page === "of the app" ? engine.baseUrl : "https://elsewhere.test" }),
-						...(token === undefined ? {} : bearer(held(engine.signedIn, token).token, scheme)),
-					}),
-				asksWithBadToken: (kind: BadToken) =>
-					Effect.gen(function* () {
-						const before = warnings(engine.logs).length;
-						const answer = yield* whoami(`${engine.baseUrl}/mcp`, bearer(yield* badToken(engine, kind)));
-						return { answer, logged: warnings(engine.logs).slice(before) };
-					}),
-				breaks: (outage: Outage) =>
-					Effect.sync(() => {
-						story.tell(outage);
-						engine.state.outage = outage;
-					}),
-				calls: (device: Device, tool: string, parameters?: Readonly<Record<string, unknown>>) => {
-					story.tell(`${device} calls ${tool}`);
-					return callTool(held(engine.clients, device), tool, parameters);
-				},
-				callsTogether: Effect.fnUntraced(function* (tool: string, people: readonly Member[]) {
-					story.tell(`${people.join(" and ")} call ${tool} at the same time`);
-					const calls = yield* Effect.forEach(people, (person) => Effect.forkScoped(callTool(held(engine.clients, person), tool)));
-					yield* Queue.takeN(engine.desk.meeting, people.length);
-					yield* Deferred.succeed(engine.desk.meetingEnds, undefined);
-					return yield* Effect.forEach(calls, (call) => Fiber.join(call));
+export const mcpStory = storyKit({
+	around: <A, E, R>(effect: Effect.Effect<A, E, R>) => withIsolatedDatabase(withControlledDate(effect)),
+	clock: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
+	create: () => startEngine(),
+	inspect: (engine) => ({ clients: [...engine.signedIn.keys()], warnings: warnings(engine.logs) }),
+	layer: postgres,
+	name: "an app's MCP endpoint",
+	runIf: testDatabase,
+	stages: ["outages", "clients"],
+	verbs: (engine, story) => {
+		const archive = `${engine.baseUrl}/archive/mcp`;
+		return {
+			account: (person: Member, change: AccountChange) => {
+				story.tell(`${change}: ${person}`);
+				return changeAccount(engine, person, change);
+			},
+			admits: (person: Member, admitted: boolean) =>
+				Effect.sync(() => {
+					story.tell(`the app ${admitted ? "admits" : "no longer admits"} ${person}`);
+					return admitted ? engine.state.admitted.add(person) : engine.state.admitted.delete(person);
 				}),
-				cancelsReading: Effect.fnUntraced(function* () {
-					story.tell("the client cancels the call");
-					if (engine.reading.call === undefined) {
-						return yield* Effect.die("Nobody is reading the file");
-					}
-					yield* Fiber.interrupt(engine.reading.call);
-					yield* Deferred.await(engine.desk.fileClosed);
+			archive: {
+				calls: (person: Member, tool: string) =>
+					Effect.flatMap(connect(archive, bearer(held(engine.signedIn, person).token)), (client) => callTool(client, tool)),
+				tools: (person: Member) => Effect.flatMap(connect(archive, bearer(held(engine.signedIn, person).token)), listTools),
+			},
+			asksApp: ({ cookie, token }: { readonly cookie?: Member; readonly token?: Member }) =>
+				browserIdentity(engine.baseUrl, {
+					...(cookie === undefined ? {} : { cookie: engine.team[cookie].cookie }),
+					...(token === undefined ? {} : bearer(held(engine.signedIn, token).token)),
 				}),
-				connects: (person: Member, device: Device = person, kind?: ClientKind) => {
-					story.tell(`${person} connects ${device === person ? "Claude" : device}`);
-					return Effect.andThen(signsIn(engine, person, device, kind), connects(engine, device));
-				},
-				connectsAgain: Effect.fnUntraced(function* () {
-					story.tell("Alice connects Claude again");
-					const { clientId } = held(engine.signedIn, "Alice");
-					engine.clients.set("Alice's old token", held(engine.clients, "Alice"));
-					engine.signedIn.set("Alice", yield* signInClient(engine, "Alice", {}, clientId));
-					yield* connects(engine, "Alice");
+			asksMcp: ({
+				cookie,
+				page,
+				scheme,
+				token,
+			}: {
+				readonly cookie?: Member;
+				readonly page?: "elsewhere" | "of the app";
+				readonly scheme?: string;
+				readonly token?: Device;
+			}) =>
+				whoami(`${engine.baseUrl}/mcp`, {
+					...(cookie === undefined ? {} : { cookie: engine.team[cookie].cookie }),
+					...(page === undefined ? {} : { origin: page === "of the app" ? engine.baseUrl : "https://elsewhere.test" }),
+					...(token === undefined ? {} : bearer(held(engine.signedIn, token).token, scheme)),
 				}),
-				disconnects: (person: Member) => {
-					story.tell(`${person} disconnects Claude`);
-					return Effect.flatMap(OauthGrants, (grants) => grants.revokeClient(engine.team[person].id, held(engine.signedIn, person).clientId)).pipe(
-						Effect.provide(engine.grants),
-					);
-				},
-				documents: (device: Device) => Effect.sync(() => held(engine.signedIn, device).documents),
-				errors: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ message }) => reasonOf(message))),
-				file: () => Effect.sync(() => engine.desk.file.state),
-				narrows: (person: Member, scopes: string[]) => {
-					story.tell(`${person} leaves Claude only ${scopes.join(" ")}`);
-					return Effect.promise(async () => {
-						const headers = new Headers({ cookie: engine.team[person].cookie });
-						const { clientId } = held(engine.signedIn, person);
-						const consent = (await engine.auth.api.getOAuthConsents({ headers })).find((entry) => entry.clientId === clientId);
-						await engine.auth.api.updateOAuthConsent({ body: { id: consent?.id ?? "", update: { scopes } }, headers });
-					});
-				},
-				passes: (time: Duration.Input) => TestClock.adjust(time),
-				renews: Effect.fnUntraced(function* (person: Member) {
-					story.tell(`${person}'s Claude renews its token`);
-					const renewed = yield* refreshClient(engine.resource, held(engine.signedIn, person));
-					if (typeof renewed === "string") {
-						return renewed;
-					}
-					engine.signedIn.set(person, renewed);
-					yield* connects(engine, person);
-					return "renewed";
+			asksWithBadToken: (kind: BadToken) =>
+				Effect.gen(function* () {
+					const before = warnings(engine.logs).length;
+					const answer = yield* whoami(`${engine.baseUrl}/mcp`, bearer(yield* badToken(engine, kind)));
+					return { answer, logged: warnings(engine.logs).slice(before) };
 				}),
-				startsReading: Effect.fnUntraced(function* (person: Member) {
-					story.tell(`${person} asks for the file, which takes long`);
-					engine.reading.call = yield* Effect.forkScoped(callTool(held(engine.clients, person), "readFile", { slowly: true }));
-					yield* Deferred.await(engine.desk.fileOpened);
-				}),
-				stepsDown: (person: Member) => {
-					story.tell(`${person} steps down to user`);
-					return Effect.asVoid(assignRole({ roles: Roles }, engine.team[person].id, "user"));
-				},
-				tools: (device: Device) => listTools(held(engine.clients, device)),
-			};
-		},
-	});
-}
+			breaks: (outage: Outage) => {
+				story.tell(outage);
+				return engine.breaks(outage);
+			},
+			calls: (device: Device, tool: string, parameters?: Readonly<Record<string, unknown>>) => {
+				story.tell(`${device} calls ${tool}`);
+				return callTool(held(engine.clients, device), tool, parameters);
+			},
+			callsTogether: Effect.fnUntraced(function* (tool: string, people: readonly Member[]) {
+				story.tell(`${people.join(" and ")} call ${tool} at the same time`);
+				const calls = yield* Effect.forEach(people, (person) => Effect.forkScoped(callTool(held(engine.clients, person), tool)));
+				yield* Queue.takeN(engine.desk.meeting, people.length);
+				yield* Deferred.succeed(engine.desk.meetingEnds, undefined);
+				return yield* Effect.forEach(calls, (call) => Fiber.join(call));
+			}),
+			cancelsReading: Effect.fnUntraced(function* () {
+				story.tell("the client cancels the call");
+				if (engine.reading.call === undefined) {
+					return yield* Effect.die("Nobody is reading the file");
+				}
+				yield* Fiber.interrupt(engine.reading.call);
+				yield* Deferred.await(engine.desk.fileClosed);
+			}),
+			connects: (person: Member, device: Device = person, kind?: ClientKind) => {
+				story.tell(`${person} connects ${device === person ? "Claude" : device}`);
+				return Effect.andThen(signsIn(engine, person, device, kind), connects(engine, device));
+			},
+			connectsAgain: Effect.fnUntraced(function* () {
+				story.tell("Alice connects Claude again");
+				const { clientId } = held(engine.signedIn, "Alice");
+				engine.clients.set("Alice's old token", held(engine.clients, "Alice"));
+				engine.signedIn.set("Alice", yield* signInClient(engine, "Alice", {}, clientId));
+				yield* connects(engine, "Alice");
+			}),
+			disconnects: (person: Member) => {
+				story.tell(`${person} disconnects Claude`);
+				return Effect.flatMap(OauthGrants, (grants) => grants.revokeClient(engine.team[person].id, held(engine.signedIn, person).clientId)).pipe(
+					Effect.provide(engine.grants),
+				);
+			},
+			documents: (device: Device) => Effect.sync(() => held(engine.signedIn, device).documents),
+			errors: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ message }) => reasonOf(message))),
+			file: () => Effect.sync(() => engine.desk.file.state),
+			narrows: (person: Member, scopes: string[]) => {
+				story.tell(`${person} leaves Claude only ${scopes.join(" ")}`);
+				return Effect.promise(async () => {
+					const headers = new Headers({ cookie: engine.team[person].cookie });
+					const { clientId } = held(engine.signedIn, person);
+					const consent = (await engine.auth.api.getOAuthConsents({ headers })).find((entry) => entry.clientId === clientId);
+					await engine.auth.api.updateOAuthConsent({ body: { id: consent?.id ?? "", update: { scopes } }, headers });
+				});
+			},
+			passes: (time: Duration.Input) => TestClock.adjust(time),
+			renews: Effect.fnUntraced(function* (person: Member) {
+				story.tell(`${person}'s Claude renews its token`);
+				const renewed = yield* refreshClient(engine.resource, held(engine.signedIn, person));
+				if (typeof renewed === "string") {
+					return renewed;
+				}
+				engine.signedIn.set(person, renewed);
+				yield* connects(engine, person);
+				return "renewed";
+			}),
+			startsReading: Effect.fnUntraced(function* (person: Member) {
+				story.tell(`${person} asks for the file, which takes long`);
+				engine.reading.call = yield* Effect.forkScoped(callTool(held(engine.clients, person), "readFile", { slowly: true }));
+				yield* Deferred.await(engine.desk.fileOpened);
+			}),
+			stepsDown: (person: Member) => {
+				story.tell(`${person} steps down to user`);
+				return Effect.asVoid(assignRole({ roles: Roles }, engine.team[person].id, "user"));
+			},
+			tools: (device: Device) => listTools(held(engine.clients, device)),
+		};
+	},
+});
 
 // An error is logged as what failed, followed by the redacted cause.
 function reasonOf(message: unknown): unknown {
@@ -226,9 +223,6 @@ function reasonOf(message: unknown): unknown {
 function warnings(logs: Engine["logs"]) {
 	return logs.filter(({ level }) => level === "Warn" || level === "Error").map(({ message }) => message);
 }
-
-export const mcpStory = mcpKit("over HTTP");
-export const ownKeysStory = mcpKit("from its own process");
 
 export function connected(person: Member, device: Device = person, kind?: ClientKind) {
 	return mcpStory.trait("clients", `${person} has connected ${device === person ? "Claude" : device}`, (engine) =>

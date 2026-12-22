@@ -1,6 +1,5 @@
 import { Cause, Effect, ErrorReporter } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import { host } from "#test/app-host/story.ts";
 
 function diagnostic(field: string) {
@@ -25,9 +24,6 @@ export const sensitiveDiagnostics = host.trait(
 		);
 	},
 );
-export const tracedRoutes = host.trait("configured", "the router serves a parameterized item route", (state) => {
-	state.routes = HttpRouter.add("GET", "/items/:id", HttpServerResponse.text("item"));
-});
 
 export const reportedDiagnostics = host.trait("configured", "a route logs and reports an application failure", (state) => {
 	state.routes = HttpRouter.add(
@@ -41,14 +37,4 @@ export const reportedDiagnostics = host.trait("configured", "a route logs and re
 			return HttpServerResponse.empty();
 		}),
 	);
-});
-
-export function browserErrors(options: BrowserErrorOptions) {
-	return host.trait("configured", `browser reporting uses ${JSON.stringify(options)}`, (state) => {
-		state.browserErrors = options;
-	});
-}
-
-export const browserTraces = host.trait("configured", "the host proxies browser traces to the collector", (state) => {
-	state.browserTraces = true;
 });
