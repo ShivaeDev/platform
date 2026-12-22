@@ -175,6 +175,8 @@ A tool that uses a [service](https://github.com/ShivaeDev/platform/tree/main/pac
 list_spaces: () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),
 ```
 
+A tool can ask the person for more before it acts, by failing with Effect's `McpSchema.InputRequired`. **The answer and the `requestState` that come back are unsigned, so check them like any other input**, and check again what the person may do.
+
 ## Give a tool to some people only
 
 Put it in an audience with a [permission](https://github.com/ShivaeDev/platform/tree/main/packages/access#readme):
