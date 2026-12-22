@@ -85,6 +85,10 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 				provided(migratePostgres({ components: [pgBossSchema({ schema })], loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" })),
 			);
 		},
+		pauseBetweenBuildsEnds: (schema = "pgboss") => {
+			tell("the pause of pg-boss between two rounds of index builds ends");
+			return sql`UPDATE ${sql(schema)}.${sql("version")} SET bam_on = NULL`;
+		},
 		releaseSnapshot: () => {
 			tell("the open snapshot ends");
 			return Effect.suspend(() => state.snapshot ?? Effect.die(new Error("No snapshot is held")));

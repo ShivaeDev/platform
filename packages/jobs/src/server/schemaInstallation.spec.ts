@@ -12,6 +12,9 @@ const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.
 // Version 44 predates the concurrent index builds of versions 45 and 46.
 const OLDER_VERSION = 44;
 
+// The upgrade from version 48 builds a single index.
+const ONE_BUILD_BEHIND = 48;
+
 const NEWER_VERSION = pgBossPackage.pgboss.schema + 1;
 
 const queuedJob = [
@@ -117,8 +120,17 @@ schemaKit.it(
 
 schemaKit.it(
 	"an upgrade whose concurrent index build was cancelled fails, and installing again repairs the index it left invalid",
-	[...queuedJob, rolledBackTo("pgboss", OLDER_VERSION), snapshotHeld],
-	function* ({ answered, cancelBlockedIndexBuild, indexes, installationFinishes, installSchema, releaseSnapshot, startInstallingSchema }) {
+	[...queuedJob, rolledBackTo("pgboss", ONE_BUILD_BEHIND), snapshotHeld],
+	function* ({
+		answered,
+		cancelBlockedIndexBuild,
+		indexes,
+		installationFinishes,
+		installSchema,
+		pauseBetweenBuildsEnds,
+		releaseSnapshot,
+		startInstallingSchema,
+	}) {
 		yield* startInstallingSchema("pgboss");
 		yield* cancelBlockedIndexBuild();
 		yield* installationFinishes();
@@ -126,12 +138,13 @@ schemaKit.it(
 
 		yield* outcomes([
 			["answer", () => answered(), expect.stringMatching(/^install failed with /u)],
-			["common index", () => indexes("pgboss", "^job_common_i13$"), [expect.objectContaining({ valid: false })]],
+			["common index", () => indexes("pgboss", "^job_common_i18$"), [expect.objectContaining({ valid: false })]],
 		]);
 
+		yield* pauseBetweenBuildsEnds();
 		yield* installSchema();
 
 		const repaired = expect.objectContaining({ valid: true });
-		expect(yield* indexes("pgboss", "i13$")).toStrictEqual([repaired]);
+		expect(yield* indexes("pgboss", "i18$")).toStrictEqual([repaired]);
 	},
 );
