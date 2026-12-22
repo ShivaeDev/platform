@@ -25,6 +25,14 @@ export function personVerbs(world: World, person: Person) {
 	function moves(steps: number) {
 		return Effect.flatMap(tab, ({ history }) => acts(() => Effect.promise(() => reactAct(async () => history.go(steps)))));
 	}
+	// React hears a pointer that leaves an element as one that moves out of it.
+	function pointer(name: string, type: "pointercancel" | "pointerdown" | "pointerleave" | "pointerup") {
+		return acts((driver) =>
+			Effect.map(driver.find({ name, role: "button" }), (button) =>
+				button.dispatchEvent(new PointerEvent(type === "pointerleave" ? "pointerout" : type, { bubbles: true })),
+			),
+		);
+	}
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
@@ -63,7 +71,9 @@ export function personVerbs(world: World, person: Person) {
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
+		holdsDown: (name: string) => pointer(name, "pointerdown"),
 		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
+		letsGoOf: (name: string, how: "pointercancel" | "pointerleave" | "pointerup") => pointer(name, how),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),

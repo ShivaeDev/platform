@@ -40,7 +40,7 @@ interface BrowserState {
 }
 
 const openTab = Effect.fnUntraced(function* (
-	{ fetch, transport, visitor }: Device,
+	{ fetch, socket, transport }: Device,
 	{ clock, host, parts, tell }: Setting,
 	{ connection, kept, storage }: BrowserState,
 	path: string,
@@ -56,8 +56,8 @@ const openTab = Effect.fnUntraced(function* (
 	const runtime = factory(Layer.empty);
 	const auth = yield* browserAuth(fetch, runtime, parts);
 	const marketed = parts.own.has("marketing pages");
-	const modules = [accountModule(auth), notesModule(yield* tabPersistence(storage), parts), ...(marketed ? [marketingModule] : [])];
-	const work = yield* screenWork(clientApp(modules, { protocol: visitor.protocol, runtime: factory }), host.faults);
+	const modules = [accountModule(auth, parts), notesModule(yield* tabPersistence(storage), parts), ...(marketed ? [marketingModule] : [])];
+	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const routes = routing({ auth, parts, runtime });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const history = createMemoryHistory({ initialEntries: [path] });
@@ -96,9 +96,9 @@ const openTab = Effect.fnUntraced(function* (
 	// The client says that it reconnects only once it has done so for a while, so the clock moves on, but not before the socket has gone or come.
 	function becomes(status: ConnectionStatus) {
 		const page = { act: reactAct, root: view.container, tell };
-		const socket = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => up !== (status === "live")) });
+		const wire = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => up !== (status === "live")) });
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
-		return Effect.andThen(Effect.andThen(socket.settle(), client.settle()), Effect.suspend(driver.settle));
+		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
 	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
 });
