@@ -4,7 +4,6 @@ import { webhookEvent, webhookJob } from "#server/registration.ts";
 
 export const deliveryQueue = defineQueue({
 	name: "webhook-delivery",
-	queue: { notify: true },
 	schema: Schema.Struct({
 		delivery: Schema.Struct({ event: Schema.String, id: Schema.String, source: Schema.String }),
 		number: Schema.Number,

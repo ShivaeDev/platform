@@ -14,7 +14,6 @@ import { webhookReceipts } from "@shivaedev/webhooks/server/webhookReceipts.ts";
 export const WebhookJobs = makePgBoss("app/WebhookJobs");
 const IndexIssue = defineQueue({
 	name: "index-issue",
-	queue: { notify: true },
 	schema: Schema.Struct({ number: Schema.Number }),
 });
 export const sources = {
