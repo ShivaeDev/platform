@@ -25,9 +25,9 @@ export interface MountedAuth {
 	readonly api: object;
 }
 
-export function mountedSessions<E>(
+export function mountedSessions(
 	auth: MountedAuth,
-	gate: SignInGate<E>,
+	gate: SignInGate | undefined,
 	bearerSessions: boolean,
 	roles?: RoleSet,
 ): { readonly roles?: RoleSet; readonly provider: SessionProvider<ProviderAccountsSessionShape> } {
@@ -58,12 +58,12 @@ export function mountedSessions<E>(
 		return Option.some({ user: { ...found.user, providerAccounts: providerAccounts(headers) } });
 	});
 	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (headers: HttpHeaders.Headers) {
-		const context = gate.active || bearerSessions ? yield* fromStorage(storage) : undefined;
+		const context = gate !== undefined || bearerSessions ? yield* fromStorage(storage) : undefined;
 		const transport = new Headers(headers);
 		const session = yield* lookup(
 			bearerSessions && context !== undefined ? sessionHeaders(transport, context.authCookies.sessionToken.name) : transport,
 		);
-		if (!gate.active || Option.isNone(session) || context === undefined) {
+		if (gate === undefined || Option.isNone(session) || context === undefined) {
 			return session;
 		}
 		const userId = session.value.user.id;

@@ -7,15 +7,13 @@ export interface RevokedSessions {
 	readonly users: number;
 }
 
-export type RevokeUnadmitted<E> = Effect.Effect<RevokedSessions, E | Config.ConfigError | AuthUnavailable>;
-
 const PAGE_SIZE = 100;
 
-export const revokeUnadmitted = Effect.fnUntraced(function* <E>(
-	gate: SignInGate<E>,
+export const revokeUnadmitted = Effect.fnUntraced(function* (
+	gate: SignInGate | undefined,
 	storage: () => Promise<PolicyStorage>,
-): Effect.fn.Return<RevokedSessions, E | Config.ConfigError | AuthUnavailable> {
-	if (!gate.active) {
+): Effect.fn.Return<RevokedSessions, Config.ConfigError | AuthUnavailable> {
+	if (gate === undefined) {
 		return { sessions: 0, users: 0 } satisfies RevokedSessions;
 	}
 	const auth = yield* fromStorage(storage);

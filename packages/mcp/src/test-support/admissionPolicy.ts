@@ -1,31 +1,24 @@
-import { Deferred, Effect } from "effect";
-import type { ProviderAccountValue } from "@shivaedev/identity/identity.ts";
+import { Config, ConfigProvider, Deferred, Effect } from "effect";
 
 export const admissionPolicy = Effect.gen(function* () {
 	const state = {
-		denied: new Set<string>(),
+		admitted: new Set<string>(),
 		entered: yield* Deferred.make<void>(),
-		paused: new Set<string>(),
+		nextCheckWaits: false,
 		resume: yield* Deferred.make<void>(),
 		unavailable: false,
 	};
-	return {
-		policy: {
-			rule: ({ accountId }: ProviderAccountValue) =>
-				Effect.gen(function* () {
-					const admitted = yield* Effect.try(() => {
-						if (state.unavailable) {
-							throw new Error("Admission service unavailable");
-						}
-						return !state.denied.has(accountId);
-					});
-					if (state.paused.delete(accountId)) {
-						yield* Deferred.succeed(state.entered, undefined);
-						yield* Deferred.await(state.resume);
-					}
-					return admitted;
-				}),
-		},
-		state,
-	};
+	const readList = Effect.gen(function* () {
+		if (state.unavailable) {
+			return yield* Effect.fail(new Config.ConfigError(new ConfigProvider.SourceError({ message: "The admission list is unavailable" })));
+		}
+		const listed = [...state.admitted].map((accountId) => ({ accountId, providerId: "story" }));
+		if (state.nextCheckWaits) {
+			state.nextCheckWaits = false;
+			yield* Deferred.succeed(state.entered, undefined);
+			yield* Deferred.await(state.resume);
+		}
+		return listed;
+	});
+	return { policy: { accounts: Config.mapEffect(Config.succeed(undefined), () => readList) }, state };
 });

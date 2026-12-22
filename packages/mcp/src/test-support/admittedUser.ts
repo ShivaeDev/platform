@@ -14,6 +14,7 @@ export function admittedUser(name: string) {
 			}),
 		);
 		yield* Effect.promise(() => internalAdapter.createAccount({ accountId: name, providerId: "story", userId: user.id }));
+		engine.admission.admitted.add(name);
 		const session = yield* signInAgain(engine.auth, user.id);
 		engine.people.set(name, { cookie: session.headers.get("cookie") ?? "", id: user.id });
 	});

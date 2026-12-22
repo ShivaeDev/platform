@@ -38,7 +38,7 @@ export function admissionVerbs(engine: Engine, tell: (line: string) => void) {
 	return {
 		admissionServiceFails: () =>
 			Effect.sync(() => {
-				tell("The admission service becomes unavailable");
+				tell("The admission list becomes unavailable");
 				engine.admission.unavailable = true;
 			}),
 		browserSession: (name: string) =>
@@ -53,14 +53,14 @@ export function admissionVerbs(engine: Engine, tell: (line: string) => void) {
 			}),
 		deniesAdmission: (name: string) =>
 			Effect.sync(() => {
-				tell(`The admission rule denies ${name}`);
-				engine.admission.denied.add(name);
+				tell(`${name} leaves the admission list`);
+				engine.admission.admitted.delete(name);
 			}),
 		requestsMcp: (name: string, method: string) => request(name, method).pipe(Effect.timeout("5 seconds")),
 		restoresAdmission: (name: string) =>
 			Effect.sync(() => {
-				tell(`The admission rule admits ${name} again`);
-				engine.admission.denied.delete(name);
+				tell(`${name} is back on the admission list`);
+				engine.admission.admitted.add(name);
 			}),
 		startsMcpRequest: (name: string) =>
 			Effect.gen(function* () {

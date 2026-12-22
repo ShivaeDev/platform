@@ -3,17 +3,16 @@ import { HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { type MountedAuth, type MountRouteOptions, response } from "#server/better-auth/adapters/response.ts";
-import { clientIpHeaders } from "#server/better-auth/clientIpHeaders.ts";
+import { setClientAddress } from "#server/better-auth/clientIpHeaders.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
 export function authRouteHandler(auth: MountedAuth, options: MountRouteOptions) {
-	const setClientIp = clientIpHeaders(options);
 	return Effect.gen(function* () {
 		const span = yield* Effect.option(Effect.currentSpan);
 		return yield* fetchRoute((web, address) => {
-			const clientIp = setClientIp(web, address);
+			setClientAddress(web, address);
 			if (Option.isSome(span)) {
-				span.value.attribute("auth.rate_limit.address_source", clientIp.source);
+				span.value.attribute("auth.rate_limit.address_source", address.source);
 			}
 			return response(auth, web, options).pipe(
 				Effect.catchTag("Forbidden", (error) =>
