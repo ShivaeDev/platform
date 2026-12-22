@@ -11,19 +11,15 @@ const EFFECT_MODULES = {
 	path: "src/modules.ts",
 };
 
-const FOREIGN_IMPORT = { content: 'import { Array } from "./array.ts";\nexport const items = Array;\n', path: "src/foreign.ts" };
-
-const SUBPATH_IMPORT = { content: 'import { String } from "effect/String";\nexport const text = String;\n', path: "src/subpath.ts" };
-
-const RENAMED_IMPORT = { content: 'import { Chunk as Array } from "effect";\nexport const chunk = Array;\n', path: "src/renamed.ts" };
-
-const NAMESPACE_IMPORT = { content: 'import * as Array from "effect";\nexport const effect = Array;\n', path: "src/namespace.ts" };
-
-const DEFAULT_IMPORT = { content: 'import Array from "effect";\nexport const effect = Array;\n', path: "src/default.ts" };
-
-const LOCAL_CONSTANT = { content: "const Array = [1];\nexport const items = Array;\n", path: "src/constant.ts" };
-
-const PARAMETER = { content: "export function parse(String: unknown) {\n\treturn String;\n}\n", path: "src/parameter.ts" };
+const SHADOWING = [
+	{ content: "const Array = [1];\nexport const items = Array;\n", path: "src/constant.ts" },
+	{ content: 'import Array from "effect";\nexport const effect = Array;\n', path: "src/default.ts" },
+	{ content: 'import { Array } from "./array.ts";\nexport const items = Array;\n', path: "src/foreign.ts" },
+	{ content: 'import * as Array from "effect";\nexport const effect = Array;\n', path: "src/namespace.ts" },
+	{ content: "export function parse(String: unknown) {\n\treturn String;\n}\n", path: "src/parameter.ts" },
+	{ content: 'import { Chunk as Array } from "effect";\nexport const chunk = Array;\n', path: "src/renamed.ts" },
+	{ content: 'import { String } from "effect/String";\nexport const text = String;\n', path: "src/subpath.ts" },
+];
 
 biomeStory.it(
 	"quality accepts Array, Boolean, Number and String imported from effect under their own names",
@@ -45,22 +41,12 @@ biomeStory.it(
 	},
 );
 
-for (const [shadowing, file] of [
-	["an import of Array from another module", FOREIGN_IMPORT],
-	["an import of String from an effect subpath", SUBPATH_IMPORT],
-	["another effect export renamed to Array", RENAMED_IMPORT],
-	["a namespace import of effect named Array", NAMESPACE_IMPORT],
-	["a default import of effect named Array", DEFAULT_IMPORT],
-	["a local constant named Array", LOCAL_CONSTANT],
-	["a parameter named String", PARAMETER],
-] as const) {
-	biomeStory.it(
-		`quality reports noShadowRestrictedNames for ${shadowing}`,
-		[presetInstalled(), repositoryHas(file)],
-		function* ({ checks, reported }) {
-			yield* checks();
+biomeStory.it(
+	"quality reports a global's name taken from another module, an effect subpath, another effect export, effect itself or a local declaration",
+	[presetInstalled(), repositoryHas(...SHADOWING)],
+	function* ({ checks, reported }) {
+		yield* checks();
 
-			yield* assertThat(yield* reported(SHADOWED), (actual) => actual.toEqual([`${file.path}:1`]));
-		},
-	);
-}
+		yield* assertThat(yield* reported(SHADOWED), (actual) => actual.toEqual(SHADOWING.map(({ path }) => `${path}:1`)));
+	},
+);

@@ -40,6 +40,11 @@
 	},
 	{
 		"includes": ["**"],
+		"reason": "Vitest passes a test no done callback, so TypeScript rejects a call of one, and Biome reports the fixtures of a generator test as a callback.",
+		"rule": "lint/style/noDoneCallback"
+	},
+	{
+		"includes": ["**"],
 		"reason": "An unused private member asks whether it is still needed or should be used; deleting it automatically skips that decision.",
 		"rule": "lint/correctness/noUnusedPrivateClassMembers"
 	},

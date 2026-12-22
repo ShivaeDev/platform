@@ -1,7 +1,7 @@
-import { createServer } from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { Config, type Duration, Effect, Layer, Scope } from "effect";
 import { HttpServer } from "effect/http";
+import { hostHttpServer } from "#adapters/hostHttpServer.ts";
 import { unixHttpServer } from "#adapters/unixHttpServer.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
 
@@ -26,7 +26,7 @@ export function nodeHttpServer(
 			};
 			if (socketPath === undefined) {
 				const port = config?.port ?? (yield* Config.Int("PORT").pipe(Config.withDefault(3000)));
-				return yield* NodeHttpServer.make(createServer, { ...options, host, port });
+				return yield* NodeHttpServer.make(hostHttpServer, { ...options, host, port });
 			}
 			const listeners = yield* Scope.fork(yield* Scope.Scope, "parallel");
 			const socketScope = yield* Scope.fork(listeners, "sequential");
@@ -36,7 +36,7 @@ export function nodeHttpServer(
 			const tcp =
 				config?.port === undefined
 					? undefined
-					: yield* NodeHttpServer.make(createServer, {
+					: yield* NodeHttpServer.make(hostHttpServer, {
 							...options,
 							host,
 							port: config.port,

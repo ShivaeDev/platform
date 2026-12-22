@@ -26,6 +26,8 @@ export function personVerbs(world: World, person: Person) {
 		error: (label: string) => sees((driver) => driver.fieldError({ label })),
 		field: (label: string) => sees((driver) => driver.value({ label })),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
+		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
+		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li")].map((item) => item.textContent)),
 		newNote: () =>
 			sees((driver, container) => ({

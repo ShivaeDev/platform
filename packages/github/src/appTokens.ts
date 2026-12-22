@@ -10,12 +10,10 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import type { AppInstallation } from "#githubApp.ts";
 import { rateLimits } from "#rateLimits.ts";
-import { repository } from "#repositoryPaths.ts";
 import { resolveApiUrl } from "#resolveApiUrl.ts";
 import { githubMessage } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
 
-const Installation = Schema.Struct({ id: Schema.Number });
 const AccessToken = Schema.Struct({ expiresAt: Schema.DateFromString, token: Schema.RedactedFromValue(Schema.String) }).pipe(
 	Schema.encodeKeys({ expiresAt: "expires_at" }),
 );
@@ -24,22 +22,18 @@ export function appTokens(signer: AppSigner, options: AppInstallation) {
 	return Layer.effectContext(
 		Effect.gen(function* () {
 			const signed = appJwt(signer).pipe(Effect.provideService(Signature.Signature, yield* Signature.Signature));
-			if (!("installationId" in options || "owner" in options)) {
+			const { installationId, scope } = options;
+			if (installationId === undefined) {
 				return Context.make(GitHubToken, Effect.map(signed, Option.some)).pipe(Context.add(TokenRefresh, undefined));
 			}
 			const { apiUrl } = yield* GitHubConfig;
-			let installationId = "installationId" in options ? options.installationId : undefined;
 			const request = appRequests(apiUrl);
 			const installationToken = Effect.fn("GitHub.installationToken")(function* () {
 				const jwt = yield* signed;
-				if (installationId === undefined && "owner" in options && options.owner !== undefined) {
-					const path = `${repository(options.owner, options.repository)}/installation`;
-					installationId = (yield* request("GET", path, jwt, Installation)).id;
-				}
-				const access = yield* request("POST", `/app/installations/${installationId}/access_tokens`, jwt, AccessToken, {
-					permissions: options.scope?.permissions,
-					repositories: options.scope?.repositories,
-					"repository_ids": options.scope?.repositoryIds,
+				const access = yield* request(`/app/installations/${installationId}/access_tokens`, jwt, AccessToken, {
+					permissions: scope?.permissions,
+					repositories: scope?.repositories,
+					"repository_ids": scope?.repositoryIds,
 				});
 				const now = yield* Clock.currentTimeMillis;
 				return { ...access, timeToLive: Math.max(0, access.expiresAt.getTime() - now - 300_000) };
@@ -71,18 +65,15 @@ function refusal(cause: object) {
 function appRequests(apiUrl: string) {
 	const rates = rateLimits();
 	return Effect.fnUntraced(function* <TSchema extends Schema.Constraint>(
-		method: "GET" | "POST",
 		path: string,
 		jwt: Redacted.Redacted<string>,
 		schema: TSchema,
-		body?: unknown,
+		body: unknown,
 	) {
-		let input = HttpClientRequest.make(method)(resolveApiUrl(apiUrl, path), {
-			headers: { Accept: "application/vnd.github+json" },
-		});
-		if (body !== undefined) {
-			input = yield* HttpClientRequest.bodyJson(input, body).pipe(Effect.mapError((cause) => new GitHubAppError({ reason: "encode" }, { cause })));
-		}
+		const input = yield* HttpClientRequest.post(resolveApiUrl(apiUrl, path), { headers: { Accept: "application/vnd.github+json" } }).pipe(
+			HttpClientRequest.bodyJson(body),
+			Effect.mapError((cause) => new GitHubAppError({ reason: "encode" }, { cause })),
+		);
 		const response = yield* authenticatedRequest(rates)(input)
 			.pipe(Effect.provideService(GitHubToken, Option.some(jwt)), Effect.provideService(TokenRefresh, undefined))
 			.pipe(
