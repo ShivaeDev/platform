@@ -6,6 +6,7 @@ import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import { isToolConfig } from "#isToolConfig.ts";
 import { capacitorPlugin } from "#knip/capacitorPlugin.ts";
 import { KNIP_ISSUES } from "#knip/findings.ts";
+import { importPaths } from "#knip/importPaths.ts";
 import { mockEntries } from "#knip/mockEntries.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { companionDependencies } from "#manifests/companionDependencies.ts";
@@ -27,23 +28,6 @@ export function declaredEntries(inputs: RuleInputs): readonly string[] {
 		}
 		return matches;
 	});
-}
-
-function importPaths(imports: Readonly<Record<string, unknown>>) {
-	return Object.fromEntries(
-		Object.entries(imports).flatMap(([name, target]) => {
-			let selected = target;
-			if (typeof target === "object" && target !== null) {
-				if ("@shivaedev/source" in target) {
-					selected = target["@shivaedev/source"];
-				} else if ("source" in target) {
-					selected = target.source;
-				}
-			}
-			const paths = exportTargets(selected).filter((path) => path.startsWith("./"));
-			return paths.length === 0 ? [] : [[name, paths]];
-		}),
-	);
 }
 
 function externalDependencies(manifest: PackageManifest, externals: ReadonlySet<string>): readonly string[] {
