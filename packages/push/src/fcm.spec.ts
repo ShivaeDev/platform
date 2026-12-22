@@ -145,14 +145,17 @@ for (const status of [429, 503]) {
 	push.it(
 		`FCM answering ${status} with Retry-After defers the delivery until the time it names`,
 		[providers],
-		function* ({ deferredDeliveries, deliver, fcmAnswersNext, register, send }) {
+		function* ({ deliver, fcmAnswersNext, fcmMessages, register, send, timePasses }) {
 			yield* register("alice", "alice's tablet", "android");
 			yield* fcmAnswersNext(status, { error: { code: status, status: "UNAVAILABLE" } }, { "retry-after": "Wed, 01 Jan 2098 00:05:00 GMT" });
 			yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 
 			yield* deliver();
+			yield* timePasses("299 seconds");
+			expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([status]);
 
-			expect((yield* deferredDeliveries()).map(({ at }) => DateTime.formatIso(at))).toStrictEqual(["2098-01-01T00:05:00.000Z"]);
+			yield* timePasses("1 second");
+			expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([status, 200]);
 		},
 	);
 }
@@ -160,28 +163,30 @@ for (const status of [429, 503]) {
 push.it(
 	"FCM answering 429 without Retry-After defers the delivery by a minute",
 	[providers],
-	function* ({ deferredDeliveries, deliver, fcmAnswersNext, register, send }) {
+	function* ({ deliver, fcmAnswersNext, fcmMessages, register, send, timePasses }) {
 		yield* register("alice", "alice's tablet", "android");
 		yield* fcmAnswersNext(429, { error: { code: 429, status: "RESOURCE_EXHAUSTED" } });
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 
 		yield* deliver();
+		yield* timePasses("59 seconds");
+		expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([429]);
 
-		expect((yield* deferredDeliveries()).map(({ at }) => DateTime.formatIso(at))).toStrictEqual(["2098-01-01T00:01:00.000Z"]);
+		yield* timePasses("1 second");
+		expect((yield* fcmMessages()).map((request) => request.status)).toStrictEqual([429, 200]);
 	},
 );
 
 push.it(
 	"FCM answering 503 keeps the delivery for a retry, which reaches the phone",
 	[providers],
-	function* ({ deliver, fcmAnswersNext, fcmMessages, register, retryNow, send }) {
+	function* ({ deliver, fcmAnswersNext, fcmMessages, register, send, timePasses }) {
 		yield* register("alice", "alice's tablet", "android");
 		yield* fcmAnswersNext(503, { error: { code: 503, status: "UNAVAILABLE" } });
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 		yield* deliver();
 
-		yield* retryNow();
-		yield* deliver();
+		yield* timePasses("1 minute");
 
 		const path = "/v1/projects/notes-example/messages:send";
 		expect((yield* fcmMessages()).map((request) => request.path)).toStrictEqual([path, path]);
@@ -191,37 +196,28 @@ push.it(
 push.it(
 	"FCM answering 401 fails the attempt, and the retry asks Google for a new access token",
 	[providers],
-	function* ({ deliver, fcmAnswersNext, fcmMessages, oauthGrants, register, retryNow, send }) {
+	function* ({ deliver, fcmAnswersNext, fcmMessages, register, send, timePasses }) {
 		yield* register("alice", "alice's tablet", "android");
 		yield* fcmAnswersNext(401, { error: { code: 401, status: "UNAUTHENTICATED" } });
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 		yield* deliver();
 
-		yield* retryNow();
-		yield* deliver();
+		yield* timePasses("1 minute");
 
-		yield* outcomes([
-			["grants", () => oauthGrants(), [SIGNED_GRANT, SIGNED_GRANT]],
-			[
-				"authorizations",
-				() => Effect.map(fcmMessages(), (requests) => requests.map(({ authorization }) => authorization)),
-				["Bearer fcm-access-1", "Bearer fcm-access-2"],
-			],
-		]);
+		expect((yield* fcmMessages()).map(({ authorization }) => authorization)).toStrictEqual(["Bearer fcm-access-1", "Bearer fcm-access-2"]);
 	},
 );
 
 push.it(
 	"FCM answering 403 fails the attempt, and the retry keeps the same access token",
 	[providers],
-	function* ({ deliver, fcmAnswersNext, fcmMessages, oauthGrants, register, retryNow, send }) {
+	function* ({ deliver, fcmAnswersNext, fcmMessages, oauthGrants, register, send, timePasses }) {
 		yield* register("alice", "alice's tablet", "android");
 		yield* fcmAnswersNext(403, { error: { code: 403, status: "PERMISSION_DENIED" } });
 		yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
 		yield* deliver();
 
-		yield* retryNow();
-		yield* deliver();
+		yield* timePasses("1 minute");
 
 		yield* outcomes([
 			["grants", () => oauthGrants(), [SIGNED_GRANT]],

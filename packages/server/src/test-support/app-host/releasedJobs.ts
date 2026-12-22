@@ -16,7 +16,7 @@ import { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
-const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }), worker: { pollingIntervalSeconds: 0.5 } });
+const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }) });
 const HostJobs = makePgBoss("@shivaedev/server/test/HostJobs");
 const RELEASE_CHECK = Duration.minutes(1);
 

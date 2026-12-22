@@ -18,27 +18,28 @@ const batch = storedTogether(
 	ids.map((id) => ({ as: `job ${id}`, data: { id } })),
 );
 
-const poisons: readonly { readonly attempt: Attempt; readonly outcome: string }[] = [
-	{ attempt: { fails: "Poison job" }, outcome: "a failure" },
-	{ attempt: { dies: "Poison job" }, outcome: "a defect" },
-	{ attempt: { failsWithText: "Poison job" }, outcome: "a plain text failure" },
-];
+const poisoned: Readonly<Record<number, Attempt>> = { 3: { fails: "Poison job" }, 5: { dies: "Poison job" }, 7: { failsWithText: "Poison job" } };
 
-for (const { attempt, outcome } of poisons) {
-	database.it(
-		`${outcome} in one job of a batch of ten fails only that job`,
-		[batch],
-		function* ({ attemptCounts, job, start, storedStates, untilSettled }) {
-			expect(Object.values(yield* storedStates("settlement"))).toStrictEqual(ids.map(() => "created"));
+database.it(
+	"a failure, a defect and a plain text failure in a batch of ten fail only their own jobs",
+	[batch],
+	function* ({ attemptCounts, job, start, storedStates, untilSettled }) {
+		expect(Object.values(yield* storedStates("settlement"))).toStrictEqual(ids.map(() => "created"));
 
-			yield* start("app", [workerBy(Settled, ({ id }) => (id === 4 ? attempt : "succeeds"))]);
-			yield* untilSettled(Settled, ids.length);
+		yield* start("app", [workerBy(Settled, ({ id }) => poisoned[id] ?? "succeeds")]);
+		yield* untilSettled(Settled, ids.length);
 
-			yield* outcomes([
-				["attempts", () => attemptCounts(Settled), Object.fromEntries(ids.map((id) => [`job ${id}`, id === 4 ? 2 : 1]))],
-				["job 4", () => job("job 4"), expect.objectContaining({ error: "Error: Poison job", retryCount: 1, state: "failed" })],
-				["stored states", () => storedStates("settlement"), Object.fromEntries(ids.map((id) => [`job ${id}`, id === 4 ? "failed" : "completed"]))],
-			]);
-		},
-	);
-}
+		const failed = expect.objectContaining({ error: "Error: Poison job", retryCount: 1, state: "failed" });
+		yield* outcomes([
+			["attempts", () => attemptCounts(Settled), Object.fromEntries(ids.map((id) => [`job ${id}`, id in poisoned ? 2 : 1]))],
+			["job 3", () => job("job 3"), failed],
+			["job 5", () => job("job 5"), failed],
+			["job 7", () => job("job 7"), failed],
+			[
+				"stored states",
+				() => storedStates("settlement"),
+				Object.fromEntries(ids.map((id) => [`job ${id}`, id in poisoned ? "failed" : "completed"])),
+			],
+		]);
+	},
+);

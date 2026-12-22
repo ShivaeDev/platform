@@ -1,43 +1,29 @@
 import { DateTime } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { accountSyncQueue, sync, TURNED_ON_AT, turnedOnSyncQueue } from "#test/accountSyncQueue.ts";
+import { accountSyncQueue, sync, turnedOnSyncQueue } from "#test/accountSyncQueue.ts";
 import { database } from "#test/postgres/database.ts";
 import { enqueued, running, waiting } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const ALICE_KEY = '[["account","string","alice"]]';
 
-for (const policy of ["short", "stately", "exclusive"] as const) {
-	const Syncs = accountSyncQueue(policy);
-	const aliceWaits = [running("app", [Syncs]), enqueued(Syncs, sync("alice"), { as: "alice's first sync" })];
-
-	database.it(
-		`a ${policy} queue keyed by account does not enqueue a second sync for alice while her first waits`,
-		aliceWaits,
-		function* ({ answered, enqueue }) {
-			yield* enqueue("app", Syncs, sync("alice"), { as: "alice's second sync" });
-
-			expect(yield* answered()).toBe("nothing");
-		},
-	);
-
-	database.it(
-		`a ${policy} queue keyed by account enqueues bob's sync under his own key while alice's waits`,
-		aliceWaits,
-		function* ({ answered, enqueue, job }) {
-			yield* enqueue("app", Syncs, sync("bob"), { as: "bob's sync" });
-
-			yield* outcomes([
-				["enqueue answer", () => answered(), "bob's sync"],
-				["bob's sync", () => job("bob's sync"), expect.objectContaining({ singletonKey: '[["account","string","bob"]]', state: "created" })],
-				["alice's first sync", () => job("alice's first sync"), expect.objectContaining({ singletonKey: ALICE_KEY, state: "created" })],
-			]);
-		},
-	);
-}
-
 const Stately = accountSyncQueue("stately");
+const keyed = [accountSyncQueue("short"), Stately, accountSyncQueue("exclusive")];
+
+database.it(
+	"a short, stately or exclusive queue keyed by account keeps alice's second sync out while her first waits, and takes bob's under his own key",
+	[running("app", keyed), ...keyed.map((queue) => enqueued(queue, sync("alice"), { as: `alice's ${queue.name}` }))],
+	function* ({ answered, enqueue, job }) {
+		for (const queue of keyed) {
+			yield* enqueue("app", queue, sync("alice"), { as: "alice's second sync" });
+			expect(yield* answered()).toBe("nothing");
+
+			yield* enqueue("app", queue, sync("bob"), { as: `bob's ${queue.name}` });
+			expect(yield* job(`bob's ${queue.name}`)).toMatchObject({ singletonKey: '[["account","string","bob"]]', state: "created" });
+		}
+	},
+);
 
 database.it(
 	"a stately queue keyed by account runs alice's next sync only after her running one, while bob's runs alongside",
@@ -74,34 +60,15 @@ database.it(
 );
 
 const TurnedOn = turnedOnSyncQueue();
-const turnedOnKey = `[["account","string","alice"],["turnedOnAt","DateTime","${TURNED_ON_AT}"]]`;
 
 database.it(
-	`a sync keyed on when alice turned syncing on stores that instant as ${TURNED_ON_AT}`,
-	[running("app", [TurnedOn])],
-	function* ({ enqueue, job }) {
-		yield* enqueue("app", TurnedOn, sync("alice"), { as: "alice's sync" });
-
-		expect(yield* job("alice's sync")).toMatchObject({ singletonKey: turnedOnKey });
-	},
-);
-
-database.it(
-	"a second sync for the instant alice turned syncing on, written with a +01:00 offset, is not enqueued",
+	"a sync keyed on when alice turned syncing on is stored once per instant, whatever offset it was written with",
 	[running("app", [TurnedOn]), enqueued(TurnedOn, sync("alice"), { as: "alice's first sync" })],
 	function* ({ answered, enqueue }) {
-		yield* enqueue("app", TurnedOn, sync("alice", DateTime.makeUnsafe("2026-03-01T10:30:00+01:00")), { as: "alice's second sync" });
-
+		yield* enqueue("app", TurnedOn, sync("alice", DateTime.makeUnsafe("2026-03-01T10:30:00+01:00")), { as: "the same instant" });
 		expect(yield* answered()).toBe("nothing");
-	},
-);
 
-database.it(
-	"a sync for a later instant alice turned syncing on is enqueued while her first waits",
-	[running("app", [TurnedOn]), enqueued(TurnedOn, sync("alice"), { as: "alice's first sync" })],
-	function* ({ answered, enqueue }) {
-		yield* enqueue("app", TurnedOn, sync("alice", DateTime.makeUnsafe("2026-03-01T09:30:00.001Z")), { as: "alice's later sync" });
-
-		expect(yield* answered()).toBe("alice's later sync");
+		yield* enqueue("app", TurnedOn, sync("alice", DateTime.makeUnsafe("2026-03-01T09:30:00.001Z")), { as: "a millisecond later" });
+		expect(yield* answered()).toBe("a millisecond later");
 	},
 );

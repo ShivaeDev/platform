@@ -14,7 +14,7 @@ const Work = Schema.Struct({ id: Schema.Number, rollback: Schema.Boolean, title:
 const Message = Schema.Union([Schema.Struct({ _tag: Schema.Literal("Close") }), Schema.Struct({ _tag: Schema.Literal("Write"), work: Work })]);
 const decodeMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Message));
 const parent = parentChannel();
-const queue = defineQueue({ name: "rename-note", schema: Work, worker: { pollingIntervalSeconds: 0.5 } });
+const queue = defineQueue({ name: "rename-note", schema: Work });
 const Jobs = makePgBoss("automatic/Jobs");
 const runtime = ManagedRuntime.make(
 	Jobs.layer({

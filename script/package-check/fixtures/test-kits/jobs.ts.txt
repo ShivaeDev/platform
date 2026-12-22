@@ -17,11 +17,8 @@ const readout = Effect.gen(function* () {
     void encoded
   }
   yield* testing.failNextSend(Queue)
-  yield* testing.expireAfter(Queue, 2)
-  yield* testing.checkBatchWindow(Queue, 100)
-  yield* testing.checkSchemaVersion(45)
-  const revision = yield* testing.revision
-  yield* testing.waitForChange(revision)
+  yield* testing.runUntilIdle()
+  yield* testing.timePasses("1 day")
 })
 void testingLayer
 void readout

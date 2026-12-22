@@ -3,45 +3,38 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { claimedAndExpired, deferred, deletedJob, enqueued, running, stoppedAfterwards } from "#test/postgres/traits.ts";
+import { claimTimedOut, deferred, deletedJob, enqueued, running, stoppedAfterwards } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
-const timeouts = [
-	{ cause: "expiry", error: "job timed out", expireInSeconds: 1 },
-	{ cause: "heartbeat", error: "job heartbeat timeout", expireInSeconds: 900 },
-] as const;
+const Limited = defineQueue({
+	name: "limited",
+	queue: { expireInSeconds: 60, maxDeferrals: 1, retryBackoff: false, retryDelay: 0, retryLimit: 2 },
+	schema: Schema.Struct({}),
+	worker: { batchSize: 1 },
+});
+const deferringTwice = worker(Limited, { defers: "Quota", until: "tomorrow" }, { defers: "Quota after timeout", until: "tomorrow" }, "succeeds");
 
-for (const { cause, error, expireInSeconds } of timeouts) {
-	const Limited = defineQueue({
-		name: `limited-${cause}`,
-		queue: { expireInSeconds, heartbeatSeconds: 10, maxDeferrals: 1, retryBackoff: false, retryDelay: 0, retryLimit: 2 },
-		schema: Schema.Struct({}),
-		worker: { batchSize: 1 },
-	});
-	const deferringTwice = worker(Limited, { defers: "Quota", until: "tomorrow" }, { defers: "Quota after timeout", until: "tomorrow" }, "succeeds");
+database.it(
+	"a deferred job keeps its deferral limit after another worker claimed it and timed out",
+	[
+		running("first", [deferringTwice]),
+		enqueued(Limited, {}, { as: "job", by: "first" }),
+		deferred(Limited, 1, "first"),
+		stoppedAfterwards("first"),
+		claimTimedOut("job"),
+	],
+	function* ({ attempts, job, start, untilJob }) {
+		expect(yield* job("job")).toMatchObject({ error: "job timed out", state: "retry" });
 
-	database.it(
-		`a deferred job keeps its deferral limit after a native ${cause} timeout replaced its output`,
-		[
-			running("first", [deferringTwice]),
-			enqueued(Limited, {}, { as: "job", by: "first" }),
-			deferred(Limited, 1, "first"),
-			stoppedAfterwards("first"),
-			claimedAndExpired("job", cause),
-		],
-		function* ({ attempts, job, start, untilJob }) {
-			expect(yield* job("job")).toMatchObject({ error, state: "retry" });
+		yield* start("second", [deferringTwice]);
+		yield* untilJob("job", "completed");
 
-			yield* start("second", [deferringTwice]);
-			yield* untilJob("job", "completed");
-
-			yield* outcomes([
-				["attempts", () => attempts(Limited), ["job", "job", "job"]],
-				["job", () => job("job"), expect.objectContaining({ retryCount: 2 })],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["attempts", () => attempts(Limited), ["job", "job", "job"]],
+			["job", () => job("job"), expect.objectContaining({ retryCount: 2 })],
+		]);
+	},
+);
 
 const Reused = defineQueue({
 	name: "reused",

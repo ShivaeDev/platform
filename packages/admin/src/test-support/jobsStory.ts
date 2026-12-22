@@ -183,7 +183,6 @@ export function mailFails(...ids: readonly number[]) {
 
 export const mailHeld = jobsStory.trait("jobs", "the held mail is being delivered and its handler holds it", function* (engine) {
 	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { id: HELD_MAIL }, { retryLimit: 0 })), "the held mail");
-	yield* engine.testing.runDueNow(Mail);
 	yield* Deferred.await(engine.heldMail.delivering);
 });
 

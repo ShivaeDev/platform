@@ -1,10 +1,4 @@
-import { Data, Duration, type Redacted } from "effect";
-
-export class PgBossTestingError extends Data.TaggedError("PgBossTestingError")<{
-	readonly operation: string;
-	readonly original: Redacted.Redacted<unknown>;
-	readonly queue?: string | undefined;
-}> {}
+import { Data, Duration } from "effect";
 
 export class PgBossWaitError extends Data.TaggedError("PgBossWaitError")<{
 	readonly lastSeen: string;

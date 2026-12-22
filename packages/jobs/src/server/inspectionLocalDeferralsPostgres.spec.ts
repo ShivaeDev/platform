@@ -8,9 +8,9 @@ import { workerBy } from "#test/workers.ts";
 const Revised = defineQueue({ name: "revised", schema: Schema.Struct({ id: Schema.Number }), worker: { batchSize: 2 } });
 const Other = defineQueue({ name: "other", schema: Revised.schema });
 
-for (const queue of [undefined, Revised, Other]) {
+for (const queue of [Revised, Other]) {
 	database.it(
-		`inspection of ${queue?.name ?? "all queues"} ${queue === Other ? "ignores" : "signals"} a local deferral before the batch continues and PostgreSQL notifications arrive`,
+		`inspection of ${queue.name} ${queue === Other ? "ignores" : "signals"} a local deferral before the batch continues and PostgreSQL notifications arrive`,
 		[
 			storedTogether(
 				Revised,

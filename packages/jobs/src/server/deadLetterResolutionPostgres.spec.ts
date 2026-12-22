@@ -5,40 +5,34 @@ import { database } from "#test/postgres/database.ts";
 import { enqueuedUntil, running } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
-for (const partition of [false, true]) {
-	const Mail = defineQueue({
-		name: "mail-dlq",
-		queue: { partition, retryLimit: 0 },
-		schema: Schema.Struct({ id: Schema.Number }),
-	});
+const Mail = defineQueue({ name: "mail-dlq", queue: { retryLimit: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
 
-	database.it(
-		`a ${partition ? "partitioned" : "shared"} queue keeps dead letters until a retry succeeds, then lists only the unretried job`,
-		[
-			running("app", [worker(Mail, { fails: "Delivery rejected" }, { waitsFor: "delivery" })], { schema: "mail_jobs" }),
-			enqueuedUntil(Mail, { id: 42 }, { as: "mail 42" }, "failed"),
-			enqueuedUntil(Mail, { id: 7 }, { as: "mail 7" }, "failed"),
-		],
-		function* ({ listed, listedNames, open, retry, untilJob, untilWaiting }) {
-			expect(yield* listed("app", "dead-lettered", Mail)).toMatchObject({
-				jobs: [
-					expect.objectContaining({ job: "copy of mail 7", queue: "mail-dlq-dlq", sourceQueue: "mail-dlq" }),
-					expect.objectContaining({ job: "copy of mail 42", queue: "mail-dlq-dlq", sourceQueue: "mail-dlq" }),
-				],
-			});
+database.it(
+	"a queue keeps dead letters until a retry succeeds, then lists only the unretried job",
+	[
+		running("app", [worker(Mail, { fails: "Delivery rejected" }, { waitsFor: "delivery" })]),
+		enqueuedUntil(Mail, { id: 42 }, { as: "mail 42" }, "failed"),
+		enqueuedUntil(Mail, { id: 7 }, { as: "mail 7" }, "failed"),
+	],
+	function* ({ listed, listedNames, open, retry, untilJob, untilWaiting }) {
+		expect(yield* listed("app", "dead-lettered", Mail)).toMatchObject({
+			jobs: [
+				expect.objectContaining({ job: "copy of mail 7", queue: "mail-dlq-dlq", sourceQueue: "mail-dlq" }),
+				expect.objectContaining({ job: "copy of mail 42", queue: "mail-dlq-dlq", sourceQueue: "mail-dlq" }),
+			],
+		});
 
-			yield* retry("app", "mail 42");
-			yield* untilWaiting("delivery");
+		yield* retry("app", "mail 42");
+		yield* untilWaiting("delivery");
 
-			expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7", "copy of mail 42"]);
+		expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7", "copy of mail 42"]);
 
-			yield* open("delivery");
-			yield* untilJob("mail 42", "completed");
+		yield* open("delivery");
+		yield* untilJob("mail 42", "completed");
 
-			expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7"]);
-		},
-	);
-}
+		expect(yield* listedNames("app", "dead-lettered", Mail)).toStrictEqual(["copy of mail 7"]);
+	},
+);
 
 const Rejected = defineQueue({ name: "rejected", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
 

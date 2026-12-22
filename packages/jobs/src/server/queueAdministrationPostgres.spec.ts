@@ -13,20 +13,20 @@ const Keyed = defineSchedule({ cron: "18 3 * * *", name: "nightly", schedule: { 
 const First = defineQueue({ name: "first", schema: Schema.Struct({}) });
 const Second = defineQueue({ name: "second", schema: Schema.Struct({}) });
 
-for (const schedule of [Nightly, Keyed]) {
-	database.it(
-		`unscheduling the ${schedule.scheduleOptions.key ?? "default"} schedule removes only that registration`,
-		[running("app", [scheduled(Nightly, "succeeds")], { schedule: false, supervise: false }), scheduledOutside(Keyed)],
-		function* ({ ask, storedSchedules }) {
-			const before = yield* storedSchedules(Nightly.name);
-			expect(before.map(({ cron }) => cron).sort()).toStrictEqual([Nightly.cron, Keyed.cron]);
+database.it(
+	"unscheduling a keyed or a default schedule removes only that registration",
+	[running("app", [scheduled(Nightly, "succeeds")], { schedule: false, supervise: false }), scheduledOutside(Keyed)],
+	function* ({ ask, storedSchedules }) {
+		const before = yield* storedSchedules(Nightly.name);
+		expect(before.map(({ cron }) => cron).sort()).toStrictEqual([Nightly.cron, Keyed.cron]);
 
-			yield* ask("app", "unschedule nightly", (jobs) => jobs.unschedule(schedule));
+		yield* ask("app", "unschedule the keyed schedule", (jobs) => jobs.unschedule(Keyed));
+		expect(yield* storedSchedules(Nightly.name)).toMatchObject([{ cron: Nightly.cron }]);
 
-			expect(yield* storedSchedules(Nightly.name)).toMatchObject([{ cron: schedule === Nightly ? Keyed.cron : Nightly.cron }]);
-		},
-	);
-}
+		yield* ask("app", "unschedule the default schedule", (jobs) => jobs.unschedule(Nightly));
+		expect(yield* storedSchedules(Nightly.name)).toStrictEqual([]);
+	},
+);
 
 database.it(
 	"deleting a queue removes it and its local worker while preserving other queues",
@@ -47,26 +47,22 @@ database.it(
 	},
 );
 
-for (const target of ["first", "all"] as const) {
-	database.it(
-		`refreshing ${target} queue statistics makes health report its ready jobs`,
-		[running("app", [First, Second], { supervise: false }), enqueued(First, {}, { as: "first job" }), enqueued(Second, {}, { as: "second job" })],
-		function* ({ answered, ask }) {
-			yield* ask("app", "read health before refreshing", (jobs) => jobs.health());
-			expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 0 }, { readyCount: 0 }] });
+database.it(
+	"refreshing one queue's statistics or all of them makes health report their ready jobs",
+	[running("app", [First, Second], { supervise: false }), enqueued(First, {}, { as: "first job" }), enqueued(Second, {}, { as: "second job" })],
+	function* ({ answered, ask }) {
+		yield* ask("app", "read health before refreshing", (jobs) => jobs.health());
+		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 0 }, { readyCount: 0 }] });
 
-			yield* ask("app", "refresh queue statistics", (jobs) => jobs.refreshQueueStats(target === "all" ? undefined : First));
+		yield* ask("app", "refresh the first queue's statistics", (jobs) => jobs.refreshQueueStats(First));
+		yield* ask("app", "read health", (jobs) => jobs.health());
+		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 1 }, { readyCount: 0 }] });
 
-			yield* ask("app", "read refreshed health", (jobs) => jobs.health());
-			expect(yield* answered()).toMatchObject({
-				jobs: [
-					{ name: First.name, readyCount: 1 },
-					{ name: Second.name, readyCount: target === "all" ? 1 : 0 },
-				],
-			});
-		},
-	);
-}
+		yield* ask("app", "refresh every queue's statistics", (jobs) => jobs.refreshQueueStats());
+		yield* ask("app", "read health", (jobs) => jobs.health());
+		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 1 }, { readyCount: 1 }] });
+	},
+);
 
 database.it("deleting a missing queue fails with a not-found reason", [running("app")], function* ({ answered, ask }) {
 	yield* ask("app", "delete a missing queue", (jobs) => jobs.deleteQueue(First));
@@ -80,16 +76,12 @@ database.it("a refused queue deletion retains its engine failure and operation",
 	expect(yield* answered()).toBe("deleteQueue first-dlq failed with Queue first-dlq was not deleted: queue first uses it as its dead letter queue");
 });
 
-for (const schedule of [Nightly, Keyed]) {
-	database.it(
-		`unscheduling a missing ${schedule.scheduleOptions.key ?? "default"} registration fails with a not-found reason`,
-		[running("app", [defineQueue({ name: Nightly.name, schema: Schema.Struct({}) })])],
-		function* ({ answered, ask }) {
-			yield* ask("app", "unschedule a missing registration", (jobs) => jobs.unschedule(schedule));
+database.it(
+	"unscheduling a missing registration fails with a not-found reason that names its key",
+	[running("app", [defineQueue({ name: Nightly.name, schema: Schema.Struct({}) })])],
+	function* ({ answered, ask }) {
+		yield* ask("app", "unschedule a missing registration", (jobs) => jobs.unschedule(Keyed));
 
-			expect(yield* answered()).toBe(
-				`unschedule refused: Schedule nightly with key ${JSON.stringify(schedule.scheduleOptions.key ?? "")} does not exist`,
-			);
-		},
-	);
-}
+		expect(yield* answered()).toBe('unschedule refused: Schedule nightly with key "reports" does not exist');
+	},
+);
