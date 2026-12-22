@@ -56,7 +56,7 @@ start(webHost(app, web));
 | Web       | `start(webHost(app, web))`             | It does not start, and names them.    |
 | Worker    | `start(workerHost(app))`               | It waits for them up to five minutes. |
 
-Run the migration first, with `DATABASE_URL` set. The web server then answers on `http://127.0.0.1:3000`, or where `HOST` and `PORT` say. A setting that is missing or wrong stops the start with one line that names it.
+Run the migration first, with `DATABASE_URL` set to a database that exists. In an app from the starter, that is `pnpm build && pnpm migrate && pnpm start`. The web server then answers on `http://127.0.0.1:3000`, or where `HOST` and `PORT` say. A setting that is missing or wrong stops the start with one line that names it.
 
 If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start before the database is touched.
 
@@ -186,15 +186,36 @@ An open page shows what somebody else saves, also when they saved it through ano
 
 This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. With a transaction pooler the app does not start.
 
+## When somebody leaves in the middle
+
+If the browser goes away or stops a call, the server stops working on it: an open transaction is rolled back and its connection is free again. Once the transaction is committed, nothing is undone, and the browser may never hear that it worked. A command that also does something outside the database, such as a payment, must therefore notice when it is sent a second time. Not every proxy passes on that a browser has gone, so try it with yours.
+
+## Make a code that nobody can guess
+
+The server and the worker bring `SecureRandom`, `Digest` and `Mac` from `effect/crypto` for invite codes, hashes and signatures. Effect's own `Random` can be guessed.
+
+```ts
+import { Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
+import * as Hex from "effect/encoding/Hex";
+
+const inviteCode = Effect.gen(function* () {
+	const random = yield* SecureRandom.SecureRandom;
+	return Hex.encode(yield* random.randomBytes(8));
+});
+```
+
+In a story it starts from the same seed each time, so the story can expect the exact code.
+
 ## Find out what went wrong
 
-| You look for                | Where it is                                                                                                                                                |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| whether the app is well     | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                 |
-| a call that failed          | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                       |
-| a request to your own route | One line `HTTP request` with its route, status and duration.                                                                                               |
-| what a request did          | Its trace. On your machine it is in a [file](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md), on Railway in the dashboard. |
-| an error in a browser       | The log and the trace, once your client reports it as below.                                                                                               |
+| You look for                        | Where it is                                                                                                                                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                   |
+| a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed, with a `requestId`.                                                                                         |
+| a request to your own route         | One line `HTTP request` with its route, status and duration.                                                                                                                                 |
+| a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name. |
+| an error in a browser               | The log and the trace, once your client reports it as below.                                                                                                                                 |
 
 The person sees none of the cause. A crash tells them `Something went wrong. Try again.`, and a database that is away `The service is unavailable. Try again later.`. Say it in your app's own words with `wording`:
 
