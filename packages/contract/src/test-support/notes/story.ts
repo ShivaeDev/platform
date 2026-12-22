@@ -7,6 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
 import { openHost } from "#test/notes/host.ts";
 import { migratedNotes, testDatabase } from "#test/notes/migrated.ts";
+import { oldPageVerbs } from "#test/notes/oldPage.ts";
 import type { Page } from "#test/notes/page.ts";
 import { personVerbs } from "#test/notes/personVerbs.ts";
 import { Readings } from "#test/notes/Readings.ts";
@@ -57,6 +58,7 @@ export const notesApp = storyKit({
 	verbs: (app, { tell }) => ({
 		alice: personVerbs(app, "alice", tell),
 		bob: personVerbs(app, "bob", tell),
+		bobsOldPage: oldPageVerbs(app, "bob", tell),
 		erin: personVerbs(app, "erin", tell),
 		olivia: personVerbs(app, "olivia", tell),
 		theServer: serverVerbs(app, tell),
