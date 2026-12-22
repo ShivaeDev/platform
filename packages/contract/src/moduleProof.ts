@@ -2,7 +2,7 @@ import type { Effect, Schema, Scope } from "effect";
 import type { RpcMiddleware } from "effect/rpc";
 import type { Duplicated } from "#declarationError.ts";
 import type { OperationShape } from "#operation.ts";
-import type { RejectionsDiffer } from "#rejectionProof.ts";
+import type { RejectionsDiffer } from "#RejectionsDiffer.ts";
 import type { Raised } from "#runProof.ts";
 import type { SubjectDeclaration, SubjectProvides } from "#subject.ts";
 import type { WireEntry, WireEntryOf } from "#wire.ts";
