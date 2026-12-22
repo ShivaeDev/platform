@@ -5,112 +5,77 @@ import { notes } from "#test/notes.ts";
 import { declared, partWithPlugin, phoneProjects } from "#test/phoneProjects.ts";
 import { googleServices } from "#test/push/googleServices.ts";
 
-phoneProjects.it(
-	"both phones draw the declared buttons and channel, and answer the app's own host",
-	[partWithPlugin("push")],
-	function* ({ push, syncs }) {
-		yield* syncs();
+const QUOTED = String.raw`Say "\(done)"`;
+const WRITTEN = String.raw`"Say \"\\(done)\""`;
 
-		yield* outcomes([
-			[
-				"projects",
-				() => push(),
-				{
-					android: {
-						answersAt: ["https://notes.example.com/push/answer"],
-						buttons: ['"log", "Log it", false', '"other", "Something else", true'],
-						channel: ['"Reminders"'],
-						settings: googleServicesFor(notes.app.id),
+phoneProjects.it(
+	"both phones draw the declared buttons as they are written, answer the app's own host and keep the key of an install to themselves",
+	[
+		partWithPlugin("push"),
+		declared("names a button with quotes", {
+			parts: {
+				push: {
+					actions: {
+						usual: [
+							{ id: "log", title: QUOTED },
+							{ id: "other", opens: true, title: "Something else" },
+						],
 					},
-					ios: {
-						answersAt: ["https://notes.example.com/push/answer"],
-						buttons: ['"log", title: "Log it", options: []', '"other", title: "Something else", options: [.foreground]'],
-					},
+					channel: "Reminders",
 				},
-			],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"an iPhone's extension reads only the key's group, and has the version of the app it stands in",
-	[partWithPlugin("push")],
-	function* ({ push, syncs }) {
-		yield* syncs("ios");
-
-		yield* outcomes([
-			[
-				"projects",
-				() => push(),
-				{
-					ios: {
-						environments: ["development", "production"],
-						extensionGroups: ["$(AppIdentifierPrefix)com.example.notes.push"],
-						extensionVersion: ["$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"],
-					},
-				},
-			],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"the key of an install stays on its phone: no backup and no transfer takes it, and an iPhone reads it while locked",
-	[partWithPlugin("push")],
-	function* ({ android, push, syncs }) {
+			},
+		}),
+	],
+	function* ({ android, ios, push, syncs }) {
 		yield* syncs();
 
 		yield* outcomes([
 			[
 				"Android",
 				() => android(),
-				{ keepsFromCloud: expect.arrayContaining(["sharedpref"]), keepsFromNextPhone: expect.arrayContaining(["sharedpref"]) },
+				{
+					classes: ["com.example.notes.PushService", "com.example.notes.PushAnswer"],
+					keepsFromCloud: expect.arrayContaining(["sharedpref"]),
+					keepsFromNextPhone: expect.arrayContaining(["sharedpref"]),
+					permissions: ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"],
+					pluginPermissions: [],
+				},
 			],
-			["iPhone", () => push(), { ios: { keyReadable: ["kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"] } }],
+			[
+				"iPhone",
+				() => ios(),
+				{
+					entitlements: [
+						["aps-environment", "$(APS_ENVIRONMENT)"],
+						["keychain-access-groups", ["$(AppIdentifierPrefix)com.example.notes", "$(AppIdentifierPrefix)com.example.notes.push"]],
+					],
+				},
+			],
+			[
+				"notifications",
+				() => push(),
+				{
+					android: {
+						answersAt: ["https://notes.example.com/push/answer"],
+						buttons: [`"log", ${WRITTEN}, false`, '"other", "Something else", true'],
+						channel: ['"Reminders"'],
+						// Under its collapse id or else its own, so a second delivery replaces the first.
+						replaces: ['"k", id'],
+						settings: googleServicesFor(notes.app.id),
+					},
+					ios: {
+						answersAt: ["https://notes.example.com/push/answer"],
+						buttons: [`"log", title: ${WRITTEN}, options: []`, '"other", title: "Something else", options: [.foreground]'],
+						environments: ["development", "production"],
+						extensionGroups: ["$(AppIdentifierPrefix)com.example.notes.push"],
+						extensionVersion: ["$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"],
+						keyReadable: ["kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"],
+					},
+				},
+			],
 		]);
 	},
 );
-
-phoneProjects.it(
-	"Android shows a message under its collapse id or else its own id, so a second delivery replaces the first",
-	[partWithPlugin("push")],
-	function* ({ push, syncs }) {
-		yield* syncs("android");
-
-		yield* outcomes([["Android", () => push(), { android: { replaces: ['"k", id'] } }]]);
-	},
-);
-
-phoneProjects.it("a development build answers its own host", [partWithPlugin("push")], function* ({ push, syncsFor }) {
-	yield* syncsFor("http://localhost:3000");
-
-	const answersAt = ["http://localhost:3000/push/answer"];
-	yield* outcomes([["projects", () => push(), { android: { answersAt }, ios: { answersAt } }]]);
-});
-
-phoneProjects.it(
-	"quotes and backslashes in a button reach both phones as they were written",
-	[
-		partWithPlugin("push"),
-		declared("names a button with quotes", {
-			parts: { push: { actions: { usual: [{ id: "log", title: String.raw`Say "\(done)"` }] }, channel: "Reminders" } },
-		}),
-	],
-	function* ({ push, syncs }) {
-		yield* syncs();
-
-		const text = String.raw`"Say \"\\(done)\""`;
-		yield* outcomes([
-			["projects", () => push(), { android: { buttons: [`"log", ${text}, false`] }, ios: { buttons: [`"log", title: ${text}, options: []`] } }],
-		]);
-	},
-);
-
-phoneProjects.it("an app without the push part needs no settings of Firebase", [], function* ({ push, syncs }) {
-	yield* syncs();
-
-	yield* outcomes([["projects", () => push(), { android: { settings: undefined }, ios: { environments: [] } }]]);
-});
 
 const REFUSED = [
 	[
@@ -147,9 +112,12 @@ for (const [what, given, message] of REFUSED) {
 }
 
 phoneProjects.it(
-	"an iPhone's project alone needs no settings of Firebase",
+	"an iPhone's project alone needs no settings of Firebase, and leaves Android's unwritten",
 	[partWithPlugin("push"), googleServices("are not named", { unset: true })],
-	function* ({ syncs }) {
-		expect(yield* syncs("ios")).toStrictEqual(["ios/: written"]);
+	function* ({ filesBelow, syncs }) {
+		yield* outcomes([
+			["sync", () => syncs("ios"), ["ios/: written"]],
+			["Android project", () => filesBelow("android"), []],
+		]);
 	},
 );

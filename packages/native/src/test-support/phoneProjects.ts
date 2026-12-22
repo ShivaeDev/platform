@@ -5,19 +5,21 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder, linkTarget } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
+import { writeRecord } from "#projects/record.ts";
 import { androidWatchesTabs } from "#test/androidWatchesTabs.ts";
 import { androidRelease, configs, releaseRefusals, updaterSettings } from "#test/buildClaims.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { googleServicesFor } from "#test/googleServicesFor.ts";
 import { notes } from "#test/notes.ts";
-import { declarationOf, PAGE, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
+import { declarationOf, PAGE, putStandInVite, putVite, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
 import { androidPageColor } from "#test/pageColorClaims.ts";
 import { partsNamed } from "#test/partsNamed.ts";
 import { type Picture, png } from "#test/png.ts";
 import { androidClaims, androidWindowColor, iosClaims, launchPictures } from "#test/projectClaims.ts";
 import { pushClaims } from "#test/push/claims.ts";
 import { type Decoder, openedBy } from "#test/push/decoders.ts";
-import { runSync } from "#test/runSync.ts";
+import { runCommandLine } from "#test/runCommandLine.ts";
+import { runInStory } from "#test/runInStory.ts";
 import { unencryptedHosts } from "#test/unencryptedHosts.ts";
 import { viewportsOf } from "#test/viewportsOf.ts";
 
@@ -64,21 +66,22 @@ function withParts(app: NativeApp, names: readonly PartName[]): NativeApp {
 	return { ...app, parts: { ...app.parts, ...partsNamed(names) } };
 }
 
-function withoutParts({ parts: _, ...app }: NativeApp): NativeApp {
-	return app;
-}
-
 const choose = Effect.fn("NativeStory.choose")(function* (engine: PhoneProjects, app: NativeApp) {
 	engine.app = app;
 	yield* writeFiles(engine.root, { "src/nativeApp.ts": declarationOf(app) });
 	yield* writePackages(engine.root, app);
 });
 
+function runSync({ root, services }: PhoneProjects, args: readonly string[]) {
+	return runInStory(root, ["sync", ...args], { "GOOGLE_SERVICES_FILE": services });
+}
+
 export const phoneProjects = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const path = yield* Path.Path;
 		const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-" }));
+		yield* putStandInVite(root);
 		yield* writeNotesApp(root, notes.app);
 		yield* runCommand("git", ["init", "--quiet"], { cwd: root, extendEnv: true });
 		const services = path.join(yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-keys-" })), "google-services.json");
@@ -91,26 +94,16 @@ export const phoneProjects = storyKit({
 	name: "phone projects of the notes app",
 	stages: ["application", "synced"],
 	verbs: (engine, story) => ({
-		addsParts: (...names: readonly PartName[]) => {
-			story.tell(`the app's author adds ${names.join(" and ")} with the plugin`);
-			return choose(engine, withParts(engine.app, names));
-		},
 		android: () => androidClaims(engine.root),
 		androidPageColor: () => androidPageColor(engine.root, engine.app.id),
 		androidRelease: () => androidRelease(engine.root),
 		androidWatchesTabs: () => androidWatchesTabs(engine.root, engine.app.id),
 		androidWindowColor: () => androidWindowColor(engine.root),
-		buildsSite: Effect.fn("NativeStory.buildsSite")(function* () {
-			story.tell("the app's author builds the website with vite build");
-			const { exitCode, stderr } = yield* runCommand("node", ["node_modules/vite/bin/vite.js", "build"], { cwd: engine.root, extendEnv: true });
-			return exitCode === 0 ? "built" : stderr;
-		}),
 		configs: () => configs(engine.root),
-		declares: Effect.fn("NativeStory.declares")(function* (what: string, app: NativeApp) {
-			story.tell(`the declaration now ${what}`);
-			engine.app = app;
-			yield* writeFiles(engine.root, { "src/nativeApp.ts": declarationOf(app) });
-		}),
+		declares: (what: string, app: NativeApp) => {
+			story.tell(`the declaration now ${what}, and package.json lists the plugins of its parts`);
+			return choose(engine, app);
+		},
 		differences: Effect.fn("NativeStory.differences")(function* () {
 			const now = contentsOf(yield* filesOf(engine.root));
 			return [...new Set([...engine.remembered.keys(), ...now.keys()])].filter((file) => engine.remembered.get(file) !== now.get(file));
@@ -137,10 +130,6 @@ export const phoneProjects = storyKit({
 		}),
 		ios: () => iosClaims(engine.root),
 		launchPictures: () => launchPictures(engine.root),
-		links: Effect.fn("NativeStory.links")(function* (file: string, target: string) {
-			story.tell(`someone puts a link to ${target} in place of ${file}`);
-			yield* putLink(engine.root, file, target);
-		}),
 		losesExecution: Effect.fn("NativeStory.losesExecution")(function* (file: string) {
 			story.tell(`${file} is no longer executable`);
 			const fs = yield* FileSystem.FileSystem;
@@ -159,10 +148,6 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			yield* fs.remove(path.join(engine.root, file), { recursive: true });
 		}),
-		removesParts: () => {
-			story.tell("the app's author removes every part with its plugin");
-			return choose(engine, withoutParts(engine.app));
-		},
 		runs: (file: string) => Effect.map(runCommand("test", ["-x", file], { cwd: engine.root, extendEnv: true }), ({ exitCode }) => exitCode === 0),
 		syncs: (...platforms: readonly Platform[]) => {
 			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
@@ -172,19 +157,13 @@ export const phoneProjects = storyKit({
 			story.tell(`the app's author runs shivaedev-native sync --host ${host}`);
 			return runSync(engine, ["--host", host]);
 		},
-		syncsWithoutGit: Effect.fn("NativeStory.syncsWithoutGit")(function* () {
-			story.tell("the app's author runs shivaedev-native sync on a machine without git");
-			const path = yield* Path.Path;
-			const tools = path.join(engine.root, "node_modules/.tools");
-			for (const tool of ["gzip", "node", "tar"]) {
-				const { stdout } = yield* runCommand("which", [tool], { extendEnv: true });
-				yield* putLink(tools, tool, stdout.trim());
-			}
-			return yield* runSync(engine, [], tools);
-		}),
+		syncsFromShell: () => {
+			story.tell("the app's author runs shivaedev-native sync in a shell");
+			return runCommandLine(engine.root, ["sync"]);
+		},
 		unencryptedHosts: () => unencryptedHosts(engine.root),
 		updaterSettings: () => updaterSettings(engine.root),
-		viewports: (folder: "dist" | "dist-native/page") => viewportsOf(engine.root, `${folder}/index.html`),
+		viewports: () => viewportsOf(engine.root, "dist-native/page/index.html"),
 		writtenAt: () => Effect.map(filesOf(engine.root), (files) => [...files].map(([file, { written }]) => `${file} at ${written}`)),
 	}),
 });
@@ -196,16 +175,20 @@ export function declared(what: string, change: Partial<NativeApp>) {
 	});
 }
 
+export function builtByVite() {
+	return phoneProjects.trait("application", "Vite builds the page, and no stand-in", ({ root }) => putVite(root));
+}
+
 export function partWithPlugin(...names: readonly PartName[]) {
 	return phoneProjects.trait("application", `the application declares ${names.join(" and ")} and lists the plugin`, (engine) =>
 		choose(engine, withParts(engine.app, names)),
 	);
 }
 
-// The plugin is in the application's package.json and the declaration does not name its part.
-export function pluginWithoutPart(name: PartName) {
-	return phoneProjects.trait("application", `the application lists the plugin of ${name} and does not declare the part`, (engine) =>
-		writePackages(engine.root, withParts(engine.app, [name])),
+// The plugins are in the application's package.json and the declaration does not name their parts.
+export function pluginWithoutPart(...names: readonly PartName[]) {
+	return phoneProjects.trait("application", `the application lists the plugins of ${names.join(" and ")} and declares no part`, (engine) =>
+		writePackages(engine.root, withParts(engine.app, names)),
 	);
 }
 
@@ -218,16 +201,18 @@ export function catalogVersions() {
 	});
 }
 
-export function declaredAs(what: string, text: string) {
-	return phoneProjects.trait("application", `the declaration ${what}`, (engine) => writeFiles(engine.root, { "src/nativeApp.ts": text }));
-}
-
 export function linked(file: string, target: string) {
 	return phoneProjects.trait("application", `${file} is a link to ${target}`, (engine) => putLink(engine.root, file, target));
 }
 
 export function holds(file: string, text: Uint8Array | string) {
 	return phoneProjects.trait("application", `the application holds its own ${file}`, (engine) => writeFiles(engine.root, { [file]: text }));
+}
+
+export function generatedBefore(platform: Platform) {
+	return phoneProjects.trait("application", `an earlier sync generated ${platform}/`, ({ root }) =>
+		writeRecord(root, platform, { files: [], linked: "" }),
+	);
 }
 
 export function picture(file: "native/icon.png" | "native/mark.png", what: string, drawn: Picture) {
@@ -237,12 +222,6 @@ export function picture(file: "native/icon.png" | "native/mark.png", what: strin
 export function pageWithoutSafeAreas() {
 	return phoneProjects.trait("application", "the page does not say viewport-fit=cover", (engine) =>
 		writeFiles(engine.root, { "index.html": PAGE.replace(", viewport-fit=cover", "") }),
-	);
-}
-
-export function pageWithViewport(what: string, ...metas: readonly string[]) {
-	return phoneProjects.trait("application", `the page's viewport ${what}`, (engine) =>
-		writeFiles(engine.root, { "index.html": PAGE.replace(/<meta name="viewport"[^>]*>/u, metas.join("\n\t\t")) }),
 	);
 }
 
