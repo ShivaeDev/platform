@@ -10,6 +10,7 @@ import { mockEntries } from "#knip/mockEntries.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { companionDependencies } from "#manifests/companionDependencies.ts";
 import { deliveredDependencies } from "#manifests/deliveredDependencies.ts";
+import { lockedCommands } from "#manifests/lockedCommands.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import type { ReachableBuilds } from "#reachableBuilds.ts";
 import type { RuleInputs } from "#rule.ts";
@@ -77,10 +78,11 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		Effect.fnUntraced(function* ({ directory, manifest }) {
 			const owned = inputs.sources.filter(({ path }) => (packageOf(packages, path)?.directory ?? ".") === directory);
 			const needed = yield* companionDependencies(inputs, { directory, manifest, sources: owned }, directories);
-			return { directory, manifest, needed, sources: owned.map(({ path }) => posix.relative(directory, path)) };
+			const locked = yield* lockedCommands(inputs, directory, manifest, directories);
+			return { directory, locked, manifest, needed, sources: owned.map(({ path }) => posix.relative(directory, path)) };
 		}),
 	);
-	const workspaces = members.map(({ directory, manifest, needed, sources }) => {
+	const workspaces = members.map(({ directory, locked, manifest, needed, sources }) => {
 		const scriptEntries = sources.filter((path) => scripted.has(posix.join(directory, path)));
 		const started = sources.filter((path) => reached.has(posix.join(directory, path)));
 		const bins = exportTargets(manifest.bin).map((target) => target.replace(/^\.\//u, ""));
@@ -123,6 +125,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 					...externalDependencies(manifest, builds.externals.get(directory === "." ? "" : directory) ?? new Set()),
 					...deliveredDependencies(manifest, sources),
 					...needed,
+					...locked,
 				],
 				paths: importPaths(manifest.imports ?? {}),
 				project: [...sources, ...followed, ...styles, ...workspaceEntries],
