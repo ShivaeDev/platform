@@ -83,7 +83,7 @@ export const writePackages = Effect.fn("NativeStory.writePackages")(function* (r
 export const putStandInVite = Effect.fn("NativeStory.putStandInVite")(function* (root: string) {
 	const path = yield* Path.Path;
 	const folder = path.join(root, "node_modules/vite");
-	const bin = path.relative(folder, path.join(import.meta.dirname, "standInVite.ts"));
+	const bin = path.relative(folder, yield* path.fromFileUrl(new URL("standInVite.ts", import.meta.url)));
 	yield* writeFiles(folder, { "package.json": JSON.stringify({ bin: { vite: bin }, name: "vite" }) });
 });
 
