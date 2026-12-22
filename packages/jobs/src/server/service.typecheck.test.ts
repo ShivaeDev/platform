@@ -125,4 +125,4 @@ expectTypeOf<Effect.Success<typeof listing>["jobs"][number]["data"]>().toEqualTy
 const lookup = Effect.flatMap(PgBossInspection, (inspection) => inspection.getJob(RequiresDecode, "id"));
 const decoded = Effect.flatMap(lookup, (job) => decodeJob(RequiresDecode)(job));
 expectTypeOf<Effect.Services<typeof decoded>>().toEqualTypeOf<"@shivaedev/jobs/PgBossInspection" | HandlerDependency>();
-expectTypeOf<Option.Option.Value<Effect.Success<typeof decoded>>["data"]>().toEqualTypeOf<unknown>();
+expectTypeOf<Option.Option.Value<Effect.Success<typeof decoded>>["data"]>().toEqualTypeOf<Option.Option<unknown>>();

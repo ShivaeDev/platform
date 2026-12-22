@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator } from "effect/sql";
-import { expectTypeOf, it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
@@ -73,21 +73,17 @@ const openHost = appHost({
 	policy: "loopback",
 });
 
-it("a request service needs every served RPC to provide what it requires", () => {
-	expectTypeOf<Layer.Services<typeof subjectHost>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof reportHost>>().toEqualTypeOf<Subject>();
-	expectTypeOf<Layer.Services<typeof openHost>>().toEqualTypeOf<SessionUser>();
-});
+expectTypeOf<Layer.Services<typeof subjectHost>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof reportHost>>().toEqualTypeOf<Subject>();
+expectTypeOf<Layer.Services<typeof openHost>>().toEqualTypeOf<SessionUser>();
 
-it("request registration discharges handler services and caller requirements while preserving missing global dependencies", () => {
-	expectTypeOf<Layer.Services<Effect.Success<typeof complete>>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<Effect.Success<typeof missing>>>().toEqualTypeOf<Global>();
-	expectTypeOf<Layer.Services<Effect.Success<typeof migrated>>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof deferred>>().toEqualTypeOf<never>();
-	expectTypeOf<Layer.Services<typeof missingCaller>>().toEqualTypeOf<SessionUser>();
+expectTypeOf<Layer.Services<Effect.Success<typeof complete>>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<Effect.Success<typeof missing>>>().toEqualTypeOf<Global>();
+expectTypeOf<Layer.Services<Effect.Success<typeof migrated>>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof deferred>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof missingCaller>>().toEqualTypeOf<SessionUser>();
 
-	// @ts-expect-error Caller-dependent Layers cannot register globally.
-	appModules([{ ...module, services: module.requestServices }]);
-	// @ts-expect-error Global Layers cannot require a service registered for requests.
-	appModules([{ ...module, services: Layer.effect(Global, Request) }]);
-});
+// @ts-expect-error Caller-dependent Layers cannot register globally.
+appModules([{ ...module, services: module.requestServices }]);
+// @ts-expect-error Global Layers cannot require a service registered for requests.
+appModules([{ ...module, services: Layer.effect(Global, Request) }]);

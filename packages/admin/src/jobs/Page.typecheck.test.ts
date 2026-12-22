@@ -1,16 +1,13 @@
 import { Context, Effect, type Layer, type Option, Schema, SchemaGetter } from "effect";
 import type { RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
-import type { Bound } from "@shivaedev/contract/Bound.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { JobFailure } from "@shivaedev/jobs/JobFailure.ts";
 import type { JobState } from "@shivaedev/jobs/server/job.ts";
 import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { Jobs } from "#Jobs.ts";
-import { JobsWithRetry } from "#JobsWithRetry.ts";
 import { JobsPage } from "#jobs/Page.ts";
-import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
 import type { JobsRow } from "#jobs/Row.ts";
 import { pgBossQueues } from "#server/adapters/pgBossQueues.ts";
 import type { RegisteredQueues } from "#server/RegisteredQueues.ts";
@@ -48,10 +45,7 @@ expectTypeOf<JobRpc["successSchema"]["Type"]>().toEqualTypeOf<Option.Option<Jobs
 expectTypeOf<JobsRow["data"]>().toEqualTypeOf<Option.Option<unknown>>();
 expectTypeOf<JobsRow["state"]>().toEqualTypeOf<JobState>();
 expectTypeOf<JobsRow["output"]>().toEqualTypeOf<JobFailure | null>();
-type ReadOnly = typeof JobsPage.contract.declaration;
-type ReadOnlyClient = Bound<ReadOnly["name"], ReadOnly["queries"], ReadOnly["commands"], RpcGroup.Rpcs<typeof JobsPage.contract>, never>;
-expectTypeOf<Extract<keyof ReadOnlyClient, "retry" | "runScheduleNow">>().toEqualTypeOf<never>();
-type CountsQuery = Extract<ReadOnly["queries"][number], { readonly name: "counts" }>;
+type CountsQuery = Extract<(typeof JobsPage.contract.declaration)["queries"][number], { readonly name: "counts" }>;
 expectTypeOf<CountsQuery["success"]["Type"]>().toEqualTypeOf<{
 	readonly activeCount: number;
 	readonly failedCount: number;
@@ -59,11 +53,12 @@ expectTypeOf<CountsQuery["success"]["Type"]>().toEqualTypeOf<{
 	readonly totalCount: number;
 }>();
 
-const retryRegistration = serveAdminPage(JobsPageWithRetry, JobsWithRetry);
-expectTypeOf<Layer.Services<typeof retryRegistration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();
-type RetryRpc = Extract<RpcGroup.Rpcs<typeof JobsPageWithRetry.contract>, { readonly _tag: "admin.jobs.retry" }>;
+type RetryRpc = Extract<RpcGroup.Rpcs<typeof JobsPage.contract>, { readonly _tag: "admin.jobs.retry" }>;
 expectTypeOf<RetryRpc["payloadSchema"]["Type"]>().toEqualTypeOf<{ readonly id: string; readonly queue: string }>();
-// @ts-expect-error The read-only module cannot serve the retry page, whose commands it lacks.
-serveAdminPage(JobsPageWithRetry, Jobs);
-// @ts-expect-error The retry module cannot serve the read-only page: the page's permission would then cover commands it does not declare.
-serveAdminPage(JobsPage, JobsWithRetry);
+
+const application = Jobs.application.omit("admin.jobs.retry");
+const pageWithoutRetry = { ...JobsPage, contract: { ...JobsPage.contract, application } };
+// @ts-expect-error A module that lacks an operation of the page cannot serve it.
+serveAdminPage(JobsPage, { ...Jobs, application });
+// @ts-expect-error A module with one operation more would widen the page.
+serveAdminPage(pageWithoutRetry, Jobs);

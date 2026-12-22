@@ -3,6 +3,7 @@ import { decodeJobs } from "#server/decodeJobs.ts";
 import type { ActiveJob, DeadLetteredJob, JobPage, ListedJob } from "#server/health.ts";
 import type { DatabaseEngine, StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { errorOf, labelOf, provided, runningIn } from "#test/postgres/engine.ts";
+import { withPayload } from "#test/postgres/verbs.ts";
 
 type Listing = "failed" | "dead-lettered";
 type Listed<TData = unknown> = ListedJob<TData> | DeadLetteredJob<TData>;
@@ -59,7 +60,12 @@ export function listingVerbs(engine: DatabaseEngine, tell: (line: string) => voi
 			const stored: Effect.Effect<JobPage<Listed<Redacted.Redacted<unknown>>>, unknown> = listing === "failed"
 				? inspection.failedJobs(queue, options)
 				: inspection.deadLetteredJobs(queue, options);
-			return provided(engine, name, Effect.flatMap(stored, decodeJobs(queue)));
+			const read = Effect.flatMap(stored, decodeJobs(queue));
+			return provided(
+				engine,
+				name,
+				Effect.map(read, ({ jobs, next }) => ({ jobs: jobs.map(withPayload), next })),
+			);
 		});
 	}
 	const remaining = Effect.gen(function* () {

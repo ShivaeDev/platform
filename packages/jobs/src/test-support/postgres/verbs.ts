@@ -71,8 +71,12 @@ export function idOf(engine: DatabaseEngine, as: string) {
 	return job;
 }
 
+export function withPayload<TJob extends { readonly data: Option.Option<unknown> }>(job: TJob) {
+	return { ...job, data: Option.getOrElse(job.data, () => "does not fit the queue") };
+}
+
 export function readJob(runtime: Runtime, queue: { readonly name: string; readonly schema: StoryPayload | typeof Schema.Null }, id: string) {
-	return Effect.flatMap(runtime.inspection.getJob(queue, id), decodeJob(queue));
+	return Effect.map(Effect.flatMap(runtime.inspection.getJob(queue, id), decodeJob(queue)), Option.map(withPayload));
 }
 
 export function lookup(engine: DatabaseEngine, as: string) {
