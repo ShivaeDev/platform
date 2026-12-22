@@ -1,24 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html data-theme="system" lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<meta content="width=device-width, initial-scale=1.0" name="viewport" />
 		<title>Notes</title>
-		<!-- Marks the saved theme before the first paint; src/client/applyTheme.ts applies the same rule once the bundle runs. -->
-		<script>
-			"use strict";
-			{
-				let saved;
-				try {
-					saved = localStorage.getItem("theme");
-				} catch {
-					saved = null;
-				}
-				const dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-				document.documentElement.classList.toggle("dark", dark);
-				document.documentElement.classList.toggle("light", !dark);
-			}
-		</script>
 	</head>
 	<body>
 		<div id="root">
