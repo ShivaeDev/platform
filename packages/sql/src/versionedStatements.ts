@@ -65,7 +65,9 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 			const encoded = yield* record(
 				yield* columns === undefined
 					? encodeUpdate(input)
-					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), (schema) => Schema.encodeEffect(schema)(input)),
+					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), ({ Request, values }) =>
+							Schema.encodeEffect(Request)(values),
+						),
 			);
 			const expectedVersion = yield* validateVersion(encoded[versionColumn]);
 			const assignments = Object.entries(encoded).filter(([column]) => !idColumns.includes(column) && column !== versionColumn);
