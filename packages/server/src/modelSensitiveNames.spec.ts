@@ -1,37 +1,10 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { badgeListedInConfig, builtInApplicationEffect, collector, loggingApplicationEffect } from "#test/defined-modules/applicationForm.ts";
+import { badgeListed, collector, loggingWebEffect } from "#test/defined-modules/hostTraits.ts";
 import { definedModulesHost } from "#test/defined-modules/story.ts";
 
 definedModulesHost.it(
-	"a module operation's row reaches alice whole and its defect reaches her as an internal server error, while the row in its log and in its logged defect masks the fields the stored model marks sensitive or server-only",
-	[],
-	function* ({ auditMember, joinMember, loggedDefect, loggedMember, showMember }) {
-		yield* joinMember("alice", "1 Elm Street");
-
-		yield* outcomes([
-			["shown member", () => showMember(1), { address: "1 Elm Street", id: 1, name: "alice" }],
-			["logged member", () => loggedMember(), { address: "<redacted>", id: 1, name: "alice", passcode: "<redacted>" }],
-			["audit answer", () => auditMember(1), "failed with internal server error"],
-			["logged audit defect", () => loggedDefect(), { member: { address: "<redacted>", id: 1, name: "alice" } }],
-		]);
-	},
-);
-
-definedModulesHost.it(
-	"an operation served by a host whose application Effect builds the repositories reads their owned models, with their tables and owner columns, and not the unowned one",
-	[builtInApplicationEffect],
-	function* ({ ownedModels }) {
-		expect(yield* ownedModels()).toStrictEqual([
-			{ column: "ownerId", table: "notebooks" },
-			{ column: "userId", table: "reminders" },
-		]);
-	},
-);
-
-definedModulesHost.it(
-	"a host whose application Effect builds the repositories masks the fields their model marks sensitive or server-only in an operation's log, its logged defect and its exported span",
-	[builtInApplicationEffect, collector],
+	"a module operation's row reaches alice whole and its defect reaches her as an internal server error, while the row in its log, its exported span and its logged defect masks the fields the stored model marks sensitive or server-only",
+	[collector],
 	function* ({ auditMember, exportedMemberSpan, joinMember, loggedDefect, loggedMember, showMember }) {
 		yield* joinMember("alice", "1 Elm Street");
 
@@ -75,14 +48,14 @@ definedModulesHost.it(
 );
 
 definedModulesHost.it(
-	"a password, a model-marked address and a config-listed badge are masked in a log the application Effect writes, in a log from a fiber it forked and in a log through a context it captured, as in a served operation's log",
-	[builtInApplicationEffect, loggingApplicationEffect, badgeListedInConfig],
+	"a password, a model-marked address and a badge the app lists are masked in a log the web Effect writes, in a log from a fiber it forked and in a log through a context it captured, as in a served operation's log",
+	[loggingWebEffect, badgeListed],
 	function* ({ capturedContextLog, constructionLog, forkedFiberLog, joinMember, loggedMember, showMember }) {
 		yield* joinMember("alice", "1 Elm Street");
 		yield* showMember(1);
 
 		yield* outcomes([
-			["application Effect's log", () => constructionLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
+			["web Effect's log", () => constructionLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
 			["forked fiber's log", () => forkedFiberLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
 			["captured context's log", () => capturedContextLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
 			["served operation's log", () => loggedMember(), { address: "<redacted>", id: 1, name: "alice", passcode: "<redacted>" }],

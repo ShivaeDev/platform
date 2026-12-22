@@ -39,7 +39,7 @@ A migration-body SQL failure fails the run with a typed native `MigrationError` 
 
 `assertPostgresMigrations` from `@shivaedev/sql/assertPostgresMigrations.ts` checks that the loader's migration IDs and names are present in the ledger. It does not execute migrations or create the ledger. Missing or pending migrations and a mismatched name fail with `MigrationError`. A loader whose entries are a subset of the applied ledger passes.
 
-Pass `migrations: { loader: migrations, table: "app_migrations", mode: "check" }` to `appHost` to use this assertion during database initialization. `mode: "wait"` polls the same assertion until the ledger is current. The starter's web process uses check mode after its pre-deploy migration and its worker uses wait mode; run `pnpm migrate` separately to apply migrations, as the [quickstart](./quickstart.md#health-and-migrations) describes. The assertion checks the ledger, not table structure or edited migration content.
+[`webHost`](../../packages/server/README.md#start-your-app) uses this assertion as it opens the database, and `workerHost` polls it until the ledger is current. Neither applies a migration; run `pnpm migrate` for that, as the [quickstart](./quickstart.md#health-and-migrations) describes. An app whose ledger is in another table than `effect_sql_migrations` names it in `database.migrationsTable`. The assertion checks the ledger, not table structure or edited migration content.
 
 ## Application decisions
 

@@ -2064,6 +2064,9 @@ importers:
       '@shivaedev/local-postgres':
         specifier: workspace:*
         version: link:../local-postgres
+      '@shivaedev/rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql
@@ -2089,9 +2092,6 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
-      '@shivaedev/rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
@@ -2335,9 +2335,15 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@shivaedev/access':
+        specifier: workspace:*
+        version: link:../access
       '@shivaedev/github':
         specifier: workspace:*
         version: link:../github
+      '@shivaedev/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@shivaedev/native':
         specifier: workspace:*
         version: link:../native

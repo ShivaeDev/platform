@@ -106,24 +106,35 @@ app.it(
 );
 
 app.it(
-	"an email that fails or is still on its way when the caller leaves counts as sent until its window is over",
+	"an email that the mail service refused leaves the next request free, so alice asks again and gets it",
 	[sendsEmails(), ...people],
-	function* ({ asksForEmail, callerLeaves, mailServiceIs, sentEmails, windowsPass }) {
+	function* ({ asksForEmail, mailServiceIs, sentEmails }) {
 		yield* mailServiceIs("down");
 		yield* outcomes([
 			["while the mail is down", () => asksForEmail("alice", "ResetPassword"), "MAIL_UNAVAILABLE"],
-			["bob, who leaves", () => callerLeaves("the app's mail service", asksForEmail("bob", "ResetPassword")), "interrupted"],
+			["once more", () => asksForEmail("alice", "ResetPassword"), "MAIL_UNAVAILABLE"],
 		]);
 		yield* mailServiceIs("up");
 		yield* outcomes([
 			["alice again", () => asksForEmail("alice", "ResetPassword"), "accepted"],
+			["and again", () => asksForEmail("alice", "ResetPassword"), "accepted"],
+			["the emails", () => sentEmails(), ["ResetPassword to alice"]],
+		]);
+	},
+);
+
+app.it(
+	"an email still on its way when bob leaves counts as sent until its window is over",
+	[sendsEmails(), ...people],
+	function* ({ asksForEmail, callerLeaves, sentEmails, windowsPass }) {
+		yield* outcomes([
+			["bob, who leaves", () => callerLeaves("the app's mail service", asksForEmail("bob", "ResetPassword")), "interrupted"],
 			["bob again", () => asksForEmail("bob", "ResetPassword"), "accepted"],
 			["the emails", () => sentEmails(), []],
 		]);
 
 		yield* windowsPass("1 minute");
-		yield* asksForEmail("alice", "ResetPassword");
 		yield* asksForEmail("bob", "ResetPassword");
-		expect(yield* sentEmails()).toStrictEqual(["ResetPassword to alice", "ResetPassword to bob"]);
+		expect(yield* sentEmails()).toStrictEqual(["ResetPassword to bob"]);
 	},
 );

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { chosenUsername, seedsRole, signedInAs } from "#test/app/memberTraits.ts";
@@ -37,6 +38,17 @@ mappedApp.it(
 				() => startsWith({ env: { "AUTH_OPERATOR_ACCOUNTS": githubEntries("owner") } }),
 				expect.stringMatching(/^last role assigner/u),
 			],
+		]);
+	},
+);
+
+mappedApp.it(
+	"an app with its own table and column names has its expired sessions swept",
+	[signedInAs({ alice: "member", bob: "member" })],
+	function* ({ sweeps, timePasses }) {
+		yield* outcomes([
+			["while they last", () => sweeps(), { announced: [], removed: 0 }],
+			["an hour later", () => timePasses("1 hour").pipe(Effect.andThen(sweeps())), { announced: ["identity.sessions"], removed: 2 }],
 		]);
 	},
 );

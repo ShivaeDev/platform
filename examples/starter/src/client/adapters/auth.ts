@@ -9,6 +9,7 @@ import { browserSessionMemory } from "@shivaedev/identity/client/adapters/browse
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import { authAction } from "@shivaedev/react/client/authAction.ts";
 import { authSession, type SessionRuntime } from "@shivaedev/react/client/authSession.ts";
+import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
 import type { Credentials } from "#client/Credentials.ts";
 
 export type AppSession = PermissionSession & { readonly user: { readonly id: string }; readonly session?: { readonly id: string } };
@@ -22,12 +23,13 @@ export interface AuthActions {
 // One Layer for both, so every wipe of the remembered session also wipes the stored query results.
 export const deviceStorage = Layer.merge(browserSessionMemory, browserQueryStorage);
 
-export function makeAuth(options: {
-	readonly baseUrl: string;
-	readonly fetchOptions?: NonNullable<Parameters<typeof createAuthClient>[0]>["fetchOptions"];
-	readonly runtime?: SessionRuntime | undefined;
-}) {
-	const client = createAuthClient({ "baseURL": options.baseUrl, ...("fetchOptions" in options ? { fetchOptions: options.fetchOptions } : {}) });
+export function makeAuth(
+	options: {
+		readonly fetchOptions?: NonNullable<Parameters<typeof createAuthClient>[0]>["fetchOptions"];
+		readonly runtime?: SessionRuntime | undefined;
+	} = {},
+) {
+	const client = createAuthClient({ "baseURL": hostOrigin(), ...("fetchOptions" in options ? { fetchOptions: options.fetchOptions } : {}) });
 	const session = authSession(
 		readSession((signal) => client.getSession({ fetchOptions: { signal } })),
 		{ remember: deviceStorage, runtime: options.runtime },
