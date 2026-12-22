@@ -4,8 +4,8 @@ import { pureReader } from "#pureReader.ts";
 import { defineRule } from "#rule.ts";
 import { fixtureWrites } from "#rules/stories/fixtureWrites.ts";
 import { storySources } from "#rules/stories/sources.ts";
+import { syntaxFindings } from "#rules/stories/syntax.ts";
 import { topLevelHelpers } from "#rules/stories/topLevelHelpers.ts";
-import { syntaxFindings } from "#ts7/rules/stories/syntax.ts";
 
 const HELPER =
 	"Declares a setup or action helper in a spec. Move the action into the story kit's verbs or the setup into its traits in test-support/.";

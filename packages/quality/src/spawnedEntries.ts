@@ -3,7 +3,7 @@ import { type CallExpression, isCallExpression, isObjectLiteralExpression, type 
 import { buildEntryPaths } from "#buildEntryPaths.ts";
 import { buildEntryValue, buildOption } from "#buildEntryValue.ts";
 import { importedName } from "#importedName.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const COMMANDS = new Set(["spawn", "spawnSync", "execFile", "execFileSync", "fork"]);
 

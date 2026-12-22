@@ -1,7 +1,7 @@
 import { isCallExpression, isIdentifier, type Node, type SourceFile as Tree } from "@typescript/native/ast";
+import { importBindings } from "#rules/stories/importBindings.ts";
 import { rootName } from "#rules/stories/rootName.ts";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { memberName, nodesWhere } from "#rules/stories/syntax.ts";
 
 const FILE_SYSTEM = /^(?:node:)?fs(?:\/promises)?$/u;
 const WRITES = /^(?:appendFile|copyFile|cp|mkdir|mkdtemp|symlink|writeFile)(?:Sync)?$/u;

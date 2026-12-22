@@ -9,7 +9,7 @@ import { boundaryScope } from "#rules/effect/boundaryScope.ts";
 import { boundaryEntryPoint } from "#rules/effect/entryModule.ts";
 import { promiseCall } from "#rules/effect/promiseCall.ts";
 import { promiseParameter } from "#rules/effect/promiseParameter.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 

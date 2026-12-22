@@ -26,7 +26,7 @@ import {
 	type Node,
 	SyntaxKind,
 } from "@typescript/native/ast";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 // Methods that take a function. A function kept elsewhere could act, so the reader writes it in place.
 const CALLBACK_READS = new Set(["every", "filter", "find", "findIndex", "flatMap", "map", "reduce", "some"]);

@@ -11,7 +11,7 @@ import type { Checker } from "@typescript/native/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, valueAt } from "#compiler/symbols.ts";
 import { trace } from "#compiler/trace.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 // The function a story hands to the kit, written in place or kept under a name.
 export function storyBody(body: Expression, checker: Checker): SignatureDeclaration | undefined {

@@ -14,8 +14,8 @@ import {
 	type Node,
 } from "@typescript/native/ast";
 import { bindsModule } from "#rules/stories/bindsModule.ts";
-import type { ImportBinding } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import type { ImportBinding } from "#rules/stories/importBindings.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 function terminal(body: ConciseBody): Expression | undefined {
 	if (!isBlock(body)) {

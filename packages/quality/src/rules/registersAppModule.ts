@@ -6,7 +6,7 @@ import {
 	isSatisfiesExpression,
 	isTypeReferenceNode,
 } from "@typescript/native/ast";
-import { type ImportBindings, NAMESPACE } from "#ts7/rules/stories/importBindings.ts";
+import { type ImportBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
 
 const APP_MODULE = "@shivaedev/server/AppModule.ts";
 

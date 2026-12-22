@@ -14,7 +14,7 @@ import { Compiler } from "#compiler/service.ts";
 import { lineOf } from "#imports/sites.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
-import { memberName, nodesWhere, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	"Retries tests, which hides that one of them is flaky. Remove the retry and find out why the test fails now and then: what it waits for, what it shares with another test, or what it reads from the clock. If the run has to repeat a failed test, `vitest-rerun --reruns` does it and records the flake.";

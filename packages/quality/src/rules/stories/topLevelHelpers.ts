@@ -8,7 +8,7 @@ import {
 	type Node,
 	type SourceFile as Tree,
 } from "@typescript/native/ast";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 function functionValue(value: Expression): boolean {
 	const node = unwrapped(value);

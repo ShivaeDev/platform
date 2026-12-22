@@ -8,7 +8,7 @@ import {
 import { type BuildBindings, buildEntryValue } from "#buildEntryValue.ts";
 import { buildArguments, buildHelper } from "#buildHelper.ts";
 import type { BuildModules } from "#buildModules.ts";
-import { returnValues } from "#ts7/rules/stories/returnValues.ts";
+import { returnValues } from "#rules/stories/returnValues.ts";
 
 export function mappedBuildBindings(
 	callback: ArrowFunction | FunctionExpression,

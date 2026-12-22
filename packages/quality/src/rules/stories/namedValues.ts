@@ -2,7 +2,7 @@ import { type Expression, isAccessExpression, isCallExpression, isIdentifier, ty
 import { Effect } from "effect";
 import { defineRule } from "#rule.ts";
 import { storySources } from "#rules/stories/sources.ts";
-import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, nodesWhere, numericValue, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
 	'Passes a number to toBe or toHaveLength. Assert the observed items, or give the number a name that comes from the story\'s inputs or the product. For HTTP statuses, import * as HttpStatus from "effect/http/HttpStatus" and use HttpStatus.fromLiteral("NotFound"), for example.';

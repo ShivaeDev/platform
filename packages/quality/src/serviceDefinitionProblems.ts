@@ -13,10 +13,10 @@ import {
 	type ObjectLiteralElementLike,
 	type ObjectLiteralExpression,
 } from "@typescript/native/ast";
+import type { ImportBindings } from "#rules/stories/importBindings.ts";
+import { singleReturn } from "#rules/stories/singleReturn.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
-import type { ImportBindings } from "#ts7/rules/stories/importBindings.ts";
-import { singleReturn } from "#ts7/rules/stories/singleReturn.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 export interface ServiceAssemblyProblem {
 	readonly message: string;

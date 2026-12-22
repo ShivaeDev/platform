@@ -22,7 +22,7 @@ import { Effect } from "effect";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { SourceFile } from "#rule.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 // Node has these too, but shared code that reads them expects a browser's page and its storage.
 const PAGE = new Set(["Navigator", "Storage", "localStorage", "navigator", "sessionStorage"]);

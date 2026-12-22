@@ -18,7 +18,7 @@ import { Effect } from "effect";
 import { Compiler } from "#compiler/service.ts";
 import { FilesystemFailure } from "#inventory/filesystem.ts";
 import type { RuleInputs } from "#rule.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 export interface SqlText {
 	readonly file: string;
