@@ -1,4 +1,8 @@
-import ts from "typescript";
+import { type Expression, isAccessExpression, isCallExpression, isIdentifier, type Node, type SourceFile as Tree } from "@typescript/native/ast";
+import { lineOf } from "#imports/sites.ts";
+import { importBindings } from "#ts7/rules/stories/importBindings.ts";
+import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { type ImportedName, nameOf } from "#units/importedNames.ts";
 
 export interface Stand {
 	readonly line: number;
@@ -24,45 +28,7 @@ const MOCKS: ReadonlySet<string> = new Set([
 
 const VITEST: ReadonlySet<string> = new Set(["vitest", "@effect/vitest"]);
 
-const EFFECT_MODULE = /^effect\/(?<name>[A-Z]\w*)$/u;
-
-interface Name {
-	readonly module: string;
-	readonly path: readonly string[];
-}
-
-function bindingOf(module: string, imported: readonly string[]): Name {
-	const name = EFFECT_MODULE.exec(module)?.groups?.name;
-	return name === undefined ? { module, path: imported } : { module: "effect", path: [name, ...imported] };
-}
-
-function importsOf(source: ts.SourceFile): ReadonlyMap<string, Name> {
-	const bound = new Map<string, Name>();
-	for (const statement of source.statements) {
-		if (!(ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier))) {
-			continue;
-		}
-		const module = statement.moduleSpecifier.text;
-		const bindings = statement.importClause?.namedBindings;
-		if (bindings !== undefined && ts.isNamespaceImport(bindings)) {
-			bound.set(bindings.name.text, bindingOf(module, []));
-		}
-		for (const element of bindings !== undefined && ts.isNamedImports(bindings) ? bindings.elements : []) {
-			bound.set(element.name.text, bindingOf(module, [(element.propertyName ?? element.name).text]));
-		}
-	}
-	return bound;
-}
-
-function qualified(node: ts.Expression, bound: ReadonlyMap<string, Name>): Name | undefined {
-	if (ts.isIdentifier(node)) {
-		return bound.get(node.text) ?? (node.text === "vi" ? { module: "vitest", path: ["vi"] } : undefined);
-	}
-	const receiver = ts.isPropertyAccessExpression(node) ? qualified(node.expression, bound) : undefined;
-	return receiver === undefined || !ts.isPropertyAccessExpression(node) ? undefined : { ...receiver, path: [...receiver.path, node.name.text] };
-}
-
-function standOf({ module, path }: Name): Stand["why"] | undefined {
+function standOf({ module, path }: ImportedName): Stand["why"] | undefined {
 	const [head = "", member = "", ...rest] = path;
 	if (rest.length > 0) {
 		return undefined;
@@ -77,19 +43,20 @@ function standOf({ module, path }: Name): Stand["why"] | undefined {
 	return module === "effect" && provides ? "provides" : undefined;
 }
 
-export function standIns(source: ts.SourceFile): readonly Stand[] {
-	const bound = importsOf(source);
+function usesValue(node: Node): node is Expression {
+	return isAccessExpression(node) || (isIdentifier(node) && isCallExpression(node.parent) && node.parent.expression === node);
+}
+
+export function standIns(tree: Tree): readonly Stand[] {
+	const bindings = importBindings(tree);
 	const found = new Map<string, Stand>();
-	function visit(node: ts.Node): void {
-		const called = ts.isIdentifier(node) && ts.isCallExpression(node.parent) && node.parent.expression === node;
-		const name = ts.isPropertyAccessExpression(node) || (called && ts.isIdentifier(node)) ? qualified(node, bound) : undefined;
+	for (const node of nodesWhere(tree, usesValue)) {
+		const name = nameOf(node, bindings);
 		const why = name === undefined ? undefined : standOf(name);
-		const key = name === undefined ? "" : `${name.module}#${name.path.join(".")}`;
+		const key = `${name?.module}#${name?.path.join(".")}`;
 		if (why !== undefined && !found.has(key)) {
-			found.set(key, { line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, what: node.getText(source), why });
+			found.set(key, { line: lineOf(tree, node), what: node.getText(tree), why });
 		}
-		ts.forEachChild(node, visit);
 	}
-	visit(source);
 	return [...found.values()];
 }
