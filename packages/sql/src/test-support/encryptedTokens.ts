@@ -5,7 +5,7 @@ import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { COLUMN_KEY_CONFIG, ColumnKey, ColumnKeyError } from "#ColumnKey.ts";
+import { COLUMN_KEY_CONFIG, ColumnKey } from "#ColumnKey.ts";
 import { encrypted } from "#encrypted.ts";
 import { makeRepository } from "#repository.ts";
 import { buildOutcome } from "#test/buildOutcome.ts";
@@ -68,7 +68,6 @@ const configText = Effect.fnUntraced(function* (configured: ConfiguredKey) {
 
 interface ConnectionEngine {
 	columnKey: ColumnKey["Service"];
-	configured: string | undefined;
 	readonly connections: Effect.Success<ReturnType<typeof connectionRepository>>;
 	readonly ids: Map<string, number>;
 	readonly sql: SqlClient.SqlClient;
@@ -81,7 +80,6 @@ function connectionRepository(table: string) {
 
 const configureKey = Effect.fnUntraced(function* (engine: ConnectionEngine, configured: ConfiguredKey) {
 	const text = yield* configText(configured);
-	engine.configured = text;
 	const provider = ConfigProvider.fromUnknown(text === undefined ? {} : { [COLUMN_KEY_CONFIG]: text });
 	const built = yield* Layer.build(ColumnKey.fromConfig.pipe(Layer.provide(ConfigProvider.layer(provider))));
 	engine.columnKey = yield* ColumnKey.pipe(Effect.provideContext(built));
@@ -94,7 +92,6 @@ const connectionEngine = Effect.fnUntraced(function* () {
 	const key = yield* generatedKey;
 	const engine: ConnectionEngine = {
 		columnKey: Effect.succeed(key),
-		configured: undefined,
 		connections: yield* Effect.provideService(connectionRepository(table), ColumnKey, Effect.succeed(key)),
 		ids: new Map(),
 		sql,
@@ -107,14 +104,9 @@ function withKey<A, E, R>(engine: ConnectionEngine, effect: Effect.Effect<A, E, 
 	return Effect.provideService(effect, ColumnKey, engine.columnKey);
 }
 
-// A failure reads as its tag and message, and a missing or malformed key as the defect it dies with, which is what an application's log shows of each.
+// A failure reads as its tag and message, which is what an application's log shows of it.
 function outcome<A, E extends { readonly _tag: string; readonly message: string }, R>(effect: Effect.Effect<A, E, R>) {
-	return effect.pipe(
-		Effect.catch((error) => Effect.succeed(`${error._tag}: ${error.message}`)),
-		Effect.catchDefect((defect) =>
-			defect instanceof ColumnKeyError ? Effect.succeed(`dies with ${defect._tag}: ${defect.message}`) : Effect.die(defect),
-		),
-	);
+	return Effect.catch(effect, (error) => Effect.succeed(`${error._tag}: ${error.message}`));
 }
 
 function idOf(engine: ConnectionEngine, owner: string) {
@@ -134,16 +126,10 @@ export const encryptedTokens = storyKit({
 	create: connectionEngine,
 	layer: Layer.merge(onPostgres.layer, cryptoServices),
 	name: "PostgreSQL encrypted provider tokens",
-	stages: ["key", "connections"],
+	stages: ["connections"],
 	verbs: (engine, story) => {
 		const { connections, sql, table } = engine;
 		return {
-			buildRepository: () =>
-				Effect.suspend(() => {
-					story.tell("the connections repository is built, as a host builds it when it starts");
-					return buildOutcome(withKey(engine, connectionRepository(table)), "built");
-				}),
-			configuredValue: () => Effect.sync(() => engine.configured ?? "nothing"),
 			connect: (owner: string, token: string) =>
 				Effect.suspend(() => {
 					story.tell(`${owner} connects a provider whose token is ${token}`);
@@ -160,11 +146,6 @@ export const encryptedTokens = storyKit({
 						}),
 					);
 				}),
-			keyRemoved: () =>
-				Effect.suspend(() => {
-					story.tell("the application restarts without COLUMN_ENCRYPTION_KEY");
-					return configureKey(engine, "nothing");
-				}),
 			keyReplaced: () =>
 				Effect.gen(function* () {
 					story.tell("the application restarts with another generated column key");
@@ -175,6 +156,12 @@ export const encryptedTokens = storyKit({
 				Effect.suspend(() => {
 					story.tell(`a repository is built with the encrypted token as ${role}`);
 					return buildOutcome(withKey(engine, refusals[role]()), "built");
+				}),
+			startWithKey: (configured: ConfiguredKey) =>
+				Effect.gen(function* () {
+					story.tell(`the application starts while COLUMN_ENCRYPTION_KEY holds ${configured}`);
+					yield* configureKey(engine, configured);
+					return yield* buildOutcome(withKey(engine, connectionRepository(table)), "built");
 				}),
 			storedToken: (owner: string) =>
 				Effect.gen(function* () {
@@ -205,10 +192,6 @@ export const encryptedTokens = storyKit({
 		};
 	},
 });
-
-export function keyConfigured(configured: ConfiguredKey) {
-	return encryptedTokens.trait("key", `COLUMN_ENCRYPTION_KEY holds ${configured}`, (engine) => configureKey(engine, configured));
-}
 
 export function connected(tokens: Readonly<Record<string, string>>) {
 	const listed = Object.entries(tokens).map(([owner, token]) => `${owner} (${token})`);

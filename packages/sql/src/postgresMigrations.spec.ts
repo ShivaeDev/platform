@@ -2,147 +2,166 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { applied, migrationRuns } from "#test/migrationRuns.ts";
 
+const NOT_CURRENT = "failed with a bad migration state: Database migrations are not current";
+
 migrationRuns.it(
-	"an upgrade applies only the migrations above the ledger and leaves the applied ones unrun",
-	[applied(["1_create_orders", "2_add_order_two", "3_append_three"])],
-	function* ({ bodiesRun, ledger, migrate, orders, runs }) {
-		expect(yield* orders()).toStrictEqual(["two-three"]);
-
-		yield* migrate(["4_append_four", "1_create_orders", "2_add_order_two", "3_append_three"]);
-
+	"a deploy runs only the new migrations, in the order of their numbers, and a second deploy runs none",
+	[applied(["1_create_orders"])],
+	function* ({ bodiesRun, migrate, orders }) {
 		yield* outcomes([
-			["bodies run", () => bodiesRun(), ["append_four"]],
 			[
-				"ledger",
-				() => ledger(),
+				"the deploy",
+				() => migrate(["3_append_three", "1_create_orders", "2_add_order_two"]),
 				[
-					[1, "create_orders"],
 					[2, "add_order_two"],
 					[3, "append_three"],
-					[4, "append_four"],
 				],
 			],
-			["orders", () => orders(), ["two-three-four"]],
-			["runs", () => runs(), [[[4, "append_four"]]]],
-		]);
-	},
-);
-
-migrationRuns.it(
-	"a rerun of a current ledger applies nothing and repeats no writes",
-	[applied(["1_create_orders", "2_add_printer_paper"])],
-	function* ({ bodiesRun, migrate, orders, runs }) {
-		yield* migrate(["1_create_orders", "2_add_printer_paper"]);
-
-		yield* outcomes([
-			["bodies run", () => bodiesRun(), []],
-			["orders", () => orders(), ["Printer paper"]],
-			["runs", () => runs(), [[]]],
-		]);
-	},
-);
-
-migrationRuns.it(
-	"a fresh ledger runs every migration in id order, whatever order the loader lists them in",
-	[],
-	function* ({ migrate, orders, runs }) {
-		yield* migrate(["3_append_three", "1_create_orders", "2_add_order_two"]);
-
-		yield* outcomes([
+			["the same deploy again", () => migrate(["1_create_orders", "2_add_order_two", "3_append_three"]), []],
+			["bodies run", () => bodiesRun(), ["add_order_two", "append_three"]],
 			["orders", () => orders(), ["two-three"]],
-			[
-				"runs",
-				() => runs(),
-				[
-					[
-						[1, "create_orders"],
-						[2, "add_order_two"],
-						[3, "append_three"],
-					],
-				],
-			],
 		]);
 	},
 );
 
-migrationRuns.it(
-	"a failed batch rolls back its DDL, data and ledger entries and keeps the migrations committed before it",
-	[applied(["1_create_orders"])],
-	function* ({ existingTables, ledger, migrate, orders, runs }) {
-		yield* migrate(["1_create_orders", "2_create_audit_and_add_printer_paper", "3_add_printer_paper"]);
+migrationRuns.it("a failed migration leaves nothing of its whole deploy", [], function* ({ existingTables, ledger, migrate, orders }) {
+	const failed = 'failed with a failed migration: Migration "3_add_printer_paper" failed, caused by a unique violation (SQLSTATE 23505)';
 
-		yield* outcomes([
-			["existing tables", () => existingTables(), ["ledger", "orders"]],
-			["ledger", () => ledger(), [[1, "create_orders"]]],
-			["orders", () => orders(), []],
-			[
-				"runs",
-				() => runs(),
-				['failed with a failed migration: Migration "3_add_printer_paper" failed, caused by a unique violation (SQLSTATE 23505)'],
-			],
-		]);
-	},
-);
+	yield* outcomes([
+		["a first deploy that fails", () => migrate(["1_create_orders", "2_create_audit_and_add_printer_paper", "3_add_printer_paper"]), failed],
+		["tables", () => existingTables(), []],
+		["a deploy that works", () => migrate(["1_create_orders"]), [[1, "create_orders"]]],
+		["the failing one again", () => migrate(["1_create_orders", "2_create_audit_and_add_printer_paper", "3_add_printer_paper"]), failed],
+		["tables", () => existingTables(), ["ledger", "orders"]],
+		["ledger", () => ledger(), [[1, "create_orders"]]],
+		["orders", () => orders(), []],
+	]);
+});
 
 migrationRuns.it(
-	"a migration missing below the latest applied id fails the run as a bad state naming it, and nothing is applied",
+	"a migration that was merged below the latest applied one is refused by its number",
 	[applied(["1_create_orders", "3_add_order_three"])],
-	function* ({ ledger, migrate, orders, runs }) {
-		yield* migrate(["1_create_orders", "2_add_order_two", "3_add_order_three", "4_add_order_four"]);
-
+	function* ({ migrate, orders }) {
 		yield* outcomes([
 			[
-				"ledger",
-				() => ledger(),
-				[
-					[1, "create_orders"],
-					[3, "add_order_three"],
-				],
+				"the deploy",
+				() => migrate(["1_create_orders", "2_add_order_two", "3_add_order_three", "4_add_order_four"]),
+				"failed with a bad migration state: Migrations missing from the ledger at or below latest applied id 3: 2",
 			],
 			["orders", () => orders(), ["three"]],
-			["runs", () => runs(), ["failed with a bad migration state: Migrations missing from the ledger at or below latest applied id 3: 2"]],
 		]);
 	},
 );
 
-const RACES = [
-	{
-		given: [],
-		ledger: "a fresh ledger",
-		migrations: ["1_create_orders", "2_add_printer_paper"] as const,
-		winner: [
-			[1, "create_orders"],
-			[2, "add_printer_paper"],
-		],
-	},
-	{
-		given: [applied(["1_create_orders"])],
-		ledger: "an existing ledger",
-		migrations: ["2_add_printer_paper"] as const,
-		winner: [[2, "add_printer_paper"]],
-	},
-] as const;
+migrationRuns.it(
+	"two migrations that took the same number are told apart before anything runs",
+	[applied(["1_create_orders", "2_add_order_two", "3_add_order_three"], { release: "first" })],
+	function* ({ assertReady, bodiesRun, componentEvents, migrate, recordedRelease }) {
+		const renumbered = ["1_create_orders", "2_add_printer_paper", "3_add_order_three", "4_add_order_two"] as const;
 
-for (const race of RACES) {
-	migrationRuns.it(
-		`concurrent runners on ${race.ledger} wait on the ledger's advisory lock, and only the first applies the migrations`,
-		race.given,
-		function* ({ ledger, orders, runnersRaceForTheLedger, runs }) {
-			yield* runnersRaceForTheLedger(2, race.migrations);
+		yield* outcomes([
+			[
+				"the deploy",
+				() => migrate(renumbered, { components: ["component observer"], release: "second" }),
+				'failed with a bad migration state: Migration 2 is recorded as "add_order_two" but loaded as "add_printer_paper"',
+			],
+			["bodies run", () => bodiesRun(), []],
+			["components run", () => componentEvents(), []],
+			["release", () => recordedRelease(), "first"],
+			[
+				"a server that starts",
+				() => assertReady(renumbered),
+				`${NOT_CURRENT}: migration 2 (add_printer_paper); migration 4 (add_order_two). Run the deployment migration command.`,
+			],
+		]);
+	},
+);
 
-			yield* outcomes([
+migrationRuns.it(
+	"a server of the previous version may still start after a deploy",
+	[applied(["1_create_orders", "2_add_order_two", "3_add_order_three"])],
+	function* ({ assertReady, migrate }) {
+		yield* outcomes([
+			["it checks the database", () => assertReady(["1_create_orders", "2_add_order_two"]), "ready"],
+			["it migrates", () => migrate(["1_create_orders", "2_add_order_two"]), []],
+		]);
+	},
+);
+
+migrationRuns.it(
+	"of two servers that deploy at once, one migrates and the other waits for it",
+	[],
+	function* ({ orders, runnersRaceForTheLedger, runs }) {
+		yield* runnersRaceForTheLedger(2, ["1_create_orders", "2_add_printer_paper"]);
+
+		yield* outcomes([
+			[
+				"runs, most applied first",
+				() => runs(),
 				[
-					"ledger",
-					() => ledger(),
 					[
 						[1, "create_orders"],
 						[2, "add_printer_paper"],
 					],
+					[],
 				],
-				["orders", () => orders(), ["Printer paper"]],
-				["runs, most applied first", () => runs(), [race.winner, []]],
-			]);
-		},
-		15_000,
-	);
-}
+			],
+			["orders", () => orders(), ["Printer paper"]],
+		]);
+	},
+);
+
+migrationRuns.it(
+	"a deploy stops waiting for another one at its lock timeout, and the other one finishes",
+	[],
+	function* ({ migrate, orders, resumePausedRunner, startPausedRunner }) {
+		yield* startPausedRunner(["1_create_orders", "2_pause_then_add_printer_paper"], { lockTimeout: "Infinity" });
+
+		expect(yield* migrate(["1_create_orders"], { lockTimeout: "100 millis" })).toBe("failed with a lock timeout (SQLSTATE 55P03)");
+
+		yield* resumePausedRunner();
+		expect(yield* orders()).toStrictEqual(["Printer paper"]);
+	},
+);
+
+migrationRuns.it(
+	"a readiness check names all pending work and changes nothing",
+	[],
+	function* ({ assertReady, bodiesRun, existingTables, migrate, pendingWork }) {
+		const migrations = ["1_create_orders", "2_add_order_two"] as const;
+		const options = { components: ["order index"], release: "first" } as const;
+
+		yield* outcomes([
+			[
+				"the check",
+				() => assertReady(migrations, options),
+				`${NOT_CURRENT}: migration 1 (create_orders); migration 2 (add_order_two); component order index: index missing; component database release: Expected release first; recorded none. Run the deployment migration command.`,
+			],
+			[
+				"the pending work as data",
+				() => pendingWork(migrations, options),
+				{
+					components: [
+						{ detail: "index missing", name: "order index" },
+						{ detail: "Expected release first; recorded none", name: "database release" },
+					],
+					migrations: [
+						{ id: 1, name: "create_orders" },
+						{ id: 2, name: "add_order_two" },
+					],
+				},
+			],
+			["bodies run", () => bodiesRun(), []],
+			["tables", () => existingTables(), []],
+		]);
+
+		yield* migrate(migrations, options);
+		expect(yield* assertReady(migrations, options)).toBe("ready");
+	},
+);
+
+migrationRuns.it("one connection is enough for a deploy of numbered migrations", [], function* ({ migrateWithOneConnection, orders }) {
+	yield* migrateWithOneConnection(["1_create_orders", "2_add_printer_paper"]);
+
+	expect(yield* orders()).toStrictEqual(["Printer paper"]);
+});
