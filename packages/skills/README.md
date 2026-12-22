@@ -65,9 +65,9 @@ When a previously synced skill is deselected, `sync` removes its copy and link. 
 
 A selected name that already exists in either agent directory but is absent from the manifest stops the sync before files change. Rename the local skill, remove it deliberately, or drop that name from the selection. Local skills under other names remain beside the managed copies.
 
-After those collision checks, `sync` records ownership before copying. If a copy fails, fix its cause and run `sync` again; the manifest lets it replace the partial shared copies. The manifest uses empty hashes until the sync completes, so `check` reports incomplete copies as out of sync. Repository-owned skills remain untouched.
+When a merge leaves conflict markers in the manifest, `sync` refuses to guess what it owns. Delete the manifest and the shared folders beside it, then sync again.
 
-The `.agents/skills` and `.claude/skills` paths must resolve to separate directories. If one aliases the other, including through an aliased parent, `sync` refuses the layout before changing files.
+`.agents/skills` and `.claude/skills` must be separate directories. When one is a link to the other, `sync` says so and copies nothing.
 
 ### 3. Check in everyday work
 
@@ -130,5 +130,5 @@ pnpm add --save-dev @shivaedev/skills @effect/platform-node @effect/platform-nod
 
 The Effect and Node platform packages are peers, and the package requires Node.js 24 or newer. Run the CLI from the repository directory that contains the selection's `package.json`.
 
-- Sync requires filesystem support for the Claude compatibility symlink. If that creation fails, sync fails; copying and manifest writing do not have an established rollback guarantee. The committed `.agents/skills/` content is directly readable, but successful sync on a host without symlink support is not a package promise.
+- Sync requires filesystem support for the Claude compatibility symlink. If that creation fails, sync fails. The committed `.agents/skills/` content is directly readable, but successful sync on a host without symlink support is not a package promise.
 - The manifest is a record of a sync, not a security boundary. `check` compares copied files with recorded hashes; it does not re-hash the installed skill source or verify Claude links. A passing check is evidence about the recorded copies, not about an agent discovering or following them.
