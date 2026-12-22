@@ -5,7 +5,7 @@ import * as ProblemDetails from "effect/http/ProblemDetails";
 import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
-import { BadRequest, isAuthUnavailable, isForbidden } from "@shivaedev/errors/taxonomy.ts";
+import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
@@ -48,16 +48,13 @@ const receiveReport = Effect.fnUntraced(function* (userId: string | undefined) {
 	return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Accepted") });
 });
 
-// The sign-in page breaks too, so a report needs no session. An outage of the session store would otherwise hide the errors it causes.
+// The sign-in page breaks too, so a report needs no session.
 const reporter = Effect.fnUntraced(function* (policy: Option.Option<SessionPolicy["Service"]>) {
 	if (Option.isNone(policy)) {
 		return undefined;
 	}
 	const { headers } = yield* HttpServerRequest.HttpServerRequest;
-	const session = yield* resolveSession(headers, "$browserError").pipe(
-		Effect.provideService(SessionPolicy, policy.value),
-		Effect.catchIf(isAuthUnavailable, () => Effect.succeedNone),
-	);
+	const session = yield* resolveSession(headers, "$browserError").pipe(Effect.provideService(SessionPolicy, policy.value));
 	return Option.getOrUndefined(session)?.user.id;
 });
 
@@ -71,7 +68,7 @@ export const browserErrorRoute = HttpRouter.use((router) =>
 			Effect.gen(function* () {
 				const refusal = yield* admission;
 				return Option.isSome(refusal) ? refusal.value : yield* receiveReport(yield* reporter(policy));
-			}).pipe(Effect.catchIf(isForbidden, (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error))))),
+			}).pipe(Effect.catch((error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error))))),
 		);
 	}),
 ).pipe(Layer.provide(browserRateLimiter));
