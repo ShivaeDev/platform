@@ -4,37 +4,39 @@ import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
+type Machine = "CI" | "a developer's machine";
+
 const moduleUrl = new URL("../server/adapters/postgresTestUrl.ts", import.meta.url).href;
 
 export const postgresGate = storyKit({
-	create: () => Effect.succeed<{ env: Record<string, string> }>({ env: {} }),
+	create: () => Effect.succeed<{ machine: Machine; variable: string }>({ machine: "CI", variable: "" }),
+	inspect: (engine) => engine,
 	layer: NodeServices.layer,
 	name: "PostgreSQL test collection",
 	stages: ["environment"],
 	verbs: (engine, story) => ({
-		collect: (name = "GATE_TEST_DATABASE_URL") =>
-			Effect.gen(function* () {
-				story.tell("the test kit declares its PostgreSQL URL gate");
-				const result = yield* runCommand(
+		collect: () => {
+			story.tell("Vitest loads a kit that asks for its database");
+			return Effect.map(
+				runCommand(
 					process.execPath,
 					[
 						"--conditions=@shivaedev/source",
 						"--input-type=module",
 						"--eval",
-						`import { Redacted } from "effect"; import { postgresTestUrl } from ${JSON.stringify(moduleUrl)}; const gate = postgresTestUrl(${JSON.stringify(name)}); console.log(JSON.stringify({ ...gate, url: gate.configured ? Redacted.value(gate.url) : undefined }));`,
+						`import { Redacted } from "effect"; import { postgresTestUrl } from ${JSON.stringify(moduleUrl)}; const gate = postgresTestUrl(${JSON.stringify(engine.variable)}); console.log(JSON.stringify({ ...gate, url: gate.configured ? Redacted.value(gate.url) : undefined }));`,
 					],
-					{ env: engine.env },
-				);
-				return { error: result.stderr, exitCode: result.exitCode, output: result.stdout.trim() };
-			}),
+					{ env: engine.machine === "CI" ? { "CI": "true" } : {} },
+				),
+				({ exitCode, stderr, stdout }) => (exitCode === 0 ? stdout : stderr),
+			);
+		},
 	}),
 });
 
-export function databaseEnvironment(url: string | undefined, ci: string | undefined, name = "GATE_TEST_DATABASE_URL") {
-	return postgresGate.trait("environment", `${name} ${JSON.stringify(url)}, CI ${JSON.stringify(ci)}`, (engine) => {
-		engine.env = {
-			...(url === undefined ? {} : { [name]: url }),
-			...(ci === undefined ? {} : { "CI": ci }),
-		};
+export function databaseEnvironment(variable: string, machine: Machine) {
+	return postgresGate.trait("environment", `the kit reads ${variable}, which is not set on ${machine}`, (engine) => {
+		engine.machine = machine;
+		engine.variable = variable;
 	});
 }

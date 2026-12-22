@@ -28,7 +28,6 @@ export interface CheckoutEngine {
 	commit: CommitAnswer | undefined;
 	environment: Readonly<Record<string, string>>;
 	readonly layout: CheckoutLayout;
-	ownQuality: string | undefined;
 	repository: HookRepository | undefined;
 	root: string;
 	readonly worktrees: Map<string, string>;
@@ -47,10 +46,10 @@ function linesOf(text: string): readonly string[] {
 	return text.split("\n").filter((line) => line !== "");
 }
 
-function folderOf(engine: CheckoutEngine, worktree: string): string {
+export function folderOf(engine: CheckoutEngine, worktree: string): string {
 	const folder = engine.worktrees.get(worktree);
 	if (folder === undefined) {
-		throw new Error(`Declare linkedWorktree("${worktree}") before acting in it`);
+		throw new Error(`Declare linkedWorktree("${worktree}") before using it`);
 	}
 	return folder;
 }
@@ -134,32 +133,16 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 				return text.split("\n").includes(OWNER) ? "quality's" : "another";
 			}),
 		hookFile: () => Effect.sync(() => hookPath(builtRepository(engine).root)),
-		hookLines: () => Effect.sync(() => linesOf(hookText(builtRepository(engine)) ?? "")),
 		hookScript: () => Effect.sync(() => hookText(builtRepository(engine))),
 		linkTarget: (path: string) => Effect.sync(() => readlinkSync(join(engine.root, path))),
 		mode: (path: string) => Effect.sync(() => (statSync(join(engine.root, path)).mode & 0o777).toString(8)),
 		reads: (path: string) => Effect.sync(() => textIn(engine.root, path)),
 		readsIn: (worktree: string, path: string) => Effect.sync(() => textIn(folderOf(engine, worktree), path)),
-		reported: () => Effect.sync(() => linesOf(engine.answer?.stdout ?? "").filter((line) => line.startsWith("quality: "))),
 		runsIn: (worktree: string, ...args: readonly string[]) =>
 			Effect.gen(function* () {
 				tell(`the author runs quality ${args.join(" ")} in the worktree ${worktree}`);
 				engine.answer = answerOf(yield* runQuality(folderOf(engine, worktree), ...args));
 				return engine.answer;
-			}),
-		runsOwnQuality: (...args: readonly string[]) =>
-			Effect.gen(function* () {
-				if (engine.ownQuality === undefined) {
-					return yield* Effect.die(new Error("Declare qualityFileAt(path) before running the repository's own quality"));
-				}
-				tell(`the author runs the repository's own quality file with ${args.join(" ")}`);
-				const run = yield* runCommand("node", ["--conditions=@shivaedev/source", engine.ownQuality, ...args], {
-					cwd: engine.root,
-					env: isolatedEnvironment(engine.root),
-				});
-				const answer = answerOf(run);
-				engine.answer = answer;
-				return answer;
 			}),
 		runsPrintedRecovery: () =>
 			Effect.gen(function* () {

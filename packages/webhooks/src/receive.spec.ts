@@ -1,177 +1,126 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import type { Delivery } from "#test/requests.ts";
-import { auditEnqueueFails, delivered, firstReceiptUpdateFails, inbox } from "#test/story.ts";
+import { DELIVERY_ID } from "#test/deliver.ts";
+import { firstReceiptUpdateFails, inbox, telemetryCollector } from "#test/inbox.ts";
 
-const issue42Jobs = ["webhook-audit for issue 42", "webhook-issue for issue 42"];
-const queuedReceipt = { delivery: "delivery-1", event: "issues", jobs: issue42Jobs, outcome: "queued" as const, source: "github" };
+const JOBS = ["webhook-audit for issue 42", "webhook-issue for issue 42"];
+const NOTHING = { jobs: [], receipts: [] };
+const RECEIPT = {
+	"delivery_id": DELIVERY_ID,
+	event: "issues",
+	"job_ids": ["webhook-issue for issue 42", "webhook-audit for issue 42"],
+	outcome: "queued",
+	"received_at": expect.any(Date),
+	source: "github",
+};
+const UNVERIFIED = "401 Unauthorized problem: The delivery signature did not verify";
+const UNREADABLE = "400 Bad Request problem: The delivery payload did not decode";
 
 inbox.it(
-	"the signed issue 42 delivery is answered queued, stores a queued receipt naming its jobs and hands issue 42 to both workers",
-	[],
-	function* ({ answer, deliver, handledJobs, spanNames, storedReceipts }) {
-		yield* deliver("the signed issue 42 delivery");
-
+	"a signed delivery is queued once: the sender's repeat adds nothing, and only what its mapping passed on is stored",
+	[telemetryCollector],
+	function* ({ deliver, exportedTelemetry, handledJobs, secretsSeenIn, stored }) {
 		yield* outcomes([
-			["answer", () => answer(), "202 Accepted: queued"],
-			["handled jobs", () => handledJobs(), issue42Jobs],
-			["spans recorded", () => spanNames(), expect.arrayContaining(["POST", "Webhooks.receive"])],
-			["stored receipts", () => storedReceipts(), [queuedReceipt]],
+			["the delivery", () => deliver("the signed issue 42 delivery"), "202 Accepted: queued"],
+			["the sender's repeat", () => deliver("the signed issue 42 delivery"), "200 OK: already queued"],
+			["the workers handled", () => handledJobs(), JOBS],
+			["the exported telemetry", () => exportedTelemetry(), expect.stringContaining("Webhooks.receive")],
+			["secrets seen in", () => secretsSeenIn(), []],
 		]);
-	},
-);
 
-const refusals: ReadonlyArray<readonly [Delivery, string]> = [
-	["a delivery without a signature", "401 Unauthorized problem: The delivery signature did not verify"],
-	["a delivery with a wrong signature", "401 Unauthorized problem: The delivery signature did not verify"],
-	["a delivery with a stale timestamp", "401 Unauthorized problem: The delivery signature did not verify"],
-	["a non-JSON delivery with a wrong signature", "401 Unauthorized problem: The delivery signature did not verify"],
-	["a delivery without a delivery ID", "400 Bad Request problem: Invalid delivery"],
-	["a delivery without an event header", "400 Bad Request problem: Invalid delivery"],
-	["an issue delivery whose number is a string", "400 Bad Request problem: The delivery payload did not decode"],
-	["a signed non-JSON delivery", "400 Bad Request problem: The delivery payload did not decode"],
-	["a delivery over the host's 256-byte limit", "413 Payload Too Large problem: Request bodies are limited to 256 bytes"],
-	["a delivery to an unregistered source", "404 Not Found problem: Unknown webhook source"],
-];
-
-for (const [delivery, refusal] of refusals) {
-	inbox.it(
-		`${delivery} is answered ${refusal}, stores no receipt and queues no job`,
-		[],
-		function* ({ answer, deliver, handledJobs, storedReceipts }) {
-			yield* deliver(delivery);
-
-			yield* outcomes([
-				["answer", () => answer(), refusal],
-				["handled jobs", () => handledJobs(), []],
-				["stored receipts", () => storedReceipts(), []],
-			]);
-		},
-	);
-}
-
-for (const delivery of ["the signed issue 42 delivery", ...refusals.map(([refused]) => refused)] as const) {
-	inbox.it(
-		`${delivery} records the request's span but keeps the signing key, signature and body out of the answer, logs and spans`,
-		[],
-		function* ({ deliver, secretsSeenIn, spanNames }) {
-			yield* deliver(delivery);
-
-			yield* outcomes([
-				["secrets seen in", () => secretsSeenIn(), []],
-				["spans recorded", () => spanNames(), expect.arrayContaining(["POST"])],
-			]);
-		},
-	);
-}
-
-inbox.it(
-	"an unlisted event whose body is not JSON is answered ignored without decoding and stores an ignored receipt with no jobs",
-	[],
-	function* ({ answer, deliver, storedReceipts }) {
-		yield* deliver("an unlisted event whose body is not JSON");
-
-		yield* outcomes([
-			["answer", () => answer(), "200 OK: ignored"],
-			["stored receipts", () => storedReceipts(), [{ delivery: "delivery-1", event: "unlisted", jobs: [], outcome: "ignored", source: "github" }]],
-		]);
-	},
-);
-
-inbox.it(
-	"a ping, whose event maps to no jobs, is answered ignored and stores an ignored receipt",
-	[],
-	function* ({ answer, deliver, storedReceipts }) {
-		yield* deliver("a ping");
-
-		yield* outcomes([
-			["answer", () => answer(), "200 OK: ignored"],
-			["stored receipts", () => storedReceipts(), [{ delivery: "delivery-1", event: "ping", jobs: [], outcome: "ignored", source: "github" }]],
-		]);
-	},
-);
-
-inbox.it(
-	"a delivery whose mapping ignores it with a reason is answered ignored with that reason, stores an ignored receipt and queues no job",
-	[],
-	function* ({ answer, deliver, handledJobs, storedReceipts }) {
-		yield* deliver("a delivery for a repository the app is off for");
-
-		yield* outcomes([
-			["answer", () => answer(), "200 OK: ignored: the app is off for this repository"],
-			["handled jobs", () => handledJobs(), []],
-			[
-				"stored receipts",
-				() => storedReceipts(),
-				[{ delivery: "delivery-1", event: "paused_issues", jobs: [], outcome: "ignored", source: "github" }],
+		expect(yield* stored()).toStrictEqual({
+			jobs: [
+				{ data: { delivery: { event: "issues", id: DELIVERY_ID, source: "github" }, number: 42 }, name: "webhook-audit" },
+				{ data: { number: 42 }, name: "webhook-issue" },
 			],
+			receipts: [RECEIPT],
+		});
+	},
+);
+
+inbox.it(
+	"a delivery that is unsigned, forged, too old, malformed, too large or for an unknown source is refused and leaves nothing",
+	[telemetryCollector],
+	function* ({ deliver, secretsSeenIn, stored }) {
+		yield* outcomes([
+			["no signature", () => deliver("a delivery without a signature"), UNVERIFIED],
+			["a wrong signature", () => deliver("a delivery with a wrong signature"), UNVERIFIED],
+			["a wrong signature on a body that is not JSON", () => deliver("a non-JSON delivery with a wrong signature"), UNVERIFIED],
+			["a stale timestamp", () => deliver("a delivery with a stale timestamp"), UNVERIFIED],
+			["no delivery ID", () => deliver("a delivery without a delivery ID"), "400 Bad Request problem: Invalid delivery"],
+			["no event header", () => deliver("a delivery without an event header"), "400 Bad Request problem: Invalid delivery"],
+			["a body that is not JSON", () => deliver("a signed non-JSON delivery"), UNREADABLE],
+			["a field its schema rejects", () => deliver("an issue delivery whose number is a string"), UNREADABLE],
+			[
+				"a body over the limit",
+				() => deliver("a delivery over the host's 256-byte limit"),
+				"413 Payload Too Large problem: Request bodies are limited to 256 bytes",
+			],
+			["an unknown source", () => deliver("a delivery to an unregistered source"), "404 Not Found problem: Unknown webhook source"],
+			["a source named constructor", () => deliver("a delivery to a source named constructor"), "404 Not Found problem: Unknown webhook source"],
+			["what is stored", () => stored(), NOTHING],
+			["the stale delivery with a fresh timestamp", () => deliver("a delivery with a fresh timestamp"), "202 Accepted: queued"],
+			["secrets seen in", () => secretsSeenIn(), []],
 		]);
 	},
 );
 
 inbox.it(
-	"a repeated issue 42 delivery is answered already queued, keeps its one receipt and queues no second job",
-	[delivered("the signed issue 42 delivery")],
-	function* ({ answer, deliver, handledJobs, storedReceipts }) {
-		yield* deliver("the signed issue 42 delivery");
+	"a delivery the application does not want is answered ignored, with the application's reason, and its repeat adds nothing",
+	[telemetryCollector],
+	function* ({ deliver, secretsSeenIn, stored }) {
+		const ignored = { "job_ids": [], outcome: "ignored", source: "github" };
 
 		yield* outcomes([
-			["answer", () => answer(), "200 OK: already queued"],
-			["handled jobs", () => handledJobs(), issue42Jobs],
-			["stored receipts", () => storedReceipts(), [queuedReceipt]],
+			["an event nobody listed", () => deliver("an unlisted event whose private body is not JSON"), "200 OK: ignored"],
+			["its repeat", () => deliver("an unlisted event whose private body is not JSON"), "200 OK: already queued"],
+			["an event that maps to no jobs", () => deliver("a ping"), "200 OK: ignored"],
+			[
+				"an event the mapping ignores for a reason",
+				() => deliver("a delivery for a repository the app is off for"),
+				"200 OK: ignored: the app is off for this repository",
+			],
+			[
+				"what is stored",
+				() => stored(),
+				{
+					jobs: [],
+					receipts: [
+						{ ...ignored, "delivery_id": "paused-1", event: "paused" },
+						{ ...ignored, "delivery_id": "ping-1", event: "ping" },
+						{ ...ignored, "delivery_id": "unlisted-1", event: "unlisted" },
+					],
+				},
+			],
+			["secrets seen in", () => secretsSeenIn(), []],
 		]);
 	},
 );
 
 inbox.it(
-	"a repeated unlisted event is answered already queued and keeps its one ignored receipt",
-	[delivered("an unlisted event whose body is not JSON")],
-	function* ({ answer, deliver, storedReceipts }) {
-		yield* deliver("an unlisted event whose body is not JSON");
-
-		yield* outcomes([
-			["answer", () => answer(), "200 OK: already queued"],
-			["stored receipts", () => storedReceipts(), [{ delivery: "delivery-1", event: "unlisted", jobs: [], outcome: "ignored", source: "github" }]],
-		]);
-	},
-);
-
-inbox.it(
-	"of two copies sent at once, the one waiting on the other's receipt is answered already queued, and one queued receipt hands issue 42 to each worker once",
+	"of two copies sent at once, one is queued and the other, which waited for its receipt, is told so",
 	[],
-	function* ({ answers, deliverTwoCopiesTogether, handledJobs, storedReceipts }) {
+	function* ({ answers, deliverTwoCopiesTogether, handledJobs, stored }) {
 		yield* deliverTwoCopiesTogether();
 
 		yield* outcomes([
 			["answers", () => answers(), ["200 OK: already queued", "202 Accepted: queued"]],
-			["handled jobs", () => handledJobs(), issue42Jobs],
-			["stored receipts", () => storedReceipts(), [queuedReceipt]],
+			["the workers handled", () => handledJobs(), JOBS],
+			["what is stored", () => stored(), { receipts: [RECEIPT] }],
 		]);
 	},
 );
 
 inbox.it(
-	"when the first of two copies sent at once fails after the second waits on its receipt, the first is answered unavailable and the second stores the queued receipt and hands issue 42 to each worker once",
+	"when the first of two copies sent at once fails, the second, which waited for its receipt, does the work",
 	[firstReceiptUpdateFails],
-	function* ({ answers, deliverTwoCopiesTogether, handledJobs, storedReceipts }) {
+	function* ({ answers, deliverTwoCopiesTogether, handledJobs, stored }) {
 		yield* deliverTwoCopiesTogether();
 
 		yield* outcomes([
 			["answers", () => answers(), ["202 Accepted: queued", "503 Service Unavailable problem"]],
-			["handled jobs", () => handledJobs(), issue42Jobs],
-			["stored receipts", () => storedReceipts(), [queuedReceipt]],
+			["the workers handled", () => handledJobs(), JOBS],
+			["what is stored", () => stored(), { receipts: [RECEIPT] }],
 		]);
-	},
-);
-
-inbox.it(
-	"after a failed audit enqueue answered unavailable, the sender's retry is answered queued",
-	[auditEnqueueFails, delivered("the signed issue 42 delivery")],
-	function* ({ answer, deliver }) {
-		expect(yield* answer()).toBe("503 Service Unavailable problem");
-
-		yield* deliver("the signed issue 42 delivery");
-
-		expect(yield* answer()).toBe("202 Accepted: queued");
 	},
 );

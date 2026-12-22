@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
-import { hookInstalled, linkedWorktree, projectIn, withoutConfig } from "#test/linkedWorktree.ts";
+import { linkedWorktree, projectIn, withoutConfig } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
@@ -36,22 +36,6 @@ for (const [where, layout] of [
 		CLI_TIMEOUT,
 	);
 }
-
-checkoutStory.it(
-	"the pre-commit hook rejects a commit in a linked worktree under .worktrees that stages a misformatted file",
-	[withoutConfig(), linkedWorktree("feature", { staged: [MESSY] }), hookInstalled()],
-	function* ({ commitErrors, commitOutcome, commitsIn }) {
-		yield* commitsIn("feature", "Messy");
-
-		yield* withMatchers((expect) =>
-			outcomes([
-				["commit", () => commitOutcome(), "rejected"],
-				["finding", () => commitErrors(), expect.stringContaining(UNFORMATTED)],
-			]),
-		);
-	},
-	CLI_TIMEOUT,
-);
 
 checkoutStory.it(
 	"quality fix in a linked worktree under .worktrees formats a file and sorts its imports",

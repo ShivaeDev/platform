@@ -86,7 +86,6 @@ export async function openHost(clock: Clock.Clock) {
 			sessions: Layer.succeed(SessionPolicy, {
 				origin: () => true,
 				provider: { get: resolveSession },
-				streamRevalidationInterval: "100 millis",
 			}),
 		}).pipe(Layer.provide(Layer.succeed(Clock.Clock, clock))),
 	);

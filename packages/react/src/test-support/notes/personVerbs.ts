@@ -1,4 +1,6 @@
-import { Effect } from "effect";
+import { type Duration, Effect } from "effect";
+import { TestClock } from "effect/testing";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
 
@@ -14,9 +16,20 @@ export function personVerbs(world: World, person: Person) {
 	function sees<A>(read: (driver: Effect.Success<typeof tab>["driver"], container: HTMLElement) => A) {
 		return Effect.map(tab, ({ driver, view }) => read(driver, view.container));
 	}
+	function moves(steps: number) {
+		return Effect.flatMap(tab, ({ history }) => acts(() => Effect.promise(() => reactAct(async () => history.go(steps)))));
+	}
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		closesTheTab: () => Effect.flatMap(browser, (open) => open.close),
+		dismisses: (message: string) =>
+			Effect.flatMap(tab, ({ driver, view }) => {
+				const cards = [...view.container.querySelectorAll<HTMLElement>("[data-notice]")];
+				const card = cards.find((notice) => notice.querySelector("p")?.textContent === message);
+				return card === undefined
+					? Effect.die(new Error(`No notice says "${message}"`))
+					: Effect.andThen(driver.within(card).click({ name: "Dismiss", role: "button" }), Effect.suspend(driver.settle));
+			}),
 		editor: () =>
 			sees((driver, container) => ({
 				status: container.querySelector("[aria-live=polite]")?.textContent,
@@ -24,11 +37,19 @@ export function personVerbs(world: World, person: Person) {
 				title: driver.value({ label: "Title" }),
 			})),
 		error: (label: string) => sees((driver) => driver.fieldError({ label })),
+		// The page that stands where a page of the app should be: what it says and whether she can try again.
+		failureScreen: () =>
+			sees((_, container) => {
+				const alert = container.querySelector("[role=alert]");
+				return { heading: container.querySelector("h1")?.textContent, says: alert?.textContent };
+			}),
 		field: (label: string) => sees((driver) => driver.value({ label })),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
+		goesBack: () => moves(-1),
+		goesForward: () => moves(1),
 		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
-		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li")].map((item) => item.textContent)),
+		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),
@@ -36,9 +57,20 @@ export function personVerbs(world: World, person: Person) {
 				title: driver.value({ label: "New note" }),
 			})),
 		notices: () => sees((_, container) => [...container.querySelectorAll("[data-notice] > p")].map((notice) => notice.textContent)),
+		noticesInFull: () =>
+			sees((_, container) =>
+				[...container.querySelectorAll("[data-notice]")].map((card) =>
+					[...card.children].map(({ textContent }) => textContent).filter((text) => text !== "Dismiss" && text !== ""),
+				),
+			),
 		opensTab: (path: string) => Effect.flatMap(browser, (open) => open.open(path)),
+		pageFails: (message: string) =>
+			acts(() => Effect.sync(() => window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })))),
+		pageRejects: (message: string) =>
+			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
 		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
 		presses: (name: string) => acts((driver) => driver.click({ name, role: "button" })),
+		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
@@ -56,5 +88,7 @@ export function personVerbs(world: World, person: Person) {
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switchesTab: () => Effect.flatMap(browser, (open) => open.showOtherTab),
 		types: (label: string, value: string) => acts((driver) => driver.enter({ label }, value)),
+		uses: (name: string, within: string) => acts((driver) => driver.within({ name: within, role: "region" }).click({ name, role: "button" })),
+		waits: (duration: Duration.Input) => acts(() => TestClock.adjust(duration)),
 	};
 }

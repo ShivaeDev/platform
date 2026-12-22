@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, testUtils } from "better-auth/plugins";
-import { ConfigProvider, Duration, Effect, Exit, Layer, Scope } from "effect";
+import { ConfigProvider, Effect, Exit, Layer, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { Migrator, SqlClient } from "effect/sql";
@@ -19,8 +19,6 @@ import { authenticatedUserLayer } from "#server/session.ts";
 import { AdminApi, adminHandlers, adminRoutes } from "#test/auth/adminApi.ts";
 import { countQueries } from "#test/auth/countQueries.ts";
 import { ManagementPermission, TestRoles, ToolsPermission } from "#test/auth/permissions.ts";
-
-export const REVALIDATION_INTERVAL = Duration.millis(100);
 
 export const startAdminHost = Effect.gen(function* () {
 	const poolScope = yield* Scope.make();
@@ -64,7 +62,6 @@ export const startAdminHost = Effect.gen(function* () {
 					state.providerUnavailable ? Effect.fail(new AuthUnavailable({ message: "Session provider unavailable" })) : provider.get(headers),
 				),
 		},
-		streamRevalidationInterval: REVALIDATION_INTERVAL,
 	};
 	const context = yield* Layer.build(
 		appHost({

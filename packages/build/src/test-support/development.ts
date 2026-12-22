@@ -15,22 +15,12 @@ const OUTSIDE_SOURCE = 'export const secret = "outside the application";\n';
 
 const HostRecord = Schema.fromJsonString(Schema.Struct({ host: Schema.String, path: Schema.String }));
 
-interface Answer {
-	readonly body: string;
-	readonly status: number;
-}
-
-interface DevelopmentEngine {
-	answer: Answer | undefined;
-	readonly origin: string;
-}
-
-function forwarded(answer: Answer | undefined) {
-	if (answer === undefined) {
-		throw new Error("Request a path through Vite before reading what the application host received");
-	}
-	return answer.status === 200 ? Schema.decodeUnknownSync(HostRecord)(answer.body) : `not forwarded: Vite answered HTTP ${answer.status}`;
-}
+const requested = Effect.fn("DevelopmentStory.requested")((origin: string, path: string) =>
+	Effect.promise(async () => {
+		const response = await fetch(new URL(path, origin));
+		return { body: await response.text(), status: response.status };
+	}),
+);
 
 export const development = storyKit({
 	*create() {
@@ -65,28 +55,22 @@ export const development = storyKit({
 		if (origin === undefined) {
 			throw new Error("Vite has no listening URL");
 		}
-		const engine: DevelopmentEngine = { answer: undefined, origin };
-		return engine;
+		return { origin };
 	},
-	inspect: ({ answer, origin }) => ({ answer, origin }),
+	inspect: ({ origin }) => ({ origin }),
 	layer: NodeServices.layer,
 	name: "Vite development proxy",
 	stages: [],
 	verbs: (engine, story) => ({
-		answered: () =>
-			Effect.sync(() => {
-				if (engine.answer === undefined) {
-					throw new Error("Request a path through Vite before reading its answer");
-				}
-				return engine.answer;
-			}),
-		hostReceived: () => Effect.sync(() => forwarded(engine.answer)),
-		requests: (path: string) =>
-			Effect.promise(async () => {
-				story.tell(`the browser requests ${path} from Vite`);
-				const response = await fetch(new URL(path, engine.origin));
-				engine.answer = { body: await response.text(), status: response.status };
-			}),
-		viteHost: () => Effect.sync(() => new URL(engine.origin).host),
+		answers: (path: string) => {
+			story.tell(`the browser requests ${path} from Vite`);
+			return requested(engine.origin, path);
+		},
+		hostReceives: Effect.fn("DevelopmentStory.hostReceives")(function* (path: string) {
+			story.tell(`the browser requests ${path} from Vite`);
+			const { body, status } = yield* requested(engine.origin, path);
+			return status === 200 ? yield* Schema.decodeEffect(HostRecord)(body) : `not forwarded: Vite answered HTTP ${status}`;
+		}),
+		viteHost: () => Effect.succeed(new URL(engine.origin).host),
 	}),
 });

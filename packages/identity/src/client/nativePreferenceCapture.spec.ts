@@ -1,10 +1,10 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { capturesPreferences, deviceIn, nativeSessions, passwordAccount } from "#test/native-sessions/story.ts";
+import { app, capturesPreferences, deviceIn, passwordMember } from "#test/app/story.ts";
 
-nativeSessions.it(
+app.it(
 	"alice's sign-in from a bundled shell with the preferences plugin passes its auth preflight and captures the device's timezone and locale",
-	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordAccount("alice")],
+	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice")],
 	function* ({ deviceLocale, shellPreflight, shellSignsIn, storedPreferences }) {
 		const locale = yield* deviceLocale();
 		expect(yield* storedPreferences("alice")).toStrictEqual({ locale: "en", timezone: "UTC", units: "metric" });

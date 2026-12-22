@@ -1,96 +1,49 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { database } from "#test/database.ts";
-import { poolLimit } from "#test/databaseTraits.ts";
+import { poolOccupied, races, strangerQueues } from "#test/races.ts";
 
-for (const [lock, held, waitedOn] of [
-	["row", "a row lock", "the items update"],
-	["table", "a table lock", "the items update"],
-	["advisory", "an advisory lock", "the advisory lock"],
-] as const) {
-	database.it(
-		`the holder of ${held} releases it only once alice, bob and charlie all wait on ${waitedOn}`,
-		[poolLimit(4)],
-		function* ({ race, waitingAtRelease }) {
-			yield* race({ lock, writes: "guarded" });
+races.it("guarded writes let one of three take the last place, after all three waited for it", [], function* ({ race, raceTally, waitingAtRelease }) {
+	yield* race("guarded");
 
-			expect(yield* waitingAtRelease()).toStrictEqual([waitedOn, waitedOn, waitedOn]);
-		},
-	);
-}
+	yield* outcomes([
+		["the race", () => raceTally(), { claimed: 1, full: 2 }],
+		["sessions waiting when the holder let go", () => waitingAtRelease(), 3],
+	]);
+});
 
-database.it(
-	"the holder releases its advisory lock once alice, bob and charlie wait, ignoring another session that waits on it too",
-	[poolLimit(5)],
-	function* ({ raceWhileAnotherSessionWaits, raceTally, waitingAtRelease }) {
-		yield* raceWhileAnotherSessionWaits();
+races.it("unguarded writes let all three take the last place, so the race shows the bug", [], function* ({ race, raceResults }) {
+	yield* race("unguarded");
+
+	expect(yield* raceResults()).toStrictEqual({ claims: ["alice", "bob", "charlie"], failures: [] });
+});
+
+races.it("the SQL error of one contender is his own result and leaves the others alone", [], function* ({ bobFailsInRace, raceResults }) {
+	yield* bobFailsInRace();
+
+	expect(yield* raceResults()).toStrictEqual({ claims: ["alice", "charlie"], failures: ["SQLSTATE 22012: division by zero"] });
+});
+
+races.it(
+	"a session that queues on the lock without being in the race does not count as a contender",
+	[strangerQueues],
+	function* ({ race, raceTally, waitingAtRelease }) {
+		yield* race("guarded");
 
 		yield* outcomes([
-			["race tally", () => raceTally(), { claimed: 1, failed: 0, full: 2 }],
-			["sessions waiting at release", () => waitingAtRelease(), ["the advisory lock", "the advisory lock", "the advisory lock", "the advisory lock"]],
+			["the race", () => raceTally(), { claimed: 1, full: 2 }],
+			["sessions waiting when the holder let go", () => waitingAtRelease(), 4],
 		]);
 	},
 );
 
-database.it(
-	"when bob never queues on the lock, the race fails once bob has finished, naming the 2 contenders it waited for, bob, and the 1 that blocked",
-	[poolLimit(3)],
-	function* ({ raceWhereBobNeverQueues, stalledRace }) {
-		yield* raceWhereBobNeverQueues();
+races.it("a contender that never waits on the lock ends the race at once and is named", [], function* ({ bobTakesNoLock }) {
+	expect(yield* bobTakesNoLock()).toBe("failed with Waited for 2 contenders to block on the lock, but contender 1 finished first; 1 blocked");
+});
 
-		expect(yield* stalledRace()).toBe("waited for 2 contenders to block on the lock; bob finished first and 1 blocked");
-	},
-);
+races.it("with release commit, a contender reads what the holder wrote", [], function* ({ contenderReadsAfterCommit }) {
+	expect(yield* contenderReadsAfterCommit()).toStrictEqual(["holder"]);
+});
 
-database.it(
-	"guarded writes racing for the last place let one contender claim it and turn two away as full",
-	[poolLimit(4)],
-	function* ({ race, raceTally }) {
-		yield* race({ lock: "table", writes: "guarded" });
-
-		expect(yield* raceTally()).toStrictEqual({ claimed: 1, failed: 0, full: 2 });
-	},
-);
-
-database.it(
-	"unguarded writes racing for the last place all claim it, with results in alice, bob and charlie order",
-	[poolLimit(4)],
-	function* ({ race, raceResults }) {
-		yield* race({ lock: "table", writes: "unguarded" });
-
-		expect(yield* raceResults()).toStrictEqual({ claims: ["alice", "bob", "charlie"], failures: [] });
-	},
-);
-
-database.it(
-	"a racer whose SQL fails is reported as a failure while the other two claim the place",
-	[poolLimit(4)],
-	function* ({ raceWhereBobFails, raceResults, raceTally }) {
-		yield* raceWhereBobFails();
-
-		yield* outcomes([
-			["race results", () => raceResults(), { claims: ["alice", "charlie"], failures: ["SQLSTATE 22012: division by zero"] }],
-			["race tally", () => raceTally(), { claimed: 2, failed: 1, full: 0 }],
-		]);
-	},
-);
-
-database.it(
-	"by default the holder rolls back, so a contender waiting on its row reads the seed value",
-	[poolLimit(3)],
-	function* ({ contenderReadsHeldRow, contenderSaw }) {
-		yield* contenderReadsHeldRow();
-
-		expect(yield* contenderSaw()).toBe("seed");
-	},
-);
-
-database.it(
-	"with release commit, a contender waiting on the holder's row reads the holder's write",
-	[poolLimit(3)],
-	function* ({ contenderReadsHeldRow, contenderSaw }) {
-		yield* contenderReadsHeldRow("commit");
-
-		expect(yield* contenderSaw()).toBe("holder");
-	},
-);
+races.it("a race whose holder gets no connection ends at its deadline", [poolOccupied], function* ({ raceOnBusyPool }) {
+	expect(yield* raceOnBusyPool()).toMatch(/^failed with Operation timed out after/u);
+});

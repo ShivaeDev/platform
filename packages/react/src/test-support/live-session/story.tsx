@@ -36,11 +36,11 @@ function revoke(host: Host, rechecked: readonly (string | undefined)[], screen: 
 		screen.tell("the server revokes alice's session and her stream revalidation rechecks it");
 		host.state.session = undefined;
 	}).pipe(
-		Effect.andThen(untilTimer("100 millis")),
+		Effect.andThen(untilTimer("30 seconds")),
 		Effect.andThen(
 			Effect.gen(function* () {
 				const run = Effect.runPromiseWith(yield* Effect.context());
-				yield* screen.act("the stream revalidation interval passes", () => run(TestClock.adjust("100 millis")));
+				yield* screen.act("the stream revalidation interval passes", () => run(TestClock.adjust("30 seconds")));
 			}),
 		),
 		Effect.andThen(settleScreen(view.container, () => rechecked.length === before || !settled(host, view), screen.tell)),
