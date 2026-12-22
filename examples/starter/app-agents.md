@@ -53,7 +53,7 @@ Quality accepts colocated `<file>.test.ts` for a source file and `<behaviour>.sp
 - `unit`: pure functions that reach no I/O, engine or mocks.
 - `typecheck`: compiler-only type assertions, excluded from Vitest; `@ts-expect-error` belongs in `*.typecheck.test.ts`.
 
-See [Quality's test rules](https://github.com/ShivaeDev/platform/blob/main/packages/quality/README.md#story-tests) for naming, stories and isolation.
+See [test-story](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme) for how to write a story and build a kit.
 
 Write and review stories using the [story-testing skill](.agents/skills/story-testing/SKILL.md), shipped by `@shivaedev/skills`. It is the source of the rules for observable evidence, boundary-driven setup, verbs and readouts, assertions, jobs, framework gaps, faked preconditions, database isolation and running one spec. Run `pnpm skills:sync` after changing the skills dependency and commit the managed copies; `pnpm lint` checks them for edits. Write about one story for each thing a person does in the app, on the real host; the framework's own behavior is proven in its packages. Extend the kits in `src/test-support` and in each module's `test-support` with domain traits, actions and readouts.
 

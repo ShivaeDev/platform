@@ -38,10 +38,18 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const hostUrl = `http://127.0.0.1:${port}`;
 	const { baseUrl, publicUrl, settings, tokens } = yield* address === "public" ? publicAddress(hostUrl) : devServer(hostUrl);
 	const resource = `${publicUrl}/mcp`;
+	const resetTokens = new Map<string, string>();
 	const options = {
 		advanced: { disableOriginCheck: false },
 		...settings,
 		database: yield* betterAuthDatabase(),
+		emailAndPassword: {
+			enabled: true,
+			sendResetPassword: ({ token, user }: { readonly token: string; readonly user: { readonly id: string } }) => {
+				resetTokens.set(user.id, token);
+				return Promise.resolve();
+			},
+		},
 		logger: { disabled: true },
 		plugins: [
 			admin(),
@@ -132,6 +140,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		grants,
 		logs: recorder.logs,
 		publicUrl,
+		resetTokens,
 		resource,
 		state,
 		team: yield* Effect.all({ Ada: join("Ada"), Alice: join("Alice"), Bob: join("Bob") }),

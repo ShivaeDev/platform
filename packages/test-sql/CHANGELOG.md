@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.33.0 - 2026-12-22
+
+### Changed
+
+- PostgreSQL tests in a GitHub Actions job no longer stop while the server waits for a slow disk. The Layer turns off `fsync`, `full_page_writes` and `synchronous_commit`, because the job throws the server away. Apps need no change to their workflow. Platform's own test groups took about 4 % less time with these settings.
+
+### Breaking
+
+- `postgresTestUrl(name)` refuses the address of a database on another machine, however the tests were started. Point the variable at a database on `localhost` or `127.0.0.1`, port 55432 or 5432.
+- In a GitHub Actions job, the test database Layer needs a superuser in its URL, like the `postgres` role of the official image, because it now changes server settings.
+- The type `PostgresColumn` is gone from `@shivaedev/test-sql/server/tableColumns.ts`. Write `{ readonly name: string; readonly type: string }`.
+- `disconnectProxy` is gone. To take the database away from a running app, put a small TCP proxy of your own between the two in the story kit.
+
 ## 0.32.0 - 2026-12-22
 
 ### Breaking

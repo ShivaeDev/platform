@@ -3,13 +3,13 @@ import { Migrator, SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
-import { withChangeCoverage } from "@shivaedev/test-kits/sql/testing.ts";
 import { changes } from "#changes.ts";
 import { migratePostgres } from "#migrations.ts";
 import type { Body, Step } from "#test/body.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { endingOf, failureOf, outcomeOf } from "#test/outcome.ts";
 import { Rejected, Unavailable } from "#test/transactionEngine.ts";
+import { withChangeCoverage } from "#test/withChangeCoverage.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
 
 type Publication = "local" | "shared";

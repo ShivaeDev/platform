@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0 - 2026-12-22
+
+### Breaking
+
+- import `PaginationLinkError` from `@shivaedev/github/errors.ts` instead of `@shivaedev/http/errors.ts`.
+
 ## 0.29.0 - 2026-12-22
 
 ### Changed
