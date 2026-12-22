@@ -47,6 +47,7 @@ export const startHost = Effect.fn("NativeSessions.startHost")(function* (
 		emailAndPassword: { autoSignIn: false, enabled: true },
 		logger: { disabled: true },
 		plugins: [admin()],
+		socialProviders: { apple: { clientId: "story-client", clientSecret: "story-secret" } },
 	} satisfies BetterAuthOptions;
 	yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());
 	if (accountPreferences) {
