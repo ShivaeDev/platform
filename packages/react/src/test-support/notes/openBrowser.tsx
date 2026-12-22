@@ -1,11 +1,13 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { Effect, Latch, Layer, Option } from "effect";
+import { Effect, Latch, Layer, Option, Stream, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { TestClock } from "effect/testing";
+import { RpcClient } from "effect/rpc";
 import { StrictMode } from "react";
+import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
@@ -20,6 +22,7 @@ import { tabPersistence } from "#test/notes/tabPersistence.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
+	readonly clock: ScreenClock;
 	readonly host: Host;
 	readonly parts: AppParts;
 	readonly tell: (line: string) => void;
@@ -27,11 +30,18 @@ interface Setting {
 
 const openTab = Effect.fnUntraced(function* (
 	{ fetch, transport, visitor }: Device,
-	{ host, parts, tell }: Setting,
+	{ clock, host, parts, tell }: Setting,
 	{ connection, storage }: { readonly connection: { readonly lost: boolean }; readonly storage: Latch.Latch },
 	path: string,
 ) {
 	const factory = yield* storyRuntime;
+	const connected = yield* SubscriptionRef.make(false);
+	factory.addGlobalLayer(
+		Layer.succeed(RpcClient.ConnectionHooks, {
+			onConnect: SubscriptionRef.set(connected, true),
+			onDisconnect: SubscriptionRef.set(connected, false),
+		}),
+	);
 	const runtime = factory(Layer.empty);
 	const auth = yield* browserAuth(fetch, runtime, parts);
 	const work = yield* screenWork(
@@ -51,15 +61,15 @@ const openTab = Effect.fnUntraced(function* (
 		pending: () => {
 			const { registry } = view;
 			const { holds, isDown, isHolding } = host.faults;
-			const checks = !(isDown("session") || isHolding("session"));
-			const recalls =
-				parts.own.has("remembered session") && remembered() !== null && Option.isNone(AsyncResult.value(registry.get(auth.session.atom)));
+			const session = registry.get(auth.session.atom);
+			const checks = !isHolding("session") && (AsyncResult.isInitial(session) || !isDown("session"));
+			const recalls = parts.own.has("remembered session") && remembered() !== null && Option.isNone(AsyncResult.value(session));
 			return (
 				!connection.lost
 				&& Effect.runSync(work.connectionStatus) === "live"
 				&& (recalls
 					|| (view.container.querySelector("[aria-busy=true]") !== null && !(holds("add") || holds("save") || isHolding("delete-account")))
-					|| (checks && (registry.get(auth.session.atom).waiting || registry.get(auth.signIn).waiting))
+					|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
 					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting))
 			);
 		},
@@ -70,23 +80,18 @@ const openTab = Effect.fnUntraced(function* (
 	});
 	// The first page of a run also compiles the app's code, which takes seconds on a busy machine.
 	yield* driver.settle({ timeoutMs: 10_000 });
-	// The client says that it reconnects only once it has done so for a while, so time passes in small steps until it does.
-	const moment = Effect.andThen(
-		Effect.promise(() => reactAct(() => Effect.runPromise(Effect.sleep("5 millis")))),
-		TestClock.adjust("100 millis"),
-	);
-	const becomes = Effect.fnUntraced(function* (status: "live" | "reconnecting") {
-		while ((yield* work.connectionStatus) !== status) {
-			yield* moment;
-		}
-		yield* driver.settle();
-	});
-	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, moment, view };
+	// The client says that it reconnects only once it has done so for a while, so the clock moves on, but not before the socket has gone or come.
+	function becomes(status: ConnectionStatus) {
+		const page = { act: reactAct, root: view.container, tell };
+		const socket = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => up !== (status === "live")) });
+		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
+		return Effect.andThen(Effect.andThen(socket.settle(), client.settle()), Effect.suspend(driver.settle));
+	}
+	return { becomes, driver, forgetsLeftPages: work.forgetsLeftPages, history, view };
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
-// One browser: its tabs share the cookies and the local storage.
 export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
 	const connection = { lost: false };
@@ -107,20 +112,14 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		tabs.push(yield* openTab(device, setting, { connection, storage }, path));
 	});
 	return {
-		blinks: Effect.gen(function* () {
-			const back = device.line.disconnect();
-			device.line.online();
-			yield* tab().moment;
-			globalThis.dispatchEvent(new Event("online"));
-			yield* Effect.promise(() => reactAct(() => back));
-			yield* tab().driver.settle();
-		}),
 		close,
 		comesOnline: Effect.suspend(() => {
 			connection.lost = false;
 			device.line.online();
-			globalThis.dispatchEvent(new Event("online"));
-			return Effect.forEach(tabs, ({ becomes }) => becomes("live"), { discard: true });
+			return Effect.andThen(
+				Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event("online")))),
+				Effect.forEach(tabs, ({ becomes }) => becomes("live"), { discard: true }),
+			);
 		}),
 		goesOffline: Effect.suspend(() => {
 			connection.lost = true;

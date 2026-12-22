@@ -26,11 +26,9 @@ export function personVerbs(world: World, person: Person) {
 		closesTheTab: () => Effect.flatMap(browser, (open) => open.close),
 		comesBack: () =>
 			acts(() =>
-				Effect.sync(() => {
-					for (const event of ["visibilitychange", "pageshow", "online"]) {
-						globalThis.dispatchEvent(new Event(event));
-					}
-				}),
+				Effect.forEach(["visibilitychange", "pageshow", "online"], (event) =>
+					Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event(event)))),
+				),
 			),
 		dismisses: (message: string) =>
 			Effect.flatMap(tab, ({ driver, view }) => {
@@ -63,7 +61,6 @@ export function personVerbs(world: World, person: Person) {
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
-		losesTheConnectionBriefly: () => Effect.flatMap(browser, (open) => open.blinks),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),

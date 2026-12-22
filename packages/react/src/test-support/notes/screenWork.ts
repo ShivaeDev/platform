@@ -1,7 +1,13 @@
 import { Effect, Stream, SubscriptionRef } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ClientActivityState, clientActivity, isClientIdle, isClientSettled } from "@shivaedev/contract/clientActivity.ts";
+import {
+	type ClientActivityState,
+	type ConnectionStatus,
+	clientActivity,
+	isClientIdle,
+	isClientSettled,
+} from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { type HostCall, isAccountCall, type StoreFaults } from "#test/notes/storeFaults.ts";
@@ -53,6 +59,10 @@ export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }:
 			made === undefined ? Effect.succeed("live") : Effect.map(clientActivity(made.connection).current, (state) => state.connectionStatus),
 		),
 		forgetsLeftPages,
+		isNot: (status: ConnectionStatus) =>
+			Stream.switchMap(SubscriptionRef.changes(latest), (made) =>
+				made === undefined ? Stream.make(false) : Stream.map(clientActivity(made.connection), ({ connectionStatus }) => connectionStatus !== status),
+			),
 		sync: Effect.flatMap(SubscriptionRef.get(latest), (made) => (made === undefined ? Effect.void : screenSync(made.connection, made.registry))),
 	};
 });

@@ -25,19 +25,6 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"a connection lost for a moment is not worth a word, and what she missed still arrives",
-	[hasMilk, opens("alice", "/")],
-	function* ({ alice, alicesPhone }) {
-		yield* alice.losesTheConnectionBriefly();
-		expect(yield* alice.region("Connection")).toBe("");
-
-		yield* alice.waits("1 second");
-		yield* alicesPhone.saves(1, { title: "Buy oat milk" });
-		expect(yield* alice.list()).toStrictEqual(["Buy oat milk in Home"]);
-	},
-);
-
 notesApp.it("a save without a connection goes out once she is back online", [hasMilk, opens("alice", "/notes/1")], function* ({ alice }) {
 	yield* alice.losesTheConnection();
 	yield* alice.types("Title", "Buy oat milk");

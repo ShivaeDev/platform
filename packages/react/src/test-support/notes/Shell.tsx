@@ -5,7 +5,7 @@ import type { ModuleParts } from "#client/module.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { Connection } from "#test/notes/Connection.tsx";
-import { NoteCount } from "#test/notes/NoteCount.tsx";
+import { NoteCount } from "#test/notes/Count.tsx";
 import { ReadEverything } from "#test/notes/people.ts";
 import { SignOut } from "#test/notes/SignOut.tsx";
 
@@ -16,7 +16,10 @@ interface ShellProps {
 }
 
 function EverythingLink({ allowed }: { readonly allowed: boolean }) {
-	return allowed ? <Link to="/everything">Everybody's notes</Link> : null;
+	if (!allowed) {
+		return null;
+	}
+	return <Link to="/everything">Everybody's notes</Link>;
 }
 
 function Menu({ parts, signOut }: Omit<ShellProps, "children">) {

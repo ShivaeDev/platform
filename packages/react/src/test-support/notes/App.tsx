@@ -39,12 +39,13 @@ function Notices({ children, parts, runtime }: NoticesProps) {
 }
 
 function ShellNotices({ children, parts, runtime }: NoticesProps) {
-	return parts.own.has("notice host in the shell") ? (
+	if (!parts.own.has("notice host in the shell")) {
+		return children;
+	}
+	return (
 		<Notices parts={parts} runtime={runtime}>
 			{children}
 		</Notices>
-	) : (
-		children
 	);
 }
 

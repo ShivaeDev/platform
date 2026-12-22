@@ -127,9 +127,13 @@ notesApp.it(
 	"an app opened while the server is out of reach opens by itself once it answers",
 	[hasMilk, opens("alice", "/")],
 	function* ({ alice, theServer }) {
+		const checks = yield* theServer.timesAsked("session");
 		yield* theServer.stopsAnswering("session");
 		yield* alice.reloads();
-		expect(yield* alice.page()).toBe("Checking your session…");
+		yield* outcomes([
+			["checks", () => theServer.timesAsked("session"), checks + 1],
+			["page", () => alice.page(), "Checking your session…"],
+		]);
 
 		yield* theServer.answersAgain();
 		yield* alice.waits("2 seconds");
