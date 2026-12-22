@@ -9,7 +9,7 @@ export const Access = roleSet(
 	role("user", []),
 	role("assigner", [AssignRoles]),
 	role("admin", [ReadUsers, ReadJobs, RetryJobs]),
-	role("owner", [ReadUsers, ReadJobs, RetryJobs, ReadTasks, AssignRoles, DeleteUsers, ManageSessions]),
+	role("owner", [ReadUsers, ReadJobs, RetryJobs, ReadTasks.any, AssignRoles, DeleteUsers, ManageSessions]),
 	role("delegate", [ReadUsers, AssignRoles]),
 	role("auditor", [ReadUsers]),
 	role("steward", [ReadUsers, DeleteUsers]),

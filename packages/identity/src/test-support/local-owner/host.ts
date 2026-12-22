@@ -6,7 +6,7 @@ import { localOwner } from "#server/localOwner.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "#server/session.ts";
-import { Access, Api, handlers, OwnerOnly, owner } from "#test/local-owner/api.ts";
+import { Access, Api, handlers, Manage, owner } from "#test/local-owner/api.ts";
 
 export const ownerHost = Effect.fnUntraced(function* (nativeOrigins?: readonly string[]) {
 	const local = yield* localOwner({ nativeOrigins, owner, roles: Access });
@@ -15,7 +15,7 @@ export const ownerHost = Effect.fnUntraced(function* (nativeOrigins?: readonly s
 		appHost({
 			config: { port: 0 },
 			group: Api,
-			handlers: handlers(audit).pipe(Layer.provideMerge([authenticatedUserLayer(), permissionLayer(OwnerOnly)])),
+			handlers: handlers(audit).pipe(Layer.provideMerge([authenticatedUserLayer(), permissionLayer(Manage)])),
 			sessions: Layer.succeed(SessionPolicy, local.sessions),
 		}),
 	);

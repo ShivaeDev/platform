@@ -11,7 +11,7 @@ import type { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer } from "#server/session.ts";
-import { BooksPermission, NotesPermission, Roles } from "#test/app/roles.ts";
+import { KeepBooks, ReadNotes, Roles } from "#test/app/roles.ts";
 
 const Profile = RpcGroup.make(Rpc.make("Whoami", { success: Schema.String })).middleware(AuthenticatedUser);
 const handlers: Layer.Layer<never> = Profile.toLayer({
@@ -25,10 +25,10 @@ const missing: Layer.Layer<never> = IdOnly.toLayer({
 void missing;
 
 const AdminTools = Rpc.make("AdminTools", { success: Schema.String });
-const adminHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(NotesPermission)), {
+const adminHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(permissionMiddleware(ReadNotes))), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
-const ownerHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(BooksPermission)), {
+const ownerHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(permissionMiddleware(KeepBooks))), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),
 });
 // @ts-expect-error Role checks run in middleware, so an RPC without it has no profile to read.
@@ -44,15 +44,15 @@ const adminPolicy = {
 	roles: Roles,
 };
 Effect.gen(function* () {
-	const client = yield* RpcTest.makeClient(RpcGroup.make(AdminTools.middleware(NotesPermission)));
+	const client = yield* RpcTest.makeClient(RpcGroup.make(AdminTools.middleware(permissionMiddleware(ReadNotes))));
 	const failure = yield* Effect.flip(client.AdminTools());
 	expectTypeOf(failure).toEqualTypeOf<Unauthorized | AuthUnavailable | Forbidden | MissingReadPolicy | QueryReadDenied>();
 }).pipe(
 	Effect.provide(adminHandlers),
-	Effect.provide(permissionLayer(NotesPermission).pipe(Layer.provide(Layer.succeed(SessionPolicy, adminPolicy)))),
+	Effect.provide(permissionLayer(ReadNotes).pipe(Layer.provide(Layer.succeed(SessionPolicy, adminPolicy)))),
 	Effect.scoped,
 );
-permissionLayer(BooksPermission);
+permissionLayer(KeepBooks);
 
 authenticatedUserLayer();
 Effect.gen(function* () {

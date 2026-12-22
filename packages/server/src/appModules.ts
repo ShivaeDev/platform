@@ -1,8 +1,8 @@
 import { Effect, Layer } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { Migrator } from "effect/sql";
-import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
-import type { ServedAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
+import type { ChecksPermission } from "@shivaedev/admin/page.ts";
+import { type AdminHandlers, type AdminModule, adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
@@ -26,21 +26,24 @@ type Layers<TModules extends readonly AppModule[], TKey extends "handlers" | "se
 type ServedHandlers<TModule> = TModule extends { readonly module: infer TDefined extends AnyModule } ? ModuleHandlers<TDefined> : never;
 // A registration typed as AppModule has lost its module's services, so ServedHandlers would serve it as requiring nothing.
 // Only a tuple is checked: inference sees the bare constraint, and a check that refuses it breaks inference of every registration list.
-type WidenedModule<TModule> = TModule extends { readonly module: infer TDefined } ? (TDefined extends AnyModule ? never : TModule) : never;
+type WidenedModule<TModule> =
+	| (TModule extends { readonly module: infer TDefined } ? (TDefined extends AnyModule ? never : TModule) : never)
+	| (TModule extends { readonly admin: readonly (infer TServed)[] } ? (TServed extends AnyModule ? never : TModule) : never);
+type AdminPermissions<TModule> = TModule extends { readonly admin: readonly (infer TServed)[] } ? ChecksPermission<TServed> : unknown;
 type ExactModules<TModules extends readonly AppModule[]> = number extends TModules["length"]
 	? unknown
 	: {
 			readonly [TKey in keyof TModules]: [WidenedModule<TModules[TKey]>] extends [never]
-				? unknown
+				? AdminPermissions<TModules[TKey]>
 				: { readonly "Declare a defined module's registration with satisfies AppModule so its type keeps the module's services": never };
 		};
 type Groups<TModules extends readonly AppModule[]> = Extract<
 	ModuleField<TModules[number], "group"> | ModuleField<TModules[number], "module">,
 	RpcGroup.Any
 >;
-type Served<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, readonly ServedAdminPage[]>[number];
+type Served<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, readonly AdminModule[]>[number];
 type Handlers<TModules extends readonly AppModule[]> =
-	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | Extract<ModuleField<Served<TModules>, "handlers">, Layer.Any>;
+	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | AdminHandlers<Served<TModules>>;
 type Queues<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "queues">, readonly { readonly name: string }[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
 type RequestLayer<TModule> = TModule extends { readonly requestServices: infer TLayer extends Layer.Any } ? TLayer : never;
@@ -65,7 +68,7 @@ export function appModules<const TModules extends readonly AppModule[], R = neve
 			Layer.Services<Layers<TModules, "workers">>
 		>;
 		readonly queues: readonly Queues<TModules>[];
-		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | ModuleField<Served<TModules>, "group">>>;
+		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | Served<TModules>>>;
 		readonly handlers: Layer.Layer<Layer.Success<Handlers<TModules>>, Layer.Error<Handlers<TModules>>, Layer.Services<Handlers<TModules>>>;
 		readonly requestServices: Layer.Layer<
 			Layer.Success<Layers<TModules, "requestServices">>,

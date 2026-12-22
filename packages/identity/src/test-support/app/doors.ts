@@ -3,9 +3,10 @@ import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { SessionUser } from "#identity.ts";
+import { permissionMiddleware } from "#permissionMiddleware.ts";
 import { requirePermission } from "#server/requirePermission.ts";
 import { accountSubject, Subject } from "#subject.ts";
-import { BooksPermission, KeepBooks, NotesPermission, ReadNotes } from "#test/app/roles.ts";
+import { KeepBooks, ReadNotes } from "#test/app/roles.ts";
 
 export const HANDLER_RAN = "A guarded handler ran";
 
@@ -17,9 +18,9 @@ function open<const TName extends string>(name: TName) {
 
 const Notes = contract("notes", {
 	queries: [open("read"), open("shred")],
-}).middleware(NotesPermission);
+}).middleware(permissionMiddleware(ReadNotes));
 
-const Books = contract("books", { queries: [open("read")] }).middleware(BooksPermission);
+const Books = contract("books", { queries: [open("read")] }).middleware(permissionMiddleware(KeepBooks));
 
 const Desk = contract("desk", {
 	queries: [open("read")],
@@ -27,8 +28,8 @@ const Desk = contract("desk", {
 });
 
 const Vault = contract("vault", { queries: [open("read")] })
-	.middleware(NotesPermission)
-	.middleware(BooksPermission);
+	.middleware(permissionMiddleware(ReadNotes))
+	.middleware(permissionMiddleware(KeepBooks));
 
 export const Doors = Notes.merge(Books, Desk, Vault);
 

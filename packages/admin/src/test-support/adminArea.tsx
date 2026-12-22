@@ -13,13 +13,11 @@ import { Access } from "#test/Access.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { homeModule } from "#test/homeModule.tsx";
 import { NotFound } from "#test/NotFound.tsx";
-import { TasksPage } from "#test/TasksPage.ts";
+import { tasksScreen } from "#test/tasksScreen.tsx";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
-const tasksModule = clientModule({}, () => ({}), {
-	admin: [adminScreen(TasksPage, () => ({ component: () => <h1>Open tasks</h1>, detail: { component: () => <h1>One task</h1> } }))],
-});
+const tasksModule = clientModule({}, () => ({}), { admin: [tasksScreen] });
 const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }))] });
 const modules = [homeModule, tasksModule, usersModule];
 

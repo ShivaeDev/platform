@@ -3,11 +3,10 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { Jobs as JobsModule } from "@shivaedev/admin/Jobs.ts";
-import { JobsPage } from "@shivaedev/admin/jobs/Page.ts";
 import { JobsRow } from "@shivaedev/admin/jobs/Row.ts";
 import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
+import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { Detail } from "@shivaedev/admin/server/jobsReads.ts";
-import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -28,7 +27,7 @@ const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const Jobs = makePgBoss("test/JobsRedaction");
 const Mail = defineQueue({ name: "mail", schema: Schema.Struct({ recipient: Schema.String }) });
 const JobDetails = RpcGroup.make(Rpc.make("jobFailure", { error: JobsRow, success: Schema.Void }));
-const registration = serveAdminPage(JobsPage, JobsModule);
+const registration = adminPages(JobsModule);
 
 export const jobsRedaction = storyKit({
 	...hostOptions(),

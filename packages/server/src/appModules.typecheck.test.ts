@@ -3,12 +3,11 @@ import { Digest, SecureRandom } from "effect/crypto";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, type SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import { adminPage } from "@shivaedev/admin/page.ts";
-import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
 import { appHost } from "#appDatabase.ts";
@@ -18,7 +17,7 @@ import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { Readings, readingsModule } from "#test/defined-modules/readings.ts";
 import { coachingModule } from "#test/notes-app/journal.ts";
-import { ToolsPermission } from "#test/permissions.ts";
+import { UseTools } from "#test/permissions.ts";
 import { workerHost } from "#workerHost.ts";
 
 class Port extends Context.Service<Port, string>()("@shivaedev/server/test/modules/Port") {}
@@ -176,6 +175,7 @@ const unmigrated = appModules([{ module: Readings } satisfies AppModule, module]
 expectTypeOf<Effect.Services<Effect.Success<typeof unmigrated>["migrations"]["loader"]>>().toEqualTypeOf<never>();
 
 const Usage = defineModule({
+	middleware: permissionMiddleware(UseTools),
 	name: "admin.usage",
 	operations: [
 		query("read", {
@@ -188,8 +188,9 @@ const Usage = defineModule({
 	],
 	wire: { read: { rejections: {}, success: Schema.String } },
 });
-const UsagePage = adminPage({ contract: Usage, permission: ToolsPermission, route: { path: "/admin/usage", title: "Usage" } });
-const usageReport = { admin: [serveAdminPage(UsagePage, Usage)] } satisfies AppModule;
+const usageReport = { admin: [Usage] } satisfies AppModule;
+// @ts-expect-error Every signed-in person could open an admin page whose module checks no permission.
+expectTypeOf(appModules([{ admin: [Greetings] } satisfies AppModule, greetingPorts])).not.toBeAny();
 const reminders = { queues: [{ name: "reminders.send" }], workers: Layer.effectDiscard(Port) } satisfies AppModule;
 const bareReadings = { migrations: { loader: Migrator.fromRecord({}) }, module: Readings } satisfies AppModule;
 const withoutRpcs = appModules([usageReport, reminders, bareReadings, { name: "defaults", ports: Layer.succeed(Port, "default") }]);

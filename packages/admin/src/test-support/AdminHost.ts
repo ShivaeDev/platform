@@ -16,22 +16,16 @@ import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { Jobs } from "#Jobs.ts";
-import { JobsPage } from "#jobs/Page.ts";
 import { adminPages } from "#server/adminPages.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
-import { serveAdminPage } from "#server/serveAdminPage.ts";
-import { SessionsPage } from "#sessions/Page.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Handover } from "#test/Handover.ts";
-import { HandoverPage } from "#test/HandoverPage.ts";
 import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
-import { TasksPage } from "#test/TasksPage.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { Users } from "#Users.ts";
-import { UsersPage } from "#users/Page.ts";
 
 type Role = typeof Access.Role.Type;
 export type AppAuth<TOptions extends BetterAuthOptions> = AuthDeclaration<TOptions> & RoleAuthDeclaration<Role, TOptions>;
@@ -51,13 +45,7 @@ const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOpti
 		Effect.provide(memoryStore),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
 	);
-	const admin = adminPages(
-		serveAdminPage(TasksPage, Tasks),
-		serveAdminPage(HandoverPage, Handover),
-		serveAdminPage(UsersPage, Users),
-		serveAdminPage(SessionsPage, Sessions),
-		serveAdminPage(JobsPage, Jobs),
-	);
+	const admin = adminPages(Tasks, Handover, Users, Sessions, Jobs);
 	return {
 		admin,
 		config: { host: "127.0.0.1", port: 0 },

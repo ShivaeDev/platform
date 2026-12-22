@@ -10,14 +10,12 @@ import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import type { ShellBrand, ShellState } from "@shivaedev/react/client/shellQuery.ts";
 import { type AdminAreaRoute, adminApp, adminScreen } from "#client/adminApp.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
-import { TasksPage } from "#test/TasksPage.ts";
+import { tasksScreen } from "#test/tasksScreen.tsx";
 import { UsersPage } from "#users/Page.ts";
 
 const Profile = query("profile", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String });
 
-const tasksModule = clientModule({}, () => ({}), {
-	admin: [adminScreen(TasksPage, () => ({ component: () => null, detail: { component: () => null } }))],
-});
+const tasksModule = clientModule({}, () => ({}), { admin: [tasksScreen] });
 const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(UsersPage, () => ({ component: () => null }))] });
 const plainModule = clientModule({}, () => ({}));
 
