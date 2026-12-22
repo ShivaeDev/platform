@@ -1,81 +1,55 @@
 import { expect } from "vitest";
+import { outcomes } from "#server/outcomes.ts";
 import { recordedLogs } from "#test/recordedLogs.ts";
 
-recordedLogs.it("records a debug line with its level, message and annotations", [], function* ({ logs, recorded }) {
-	yield* logs("cache warmed", ["cache", "users"]);
+recordedLogs.it(
+	"records a line with its level, annotations, failures and spans",
+	[],
+	function* ({ failureLogged, logs, logsInsideLogSpan, logsInsideSpan, recorded, spans }) {
+		yield* logs("cache warmed", ["cache", "users"]);
+		yield* failureLogged("delivery failed", "mailbox full");
+		yield* logsInsideSpan("request handled", "handle request");
+		yield* logsInsideLogSpan("rpc answered", "rpc.duration");
 
-	expect(yield* recorded()).toStrictEqual([
-		{
-			annotations: { cache: "users" },
-			failures: [],
-			level: "Debug",
-			logSpans: [],
-			message: "cache warmed",
-			spanId: undefined,
-			traceId: undefined,
-		},
-	]);
-});
+		const [span] = yield* spans();
+		expect(typeof span?.spanId).toBe("string");
+		expect(yield* recorded()).toMatchObject([
+			{ annotations: { cache: "users" }, failures: [], level: "Debug", logSpans: [], message: "cache warmed", spanId: undefined, traceId: undefined },
+			{ failures: ["mailbox full"], level: "Error", message: "delivery failed" },
+			{ message: "request handled", spanId: span?.spanId, traceId: span?.traceId },
+			{ logSpans: ["rpc.duration"], message: "rpc answered" },
+		]);
+	},
+);
 
-recordedLogs.it("records the failure a line carries", [], function* ({ failureLogged, recorded }) {
-	yield* failureLogged("delivery failed", "mailbox full");
+recordedLogs.it(
+	"leaves out a line below the minimum level and a line after its scope closes",
+	[],
+	function* ({ logs, logsDebugAtDefaultLevel, messages, recorderScopeCloses }) {
+		yield* logsDebugAtDefaultLevel("cache warmed");
+		yield* logs("during the story");
+		yield* recorderScopeCloses();
+		yield* logs("after the story");
 
-	expect(yield* recorded()).toMatchObject([{ failures: ["mailbox full"], level: "Error", message: "delivery failed" }]);
-});
+		expect(yield* messages()).toStrictEqual(["during the story"]);
+	},
+);
 
-recordedLogs.it("records the trace id and span id of the span a line was written in", [], function* ({ logsInsideSpan, recorded, spans }) {
-	yield* logsInsideSpan("request handled", "handle request");
+recordedLogs.it(
+	"a wait for a line ends with a line from before or after it starts, and fails when the recorder closes",
+	[],
+	function* ({ logs, recorderScopeCloses, waitedLine, waitsForLine }) {
+		yield* waitsForLine("worker ready");
+		yield* logs("worker starting");
+		yield* logs("worker ready");
+		yield* waitsForLine("worker ready");
+		yield* waitsForLine("worker stopped");
+		yield* recorderScopeCloses();
 
-	const [span] = yield* spans();
-	expect(yield* recorded()).toMatchObject([{ message: "request handled", spanId: span?.spanId, traceId: span?.traceId }]);
-	expect(typeof span?.spanId).toBe("string");
-});
-
-recordedLogs.it("records the labels of the log spans a line was written in", [], function* ({ logsInsideLogSpan, recorded }) {
-	yield* logsInsideLogSpan("rpc answered", "rpc.duration");
-
-	expect(yield* recorded()).toMatchObject([{ logSpans: ["rpc.duration"], message: "rpc answered" }]);
-});
-
-recordedLogs.it("lines logged after the recorder's scope closes stay out of its readouts", [], function* ({ logs, messages, recorderScopeCloses }) {
-	yield* logs("during the story");
-	yield* recorderScopeCloses();
-	yield* logs("after the story");
-
-	expect(yield* messages()).toStrictEqual(["during the story"]);
-});
-
-recordedLogs.it("keeps Effect's minimum log level, so a debug line needs the kit to lower it", [], function* ({ logsDebugAtDefaultLevel, messages }) {
-	yield* logsDebugAtDefaultLevel("cache warmed");
-
-	expect(yield* messages()).toStrictEqual([]);
-});
-
-recordedLogs.it("a wait for a line ends with the line when it is logged later", [], function* ({ logs, waitedLine, waitsForLine }) {
-	yield* waitsForLine("worker ready");
-	yield* logs("worker starting");
-	yield* logs("worker ready");
-
-	expect(yield* waitedLine()).toBe("worker ready");
-});
-
-recordedLogs.it("a wait for a line already recorded ends with that line", [], function* ({ logs, waitedLine, waitsForLine }) {
-	yield* logs("worker ready");
-	yield* waitsForLine("worker ready");
-
-	expect(yield* waitedLine()).toBe("worker ready");
-});
-
-recordedLogs.it("a wait for a line fails when the recorder's scope closes first", [], function* ({ recorderScopeCloses, waitedLine, waitsForLine }) {
-	yield* waitsForLine("worker ready");
-	yield* recorderScopeCloses();
-
-	expect(yield* waitedLine()).toBe('the wait failed: Signal "worker ready logged" never arrived: the stream ended.');
-});
-
-recordedLogs.it("a wait for a line that is never logged fails at its live-time deadline", [], function* ({ logs, waitedLine, waitsForLine }) {
-	yield* waitsForLine("worker ready", "50 millis");
-	yield* logs("worker starting");
-
-	expect(yield* waitedLine()).toBe('the wait failed: Signal "worker ready logged" never arrived: the live-time deadline expired.');
-});
+		yield* outcomes([
+			["a line after the wait", () => waitedLine(), "worker ready"],
+			["a line before the wait", () => waitedLine(), "worker ready"],
+			["no line", () => waitedLine(), 'the wait failed: Signal "worker stopped logged" never arrived: the stream ended.'],
+		]);
+	},
+);

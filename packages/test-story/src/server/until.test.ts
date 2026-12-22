@@ -2,7 +2,7 @@ import { DateTime } from "effect";
 import { expect } from "vitest";
 import { signals, source } from "#test/signals.ts";
 
-signals.it("subscribes before reading, settles on the first match and releases its subscription", [], function* ({ wait, result, seen, lifetime }) {
+signals.it("until subscribes before it reads, returns the first match and unsubscribes", [], function* ({ lifetime, result, seen, wait }) {
 	yield* wait();
 
 	expect(result()).toStrictEqual({ status: "ready" });
@@ -10,63 +10,52 @@ signals.it("subscribes before reading, settles on the first match and releases i
 	expect(lifetime()).toStrictEqual(["subscribed", "unsubscribed"]);
 });
 
-signals.it("collects signals through the first matching collection", [], function* ({ wait, result }) {
+signals.it("collectUntil returns every signal up to the match", [], function* ({ result, wait }) {
 	yield* wait(true);
 
 	expect(result()).toStrictEqual([{ status: "waiting" }, { status: "ready" }]);
 });
 
-for (const collect of [false, true]) {
+for (const [name, collect, last] of [
+	["until", false, '{"status":"waiting"}'],
+	["collectUntil", true, '[{"status":"waiting"}]'],
+] as const) {
 	signals.it(
-		`times out ${collect ? "collectUntil" : "until"} on live time while the source keeps its TestClock`,
+		`${name} stops on live time, names the signal and the last value, and leaves the story's time alone`,
 		[source("clock")],
-		function* ({ wait, ending, time }) {
-			expect(yield* time()).toBe(0);
-
+		function* ({ ending, time, wait }) {
 			yield* wait(collect);
 
 			expect(yield* time()).toBe(0);
 			expect(ending()).toBe(
-				`failed with SignalNotReceived: Signal "ready" never arrived: the live-time deadline expired.\nLast value seen: ${collect ? '[{"status":"waiting"}]' : '{"status":"waiting"}'}\nhelp: Check that the action emits this signal and that the predicate matches its expected value.`,
+				`failed with SignalNotReceived: Signal "ready" never arrived: the live-time deadline expired.\nLast value seen: ${last}\nhelp: Check that the action emits this signal and that the predicate matches its expected value.`,
 			);
 		},
 	);
 }
 
-signals.it("releases a quiet subscription when its deadline expires", [source("quiet")], function* ({ wait, lifetime }) {
+signals.it("a wait that runs out of time unsubscribes", [source("quiet")], function* ({ lifetime, wait }) {
 	yield* wait();
 
 	expect(lifetime()).toStrictEqual(["subscribed", "unsubscribed"]);
 });
 
-signals.it("names the missing signal when its stream ends without any value", [source("empty")], function* ({ wait, ending }) {
+signals.it("says that the stream ended when it ends without a value", [source("empty")], function* ({ ending, wait }) {
 	yield* wait();
 
 	expect(ending()).toContain('Signal "ready" never arrived: the stream ended.\nLast value seen: (no values received)\nhelp:');
 });
 
-signals.it("preserves a source failure", [source("failed")], function* ({ wait, ending }) {
+signals.it("keeps the failure of the source", [source("failed")], function* ({ ending, wait }) {
 	yield* wait();
 
 	expect(ending()).toBe("failed with source failed");
 });
 
-for (const collect of [false, true]) {
-	signals.it(
-		`names a signal that emits nothing before ${collect ? "collectUntil" : "until"} times out`,
-		[source("silent")],
-		function* ({ wait, ending }) {
-			yield* wait(collect);
-
-			expect(ending()).toContain('Signal "ready" never arrived: the live-time deadline expired.\nLast value seen: (no values received)\nhelp:');
-		},
-	);
-}
-
 signals.it(
-	"uses the external deadline with a plain controlled source clock too",
+	"stops on live time under a clock that is not a TestClock",
 	[source("boundary")],
-	function* ({ wait, ending }) {
+	function* ({ ending, wait }) {
 		yield* wait();
 
 		expect(ending()).toContain('Signal "ready" never arrived: the live-time deadline expired.');

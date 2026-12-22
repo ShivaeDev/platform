@@ -10,11 +10,20 @@ const { effectApp } = makeEffectIt({
 	makeHarness: () => releasedOnClose("the harness's resource"),
 });
 
-effectApp("a body that succeeds holding its resource", function* () {
+effectApp("a body that succeeds", function* () {
 	yield* releasedOnClose("the body's resource");
 });
 
-effectApp("a body that fails holding its resource", function* () {
+effectApp("a body that fails", function* () {
 	yield* releasedOnClose("the body's resource");
 	return yield* new BodyFailure({ message: "the body failed" });
 });
+
+effectApp(
+	"a body that never finishes",
+	function* () {
+		yield* releasedOnClose("the body's resource");
+		yield* Effect.never;
+	},
+	25,
+);
