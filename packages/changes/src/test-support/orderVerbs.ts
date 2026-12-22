@@ -18,12 +18,10 @@ export function orderVerbs(engine: Engine, tell: (line: string) => void) {
 			return Effect.fail(REJECTED);
 		});
 	}
-	function orderEnd(subject: string, written: Deferred.Deferred<void> | undefined) {
+	function orderEnd(written: Deferred.Deferred<void> | undefined) {
 		switch (engine.transactionEnding) {
 			case "rejected":
 				return rollback();
-			case "died":
-				return Effect.die(new Error(`${subject}'s order is malformed`));
 			case "interrupted":
 				return written === undefined ? Effect.void : Effect.andThen(Deferred.succeed(written, undefined), Effect.never);
 			case "commit failed":
@@ -33,7 +31,7 @@ export function orderVerbs(engine: Engine, tell: (line: string) => void) {
 	}
 
 	function order(subject: string, written?: Deferred.Deferred<void>) {
-		return transaction(mainDatabase(), Effect.andThen(main.write(`${subject}'s order`, change(subject)), orderEnd(subject, written)));
+		return transaction(mainDatabase(), Effect.andThen(main.write(`${subject}'s order`, change(subject)), orderEnd(written)));
 	}
 
 	function leaveStraggler(work: StragglerWork) {

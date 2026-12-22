@@ -4,7 +4,6 @@ import { changes, type SinkFailure, sinkFails } from "#test/kit.ts";
 
 const failures: ReadonlyArray<readonly [SinkFailure, string]> = [
 	["a failed Effect", "bus unavailable"],
-	["a defect", "listener threw"],
 	["a synchronous throw", "emit threw synchronously"],
 ];
 

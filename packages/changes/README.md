@@ -66,7 +66,7 @@ Name both sides of a move: the list that lost the note has to refresh too. An it
 
 After a bulk change that touches rows you cannot name, `invalidateOnCommit(collectionInvalidationKeys("notes"))` from `keys.ts` refreshes every query on the table.
 
-**Keep `transact()` even around a single statement.** Without a transaction the announcement stays in its own process: a worker would write, and no browser would hear of it. A plain `sql.withTransaction` around it does not help either; `invalidateOnCommit` then stops with an error, because it cannot see that commit.
+**Keep `transact()` around the write and its announcement.** Without a transaction the announcement goes out at once, but a process that stops between the two has written something nobody hears of. A plain `sql.withTransaction` around it does not help either; `invalidateOnCommit` then stops with an error, because it cannot see that commit.
 
 Nothing is announced when the transaction rolls back, and the same key twice is announced once.
 
