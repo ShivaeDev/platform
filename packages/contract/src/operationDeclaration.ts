@@ -40,11 +40,12 @@ export type QueryDeclaration<
 	TPayload extends Schema.Top | Schema.Struct.Fields,
 	TSuccess extends Schema.Top,
 	TSpecs extends RejectionSpecs,
-	R,
+	TPolicyServices,
+	TReadsServices,
 > = Declaration<TPayload, TSuccess, TSpecs> &
-	CollectionReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R> & {
+	CollectionReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, TPolicyServices> & {
 		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
-		readonly serverReads?: QueryServerReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R>;
+		readonly serverReads?: QueryServerReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, TReadsServices>;
 	};
 
 export type CommandDeclaration<

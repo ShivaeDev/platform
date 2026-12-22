@@ -86,6 +86,14 @@ const Derived = query("derived", {
 const DerivedReads = contract("derivedReads", { queries: [Derived] });
 const derivedHandlers = DerivedReads.application.toLayer({ "derivedReads.derived": () => Effect.void });
 expectTypeOf<Layer.Services<typeof derivedHandlers>>().toEqualTypeOf<Database>();
+class Access extends Context.Service<Access, boolean>()("@shivaedev/contract/test/PolicyAccess") {}
+const Shared = query("shared", {
+	payload: { scope: Schema.String },
+	readPolicy: () => Access,
+	serverReads: () => Effect.map(Database, () => []),
+});
+const sharedHandlers = contract("sharedReads", { queries: [Shared] }).application.toLayer({ "sharedReads.shared": () => Effect.void });
+expectTypeOf<Layer.Services<typeof sharedHandlers>>().toEqualTypeOf<Access | Database>();
 // @ts-expect-error Server read-key failures must be declared rejections.
 query("undeclaredKeys", {
 	readPolicy: () => Effect.succeed(true),

@@ -86,8 +86,12 @@ export function query<
 	TPayload extends Schema.Top | Schema.Struct.Fields = Schema.Void,
 	TSuccess extends Schema.Top = Schema.Void,
 	const TSpecs extends RejectionSpecs = NoRejections,
-	R = never,
->(name: TName, declaration: QueryDeclaration<TPayload, TSuccess, TSpecs, R>): NoInfer<DeclaredQuery<TName, TPayload, TSuccess, TSpecs, R>>;
+	TPolicyServices = never,
+	TReadsServices = never,
+>(
+	name: TName,
+	declaration: QueryDeclaration<TPayload, TSuccess, TSpecs, TPolicyServices, TReadsServices>,
+): NoInfer<DeclaredQuery<TName, TPayload, TSuccess, TSpecs, TPolicyServices | TReadsServices>>;
 export function query<
 	const TName extends string,
 	TYielded extends Effect.Effect<unknown, unknown, unknown> = never,
