@@ -12,7 +12,6 @@ import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } fr
 
 export type Fixture =
 	| "atomFinalizerStories"
-	| "blockedSnapshotStories"
 	| "carriedDocumentStories"
 	| "composedDisabledStories"
 	| "compositionStories"
@@ -22,7 +21,6 @@ export type Fixture =
 	| "failingStories"
 	| "findTimeoutStories"
 	| "genreStories"
-	| "invalidTagStories"
 	| "lifetimeStories"
 	| "lifecycleFailureStories"
 	| "onlyStories"
@@ -131,7 +129,7 @@ export const storyRunner = storyKit({
 			results: () =>
 				Effect.sync(() => [
 					...(runner.last?.moduleErrors ?? []).map((error) => `module error: ${error}`),
-					...(runner.last?.stories ?? []).map((result) => `${result.name} [${result.tags.join(", ")}]: ${result.state}`),
+					...(runner.last?.stories ?? []).map((result) => `${result.name}: ${result.state}`),
 					...(runner.last?.warnings ?? []).map((warning) => `stderr: ${warning}`),
 				]),
 			run: (fixture: Fixture, options: RunOptions = {}) => {

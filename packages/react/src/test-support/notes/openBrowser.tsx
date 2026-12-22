@@ -57,7 +57,7 @@ const openTab = Effect.fnUntraced(function* ({ host, storage, tell, visitor }: T
 	});
 	// The first page of a run also compiles the app's code, which takes seconds on a busy machine.
 	yield* driver.settle({ timeoutMs: 10_000 });
-	return { driver, history, view };
+	return { driver, forgetsLeftPages: work.forgetsLeftPages, history, view };
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;

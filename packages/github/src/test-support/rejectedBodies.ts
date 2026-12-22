@@ -49,7 +49,7 @@ export const unfinishedChunkedPull = github.trait("github", "GitHub sends 16 byt
 	});
 });
 
-export function unfinishedAppResponse(route: "pull" | "token" | "installation", reply: FakeHttpReply) {
+export function unfinishedAppResponse(route: "pull" | "token", reply: FakeHttpReply) {
 	return appGithub.trait("github", `GitHub sends ${route} headers then holds its body`, function* ({ server }) {
 		const gate = Promise.withResolvers<void>();
 		yield* Effect.addFinalizer(() => Effect.sync(() => gate.resolve()));

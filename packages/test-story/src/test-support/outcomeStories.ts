@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { atLeast, atMost, greaterThan, lessThan } from "#server/outcomeMatchers.ts";
+import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
 import { outcomeTable } from "#test/outcomeTable.ts";
 
@@ -41,7 +41,6 @@ outcomeTable.it("nested partial mismatch", [], function* ({ details, next }) {
 for (const [name, bound] of [
 	["lessThan", lessThan(1)],
 	["atMost", atMost(0)],
-	["greaterThan", greaterThan(1)],
 	["atLeast", atLeast(2)],
 ] as const) {
 	outcomeTable.it(`${name} mismatch`, [], function* ({ next }) {

@@ -740,6 +740,7 @@ A bound command given to `useAction` or `usePendingCommand`, and the save of `us
 - A framework failure goes to the notice host's `failure` wording: `RpcClientError`, `ServiceUnavailable`, `AuthUnavailable`, `InternalServerError`, contract's `MissingReadPolicy`, `MissingReadPolicies`, `QueryReadDenied` and `WebSocketRequired`, a defect and any untagged failure.
 - A rejection the app declared for itself has no default. The call does not compile until `failures` says what it shows.
 - Interrupted work shows nothing.
+- A command or save goes on when the person leaves the screen that started it, and its notice appears on the screen they are on by then. A message for a field of the form they left becomes a notice too. The `onSuccess` and `onFailure` callbacks of `useAction` belong to the screen, so they do not run once it is gone.
 
 The framework words every shared rejection it raises for the person using the application, so its message shows as it arrives: a missing session says `Sign in to continue` and a missing permission `You do not have permission to do this.`, with no `failures` handler to undo developer wording. When the same hook's command or save later succeeds, the failure notices it published go without Dismiss; a notice nobody resolves stays until dismissed or expired.
 
@@ -1345,8 +1346,6 @@ screenStories.it("shows the route failure", [], function* ({ alert, openRouteFai
 ```
 
 The kit's `openRouteFailure` verb renders the screen with the given root options and acquires the view with `Effect.acquireRelease`, as `render` above describes; `alert` reads the rendered alert.
-
-Story kits can acquire `captureReactWarnings` from `@shivaedev/test-story/client/adapters/react.ts` in their `create` effect with `const warnings = yield* captureReactWarnings`. The scope owns the capture and restores `console.error` when it closes, including after a failed story. Pass `warnings.onCaughtError` to `render` to capture boundary errors; the handler silences them, and the capture also silences and records `console.error` calls. `warnings.read()` returns `{ consoleErrors, caughtErrors }`, with each console call's arguments and the unexpected caught errors. It asserts nothing, leaving the story spec to state its expectation. A kit's capture takes `console.error` from the story's guard while it holds it. Declare an expected boundary error with `yield* expectCaughtError(predicate)` as above, never through the capture.
 
 A screen kit tells its screen driver when the screen has finished its work with `screenPending({ router })` from `@shivaedev/react/screenPending.ts`. The Effect reads the `AtomRegistry` from its environment and returns a function that reports `true` while a native `AsyncResult` that something still reads is waiting, or while the optional TanStack router loads a route, and `false` otherwise. A result left waiting by a component that has unmounted does not count, even while the registry's idle window keeps its atom. A mounted live query counts until its first answer arrives; after that its open subscription keeps nothing pending, so the screen settles while the live query stays mounted. Each call reads the registry and router at that moment, so pass it as the driver's `pending` option instead of listing the screen's queries by hand:
 

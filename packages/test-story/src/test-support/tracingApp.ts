@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
 import { spanRecorder } from "#server/spanRecorder.ts";
 import { storyKit } from "#server/storyKit.ts";
-import { Recording, serverSpans, tracedAsTheStory } from "#test/spanRecording.ts";
+import { Recording, tracedAsTheStory } from "#test/spanRecording.ts";
 
 export const tracingApp = storyKit({
 	around: (effect) => tracedAsTheStory(effect),
@@ -30,7 +30,7 @@ export const tracingApp = storyKit({
 				story.tell("a caller sends a request");
 				await (await engine.handler(new Request("http://app.test/", { headers: headers ?? {} }))).text();
 			}),
-		serverSpans: serverSpans(engine.recorder),
+		serverSpans: () => engine.recorder.spansNamed("GET"),
 		spansNamed: engine.recorder.spansNamed,
 		takesOneStep: () => story.runUntil((current) => current.steps === 1),
 	}),

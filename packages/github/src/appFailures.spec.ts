@@ -9,8 +9,6 @@ import {
 	exchangeRefused,
 	exchangeReset,
 	exchangeSuspended,
-	lookupDropped,
-	lookupRefused,
 } from "#test/appFailureTraits.ts";
 import { appGithub } from "#test/appGithub.ts";
 
@@ -103,18 +101,3 @@ appGithub.it(
 		]);
 	},
 );
-
-for (const [trait, expected] of [
-	[lookupDropped, { reason: "transport" }],
-	[lookupRefused, { detail: "Bad credentials", reason: "status", status: 401 }],
-] as const) {
-	appGithub.it(
-		`an installation lookup failure keeps its ${expected.reason} reason before exchanging a token`,
-		[trait],
-		function* ({ appFailures, readRepositoryPull }) {
-			yield* readRepositoryPull();
-
-			expect(yield* appFailures()).toMatchObject([{ _tag: "GitHubAppError", ...expected }]);
-		},
-	);
-}
