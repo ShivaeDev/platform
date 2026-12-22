@@ -59,8 +59,15 @@ const signsIn = Effect.fnUntraced(function* (engine: Engine, person: Member, dev
 	engine.signedIn.set(device, yield* signInClient(engine, person, kind));
 });
 
+function changesClaims(kind: BadToken): kind is keyof typeof BAD_TOKENS {
+	return Object.hasOwn(BAD_TOKENS, kind);
+}
+
 const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 	const { token } = held(engine.signedIn, "Alice");
+	if (changesClaims(kind)) {
+		return yield* signedWith(engine, token, BAD_TOKENS[kind]);
+	}
 	switch (kind) {
 		case "altered":
 			return yield* alteredToken(token, "Ada");
@@ -72,8 +79,6 @@ const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 			return "nonsense";
 		case "signed by a stranger":
 			return strangersToken(token);
-		default:
-			return yield* signedWith(engine, token, BAD_TOKENS[kind]);
 	}
 });
 
