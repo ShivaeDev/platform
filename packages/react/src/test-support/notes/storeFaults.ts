@@ -1,5 +1,6 @@
 import { Deferred, Effect, Stream, SubscriptionRef } from "effect";
-import { NoteStore, type StoreCall, StoreDown } from "#test/notes/Store.ts";
+import { AuthUnavailable, Conflict, Forbidden, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
+import { NoteLocked, NoteStore, NoteSyncing, type Refusal, type StoreCall, StoreDown } from "#test/notes/Store.ts";
 
 export type HoldPoint = "before it runs" | "after it is stored";
 
@@ -8,11 +9,27 @@ interface Hold {
 	readonly released: Deferred.Deferred<void>;
 }
 
+const REFUSALS = {
+	AuthUnavailable: new AuthUnavailable({ message: "We cannot check who you are right now." }),
+	Conflict: new Conflict({ message: "Somebody else is changing this note." }),
+	Forbidden: new Forbidden({ message: "This note is not yours to see." }),
+	NoteLocked: new NoteLocked({ message: "This note is locked." }),
+	NoteSyncing: new NoteSyncing({ message: "This note is still on its way from your phone." }),
+	TooManyRequests: new TooManyRequests({ message: "That was a lot at once. Wait a moment." }),
+};
+
+const CRASH = Effect.die(new Error("The notes table has no such column"));
+const OUTAGE = Effect.fail(new StoreDown());
+
+export type Failure = "Crash" | "Outage" | keyof typeof REFUSALS;
+type RefusedCall = Extract<StoreCall, "read" | "save">;
+
 // The database of a bad day: it stops answering some calls, or takes its time over the next one.
 export const storeFaults = Effect.gen(function* () {
 	const armed = new Map<StoreCall, Hold>();
 	const held = yield* SubscriptionRef.make<ReadonlyMap<StoreCall, Hold>>(new Map());
-	const down = new Set<StoreCall>();
+	const down = new Map<StoreCall, Effect.Effect<never, StoreDown>>();
+	const refused = new Map<RefusedCall, Refusal>();
 	function forget(call: StoreCall, hold: Hold) {
 		return SubscriptionRef.update(held, (waiting) => new Map([...waiting].filter(([name, other]) => name !== call || other !== hold)));
 	}
@@ -24,8 +41,9 @@ export const storeFaults = Effect.gen(function* () {
 	}
 	function through<A, E>(call: StoreCall, effect: Effect.Effect<A, E>): Effect.Effect<A, E | StoreDown> {
 		return Effect.suspend((): Effect.Effect<A, E | StoreDown> => {
-			if (down.has(call)) {
-				return Effect.fail(new StoreDown());
+			const outage = down.get(call);
+			if (outage !== undefined) {
+				return outage;
 			}
 			const hold = armed.get(call);
 			armed.delete(call);
@@ -35,14 +53,33 @@ export const storeFaults = Effect.gen(function* () {
 			return hold.at === "before it runs" ? Effect.andThen(wait(call, hold), effect) : Effect.tap(effect, wait(call, hold));
 		});
 	}
+	function answered<A, E>(call: RefusedCall, effect: Effect.Effect<A, E>): Effect.Effect<A, E | Refusal | StoreDown> {
+		return through(
+			call,
+			Effect.suspend((): Effect.Effect<A, E | Refusal> => {
+				const refusal = refused.get(call);
+				return refusal === undefined ? effect : Effect.fail(refusal);
+			}),
+		);
+	}
 	return {
-		breaks: (call: StoreCall) => Effect.sync(() => down.add(call)),
+		breaks: (call: StoreCall) => Effect.sync(() => down.set(call, OUTAGE)),
+		fails: (call: RefusedCall, failure: Failure) =>
+			Effect.sync(() => {
+				if (failure === "Crash" || failure === "Outage") {
+					down.set(call, failure === "Crash" ? CRASH : OUTAGE);
+				} else {
+					refused.set(call, REFUSALS[failure]);
+				}
+			}),
 		faulty: (store: NoteStore["Service"]) =>
 			NoteStore.of({
 				add: (draft) => through("add", store.add(draft)),
 				list: (owner) => through("list", store.list(owner)),
-				read: (id, owner) => through("read", store.read(id, owner)),
-				save: (note) => through("save", store.save(note)),
+				read: (id, owner) => answered("read", store.read(id, owner)),
+				remove: (id, owner) => through("remove", store.remove(id, owner)),
+				restore: (note) => through("restore", store.restore(note)),
+				save: (note) => answered("save", store.save(note)),
 			}),
 		held,
 		holds: (call: StoreCall) => armed.has(call) || SubscriptionRef.getUnsafe(held).has(call),
@@ -57,7 +94,10 @@ export const storeFaults = Effect.gen(function* () {
 			yield* Deferred.succeed(hold.released, undefined);
 		}),
 		reaches: (call: StoreCall) => Stream.runHead(Stream.filter(SubscriptionRef.changes(held), (waiting) => waiting.has(call))),
-		recovers: Effect.sync(() => down.clear()),
+		recovers: Effect.sync(() => {
+			down.clear();
+			refused.clear();
+		}),
 	};
 });
 
