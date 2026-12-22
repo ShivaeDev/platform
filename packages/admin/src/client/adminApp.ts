@@ -5,7 +5,6 @@ import type { ClientContract, ContractClient } from "@shivaedev/contract/makeCli
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
-import { RoleNamesContext } from "#client/RoleNamesContext.ts";
 import type { AdminPage, AdminRoute } from "#page.ts";
 
 export interface AdminNavigation {
@@ -56,7 +55,6 @@ declare module "@shivaedev/react/client/module.ts" {
 
 export interface AdminAppOptions {
 	readonly modules: readonly ClientModule[];
-	readonly roleNames?: Readonly<Record<string, string>>;
 	readonly shell: ComponentType<AdminShellProps>;
 }
 
@@ -81,14 +79,9 @@ function routeOptions({ detail: _detail, ...options }: AdminScreenRoute): object
 	return options;
 }
 
-function layoutRoute(
-	root: RootRoute,
-	routes: readonly AdminRoute[],
-	shell: ComponentType<AdminShellProps>,
-	roleNames: Readonly<Record<string, string>>,
-) {
+function layoutRoute(root: RootRoute, routes: readonly AdminRoute[], shell: ComponentType<AdminShellProps>) {
 	return createRoute({
-		component: () => createElement(RoleNamesContext.Provider, { value: roleNames }, createElement(AdminLayout, { shell })),
+		component: () => createElement(AdminLayout, { shell }),
 		getParentRoute: () => root,
 		id: "_admin",
 		staticData: { adminRoutes: routes },
@@ -131,14 +124,14 @@ export type AdminAreaRoute<TModules extends readonly ClientModule[]> =
 export function adminApp<const TModules extends readonly ClientModule[]>(
 	options: AdminAppOptions & { readonly modules: TModules },
 ): ClientModule<AdminAreaRoute<TModules>, never>;
-export function adminApp({ modules, roleNames = {}, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
+export function adminApp({ modules, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
 	const screens = modules.flatMap((module) => module.admin ?? []);
 	const routes = screens.map((screen) => screen.page.route);
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.route.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {
 		return {
 			routes: (root: RootRoute) => {
-				const layout = layoutRoute(root, routes, shell, roleNames);
+				const layout = layoutRoute(root, routes, shell);
 				const pages = screens.flatMap((screen) => screenRoutes(layout, screen, screen.bind(clientsFor, connection)));
 				return [adminIndexRoute(root, routes), layout.addChildren(pages)];
 			},

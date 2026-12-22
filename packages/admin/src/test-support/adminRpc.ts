@@ -6,9 +6,9 @@ import type { UserSessionShape } from "@shivaedev/identity/server/session.ts";
 import { rpcSocketHost } from "@shivaedev/test-story/server/rpcSocketHost.ts";
 import type { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
 import { Access } from "#test/Access.ts";
-import type { Users } from "#test/pages.ts";
+import type { FakeUsersPage } from "#test/FakeUsersPage.ts";
 
-type Group = RpcGroup.RpcGroup<RpcGroup.Rpcs<(typeof JobsPageWithRetry | typeof Users)["contract"]>>;
+type Group = RpcGroup.RpcGroup<RpcGroup.Rpcs<(typeof JobsPageWithRetry | typeof FakeUsersPage)["contract"]>>;
 
 const isExit = Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.Literal("Exit"), requestId: Schema.Unknown }));
 const isRequest = Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.Literal("Request"), id: Schema.Unknown, tag: Schema.String }));

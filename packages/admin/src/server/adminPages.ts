@@ -2,10 +2,10 @@ import { Effect, Layer } from "effect";
 import type { HttpRouter } from "effect/http";
 import { RpcGroup } from "effect/rpc";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import { adminPagesProblem } from "#adminPagesProblem.ts";
 import type { AdminPage } from "#page.ts";
 import { adminDocuments } from "#server/adminDocuments.ts";
 import type { ServedAdminPage } from "#server/serveAdminPage.ts";
-import { validateAdminPages } from "#validateAdminPages.ts";
 
 // An application without pages leaves /admin to its own routes, so its host needs no session policy for it.
 export type AdminDocuments<TServed extends ServedAdminPage> = Layer.Layer<
@@ -34,11 +34,14 @@ export function adminPages(...served: readonly ServedAdminPage[]): {
 	readonly pages: readonly AdminPage[];
 } {
 	const pages = served.map((entry) => entry.page);
-	const merged = Layer.mergeAll(Layer.empty, ...served.map((entry) => entry.handlers));
+	const problem = adminPagesProblem(pages);
 	return {
 		documents: pages.length === 0 ? Layer.empty : adminDocuments(pages),
 		group: RpcGroup.make().merge(...served.map((entry) => entry.group)),
-		handlers: Layer.unwrap(validateAdminPages(pages).pipe(Effect.as(merged))),
+		handlers:
+			problem === undefined
+				? Layer.mergeAll(Layer.empty, ...served.map((entry) => entry.handlers))
+				: Layer.effectDiscard(Effect.die(new Error(problem))),
 		pages,
 	};
 }
