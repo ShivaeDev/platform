@@ -25,7 +25,6 @@ export interface PlayRelease {
 }
 
 export interface PlayApp {
-	readonly apks: readonly number[];
 	readonly builds: number[];
 	readonly draft: boolean;
 	inReview: boolean;

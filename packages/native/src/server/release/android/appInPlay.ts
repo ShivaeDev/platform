@@ -8,9 +8,7 @@ import { storeProblem } from "#server/release/askStore.ts";
 import { refuse } from "#server/release/Refused.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
 
-const Files = Schema.Array(Schema.Struct({ versionCode: Schema.Int }));
-const Bundles = Schema.Struct({ bundles: Schema.optionalKey(Files) });
-const Apks = Schema.Struct({ apks: Schema.optionalKey(Files) });
+const Bundles = Schema.Struct({ bundles: Schema.optionalKey(Schema.Array(Schema.Struct({ versionCode: Schema.Int }))) });
 
 const BAD_REQUEST = 400;
 const SIGN_IN_ADVICE =
@@ -20,8 +18,7 @@ const REFUSED = new Set([401, 403]);
 
 const uploadedBuilds = Effect.fn("Native.uploadedBuilds")(function* (url: string, token: Redacted.Redacted) {
 	const { bundles = [] } = yield* askPlay(token, HttpClientRequest.get(`${url}/bundles`), Bundles);
-	const { apks = [] } = yield* askPlay(token, HttpClientRequest.get(`${url}/apks`), Apks);
-	return [...bundles, ...apks].map(({ versionCode }) => versionCode);
+	return bundles.map(({ versionCode }) => versionCode);
 });
 
 // The build numbers Google Play has of the app, none before the first upload, and what waits there before a release can go out.

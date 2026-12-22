@@ -232,10 +232,8 @@ export function neverAnswers(name: string) {
 
 export const unknownToPlay = given("Google Play has no app with this id", ({ play }) => play.apps.clear());
 
-export const newestAsApk = given("the newest build in Google Play came as an APK", (world) => setPlayApp(world, { apks: [7] }));
-
 export const withoutBuilds = given("Google Play has the app and no build of it", ({ app, play }) => {
-	play.apps.set(app.id, { apks: [], builds: [], draft: true, inReview: false, tracks: new Map() });
+	play.apps.set(app.id, { builds: [], draft: true, inReview: false, tracks: new Map() });
 });
 
 export const draftInPlay = given("Google Play counts the app as a draft", (world) => setPlayApp(world, { draft: true }));

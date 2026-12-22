@@ -70,7 +70,7 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		made: {},
 		missing: new Set(),
 		play: {
-			apps: new Map([[NOTES.id, { apks: [3], builds: [3, 7], draft: false, inReview: false, tracks: released }]]),
+			apps: new Map([[NOTES.id, { builds: [3, 7], draft: false, inReview: false, tracks: released }]]),
 			edits: new Map(),
 			invited: true,
 			opened: 1,
