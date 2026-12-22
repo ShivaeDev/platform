@@ -29,13 +29,13 @@ changeFeed.it(
 changeFeed.it(
 	"a local writer wakes only the readers of its own process",
 	[feedListens(), readersOf("list 10", "list 20", "list 30", "list 40")],
-	function* ({ heard, inTransaction, sent, writerSaves }) {
+	function* ({ heardInAnyOrder, inTransaction, sent, writerSaves }) {
 		yield* inTransaction(function* () {
 			yield* writerSaves(1, "local");
 			yield* writerSaves(2, "shared");
 		});
 		yield* outcomes([
-			["heard", () => heard(), ["list 10", "list 20"]],
+			["heard", () => heardInAnyOrder(), ["list 10", "list 20"]],
 			["sent", () => sent(), [["row 2", "the table", "list 20"]]],
 		]);
 
@@ -44,7 +44,7 @@ changeFeed.it(
 			yield* writerSaves(4, "shared", "local");
 		});
 		yield* outcomes([
-			["rows recorded both ways are heard once", () => heard(), ["list 30", "list 40"]],
+			["rows recorded both ways are heard once", () => heardInAnyOrder(), ["list 30", "list 40"]],
 			["and sent once", () => sent(), [["row 3", "the table", "list 30", "row 4", "list 40"]]],
 		]);
 	},

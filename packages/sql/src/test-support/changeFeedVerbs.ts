@@ -80,6 +80,8 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 			}),
 		errorsLogged: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ cause }) => Cause.pretty(cause))),
 		heard: () => Effect.map(delivered, () => engine.heard.splice(0)),
+		// A local key wakes its readers inside the process and a shared one through PostgreSQL, so either can come first.
+		heardInAnyOrder: () => Effect.map(delivered, () => engine.heard.splice(0).sort()),
 		inOtherTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the other client begins a transaction");
