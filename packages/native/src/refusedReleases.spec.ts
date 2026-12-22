@@ -58,7 +58,7 @@ const REFUSALS: readonly Refusal[] = [
 	],
 	[
 		"a Mac on which nothing is set up yet",
-		[setTo("ANDROID_SIGNING_STORE_FILE", ""), setTo("PLAY_SERVICE_ACCOUNT_FILE", ""), withoutTool("java/bin/java"), setTo("ANDROID_HOME", "")],
+		[setTo("ANDROID_SIGNING_STORE_FILE", ""), setTo("PLAY_SERVICE_ACCOUNT_FILE", ""), withoutTool("java"), setTo("ANDROID_HOME", "")],
 		[
 			expect.stringContaining("Set the variable ANDROID_SIGNING_STORE_FILE to the path of the keystore"),
 			expect.stringContaining("Set the variable PLAY_SERVICE_ACCOUNT_FILE to the path of the JSON key"),

@@ -6,7 +6,7 @@ import type { NativeApp } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, writeFiles, writePackages } from "#test/notesApp.ts";
-import { interruptRelease, type ReleaseOptions, runCli, runRelease } from "#test/release/run.ts";
+import { interruptRelease, type ReleaseOptions, runCli, runFromShell, runRelease } from "#test/release/run.ts";
 import { nameOf } from "#test/release/toolAnswers.ts";
 import { APPLE_KEY, KEYSTORE_PASSWORD, PLAY_KEY, type PlayApp, type ToolAnswer, type World } from "#test/release/World.ts";
 import { commitAll, writeWorld } from "#test/release/writeWorld.ts";
@@ -70,6 +70,12 @@ export const releases = storyKit({
 		releases: (platform: Platform, options: ReleaseOptions = {}) => {
 			story.tell(`the app's author releases ${platform} build ${options.build ?? 8}${options.dryRun === true ? " as a dry run" : ""}`);
 			return runRelease(world, platform, options);
+		},
+		releasesFromShell: (platform: Platform) => {
+			story.tell(
+				`the app's author releases ${platform} build 8 in a shell${world.silent === undefined ? "" : ` and presses Ctrl-C during ${world.silent}`}`,
+			);
+			return runFromShell(world, platform);
 		},
 		reviewRunning: () => Effect.sync(() => world.play.apps.get(world.app.id)?.inReview ?? false),
 		runs: (...args: readonly string[]) => {
@@ -203,12 +209,14 @@ export function toolVersion(tool: "java" | "xcode", version: string) {
 }
 
 export function withoutTool(name: string) {
-	return releases.trait("world", `${name} is not installed`, function* ({ folder }) {
-		const fs = yield* FileSystem.FileSystem;
-		const path = yield* Path.Path;
-		yield* fs.remove(path.join(folder, name), { recursive: true });
-	});
+	return given(`${name} is not installed`, ({ missing }) => missing.add(name));
 }
+
+export const withoutAppleKeyFile = releases.trait(
+	"world",
+	"the file of the App Store Connect key is not where Apple's tools look for it",
+	({ folder }) => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.remove(`${folder}/home/.appstoreconnect/private_keys/AuthKey_${APPLE_KEY.id}.p8`)),
+);
 
 export function builds(what: string, made: World["made"]) {
 	return given(`the build makes a file that ${what}`, (world) => {

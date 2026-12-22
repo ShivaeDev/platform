@@ -9,6 +9,7 @@ import {
 	setTo,
 	toolVersion,
 	unknownToApple,
+	withoutAppleKeyFile,
 	withoutAssociation,
 	withoutTool,
 } from "#test/release/story.ts";
@@ -20,7 +21,7 @@ const REFUSALS: readonly Refusal[] = [
 	["a missing issuer", setTo("APPLE_API_ISSUER_ID", ""), /Set the variable APPLE_API_ISSUER_ID to the Issuer ID/u],
 	[
 		"a missing App Store Connect key, with the place it is looked for",
-		withoutTool("home/.appstoreconnect/private_keys/AuthKey_KEY1234567.p8"),
+		withoutAppleKeyFile,
 		/There is no App Store Connect API key at \S+AuthKey_KEY1234567\.p8/u,
 	],
 	[
@@ -34,7 +35,7 @@ const REFUSALS: readonly Refusal[] = [
 		keychainWithout("certificate"),
 		/Create an Apple Distribution certificate[^\n]*none for team QWERTY6789/u,
 	],
-	["a missing Xcode", withoutTool("bin/xcodebuild"), /Install Xcode 26 or newer/u],
+	["a missing Xcode", withoutTool("xcodebuild"), /Install Xcode 26 or newer/u],
 	[
 		"an Xcode that is too old for the store",
 		toolVersion("xcode", "16.4"),

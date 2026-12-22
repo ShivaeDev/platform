@@ -1,4 +1,6 @@
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Path } from "effect";
+import { readInstalled } from "#installed.ts";
+import { PAGE, writeFiles } from "#test/notesApp.ts";
 import { argument, exportedApp, gradleBundle, localSignature, signatureOf, xcodeArchive } from "#test/release/signedFiles.ts";
 import type { ToolAnswer, ToolCall, World } from "#test/release/World.ts";
 
@@ -16,6 +18,12 @@ const SILENT_SUCCESS = prints("");
 export function nameOf({ args, tool }: ToolCall): string {
 	if (tool === "java") {
 		return args.includes("-version") ? "java" : "gradle";
+	}
+	if (tool === "gradlew") {
+		return "gradle";
+	}
+	if (tool === "node") {
+		return args[0]?.split("/").at(-1) ?? "";
 	}
 	if (tool === "xcodebuild") {
 		return ["-exportArchive", "-version", "archive"].find((action) => args.includes(action)) ?? tool;
@@ -56,6 +64,23 @@ const testFlight = Effect.fn("ReleaseStory.testFlight")(function* (world: World,
 	return prints("UPLOAD SUCCEEDED with no errors\n");
 });
 
+// What Capacitor's command writes into a project that a release or its fake tools read. The stories of `sync` run the real one.
+const linked = Effect.fn("ReleaseStory.linked")(function* ({ app, root }: World, call: ToolCall) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const [folder, platform] = call.args.at(-1) === "ios" ? (["ios/App/App", "ios"] as const) : (["android/app/src/main/assets", "android"] as const);
+	const { plugins } = yield* readInstalled(root, app, [platform]);
+	yield* writeFiles(path.join(root, folder), {
+		"capacitor.config.json": yield* fs.readFileString(path.join(root, "capacitor.config.json")),
+		"capacitor.plugins.json": JSON.stringify(
+			plugins.map(({ name }) => ({ pkg: name })),
+			undefined,
+			"\t",
+		),
+	});
+	return SILENT_SUCCESS;
+});
+
 export const toolAnswer = Effect.fn("ReleaseStory.toolAnswer")(function* (world: World, call: ToolCall) {
 	const fs = yield* FileSystem.FileSystem;
 	const name = nameOf(call);
@@ -74,6 +99,8 @@ export const toolAnswer = Effect.fn("ReleaseStory.toolAnswer")(function* (world:
 		case "archive":
 			yield* xcodeArchive(world, call);
 			return SILENT_SUCCESS;
+		case "capacitor":
+			return yield* linked(world, call);
 		case "codesign":
 			return yield* codesign(call);
 		case "gradle":
@@ -90,6 +117,9 @@ export const toolAnswer = Effect.fn("ReleaseStory.toolAnswer")(function* (world:
 			return prints(call.args.at(-1) === "-" ? call.input : yield* fs.readFileString(call.args.at(-1) ?? ""));
 		case "security":
 			return keychain(world, call, `${world.app.id}-android-upload`);
+		case "vite.js":
+			yield* writeFiles(argument(call, "--outDir"), { "index.html": PAGE });
+			return SILENT_SUCCESS;
 		default:
 			return fails(`The story knows no ${name}`);
 	}

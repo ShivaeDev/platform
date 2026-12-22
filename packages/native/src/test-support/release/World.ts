@@ -5,7 +5,6 @@ import type { LinkData } from "#projects/Part.ts";
 
 export interface ToolCall {
 	readonly args: readonly string[];
-	readonly cwd: string;
 	readonly input: string;
 	readonly password: string;
 	readonly temporary: string;
@@ -77,13 +76,14 @@ export interface World {
 		readonly updater?: Readonly<Record<string, unknown>>;
 		readonly version?: string;
 	};
+	// The programs that are not installed.
+	readonly missing: Set<string>;
 	readonly play: { readonly apps: Map<string, PlayApp>; readonly edits: Map<string, OpenEdit>; invited: boolean; opened: number };
 	produced: { readonly build: number; readonly content: Buffer } | undefined;
 	readonly reached: Deferred.Deferred<string>;
 	readonly requests: string[];
 	readonly root: string;
 	silent: string | undefined;
-	url: string;
 	readonly versions: { java: string; xcode: string };
 }
 
