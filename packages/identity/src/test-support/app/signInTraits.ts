@@ -103,6 +103,10 @@ export const mailIsDown = configured("the app confirms new accounts by email, an
 	settings.mount = { ...settings.mount, emails: { deliver: () => refused, routes } };
 });
 
+export const signUpsStayOut = configured("a sign-up by email signs nobody in", (settings) => {
+	settings.options = { ...settings.options, emailAndPassword: { autoSignIn: false, enabled: true } };
+});
+
 export const passwordResets = app.trait(
 	"configured",
 	"the app keeps a native reset callback, and its own Effect lets only members finish",

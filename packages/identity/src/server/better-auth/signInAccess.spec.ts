@@ -1,7 +1,14 @@
 import { Duration } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { allowedList, gitHubAnswers, githubEntries, nativeHookHandsSessionsTo, strangersWithSessions } from "#test/app/signInTraits.ts";
+import {
+	allowedList,
+	gitHubAnswers,
+	githubEntries,
+	nativeHookHandsSessionsTo,
+	signUpsStayOut,
+	strangersWithSessions,
+} from "#test/app/signInTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
 const REFUSED = "sign_in_refused";
@@ -10,14 +17,14 @@ const UNAUTHORIZED = "failed with unauthorized";
 
 app.it(
 	"with only alice on the list she signs in with GitHub and reads her linked account, and nobody else is even stored as a user",
-	[allowedList(" github : 1001 , custom-provider:opaque:account-id "), gitHubAnswers],
+	[allowedList(" github : 1001 , custom-provider:1002 , custom-provider:opaque:account-id "), gitHubAnswers, signUpsStayOut],
 	function* ({ accountReads, gitHubSignIn, signUp, storedUsers }) {
 		const accounts = [{ accountId: "1001", providerId: "github" }];
 		yield* outcomes([
 			["alice's sign-in", () => gitHubSignIn("alice"), "signed in"],
 			["alice's accounts", () => accountReads({ cookie: "alice" }), [accounts, accounts, accounts]],
 			["bob's sign-in", () => gitHubSignIn("bob"), REFUSED],
-			["dana's sign-up by email", () => signUp("dana"), REFUSED],
+			["dana's sign-up by email, which does not tell her whether she may", () => signUp("dana"), "signed up"],
 			["users", () => storedUsers(), ["alice"]],
 		]);
 	},

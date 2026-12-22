@@ -22,15 +22,19 @@ import { Membership, outsideRequests, requestMembers } from "#test/app/membershi
 import type { AppSettings } from "#test/app/settings.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
 
-// A provider that is down fails before Better Auth handles the request, with an error that carries what it knew.
+// A provider that is down fails with an error that carries what it knew.
+function providerError() {
+	return Object.assign(new Error("The provider is down: token=provider-token", { cause: new Error("password=database-password") }), {
+		cookie: "session=provider-cookie",
+	});
+}
+
 function outage(lookups: { readonly provider: string }) {
 	return {
 		id: "story-outage",
 		onRequest: () => {
 			if (lookups.provider === "down") {
-				throw Object.assign(new Error("The provider is down: token=provider-token", { cause: new Error("password=database-password") }), {
-					cookie: "session=provider-cookie",
-				});
+				throw providerError();
 			}
 			return Promise.resolve();
 		},
@@ -70,6 +74,9 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 			? lookup()
 			: Promise.reject(Object.assign(new Error("database closed"), { cookie: "session=cookie-plaintext" }));
 	});
+	const { internalAdapter: guardedAdapter } = yield* Effect.promise(() => mounted.auth.$context);
+	const { findAccounts } = guardedAdapter;
+	guardedAdapter.findAccounts = (userId) => (lookups.provider === "down" ? Promise.reject(providerError()) : findAccounts(userId));
 	aroundApi(mounted.auth, "listUserAccounts", (_headers, lookup) => {
 		lookups.accounts += 1;
 		if (lookups.sessionEndsBeforeAccounts) {
@@ -116,7 +123,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		return yield* Effect.die("The app needs a TCP listener");
 	}
 	return {
-		admitsUser: (userId: string) => mounted.admitsUser(userId).pipe(Effect.provide(environment)),
+		admitsUser: (userId: string) => mounted.admitsUser(userId).pipe(Effect.provide([environment, recorder.layer])),
 		announce: live.resync(),
 		auth: mounted.auth,
 		baseUrl: `http://127.0.0.1:${server.address.port}`,

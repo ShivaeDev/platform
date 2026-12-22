@@ -40,15 +40,17 @@ app.it(
 );
 
 app.it(
-	"an Effect that fails after alice's session is stored tells her so, and one that breaks on bob is a server error, not a refusal",
+	"an Effect that fails after alice's session is stored tells her so, and one that breaks on bob is a server error that the trace of his request names",
 	[onlyMembersSignIn(["alice", "bob"], { broken: "bob", unannounced: "alice" }), people],
-	function* ({ passwordSignIn, storedSessions }) {
+	function* ({ failedRequests, hostStops, passwordSignIn, storedSessions }) {
 		yield* outcomes([
 			["alice", () => passwordSignIn("alice"), "NOTICE_FAILED"],
 			["alice's sessions", () => storedSessions("alice"), ["valid", "valid"]],
 			["bob", () => passwordSignIn("bob"), "HTTP 500"],
 			["bob's sessions", () => storedSessions("bob"), ["valid"]],
 		]);
+		yield* hostStops();
+		expect(yield* failedRequests()).toStrictEqual(["The app's sign-in hook broke"]);
 	},
 );
 

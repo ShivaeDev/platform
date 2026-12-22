@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import { REQUESTED_HEADERS } from "#test/app/doorVerbs.ts";
-import { app, behindProxy, passwordMember, publicUrl, siblingOrigins, withoutPhoneApp } from "#test/app/story.ts";
+import { app, behindProxy, devServer, ownBaseUrl, passwordMember, publicUrl, siblingOrigins, withoutPhoneApp } from "#test/app/story.ts";
 
 const PUBLIC_URL = "https://app.example.test";
 const SIBLING = "https://frontend.example.com";
@@ -113,14 +113,20 @@ app.it(
 );
 
 app.it(
-	"on a developer's machine the page of any loopback dev server signs in, and a foreign host name that points there does not",
-	[alice],
-	function* ({ passwordSignIn }) {
-		const foreign = { host: "elsewhere.example", origin: "http://elsewhere.example" };
+	"on a developer's machine the page of a dev server on any port signs in, and a site whose name points there does not",
+	[devServer("localhost:5173"), alice],
+	function* ({ passwordSignIn, signIn }) {
 		yield* outcomes([
-			["Vite", () => passwordSignIn("alice", { from: { host: "localhost:5173", origin: "http://localhost:5173" } }), "signed in"],
-			["the preview", () => passwordSignIn("alice", { from: { host: "127.0.0.1:4173", origin: "http://127.0.0.1:4173" } }), "signed in"],
-			["a foreign host name", () => passwordSignIn("alice", { from: foreign }), "INVALID_ORIGIN"],
+			["the page of the dev server", () => signIn("alice", "http://localhost:5173"), { answer: "signed in" }],
+			["another site", () => passwordSignIn("alice", { from: { origin: "http://elsewhere.example:5173" } }), "INVALID_ORIGIN"],
 		]);
+	},
+);
+
+app.it(
+	"when the app names its own address to Better Auth, the page of a dev server still signs in",
+	[ownBaseUrl("http://127.0.0.1:3000"), devServer("127.0.0.1:3000"), alice],
+	function* ({ signIn }) {
+		expect(yield* signIn("alice", "http://localhost:5173")).toMatchObject({ answer: "signed in" });
 	},
 );

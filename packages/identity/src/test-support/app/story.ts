@@ -96,6 +96,20 @@ export function behindProxy({ publicHost = "app.example", trustedAddress = "127.
 	];
 }
 
+export function ownBaseUrl(url: string) {
+	return configured(`the app gives Better Auth the address ${url}`, (settings) => {
+		settings.options = { ...settings.options, "baseURL": url };
+	});
+}
+
+export function devServer(address: string) {
+	return app.trait("listening", `a dev server at ${address} serves the page and passes its calls on`, function* (state) {
+		const host = started(state);
+		const proxy = yield* forwardingProxy(host.baseUrl, { headers: { host: address } });
+		host.baseUrl = proxy.url;
+	});
+}
+
 export function signedIn(...names: string[]) {
 	return app.trait("accounts", `${names.join(" and ")} hold a session and a linked GitHub account`, function* (state) {
 		for (const name of names) {

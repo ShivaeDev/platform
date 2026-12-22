@@ -6,13 +6,13 @@ signInWindow.it(
 	[],
 	function* ({ request, timePasses }) {
 		expect((yield* request()).allowed).toBe(true);
-		yield* timePasses(9000);
+		yield* timePasses(8000);
 		expect((yield* request()).allowed).toBe(true);
 		yield* timePasses(500);
 
-		expect(yield* request()).toStrictEqual({ allowed: false, retryAfter: 1 });
+		expect(yield* request()).toStrictEqual({ allowed: false, retryAfter: 2 });
 
-		yield* timePasses(500);
+		yield* timePasses(1500);
 
 		expect(yield* request()).toStrictEqual({ allowed: true, retryAfter: null });
 	},

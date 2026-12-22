@@ -107,6 +107,8 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				return answerWords(response.status, await response.text(), "signed in");
 			});
 		},
+		failedRequests: () =>
+			Effect.sync(() => host.receiver.spans.filter(({ kind, status }) => kind === 2 && status?.code === 2).map(({ status }) => status?.message)),
 		gitHubConsentEnds: () => {
 			tell("from now on nobody consents at GitHub");
 			return state.gitHub?.refuseConsent() ?? Effect.die("The story has no GitHub");
@@ -128,11 +130,13 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 						user: annotations.name ?? named(String(annotations.userId)),
 					})),
 			),
-		loggedFailure: () =>
-			Effect.sync(() => {
-				const [, failure] = host.logs.map(({ message }) => (Array.isArray(message) ? message : [])).find(([line]) => line === PROVIDER_FAILED) ?? [];
-				return { cause: failure?.cause?.message, cookie: failure?.cookie, message: failure?.message };
-			}),
+		loggedFailures: () =>
+			Effect.sync(() =>
+				host.logs
+					.map(({ message }) => (Array.isArray(message) ? message : []))
+					.filter(([line]) => line === PROVIDER_FAILED)
+					.map(([, failure]) => ({ cause: failure?.cause?.message, cookie: failure?.cookie, message: failure?.message })),
+			),
 		passwordSignIn,
 		postsToAuth: (bytes: number) => {
 			tell(`a visitor posts ${bytes} bytes to the sign-in route`);

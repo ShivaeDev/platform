@@ -18,6 +18,11 @@ app.it(
 				expect.stringMatching(NOT_A_GITHUB_ID),
 			],
 			["no account id", () => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "github" } }), expect.stringMatching(NOT_A_GITHUB_ID)],
+			[
+				"a list of one comma",
+				() => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "," } }),
+				expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u),
+			],
 			["an empty list", () => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "" } }), expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u)],
 			["every phone app", () => startsWith({ nativeOrigins: ["*"] }), expect.stringMatching(/^config error/u)],
 			["a pattern of phone apps", () => startsWith({ nativeOrigins: ["https://*.example"] }), expect.stringMatching(/^config error/u)],
