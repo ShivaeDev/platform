@@ -35,6 +35,7 @@ describe("render", () => {
 					"  src/b.ts  200 lines exceeds the 150-line limit.",
 				].join("\n"),
 				"quality: failed with 3 errors. 12 source files checked.",
+				"Check a rule alone with `quality lint --rule <id>`.",
 				"For moved files, carry their existing debt with `quality baseline prune`.",
 			].join("\n\n"),
 		);
@@ -65,6 +66,7 @@ describe("render", () => {
 				"note quality-baseline.jsonl: 1 stale entry\n  These pass, and `quality baseline tighten` lowers them when their files change. `quality baseline prune` lowers them all.\n  structure/max-lines src/gone.ts has no violations left.",
 				"error quality.config.ts exceptions: 1 stale entry\n  Every registered exception must still apply. Remove the entries whose exception is gone.\n  local/todo src/a.ts (legacy) matches no violation.",
 				"quality: failed with 2 stale entries. 12 source files checked.",
+				"Check a rule alone with `quality lint --rule <id>`.",
 				"For moved files, carry their existing debt with `quality baseline prune`.",
 			].join("\n\n"),
 		);

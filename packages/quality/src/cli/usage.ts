@@ -1,5 +1,5 @@
 export const USAGE = `Usage:
-  quality lint [--config <file>] [--fast | --full]
+  quality lint [--config <file>] [--fast | --full | --rule <id>...]
   quality ci [--coverage]
   quality setup [--config <file>]
   quality fix [--config <file>] [--rule <id>]...
@@ -17,6 +17,7 @@ ci                Check pnpm peers, then run the application scripts lint, typec
 setup             Install the Quality hook when the current folder owns a .git entry; skip unversioned and enclosed apps.
 lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_REMOTE is true or --full is given.
                   A fast run names the deep rules and deep halves it skipped and sets aside the baseline entries and exceptions they own.
+                  With --rule, run only the named rules, deep halves included. That is not the whole gate.
                   Exits 1 on an error-level violation, a file over its baseline, a stale exception
                   or a baseline entry for an unknown rule.
 fix               Sort every package.json, apply Biome's lint fixes, unsafe ones included, its assist actions and formatting, then format again.
