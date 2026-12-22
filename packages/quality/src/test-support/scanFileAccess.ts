@@ -1,72 +1,41 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { type PlatformError, systemError } from "effect/PlatformError";
+import { systemError } from "effect/PlatformError";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { loadConfig, type ResolvedConfig } from "#config/load.ts";
+import { loadConfig } from "#config/load.ts";
 import { scan } from "#engine/session.ts";
-import type { Violation } from "#engine/violation.ts";
 import { services } from "#services.ts";
 import { seedTree } from "#testing/adapters/tree.ts";
 
-interface ScanState {
-	readonly config: ResolvedConfig;
-	read: Effect.Effect<string, PlatformError>;
-	readonly root: string;
-	target: string;
-	violations: readonly Violation[] | undefined;
-}
+const RULES = new Set(["manifests/valid", "suppressions/biome-overrides"]);
 
 export const scanFileAccess = storyKit({
 	*create() {
 		const root = seedTree([
 			{ content: '{"version":"1.0.0","name":"app"}\n', path: "package.json" },
-			{ content: '{"name":"next"}\n', path: "packages/next/package.json" },
 			{ content: '{"formatter":{"enabled":false}}', path: "biome.json" },
 		]);
 		yield* Effect.addFinalizer(() => Effect.sync(() => rmSync(root, { force: true, recursive: true })));
 		const config = yield* loadConfig(root, undefined);
-		const fs = yield* FileSystem.FileSystem;
-		const engine: ScanState = {
-			config: {
-				...config,
-				active: config.active.filter(({ id }) => ["manifests/valid", "manifests/sorted", "suppressions/biome-overrides"].includes(id)),
-			},
-			read: fs.readFileString(join(root, "package.json")),
-			root,
-			target: "package.json",
-			violations: undefined,
-		};
-		const check = scan(engine.config).pipe(
-			Effect.provideService(FileSystem.FileSystem, {
-				...fs,
-				readFileString: (path, encoding) => (path === join(root, engine.target) ? engine.read : fs.readFileString(path, encoding)),
-			}),
-			Effect.tap(({ violations }) =>
-				Effect.sync(() => {
-					engine.violations = violations;
-				}),
-			),
-		);
-		return { check, state: engine };
+		return { config: { ...config, active: config.active.filter(({ id }) => RULES.has(id)) }, root };
 	},
-	inspect: ({ state: { violations } }) => ({ violations }),
+	inspect: ({ root }) => ({ root }),
 	layer: services,
 	name: "Quality scan file access",
-	stages: ["filesystem"],
-	verbs: ({ check, state: engine }, story) => ({
-		checks: () => {
-			story.tell("quality scans the repository through the supplied file system");
-			return check;
-		},
-		findings: () =>
-			Effect.sync(() => engine.violations?.map(({ file, message, rule }) => ({ file, message: message.replaceAll(engine.root, "<root>"), rule }))),
+	stages: [],
+	verbs: ({ config, root }, story) => ({
+		findingsWhenRefused: Effect.fn("ScanFileAccess.findingsWhenRefused")(function* (path: string, reason: "NotFound" | "PermissionDenied") {
+			story.tell(`quality scans the repository, and the file system answers ${reason} for ${path}`);
+			const fs = yield* FileSystem.FileSystem;
+			const refused = systemError({ _tag: reason, method: "readFileString", module: "FileSystem", pathOrDescriptor: path });
+			const { violations } = yield* scan(config).pipe(
+				Effect.provideService(FileSystem.FileSystem, {
+					...fs,
+					readFileString: (file, encoding) => (file === join(root, path) ? Effect.fail(refused) : fs.readFileString(file, encoding)),
+				}),
+			);
+			return violations.map(({ file, message, rule }) => ({ file, message: message.replaceAll(root, "<root>"), rule }));
+		}),
 	}),
 });
-
-export function unavailableRead(path: string, reason: "NotFound" | "PermissionDenied") {
-	return scanFileAccess.trait("filesystem", `the supplied file system returns ${reason} for ${path}`, ({ state: engine }) => {
-		engine.target = path;
-		engine.read = Effect.fail(systemError({ _tag: reason, method: "readFileString", module: "FileSystem", pathOrDescriptor: path }));
-	});
-}
