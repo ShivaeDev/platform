@@ -2,35 +2,31 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { vitestRunner } from "#test/vitestRunner.ts";
 
 vitestRunner.it(
-	"the next rollback story starts without the harness, body and finalizer writes of the story before it",
+	"what a rollback test, its harness and its finalizer write is gone for the next test, while an isolated block commits elsewhere",
 	[],
-	function* ({ runConsumerStories, consumerOutcomes, itemsSeen }) {
-		yield* runConsumerStories();
+	function* ({ endings, itemsSeen, runConsumer }) {
+		yield* runConsumer();
 
 		yield* outcomes([
-			["the consumer's stories", () => consumerOutcomes(), ["passed", "passed", "passed"]],
-			["the first story's body saw", () => itemsSeen("the first story", "body"), ["body", "harness"]],
-			["the first story's harness saw", () => itemsSeen("the first story", "harness"), ["seed"]],
-			["the next story's body saw", () => itemsSeen("the next story", "body"), ["seed", "harness"]],
-			["the next story's harness saw", () => itemsSeen("the next story", "harness"), ["seed"]],
+			["endings", () => endings(), ["passed", "passed", "passed"]],
+			[
+				"items seen while writing, by another connection to the isolated block, and afterwards",
+				() => itemsSeen(),
+				[["body", "harness"], ["committed"], ["seed", "harness"]],
+			],
 		]);
 	},
-	30_000,
 );
 
 vitestRunner.it(
-	"an isolated block inside a rollback story runs without a transaction and commits where another connection sees it, outside the rollback story",
+	"a story that times out still closes its application, then its connections and its database, before the next story starts",
 	[],
-	function* ({ runConsumerStories, consumerOutcomes, isolatedBlockSaw, itemsSeen }) {
-		yield* runConsumerStories();
+	function* ({ endings, leftByHangingStory, runHangingStory }) {
+		yield* runHangingStory();
 
 		yield* outcomes([
-			["another connection to the block's database", () => isolatedBlockSaw("another connection"), ["committed"]],
-			["the block's starting items", () => isolatedBlockSaw("its starting items"), ["seed"]],
-			["the block's transaction", () => isolatedBlockSaw("a transaction"), "none"],
-			["the consumer's stories", () => consumerOutcomes(), ["passed", "passed", "passed"]],
-			["the rollback story afterwards", () => itemsSeen("the isolated story", "body"), ["seed", "harness"]],
+			["endings", () => endings(), ["timed out", "passed"]],
+			["left by the hanging story", () => leftByHangingStory(), { database: "dropped", lastWrite: "succeeded", sessions: 0 }],
 		]);
 	},
-	30_000,
 );

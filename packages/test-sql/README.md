@@ -182,18 +182,15 @@ expect(results.filter(Result.isFailure).map((result) => result.failure)).toStric
 
 ### Wait for PostgreSQL state that sends no notification
 
-Use `waitForHeldLock` to wait for a named advisory lock, including one taken by a separately launched process. Names use `hashtextextended(key, 0)`, matching sql's string advisory keys. Pass `applicationName` to restrict the holder to the PostgreSQL application name assigned to that process. Use `waitForBlockedSessions` with a holder's PostgreSQL backend PID to wait for another session directly blocked behind it; this also works for row and table locks:
+Use `waitForBlockedSessions` with the PostgreSQL backend PID of a session that holds a lock to wait for another session directly blocked behind it, whatever kind of lock it is. The holding session reads its PID with `select pg_backend_pid()`:
 
 ```ts
-import { waitForHeldLock } from "@shivaedev/test-sql/server/waitForHeldLock.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 
-for (const holder of yield* waitForHeldLock("notes:migrate", { applicationName: "migration" })) {
-	yield* waitForBlockedSessions(holder.pid);
-}
+yield* waitForBlockedSessions(holderPid);
 ```
 
-Both observations return the matching sessions as `{ pid: number }` rows and restrict matches to the current database. They accept the `observeUntil` timing options below and fail with `NeverSettled` when the state does not arrive. A queued advisory lock request does not count as a held lock.
+It returns the blocked sessions as `{ pid: number }` rows and looks only at the current database. It accepts the `observeUntil` timing options below and fails with `NeverSettled` when no session blocks.
 
 PostgreSQL announces no change to its catalog views: a session leaving `pg_stat_activity` or a backend starting to wait on a lock happens without a signal. `observeUntil` is the one poll for such state. It repeats one read, returns the value once `settled` holds for `stableReads` reads in a row, and uses live time by default. Set `clock: "test"` to advance the controlled story clock by `every` between reads and measure `within` on that clock. Each read still queries PostgreSQL; clock advancement never substitutes for the required catalog state:
 
@@ -281,7 +278,7 @@ migrationTest("preserves contact emails in the new table", function* (steps) {
 });
 ```
 
-The helper resolves the loader once and uses `migratePostgres` for each step, preserving its ledger table and lock timeout. `migrateTo` applies only numbered migrations through the target, even when the target is the last migration: it runs no current-schema components and records no release. `migrateToLatest` applies the remaining migrations, runs the configured components and records the configured release. Unknown or ambiguous targets fail with a typed `MigrationError` that names the requested target. Moving behind an already applied migration and running inside a wrapping transaction also fail with `MigrationError`. Loader dependencies, including `Scope`, remain requirements of `migrationSteps`; its resources live until the caller's scope closes. Use the returned steps inside that database's scope. SQL and loader failures retain their failure channels.
+The helper resolves the loader once and uses `migratePostgres` for each step, preserving its ledger table and lock timeout. `migrateTo` applies only numbered migrations through the target, even when the target is the last migration: it runs no current-schema components and records no release. `migrateToLatest` applies the remaining migrations, runs the configured components and records the configured release. Unknown targets fail with a typed `MigrationError` that names the requested target. Moving behind an already applied migration and running inside a wrapping transaction also fail with `MigrationError`. Loader dependencies, including `Scope`, remain requirements of `migrationSteps`; its resources live until the caller's scope closes. Use the returned steps inside that database's scope. SQL and loader failures retain their failure channels.
 
 For test-story, use the same Layer and `around: withIsolatedDatabase`, acquire `migrationSteps(appMigrations)` in the kit's `create`, and let schema and data traits call `migrateTo` and seed native SQL. A verb can yield `migrateToLatest` before the story asserts the backfilled rows.
 
@@ -296,32 +293,6 @@ const columns = yield* tableColumns("items");
 ```
 
 For a schema-qualified or quoted relation, pass PostgreSQL relation syntax, such as `'public."Items"'`.
-
-### Check upgrades against the current model
-
-A fresh-database test cannot prove that older databases upgrade to the current model. Run `migrationUpgrade` in a disposable database with an empty migration ledger, outside a wrapping transaction. It resolves the application's loader once and commits only numbered migrations through the existing `upTo` id, without components or a release. It then applies the remaining migrations through `migratePostgres`, including the configured current-schema components and release. It returns the target table's column names and PostgreSQL `format_type` strings, including type modifiers such as `numeric(10,2)`; dropped columns are excluded.
-
-```ts
-import { assertModelColumns } from "@shivaedev/test-sql/server/assertModelColumns.ts";
-import { migrationUpgrade } from "@shivaedev/test-sql/server/migrationUpgrade.ts";
-
-const columns = yield* migrationUpgrade({
-  migrations: appMigrations,
-  upTo: 1,
-  table: "items",
-});
-yield* assertModelColumns(columns, Item, {
-  id: "integer",
-  name: "text",
-  price: "numeric(10,2)",
-});
-```
-
-Use `prepare: false` when preparing the test Layer, and `withIsolatedDatabase` for the upgrade test. The helper requires the native `SqlClient`; loader dependencies remain Effect requirements. Unknown starting ids, populated ledgers and wrapping transactions fail with `MigrationError`. Native loader and SQL failures retain their failure channel.
-
-With a PostgreSQL client in the current Context, the assertion compares names through that client's query and result name transforms and reports problems in model field terms. Without a client or configured transforms it compares literal names.
-
-The assertion uses the SQL `Model`'s selected database fields, including generated ids and excluding JSON-only fields. Supply an exact PostgreSQL type for every field: schemas such as `Schema.Number` do not determine whether storage is `integer`, `numeric` or `double precision`. It fails with a typed `ModelColumnMismatch` containing all detected missing, extra and wrongly typed column problems. The type map is checked against the model both by TypeScript and at runtime. This check covers names and types; it does not check defaults, nullability, constraints or application data transformations.
 
 ### Database faults
 
@@ -343,9 +314,7 @@ Import each name from the module that defines it. The package has no root entry.
 | `@shivaedev/test-sql/server/storyDatabase.ts`            | `storyDatabase({ template? }?)` returning `{ select(template), acquire }`                                                                                                                                                                                   |
 | `@shivaedev/test-sql/server/database.ts`                 | `PostgresTestDatabase`, `PostgresTestDatabaseService`, `PostgresTestServices`, `PostgresTestTemplate`                                                                                                                                                       |
 | `@shivaedev/test-sql/server/migrationSteps.ts`           | `migrationSteps(appMigrations)` returning `{ migrateTo(name), migrateToLatest }`                                                                                                                                                                            |
-| `@shivaedev/test-sql/server/migrationUpgrade.ts`         | `migrationUpgrade({ migrations, upTo, table })`, `MigrationUpgradeOptions`                                                                                                                                                                                  |
 | `@shivaedev/test-sql/server/tableColumns.ts`             | `tableColumns(table)`, `PostgresColumn`                                                                                                                                                                                                                     |
-| `@shivaedev/test-sql/server/assertModelColumns.ts`       | `assertModelColumns(columns, model, types)`, `ModelColumnMismatch`                                                                                                                                                                                          |
 | `@shivaedev/test-sql/server/observeUntil.ts`             | `observeUntil(read, settled, waitingFor, { clock?, every?, within?, stableReads? }?)`, `NeverSettled`, `ObserveOptions`                                                                                                                                     |
 | `@shivaedev/test-sql/server/adapters/postgresTestUrl.ts` | `postgresTestUrl(name)` returning `{ url, configured, requirement }`, `PostgresTestUrl`                                                                                                                                                                     |
 
