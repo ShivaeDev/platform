@@ -1,10 +1,9 @@
-import type { Effect, Schema } from "effect";
+import { Effect, type Schema } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { form } from "@shivaedev/form/form.ts";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Name, Services, Submitter } from "@shivaedev/form/shape.ts";
 import type { AtomServices } from "#AtomServices.ts";
-import { actionTrace } from "#actionTrace.ts";
 
 export interface SubmissionConfig<TFields extends Fields, A, E, R, TRuntimeError> {
 	readonly fields: Schema.Struct<TFields>;
@@ -30,7 +29,7 @@ export function submission<TFields extends Fields, A, E, R, TRuntimeError>(
 		initialValues,
 		onSubmit: (values, submitter, snapshot) => {
 			submitted = snapshot;
-			return actionTrace(save(values, submitter), "ui.submit");
+			return Effect.withSpan(save(values, submitter), "ui.submit", { root: true });
 		},
 		persistedDraft: config.persistedDraft,
 		...(config.savedValues === undefined ? {} : { savedValues: config.savedValues }),

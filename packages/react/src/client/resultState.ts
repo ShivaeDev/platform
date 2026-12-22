@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Cause, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
@@ -8,7 +8,6 @@ import { type ActionOptions, type OperationActionOptions, useActionSource } from
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
-import { useActionResult } from "#client/useActionResult.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
 import { usePermissionFailure } from "#client/usePermissionFailure.ts";
 import { useRefreshFailures } from "#client/useRefreshFailures.ts";
@@ -117,9 +116,9 @@ export function useActionState<TInput, A, E, R, TRuntimeError>(
 	source: Atom.AtomResultFn<TInput, A, E> | BoundOperation<TInput, A, E, R, TRuntimeError>,
 	options: ActionOptions<TInput, A, E, R> & FailureChoices = {},
 ): ActionState<TInput, A, E | TRuntimeError> {
-	const atom = useActionSource(source, options);
-	const result = useActionResult(atom);
+	const { atom, dispatch } = useActionSource(source, options);
+	const result = useAtomValue(atom);
 	useFinishedWork(atom);
 	useRecheckOnUnauthorized(result);
-	return { ...state(result, AsyncResult.value(result), AsyncResult.cause(result)), dispatch: useAtomSet(atom) };
+	return { ...state(result, AsyncResult.value(result), AsyncResult.cause(result)), dispatch };
 }

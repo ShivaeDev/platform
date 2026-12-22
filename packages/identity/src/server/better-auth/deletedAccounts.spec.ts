@@ -1,175 +1,218 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	alsoOnPhone,
-	handOverFails,
-	handOverGivesProjects,
-	passwordless,
-	pendingVerifications,
-	requiredReviewAuthor,
-} from "#test/account-deletion/dataTraits.ts";
-import { accountDeletion } from "#test/account-deletion/story.ts";
+import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
+import { deletesWithoutRoles, givesProjectsToBob, notesAndProjects, pendingCodes, requiredReviewAuthor } from "#test/app/ownedDataTraits.ts";
+import { HandOverRefused } from "#test/app/ProjectHandOver.ts";
+import { livesIn } from "#test/app/preferenceTraits.ts";
+import { app, passwordMember, passwordMemberAs, singleConnectionApp } from "#test/app/story.ts";
 
 const INCORRECT = "failed with bad request: The password is incorrect.";
+const NO_PASSWORD = "failed with bad request: Enter your current password.";
+const REFUSED = "failed with unauthorized";
+const LAST_ASSIGNER = "failed with precondition failed: You are the last person who can assign roles. Give that role to someone else first.";
+const BOTH = ["alice", "bob"];
+const UNTOUCHED = { notes: BOTH, projects: BOTH };
 
-accountDeletion.it(
-	"alice deletes her account with her password: her note, her sign-in and her sessions on her laptop and her phone go, bob keeps his note and stays signed in, and her user, her role and the sessions list are announced",
-	[alsoOnPhone],
-	function* ({ announcedKeys, deleteAccount, request, sessionCheck, signIn, storedNotes }) {
+app.it(
+	"alice deletes her account with her password: what she owns, her sign-in and her sessions on her laptop and her phone go, bob keeps his, and the pages that show her learn of it",
+	[passwordMemberAs({ alice: "member", bob: "owner" }), secondDevice("alice", "alice's phone"), notesAndProjects],
+	function* ({ announcedKeys, deletesAccount, ownersIn, passwordSignIn, profile }) {
 		yield* outcomes([
-			["stored notes before", storedNotes, ["alice's note", "bob's note"]],
-			["alice's laptop before", () => request("alice"), "alice"],
-			["alice's phone before", () => request("alice", "phone"), "alice"],
+			["owners before", () => ownersIn("notes", "projects"), UNTOUCHED],
+			["alice's laptop before", () => profile({ cookie: "alice" }), "alice's profile"],
+			["alice's phone before", () => profile({ cookie: "alice's phone" }), "alice's profile"],
 		]);
 
-		const answer = yield* deleteAccount("alice");
+		const answer = yield* deletesAccount("alice");
 
 		yield* outcomes([
 			["answer", answer, "deleted"],
-			["stored notes", storedNotes, ["bob's note"]],
-			["alice signs in with her password", () => signIn("alice"), "refused with 401"],
-			["alice's laptop", () => request("alice"), "failed with unauthorized"],
-			["alice's phone", () => request("alice", "phone"), "failed with unauthorized"],
-			["alice's session check", () => sessionCheck("alice"), "signed out"],
-			["bob's session check", () => sessionCheck("bob"), "signed in"],
+			["owners", () => ownersIn("notes", "projects"), { notes: ["bob"], projects: ["bob"] }],
+			["alice signs in", () => passwordSignIn("alice"), "INVALID_EMAIL_OR_PASSWORD"],
+			["alice's laptop", () => profile({ cookie: "alice" }), REFUSED],
+			["alice's phone", () => profile({ cookie: "alice's phone" }), REFUSED],
+			["bob", () => profile({ cookie: "bob" }), "bob's profile"],
 			["announced keys", announcedKeys, ["identity.users:alice", "identity.users", "identity.roles:alice", "identity.roles", "identity.sessions"]],
 		]);
 	},
 );
 
-accountDeletion.it(
-	"the hand-over runs with alice's id before the erase, so the project it gives bob stays while her note goes",
-	[handOverGivesProjects],
-	function* ({ deleteAccount, storedNotes, storedProjectOwners }) {
-		yield* deleteAccount("alice");
+singleConnectionApp.it(
+	"an app without roles, without a hand-over and with Better Auth's own hashing deletes alice's account on the one connection it has, and no table names her any more",
+	[
+		deletesWithoutRoles,
+		passwordMember("alice", "bob"),
+		livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }),
+		notesAndProjects,
+		pendingCodes(...BOTH),
+	],
+	function* ({ deletesAccount, tablesNaming }) {
+		const everywhere = ["account", "identity_account_preferences", "notes", "projects", "session", "user", "verification"];
+		yield* outcomes([["tables that name alice before", () => tablesNaming("alice"), everywhere]]);
+
+		const answer = yield* deletesAccount("alice");
 
 		yield* outcomes([
-			["stored project owners", storedProjectOwners, ["bob", "bob"]],
-			["stored notes", storedNotes, ["bob's note"]],
+			["answer", answer, "deleted"],
+			["tables that name alice", () => tablesNaming("alice"), []],
+			["tables that name bob", () => tablesNaming("bob"), everywhere],
 		]);
 	},
 );
 
-accountDeletion.it(
-	"when the hand-over fails, its own change rolls back with the deletion and alice still signs in with every row in place",
-	[handOverFails],
-	function* ({ announcedKeys, deleteAccount, signIn, storedNotes, storedProjectOwners }) {
-		const answer = yield* deleteAccount("alice");
+app.it(
+	"the app's hand-over runs before the erase, so the project that it gives to bob stays while alice's note goes",
+	[givesProjectsToBob(), passwordMember("alice", "bob"), notesAndProjects],
+	function* ({ deletesAccount, ownersIn }) {
+		yield* outcomes([
+			["answer", () => deletesAccount("alice"), "deleted"],
+			["owners", () => ownersIn("notes", "projects"), { notes: ["bob"], projects: ["bob", "bob"] }],
+		]);
+	},
+);
+
+app.it(
+	"when the hand-over fails, its own change rolls back with the deletion, and alice still signs in with every row in place",
+	[givesProjectsToBob(Effect.fail(new HandOverRefused())), passwordMember("alice", "bob"), notesAndProjects],
+	function* ({ announcedKeys, deletesAccount, ownersIn, passwordSignIn }) {
+		const answer = yield* deletesAccount("alice");
 
 		yield* outcomes([
 			["answer", answer, "failed with internal server error"],
-			["stored project owners", storedProjectOwners, ["alice", "bob"]],
-			["stored notes", storedNotes, ["alice's note", "bob's note"]],
-			["alice signs in with her password", () => signIn("alice"), "signed in"],
 			["announced keys", announcedKeys, []],
+			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
+			["alice signs in", () => passwordSignIn("alice"), "signed in"],
 		]);
 	},
 );
 
-accountDeletion.it(
-	"when the last step fails because alice's review cannot lose its author, the hand-over's change and the erase roll back and alice still signs in with every row in place",
-	[handOverGivesProjects, requiredReviewAuthor],
-	function* ({ announcedKeys, deleteAccount, sessionCheck, signIn, storedNotes, storedProjectOwners }) {
-		const answer = yield* deleteAccount("alice");
+app.it(
+	"when the last step fails because alice's review cannot lose its author, the hand-over and the erase roll back, and alice still signs in with every row in place",
+	[givesProjectsToBob(), passwordMember("alice", "bob"), notesAndProjects, requiredReviewAuthor],
+	function* ({ announcedKeys, deletesAccount, ownersIn, passwordSignIn, profile }) {
+		const answer = yield* deletesAccount("alice");
 
 		yield* outcomes([
 			["answer", answer, "failed with internal server error"],
-			["stored project owners", storedProjectOwners, ["alice", "bob"]],
-			["stored notes", storedNotes, ["alice's note", "bob's note"]],
-			["alice's session check", () => sessionCheck("alice"), "signed in"],
-			["alice signs in with her password", () => signIn("alice"), "signed in"],
 			["announced keys", announcedKeys, []],
+			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
+			["alice's session", () => profile({ cookie: "alice" }), "alice's profile"],
+			["alice signs in", () => passwordSignIn("alice"), "signed in"],
 		]);
 	},
 );
 
-accountDeletion.it(
-	"a wrong, an empty and an overlong password are each refused in words alice can act on and delete nothing",
-	[],
-	function* ({ deleteAccount, sessionCheck, storedNotes }) {
+app.it(
+	"a wrong, an empty and an overlong password are refused in words alice can act on, an account without a password cannot confirm, and nothing is deleted",
+	[passwordMember("alice"), signedInAs({ bob: "member" }), notesAndProjects],
+	function* ({ deletesAccount, ownersIn, profile }) {
 		yield* outcomes([
-			["wrong password", () => deleteAccount("alice", "wrong-password"), INCORRECT],
-			["empty password", () => deleteAccount("alice", ""), "failed with bad request: Enter your current password."],
-			["overlong password", () => deleteAccount("alice", "x".repeat(1000)), "failed with bad request: Enter your current password."],
-			["stored notes", storedNotes, ["alice's note", "bob's note"]],
-			["alice's session check", () => sessionCheck("alice"), "signed in"],
+			["wrong", () => deletesAccount("alice", "wrong-password"), INCORRECT],
+			["empty", () => deletesAccount("alice", ""), NO_PASSWORD],
+			["overlong", () => deletesAccount("alice", "x".repeat(1000)), NO_PASSWORD],
+			[
+				"bob, who signs in with GitHub only",
+				() => deletesAccount("bob"),
+				"failed with precondition failed: This account has no password to confirm its deletion with.",
+			],
+			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
+			["alice", () => profile({ cookie: "alice" }), "alice's profile"],
+			["bob", () => profile({ cookie: "bob" }), "bob's profile"],
 		]);
 	},
 );
 
-accountDeletion.it(
-	"an account without a password is refused its deletion and keeps its note",
-	[passwordless],
-	function* ({ deleteAccount, sessionCheck, storedNotes }) {
-		const answer = yield* deleteAccount("alice");
-
-		yield* outcomes([
-			["answer", answer, "failed with precondition failed: This account has no password to confirm its deletion with."],
-			["stored notes", storedNotes, ["alice's note", "bob's note"]],
-			["alice's session check", () => sessionCheck("alice"), "signed in"],
-		]);
-	},
-);
-
-accountDeletion.it(
-	"deleting alice's account removes her pending password reset, email code and change-email code and keeps those of bob and of mary-alice, whose address ends in alice's",
-	[pendingVerifications],
-	function* ({ deleteAccount, storedVerifications }) {
-		expect(yield* storedVerifications()).toStrictEqual([
-			"change-email-otp-alice:alice-new@deletion.test",
-			"change-email-otp-bob:bob-new@deletion.test",
-			"email-verification-otp-alice@deletion.test",
-			"email-verification-otp-bob@deletion.test",
-			"email-verification-otp-mary-alice@deletion.test",
+app.it(
+	"alice's pending codes go with her account, and those of bob and of mary-alice, whose address ends in alice's, stay",
+	[passwordMember("alice", "bob"), pendingCodes("alice", "bob", "mary-alice")],
+	function* ({ deletesAccount, storedCodes }) {
+		const others = [
+			"2fa-otp-bob!",
+			"2fa-otp-mary-alice!",
+			"change-email-otp-bob:bob-new@example.test",
+			"change-email-otp-mary-alice:mary-alice-new@example.test",
+			"email-verification-otp-bob@example.test",
+			"email-verification-otp-mary-alice@example.test",
+			"reset-password:bob-token",
+			"reset-password:mary-alice-token",
+		];
+		const hers = [
+			"2fa-otp-alice!",
+			"change-email-otp-alice:alice-new@example.test",
+			"email-verification-otp-alice@example.test",
 			"reset-password:alice-token",
-			"reset-password:bob-token",
-		]);
+		];
+		yield* outcomes([["codes before", storedCodes, expect.arrayContaining([...others, ...hers])]]);
 
-		yield* deleteAccount("alice");
+		yield* deletesAccount("alice");
 
-		expect(yield* storedVerifications()).toStrictEqual([
-			"change-email-otp-bob:bob-new@deletion.test",
-			"email-verification-otp-bob@deletion.test",
-			"email-verification-otp-mary-alice@deletion.test",
-			"reset-password:bob-token",
-		]);
+		yield* outcomes([["codes", storedCodes, others]]);
 	},
 );
 
-accountDeletion.it(
+app.it(
 	"after three wrong passwords even alice's right one is refused for trying too often while bob's is still checked, and ten seconds later hers deletes her account",
-	[],
-	function* ({ deleteAccount, storedNotes, waits }) {
-		for (let attempt = 0; attempt < 3; attempt += 1) {
-			expect(yield* deleteAccount("alice", "wrong-password")).toBe(INCORRECT);
-		}
-
+	[passwordMember("alice", "bob")],
+	function* ({ deletesAccount, timePasses }) {
 		yield* outcomes([
-			["alice's right password", () => deleteAccount("alice"), "failed with too many requests: Too many attempts. Wait a moment and try again."],
-			["bob's wrong password", () => deleteAccount("bob", "wrong-password"), INCORRECT],
+			["first", () => deletesAccount("alice", "wrong-password"), INCORRECT],
+			["second", () => deletesAccount("alice", "wrong-password"), INCORRECT],
+			["third", () => deletesAccount("alice", "wrong-password"), INCORRECT],
+			["alice's right password", () => deletesAccount("alice"), "failed with too many requests: Too many attempts. Wait a moment and try again."],
+			["bob's wrong password", () => deletesAccount("bob", "wrong-password"), INCORRECT],
 		]);
 
-		yield* waits("10 seconds");
+		yield* timePasses("10 seconds");
+
+		yield* outcomes([["alice's right password after the wait", () => deletesAccount("alice"), "deleted"]]);
+	},
+);
+
+app.it(
+	"neither the wrong nor the right password of a deletion stands in a log line or a span while the deletion is traced",
+	[passwordMember("alice", "bob")],
+	function* ({ deletesAccount, diagnosticMentions, hostStops }) {
+		yield* deletesAccount("alice", "alice-mistyped-password");
+		yield* deletesAccount("alice");
+		yield* hostStops();
 
 		yield* outcomes([
-			["alice's right password after the wait", () => deleteAccount("alice"), "deleted"],
-			["stored notes", storedNotes, ["bob's note"]],
+			["the deletion", () => diagnosticMentions("Identity.confirmPassword"), ["spans"]],
+			["the wrong password", () => diagnosticMentions("alice-mistyped-password"), []],
+			["the right password", () => diagnosticMentions("alice-current-password"), []],
 		]);
 	},
 );
 
-accountDeletion.it(
-	"alice's wrong and correct passwords reach no span attribute, span event or log line while her deletion is traced",
-	[],
-	function* ({ deleteAccount, diagnostics }) {
-		yield* deleteAccount("alice", "alice-mistyped-password");
-		yield* deleteAccount("alice");
-
-		const { logs, spanNames, spans } = yield* diagnostics();
+app.it(
+	"bob, the only one who can assign roles, cannot delete his account while alice is there, until she can assign roles too",
+	[passwordMemberAs({ alice: "member", bob: "owner" }), notesAndProjects],
+	function* ({ becomes, deletesAccount, ownersIn, profile }) {
 		yield* outcomes([
-			["traced deletion", spanNames, expect.arrayContaining(["Identity.deleteAccount", "Identity.confirmPassword"])],
-			["span attributes and events", spans, expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
-			["log lines", logs, expect.not.stringMatching(/alice-mistyped-password|alice-current-password/u)],
+			["bob", () => deletesAccount("bob"), LAST_ASSIGNER],
+			["bob's session", () => profile({ cookie: "bob" }), "bob's profile"],
+			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
+		]);
+
+		yield* becomes("alice", "deputy");
+
+		yield* outcomes([
+			["bob, once alice is a deputy", () => deletesAccount("bob"), "deleted"],
+			["bob's session after it", () => profile({ cookie: "bob" }), REFUSED],
+			["owners after it", () => ownersIn("notes", "projects"), { notes: ["alice"], projects: ["alice"] }],
+		]);
+	},
+);
+
+app.it(
+	"once alice has deleted her account, bob, who assigns the roles and is the only one left, deletes his",
+	[passwordMemberAs({ alice: "member", bob: "owner" })],
+	function* ({ deletesAccount, storedUsers }) {
+		yield* outcomes([
+			["alice", () => deletesAccount("alice"), "deleted"],
+			["bob", () => deletesAccount("bob"), "deleted"],
+			["everyone left", () => storedUsers(), []],
 		]);
 	},
 );
