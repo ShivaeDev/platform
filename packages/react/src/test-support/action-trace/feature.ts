@@ -4,7 +4,7 @@ import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 
-export const Work = defineQueue({ name: "action-work", schema: Schema.Struct({ id: Schema.Number }), worker: { pollingIntervalSeconds: 0.5 } });
+export const Work = defineQueue({ name: "action-work", schema: Schema.Struct({ id: Schema.Number }) });
 export const Jobs = makePgBoss("action-story/Jobs");
 export const migrations = {
 	components: [pgBossSchema()],

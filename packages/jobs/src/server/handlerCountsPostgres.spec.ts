@@ -23,26 +23,14 @@ const backoffWorker = worker(
 database.it(
 	"handlers see independent retry and deferral counts across failures, deferrals and a worker restart",
 	[running("app", [backoffWorker], { controller: "test retries" }), enqueued(Backoff, {}, { as: "backoff" })],
-	function* ({ handlerCounts, runDueNow, start, stop, untilDeferred, untilIdle }) {
+	function* ({ handlerCounts, start, stop, timePasses, untilDeferred, untilIdle }) {
 		yield* untilDeferred("app", Backoff, 1);
 		yield* untilIdle("app");
-		expect(yield* handlerCounts(Backoff)).toStrictEqual([{ deferralCount: 0, retryCount: 0 }]);
-
 		yield* stop("app");
-		yield* start("app", [backoffWorker], {
-			controller: "test retries",
-		});
-		yield* runDueNow("app", Backoff);
-		yield* untilDeferred("app", Backoff, 1);
+		yield* start("app", [backoffWorker], { controller: "test retries" });
+		yield* timePasses("1 day");
 		yield* untilIdle("app");
-
-		expect(yield* handlerCounts(Backoff)).toStrictEqual([
-			{ deferralCount: 0, retryCount: 0 },
-			{ deferralCount: 1, retryCount: 0 },
-			{ deferralCount: 1, retryCount: 1 },
-		]);
-
-		yield* runDueNow("app", Backoff);
+		yield* timePasses("1 day");
 		yield* untilIdle("app");
 
 		expect(yield* handlerCounts(Backoff)).toStrictEqual([

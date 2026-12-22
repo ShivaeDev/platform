@@ -50,7 +50,6 @@ export const runtime = storyKit({
 		batchFailureMessage: () => Effect.sync(() => engine.batchFailureMessage),
 		claimReads: () => Effect.sync(() => engine.client.claimReads),
 		clientCalls: () => Effect.sync(() => [...engine.client.calls]),
-		clientsConstructed: () => Effect.sync(() => engine.clientsConstructed),
 		clockPasses: (millis: number) => {
 			story.tell(`${millis}ms pass on the runtime clock`);
 			return TestClock.adjust(millis);
@@ -96,7 +95,6 @@ export const runtime = storyKit({
 			return Deferred.succeed(engine.work.gate(gate).opened, undefined);
 		},
 		queueCreationAttempts: () => Effect.sync(() => engine.client.creationAttempts),
-		scheduledCrons: () => Effect.sync(() => engine.client.scheduled.map(({ cron, name, options }) => ({ cron, name, options }))),
 		sent: () => Effect.sync(() => engine.client.sent.map(({ data, name, options }) => ({ data, name, options }))),
 		settlements: () => Effect.sync(() => [...engine.client.settled]),
 		spans: () => Effect.sync(() => spanTree(engine.trace.spans)),
@@ -104,7 +102,6 @@ export const runtime = storyKit({
 			story.tell(`${name} starts the jobs runtime`);
 			return startRuntime(engine, name, jobs, options);
 		},
-		startedAttempts: () => Effect.sync(() => engine.work.started.map(({ budget, id }) => ({ budget, id }))),
 		startsDelivering: (queue: string, job: Fetched, ...rest: readonly Fetched[]) => {
 			story.tell(`pg-boss delivers ${[job, ...rest].map(({ id }) => id).join(", ")} to the ${queue} worker, and the handler of ${job.id} starts`);
 			return Effect.gen(function* () {
@@ -135,7 +132,6 @@ export const runtime = storyKit({
 			return Deferred.await(engine.work.gate(gate).entered);
 		},
 		updatedQueues: () => Effect.sync(() => engine.client.updated.map(({ name, options }) => ({ name, options }))),
-		workerCalls: () => Effect.sync(() => engine.client.calls.filter((call) => call.startsWith("work ") || call.startsWith("stop working "))),
 		workerOptions: () => Effect.sync(() => engine.client.workers.map(({ name, options }) => ({ name, options }))),
 	}),
 });
@@ -203,21 +199,11 @@ export function queueCreationFails(description: string, ...failures: readonly un
 	});
 }
 
-export function existingQueue(name: string, settings: Parameters<FakeClient["queues"]["set"]>[1]) {
-	return runtime.trait("client", `pg-boss already holds the ${name} queue`, (engine) => {
-		engine.client.queues.set(name, settings);
-	});
-}
-
 export function storedJob(job: Parameters<FakeClient["stored"]["set"]>[1]) {
 	return runtime.trait("client", `pg-boss stores job ${job.id} in state ${job.state}`, (engine) => {
 		engine.client.stored.set(job.id, job);
 	});
 }
-
-export const claimReadsStall = runtime.trait("client", "pg-boss never answers reads of a claimed job", (engine) => {
-	engine.client.stallsClaimReads = true;
-});
 
 export const databaseStallsAfterBatchStart = runtime.trait(
 	"client",

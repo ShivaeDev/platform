@@ -24,11 +24,10 @@ const MemberCardsRepository = defineRepository({
 
 const MemberJob = Schema.Struct({ id: Schema.Number });
 const retryNever = { retryLimit: 0 };
-const worker = { pollingIntervalSeconds: 0.5 };
-export const PrintCard = defineQueue({ name: "members.card", queue: retryNever, schema: MemberJob, worker });
-export const AuditMember = defineQueue({ name: "members.audit", queue: retryNever, schema: MemberJob, worker });
-export const BillMember = defineQueue({ name: "members.bill", queue: retryNever, schema: MemberJob, worker });
-export const ChargeMember = defineQueue({ name: "members.charge", queue: retryNever, schema: MemberJob, worker });
+export const PrintCard = defineQueue({ name: "members.card", queue: retryNever, schema: MemberJob });
+export const AuditMember = defineQueue({ name: "members.audit", queue: retryNever, schema: MemberJob });
+export const BillMember = defineQueue({ name: "members.bill", queue: retryNever, schema: MemberJob });
+export const ChargeMember = defineQueue({ name: "members.charge", queue: retryNever, schema: MemberJob });
 const MemberJobs = makePgBoss("test/modules/MemberJobs");
 
 export const MemberCardsApi = RpcGroup.make(

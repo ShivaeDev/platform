@@ -4,27 +4,22 @@ import type { PgBossClient } from "#server/adapters/client.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { notifyWork } from "#test/workers.ts";
 
-// The testing client is a proxy whose stop calls the stop of the PgBoss under it, so the recorders wrap that PgBoss's own methods.
 export function observeStops(engine: DatabaseEngine, client: PgBossClient): PgBossClient {
-	const stop: PgBoss["stop"] = Object.getOwnPropertyDescriptor(client, "stop")?.value ?? PgBoss.prototype.stop;
-	const offWork: PgBoss["offWork"] = Object.getOwnPropertyDescriptor(client, "offWork")?.value ?? PgBoss.prototype.offWork;
-	Object.defineProperty(client, "stop", {
-		configurable: true,
-		value(this: PgBoss, options?: Parameters<PgBoss["stop"]>[0]) {
+	const offWork = client.offWork.bind(client);
+	const stop = client.stop.bind(client);
+	const observed: Pick<PgBossClient, "offWork" | "stop"> = {
+		offWork: (name, options) => {
+			engine.pgBossStops.push(`stop working ${name}`);
+			notifyWork(engine.work);
+			return offWork(name, options);
+		},
+		stop: (options) => {
 			engine.pgBossStops.push("stop");
 			notifyWork(engine.work);
-			return stop.call(this, options);
+			return stop(options);
 		},
-	});
-	Object.defineProperty(client, "offWork", {
-		configurable: true,
-		value(this: PgBoss, ...args: Parameters<PgBoss["offWork"]>) {
-			engine.pgBossStops.push(`stop working ${args[0]}`);
-			notifyWork(engine.work);
-			return offWork.apply(this, args);
-		},
-	});
-	return client;
+	};
+	return Object.assign(client, observed);
 }
 
 // pg-boss returns a claimed batch in no particular order, so stories that name the job a batch reaches first sort it.

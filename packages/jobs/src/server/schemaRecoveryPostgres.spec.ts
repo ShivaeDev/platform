@@ -20,9 +20,18 @@ const heldBack = [
 ];
 
 schemaKit.it(
-	"an upgrade whose concurrent index build gives up records the new version and leaves that index invalid",
+	"an upgrade whose concurrent index build gives up fails with the new version recorded, and installing again repairs its indexes",
 	heldBack,
-	function* ({ answered, cancelBlockedIndexBuild, indexes, installationFinishes, startInstallingSchema, releaseSnapshot, schemaVersion }) {
+	function* ({
+		answered,
+		cancelBlockedIndexBuild,
+		indexes,
+		installationFinishes,
+		installSchema,
+		releaseSnapshot,
+		schemaVersion,
+		startInstallingSchema,
+	}) {
 		expect(yield* schemaVersion("jobs_test")).toBe(BEFORE_CONCURRENT_INDEXES);
 
 		yield* startInstallingSchema("jobs_test");
@@ -39,18 +48,6 @@ schemaKit.it(
 			],
 			["version", () => schemaVersion("jobs_test"), pgBossPackage.pgboss.schema],
 		]);
-	},
-);
-
-schemaKit.it(
-	"installing again after an index build gave up repairs the invalid and missing indexes",
-	heldBack,
-	function* ({ cancelBlockedIndexBuild, indexes, installationFinishes, installSchema, startInstallingSchema, releaseSnapshot }) {
-		yield* startInstallingSchema("jobs_test");
-		yield* cancelBlockedIndexBuild();
-		yield* installationFinishes();
-		yield* releaseSnapshot();
-		expect(yield* indexes("jobs_test", "^job_common_i13$")).toStrictEqual([expect.objectContaining({ valid: false })]);
 
 		yield* installSchema("jobs_test");
 

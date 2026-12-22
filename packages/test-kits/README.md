@@ -247,99 +247,44 @@ Import `watchHints`, `layerMemoryProtocol` and the `HintViewer` type from `@shiv
 
 ### Jobs
 
-`linkedWorkerSpans(sender, spans)` from `@shivaedev/test-kits/jobs/testing.ts` reads native recorded Effect spans and returns the pg-boss consumer spans whose links match both the sender's `traceId` and `spanId`. It returns every matching attempt, including retries, and no matches before a worker runs. An untraced job has no sender link. Settle the workers before reading their completed attempts; this readout does not wait or read queue storage.
-
-`testing.ts` gives story kits a controller for one real pg-boss client. Create a fresh controller per runtime, provide its `clientFactory` as the runtime's `JobsClientFactory` from `@shivaedev/jobs/server/JobsClientFactory.ts` with `Layer.succeed(JobsClientFactory, testing.clientFactory)`, and keep the jobs Layer scoped as usual. A controller owns one client: build every `pgBossLayer` of that runtime from one Layer so they share it, or give each separately built runtime its own controller. `jobs(queue, options?)` returns jobs-owned `Job` metadata with `data` decoded through the queue's Schema, including traced payloads. For a scheduled run with no payload, pass `{ name: Cleanup.name, schema: Schema.Null }` to read `data: null`. Invalid durable data fails with `PgBossPayloadError`; decoding services remain in the Effect's requirements.
-
-This producer story uses the `SendEmail` definition and `Jobs` service from above. `databaseUrl` points to the story's PostgreSQL database:
+`makePgBossTesting` from `@shivaedev/test-kits/jobs/testing.ts` lets a story run the app's own workers on the story's PostgreSQL database. Build one in the kit's `create` for each runtime that has a `pgBossLayer`, and give that runtime its `clientFactory`:
 
 ```ts
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
-import { expect } from "vitest";
-import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
 
-const emailStories = storyKit({
-	clock: "test",
-	*create() {
-		const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed), retryPolicy: testRetryPolicy });
-		const context = yield* Layer.build(
-			Jobs.layer({ jobs: [SendEmail] }).pipe(
-				Layer.provide(pgBossLayer({ connectionString: databaseUrl })),
-				Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
-			),
-		);
-		return { jobs: Context.get(context, Jobs), testing };
-	},
-	name: "queued email",
-	stages: ["ready"],
-	verbs: ({ jobs, testing }) => ({
-		enqueue: (userId: number) => jobs.enqueue(SendEmail, { userId }),
-		testing,
-	}),
-});
-
-emailStories.it("decodes the queued email", [], function* ({ enqueue, testing }) {
-	const id = Option.getOrThrow(yield* enqueue(42));
-	expect(yield* testing.jobs(SendEmail)).toMatchObject([{ id, data: { userId: 42 }, state: "created" }]);
-});
+const clock = yield* TestClock.testClockWith(Effect.succeed);
+const testing = makePgBossTesting({ clock, retryPolicy: testRetryPolicy });
+const context = yield* Layer.build(
+	Jobs.layer({ jobs: [SendEmail.handle(deliver), Cleanup.run(cleanup)] }).pipe(
+		Layer.provide(pgBossLayer({ connectionString: databaseUrl })),
+		Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
+	),
+);
+const jobs = Context.get(context, Jobs);
 ```
 
-Set `retryPolicy: testRetryPolicy` through the controller to override queue and send settings with `retryDelay: 0` and `retryBackoff: false`. A failing worker can then exhaust its native retries without production backoff. The policy applies to subsequently sent jobs; it does not rewrite jobs already stored.
+`retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Leave `clock` out when another runtime enqueues too, as the starter's host does for its separate worker: those jobs are dated in real time, which a worker on the story's clock has not reached.
 
-To pass time, use the controller's `timePasses` verb with the same native story `TestClock`:
-
-```ts
-import { Effect } from "effect";
-import { TestClock } from "effect/testing";
-import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
-
-const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
-yield* testing.timePasses("1 day");
-```
-
-The controller advances the application clock and pg-boss's PostgreSQL clock together, wakes due workers and waits for their settlement. A `RetryAt` later than the new time remains deferred. Provide `testing.clientFactory` as the `JobsClientFactory` as above, and use an isolated database for each story. Passing time first waits for existing work to settle; release a held handler before advancing this controller. Supply the story clock so both the application and pg-boss stay under the kit's control.
-
-Set `clock` only when the controller's client is the only pg-boss client that writes to the story's schema. With `clock`, the controller's sessions read pg-boss's `job_now()` from the story's TestClock, while any other client, such as an application host built in its own runtime with its own controller or the default factory, enqueues at real time. Its jobs are then later than the controller's clock: `runUntilIdle()` returns without waiting for them and the controller's worker does not run them. When a host and a worker run in one runtime on one `pgBossLayer`, the one testing client serves both and `clock` works. When they are built separately, as the starter's `applicationHost` and `applicationWorker` are, leave `clock` out: the controller then reads real time, and `runUntilIdle()` waits until its worker has run the jobs another client enqueued.
-
-`schedules()` lists registered schedules as `{ name, cron, timezone }` entries from PostgreSQL. `trigger(schedule)` takes a schedule definition, such as `Cleanup`, and enqueues one run now using its stored schedule data and options. It returns the run ID, or null when pg-boss suppresses the send. Register `Cleanup.run(effect)` in the testing Layer first, then yield `testing.trigger(Cleanup)` and `testing.runUntilIdle()` before observing the Effect's result. An unregistered schedule fails with `PgBossTestingError` (`operation: "trigger"`).
-
-`refreshQueueStats(queue?)` requests a native pg-boss supervisor pass for one queue, or all queues when omitted, so a later `health` read from the jobs service sees refreshed counts. Like the service method, it performs native queue maintenance and respects pg-boss monitor intervals and backoff.
-
-`failNextSend(queue)` arms one send failure for that queue. The next valid `enqueue` fails with the usual typed `PgBossError` (`operation: "enqueue"`); the following send proceeds normally.
-
-`expireAfter(queue, n)` takes a positive attempt count: configure it before enqueueing to limit subsequent jobs to `n` attempts. Each successful send keeps its own expiry rule; later changes and duplicate-ID sends do not alter pending jobs. Earlier attempts run the handler normally; on attempt `n`, the controller expires the claimed job instead of invoking its handler. PostgreSQL supervision performs the terminal failure and dead lettering. A job that succeeds earlier completes normally.
-
-`expireIn(queue, duration)` takes an Effect `Duration.Input`, such as `"1 second"`, and sets the expiry of subsequent sends, rounded up to whole seconds. Durations below one second or nonfinite durations fail with `PgBossTestingError` (`operation: "expireIn"`). Earlier sends retain their expiry, and later calls and duplicate-ID sends do not change stored jobs. Both expiry controls also apply to runs sent by `trigger(schedule)`. It can be combined with `expireAfter`: one sets each attempt's time budget, the other limits attempts. A stuck handler is interrupted at its deadline, and the same worker can fetch its retry after pg-boss fails the attempt.
-
-`runDueNow(queue)` makes future jobs in the queue's `created` or `retry` state due at the database's current time and wakes local workers. It includes delayed sends (`startAfter`), native retries and `RetryAt` deferrals. Yield `runUntilIdle()` afterwards before observing handler results; future jobs do not hold that wait open. It leaves active and terminal jobs and other queues unchanged.
-
-`deferred(queue)` returns waiting deferrals as `{ at: DateTime.Utc, reason: string }[]`. `runDeferredNow(queue)` pulls those jobs forward to the database’s current time and wakes local workers without waiting for their original due time. Read `revision` before reading deferrals and use `waitForChange(revision)` as with other controls.
-
-`checkBatchWindow(queue, millisecondsPerJob)` checks that the declared sequential batch fits strictly inside the stored queue expiry window. `schemaVersion` reads the installed version, and `checkSchemaVersion(expected)` fails when it differs. Import `PgBossTestingError` and `PgBossWaitError` from `@shivaedev/test-kits/jobs/error.ts`. Test control, read and check failures use `PgBossTestingError` with `operation`, optional `queue` and a redacted `original`.
-
-`snapshot(queues)` reads the unfinished jobs of several queues in one query, so the result is one consistent PostgreSQL snapshot. It returns jobs in the `created`, `retry`, `active` and `failed` states, never completed ones, oldest first by creation. A waiting `RetryAt` job reads as `deferred` while its `startAfter` is in the future; once due, it reads as `retry` until claimed. A retry after a handler failure reads as `retry` even when its next attempt is in the future. Each entry has the job's `id`, `queue` (the definition's name), `state`, `startAfter` as a UTC `DateTime` and `data` decoded by that queue's Schema. Only unfinished rows are decoded, so a completed job whose stored data the Schema no longer accepts does not fail the read; invalid unfinished data fails with `PgBossPayloadError`.
-
-`runUntilIdle()` runs the controller's workers until every registered queue is idle and returns the jobs that failed while it ran. It discovers queues from the jobs registered in the controller's Layer, including producer-only definitions and schedules. `runUntilIdle(queues)` runs them until only the queues it names are idle, and returns only those queues' failures, so a story can work some queues while a job in another queue stays held, for example on a fake provider's hold. It completes when none of those queues has an active job or an unblocked job ready to fetch, including work claimed by another client. Ready jobs keep it running even when no local worker runs them. A terminal native worker timeout lets it complete after pg-boss fails the job. Jobs whose `startAfter` is in the future do not hold it open. While a local fetched batch has no settlement yet, it reads nothing and waits for the next local change; otherwise it checks PostgreSQL on local changes and committed job-change notifications from other clients. On every change it also wakes the workers of this controller's client, so a retry or a newly enqueued job is fetched at once instead of after the worker's polling interval. On a controller whose runtime only produces jobs, there is nothing to wake and it just waits for idle.
-
-It succeeds with one `{ queue, id, failure }` entry per job that reached `failed` during the run, ordered by queue name, with `failure` holding the stored failure's message. Jobs that had already failed before the run are left out. Read a failed job's decoded payload with `jobs(queue, { id })`. A kit settles by yielding `runUntilIdle()` and then reading results once, with no timeout of its own: it gives up after 20 seconds on the caller's Effect clock and fails with `PgBossWaitError`, whose message names each unfinished job in the queues it waited for with its state and, unless it is active, its stored failure. As with any idle snapshot, a producer can enqueue more work after it returns.
+**The work ran.** After the story's act, `runUntilIdle()` lets the workers run until no job is left that is due, retries included, and returns the jobs that failed for good on the way. Then read what the app shows. Name queues to wait for those alone, for a story that holds a job in another queue:
 
 ```ts
+yield* jobs.enqueue(SendEmail, { userId: 42 });
 const failed = yield* testing.runUntilIdle();
-// [{ queue: "send-email", id: "<id>", failure: "smtp down" }]
+// [] or [{ queue: "send-email", id: "<id>", failure: "smtp down" }]
+yield* testing.runUntilIdle([SendEmail]);
 ```
 
-A kit can also capture `revision` before reading jobs and yield `waitForChange(revision)` when its condition is unmet. The wait resumes after a local send, settlement or worker fetch, and when a local worker returns to idle as `runUntilIdle()` defines it, including terminal native worker timeouts. It also resumes immediately if a change occurred between the read and the wait. Local deferral settlements advance its revision before the worker continues the batch. It also observes committed job-change notifications from other clients through the inspection service. Future scheduled work and external writes that emit no job notification need their own wake source. Stories should retain a bounded test timeout.
+`trigger(Cleanup)` enqueues one run of a schedule now, so follow it with `runUntilIdle()`. `schedules()` lists the registered schedules with their cron and time zone.
 
-`untilJob(queue, id, state)` waits that way for one job: it reads the job, waits for the next change when the job is in another state, and returns the job with `data` decoded through the queue's Schema once it reaches `state`. It also accepts `{ name, schema: Schema.Null }` for a triggered schedule's run. `fetchesPass(queue, n)` completes once `n` worker fetches on the queue that began after the wait started have finished, whether or not they claimed anything, so a story can show that a job stayed untaken by fetches that could have claimed it. Each fetch also counts as a change for `waitForChange`. Both waits give up after `within` (default 20 seconds) on the caller's Effect clock, so a story forks the wait and advances its `TestClock` to exercise a timeout, and fail with `PgBossWaitError`, whose message names what the wait expected and what it last saw:
+**Time passed.** `timePasses("1 day")` moves the story's clock for the app and its queues together, and returns once everything that came due has run: delayed jobs, retries and `RetryAt` deferrals. It needs `clock`, and it first waits for running work, so release a held handler before it. To show a job that hangs past its `expireInSeconds`, move the story's `TestClock` past that time instead and then call `runUntilIdle()`, which runs its next attempt.
 
-```ts
-yield* testing.untilJob(SendEmail, id, "completed", { within: "5 seconds" });
-// Gave up after 5s waiting until job <id> in send-email is completed; last seen: retry
-```
+**Sending failed.** `failNextSend(SendEmail)` makes the next `enqueue` on that queue fail with a `PgBossError`.
+
+A kit that must read the queue itself uses `jobs(queue, { id })`, which returns stored jobs with their payload decoded, and `linkedWorkerSpans(sender, spans)`, which picks the job spans that link to the sender's span out of a story's recorded spans.
 
 ### Host processes and query observations
 

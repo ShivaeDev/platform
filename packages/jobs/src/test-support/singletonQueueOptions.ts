@@ -10,18 +10,14 @@ export const PullRequestJob = Schema.Union([Refresh, Reconcile]);
 
 type PullRequestJob = typeof PullRequestJob.Type;
 
-export function singletonQueueOptions(queue?: Omit<Queue, "name" | "deadLetter" | "policy">) {
-	return {
+export function pullRequestQueue(queue?: Omit<Queue, "name" | "deadLetter" | "policy">) {
+	return defineQueue({
 		key: ["pullRequestId"],
 		name: "pull-request",
 		queue: { ...queue, policy: "singleton" },
 		schema: PullRequestJob,
 		worker: { batchSize: 1, localConcurrency: 3 },
-	} as const;
-}
-
-export function pullRequestQueue(queue?: Omit<Queue, "name" | "deadLetter" | "policy">) {
-	return defineQueue(singletonQueueOptions(queue));
+	});
 }
 
 export function refresh(pullRequestId: number): PullRequestJob {

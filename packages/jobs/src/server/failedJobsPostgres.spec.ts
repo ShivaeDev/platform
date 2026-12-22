@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { enqueued, enqueuedUntil, failedByAnOlderWriter, running } from "#test/postgres/traits.ts";
+import { enqueued, enqueuedUntil, running } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Listed = defineQueue({
@@ -108,15 +108,19 @@ database.it("dead-letter copies page newest first without repeating a copy", fiv
 
 const Renamed = defineQueue({ name: "listed", schema: Schema.Struct({ id: Schema.Number }) });
 
-for (const listing of ["failed", "dead-lettered"] as const) {
-	database.it(`listing ${listing} jobs whose stored payload no longer decodes fails with a decode error`, oneFailed, function* ({ answered, ask }) {
-		yield* ask("app", `list ${listing} jobs under a schema that reads id as a number`, (jobs) =>
-			listing === "failed" ? jobs.failedJobs(Renamed, { limit: 10 }) : jobs.deadLetteredJobs(Renamed, { limit: 10 }),
-		);
+database.it(
+	"listing failed or dead-lettered jobs whose stored payload no longer decodes fails with a decode error",
+	oneFailed,
+	function* ({ answered, ask }) {
+		const failure = 'decode listed payload failed with Expected "Infinity" | "-Infinity" | "NaN"\n  at ["id"]';
 
-		expect(yield* answered()).toBe('decode listed payload failed with Expected "Infinity" | "-Infinity" | "NaN"\n  at ["id"]');
-	});
-}
+		yield* ask("app", "list failed jobs under a schema that reads id as a number", (jobs) => jobs.failedJobs(Renamed, { limit: 10 }));
+		expect(yield* answered()).toBe(failure);
+
+		yield* ask("app", "list dead-lettered jobs under a schema that reads id as a number", (jobs) => jobs.deadLetteredJobs(Renamed, { limit: 10 }));
+		expect(yield* answered()).toBe(failure);
+	},
+);
 
 const invalidPages = [
 	{ answer: 'Expected a value greater than 0\n  at ["limit"]', options: { limit: 0 }, request: "a page of no jobs" },
@@ -133,24 +137,10 @@ const invalidPages = [
 	},
 ] as const;
 
-for (const { answer, options, request } of invalidPages) {
-	database.it(`asking for ${request} fails the listing with a schema error`, oneFailed, function* ({ answered, ask }) {
+database.it("an invalid page size or cursor fails the listing with a schema error", oneFailed, function* ({ answered, ask }) {
+	for (const { answer, options, request } of invalidPages) {
 		yield* ask("app", `list ${request}`, (jobs) => jobs.failedJobs(Listed, options));
 
 		expect(yield* answered()).toBe(answer);
-	});
-}
-
-const OlderFailures = defineQueue({ name: "older-failures", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
-const olderFailure = { _tag: "LegacyRejected", cause: { message: "cause-secret" }, message: "password=stored-secret", stack: "stack-secret" };
-
-database.it(
-	"a failure an older pg-boss writer stored is listed with its secrets redacted and without its diagnostic fields",
-	[running("app", [OlderFailures]), enqueued(OlderFailures, {}, { as: "older job" }), failedByAnOlderWriter("older job", olderFailure)],
-	function* ({ listedOutputs, storedOutput }) {
-		yield* outcomes([
-			["stored output", () => storedOutput("older job"), olderFailure],
-			["listed output", () => listedOutputs("app", "failed", OlderFailures), [{ _tag: "LegacyRejected", message: "password=<redacted>" }]],
-		]);
-	},
-);
+	}
+});

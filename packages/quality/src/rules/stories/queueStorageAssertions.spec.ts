@@ -5,14 +5,14 @@ import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 for (const code of [
 	"expect(yield* jobsTesting.jobs(queue)).toHaveLength(1);",
 	"const jobs = yield* jobsTesting.jobs(queue); expect(jobs[0].state).toBe('completed');",
-	"expect(yield* host.jobsTesting.snapshot([queue])).toEqual([]);",
+	"expect(yield* host.jobsTesting.jobs(queue)).toEqual([]);",
 	"expect(yield* host['jobsTesting']['jobs'](queue)).toHaveLength(1);",
 	"const testing = jobsTesting; expect(yield* testing.jobs(queue)).toHaveLength(1);",
 	"const { jobsTesting: testing } = host; expect(yield* testing.jobs(queue)).toHaveLength(1);",
-	"const { snapshot: states } = jobsTesting; expect(yield* states([queue])).toEqual([]);",
+	"const { jobs: states } = jobsTesting; expect(yield* states(queue)).toEqual([]);",
 	"const read = jobsTesting.jobs; expect(yield* read(queue)).toHaveLength(1);",
 	'import { makePgBossTesting as makeTesting } from "@shivaedev/test-kits/jobs/testing.ts"; const testing = makeTesting(); expect(yield* testing.jobs(queue)).toEqual([]);',
-	'import * as testingApi from "@shivaedev/test-kits/jobs/testing.ts"; const testing = testingApi.makePgBossTesting(); expect(yield* testing.snapshot([queue])).toEqual([]);',
+	'import * as testingApi from "@shivaedev/test-kits/jobs/testing.ts"; const testing = testingApi.makePgBossTesting(); expect(yield* testing.jobs(queue)).toEqual([]);',
 	'import type { PgBossTesting as Testing } from "@shivaedev/test-kits/jobs/testing.ts"; function* story(testing: Testing) { expect(yield* testing.jobs(queue)).toEqual([]); }',
 ]) {
 	ruleStory.it(
@@ -37,7 +37,7 @@ ruleStory.it(
 	[
 		repositoryHas(
 			{
-				content: "export const jobStates = () =>\n jobsTesting.snapshot([queue]).pipe(Effect.map(jobs => jobs.map(job => job.state)));",
+				content: "export const jobStates = () =>\n jobsTesting.jobs(queue).pipe(Effect.map(jobs => jobs.map(job => job.state)));",
 				path: "src/test-support/jobStates.ts",
 			},
 			{
@@ -76,9 +76,9 @@ ruleStory.it(
 
 for (const code of [
 	"yield* jobsTesting.runUntilIdle(); expect(yield* shownWordCount()).toBe(3);",
-	"yield* jobsTesting.failNextSend(queue); yield* jobsTesting.dueNow(queue);",
+	'yield* jobsTesting.failNextSend(queue); yield* jobsTesting.timePasses("1 minute");',
 	"const jobs = [{ state: 'completed' }]; expect(jobs[0].state).toBe('completed');",
-	"const board = { jobs: () => [], snapshot: () => [] }; expect(board.jobs()).toEqual([]); expect(board.snapshot()).toEqual([]);",
+	"const board = { jobs: () => [] }; expect(board.jobs()).toEqual([]);",
 	"const text = 'expect(jobsTesting.jobs(queue)).toHaveLength(1)';",
 	'import { makePgBossTesting } from "unrelated"; const testing = makePgBossTesting(); expect(testing.jobs()).toEqual([]);',
 ]) {
@@ -100,7 +100,7 @@ ruleStory.it(
 			{ content: '{"name":"app"}', path: "packages/queue/apps/app/package.json" },
 			{ content: '{"name":"other"}', path: "packages/jobs/package.json" },
 			{ content: "expect(yield* jobsTesting.jobs(queue)).toEqual([]);", path: "packages/queue/src/jobs.spec.ts" },
-			{ content: "export const states = () => jobsTesting.snapshot([queue]);", path: "packages/queue/src/test-support/states.ts" },
+			{ content: "export const states = () => jobsTesting.jobs(queue);", path: "packages/queue/src/test-support/states.ts" },
 			{ content: "expect(yield* jobsTesting.jobs(queue)).toEqual([]);", path: "packages/queue/apps/app/src/app.spec.ts" },
 			{ content: "expect(yield* jobsTesting.jobs(queue)).toEqual([]);", path: "packages/jobs/src/app.spec.ts" },
 		),
@@ -133,7 +133,7 @@ ruleStory.it(
 			{ content: '{"name":"@shivaedev/test-kits"}', path: "packages/kits/package.json" },
 			{ content: '{"name":"app"}', path: "packages/kits/apps/app/package.json" },
 			{ content: "expect(yield* jobsTesting.jobs(queue)).toEqual([]);", path: "packages/kits/src/jobs/controller.spec.ts" },
-			{ content: "export const states = () => jobsTesting.snapshot([queue]);", path: "packages/kits/src/test-support/jobs/states.ts" },
+			{ content: "export const states = () => jobsTesting.jobs(queue);", path: "packages/kits/src/test-support/jobs/states.ts" },
 			{ content: "expect(yield* jobsTesting.jobs(queue)).toEqual([]);", path: "packages/kits/src/email/app.spec.ts" },
 			{ content: "expect(yield* jobsTesting.jobs(queue)).toEqual([]);", path: "packages/kits/apps/app/src/jobs/app.spec.ts" },
 		),

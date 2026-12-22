@@ -113,7 +113,7 @@ export const jobsEngine = Effect.gen(function* () {
 		jobs,
 		names: new Map<string, string>(),
 		privateQueue: Private,
-		refreshStatistics: testing.refreshQueueStats(),
+		refreshStatistics: jobs.refreshQueueStats(),
 		registrationReads: () => readCount() - beforeRegistration,
 		scheduledRuns,
 		sendInvalidMail: jobs.enqueue(InvalidMail, { invalid: "payload" }, { retryLimit: 0 }).pipe(Effect.map(Option.getOrThrow)),
