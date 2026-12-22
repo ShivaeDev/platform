@@ -1,4 +1,5 @@
 import { storySpecs } from "#rules/stories/specs.ts";
+import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { orders, ordersPackage, pureOrders, unitSpec } from "#test/unitFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
@@ -74,6 +75,24 @@ for (const [specifier, label, engine] of [
 		},
 	);
 }
+
+const NET_IMPORTS = [
+	{ content: 'import { BlockList, isIP as family, type Socket } from "node:net";', path: "src/addresses.unit.test.ts" },
+	{ content: 'import net from "node:net"; // reported', path: "src/default.unit.test.ts" },
+	{ content: 'const net = import("node:net"); // reported', path: "src/dynamic.unit.test.ts" },
+	{ content: 'import * as net from "node:net"; // reported', path: "src/namespace.unit.test.ts" },
+	{ content: 'import { BlockList, createServer } from "node:net"; // reported', path: "src/server.unit.test.ts" },
+];
+
+ruleStory.it(
+	"tests/story-specs lets a unit test parse addresses with node:net and reports every import that can open a socket",
+	[repositoryHas(ordersPackage, ...NET_IMPORTS)],
+	function* ({ check, locations }) {
+		yield* check(storySpecs);
+
+		yield* assertThat(yield* locations(), (actual) => actual.toEqual(markedLines(...NET_IMPORTS)));
+	},
+);
 
 ruleStory.it(
 	"tests/story-specs leaves a unit test's import of a package that is no engine alone",

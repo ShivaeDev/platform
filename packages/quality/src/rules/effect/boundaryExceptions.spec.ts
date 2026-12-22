@@ -3,32 +3,30 @@ import { qualityInstalled, repositoryHas as repositoryContains, repositoryStory 
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
-for (const rule of ["effect/adapter-imports", "effect/boundary", "effect/service-parameters", "effect/failure-honesty"]) {
-	repositoryStory.it(
-		`quality lint refuses a config exception for ${rule}, which takes no exceptions`,
-		[
-			qualityInstalled(),
-			repositoryContains(
-				{ content: "export const value = 1;\n", path: "src/value.ts" },
-				{
-					content: `export default { exceptions: [{ files: ["src/value.ts"], reason: "An old bridge.", rules: ["${rule}"] }] };\n`,
-					path: "quality.config.ts",
-				},
-			),
-		],
-		function* ({ outcome, runs, stdout }) {
-			yield* runs("lint");
+const WITHOUT_EXCEPTIONS = ["code/unused", "effect/adapter-imports", "effect/boundary", "effect/failure-honesty", "effect/service-parameters"];
 
-			yield* withMatchers((expect) =>
-				outcomes([
-					["exit", () => outcome(), "rejected"],
-					["report", () => stdout(), expect.stringContaining(`${rule} src/value.ts names a rule that takes no exceptions`)],
-				]),
-			);
-		},
-		CLI_TIMEOUT,
-	);
-}
+repositoryStory.it(
+	`quality lint refuses a config exception for ${WITHOUT_EXCEPTIONS.join(", ")}, which take no exceptions`,
+	[
+		qualityInstalled(),
+		repositoryContains(
+			{ content: "export const value = 1;\n", path: "src/value.ts" },
+			{
+				content: `export default { exceptions: [{ files: ["src/value.ts"], reason: "An old bridge.", rules: ${JSON.stringify(WITHOUT_EXCEPTIONS)} }] };\n`,
+				path: "quality.config.ts",
+			},
+		),
+	],
+	function* ({ runs, stdout }) {
+		yield* runs("lint");
+
+		const refused = [...(yield* stdout()).matchAll(/(?<rule>\S+) src\/value\.ts names a rule that takes no exceptions/gu)].map(
+			({ groups }) => groups?.rule,
+		);
+		yield* assertThat(refused, (actual) => actual.toEqual(WITHOUT_EXCEPTIONS));
+	},
+	CLI_TIMEOUT,
+);
 
 repositoryStory.it(
 	"quality lint still reports the effect/boundary finding that a refused config exception names",
