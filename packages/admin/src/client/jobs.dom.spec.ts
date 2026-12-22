@@ -282,7 +282,6 @@ jobsStory.it(
 	[mailFails(42), jobsOpen("Ada")],
 	function* ({ alerts, choosesQueue, clicks, opensJob, opensList, pgBossStops, refreshes, runsDirectly }) {
 		const failed = "Something went wrong. Try again. Retry";
-		const notice = "Something went wrong. Try again.RetryDismiss";
 		yield* opensJob("mail 42");
 		yield* pgBossStops();
 		yield* clicks("Retry job");
@@ -290,7 +289,7 @@ jobsStory.it(
 		yield* opensList("Dead-lettered");
 		yield* refreshes("Jobs health");
 		yield* refreshes("Queue counts");
-		expect(yield* alerts()).toStrictEqual([failed, notice]);
+		expect(yield* alerts()).toStrictEqual([failed, "Something went wrong. Try again.RetryDismiss"]);
 		yield* choosesQueue("scheduled");
 		yield* clicks("Run now");
 		yield* outcomes([
