@@ -8,5 +8,5 @@ When goals conflict, lean in this order:
 
 1. **Report the truth.** A test that failed stays visible: in the final result when it never passed, in `flaky-tests.json` when it passed on a rerun. Never let a rerun hide a failure or invent one.
 2. **Rerun cleanly.** Every attempt is a new process. Rerun only what failed, and never rerun what a test rerun cannot fix, such as an unhandled error.
-3. **Keep reports whole.** The final JSON, JUnit and coverage reports describe the entire run, as if it had run once, so their consumers need no knowledge of attempts.
+3. **Keep reports whole.** The JUnit and coverage reports describe the entire run, as if it had run once, so their consumers need no knowledge of attempts. Nothing describes a single attempt.
 4. **Stay a thin layer over Vitest.** Use Vitest's own reporters, state and coverage provider. Own the retry policy, not test running.

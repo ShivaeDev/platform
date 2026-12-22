@@ -17,14 +17,13 @@ const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.
 const OauthError = Schema.Struct({ error: Schema.String, refreshToken: Schema.optionalKey(Schema.String) }).pipe(
 	Schema.encodeKeys({ refreshToken: "refresh_token" }),
 );
-// The misconfigured source is built with a negative body limit, which its reads refuse. Only tmdb, tmdb-unshared and
-// withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store cannot be reached.
+// Only tmdb, tmdb-unshared and withings are built with a circuit breaker in their environment; tmdb-unshared's breaker store
+// cannot be reached.
 // Withings is built without a cache, so none of its calls are cached, and untimed without a timeout, so the client's default
 // exchange budget applies. Orders and relative-orders keep their paths private; relative-orders sends paths its client prefixes with the outside origin. Barcodes are built apart from SOURCES with their own breaker. The oauth client decodes OAuth error answers.
 const SOURCES = [
 	["food", 64],
 	["usda", 64],
-	["misconfigured", -1],
 	["tmdb", 64],
 	["tmdb-unshared", 64],
 	["withings", 64],

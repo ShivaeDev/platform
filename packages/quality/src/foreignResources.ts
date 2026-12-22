@@ -18,9 +18,9 @@ import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { propertyOf, signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { foreignCallbackParameter, foreignDeclaration, suppliedSignature } from "#foreignCallback.ts";
 import { parameterOrigins } from "#parameterOrigins.ts";
+import { serviceProperty } from "#serviceAssemblySyntax.ts";
 import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
 import { returnValues } from "#ts7/rules/stories/returnValues.ts";
-import { serviceProperty } from "#ts7/serviceAssemblySyntax.ts";
 
 function constructed(checker: Checker, node: Node, seen = new Set<Node>()): boolean {
 	if (seen.has(node)) {

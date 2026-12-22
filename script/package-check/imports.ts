@@ -70,7 +70,7 @@ export const missingImportTargets = Effect.fn("Packed.missingImportTargets")(fun
 	sources: ReadonlyMap<string, string>,
 ) {
 	const compiler = yield* Compiler;
-	const trees = yield* compiler.sourceTrees([...sources].map(([path, text]) => ({ lines: [], path, text })));
+	const trees = yield* compiler.sourceTrees([...sources].map(([path, text]) => ({ path, text })));
 	return [...trees].flatMap(([{ path }, tree]) =>
 		importedModules(tree)
 			.filter((name) => name.startsWith("#"))
