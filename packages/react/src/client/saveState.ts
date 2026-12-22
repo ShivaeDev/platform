@@ -5,7 +5,9 @@ import * as Atom from "effect/reactivity/Atom";
 import { useCallback, useContext, useEffect } from "react";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { FieldFailure, type Fields, type Form, Invalid } from "@shivaedev/form/shape.ts";
+import { NoticeContext } from "#client/NoticeContext.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
+import { useFinishedWork } from "#client/useFinishedWork.ts";
 
 const idle = Atom.make(AsyncResult.initial());
 const clean = Atom.make(false);
@@ -40,6 +42,18 @@ export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
 			}),
 		[form, registry, settled],
 	);
+	const notices = useContext(NoticeContext);
+	// A refusal is placed on its field, which nobody sees once the form has left the screen.
+	const answered = useCallback(
+		(left: typeof result) => {
+			const refused = Option.getOrUndefined(AsyncResult.error(left));
+			if (refused instanceof FieldFailure) {
+				notices?.publish({ message: refused.message }, "rejection");
+			}
+		},
+		[notices],
+	);
+	useFinishedWork(form?.submit, answered);
 	const save = useCallback(() => {
 		if (form === undefined || registry.get(form.submit).waiting) {
 			return;

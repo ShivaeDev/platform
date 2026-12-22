@@ -1,4 +1,5 @@
 import { Effect, Stream, SubscriptionRef } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type ClientActivityState, clientActivity, isClientIdle, isClientSettled } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
@@ -12,7 +13,6 @@ function working(state: ClientActivityState, held: number) {
 
 const NO_CONNECTION = { pending: false };
 
-// The app connects while React renders and again for each new session, so the work and the sync follow the connection it made last.
 export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }: Pick<StoreFaults, "held">) {
 	const latest = yield* SubscriptionRef.make<{ readonly connection: AppConnection; readonly registry: AtomRegistry.AtomRegistry } | undefined>(
 		undefined,
@@ -26,6 +26,15 @@ export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }:
 		const made = yield* SubscriptionRef.get(latest);
 		return made === undefined ? NO_CONNECTION : working(yield* clientActivity(made.connection).current, (yield* SubscriptionRef.get(held)).size);
 	});
+	// The registry forgets what a page read some time after it left the screen, in the order the pages left. A page of this moment goes last.
+	const forgetsLeftPages = Effect.flatMap(SubscriptionRef.get(latest), (made) =>
+		made === undefined
+			? Effect.void
+			: Effect.callback<void>((resume) => {
+					const page = Atom.make((get) => get.addFinalizer(() => resume(Effect.void)));
+					made.registry.mount(page)();
+				}),
+	);
 	return {
 		activity: Object.assign(activity, { current }),
 		app: {
@@ -36,6 +45,7 @@ export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }:
 				return connection;
 			},
 		} satisfies ClientApp,
+		forgetsLeftPages,
 		sync: Effect.flatMap(SubscriptionRef.get(latest), (made) => (made === undefined ? Effect.void : screenSync(made.connection, made.registry))),
 	};
 });
