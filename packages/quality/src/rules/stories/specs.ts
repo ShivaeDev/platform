@@ -17,8 +17,9 @@ import { lineOf } from "#imports/sites.ts";
 import { packageOf } from "#imports/workspace.ts";
 import { type TestName, testName } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
-import type { Origin } from "#rules/stories/collectionOrigins.ts";
+import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
 import { storyPrerequisites } from "#rules/stories/prerequisites.ts";
+import { rootName } from "#rules/stories/rootName.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 import { unitTests } from "#rules/stories/unitTests.ts";
 import { type StoryProgram, storyProgram } from "#storyProgram.ts";
@@ -70,7 +71,14 @@ function uncoveredRegistration(call: CallExpression, originOf: OriginOf): boolea
 	return origin === "plain" || ((namesTest(call.expression) || testShaped(call, originOf)) && declarationScope(call, originOf));
 }
 
-const WRAPPERS: ReadonlySet<Origin> = new Set<Origin>(["plain", "story", "suite"]);
+const VITEST: ReadonlySet<string | undefined> = new Set(["vitest", "@effect/vitest"]);
+const REGISTRARS: ReadonlySet<string | undefined> = new Set(["it", "test", "describe", "suite"]);
+
+// A type check may call the test function of a kit, because that function is what it checks.
+function registersWithVitest(call: CallExpression, bindings: ImportBindings): boolean {
+	const imported = bindings.get(rootName(call.expression)?.text ?? "");
+	return VITEST.has(imported?.module) && REGISTRARS.has(imported?.imported);
+}
 
 const WRAPPED =
 	"Wraps a type check in a test, which Vitest never runs: the compiler alone checks a .typecheck file. Write the statements at the top level of the file, without it, test or describe.";
@@ -96,8 +104,9 @@ export const storySpecs = defineRule({
 				return [];
 			}
 			const typecheck = name.modifiers.includes("typecheck");
+			const bindings = importBindings(tree);
 			const found = nodesWhere(tree, isCallExpression).find((call) =>
-				typecheck ? WRAPPERS.has(origin(call.expression)) : uncoveredRegistration(call, origin),
+				typecheck ? registersWithVitest(call, bindings) : uncoveredRegistration(call, origin),
 			);
 			return found === undefined ? [] : [{ file: file.path, line: lineOf(tree, found), message: typecheck ? WRAPPED : plainMessage(name) }];
 		});

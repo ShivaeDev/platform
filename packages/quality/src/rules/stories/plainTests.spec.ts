@@ -160,7 +160,10 @@ const PRICES = {
 	"src/prices.ts": 'export const total: number = 1; it("adds", () => {});',
 	"src/prices.typecheck.test.ts": `import { expectTypeOf, it } from "vitest";
 import { total } from "./prices.ts";
+import { makeIt } from "./test-support/makeIt.ts";
 
+const { effectApp } = makeIt({ total });
+effectApp("hands the total to the body", ({ total }) => expectTypeOf(total).toBeNumber());
 expectTypeOf(total).toEqualTypeOf<number>();
 onChange("a type that takes a callback", () => {});
 it("is a number", () => { // reported: Write the statements at the top level of the file
@@ -168,6 +171,10 @@ it("is a number", () => { // reported: Write the statements at the top level of 
 });
 `,
 	"src/quantities.typecheck.test.ts": 'import { expectTypeOf } from "vitest";\nexpectTypeOf(1).toBeNumber();\n',
+	"src/test-support/makeIt.ts": `import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
+
+export const makeIt = makeEffectIt;
+`,
 };
 
 ruleStory.it(
