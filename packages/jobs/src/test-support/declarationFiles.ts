@@ -49,5 +49,5 @@ export const declarationFiles = Effect.fnUntraced(function* () {
 		}),
 	);
 	const stdout = yield* commandOutput(process.execPath, [compiler, "--project", join(directory, "tsconfig.json"), "--listFiles"]);
-	return stdout.split("\n").filter((file) => file.includes("/pg-boss/") || /\/pg-boss@/u.test(file));
+	return stdout.split("\n").filter((file) => file.includes("/node_modules/pg-boss/"));
 }, Effect.scoped);

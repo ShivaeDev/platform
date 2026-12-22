@@ -1,14 +1,14 @@
 import type { Context, Effect, Fiber, Redacted, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import { type PgBoss, TestClock } from "pg-boss";
+import type { PgBoss } from "pg-boss";
 import type { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
-import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import type { JobPayloadSchema } from "#server/definition.ts";
 import type { PgBossService } from "#server/service.ts";
+import { WatchedPgBossClock } from "#test/postgres/WatchedPgBossClock.ts";
 import { type WorkLog, workLog } from "#test/workers.ts";
 
 export interface Runtime {
@@ -46,11 +46,10 @@ export interface DatabaseEngine {
 	answered: unknown;
 	readonly budgetWaits: Map<string, Fiber.Fiber<unknown>>;
 	readonly changeWatches: Map<string, Fiber.Fiber<number>>;
-	readonly clock: TestClock;
+	readonly clock: WatchedPgBossClock;
 	readonly controllers: PgBossTesting[];
 	readonly enqueuedAt: Map<string, number>;
 	readonly fetchWatches: Map<string, Fiber.Fiber<unknown, unknown>>;
-	gate: Effect.Success<ReturnType<typeof disconnectProxy>> | undefined;
 	readonly idleReads: ("after the busy work went on" | "while work was busy")[];
 	readonly idleWaits: Map<string, Fiber.Fiber<unknown, unknown>>;
 	readonly inspectionWatches: Map<
@@ -64,7 +63,6 @@ export interface DatabaseEngine {
 	readonly labels: Map<string, string>;
 	readonly logs: LogRecorder;
 	readonly pgBossStops: string[];
-	readonly pollers: Map<string, (workerId: string) => void>;
 	release: Release | undefined;
 	readonly revisionMarks: Map<string, number>;
 	readonly runtimes: Map<string, Runtime>;
@@ -75,7 +73,6 @@ export interface DatabaseEngine {
 	readonly timeline: TimelineEvent[];
 	readonly trace: SpanRecorder;
 	readonly url: Redacted.Redacted<string>;
-	readonly wakes: Map<string, string[]>;
 	readonly work: WorkLog;
 }
 
@@ -101,11 +98,10 @@ export function databaseEngine(
 		answered: "nothing asked yet",
 		budgetWaits: new Map(),
 		changeWatches: new Map(),
-		clock: new TestClock(now),
+		clock: new WatchedPgBossClock(now, work),
 		controllers: [],
 		enqueuedAt: new Map(),
 		fetchWatches: new Map(),
-		gate: undefined,
 		idleReads: [],
 		idleWaits: new Map(),
 		inspectionWatches: new Map(),
@@ -113,7 +109,6 @@ export function databaseEngine(
 		labels,
 		logs,
 		pgBossStops: [],
-		pollers: new Map(),
 		release: undefined,
 		revisionMarks: new Map(),
 		runtimes: new Map(),
@@ -124,7 +119,6 @@ export function databaseEngine(
 		timeline,
 		trace,
 		url,
-		wakes: new Map(),
 		work,
 	};
 }

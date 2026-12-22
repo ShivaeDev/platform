@@ -1,7 +1,7 @@
 import { Context } from "effect";
+import { PgBoss } from "pg-boss";
 import type { PgBossClientFactory } from "#server/adapters/client.ts";
-import { defaultClientFactory } from "#server/adapters/defaultClientFactory.ts";
 
 export const JobsClientFactory = Context.Reference<PgBossClientFactory>("@shivaedev/jobs/JobsClientFactory", {
-	defaultValue: () => defaultClientFactory,
+	defaultValue: () => (options) => new PgBoss(options),
 });

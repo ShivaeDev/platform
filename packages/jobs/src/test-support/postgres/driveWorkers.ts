@@ -2,10 +2,10 @@ import { Effect } from "effect";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 
 export function wakeWorkers(engine: DatabaseEngine, queue?: string) {
-	for (const [name, runtime] of engine.runtimes) {
-		for (const worker of runtime.client.getWipData?.() ?? []) {
+	for (const { client } of engine.runtimes.values()) {
+		for (const worker of client.getWipData?.() ?? []) {
 			if (queue === undefined || worker.name === queue) {
-				engine.pollers.get(name)?.(worker.id);
+				client.notifyWorker?.(worker.id);
 			}
 		}
 	}

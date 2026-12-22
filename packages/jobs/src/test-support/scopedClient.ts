@@ -5,7 +5,6 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { PgBossClient, PgBossClientFactory } from "#server/adapters/client.ts";
-import { defaultClientFactory } from "#server/adapters/defaultClientFactory.ts";
 import type { PgBossError } from "#server/error.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
@@ -64,7 +63,7 @@ export const scopedClient = storyKit({
 				Effect.gen(function* () {
 					story.tell(`${name} acquires a ${options.client} jobs client${options.pending ? " whose startup response is held" : ""}`);
 					const scope = yield* Scope.fork(engine.owner);
-					const factory = options.client === "testing" ? makePgBossTesting().clientFactory : defaultClientFactory;
+					const factory = options.client === "testing" ? makePgBossTesting().clientFactory : yield* JobsClientFactory;
 					const clientFactory: PgBossClientFactory = (settings) => {
 						const client = factory(settings);
 						return options.pending === true ? holdStartup(client, engine.entered, engine.resume) : client;

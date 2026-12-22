@@ -1,7 +1,7 @@
 import { Clock, Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
-import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
+import { untilWork } from "#test/workers.ts";
 
 export const passTime = Effect.fnUntraced(function* (engine: DatabaseEngine, duration: Duration.Input) {
 	const millis = Duration.toMillis(Duration.fromInputUnsafe(duration));
@@ -34,9 +34,12 @@ export function timeVerbs(engine: DatabaseEngine, tell: (line: string) => void) 
 			tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass on the runtime and PostgreSQL clocks`);
 			return passTime(engine, duration);
 		},
-		untilWakeScheduled: (duration: Duration.Input) => {
-			tell(`wait until a worker schedules its wake in ${Duration.format(Duration.fromInputUnsafe(duration))}`);
-			return untilTimer(duration);
+		untilWakeScheduled: (within: Duration.Input) => {
+			tell(`wait until a pg-boss worker has set a timer to wake within ${Duration.format(Duration.fromInputUnsafe(within))}`);
+			const latest = Duration.toMillis(Duration.fromInputUnsafe(within));
+			return untilWork(engine.work, () => (engine.clock.delays.some((delay) => delay > 0 && delay <= latest) ? true : undefined)).pipe(
+				Effect.timeout("20 seconds"),
+			);
 		},
 	};
 }
