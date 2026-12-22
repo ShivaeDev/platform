@@ -65,6 +65,7 @@
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/skills": "workspace:*",
 		"@vitest/coverage-v8": "catalog:",
+		"@typescript/native": "catalog:",
 		"browserslist": "catalog:",
 		"knip": "catalog:",
 		"sort-package-json": "catalog:",
@@ -76,7 +77,6 @@
 		"@effect/vitest": "catalog:",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
-		"@typescript/native": "catalog:",
 		"effect": "catalog:",
 		"vitest": "catalog:"
 	},
