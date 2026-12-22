@@ -59,7 +59,7 @@ biomeStory.it(
 		presetInstalled(),
 		repositoryHas(
 			...["src/core.ts", "src/cli.ts"].map((path) => ({
-				content: 'Date.now();\nnew Date();\nMath.random();\nconsole.log("message");\nvoid process.env;\nvoid process["env"];\n',
+				content: 'Date.now();\nnew Date();\nMath.random();\nconsole.log("message");\nvoid process.env;\nvoid process["env"];\nvoid process?.env;\n',
 				path,
 			})),
 		),
@@ -75,12 +75,14 @@ biomeStory.it(
 				"src/cli.ts:4",
 				"src/cli.ts:5",
 				"src/cli.ts:6",
+				"src/cli.ts:7",
 				"src/core.ts:1",
 				"src/core.ts:2",
 				"src/core.ts:3",
 				"src/core.ts:4",
 				"src/core.ts:5",
 				"src/core.ts:6",
+				"src/core.ts:7",
 			]),
 		);
 	},
