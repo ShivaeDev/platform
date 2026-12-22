@@ -43,6 +43,8 @@ export const open = Effect.fn("VitestRerun.open")(function* (vitestArgs: readonl
 		),
 		(instance) => Effect.promise(() => instance.close()),
 	);
+	// Every project appends the same default excludes to the one list they share, so a large workspace matches each source file against thousands of repeated patterns.
+	vitest.config.coverage.exclude = [...new Set(vitest.config.coverage.exclude)];
 	return {
 		errors,
 		read: (): AttemptResult => ({ coverage, files: vitest.state.getFiles(), root: vitest.config.root }),
