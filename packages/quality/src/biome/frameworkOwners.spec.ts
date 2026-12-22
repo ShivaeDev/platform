@@ -5,6 +5,8 @@ import { withMatchers } from "#testing/assertThat.ts";
 const RUN = "Run the process with runCommand or commandOutput from @shivaedev/command/runCommand.ts";
 const BOUNDARY = "Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts";
 const HANDLERS = "Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or toolHandlers(toolkit, handlers)";
+const SHARED_TAG = "Import the class of that name from @shivaedev/errors/taxonomy.ts";
+const OLD_FORM = "Write each operation as payload plus *run and list the operations in a defineModule";
 const MODULE_LEVEL = "Move it to module level and pass what it reads as props or arguments.";
 
 const REFUSED = [
@@ -31,6 +33,10 @@ const REFUSED = [
 		path: "src/test-support/database.ts",
 	},
 	{ line: "expect(orders).toEqual([]);", message: "put the expectation in the spec", path: "src/test-support/orders.ts" },
+	{ line: 'class Gone extends Data.TaggedError("NotFound")<{ readonly id: string }> {}', message: SHARED_TAG, path: "src/test-support/gone.ts" },
+	{ line: 'class Busy extends Schema.TaggedError<Busy>()("Conflict", {}) {}', message: SHARED_TAG, path: "src/server/adapters/busy.ts" },
+	{ line: 'export const Notes = contract("notes", { middleware: [Session], queries: [ListNotes] });', message: OLD_FORM, path: "src/notes.ts" },
+	{ line: 'export const page = adminPage({ contract: contract("stats", { commands: [Reset] }) });', message: OLD_FORM, path: "src/stats.ts" },
 	{ line: "export function Page() { const Row = () => <li />; return <Row />; }", message: MODULE_LEVEL, path: "src/Page.tsx" },
 	{ line: "export function useRows() { const useRow = () => 1; return useRow; }", message: MODULE_LEVEL, path: "src/useRows.ts" },
 ];
@@ -41,6 +47,11 @@ const ACCEPTED = [
 	{ line: "const answer = LanguageModel.generateText({ toolkit }); const tools = Tools.toLayer({ search });", path: "src/server/chat.ts" },
 	{ line: "const served = Notes.toLayer({ list });", path: "src/test-support/server.ts" },
 	{ line: 'const url = Config.Redacted("DATABASE_URL");', path: "src/server/database.ts" },
+	{ line: 'class Missing extends Schema.TaggedError<Missing>()("NoteMissing", {}) {}', path: "src/server/missing.ts" },
+	{ line: 'export const Feed = contract("feed", { streams: [Watch] });', path: "src/feed.ts" },
+	{ line: 'export const Live = contract("platform.live", { queries: [Version] });', path: "src/live.ts" },
+	{ line: 'export const Notes = contract("notes", { queries: [ListNotes] });', path: "src/generated/client/notes.ts" },
+	{ line: 'export const Fake = contract("fake", { queries: [ListNotes] });', path: "src/test-support/fake.ts" },
 	{ line: 'orders.it("ships", [], function* () { expect(yield* shipped()).toEqual([]); });', path: "src/test-support/shipping.ts" },
 ];
 
