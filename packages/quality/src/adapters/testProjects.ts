@@ -42,7 +42,7 @@ function workerCount({ connectionBudget = 80, connectionsPerWorker = 14, maxWork
 
 export function testProjects(options: TestProjectsOptions = {}): TestUserConfig {
 	const { coverage = false } = options;
-	const equalityTesters = fileURLToPath(import.meta.resolve("#adapters/equalityTesters.config.ts"));
+	const equalityTesters = fileURLToPath(import.meta.resolve("#equalityTesters.ts"));
 	const output = Effect.runSync(TestOutput.pipe(Effect.provide(TestOutput.layer)));
 	return {
 		// Re-evaluating every shared module once per file cost Tally's suite about a third of its wall time; forks still give each worker its own process.
@@ -106,7 +106,6 @@ export function testProjects(options: TestProjectsOptions = {}): TestUserConfig 
 		],
 		setupFiles: [equalityTesters],
 		...output,
-		// Tests that start real servers, browsers or CLIs need seconds on a busy CI runner, and Vitest's 5s default fails them for load, not behavior.
 		testTimeout: 30_000,
 	};
 }
