@@ -1,9 +1,9 @@
 import type { PgPoolConfig } from "@effect/sql-pg/PgClient";
 import { Redacted } from "effect";
 
-function isDecodableHost(hostname: string): boolean {
-	const runs = hostname.match(/(?:%[\da-f]{2})+/giu) ?? [];
-	if (hostname.replace(/(?:%[\da-f]{2})+/giu, "").includes("%")) {
+function isDecodable(text: string): boolean {
+	const runs = text.match(/(?:%[\da-f]{2})+/giu) ?? [];
+	if (text.replace(/(?:%[\da-f]{2})+/giu, "").includes("%")) {
 		return false;
 	}
 	const encoder = new TextEncoder();
@@ -15,7 +15,13 @@ function isDecodableHost(hostname: string): boolean {
 	});
 }
 
-export function databaseAddress(value: Redacted.Redacted<string>): Pick<PgPoolConfig, "host" | "port"> {
+function databaseOf(url: URL): Pick<PgPoolConfig, "database"> {
+	const path = url.pathname.replace(/^\//u, "");
+	const database = url.searchParams.getAll("dbname").at(-1) ?? (isDecodable(path) ? decodeURIComponent(path) : "");
+	return database === "" ? {} : { database };
+}
+
+export function databaseAddress(value: Redacted.Redacted<string>): Pick<PgPoolConfig, "database" | "host" | "port"> {
 	const address = Redacted.value(value);
 	if (!URL.canParse(address)) {
 		return {};
@@ -25,7 +31,7 @@ export function databaseAddress(value: Redacted.Redacted<string>): Pick<PgPoolCo
 		return {};
 	}
 	const rawHostname = url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname;
-	if (!isDecodableHost(rawHostname)) {
+	if (!isDecodable(rawHostname)) {
 		return {};
 	}
 	const hostname = decodeURIComponent(rawHostname);
@@ -37,6 +43,7 @@ export function databaseAddress(value: Redacted.Redacted<string>): Pick<PgPoolCo
 		return {};
 	}
 	return {
+		...databaseOf(url),
 		...(host === "" && !url.searchParams.has("host") ? {} : { host }),
 		...(port === undefined ? {} : { port }),
 	};

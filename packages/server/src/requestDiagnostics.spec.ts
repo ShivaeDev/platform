@@ -20,8 +20,8 @@ notesApp.it(
 			["the old API's", () => serverSpan("POST /old-api"), { attributes: { "http.route": "/old-api" }, ...caller }],
 			["one no route matches", () => serverSpan("POST"), { attributes: expect.not.objectContaining({ "http.route": expect.anything() }) }],
 			[
-				"the host's and the database's",
-				() => exportedSpanNamesWithPrefixes("Server.", "Sql."),
+				"the host's and the database's, and none of the check of secret fields",
+				() => exportedSpanNamesWithPrefixes("Errors.", "Server.", "Sql."),
 				[
 					"Server.hostTransport",
 					"Server.prerenderedPages",
