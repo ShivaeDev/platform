@@ -605,14 +605,16 @@ A WebView's live queries subscribe over the shared WebSocket client. `storedCred
 
 The mount serves the Better Auth addresses that the declaration needs and answers every other one with HTTP 404, also one that an update of Better Auth adds. There is nothing to configure: an application that declares no `emailAndPassword` has no password addresses.
 
-| The declaration has         | Addresses under `/api/auth`                                                                                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| anything                    | `/get-session`, `/sign-out`, `/update-user`, `/update-session`, `/list-sessions`, `/revoke-session`, `/revoke-sessions`, `/revoke-other-sessions`, `/error`                                  |
-| `emailAndPassword.enabled`  | `/sign-in/email`, `/sign-up/email`, `/request-password-reset`, `/reset-password`, `/reset-password/:token`, `/change-password`, `/change-email`, `/send-verification-email`, `/verify-email` |
-| a social or OAuth provider  | `/sign-in/social`, `/callback/:id`                                                                                                                                                           |
-| a plugin other than `admin` | the plugin's own addresses, such as `/sign-in/magic-link`                                                                                                                                    |
+| The declaration has        | Addresses under `/api/auth`                                                                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| anything                   | `/get-session`, `/sign-out`, `/update-user`, `/update-session`, `/list-sessions`, `/revoke-session`, `/revoke-sessions`, `/revoke-other-sessions`, `/error`                                  |
+| `emailAndPassword.enabled` | `/sign-in/email`, `/sign-up/email`, `/request-password-reset`, `/reset-password`, `/reset-password/:token`, `/change-password`, `/change-email`, `/send-verification-email`, `/verify-email` |
+| a social or OAuth provider | `/sign-in/social`, `/callback/:id`                                                                                                                                                           |
+| the OAuth provider plugin  | `/oauth2/authorize`, `/oauth2/consent`, `/oauth2/continue`, `/oauth2/introspect`, `/oauth2/public-client`, `/oauth2/register`, `/oauth2/revoke`, `/oauth2/token`                             |
+| the JWT plugin             | `/jwks`                                                                                                                                                                                      |
+| any other plugin           | the plugin's own addresses, such as `/sign-in/magic-link`                                                                                                                                    |
 
-No application serves the admin plugin's addresses, account linking (`/link-social`, `/unlink-account`), the provider accounts and their tokens (`/list-accounts`, `/account-info`, `/get-access-token`, `/refresh-token`), `/delete-user`, `/verify-password` or `/ok`. Server code reaches them through `auth.api`, which the mount leaves open.
+No application serves the admin plugin's addresses, the ones that manage OAuth clients and consents (such as `/oauth2/update-client`), `/oauth2/userinfo`, `/oauth2/end-session`, the JWT plugin's `/token`, account linking (`/link-social`, `/unlink-account`), the provider accounts and their tokens (`/list-accounts`, `/account-info`, `/get-access-token`, `/refresh-token`), `/delete-user`, `/verify-password` or `/ok`. Server code reaches them through `auth.api`, which the mount leaves open.
 
 ### Decide who may sign in
 
