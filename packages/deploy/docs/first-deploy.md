@@ -61,4 +61,4 @@ Railway gives a process 75 seconds to stop. A job that needs longer than 60 seco
 
 ## On another host
 
-The app is two Node processes, `pnpm start` and `pnpm worker`, after `pnpm build` and `pnpm migrate`. The [server guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) says which variables they read and how to name your proxy. If the database is reached over the internet, end its `DATABASE_URL` with `?sslmode=verify-full`.
+The app is two Node processes, `pnpm start` and `pnpm worker`, after `pnpm build` and `pnpm migrate`. The [server guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) says which variables they read and how to name your proxy. If the database is reached over the internet, end its `DATABASE_URL` with `?sslmode=verify-full`. If your own certificate authority signed the database's certificate, start every process with `NODE_EXTRA_CA_CERTS=/path/to/ca.pem`.
