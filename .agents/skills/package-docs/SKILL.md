@@ -48,7 +48,7 @@ Name the two H2 sections in words that fit the package; the split is what matter
 - Do not hard-wrap Markdown prose. Keep each prose paragraph on one source line, including inside lists; preserve Markdown structure and line breaks in literal code and output.
 - A code block shows the code or output exactly as it really is or prints, with no explanation inside it; the prose under the block says what the reader is looking at.
 - Name packages without versions, in install commands and in prose: `pnpm add @shivaedev/sql effect @effect/sql-pg`, never `effect@4.0.5`. The package manifest's peer ranges decide what resolves, and a version written in a README drifts with every release.
-- Every behavior the README states has a test that fails without it.
+- The package's stories prove what the README promises. Leave out a detail that no reader needs instead of writing a test for it.
 - npm renders the README too. Use absolute URLs for images; GitHub renders Mermaid, npm shows it as a code block, so keep the text around a diagram readable without it.
 
 ## docs/
