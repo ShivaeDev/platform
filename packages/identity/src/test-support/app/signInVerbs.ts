@@ -176,15 +176,13 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				tell(`${name} asks for a password reset`);
 				yield* authRequest(host, "request-password-reset", { origin: host.baseUrl }, { email: emailOf(name) });
 			}),
-		resetPassword: (name: string, members: readonly string[]) =>
+		resetPassword: (name: string) =>
 			Effect.gen(function* () {
-				tell(`${name} resets the password in a request that names ${members.join(", ")} as members`);
-				const token = state.resets.tokens.get(name) ?? "no token arrived";
-				const headers = { origin: host.baseUrl, [MEMBER_HEADER]: members.join(",") };
-				const { body, status } = yield* authRequest(host, "reset-password", headers, { newPassword: NEW_PASSWORD, token });
+				tell(`${name} sets a new password`);
+				const token = state.resetTokens.get(name) ?? "no token arrived";
+				const { body, status } = yield* authRequest(host, "reset-password", { origin: host.baseUrl }, { newPassword: NEW_PASSWORD, token });
 				return answerWords(status, body, "changed");
 			}),
-		resetSteps: () => Effect.sync(() => [...state.resets.steps]),
 		revokesUnlisted: () => {
 			tell("the app ends the sessions of everyone the list leaves out");
 			return answered(host.revokeUnadmitted);

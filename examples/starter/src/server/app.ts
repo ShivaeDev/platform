@@ -6,6 +6,6 @@ import { postgresSettings } from "#server/postgresSettings.ts";
 
 export const app = {
 	database: { migrationsTable: "app_migrations", settings: postgresSettings },
-	jobs: { client: pgBossLayer({ migrate: false, stop: { timeout: 65_000 } }), runIn: "worker", services: mailerLayer() },
+	jobs: { client: pgBossLayer(), runIn: "worker", services: mailerLayer() },
 	modules: serverModules,
 } satisfies AppDescription;

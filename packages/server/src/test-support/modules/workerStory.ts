@@ -46,9 +46,7 @@ export const moduleWorkers = storyKit({
 				return {
 					database: {},
 					jobs: {
-						client: pgBossLayer({ connectionString: database.url, migrate: false }).pipe(
-							Layer.provide(Layer.succeed(JobsClientFactory, clientFactory)),
-						),
+						client: pgBossLayer({ connectionString: database.url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, clientFactory))),
 						runIn: "worker",
 					},
 					modules: appModules([publishingModule, indexingModule, memberCardsModule]),

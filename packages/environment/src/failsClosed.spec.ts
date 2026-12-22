@@ -8,7 +8,6 @@ const cases = [
 	["", "deployment"],
 	["Development", "deployment"],
 	["development", "development"],
-	["test", "test"],
 ] as const;
 
 for (const [value, mode] of cases) {

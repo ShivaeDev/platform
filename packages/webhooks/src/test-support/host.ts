@@ -108,7 +108,7 @@ function hostLayer(state: InboxState) {
 			state.testing = testing;
 			const app = {
 				database: {},
-				jobs: { client: pgBossLayer({ migrate: false }), runIn: "web" as const },
+				jobs: { client: pgBossLayer(), runIn: "web" as const },
 				modules: appModules([
 					{
 						migrations: { components: [pgBossSchema(), webhookReceipts()], loader: Migrator.fromRecord({}) },

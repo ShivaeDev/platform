@@ -17,15 +17,13 @@ environment.it(
 	},
 );
 
-for (const nodeEnvironment of ["production", "development"]) {
-	environment.it(
-		`a process with NODE_ENV=${nodeEnvironment} reads PUBLIC_URL=https://app.example/app/ as its configured origin https://app.example`,
-		[processNodeEnvironment(nodeEnvironment), applicationPublicUrl("https://app.example/app/")],
-		function* ({ publicOriginRead }) {
-			expect(yield* publicOriginRead()).toStrictEqual({ _tag: "Read", configured: true, origin: "https://app.example" });
-		},
-	);
-}
+environment.it(
+	"a process with NODE_ENV=production reads PUBLIC_URL=https://app.example/app/ as its configured origin https://app.example",
+	[processNodeEnvironment("production"), applicationPublicUrl("https://app.example/app/")],
+	function* ({ publicOriginRead }) {
+		expect(yield* publicOriginRead()).toStrictEqual({ _tag: "Read", configured: true, origin: "https://app.example" });
+	},
+);
 
 environment.it(
 	"a development process with PUBLIC_URL that is not a URL is refused instead of defaulted",

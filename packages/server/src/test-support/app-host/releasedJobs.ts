@@ -66,7 +66,7 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 	const client = Layer.unwrap(
 		Effect.gen(function* () {
 			const factory = yield* JobsClientFactory;
-			return pgBossLayer({ connectionString: state.database.url, migrate: false }).pipe(
+			return pgBossLayer({ connectionString: state.database.url }).pipe(
 				Layer.provide(
 					Layer.succeed(JobsClientFactory, (settings) => {
 						const created = factory(settings);

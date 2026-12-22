@@ -5,6 +5,7 @@ import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { defineQueue, RetryAt } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
@@ -34,6 +35,7 @@ export const Api = contract("clock", {
 export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 	const database = yield* PostgresTestDatabase;
 	const migrations = {
+		components: [pgBossSchema()],
 		loader: Migrator.fromRecord({
 			"001_notes": SqlClient.SqlClient.use(
 				(sql) => sql`create table notes (id serial primary key, title text not null, written_at double precision not null)`,

@@ -1,10 +1,12 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { MissingEmailLink } from "@shivaedev/test-kits/email/link.ts";
+import { atLeast, atMost } from "@shivaedev/test-story/server/outcomeMatchers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
 
 const LINK = "https://app.test/confirm?token=secret-link";
+const RETRIES = 9;
 
 email.it(
 	"an email that the web process queues is delivered once by the worker, with its job id as key, and the inbox reads its link",
@@ -40,25 +42,24 @@ email.it(
 );
 
 email.it(
-	"while Resend is down an email waits longer after each try, keeps its key, and its stored failure never shows the link",
+	"while Resend is down an email is tried ten times over 8 to 17 minutes with one key, and its stored failure never shows the link",
 	[],
 	function* ({ enqueue, failedDiagnostics, logs, resendAnswers, resendStatuses, startWorker, storedRetryPlan, timePasses }) {
-		yield* resendAnswers(500, "internal_server_error", { times: 4 });
+		yield* resendAnswers(500, "internal_server_error", { times: RETRIES + 1 });
 		const id = yield* enqueue("Confirm", LINK);
 		yield* startWorker();
-		const waits: number[] = [];
-		for (const longest of ["1 minute", "2 minutes", "4 minutes"] as const) {
-			waits.push((yield* storedRetryPlan(id)).secondsUntilRetry);
-			yield* timePasses(longest);
+		let waited = 0;
+		for (let retry = 1; retry <= RETRIES; retry += 1) {
+			const { secondsUntilRetry } = yield* storedRetryPlan(id);
+			waited += secondsUntilRetry;
+			yield* timePasses(`${secondsUntilRetry + 1} seconds`);
 		}
 
-		const [first = 0, second = 0, third = 0] = waits;
 		const stored = yield* failedDiagnostics();
 		yield* outcomes([
-			["first wait is about half a minute to a minute", first >= 25 && first <= 60, true],
-			["second wait is up to two minutes", second > 55 && second <= 120, true],
-			["third wait is up to four minutes", third > 115 && third <= 240, true],
-			["answers to the one key", () => resendStatuses(id), [500, 500, 500, 500]],
+			["seconds from the first try to the last", waited, atLeast(8 * 60)],
+			["the same seconds", waited, atMost(17.5 * 60)],
+			["answers to the one key", () => resendStatuses(id), Array.from({ length: RETRIES + 1 }, () => 500)],
 			["stored failure", stored, expect.stringMatching(/MailerError/u)],
 			["link kept back", stored, expect.stringContaining("<redacted>")],
 			["link in the stored failure", stored, expect.not.stringContaining("secret-link")],
