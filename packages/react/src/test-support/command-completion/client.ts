@@ -1,12 +1,12 @@
 import { Deferred, Effect, Schema } from "effect";
 import { collection } from "@shivaedev/changes/keys.ts";
-import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { layerLiveMemoryProtocol } from "@shivaedev/test-kits/contract/liveMemoryProtocol.ts";
-import { settledBeside } from "#test/settledBeside.ts";
+import { signalBeside } from "#test/signalBeside.ts";
 
 export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", { reason: Schema.String }) {}
 const rows = collection("completion-rows", Schema.String);
@@ -70,12 +70,12 @@ export function completionClient() {
 	);
 	const connection = makeClient({ completions: Commands }, { protocol: layerLiveMemoryProtocol(Commands, handlers), url: "memory://completions" });
 	const api = connection.api.completions;
-	const settled = settledBeside(() => ({
+	const activity = signalBeside(clientActivity(connection), () => ({
 		awaitingReruns: Deferred.isDoneUnsafe(rereading) && !Deferred.isDoneUnsafe(refetch) ? undefined : 0,
 		commands: [...commands.values()].filter(({ arrived, ended }) => Deferred.isDoneUnsafe(arrived) && !Deferred.isDoneUnsafe(ended)).length,
 	}));
 	return {
-		activity: activityScreenSignal(clientActivity(connection), settled),
+		activity,
 		command: commandFor,
 		finished,
 		list: api.list.query(),

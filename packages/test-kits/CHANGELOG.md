@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.44.0 - 2026-12-22
+
+### Changed
+
+- `expireIn`, `expireAfter` and the controller's expiry no longer refuse to run on a pg-boss schema version they were not written for.
+
+### Fixed
+
+- `fakeUpdates(...).pending` stays busy while the app refuses a forged update, until the app's report leaves for the host, so a story that settles no longer reads the reports too early on a busy machine.
+
+### Breaking
+
+- The `pg-boss` peer moves from 12.40.1 to 12.42.1. Install `pg-boss@12.42.1`.
+- The `better-auth` peer moves from 1.7.29 to 1.7.30 and the `@capgo/capacitor-updater` peer from 8.54.0 to 8.54.3. Install `better-auth@1.7.30` and `@capgo/capacitor-updater@8.54.3`.
+- `fakeUpdates(...).pageScriptInstalls(name)` takes only the name. The script always hands the plugin a seal of its own, so drop the options and expect `"refused"`. No story can replay a page that the host sealed any more.
+- `fakeUpdates(...).publishes(name, { forged })` no longer takes `"altered"`. Use `"signed with another key"`, which the app refuses for the same reason.
+
 ## 0.43.0 - 2026-12-22
 
 ### Added

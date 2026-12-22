@@ -74,7 +74,7 @@ export const adminSessionsOpen = adminSessions.trait(
 		Object.assign(engine, screen);
 		engine.driver = screenDriver({
 			act: reactAct,
-			activity: screen.activity(),
+			activity: screen.activity,
 			pending: screen.pending,
 			root: screen.view.container,
 			tell: () => undefined,

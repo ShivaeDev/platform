@@ -1,5 +1,4 @@
 import { Deferred, Effect } from "effect";
-import { activityScreenSignal } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { Notice } from "#client/notices.ts";
 import { type FeatureScreen, FeedbackView } from "#test/feedback-path/view.tsx";
@@ -54,7 +53,7 @@ export function feedbackVerbs(state: State, screen: Screen) {
 	function settle(pending: () => boolean) {
 		return Effect.suspend(() => {
 			const { client } = session(state);
-			return settleScreen(view(state).container, pending, screen.tell, activityScreenSignal(client.activity, client.settled));
+			return settleScreen(view(state).container, pending, screen.tell, client.activity);
 		});
 	}
 	function listPending() {

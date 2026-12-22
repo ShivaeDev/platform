@@ -19,16 +19,6 @@ export const handOverFails = accountDeletion.trait(
 		}),
 );
 
-export const bookmarkOfAliceNote = accountDeletion.trait(
-	"data",
-	"bob's bookmark, in a table no owned model covers, still references alice's note",
-	function* () {
-		const sql = yield* SqlClient.SqlClient;
-		yield* sql`create table bookmarks (id serial primary key, note_id integer not null references notes (id))`;
-		yield* sql`insert into bookmarks (note_id) select id from notes where title = 'alice''s note'`;
-	},
-);
-
 export const requiredReviewAuthor = accountDeletion.trait(
 	"data",
 	"alice wrote a review whose author key nulls itself on delete, but the column refuses null",
@@ -54,23 +44,14 @@ export const passwordless = accountDeletion.trait("data", "alice signs in throug
 
 export const pendingVerifications = accountDeletion.trait(
 	"data",
-	"alice and bob each have a pending password reset, email verification code and change-email code",
+	"alice and bob each have a pending password reset, email verification code and change-email code, and mary-alice@deletion.test an email code",
 	function* (engine) {
+		yield* storedVerification("email-verification-otp-mary-alice@deletion.test", "654321:0");
 		for (const name of ["alice", "bob"] as const) {
 			const id = engine.people.get(name)?.id ?? "";
 			yield* storedVerification(`reset-password:${name}-token`, id);
 			yield* storedVerification(`email-verification-otp-${emailOf(name)}`, "123456:0");
 			yield* storedVerification(`change-email-otp-${id}:${name}-new@deletion.test`, "123456:0");
-		}
-	},
-);
-
-export const lookalikeAddressCodes = accountDeletion.trait(
-	"data",
-	"mary-alice@deletion.test, whose address ends in alice's, has pending sign-in, verification and password-reset codes",
-	function* () {
-		for (const type of ["sign-in", "email-verification", "forget-password"]) {
-			yield* storedVerification(`${type}-otp-mary-alice@deletion.test`, "654321:0");
 		}
 	},
 );

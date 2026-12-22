@@ -2,7 +2,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { username } from "better-auth/plugins";
 import { Effect, Option, Stream } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { activityScreenSignal, type ClientActivityState, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
@@ -31,15 +31,15 @@ type ScreenSignal = ReturnType<typeof activityScreenSignal>;
 
 type Engine = Effect.Success<typeof usersEngine> & {
 	actor: string;
-	activity: Option.Option<(settled?: (state: ClientActivityState) => boolean) => ScreenSignal>;
+	activity: Option.Option<ScreenSignal>;
 	container: Option.Option<HTMLElement>;
 	readonly sessions: Map<string, Headers>;
 };
 
-function driverFor(engine: Engine, tell: (line: string) => void, settled?: (state: ClientActivityState) => boolean) {
+function driverFor(engine: Engine, tell: (line: string) => void) {
 	// The view's client exists only once the screen opens, after the verbs are made.
 	function signal() {
-		return Option.getOrThrow(engine.activity)(settled);
+		return Option.getOrThrow(engine.activity);
 	}
 	return screenDriver({
 		act: async (action) => {
@@ -59,7 +59,7 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 		create: () =>
 			Effect.map(engineEffect, (engine) => ({
 				...engine,
-				activity: Option.none<(settled?: (state: ClientActivityState) => boolean) => ScreenSignal>(),
+				activity: Option.none<ScreenSignal>(),
 				actor: "alice",
 				container: Option.none<HTMLElement>(),
 				sessions: new Map<string, Headers>(),
@@ -70,7 +70,6 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 		stages: ["users", "caller", "screen", "page"],
 		verbs: (engine, story) => {
 			const driver = driverFor(engine, story.tell);
-			const idle = driverFor(engine, story.tell, isClientIdle);
 			return {
 				alert: () => Effect.sync(() => screenOf(engine).querySelector('[role="alert"]')?.textContent ?? "no alert"),
 				assignFromAnotherClient: (actor: string, userId: string, role: typeof Access.Role.Type) => {
@@ -124,7 +123,7 @@ function usersScreenKit(engineEffect: typeof usersEngine) {
 				noteOwners: () => engine.noteOwners,
 				openDeletion: (name: string) => driver.within(rowOf(engine, name)).click({ name: `Delete ${name}@app.test`, role: "button" }),
 				previousUsers: () => Effect.andThen(driver.click({ name: "Previous users", role: "button" }), driver.settle()),
-				refreshUsers: () => Effect.andThen(driver.click({ name: "Refresh users", role: "button" }), idle.settle()),
+				refreshUsers: () => Effect.andThen(driver.click({ name: "Refresh users", role: "button" }), driver.settle()),
 				registerPastTheApp: (name: string) => {
 					story.tell(`${name} registers through the auth adapter, so no live update announces the new account`);
 					return Effect.asVoid(engine.register(name, "user"));
@@ -172,7 +171,7 @@ const openView = Effect.fnUntraced(function* (engine: Engine) {
 	const protocol = yield* engine.protocolAs(engine.actor);
 	const runtime = yield* clientRuntime;
 	const client = makeClient({ users: UsersPage.contract }, { protocol, runtime, url: "http://localhost/rpc" });
-	engine.activity = Option.some((settled) => activityScreenSignal(clientActivity(client), settled));
+	engine.activity = Option.some(activityScreenSignal(clientActivity(client)));
 	const view = yield* render(
 		<UsersView
 			changeRole={client.Client.runtime.fn(client.api.users.changeRole.run)}

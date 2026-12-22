@@ -1,14 +1,7 @@
 import { Effect, PubSub, Stream } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import {
-	type ActiveClient,
-	activityScreenSignal,
-	type ClientActivityState,
-	type ConnectionStatus,
-	clientActivity,
-	isClientSettled,
-} from "@shivaedev/contract/clientActivity.ts";
+import { type ActiveClient, activityScreenSignal, type ConnectionStatus, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
 
 const NO_CONNECTION: { readonly connectionStatus: ConnectionStatus; readonly pending: boolean } = {
@@ -49,17 +42,15 @@ export const connectionActivity = Effect.fnUntraced(function* <
 	const connections = yield* PubSub.unbounded<ActiveClient>({ replay: 1 });
 	let latest: ActiveClient | undefined;
 	let synced: Effect.Effect<void, TError | TRuntimeError> = Effect.void;
-	function signalOf(connection: ActiveClient, settled: (state: ClientActivityState) => boolean) {
-		return activityScreenSignal(clientActivity(connection), settled);
+	function signalOf(connection: ActiveClient) {
+		return activityScreenSignal(clientActivity(connection));
 	}
+	const followed = Stream.switchMap(Stream.fromPubSub(connections), signalOf);
+	const states = Stream.suspend(() => (latest === undefined ? Stream.concat(Stream.make(NO_CONNECTION), followed) : followed));
 	return {
-		activity: (settled: (state: ClientActivityState) => boolean = isClientSettled) => {
-			const followed = Stream.switchMap(Stream.fromPubSub(connections), (connection) => signalOf(connection, settled));
-			return Object.assign(
-				Stream.suspend(() => (latest === undefined ? Stream.concat(Stream.make(NO_CONNECTION), followed) : followed)),
-				{ current: Effect.suspend(() => (latest === undefined ? Effect.succeed(NO_CONNECTION) : signalOf(latest, settled).current)) },
-			);
-		},
+		activity: Object.assign(states, {
+			current: Effect.suspend(() => (latest === undefined ? Effect.succeed(NO_CONNECTION) : signalOf(latest).current)),
+		}),
 		app: recorded(app, (connection, sync) => {
 			latest = connection;
 			synced = sync;

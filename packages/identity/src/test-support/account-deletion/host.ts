@@ -51,7 +51,7 @@ export const accountDeletionHost = Effect.fnUntraced(function* (plan: HandOverPl
 		logger: { disabled: true },
 		plugins: [admin(), testUtils()],
 		session: { disableSessionRefresh: true },
-		user: { changeEmail: { enabled: true }, deleteUser: { enabled: true } },
+		user: { deleteUser: { enabled: true } },
 	};
 	yield* migrateBetterAuth({ options });
 	const store = Layer.succeed(Store, yield* Store.pipe(Effect.provide(memoryStore)));

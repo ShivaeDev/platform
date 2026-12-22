@@ -2,7 +2,7 @@ import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router"
 import { Cause, Clock, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { TestClock } from "effect/testing";
-import { activityScreenSignal, clientActivity, isClientIdle } from "@shivaedev/contract/clientActivity.ts";
+import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -61,13 +61,13 @@ function opened(state: State) {
 	return { connection: state.connection, container: state.view.container, location };
 }
 
-function driver(state: State, screen: Screen, settledWhen?: typeof isClientIdle) {
+function driver(state: State, screen: Screen) {
 	const { connection, container } = opened(state);
-	return screen.driver(container, activityScreenSignal(clientActivity(connection), settledWhen));
+	return screen.driver(container, activityScreenSignal(clientActivity(connection)));
 }
 
-function settled<A>(state: State, screen: Screen, action: () => Effect.Effect<A>, settledWhen?: typeof isClientIdle) {
-	return Effect.suspend(action).pipe(Effect.andThen(Effect.suspend(() => driver(state, screen, settledWhen).settle())));
+function settled<A>(state: State, screen: Screen, action: () => Effect.Effect<A>) {
+	return Effect.suspend(action).pipe(Effect.andThen(Effect.suspend(() => driver(state, screen).settle())));
 }
 
 export const sessionApps = storyKit(
@@ -147,7 +147,7 @@ export const sessionApps = storyKit(
 			pageSaw: () => Effect.sync(() => opened(state).container.querySelector("[data-page-saw]")?.textContent ?? "no page"),
 			path: () => Effect.sync(() => opened(state).location().pathname),
 			pressRenderAgain: () => settled(state, screen, () => driver(state, screen).click({ name: "Render again", role: "button" })),
-			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" }), isClientIdle),
+			pressRetry: () => settled(state, screen, () => driver(state, screen).click({ name: "Retry", role: "button" })),
 			pressTryAgain: () => settled(state, screen, () => driver(state, screen).click({ name: "Try again", role: "button" })),
 			returnTo: () => Effect.sync(() => new URLSearchParams(opened(state).location().search).get("returnTo") ?? "none"),
 			serverEndsSession: () =>

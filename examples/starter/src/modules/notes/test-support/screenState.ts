@@ -1,7 +1,6 @@
 import type { AnyRouter, RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { ClientActivityState } from "@shivaedev/contract/clientActivity.ts";
 import type { ClientModule } from "@shivaedev/react/client/module.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import type { Rendered } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -13,7 +12,7 @@ import type { appAuth } from "#test-support/appAuth.ts";
 import type { ScreenSurface } from "#test-support/screenState.ts";
 
 interface ScreenConnections {
-	readonly activity: (settled?: (state: ClientActivityState) => boolean) => ScreenSignal;
+	readonly activity: ScreenSignal;
 	readonly sync: Effect.Effect<void, unknown>;
 }
 

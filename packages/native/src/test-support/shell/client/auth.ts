@@ -22,7 +22,7 @@ export function makeAuth(options: { readonly baseUrl: string; readonly credentia
 		plugins: options.credential === undefined ? [] : [sessionCredentialPlugin(options.credential)],
 	});
 	const session = authSession(
-		readSession((signal) => client.getSession({ fetchOptions: { signal }, query: { disableCookieCache: true } })),
+		readSession((signal) => client.getSession({ fetchOptions: { signal } })),
 		{ remember: browserSessionMemory, runtime: Atom.runtime(Layer.empty) },
 	);
 	const actions: AuthActions = {

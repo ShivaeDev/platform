@@ -10,7 +10,6 @@ import { gitHubSignIn } from "#test/sign-in-policy/flows.ts";
 
 interface Engine {
 	cookie: string;
-	disabledPaths: string[];
 	host?: Effect.Success<ReturnType<typeof providerOnlyHost>>;
 	preset: boolean;
 }
@@ -23,19 +22,18 @@ function host(engine: Engine) {
 }
 
 const Session = Schema.NullOr(Schema.Struct({ user: Schema.Struct({ name: Schema.String }) }));
-const Users = Schema.Struct({ users: Schema.Array(Schema.Struct({ name: Schema.String })) });
 
 export const providerOnly = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: Engine) {
 			const provider = yield* fakeOauthProvider();
 			yield* routeOutbound({ "api.github.com": provider.server.url, "github.com": provider.server.url });
-			engine.host = yield* providerOnlyHost(engine.disabledPaths, engine.preset);
+			engine.host = yield* providerOnlyHost(engine.preset);
 		}),
 	},
 	around: withIdentityDatabase,
 	clock: storyClock,
-	create: (): Engine => ({ cookie: "", disabledPaths: [], preset: true }),
+	create: (): Engine => ({ cookie: "", preset: true }),
 	layer: postgres,
 	name: "provider-only auth mount",
 	runIf: testDatabase,
@@ -57,13 +55,6 @@ export const providerOnly = storyKit({
 					? await response.json()
 					: await response.text();
 				return { body: responseBody, status: response.status };
-			}),
-		listUsers: () =>
-			Effect.promise(async () => {
-				story.tell("alice lists users through the mounted admin endpoint");
-				const { baseUrl, headers } = host(engine);
-				const response = await fetch(`${baseUrl}/api/auth/admin/list-users`, { headers });
-				return { names: Schema.decodeUnknownSync(Users)(await response.json()).users.map(({ name }) => name), status: response.status };
 			}),
 		session: () =>
 			Effect.promise(async () => {

@@ -1,6 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { DateTime, Effect } from "effect";
-import { isClientIdle } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
@@ -17,7 +16,6 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { type ScreenSurface, screenView } from "#test-support/screenState.ts";
-import { settleScreen } from "#test-support/settleScreen.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 type Account = Effect.Success<ReturnType<typeof mintUser>>;
@@ -74,8 +72,7 @@ export const adminScreens = storyKit({
 				),
 			opensNoteStatistics: () => Effect.andThen(ui.clickControl({ name: "Note statistics", role: "link" }), ui.settle()),
 			queueFilter: () => Effect.sync(() => controls.selection({ label: "Queue" }).options.map(({ value }) => value)),
-			refreshesUsers: () =>
-				Effect.andThen(ui.clickControl({ name: "Refresh users", role: "button" }), settleScreen(engine, story.tell, isClientIdle)),
+			refreshesUsers: () => Effect.andThen(ui.clickControl({ name: "Refresh users", role: "button" }), ui.settle()),
 			roleControl: (name: string) => Effect.sync(() => (userRow(name).querySelector("select") === null ? "not offered" : "offered")),
 			roleSetPastTheApp: Effect.fn("AdminScreen.roleSetPastTheApp")(function* (name: string, role: typeof AppAccess.Role.Type) {
 				story.tell(`${name}'s role is set to ${role} through a user directory outside the app host, so no live update announces it`);
