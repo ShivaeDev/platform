@@ -15,8 +15,8 @@ import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { AUTH_TEST_SECRET, signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import { JobsWithRetry } from "#JobsWithRetry.ts";
-import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
+import { Jobs } from "#Jobs.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { adminPages } from "#server/adminPages.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 import { serveAdminPage } from "#server/serveAdminPage.ts";
@@ -56,7 +56,7 @@ const application = Effect.fnUntraced(function* <TOptions extends BetterAuthOpti
 		serveAdminPage(HandoverPage, Handover),
 		serveAdminPage(UsersPage, Users),
 		serveAdminPage(SessionsPage, Sessions),
-		serveAdminPage(JobsPageWithRetry, JobsWithRetry),
+		serveAdminPage(JobsPage, Jobs),
 	);
 	return {
 		admin,
