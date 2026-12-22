@@ -6,7 +6,6 @@ import { type Budget, budgetHeaders } from "#test/budgetHeaders.ts";
 import { pullRequestWrites } from "#test/pullRequestWrites.ts";
 
 export const DIFF = "diff --git a/README.md b/README.md\n+Widgets\n";
-export const LOGO = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 export const SECONDARY_LIMIT = "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.";
 const PAGE_SIZE = 2;
 const IssueTitle = Schema.fromJsonString(Schema.Struct({ title: Schema.String }));
@@ -71,13 +70,6 @@ export const fakeRepository = Effect.gen(function* () {
 		routes: {
 			...writes.routes,
 			...archive.routes,
-			contents: {
-				path: "/repos/acme/widgets/contents/:file",
-				reply: (request) =>
-					request.headers.accept === "application/vnd.github.raw"
-						? core({ chunks: [LOGO], headers: { "content-type": "application/vnd.github.raw" } })
-						: core({ body: { name: request.params.file, type: "file" } }),
-			},
 			editIssue: {
 				method: "PATCH",
 				path: "/repos/acme/widgets/issues/:number",

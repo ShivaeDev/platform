@@ -1,7 +1,7 @@
-import { Context, Effect, Schema, SchemaGetter, Stream } from "effect";
+import { Context, Effect, Schema, SchemaGetter } from "effect";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { GitHub } from "#github/service.ts";
-import type { ListOptions } from "#pagedLists.ts";
+import type { ListOptions } from "#ListOptions.ts";
 import { answered } from "#test/answered.ts";
 
 class TitlePrefix extends Context.Service<TitlePrefix, string>()("@shivaedev/github/test/TitlePrefix") {}
@@ -36,22 +36,5 @@ export function pagedReadVerbs(context: Context.Context<Context.Service.Identifi
 				return run(Effect.flatMap(GitHub, (service) => service.listBounded("/paged", Item, pageCap, settings(options, refuseAt))));
 			}),
 		pagedPacingCalls: () => Effect.sync(() => [...paced]),
-		streamPaged: (options: ListOptions = {}, take = 10) =>
-			Effect.suspend(() => {
-				tell(`the client streams up to ${take} items from /paged`);
-				return run(
-					Effect.gen(function* () {
-						const service = yield* GitHub;
-						const pages = yield* service.listPages("/paged", Item, settings(options));
-						const items = Stream.flatMap(pages, (page) => Stream.fromIterable(page.items));
-						return yield* Stream.runCollect(Stream.take(items, take));
-					}),
-				);
-			}),
-		streamPages: (options: ListOptions = {}) =>
-			Effect.suspend(() => {
-				tell("the client reads decoded pages from /paged");
-				return run(Effect.flatMap(GitHub, (service) => Effect.flatMap(service.listPages("/paged", Item, settings(options)), Stream.runCollect)));
-			}),
 	};
 }

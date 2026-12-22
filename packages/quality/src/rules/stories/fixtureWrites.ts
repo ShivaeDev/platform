@@ -1,4 +1,17 @@
-import ts from "typescript";
+import {
+	type CallExpression,
+	type Expression,
+	type ImportClause,
+	isCallExpression,
+	isIdentifier,
+	isImportDeclaration,
+	isNamedImports,
+	isNamespaceImport,
+	isPropertyAccessExpression,
+	isStringLiteral,
+	type Node,
+	type SourceFile,
+} from "@typescript/native/ast";
 
 const FS_MODULES: ReadonlySet<string> = new Set(["fs", "fs/promises", "node:fs", "node:fs/promises"]);
 const FIXTURE_WRITES: ReadonlySet<string> = new Set([
@@ -24,14 +37,14 @@ interface FsBindings {
 }
 
 export interface FixtureWrite {
-	readonly call: ts.CallExpression;
+	readonly call: CallExpression;
 	readonly name: string;
 }
 
-function fsImportsOf(source: ts.SourceFile): readonly ts.ImportClause[] {
+function fsImportsOf(source: SourceFile): readonly ImportClause[] {
 	return source.statements.flatMap((statement) =>
-		ts.isImportDeclaration(statement)
-		&& ts.isStringLiteral(statement.moduleSpecifier)
+		isImportDeclaration(statement)
+		&& isStringLiteral(statement.moduleSpecifier)
 		&& FS_MODULES.has(statement.moduleSpecifier.text)
 		&& statement.importClause !== undefined
 			? [statement.importClause]
@@ -39,14 +52,14 @@ function fsImportsOf(source: ts.SourceFile): readonly ts.ImportClause[] {
 	);
 }
 
-function addBindings(clause: ts.ImportClause, functions: Map<string, string>, namespaces: Set<string>): void {
+function addBindings(clause: ImportClause, functions: Map<string, string>, namespaces: Set<string>): void {
 	const bindings = clause.namedBindings;
-	for (const local of [clause.name, bindings !== undefined && ts.isNamespaceImport(bindings) ? bindings.name : undefined]) {
+	for (const local of [clause.name, bindings !== undefined && isNamespaceImport(bindings) ? bindings.name : undefined]) {
 		if (local !== undefined) {
 			namespaces.add(local.text);
 		}
 	}
-	for (const element of bindings !== undefined && ts.isNamedImports(bindings) ? bindings.elements : []) {
+	for (const element of bindings !== undefined && isNamedImports(bindings) ? bindings.elements : []) {
 		const imported = (element.propertyName ?? element.name).text;
 		if (imported === "promises") {
 			namespaces.add(element.name.text);
@@ -56,7 +69,7 @@ function addBindings(clause: ts.ImportClause, functions: Map<string, string>, na
 	}
 }
 
-function fsBindingsOf(source: ts.SourceFile): FsBindings {
+function fsBindingsOf(source: SourceFile): FsBindings {
 	const functions = new Map<string, string>();
 	const namespaces = new Set<string>();
 	for (const clause of fsImportsOf(source)) {
@@ -65,37 +78,37 @@ function fsBindingsOf(source: ts.SourceFile): FsBindings {
 	return { functions, namespaces };
 }
 
-function isFsNamespace(node: ts.Expression, bindings: FsBindings): boolean {
+function isFsNamespace(node: Expression, bindings: FsBindings): boolean {
 	return (
-		(ts.isIdentifier(node) && bindings.namespaces.has(node.text))
-		|| (ts.isPropertyAccessExpression(node) && node.name.text === "promises" && isFsNamespace(node.expression, bindings))
+		(isIdentifier(node) && bindings.namespaces.has(node.text))
+		|| (isPropertyAccessExpression(node) && node.name.text === "promises" && isFsNamespace(node.expression, bindings))
 	);
 }
 
-function fixtureWriteOf(callee: ts.Expression, bindings: FsBindings): string | undefined {
-	if (ts.isIdentifier(callee)) {
+function fixtureWriteOf(callee: Expression, bindings: FsBindings): string | undefined {
+	if (isIdentifier(callee)) {
 		return bindings.functions.get(callee.text);
 	}
-	if (ts.isPropertyAccessExpression(callee) && FIXTURE_WRITES.has(callee.name.text) && isFsNamespace(callee.expression, bindings)) {
+	if (isPropertyAccessExpression(callee) && FIXTURE_WRITES.has(callee.name.text) && isFsNamespace(callee.expression, bindings)) {
 		return callee.name.text;
 	}
 	return undefined;
 }
 
-export function fixtureWrites(source: ts.SourceFile): readonly FixtureWrite[] {
+export function fixtureWrites(source: SourceFile): readonly FixtureWrite[] {
 	const bindings = fsBindingsOf(source);
 	if (bindings.functions.size === 0 && bindings.namespaces.size === 0) {
 		return [];
 	}
 	const writes: FixtureWrite[] = [];
-	function visit(node: ts.Node): void {
-		if (ts.isCallExpression(node)) {
+	function visit(node: Node): void {
+		if (isCallExpression(node)) {
 			const name = fixtureWriteOf(node.expression, bindings);
 			if (name !== undefined) {
 				writes.push({ call: node, name });
 			}
 		}
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 	visit(source);
 	return writes;

@@ -1,17 +1,17 @@
+import { type CallExpression, type Expression, isCallExpression } from "@typescript/native/ast";
 import { Effect } from "effect";
-import ts from "typescript";
-import { importGraph } from "#imports/graph.ts";
+import { isTestCode } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
 import type { Origin } from "#rules/stories/collectionOrigins.ts";
-import { storyOrigins } from "#rules/stories/origins.ts";
 import { retryOption } from "#rules/stories/retryOption.ts";
-import { memberName, nodesWhere } from "#rules/stories/syntax.ts";
+import { storyProgram } from "#storyProgram.ts";
+import { memberName, nodesWhere } from "#ts7/rules/stories/syntax.ts";
 
 const BUILDERS = new Set(["each", "for", "extend", "runIf", "skipIf", "layer"]);
 const MESSAGE =
 	"Declares a test or suite retry. Remove the retry option: retries are global only and recorded by vitest-rerun, so flakes stay visible.";
 
-function optionsOf(call: ts.CallExpression, origin: Origin): readonly ts.Expression[] {
+function optionsOf(call: CallExpression, origin: Origin): readonly Expression[] {
 	if (origin === "story") {
 		return call.arguments.slice(3, 4);
 	}
@@ -21,31 +21,28 @@ function optionsOf(call: ts.CallExpression, origin: Origin): readonly ts.Express
 export const globalRetries = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
-			const graph = yield* importGraph(inputs);
-			const origins = storyOrigins(inputs, graph);
-			const retry = retryOption(origins.checker);
-			return inputs.sources.flatMap((file) => {
-				const source = origins.source(file.path);
-				if (source === undefined) {
-					return [];
-				}
-				const findings = nodesWhere(source, (node) => {
-					if (!ts.isCallExpression(node) || BUILDERS.has(memberName(node.expression) ?? "")) {
-						return false;
+			const { checker, origin, trees } = yield* storyProgram(inputs);
+			const retry = retryOption(checker);
+			return inputs.sources
+				.filter(({ path }) => isTestCode(path))
+				.flatMap((file) => {
+					const source = trees.get(file.path);
+					if (source === undefined) {
+						return [];
 					}
-					if (!node.arguments.slice(1, 4).some((argument) => retry(argument))) {
-						return false;
-					}
-					return optionsOf(node, origins.origin(node.expression)).some((argument) => retry(argument));
+					const findings = nodesWhere(source, (node) => {
+						if (!isCallExpression(node) || BUILDERS.has(memberName(node.expression) ?? "")) {
+							return false;
+						}
+						return optionsOf(node, origin(node.expression)).some((argument) => retry(argument));
+					});
+					return findings.map((node) => ({
+						file: file.path,
+						line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+						message: MESSAGE,
+					}));
 				});
-				return findings.map((node) => ({
-					file: file.path,
-					line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
-					message: MESSAGE,
-				}));
-			});
 		}),
 	description: "Test, suite and story retries are global only and recorded by vitest-rerun; registrations declare no retry option.",
 	id: "tests/global-retries",
-	needs: "story-program",
 });

@@ -1,20 +1,20 @@
+import { isCallExpression, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
-import ts from "typescript";
 import { outgoing } from "#imports/fences/reach.ts";
 import { importGraph } from "#imports/graph.ts";
 import { packageOf } from "#imports/workspace.ts";
 import { isTestSupport, testName } from "#naming/testName.ts";
 import type { RuleInputs } from "#rule.ts";
-import { storyOrigins } from "#rules/stories/origins.ts";
 import { storyPrerequisites } from "#rules/stories/prerequisites.ts";
+import { storyProgram } from "#storyProgram.ts";
 
 export const storySources = Effect.fn("Stories.storySources")(function* (inputs: RuleInputs) {
 	const graph = yield* importGraph(inputs);
 	const packages = graph.packages;
-	const origins = storyOrigins(inputs, graph);
+	const { origin, trees } = yield* storyProgram(inputs);
 	const exempt = yield* storyPrerequisites(inputs, packages);
-	function hasStory(node: ts.Node): boolean {
-		return (ts.isCallExpression(node) && origins.origin(node.expression) === "story") || ts.forEachChild(node, hasStory) === true;
+	function hasStory(node: Node): boolean {
+		return (isCallExpression(node) && origin(node.expression) === "story") || node.forEachChild(hasStory) === true;
 	}
 	return inputs.sources.filter((file) => {
 		const modifiers = testName(file.path)?.modifiers;
@@ -27,7 +27,7 @@ export const storySources = Effect.fn("Stories.storySources")(function* (inputs:
 		) {
 			return false;
 		}
-		const source = origins.source(file.path);
+		const source = trees.get(file.path);
 		return source !== undefined && hasStory(source);
 	});
 });

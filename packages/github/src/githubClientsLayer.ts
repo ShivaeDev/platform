@@ -15,10 +15,6 @@ export const githubClientsLayer = Layer.effect(GitHubClients)(
 		const http = yield* HttpClient.HttpClient;
 		const config = yield* GitHubConfig;
 		const environment = Layer.mergeAll(Layer.succeed(HttpClient.HttpClient)(http), Layer.succeed(GitHubConfig)(config));
-		const app = yield* Layer.build(Layer.fresh(GitHub.layer).pipe(Layer.provide(appTokens(signer, {})), Layer.provide(environment))).pipe(
-			Effect.scoped,
-			Effect.map((context) => Context.get(context, GitHub)),
-		);
 		const clients = yield* Cache.make({
 			capacity: 100,
 			lookup: ({ id, scope }: InstallationKey) =>
@@ -34,7 +30,6 @@ export const githubClientsLayer = Layer.effect(GitHubClients)(
 			timeToLive: "30 minutes",
 		});
 		return {
-			app,
 			installation: (id: number, scope?: InstallationScope) => {
 				const key = installationKey(id, scope);
 				return Cache.get(clients, key).pipe(Effect.tap((client) => Cache.set(clients, key, client)));
