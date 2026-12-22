@@ -3,26 +3,16 @@ import type { ModuleProgram } from "#compiler/moduleProgram.ts";
 import { copiedCode } from "#copiedCode.ts";
 import { exportedSchemas } from "#exportedSchemas.ts";
 import type { ModuleFacts } from "#facts.ts";
-import { missingImports } from "#missingImports.ts";
 import { initializerOf, moduleCalls, propertyOf } from "#moduleCalls.ts";
 import { operationFacts } from "#operationFacts.ts";
 import type { TypeReading } from "#typeReading.ts";
 
-export interface Reach {
-	readonly generated: string;
-	// Every file the module imports, itself included.
-	readonly reached: readonly string[];
-}
-
-function readingFor(opened: ModuleProgram, { generated, reached }: Reach, refuse: (message: string) => void) {
-	const { checker, program } = opened;
+function readingFor({ checker, program }: ModuleProgram, reached: readonly string[], refuse: (message: string) => void) {
 	const exactOptionals = program.getCompilerOptions().exactOptionalPropertyTypes === true;
 	const schemasOf = exportedSchemas(checker, program, reached);
-	const missingImport = missingImports(opened, generated);
-	return (label: string, operation: string): TypeReading => ({
+	return (label: string): TypeReading => ({
 		checker,
 		exactOptionals,
-		missingImport: (type) => missingImport(operation, type),
 		program,
 		refuse: (type, path, instead) => {
 			refuse(`${label}: run returns ${checker.typeToString(type)} at ${path}, which has no exact wire form; ${instead}`);
@@ -35,15 +25,11 @@ function readingFor(opened: ModuleProgram, { generated, reached }: Reach, refuse
 			);
 			return undefined;
 		},
-		refuseUnresolved: (type, path, missing) => {
-			refuse(`${label}: run returns ${checker.typeToString(type)} at ${path}, ${missing}`);
-			return undefined;
-		},
 		schemasOf,
 	});
 }
 
-export function moduleFacts(opened: ModuleProgram, file: string, reach: Reach): ModuleFacts {
+export function moduleFacts(opened: ModuleProgram, file: string, reached: readonly string[]): ModuleFacts {
 	const { checker, program } = opened;
 	const refusals = new Set<string>();
 	function refuse(message: string) {
@@ -75,9 +61,9 @@ export function moduleFacts(opened: ModuleProgram, file: string, reach: Reach): 
 	if (list === undefined || !isArrayLiteralExpression(list)) {
 		refuse(`${name}: operations is an array literal of the module's operations`);
 	}
-	const reading = readingFor(opened, reach, refuse);
+	const reading = readingFor(opened, reached, refuse);
 	const elements = list !== undefined && isArrayLiteralExpression(list) ? list.elements : [];
-	const operations = elements.flatMap((element) => operationFacts({ checker, moduleName: name, program, reading, refuse }, element) ?? []);
+	const operations = elements.flatMap((element) => operationFacts({ moduleName: name, reading, refuse }, element) ?? []);
 	return {
 		exportName,
 		file,

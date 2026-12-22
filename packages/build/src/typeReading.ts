@@ -5,11 +5,9 @@ import type { DeclaredClass, Literal } from "#facts.ts";
 export interface TypeReading {
 	readonly checker: Checker;
 	readonly exactOptionals: boolean;
-	readonly missingImport: (type: Type) => string | undefined;
 	readonly program: Program;
 	readonly refuse: (type: Type, path: string, instead: string) => undefined;
 	readonly refuseServerOnly: (path: string, schemaClass?: string) => undefined;
-	readonly refuseUnresolved: (type: Type, path: string, missing: string) => undefined;
 	readonly schemasOf: (members: readonly Type[]) => readonly DeclaredClass[];
 }
 

@@ -18,7 +18,6 @@ import {
 } from "@typescript/native/ast";
 import type { Checker, Program } from "@typescript/native/sync";
 import type { CodePart, ImportFact } from "#facts.ts";
-import { unresolved } from "#missingImports.ts";
 import { declarationsOf } from "#typeReading.ts";
 
 export interface Copying {
@@ -69,10 +68,6 @@ function importFact(copying: Copying, binding: ImportBinding, local: string): Im
 	}
 	const name = importedName(binding);
 	const target = copying.program.getResolvedModuleFromModuleSpecifier(declaration.moduleSpecifier, file)?.resolvedFileName;
-	if (target === undefined && copying.checker.getSymbolAtLocation(declaration.moduleSpecifier) === undefined) {
-		copying.refuse(`${copying.label} uses ${local}, ${unresolved({ file, specifier })}`);
-		return undefined;
-	}
 	return { local, name, specifier, target, typeOnly: isTypeOnlyImportDeclaration(binding), writtenIn: file };
 }
 

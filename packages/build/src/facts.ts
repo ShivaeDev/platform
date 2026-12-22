@@ -45,7 +45,6 @@ export type Failure =
 	| { readonly kind: "retryable" }
 	| { readonly kind: "class"; readonly declared: DeclaredClass; readonly schema: boolean; readonly tag: string }
 	| { readonly kind: "unexported"; readonly tag: string; readonly text: string }
-	| { readonly kind: "unresolved"; readonly missing: string; readonly text: string }
 	| { readonly kind: "untagged"; readonly text: string };
 
 export interface OperationFacts {

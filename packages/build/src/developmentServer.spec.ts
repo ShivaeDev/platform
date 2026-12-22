@@ -112,7 +112,7 @@ project.it(
 
 		yield* edits(LIST, "interface ListedNote {", 'import type { Shared } from "#modules/notes/shared.ts";\n\ninterface ListedNote extends Shared {');
 		expect(yield* browserReceives()).toStrictEqual({
-			overlay: `notes.list: run returns ListedNote at success[number], but ${LIST} imports from "#modules/notes/shared.ts", which resolves to nothing; write that file or correct the import`,
+			overlay: `${LIST}: imports from "#modules/notes/shared.ts", which resolves to nothing; write that file or correct the import`,
 		});
 
 		yield* writes({ [SHARED]: "export interface Shared {\n\treadonly sharedBy: string;\n}\n" });

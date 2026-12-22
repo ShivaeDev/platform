@@ -53,18 +53,18 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 		lists,
 		modules: [...modules, ...orphans],
 	};
-	const refusals = [
+	const refusals = new Set([
 		...run.misplaced.map(
 			(module) => `${module}: defines a module outside src; move it under src, since its generated file goes to src/generated/<its path under src>`,
 		),
 		...run.modules.flatMap((module) => module.refusals),
 		...run.lists.flatMap((list) => list.refusals),
-	];
-	if (refusals.length === 0 && !(check || current || report.awaitsFile)) {
+	]);
+	if (refusals.size === 0 && !(check || current)) {
 		yield* remember(root, generator, run);
 	}
 	const lines = [...report.modules, ...lists].flatMap((outcome) => problemOf(outcome) ?? []);
-	if (refusals.length > 0 || lines.length > 0) {
+	if (refusals.size > 0 || lines.length > 0) {
 		const problems = [...refusals, ...lines].map((problem) => problem.replaceAll(`${root}${path.sep}`, ""));
 		return yield* new GenerateFailed({ problems, report });
 	}

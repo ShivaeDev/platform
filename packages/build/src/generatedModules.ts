@@ -63,22 +63,32 @@ function ignoringGeneratedFiles(files: ModuleProgram["files"], own: readonly str
 }
 
 const derivedModule = Effect.fn("Build.derivedModule")(function* (project: Project, opened: ModuleProgram, file: ModuleFile) {
-	const reached = reachedFiles(opened.files, file.module, project.generated);
+	const reached = reachedFiles(opened, file.module, project.generated);
 	const own = reached.filter((each) => opened.files.has(each));
-	const facts = yield* Effect.sync(() => moduleFacts(opened, file.module, { generated: project.generated, reached }));
+	const inputs = [...own, ...(yield* manifestsOf(own))];
+	const missing = own.flatMap((each) =>
+		(opened.files.get(each)?.unresolved ?? []).map(
+			(specifier) => `${each}: imports from "${specifier}", which resolves to nothing; write that file or correct the import`,
+		),
+	);
+	if (missing.length > 0) {
+		const waiting: GeneratedModule = { ...file, awaitsFile: true, content: Option.none(), inputs, refusals: missing, unchanged: false };
+		return waiting;
+	}
+	const facts = yield* Effect.sync(() => moduleFacts(opened, file.module, reached));
 	const { planned, refusals } = yield* plan({ output: file.output, root: project.root }, facts);
 	const module: GeneratedModule = {
 		...file,
-		awaitsFile: own.some((each) => (opened.files.get(each)?.unresolved.length ?? 0) > 0),
+		awaitsFile: false,
 		content: refusals.length > 0 ? Option.none() : Option.some(emit(planned)),
-		inputs: [...own, ...(yield* manifestsOf(own))],
+		inputs,
 		refusals,
 		unchanged: false,
 	};
 	return module;
 });
 
-// An import names its file with its ending and a run that awaits a file is never recorded, so a new file changes no recorded
+// An import names its file with its ending and a run that misses one is never recorded, so a new file changes no recorded
 // module: one whose inputs are as they were keeps what the last run wrote, and only the others are derived.
 export const generatedModules = Effect.fn("Build.generatedModules")(function* (project: Project, files: readonly ModuleFile[], before: Before) {
 	const written = new Map(

@@ -8,4 +8,4 @@
 
 ### Fixed
 
-- `@shivaedev/build`: `generate` refuses an operation whose payload, answer or error comes from an import that resolves to nothing and names the file and the import; it used to write a client that silently lacked those fields. The dev server generates by itself once the file exists.
+- `@shivaedev/build`: `generate` refuses a module when one of its files imports something that resolves to nothing, and names the file and the import; it used to write a client that silently lacked the fields that came from there. The dev server generates by itself once the file exists.
