@@ -290,6 +290,16 @@ A kit that must read the queue itself uses `jobs(queue, { id })`, which returns 
 
 Import `hostProcess`, `hostProcessReadouts`, `hostTime` and the child channel helpers from their modules under `@shivaedev/test-kits/host/`. The [host guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) describes real-process setup and lifecycle observations. `hostTime` provides SQL’s `WorkerReleaseClock` scheduling port with the story’s controlled clock. Query observations use `settledQueries` from `@shivaedev/test-kits/contract/settledQueries.ts`; signed webhook senders use `deliverWebhook` from `@shivaedev/test-kits/webhooks/deliver.ts`.
 
+### Theme colors
+
+`unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` reads the theme tokens of an app's stylesheet and returns one line for each text color below 4.5:1 and each focus ring below 3:1, such as `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. It checks the pairs that the stock shadcn components draw on each surface; `accents` names the app's own text tokens, which are checked on every surface too. A story asserts that the list is empty:
+
+```ts
+expect(unreadableColors(css, ["code-added"])).toStrictEqual([]);
+```
+
+Each token is declared as `--card: light-dark(#ffffff, #171717);`, as in the starter's `main.css`; a missing or differently written one fails with its name. The check reads tokens, not screens, so a color that a component writes itself stays unchecked.
+
 ### Commands for stand-in spawners
 
 A kit that stands in for the `ChildProcessSpawner` the code under test takes changes the commands that code hands it before the real spawner starts them: it points `psql` at a container, puts a stub tool on `PATH`, or swaps a command for a Node child that stays open so the story can interrupt it. `@shivaedev/test-kits/process/commands.ts` makes those changes, so a stand-in spawner never imports `ChildProcess` itself:

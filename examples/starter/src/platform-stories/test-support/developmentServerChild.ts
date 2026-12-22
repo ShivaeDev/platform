@@ -15,7 +15,6 @@ const backend: Plugin = {
 	name: "story-backend",
 };
 const server = await createServer({
-	...(process.argv[3] ? { configFile: process.argv[3] } : {}),
 	plugins: [backend],
 	root: fileURLToPath(new URL("../../../", import.meta.url)),
 	server: { port: 0, strictPort: false },

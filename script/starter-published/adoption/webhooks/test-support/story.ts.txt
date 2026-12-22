@@ -9,7 +9,7 @@ import { deliverWebhook } from "@shivaedev/test-kits/webhooks/deliver.ts";
 import { applicationHost } from "#server/applicationHost.ts";
 import { applicationWorker } from "#server/applicationWorker.ts";
 import { sources } from "#adoption/webhooks/feature.ts";
-import { testPoolSizes } from "#test-support/poolSizes.ts";
+import { testPoolSizes } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 
 const signing = ConfigProvider.layer(

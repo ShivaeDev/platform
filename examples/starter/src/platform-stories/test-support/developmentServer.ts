@@ -1,46 +1,28 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Deferred, Effect, Fiber, Option, Stream } from "effect";
+import { Effect, Fiber, Option, Stream } from "effect";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
 
-export interface DevelopmentServerOptions {
-	readonly configFile?: string;
-	readonly onOutput?: (source: "stdout" | "stderr", line: string) => void;
-}
-
-export const developmentServer = Effect.fn("AppStory.developmentServer")(function* (target: string, options: DevelopmentServerOptions = {}) {
+export const developmentServer = Effect.fn("DevelopmentStory.developmentServer")(function* (target: string) {
 	return yield* Effect.gen(function* () {
 		const child = yield* startCommand(
 			process.execPath,
-			["--conditions=@shivaedev/source", fileURLToPath(new URL("./developmentServerChild.ts", import.meta.url)), target, options.configFile ?? ""],
+			["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#platform-stories/test-support/developmentServerChild.ts")), target],
 			// The child reports its address on descriptor 3 and reads nothing from it.
 			{ channel: Stream.never },
 		);
-		const stopped = yield* Deferred.make<void>();
-		yield* child.exitCode.pipe(Effect.exit, Effect.andThen(Deferred.succeed(stopped, undefined)), Effect.forkScoped);
-		const isRunning = Effect.map(Deferred.isDone(stopped), (done) => !done);
 		const printed: string[] = [];
-		function reads(source: "stdout" | "stderr") {
-			return child[source].pipe(
-				Stream.runForEach((line) =>
-					Effect.sync(() => {
-						printed.push(line);
-						options.onOutput?.(source, line);
-					}),
-				),
-				Effect.forkScoped,
-			);
-		}
-		const output = yield* reads("stdout");
-		const errors = yield* reads("stderr");
-		// Vite can outlive server.close(); terminate its process before interrupting the output readers.
+		const output = yield* Stream.merge(child.stdout, child.stderr).pipe(
+			Stream.runForEach((line) => Effect.sync(() => printed.push(line))),
+			Effect.forkScoped,
+		);
+		// Vite can outlive server.close(); terminate its process before interrupting the output reader.
 		const stop = Effect.gen(function* () {
-			if (yield* isRunning) {
+			if (yield* child.isRunning) {
 				yield* child.kill();
 			}
 			yield* Fiber.join(output);
-			yield* Fiber.join(errors);
 		}).pipe(Effect.orDie);
 		yield* Effect.addFinalizer(() => stop);
 		const address = yield* Stream.runHead(child.channel);
@@ -49,6 +31,6 @@ export const developmentServer = Effect.fn("AppStory.developmentServer")(functio
 			const ended = yield* Effect.match(child.exitCode, { onFailure: (error) => error.message, onSuccess: (code) => `exit code ${code}` });
 			return yield* Effect.die(`The development server ended before it listened: ${ended}\n${printed.join("\n")}`);
 		}
-		return { isRunning, url: new URL(address.value).origin };
+		return { url: new URL(address.value).origin };
 	}).pipe(Effect.provide(NodeServices.layer));
 });
