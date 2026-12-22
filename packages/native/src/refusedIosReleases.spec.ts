@@ -50,7 +50,11 @@ const REFUSALS: readonly Refusal[] = [
 			expect.stringMatching(/Update Xcode to 27\.1 or newer; 27\.0 cannot compile the plugin of the tabBar part/u),
 		],
 	],
-	["a key that may not read builds", [keyWithoutAdmin], [/Use a team key with Admin access[^\n]*App Store Connect answered 403/u]],
+	[
+		"a key that may not read builds",
+		[keyWithoutAdmin],
+		[expect.stringMatching(/Use a team key with Admin access[^\n]*App Store Connect answered 403/u)],
+	],
 ];
 
 for (const [what, givens, problems] of REFUSALS) {
