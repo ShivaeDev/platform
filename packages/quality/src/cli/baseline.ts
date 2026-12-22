@@ -5,7 +5,7 @@ import { adopt, type Pruned, prune, type Scope } from "#baseline/update.ts";
 import { reportBaselineWrite } from "#cli/reportBaselineWrite.ts";
 import { openSession, type Session } from "#engine/session.ts";
 import { applyRegistry } from "#exceptions/registry.ts";
-import { SetupFailure } from "#failure.ts";
+import type { SetupFailure } from "#failure.ts";
 import { plural } from "#report/plural.ts";
 import type { RuleServices } from "#rule.ts";
 
@@ -22,12 +22,9 @@ export const writeBaseline = Effect.fn("Cli.writeBaseline")(function* (
 	config: string | undefined,
 	rules: readonly string[],
 ): Effect.fn.Return<void, SetupFailure, RuleServices> {
-	const session = yield* openSession(cwd, config);
-	const existing = session.baseline.entries;
+	const session = yield* openSession(cwd, config, "full", rules);
+	const existing = [...session.baseline.files.values()].flatMap((file) => file.entries);
 	const adoption = adopt(existing, rules, unregistered(session), session.config);
-	if (adoption._tag === "Refused") {
-		return yield* new SetupFailure({ message: `baseline write refused:\n${adoption.reasons.map((reason) => `  - ${reason}`).join("\n")}` });
-	}
 	if (adoption.added === 0 && adoption.replaced === 0) {
 		yield* Console.log(`quality: no error-level violations to record; ${session.config.baseline} is unchanged.`);
 	} else {

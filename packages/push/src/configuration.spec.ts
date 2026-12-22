@@ -1,31 +1,33 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { push } from "#test/push.ts";
-import { configured, deployedWithout, developmentWithout } from "#test/traits.ts";
+import { withoutKeys } from "#test/traits.ts";
 
-for (const { platform, phone, variable, reason } of [
-	{ phone: "alice's iPhone", platform: "ios", reason: "APNs is not configured: set APNS_KEY", variable: "APNS_KEY" },
-	{ phone: "alice's tablet", platform: "android", reason: "FCM is not configured: set FCM_SERVICE_ACCOUNT", variable: "FCM_SERVICE_ACCOUNT" },
-] as const) {
-	push.it(
-		`a deployment without ${variable} fails a delivery to ${phone} for good with "${reason}"`,
-		[deployedWithout(variable)],
-		function* ({ deliver, failedDeliveries, register, send }) {
-			yield* register("alice", phone, platform);
-			yield* send("alice", { body: "The fern needs water", title: "Water the plants" });
-
-			yield* deliver();
-
-			expect(yield* failedDeliveries()).toStrictEqual([reason]);
-		},
-	);
-}
+const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
 
 push.it(
-	"a development process without FCM_SERVICE_ACCOUNT prints the notification an Android phone would open in the terminal",
-	[developmentWithout("FCM_SERVICE_ACCOUNT")],
+	"a deployment without the providers' keys fails each delivery for good and names the variable to set",
+	[withoutKeys("production")],
+	function* ({ deliver, deliveryTo, register, send }) {
+		yield* register("alice", "alice's iPhone");
+		yield* register("alice", "alice's tablet", { platform: "android" });
+		yield* send("alice", FERN);
+
+		yield* deliver();
+
+		yield* outcomes([
+			["iPhone", () => deliveryTo("alice's iPhone"), "failed: APNs is not configured: set APNS_KEY"],
+			["Android phone", () => deliveryTo("alice's tablet"), "failed: FCM is not configured: set FCM_SERVICE_ACCOUNT"],
+		]);
+	},
+);
+
+push.it(
+	"a development process without the providers' keys prints the notification the phone would open",
+	[withoutKeys("development")],
 	function* ({ deliver, register, send, terminal }) {
-		yield* register("alice", "alice's tablet", "android");
-		yield* send("alice", { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" });
+		yield* register("alice", "alice's tablet", { platform: "android" });
+		yield* send("alice", FERN);
 
 		yield* deliver();
 
@@ -33,28 +35,25 @@ push.it(
 	},
 );
 
-for (const { value, variable } of [
-	{ value: "not a key", variable: "APNS_KEY" },
-	{ value: '{"project_id":"notes-example"}', variable: "FCM_SERVICE_ACCOUNT" },
-] as const) {
-	push.it(
-		`an unusable ${variable} stops the worker at startup with an error that names ${variable} and leaves out its value`,
-		[configured(variable, value)],
-		function* ({ startWorker }) {
-			const startup = yield* startWorker();
+push.it(
+	"a missing or unusable setting stops the worker at startup with an error that names it and never shows a key",
+	[],
+	function* ({ startWorkerWith }) {
+		const secret = "-----BEGIN PRIVATE KEY-----alice";
+		function refusal(variable: string) {
+			return new RegExp(`^configuration failed: (?![^]*alice)[^]*${variable}`, "u");
+		}
 
-			expect(startup).toContain(variable);
-			expect(startup).not.toContain(value);
-		},
-	);
-}
-
-for (const variable of ["APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC"] as const) {
-	push.it(
-		`APNS_KEY without ${variable} stops the worker at startup with an error that names ${variable}`,
-		[developmentWithout(variable)],
-		function* ({ startWorker }) {
-			expect(yield* startWorker()).toMatch(new RegExp(`^configuration failed: .*${variable}`, "su"));
-		},
-	);
-}
+		yield* outcomes([
+			["unusable APNS_KEY", () => startWorkerWith({ "APNS_KEY": secret }), expect.stringMatching(refusal("APNS_KEY"))],
+			[
+				"unusable FCM_SERVICE_ACCOUNT",
+				() => startWorkerWith({ "FCM_SERVICE_ACCOUNT": `{"private_key":"${secret}"}` }),
+				expect.stringMatching(refusal("FCM_SERVICE_ACCOUNT")),
+			],
+			["no APNS_KEY_ID", () => startWorkerWith({ "APNS_KEY_ID": undefined }), expect.stringMatching(refusal("APNS_KEY_ID"))],
+			["no APNS_TEAM_ID", () => startWorkerWith({ "APNS_TEAM_ID": undefined }), expect.stringMatching(refusal("APNS_TEAM_ID"))],
+			["no APNS_TOPIC", () => startWorkerWith({ "APNS_TOPIC": undefined }), expect.stringMatching(refusal("APNS_TOPIC"))],
+		]);
+	},
+);

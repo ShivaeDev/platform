@@ -1,9 +1,9 @@
-import { dirname, join, relative, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import { Effect, FileSystem } from "effect";
 import type { SetupFailure } from "#failure.ts";
 import { type FilesystemFailure, orWhenAbsent, readOptionalText } from "#inventory/filesystem.ts";
 import { emptyScope, type IgnoreScope, isIgnored, withIgnoreFile } from "#inventory/ignoreScope.ts";
-import { ignoredPaths, trackedPaths } from "#inventory/trackedPaths.ts";
+import { ignoredPaths } from "#inventory/trackedPaths.ts";
 import type { RuleServices } from "#rule.ts";
 
 const SKIPPED = new Set([".git", ".worktrees", "node_modules"]);
@@ -43,31 +43,19 @@ export const walk = Effect.fnUntraced(function* (
 	dir: string,
 	inherited?: IgnoreScope,
 ): Effect.fn.Return<readonly string[], FilesystemFailure | SetupFailure, RuleServices> {
-	const fs = yield* FileSystem.FileSystem;
-	if ((yield* orWhenAbsent<FileSystem.File.Info | undefined>(dir, fs.stat(dir), undefined)) === undefined) {
-		return [];
-	}
-	const paths = yield* trackedPaths(dir);
-	const tracked = new Set(paths);
-	for (const path of paths) {
-		for (let folder = dirname(path); folder !== dir && folder !== dirname(folder); folder = dirname(folder)) {
-			tracked.add(folder);
-		}
-	}
-	return yield* walkDirectory(dir, inherited ?? (yield* scopeAbove(dir, dir)), tracked);
+	return yield* walkDirectory(dir, inherited ?? (yield* scopeAbove(dir, dir)));
 });
 
 const walkDirectory = Effect.fnUntraced(function* (
 	dir: string,
 	inherited: IgnoreScope,
-	tracked: ReadonlySet<string>,
 ): Effect.fn.Return<readonly string[], FilesystemFailure, FileSystem.FileSystem> {
 	const fs = yield* FileSystem.FileSystem;
 	const scope = isIgnored(inherited, dir, true) ? inherited : yield* ignoreScopeAt(dir, inherited);
 	const entries = yield* orWhenAbsent<readonly string[]>(dir, fs.readDirectory(dir), []);
 	const nested = yield* Effect.forEach(
 		entries.filter((entry) => !SKIPPED.has(entry)),
-		(entry) => walkEntry(join(dir, entry), scope, tracked),
+		(entry) => walkEntry(join(dir, entry), scope),
 		{ concurrency: 1 },
 	);
 	return nested.flat();
@@ -76,7 +64,6 @@ const walkDirectory = Effect.fnUntraced(function* (
 const walkEntry = Effect.fnUntraced(function* (
 	path: string,
 	scope: IgnoreScope,
-	tracked: ReadonlySet<string>,
 ): Effect.fn.Return<readonly string[], FilesystemFailure, FileSystem.FileSystem> {
 	const fs = yield* FileSystem.FileSystem;
 	const info = yield* orWhenAbsent<FileSystem.File.Info | undefined>(path, path.endsWith("/CLAUDE.md") ? fs.lstat(path) : fs.stat(path), undefined);
@@ -84,11 +71,11 @@ const walkEntry = Effect.fnUntraced(function* (
 		return [];
 	}
 	const directory = info.type === "Directory";
-	if (isIgnored(scope, path, directory) && !tracked.has(path)) {
+	if (isIgnored(scope, path, directory)) {
 		return [];
 	}
 	if (!directory) {
 		return [path];
 	}
-	return yield* walkDirectory(path, scope, tracked);
+	return yield* walkDirectory(path, scope);
 });

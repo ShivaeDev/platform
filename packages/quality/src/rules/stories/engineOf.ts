@@ -58,9 +58,26 @@ function names(prefix: string, specifier: string): boolean {
 	return prefix.endsWith("/") ? specifier.startsWith(prefix) : specifier === prefix || specifier.startsWith(`${prefix}/`);
 }
 
+// The modules of effect/http that send, serve or store; the others only describe requests, responses and their parts.
+export const HTTP_ENGINES = new Set([
+	"FetchHttpClient",
+	"HttpClient",
+	"HttpEffect",
+	"HttpMiddleware",
+	"HttpPlatform",
+	"HttpRouter",
+	"HttpServer",
+	"HttpStaticServer",
+	"Multipart",
+]);
+
+function pureHttp(specifier: string): boolean {
+	const [, module] = specifier.split("effect/http/");
+	return module !== undefined && !HTTP_ENGINES.has(module);
+}
+
 export function engineOf(endpoint: Endpoint): string | undefined {
-	// HttpStatus only maps names to numbers; importing it acquires no network services.
-	if (endpoint.kind === "file" || endpoint.specifier === "effect/http/HttpStatus") {
+	if (endpoint.kind === "file" || pureHttp(endpoint.specifier)) {
 		return undefined;
 	}
 	return ENGINES.find(([, prefixes]) => prefixes.some((prefix) => names(prefix, endpoint.specifier) || names(prefix, endpoint.package)))?.[0];

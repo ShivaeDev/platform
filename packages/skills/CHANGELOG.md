@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.9 - 2026-12-22
+
+### Changed
+
+- The helpers that `story-testing` names link to the new pages of `test-story`.
+
 ## 0.10.8 - 2026-12-22
 
 ### Changed

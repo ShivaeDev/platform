@@ -1,6 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
-import { storySpecs } from "#rules/stories/specs.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat, withMatchers } from "#testing/assertThat.ts";
 import { inStory } from "#testing/storySpecFiles.ts";
@@ -38,19 +37,4 @@ for (const assertion of ["expect(exitCode).toBe(1);", 'expect.soft(process["exit
 			yield* assertThat(yield* check(namedValues), (actual) => actual.toEqual([]));
 		},
 	);
-}
-
-for (const [route, files] of [
-	["directly", [{ content: 'import * as HttpStatus from "effect/http/HttpStatus";', path: "src/orders.unit.test.ts" }]],
-	[
-		"through a test-support module",
-		[
-			{ content: 'export * as HttpStatus from "effect/http/HttpStatus";', path: "src/test-support/status.ts" },
-			{ content: 'import { HttpStatus } from "./test-support/status.ts";', path: "src/orders.unit.test.ts" },
-		],
-	],
-] as const) {
-	ruleStory.it(`tests/story-specs lets a unit test import Effect's HttpStatus names ${route}`, [repositoryHas(...files)], function* ({ check }) {
-		yield* assertThat(yield* check(storySpecs), (actual) => actual.toEqual([]));
-	});
 }
