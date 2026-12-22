@@ -246,7 +246,7 @@ When the root holds a `prerendered/manifest.json`, which `@shivaedev/build` writ
 
 Both answers at `/` carry `Vary: Cookie`, and the marketing home there is `private, no-cache`. The build's own `/prerendered/...` paths answer 404, and a root without a manifest serves the app shell at every path as before. The build's list of those paths, `/prerendered.json`, is served like any other asset, with `Cache-Control: no-cache`, so a service worker that fetches it gets the current deploy's list.
 
-Static layers mounted manually through `routes` keep Effect's native behavior. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter) uses `routes` for static assets and Better Auth at `/api/auth/*`, with provider-owned cookies and the host's RPC session middleware.
+The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter) uses `assets` for its built client and `routes` for Better Auth at `/api/auth/*`, with provider-owned cookies and the host's RPC session middleware.
 
 The listener uses `HOST` or `127.0.0.1`, uses `PORT` or 3000, and reads `DATABASE_URL`. Set overrides in the one `config` object: `host`, `port` (0 selects an ephemeral port), `maxBodySize`, `databaseUrl` (an Effect `Redacted<string>`), `applicationName`, and optional `changes`. Migration options accept `table` and `lockTimeout` (default `effect_sql_migrations` and five seconds). Native Layer failures remain in the build error channel; missing application dependencies remain in the requirement type.
 
