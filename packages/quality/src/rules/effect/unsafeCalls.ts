@@ -18,7 +18,6 @@ import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { parses } from "#rules/parse.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 import { skipsUnsafeFolder, unsafeFindings } from "#rules/unsafeFindings.ts";
 
@@ -118,7 +117,7 @@ function callFindings(checker: Checker, file: ProgramFile): readonly Finding[] {
 }
 
 function checked(file: SourceFile): boolean {
-	return parses(file) && !UNCHECKED_FILE.test(file.path) && /[a-z0-9]Unsafe\b/u.test(file.text);
+	return !UNCHECKED_FILE.test(file.path) && /[a-z0-9]Unsafe\b/u.test(file.text);
 }
 
 export const unsafeCalls = defineRule({
