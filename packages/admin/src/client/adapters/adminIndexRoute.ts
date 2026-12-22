@@ -4,7 +4,7 @@ import type { RootRoute } from "@shivaedev/react/client/module.ts";
 import { ADMIN_INDEX } from "#matchAdminRoute.ts";
 import type { AdminRoute } from "#page.ts";
 
-// TanStack ends a beforeLoad only by throwing, so the index sends each viewer on to the first page they may open, or to not-found.
+// The index sends each viewer on to the first page they may open, or to not-found. It throws both, because the type of a returned redirect names the application's router, which contains this route.
 export function adminIndexRoute(root: RootRoute, routes: readonly AdminRoute[]) {
 	return createRoute({
 		beforeLoad: ({ context }) => {

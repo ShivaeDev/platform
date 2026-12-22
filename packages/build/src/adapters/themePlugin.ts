@@ -1,8 +1,6 @@
 import { build, type Plugin, type ResolvedConfig } from "vite";
-import { virtualEntry } from "#virtualEntry.ts";
 
-const ENTRY = "virtual:shivaedev-theme";
-const SHOW_THEME = 'import { showTheme } from "@shivaedev/react/client/showTheme.ts";\nshowTheme();\n';
+const ENTRY = `data:text/javascript,${encodeURIComponent('import { showTheme } from "@shivaedev/react/client/showTheme.ts";\nshowTheme();')}`;
 const NAMES_A_THEME = /<html\b[^>]*\sdata-theme=["']?(?:dark|light|system)\b/iu;
 
 // Bundled from the application's own @shivaedev/react, so @shivaedev/build never depends on it.
@@ -12,7 +10,6 @@ async function themeScript(config: ResolvedConfig): Promise<string> {
 		configFile: false,
 		logLevel: "warn",
 		mode: config.mode,
-		plugins: [virtualEntry(ENTRY, SHOW_THEME)],
 		resolve: { conditions: config.resolve.conditions },
 		root: config.root,
 	});
