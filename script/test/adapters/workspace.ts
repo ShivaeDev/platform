@@ -42,6 +42,13 @@ export async function workspace() {
 				reportOnFailure: true,
 				reportsDirectory: `${root}.ci/coverage`,
 			},
+			// `--changed` follows imports, so a file that tests reach in another way runs every test: any file that is not a module or prose, a config, and what tests read by path or run under.
+			forceRerunTriggers: [
+				"!**/*.{md,ts,tsx}",
+				"**/*.config.*",
+				`${root}{examples/starter,packages/{create-app,skills,vitest-rerun},script}/**`,
+				`${root}packages/quality/src/{TestOutput,adapters/testProjects}.ts`,
+			],
 			project: ["*:unit", "*:pure", "*:dom", "*:heavy"],
 			projects,
 			sequence: { sequencer: TestSequencer },

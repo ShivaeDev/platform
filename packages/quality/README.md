@@ -527,16 +527,16 @@ An item of a list decides the same way: `{items.map((item) => <Item item={item} 
 
 Import names from their defining module; there is no root entry. The package's `./*.ts` export pattern also exposes the gate's implementation modules; the following table lists the config, tool and extension entry points:
 
-| Module                        | Exports                                                                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config.ts`                   | `defineConfig`, `QualityConfig`, `Level` (`"error"`), `RuleSetting`, `RuleSettings`, `BuiltInRules`                                         |
-| `rule.ts`                     | `defineRule`, `Rule`, `RegisteredRule`, `Configured`, `Finding`, `Findings`, `SourceFile`, `RuleInputs`, `RuleContext`, `TypeScriptProgram` |
-| `standardSchema.ts`           | `StandardSchemaV1`, `StandardResult`, `StandardIssue`, `describeIssue`                                                                      |
-| `imports/fence.ts`            | `fence`                                                                                                                                     |
-| `imports/fences/selectors.ts` | `packages`, `folders`, `files`, `modules`, `scopes`, `anyOf`, `workspace`, `anything`, `external`                                           |
-| `imports/fences/model.ts`     | `Fence`, `Target`, `Selector`, `Prohibition`, `Examples`, `Chain`, `ExampleStep`, `External`                                                |
-| `adapters/testProjects.ts`    | `testProjects`, `TestProjectsOptions`                                                                                                       |
-| `naming/testName.ts`          | `testName`, `isTestCode`, `isTestSupport`, `ENVIRONMENTS`, `Environment`, `TestName`                                                        |
+| Module                        | Exports                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `config.ts`                   | `defineConfig`, `QualityConfig`, `Level` (`"error"`), `RuleSetting`, `RuleSettings`, `BuiltInRules`                    |
+| `rule.ts`                     | `defineRule`, `Rule`, `RegisteredRule`, `Configured`, `Finding`, `Findings`, `SourceFile`, `RuleInputs`, `RuleContext` |
+| `standardSchema.ts`           | `StandardSchemaV1`, `StandardResult`, `StandardIssue`, `describeIssue`                                                 |
+| `imports/fence.ts`            | `fence`                                                                                                                |
+| `imports/fences/selectors.ts` | `packages`, `folders`, `files`, `modules`, `scopes`, `anyOf`, `workspace`, `anything`, `external`                      |
+| `imports/fences/model.ts`     | `Fence`, `Target`, `Selector`, `Prohibition`, `Examples`, `Chain`, `ExampleStep`, `External`                           |
+| `adapters/testProjects.ts`    | `testProjects`, `TestProjectsOptions`                                                                                  |
+| `naming/testName.ts`          | `testName`, `isTestCode`, `isTestSupport`, `ENVIRONMENTS`, `Environment`, `TestName`                                   |
 
 #### Config
 
@@ -555,7 +555,10 @@ Import names from their defining module; there is no root entry. The package's `
 The exposed local-rule API supplements the gate; a repository does not need to use it to get the shared policy. Reusable quality policy belongs in Quality itself.
 
 ```ts
+import { join } from "node:path";
+import { TypeFlags } from "@typescript/native/sync";
 import { Effect } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { defineRule } from "@shivaedev/quality/rule.ts";
 
 export const noLog = defineRule({
@@ -576,22 +579,24 @@ export const hasChangelog = defineRule({
 });
 
 export const noAnyExports = defineRule({
-	check: ({ sources, typeScript }) =>
-		Effect.map(typeScript, ({ checker, sourceFile, ts }) =>
-			sources.flatMap((file) => {
-				const source = sourceFile(file.path);
+	check: ({ root, sources }) =>
+		Effect.gen(function* () {
+			const compiler = yield* Compiler;
+			const { checker, program } = yield* compiler.packageProgram(root, ".", sources);
+			return sources.flatMap((file) => {
+				const source = program.getSourceFile(join(root, file.path));
 				const module = source === undefined ? undefined : checker.getSymbolAtLocation(source);
 				return (module === undefined ? [] : checker.getExportsOfModule(module))
-					.filter((exported) => (checker.getTypeOfSymbol(exported).flags & ts.TypeFlags.Any) !== 0)
+					.filter((exported) => (checker.getTypeOfSymbol(exported).flags & TypeFlags.Any) !== 0)
 					.map((exported) => ({ file: file.path, message: `exports ${exported.name} typed as any.`, subject: exported.name }));
-			}),
-		),
+			});
+		}).pipe(Effect.scoped),
 	description: "Give every export a known type.",
 	id: "local/no-any-exports",
 });
 ```
 
-Register them with `defineConfig({ local: [noLog, hasChangelog, noAnyExports] })`. A check receives `root`, checked paths in `files`, source files in `sources`, `readText(path)`, `typeScript` and decoded `options`, and returns findings or an Effect of findings. `readText` is an Effect that succeeds with `undefined` for a missing file. `typeScript` is an Effect of a TypeScript `program` and its `checker` over the scanned sources, with `sourceFile(path)` looking up a source by its repository path and `ts`, the TypeScript module that built the program. A rule reads syntax kinds, flags and type guards from that `ts` and does not import its own `typescript`, whose version can differ. Every rule in a run that yields it receives the same program, built at most once and only when a rule asks for it. The program is `strict`, allows JavaScript, preserves JSX, targets ESNext with its default library, skips library checks and loads no ambient `types`; imports resolve through each file's nearest `tsconfig.json`, so types from installed packages are their real declarations. The TypeScript 6 compiler API throws "Debug Failure. No error for last overload signature" when it resolves some calls to a large overloaded generic function with a callback argument whose types come from installed packages, such as a story kit's `it` with a story callback; asking for the callback parameter's type resolves that call. TypeScript 7 checks the same code without error. A caught failure leaves the checker unusable, so the run stops with the rule's id and the compiler's stack. For options, provide a [Standard Schema](https://standardschema.dev) validator; an absent options object is validated as `{}`, so defaults belong in the schema, and a rule without a schema refuses options. A finding's optional `subject` distinguishes exceptions within a rule and file. A limit rule reports its amount over the limit as `count` and the limit as `threshold`; the baseline stores the count. Set `registrable: false` when a rule must never be excused by a config exception. Set `depth: "deep"` when a rule is too costly for every local lint; CI and `quality lint --full` still run it. When only part of a rule is costly, give it `deepHalf: { check, name }` instead: `check` is the fast part, `deepHalf.check` runs only where deep rules run, both report under the rule's id, and a fast run's closing line names the skipped half as the rule id followed by `name`. The two halves must not report the same finding. `needs` names what a rule takes from the run: `"type-checker"` marks a rule that builds a TypeScript program of its own, which the run checks before its syntax rules, so that program is gone before the run keeps one syntax tree per source for the syntax rules and the story program to share; `"child-process"` marks a check that runs a child process, such as Biome or Knip. A run starts Biome and Knip before the other rules, so their child processes work while the rules in Quality's own process run.
+Register them with `defineConfig({ local: [noLog, hasChangelog, noAnyExports] })`. A check receives `root`, checked paths in `files`, source files in `sources`, `readText(path)` and decoded `options`, and returns findings or an Effect of findings. `readText` is an Effect that succeeds with `undefined` for a missing file. A rule that needs syntax or types yields the `Compiler` service, which runs TypeScript 7. `sourceTrees(files)` returns the syntax tree of each file and shares it with the built-in rules. `packageProgram(root, directory, files)` type-checks the files as the `tsconfig.json` nearest to that folder resolves their imports and lives until the rule's scope closes; a workspace calls it once for each package. Node guards come from `@typescript/native/ast` and flags from `@typescript/native/sync`, so a repository with such a rule declares `"@typescript/native": "npm:typescript@<version>"` itself, with the version that Quality depends on. For options, provide a [Standard Schema](https://standardschema.dev) validator; an absent options object is validated as `{}`, so defaults belong in the schema, and a rule without a schema refuses options. A finding's optional `subject` distinguishes exceptions within a rule and file. A limit rule reports its amount over the limit as `count` and the limit as `threshold`; the baseline stores the count. Set `registrable: false` when a rule must never be excused by a config exception. Set `depth: "deep"` when a rule is too costly for every local lint; CI and `quality lint --full` still run it. When only part of a rule is costly, give it `deepHalf: { check, name }` instead: `check` is the fast part, `deepHalf.check` runs only where deep rules run, both report under the rule's id, and a fast run's closing line names the skipped half as the rule id followed by `name`. The two halves must not report the same finding. `needs` names what a rule takes from the run: `"type-checker"` marks a rule that builds a type-checked program, which the run checks before its syntax rules; `"child-process"` marks a check that runs a child process, such as Biome or Knip. A run starts Biome and Knip before the other rules, so their child processes work while the rules in Quality's own process run.
 
 #### Command line
 

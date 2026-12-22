@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { listingConfig } from "#test/listingConfig.ts";
+import { repositoryLinks } from "#test/repositoryLinks.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { repositoryTracks } from "#test/repositoryTracks.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
@@ -35,7 +36,7 @@ const CHECKED = [
 ];
 
 repositoryStory.it(
-	"quality checks the files people write: it leaves out what Git ignores unless it is tracked, installed packages, worktrees and stock files",
+	"quality checks the files people write: it leaves out what Git ignores unless it is tracked, installed packages, worktrees, stock files and links to nothing",
 	[
 		qualityInstalled(),
 		repositoryHas(
@@ -48,6 +49,7 @@ repositoryStory.it(
 			{ content: listingConfig("."), path: "quality.config.ts" },
 			{ content: listingConfig("packages/y", "src/a.ts", "packages/w", "src/a.ts"), path: "narrow.config.ts" },
 		),
+		repositoryLinks("src/dangling.ts", "gone.ts"),
 		repositoryTracks("src/generated/authored.ts"),
 	],
 	function* ({ runs }) {

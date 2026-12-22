@@ -43,10 +43,6 @@ export const walk = Effect.fnUntraced(function* (
 	dir: string,
 	inherited?: IgnoreScope,
 ): Effect.fn.Return<readonly string[], FilesystemFailure | SetupFailure, RuleServices> {
-	const fs = yield* FileSystem.FileSystem;
-	if ((yield* orWhenAbsent<FileSystem.File.Info | undefined>(dir, fs.stat(dir), undefined)) === undefined) {
-		return [];
-	}
 	return yield* walkDirectory(dir, inherited ?? (yield* scopeAbove(dir, dir)));
 });
 

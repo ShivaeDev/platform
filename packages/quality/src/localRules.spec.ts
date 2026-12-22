@@ -1,10 +1,12 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { biomeFormatted, effectInstalled, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
+import { biomeFormatted, compilerInstalled, effectInstalled, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const CONFIG = `import { join } from "node:path";
+import { TypeFlags } from "@typescript/native/sync";
 import { Effect, Schema } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { defineConfig } from "@shivaedev/quality/config.ts";
 import { defineRule } from "@shivaedev/quality/rule.ts";
 
@@ -18,20 +20,20 @@ const paths = defineRule({
 	description: "Names files three ways.",
 	id: "local/paths",
 });
-const programs = new Set<unknown>();
-const typedExports = (id: string) => defineRule({
-	check: ({ sources, typeScript }) => Effect.map(typeScript, ({ checker, program, sourceFile, ts }) => {
-		programs.add(program);
+const typedExports = defineRule({
+	check: ({ root, sources }) => Effect.scoped(Effect.gen(function* () {
+		const compiler = yield* Compiler;
+		const { checker, program } = yield* compiler.packageProgram(root, ".", sources);
 		return sources.flatMap((file) => {
-			const source = sourceFile(file.path);
+			const source = program.getSourceFile(join(root, file.path));
 			const module = source === undefined ? undefined : checker.getSymbolAtLocation(source);
 			return (module === undefined ? [] : checker.getExportsOfModule(module))
-				.filter((exported) => (checker.getTypeOfSymbol(exported).flags & ts.TypeFlags.Any) !== 0)
-				.map((exported) => ({ file: file.path, message: exported.name + " is any in program " + programs.size + "." }));
+				.filter((exported) => (checker.getTypeOfSymbol(exported).flags & TypeFlags.Any) !== 0)
+				.map((exported) => ({ file: file.path, message: exported.name + " is any." }));
 		});
-	}),
+	})),
 	description: "Exports carry a known type.",
-	id,
+	id: "local/typed-exports",
 });
 const limit = (id: string) => defineRule({
 	check: ({ options, readText, sources }) => Effect.gen(function* () {
@@ -45,17 +47,18 @@ const limit = (id: string) => defineRule({
 });
 
 export default defineConfig({
-	local: [noLog, paths, typedExports("local/first"), typedExports("local/second"), limit("local/default"), limit("local/given")],
+	local: [noLog, paths, typedExports, limit("local/default"), limit("local/given")],
 	rules: { "local/given": { options: { max: "5" } } },
 	sources: ["src"],
 });
 `;
 
 repositoryStory.it(
-	"rules of the repository's own config report beside the built-in ones, with their options, the file system and one shared TypeScript program",
+	"rules of the repository's own config report beside the built-in ones, with their options, the file system and the TypeScript compiler",
 	[
 		qualityInstalled(),
 		effectInstalled(),
+		compilerInstalled(),
 		repositoryHas(
 			{ content: CONFIG, path: "quality.config.ts" },
 			{ content: "written down\n", path: "notes.md" },
@@ -83,12 +86,7 @@ repositoryStory.it(
 				[
 					"a finding from types",
 					() => stdout(),
-					expect.stringContaining("error local/first (1)\n  Exports carry a known type.\n  src/limit.ts  limit is any in program 1."),
-				],
-				[
-					"a second rule that reads types",
-					() => stdout(),
-					expect.stringContaining("error local/second (1)\n  Exports carry a known type.\n  src/limit.ts  limit is any in program 1."),
+					expect.stringContaining("error local/typed-exports (1)\n  Exports carry a known type.\n  src/limit.ts  limit is any."),
 				],
 				["the default of an option", () => stdout(), expect.stringContaining("2 files against 2, written down, undefined")],
 				["an option from the config", () => stdout(), expect.stringContaining("2 files against 5, written down, undefined")],

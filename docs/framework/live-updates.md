@@ -111,13 +111,13 @@ A command's reply reaches the client before the live queries it changed are upda
 
 ## PostgreSQL delivery and pool configuration
 
-The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Configure `maxConnections` through sql's `postgresLayer(url, options)` or the host's existing `config.maxConnections`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`. A separate `config.listenDatabaseUrl` can provide a direct or session-mode listener connection. Both URLs must reach the same database.
+The application host connects repository commits to PostgreSQL NOTIFY and shares native Reactivity with the socket's live server. Configure `maxConnections` through sql's `postgresLayer(url, options)` or the host's existing `config.maxConnections`. The default is 10 connections, unchanged from native `PgPool`. The listener reserves one connection when it shares that pool; queries and transactions share the remaining budget, as the [host pool stories](../../packages/server/src/appHostPool.spec.ts) show by filling the pool with one fewer transaction than `maxConnections`.
 
 LISTEN requires a session connection. Startup waits for its own heartbeat. NOTIFY is a wake-up signal, not a durable log. Raw SQL writers must record their keys inside `transact`; rollback discards both writes and notifications. Payloads contain keys rather than row values, and oversized keys fail before commit.
 
 ## Session revalidation and cost
 
-Authenticated streams on one WebSocket that recheck the session together share one in-flight session lookup. A later recheck performs a fresh lookup; no session result is cached between rechecks. Different sockets share no session lookup. The [shared revalidation stories](../../packages/identity/src/server/sharedRevalidation.spec.ts) show one lookup serving four streams on a socket and a sign-out reaching all of them at the next check. Subscription policies and query handlers run independently.
+Authenticated streams on one WebSocket that recheck the session together share one in-flight session lookup. A later recheck performs a fresh lookup; no session result is cached between rechecks. Different sockets share no session lookup. The [session stories](../../packages/identity/src/server/sessionEnds.spec.ts) show one lookup serving four streams on a socket and a sign-out reaching all of them at the next check. Subscription policies and query handlers run independently.
 
 For one shared-bucket commit across S sockets and N subscriptions, the PostgreSQL cost story measures S session lookups, 2N read-policy checks and N query reruns. Each subscriber checks policy during subscription revalidation and again through the authorized query runner. There are no client read requests after delivery.
 
