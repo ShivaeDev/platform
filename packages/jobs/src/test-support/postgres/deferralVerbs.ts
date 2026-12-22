@@ -4,10 +4,9 @@ import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { runningIn } from "#test/postgres/engine.ts";
 import { idOf } from "#test/postgres/verbs.ts";
 
-export const waitingDeferrals = Effect.fnUntraced(function* (engine: DatabaseEngine, name: string, queue: Pick<QueueDefinition, "name">) {
-	const inspection = yield* runningIn(engine, name).jobs.inspection();
-	return yield* inspection.deferred(queue);
-});
+export function waitingDeferrals(engine: DatabaseEngine, name: string, queue: Pick<QueueDefinition, "name">) {
+	return Effect.suspend(() => runningIn(engine, name).inspection.deferred(queue));
+}
 
 export function deferralVerbs(engine: DatabaseEngine) {
 	return {

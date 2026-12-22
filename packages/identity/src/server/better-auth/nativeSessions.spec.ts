@@ -12,7 +12,7 @@ app.it(
 		yield* outcomes([
 			["session", () => session(mixed), "bob"],
 			["profile", () => profile(mixed), "bob's profile"],
-			["linked accounts", () => accountReads(mixed), expect.arrayContaining([[{ accountId: "bob-github", providerId: "github" }]])],
+			["linked accounts", () => accountReads(mixed), expect.arrayContaining([[{ accountId: "1002", providerId: "github" }]])],
 		]);
 
 		yield* signsOut(mixed);

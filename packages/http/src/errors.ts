@@ -53,11 +53,6 @@ const RemoteStatusError = Schema.Union([RemoteUnauthorized, RemoteForbidden, Rem
 export type RemoteStatusError = typeof RemoteStatusError.Type;
 export const isRemoteStatusError = Schema.is(RemoteStatusError);
 
-export class PaginationLinkError extends Schema.TaggedError<PaginationLinkError>()("PaginationLinkError", {
-	reason: Schema.Literals(["cross-origin", "invalid"]),
-	url: Schema.String,
-}) {}
-
 export class ResponseBodyTooLarge extends Schema.TaggedError<ResponseBodyTooLarge>()("ResponseBodyTooLarge", {
 	limit: Schema.Number,
 }) {}

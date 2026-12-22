@@ -1,0 +1,76 @@
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
+import { effectRootImports } from "#test/effectRootImports.ts";
+import { helperNamed, invalidTestTitle } from "#test/titleInputs.ts";
+
+const SHADOWED = "lint/suspicious/noShadowRestrictedNames";
+const TITLE = "lint/nursery/useValidTestTitle";
+const FILE_INPUT = "lint/nursery/noInvalidFileInputAccept";
+const HTML = "lint/security/noDangerouslySetInnerHtml";
+
+const SHADOWING = [
+	{ content: "const Array = [1];\nexport const items = Array;\n", path: "src/constant.ts" },
+	{ content: 'import Array from "effect";\nexport const effect = Array;\n', path: "src/default.ts" },
+	{ content: 'import { Array } from "./array.ts";\nexport const items = Array;\n', path: "src/foreign.ts" },
+	{ content: 'import * as Array from "effect";\nexport const effect = Array;\n', path: "src/namespace.ts" },
+	{ content: "export function parse(String: unknown) {\n\treturn String;\n}\n", path: "src/parameter.ts" },
+	{ content: 'import { Chunk as Array } from "effect";\nexport const chunk = Array;\n', path: "src/renamed.ts" },
+	{ content: 'import { String } from "effect/String";\nexport const text = String;\n', path: "src/subpath.ts" },
+];
+
+const RETITLE = {
+	content: [
+		"export function Retitle() {",
+		'\tconst save = useAction(client.notes.rename, { failures: { SubtitleRejected: (error) => ({ field: "title", message: error.message }) } });',
+		'\tconst remove = useAction(client.notes.remove, { failures: { Conflict: () => ({ message: "Someone else removed it" }) } });',
+		"\treturn <Form remove={remove} save={save} />;",
+		"}",
+		"function useRetitle() {",
+		'\treturn useAction(client.notes.rename, { failures: { SubtitleRejected: (error) => ({ field: "title", message: error.message }) } });',
+		"}",
+		"",
+	].join("\n"),
+	path: "src/Retitle.tsx",
+};
+
+const HELPERS = ["describe", "it", "test"].map(helperNamed);
+const WRONG_TITLES = ["src/titles.spec.ts", "src/titles.test.ts", "src/test-support/titles.ts"].map(invalidTestTitle);
+
+biomeStory.it(
+	"idioms of an Effect application that Biome takes for mistakes are accepted, and the real mistake beside each is still refused",
+	[
+		presetInstalled(),
+		repositoryHas(
+			effectRootImports("src/effect.ts"),
+			...SHADOWING,
+			RETITLE,
+			...HELPERS,
+			...WRONG_TITLES,
+			{
+				content:
+					'export const Upload = () => <input type="file" accept="image/jpeg, image/png, image/webp" />;\nexport const InvalidUpload = () => <input type="file" accept="banana" />;\n',
+				path: "src/Upload.tsx",
+			},
+			{
+				content: `export default { exceptions: [{ files: ["src/Diagram.tsx"], reason: "The renderer adapter produces the trusted Mermaid SVG.", rules: ["biome/lint/security/noDangerouslySetInnerHtml"] }] };`,
+				path: "quality.config.ts",
+			},
+			{ content: "export const Diagram = ({ svg }) => <div dangerouslySetInnerHTML={{ __html: svg }} />;", path: "src/Diagram.tsx" },
+			{ content: "export const Undeclared = ({ html }) => <div dangerouslySetInnerHTML={{ __html: html }} />;", path: "src/Undeclared.tsx" },
+		),
+	],
+	function* ({ checks, linesOf, messages }) {
+		yield* checks();
+
+		yield* outcomes([
+			["every module of effect under its own name", () => linesOf(SHADOWED, "src/effect.ts"), []],
+			...SHADOWING.map(({ path }) => [`a global's name taken in ${path}`, () => linesOf(SHADOWED, path), [1]] as const),
+			["failure handlers keyed by an error tag", () => messages(RETITLE.path), []],
+			...HELPERS.map(({ path }) => [`a function of the application in ${path}`, () => linesOf(TITLE, path), []] as const),
+			...WRONG_TITLES.map(({ path }) => [`a number as the title of a test in ${path}`, () => linesOf(TITLE, path), [3]] as const),
+			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],
+			["HTML from a declared renderer", () => linesOf(HTML, "src/Diagram.tsx"), []],
+			["HTML from anywhere else", () => linesOf(HTML, "src/Undeclared.tsx"), [1]],
+		]);
+	},
+);

@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import { REQUESTED_HEADERS } from "#test/app/doorVerbs.ts";
-import { app, behindProxy, passwordMember, publicUrl, siblingOrigins, withoutPhoneApp } from "#test/app/story.ts";
+import { app, behindProxy, devServer, ownBaseUrl, passwordMember, publicUrl, siblingOrigins, withoutPhoneApp } from "#test/app/story.ts";
 
 const PUBLIC_URL = "https://app.example.test";
 const SIBLING = "https://frontend.example.com";
@@ -109,5 +109,24 @@ app.it(
 			["a browser's cookie over the socket", () => profile(phone, "socket"), "failed with unauthorized"],
 			["the bearer beside a browser's cookie", () => profile({ ...phone, bearer: "alice" }), "alice's profile"],
 		]);
+	},
+);
+
+app.it(
+	"on a developer's machine the page of a dev server on any port signs in, and a site whose name points there does not",
+	[devServer("localhost:5173"), alice],
+	function* ({ passwordSignIn, signIn }) {
+		yield* outcomes([
+			["the page of the dev server", () => signIn("alice", "http://localhost:5173"), { answer: "signed in" }],
+			["another site", () => passwordSignIn("alice", { from: { origin: "http://elsewhere.example:5173" } }), "INVALID_ORIGIN"],
+		]);
+	},
+);
+
+app.it(
+	"when the app names its own address to Better Auth, the page of a dev server still signs in",
+	[ownBaseUrl("http://127.0.0.1:3000"), devServer("127.0.0.1:3000"), alice],
+	function* ({ signIn }) {
+		expect(yield* signIn("alice", "http://localhost:5173")).toMatchObject({ answer: "signed in" });
 	},
 );

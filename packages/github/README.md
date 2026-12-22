@@ -69,7 +69,7 @@ const publishReport = report.pipe(
 
 ### Reading and writing
 
-`read(path)` and `write(method, path, body)` reach any REST endpoint and return a response whose `decode(schema)` gives the data. `list(path)` gives a Stream of such responses, one per page, and requests a page only when it is consumed.
+`read(path)` and `write(method, path, body)` reach any REST endpoint and return a response whose `decode(schema)` gives the data. `list(path)` gives a Stream of such responses, one per page, and requests a page only when it is consumed. It fails with `PaginationLinkError` rather than follow a next link to another origin.
 
 ```ts
 import { Effect, Schema, Stream } from "effect";

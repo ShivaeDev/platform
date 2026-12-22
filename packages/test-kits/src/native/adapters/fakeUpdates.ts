@@ -4,7 +4,6 @@ import type { DeclaredApp } from "@shivaedev/native/DeclaredApp.ts";
 import { archivePath, FEED_PATH } from "@shivaedev/native/feed/PageRelease.ts";
 import { versionText } from "@shivaedev/native/feed/PageVersion.ts";
 import type { NativeApp, PartName } from "@shivaedev/native/NativeApp.ts";
-import { pageScript } from "#native/adapters/pageScript.ts";
 import { phoneAnswers } from "#native/adapters/phoneAnswers.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
 import { updaterPlugin } from "#native/adapters/updaterPlugin.ts";
@@ -117,7 +116,6 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 					};
 				}),
 			),
-		pageScriptInstalls: pageScript(state, updater),
 		pending: phone.pending,
 		publishes: Effect.fnUntraced(function* (name: string, { forged, minimumBuild = declared }: Publication = {}) {
 			const { archive, builtAt, checksum, page, sessionKey } = nextPage(name);

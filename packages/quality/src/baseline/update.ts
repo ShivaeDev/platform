@@ -1,10 +1,12 @@
 import { countOf } from "#baseline/compare.ts";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { covers, groupBy, isSplit, keyOf, levelOf, type RuleIndex, unknownRules, type Violation } from "#engine/violation.ts";
+import { covers, groupBy, isSplit, keyOf, levelOf, type RuleIndex, type Violation } from "#engine/violation.ts";
 
-export type Adoption =
-	| { readonly _tag: "Refused"; readonly reasons: readonly string[] }
-	| { readonly _tag: "Adopted"; readonly entries: readonly BaselineEntry[]; readonly added: number; readonly replaced: number };
+export interface Adoption {
+	readonly added: number;
+	readonly entries: readonly BaselineEntry[];
+	readonly replaced: number;
+}
 
 export interface Growth {
 	readonly by: number;
@@ -43,23 +45,14 @@ function deepGrowth(before: BaselineEntry, now: BaselineEntry): number {
 	return before.deep === undefined || now.deep === undefined ? 0 : Math.min(now.deep - before.deep, now.count - before.count);
 }
 
-export function adopt(
-	existing: readonly BaselineEntry[] | undefined,
-	rules: readonly string[],
-	violations: readonly Violation[],
-	index: RuleIndex,
-): Adoption {
-	const reasons = unknownRules(index, rules);
-	if (reasons.length > 0) {
-		return { _tag: "Refused", reasons };
-	}
+export function adopt(existing: readonly BaselineEntry[], rules: readonly string[], violations: readonly Violation[], index: RuleIndex): Adoption {
 	function named(rule: string): boolean {
 		return rules.length === 0 || rules.some((name) => covers(name, rule));
 	}
-	const kept = (existing ?? []).filter((entry) => !named(entry.rule));
+	const kept = existing.filter((entry) => !named(entry.rule));
 	const adopted = violations.filter((violation) => named(violation.rule));
 	const added = record(adopted, index);
-	return { _tag: "Adopted", added: added.length, entries: [...kept, ...added], replaced: (existing ?? []).length - kept.length };
+	return { added: added.length, entries: [...kept, ...added], replaced: existing.length - kept.length };
 }
 
 export interface Scope {

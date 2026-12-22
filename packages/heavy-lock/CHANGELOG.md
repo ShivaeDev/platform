@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3 - 2026-12-22
+
+### Changed
+
+- When a draft file cannot be removed after the lock was taken, acquisition still fails, and the lock is freed when the process ends instead of at once.
+
 ## 0.13.2 - 2026-12-22
 
 ### Changed

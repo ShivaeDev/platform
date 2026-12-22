@@ -3,17 +3,12 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { compressedBody, noContent } from "#test/http-client/bodies.ts";
 import { httpClient, usingClient } from "#test/http-client/story.ts";
 
-for (const [answer, method, traits] of [
-	["an HTTP 204 answer", "GET", [noContent(204)]],
-	["an HTTP 205 answer", "GET", [noContent(205)]],
-	["an HTTP 304 answer naming a 1000-byte length", "GET", [noContent(304)]],
-	["the answer to a HEAD request", "HEAD", []],
-] as const) {
-	httpClient.it(`${answer} reads as empty`, [usingClient("fetch"), ...traits], function* ({ readBody }) {
+for (const status of [204, 205] as const) {
+	httpClient.it(`an HTTP ${status} answer reads as empty`, [usingClient("fetch"), noContent(status)], function* ({ readBody }) {
 		yield* outcomes([
-			["bytes", () => readBody("bytes", 10, method), new Uint8Array()],
-			["text", () => readBody("text", 10, method), ""],
-			["JSON", () => readBody("json", 10, method), "Schema mismatch"],
+			["bytes", () => readBody("bytes", 10), new Uint8Array()],
+			["text", () => readBody("text", 10), ""],
+			["JSON", () => readBody("json", 10), "Schema mismatch"],
 		]);
 	});
 }

@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { accountLookupFails, app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
 
-const ALICE_GITHUB = [{ accountId: "alice-github", providerId: "github" }];
+const ALICE_GITHUB = [{ accountId: "1001", providerId: "github" }];
 const AUTH_UNAVAILABLE = "failed with auth unavailable";
 const UNAUTHORIZED = "failed with unauthorized";
 

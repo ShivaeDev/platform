@@ -7,12 +7,14 @@ import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import type { JobPayloadSchema } from "#server/definition.ts";
+import type { PgBossInspection } from "#server/inspection/service.ts";
 import type { PgBossService } from "#server/service.ts";
 import { WatchedPgBossClock } from "#test/postgres/WatchedPgBossClock.ts";
 import { type WorkLog, workLog } from "#test/workers.ts";
 
 export interface Runtime {
 	readonly client: PgBossClient;
+	readonly inspection: Context.Service.Shape<typeof PgBossInspection>;
 	readonly jobs: PgBossService;
 	readonly queues: readonly string[];
 	readonly stop: Effect.Effect<void>;

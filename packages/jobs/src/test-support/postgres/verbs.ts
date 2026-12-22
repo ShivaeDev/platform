@@ -1,13 +1,16 @@
-import { Deferred, Effect, Option, type Schema } from "effect";
+import { Deferred, Effect, Option, type Schema, type Scope } from "effect";
 import { SqlClient } from "effect/sql";
 import type { JobWithMetadata, SendOptions } from "pg-boss";
 import { transact } from "@shivaedev/sql/transact.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
+import { decodeJob } from "#server/decodeJobs.ts";
 import type { QueueDefinition } from "#server/definition.ts";
+import type { PgBossError, PgBossPayloadError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
+import type { Job } from "#server/job.ts";
 import { failureOf } from "#test/failureOf.ts";
 import type { JobRequest } from "#test/JobRequest.ts";
-import type { DatabaseEngine, StoryPayload } from "#test/postgres/databaseEngine.ts";
+import type { DatabaseEngine, Runtime, StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { admin, provided, runningIn, type StartOptions, startRuntime } from "#test/postgres/engine.ts";
 import { enqueuePayload } from "#test/postgres/enqueuePayload.ts";
 import { passTime } from "#test/postgres/timeVerbs.ts";
@@ -68,8 +71,12 @@ export function idOf(engine: DatabaseEngine, as: string) {
 	return job;
 }
 
+export function readJob(runtime: Runtime, queue: { readonly name: string; readonly schema: StoryPayload | typeof Schema.Null }, id: string) {
+	return Effect.flatMap(runtime.inspection.getJob(queue, id), decodeJob(queue));
+}
+
 export function lookup(engine: DatabaseEngine, as: string) {
-	return Effect.suspend(() => {
+	return Effect.suspend((): Effect.Effect<Option.Option<Job<unknown>>, PgBossError | PgBossPayloadError, Scope.Scope> => {
 		const job = idOf(engine, as);
 		const runtime = [...engine.runtimes.values()].at(-1);
 		if (runtime === undefined) {
@@ -77,7 +84,7 @@ export function lookup(engine: DatabaseEngine, as: string) {
 				Effect.map(Option.fromNullishOr),
 			);
 		}
-		return runtime.jobs.getJob(job.queue, job.id);
+		return readJob(runtime, job.queue, job.id);
 	});
 }
 
@@ -116,7 +123,7 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 		answered: () => Effect.sync(() => engine.answered),
 		ask: <A, E>(name: string, request: string, call: JobRequest<A, E>) => {
 			tell(`${name} asks its jobs service to ${request}`);
-			return Effect.suspend(() => answer(engine, provided(engine, name, call(runningIn(engine, name).jobs))));
+			return Effect.suspend(() => answer(engine, provided(engine, name, call(runningIn(engine, name).jobs, runningIn(engine, name).inspection))));
 		},
 		askForJob: (as: string) => {
 			tell(`read the details of ${as}`);

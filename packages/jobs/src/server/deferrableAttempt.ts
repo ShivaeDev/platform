@@ -1,7 +1,8 @@
 import { Clock, DateTime, Effect, Schema } from "effect";
+import { settleDeferral } from "#server/adapters/settleDeferral.ts";
 import { deferredAttempt } from "#server/deferral.ts";
 import { RetryAt } from "#server/definition.ts";
-import { type JobAttempt, JobEngine } from "#server/engine.ts";
+import type { JobAttempt } from "#server/job.ts";
 
 const recordDeferral = Effect.fnUntraced(function* (at: string, reason: string) {
 	const span = yield* Effect.currentSpan.pipe(Effect.orDie);
@@ -12,7 +13,7 @@ export function deferrableAttempt<A, E, R>(effect: Effect.Effect<A, E, R>, job: 
 	return effect.pipe(
 		Effect.catchIf(Schema.is(RetryAt), (error) => {
 			const at = DateTime.formatIso(error.at);
-			return Effect.flatMap(JobEngine, (engine) => engine.settleDeferral(job, at, error.reason)).pipe(
+			return settleDeferral(job, at, error.reason).pipe(
 				Effect.flatMap((settled) => {
 					if (settled.claimed && !settled.deferred) {
 						return Effect.fail(error);

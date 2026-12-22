@@ -6,7 +6,7 @@ import type { ImportEdge, ImportGraph } from "#imports/graph.ts";
 import { isTestCode, isTestSupport } from "#naming/testName.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
 import { engineOf } from "#rules/stories/engineOf.ts";
-import { pureNetImport } from "#rules/stories/pureNetImport.ts";
+import { pureImport } from "#rules/stories/pureImport.ts";
 import { type Stand, standIns } from "#rules/stories/unitSyntax.ts";
 import { domUsers } from "#rules/test-names/domUsers.ts";
 import { runtime } from "#units/runtime.ts";
@@ -14,7 +14,7 @@ import { runtime } from "#units/runtime.ts";
 const KIT = "Drive the engine through the package's story kit in a story, or, if the code under test is pure,";
 
 function runtimeEdges(graph: ImportGraph, trees: ReadonlyMap<string, Tree>): ReadonlyMap<string, readonly ImportEdge[]> {
-	return outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type && !pureNetImport(edge, trees.get(edge.from))));
+	return outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type && !pureImport(edge, trees.get(edge.from))));
 }
 
 function repair(path: readonly string[]): string {
