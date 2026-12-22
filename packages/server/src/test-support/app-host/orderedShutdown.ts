@@ -1,13 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { layerWebSocket } from "@effect/platform-node/NodeSocket";
-import { Deferred, Effect, Fiber, Layer, Stream } from "effect";
+import { Deferred, Effect, Layer, Redacted, Stream } from "effect";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import { hostProcess } from "@shivaedev/test-kits/host/process.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { type OtlpSpan, otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DRAINING_MILLIS, ShutdownApi } from "#test/app-host/ShutdownApi.ts";
+import { hostProcess } from "#test/hostProcess.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 interface OrderedShutdownState {
@@ -45,22 +45,18 @@ export const orderedShutdownHost = storyKit({
 						.filter((span) => span.name === "websocket drain")
 						.map((span) => span.name),
 				),
-			finalizers: () => Effect.suspend(() => running().finalizers()),
+			finalizers: () => Effect.sync(() => running().closed),
 			launch: () =>
 				Effect.gen(function* () {
 					story.tell("the host starts with PostgreSQL and a collector that accepts spans and never answers");
 					const receiver = yield* otlpReceiver({ status: () => undefined });
 					state.receiver = receiver;
 					state.spans = () => receiver.spans;
-					state.host = yield* hostProcess({
-						databaseUrl: state.database.url,
-						env: {
-							"OTEL_BSP_EXPORT_TIMEOUT": "1000",
-							"OTEL_BSP_SCHEDULE_DELAY": "60000",
-							"OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
-						},
-						execArgv: ["--conditions=@shivaedev/source"],
-						module: new URL("./orderedShutdownProcess.ts", import.meta.url),
+					state.host = yield* hostProcess(new URL("./orderedShutdownProcess.ts", import.meta.url), {
+						"DATABASE_URL": Redacted.value(state.database.url),
+						"OTEL_BSP_EXPORT_TIMEOUT": "1000",
+						"OTEL_BSP_SCHEDULE_DELAY": "60000",
+						"OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url,
 					}).pipe(Effect.provide(NodeServices.layer));
 				}),
 			openWebSocket: () =>
@@ -79,17 +75,17 @@ export const orderedShutdownHost = storyKit({
 					);
 					yield* Deferred.await(ready).pipe(Effect.timeout("5 seconds"));
 				}),
-			shutdownDuration: () => Effect.suspend(() => running().shutdownDuration()),
+			shutdownDuration: () => Effect.suspend(() => running().stopped),
 			sigterm: () => {
 				story.tell(`SIGTERM interrupts the real host process within its ${DRAINING_MILLIS} ms drain budget`);
 				return Effect.gen(function* () {
-					const shutdown = yield* running().signal("SIGTERM").pipe(Effect.forkChild);
+					yield* running().signal("SIGTERM");
 					if (state.receiver === undefined) {
 						return yield* Effect.die("Launch the host before shutting it down");
 					}
 					yield* state.receiver.untilSpan((span) => span.name === "websocket drain", { name: "drain span reaches the collector" });
 					yield* running().signal("SIGUSR1");
-					yield* Fiber.join(shutdown);
+					yield* running().stopped;
 				});
 			},
 		};

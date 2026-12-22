@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { memory } from "#test/memory.ts";
 
 memory.it("admits calls up to the per-key limit", [], function* ({ useUpWindow }) {
@@ -34,18 +35,14 @@ memory.it("refuses before expiry and admits at the window boundary on TestClock"
 	expect(yield* attempt()).toBe("admitted");
 });
 
-for (const [name, policy] of [
-	["zero count", { per: 0 }],
-	["fractional count", { per: 1.5 }],
-	["zero window", { window: 0 }],
-	["infinite window", { window: Number.POSITIVE_INFINITY }],
-] as const) {
-	memory.it(`rejects a policy with a ${name}`, [], function* ({ limitTo }) {
-		const result = yield* limitTo(policy);
-
-		expect(result).toBe("invalid limit");
-	});
-}
+memory.it("a policy needs a whole positive count and a positive finite window", [], function* ({ limitTo }) {
+	yield* outcomes([
+		["a count of zero", () => limitTo({ per: 0 }), "invalid limit"],
+		["a fractional count", () => limitTo({ per: 1.5 }), "invalid limit"],
+		["a window of zero", () => limitTo({ window: 0 }), "invalid limit"],
+		["an infinite window", () => limitTo({ window: Number.POSITIVE_INFINITY }), "invalid limit"],
+	]);
+});
 
 memory.it("concurrent memory calls share one remaining admission", [], function* ({ now, raceForLastCall }) {
 	const started = yield* now();

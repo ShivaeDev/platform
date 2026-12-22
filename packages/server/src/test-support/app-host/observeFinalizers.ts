@@ -1,7 +1,7 @@
 import { Effect, Layer, Scope } from "effect";
-import type { hostProcessReadouts } from "@shivaedev/test-kits/host/processReadouts.ts";
+import { tellParent } from "#test/app-host/tellParent.ts";
 
-export function observeFinalizers(readouts: Effect.Success<typeof hostProcessReadouts>, names: ReadonlyMap<object, string>): Layer.MemoMap {
+export function observeFinalizers(names: ReadonlyMap<object, string>): Layer.MemoMap {
 	const memo = Layer.makeMemoMapUnsafe();
 	const observed: Layer.MemoMap = {
 		"~effect/Layer/MemoMap": "~effect/Layer/MemoMap",
@@ -12,7 +12,7 @@ export function observeFinalizers(readouts: Effect.Success<typeof hostProcessRea
 					const name = names.get(layer);
 					if (name !== undefined) {
 						// Registered first, this observation runs after the layer releases its resources.
-						yield* Scope.addFinalizer(owned, readouts.finalizer(name, Effect.void));
+						yield* Scope.addFinalizer(owned, tellParent({ _tag: "Closed", what: name }));
 					}
 					return yield* build(observed, owned);
 				}),

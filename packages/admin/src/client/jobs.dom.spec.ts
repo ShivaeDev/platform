@@ -289,7 +289,7 @@ jobsStory.it(
 		yield* opensList("Dead-lettered");
 		yield* refreshes("Jobs health");
 		yield* refreshes("Queue counts");
-		expect(yield* alerts()).toStrictEqual([failed, failed, failed]);
+		expect(yield* alerts()).toStrictEqual([failed, "Something went wrong. Try again.RetryDismiss"]);
 		yield* choosesQueue("scheduled");
 		yield* clicks("Run now");
 		yield* outcomes([

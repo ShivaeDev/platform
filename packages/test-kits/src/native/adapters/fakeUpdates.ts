@@ -31,11 +31,10 @@ const A_MINUTE = 60;
 const TWO_DAYS = 2 * 24 * 60 * 60;
 const ERRORS_PATH = "/_platform/errors";
 
-// The updater's plugin of an installed app and the pages of its host. Give it to fakePhone as one of its parts and start its `app`, which
-// is the given one with a key that this fake signs with. The document cannot load another page, so a story that sees a restart ends the
-// page, calls `loadsStartedPage`, which opens the start of the page as the plugin does, and starts the app again; each start writes the
-// version of the page that runs into the document. `build` is the number of the installed store build, and the pages are built a minute
-// apart from the story's clock on.
+// The updater's plugin of an installed app and the pages of its host. Give it to installedPhone as its `updates` and start its `app`, which
+// is the given one with a key that this fake signs with. The document cannot load another page, so installedPhone starts the app again when
+// the phone has switched to one; each start writes the version of the page that runs into the document. `build` is the number of the
+// installed store build, and the pages are built a minute apart from the story's clock on.
 export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart extends PartName>({
 	app,
 	broken,
