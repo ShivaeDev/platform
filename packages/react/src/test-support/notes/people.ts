@@ -60,5 +60,3 @@ export function people() {
 		signsIn,
 	};
 }
-
-export type People = ReturnType<typeof people>;

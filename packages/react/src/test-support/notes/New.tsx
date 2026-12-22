@@ -46,6 +46,7 @@ export function NewNote({ draft, existing, notes }: NewNoteProps) {
 		checks: {
 			title: (title) => Effect.succeed(existing.some((note) => note.title === title) ? `You already have a note called ${title}.` : undefined),
 		},
+		failures: { ItemRepeated: ({ index, message }) => ({ field: ["items", index, "text"], message }) },
 		fixed: { notebook },
 		initialValues: { items: [], title: "" },
 		persistedDraft: draft,

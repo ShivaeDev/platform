@@ -4,7 +4,7 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { Authenticated } from "@shivaedev/identity/middleware.ts";
-import { Note, NoteDraft, NoteStore, TitleTaken } from "#test/notes/Store.ts";
+import { ItemRepeated, Note, NoteDraft, NoteStore, TitleTaken } from "#test/notes/Store.ts";
 
 const Add = command("add", {
 	payload: NoteDraft,
@@ -45,7 +45,7 @@ export const Notes = defineModule({
 	name: "notes",
 	operations: [Add, Get, List, Save],
 	wire: {
-		add: { rejections: { TitleTaken }, success: Note },
+		add: { rejections: { ItemRepeated, TitleTaken }, success: Note },
 		get: { rejections: { NotFound }, success: Note },
 		list: { rejections: {}, success: Schema.Array(Note) },
 		save: { rejections: { Conflict, TitleTaken }, success: Note },

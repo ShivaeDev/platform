@@ -38,16 +38,13 @@ export function personVerbs(world: World, person: Person) {
 		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
 		presses: (name: string) => acts((driver) => driver.click({ name, role: "button" })),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
-		sees: () => sees((driver) => driver.text("main")),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
 		}),
-		status: () => sees((_, container) => container.querySelector("[aria-live=polite]")?.textContent),
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switchesTab: () => Effect.flatMap(browser, (open) => open.showOtherTab),
-		syncs: () => Effect.flatMap(tab, ({ driver }) => driver.sync()),
 		types: (label: string, value: string) => acts((driver) => driver.enter({ label }, value)),
 	};
 }

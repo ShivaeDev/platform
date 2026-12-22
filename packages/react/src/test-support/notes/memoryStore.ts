@@ -3,7 +3,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { Conflict } from "@shivaedev/errors/taxonomy.ts";
-import { Note, NoteStore, notes, type Owned, TitleTaken } from "#test/notes/Store.ts";
+import { ItemRepeated, Note, NoteStore, notes, type Owned, TitleTaken } from "#test/notes/Store.ts";
 
 const INFERRED = { inferred: true };
 
@@ -31,7 +31,14 @@ export const memoryStore = Effect.gen(function* () {
 		return Option.filter(Option.fromUndefinedOr(stored.get(id)), (note) => note.owner === owner);
 	}
 	return NoteStore.of({
-		add: (draft) => Effect.suspend(() => write({ ...draft, id: stored.size + 1, version: 1 })),
+		add: Effect.fnUntraced(function* (draft) {
+			const texts = draft.items.map(({ text }) => text);
+			const index = texts.findIndex((text, place) => texts.indexOf(text) < place);
+			if (index !== -1) {
+				return yield* new ItemRepeated({ index, message: `${texts[index]} is already on this note.` });
+			}
+			return yield* write({ ...draft, id: stored.size + 1, version: 1 });
+		}),
 		list: (owner) =>
 			recordRead([notes.bucket.owner(owner)], INFERRED).pipe(
 				Effect.andThen(Effect.sync(() => [...stored.values()].filter((note) => note.owner === owner).map((note) => new Note(note)))),

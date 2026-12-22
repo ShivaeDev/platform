@@ -25,6 +25,8 @@ export const NoteDraft = Schema.Struct({
 
 export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", fieldRejection(NoteDraft, ["title"])) {}
 
+export class ItemRepeated extends Schema.TaggedError<ItemRepeated>()("ItemRepeated", { index: Schema.Int, message: Schema.String }) {}
+
 // The database does not answer. A second try can succeed, so the host words it as an outage.
 export class StoreDown extends Schema.TaggedError<StoreDown>()("StoreDown", {}) {
 	get isRetryable(): true {
@@ -39,7 +41,7 @@ export const notes = collection("notes", Note.fields.id, { owner: Schema.String 
 export class NoteStore extends Context.Service<
 	NoteStore,
 	{
-		readonly add: (draft: Owned<Omit<Note, "id" | "version">>) => Effect.Effect<Note, StoreDown | TitleTaken>;
+		readonly add: (draft: Owned<Omit<Note, "id" | "version">>) => Effect.Effect<Note, ItemRepeated | StoreDown | TitleTaken>;
 		readonly read: (id: number, owner: string) => Effect.Effect<Option.Option<Note>, StoreDown>;
 		readonly list: (owner: string) => Effect.Effect<readonly Note[], StoreDown>;
 		// Saves over the version the note names, and refuses when somebody saved a newer one.
