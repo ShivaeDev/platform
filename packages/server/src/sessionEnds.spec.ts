@@ -20,13 +20,14 @@ notesApp.it(
 );
 
 notesApp.it(
-	"when alice signs out and nothing changes, all four of her open views and her phone's socket end at the next check, which looks up each session once",
-	[signedIn("alice", "alice's phone"), hasRole("alice", "owner"), wrote("alice", "Buy milk"), keptJournal("alice", "Run 5k")],
-	function* ({ ended, revalidationPasses, sessionLookups, signsOut, socketClosed, watches }) {
+	"when alice signs out and nothing changes, all four of her open views and her phone's socket end at the next check, which looks up each session once and leaves bob's phone connected",
+	[signedIn("alice", "alice's phone", "bob's phone"), hasRole("alice", "owner"), wrote("alice", "Buy milk"), keptJournal("alice", "Run 5k")],
+	function* ({ ended, revalidationPasses, sessionLookups, shown, signsOut, socketClosed, socketsOpened, watches }) {
 		for (const view of ["notes", "every note", "journal", "theme"] as const) {
 			yield* watches("alice", view);
 		}
 		yield* watches("alice's phone", "notes");
+		yield* watches("bob's phone", "notes");
 		yield* signsOut("alice");
 		yield* signsOut("alice's phone");
 
@@ -38,7 +39,9 @@ notesApp.it(
 			["her journal", () => ended("alice", "journal"), ["alice: Run 5k", "failed with unauthorized"]],
 			["her theme", () => ended("alice", "theme"), ["alice's theme is not chosen", "failed with unauthorized"]],
 			["her phone's socket", () => socketClosed("alice's phone"), "closed with 1008: Authentication required"],
-			["sessions looked up", () => sessionLookups(), ["alice", "alice's phone"]],
+			["sessions looked up", () => sessionLookups(), ["alice", "alice's phone", "bob's phone"]],
+			["bob's phone", () => shown("bob's phone", "notes"), ["nothing yet"]],
+			["sockets it opened", () => socketsOpened("bob's phone"), 1],
 		]);
 	},
 );

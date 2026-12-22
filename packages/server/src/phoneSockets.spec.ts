@@ -19,12 +19,17 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a phone's socket is closed before the app hears from it when it says nothing, sends something unreadable or names nobody's session",
-	[signedIn("alice")],
+	"a phone's socket is closed before the app hears from it when it says nothing, sends something unreadable or far too long, or names nobody's session",
+	[signedIn("alice's phone")],
 	function* ({ noticed, phoneSaysNothing, phoneSends }) {
 		yield* outcomes([
 			["nothing for five seconds", () => phoneSaysNothing(), REFUSED],
 			["something unreadable", () => phoneSends("something unreadable", "not JSON"), REFUSED],
+			[
+				"alice's credential in a frame far too long",
+				() => phoneSends("alice's credential and nine thousand spaces", `{ "_tag": "Authenticate", "token": "alice's%20phone" ${" ".repeat(9000)}}`),
+				REFUSED,
+			],
 			["nobody's session", () => phoneSends("a credential of nobody", '{ "_tag": "Authenticate", "token": "mallory" }'), REFUSED],
 			["what the app noticed", () => noticed(), []],
 		]);
