@@ -1,76 +1,100 @@
-import { expect } from "@effect/vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { baselineStory } from "#test/baselineStory.ts";
-import { branchedFromMain, debtRecorded, moveCommitted, shortened } from "#test/debtRecorded.ts";
-import { remoteBranches } from "#test/remoteBranches.ts";
+import { lineDebt, statements } from "#test/debt.ts";
+import { committed, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 
-const RECORDED = ["src/long.ts structure/max-lines 1", "src/longer.ts structure/max-lines 3"];
-
-const CARRIED = ["src/a-longer.ts structure/max-lines 3", "src/long.ts structure/max-lines 1"];
-
-const DEFAULT_BRANCHES = [
-	{ case: "origin/master when it is the only default branch", remote: remoteBranches({ "origin/master": "main" }) },
-	{ case: "origin/main before origin/master", remote: remoteBranches({ "origin/main": "main", "origin/master": "work" }) },
-	{ case: "origin/HEAD before origin/main", remote: remoteBranches({ "origin/main": "work", "origin/trunk": "main" }, "origin/trunk") },
-];
-
-for (const { case: chosen, remote } of DEFAULT_BRANCHES) {
-	baselineStory.it(
-		`baseline prune carries a moved file's debt from the merge base with ${chosen}`,
-		[debtRecorded(), branchedFromMain(), moveCommitted("src/longer.ts", "src/a-longer.ts"), remote],
-		function* ({ recorded, runs }) {
-			expect(yield* recorded()).toStrictEqual(RECORDED);
-
-			yield* runs("baseline", "prune");
-
-			expect(yield* recorded()).toStrictEqual(CARRIED);
-		},
-		CLI_TIMEOUT,
-	);
-}
-
-baselineStory.it(
-	"baseline prune --against main carries a file moved since the merge base to its new path and reports the carried entry",
-	[debtRecorded(), branchedFromMain(), moveCommitted("src/longer.ts", "src/a-longer.ts")],
-	function* ({ recorded, runs, stdout }) {
-		expect(yield* recorded()).toStrictEqual(RECORDED);
-
-		yield* runs("baseline", "prune", "--against", "main");
+repositoryStory.it(
+	"pruning removes repaired debt, lowers what shrank and carries the debt of a file moved since the branch left main",
+	[
+		qualityInstalled(),
+		repositoryHas(
+			statements("src/fixed.ts", 151),
+			statements("src/old.ts", 153),
+			statements("src/shrunk.ts", 153),
+			statements("packages/beta/src/fixed.ts", 151),
+			{
+				content: `${lineDebt("src/fixed.ts", 1)}${lineDebt("src/old.ts", 3)}${lineDebt("src/shrunk.ts", 3)}`,
+				path: "quality-baseline.jsonl",
+			},
+			{ content: lineDebt("packages/beta/src/fixed.ts", 1), path: "packages/beta/quality-baseline.jsonl" },
+		),
+		committed(),
+	],
+	function* ({ commits, git, reads, runs, writes }) {
+		yield* git("update-ref", "refs/remotes/origin/main", "HEAD");
+		yield* git("mv", "src/old.ts", "src/new.ts");
+		yield* commits("Move");
+		yield* writes(statements("src/fixed.ts", 1), statements("src/shrunk.ts", 152), statements("packages/beta/src/fixed.ts", 1));
 
 		yield* outcomes([
-			["recorded debt", () => recorded(), CARRIED],
-			["report", () => stdout(), "quality: removed 0 entries, lowered 0 entries and carried 1 entry to moved files in quality-baseline.jsonl.\n"],
+			[
+				"prune",
+				() => runs("baseline", "prune"),
+				{
+					outcome: "passed",
+					stderr: "",
+					stdout: "quality: removed 2 entries, lowered 1 entry and carried 1 entry to moved files in quality-baseline.jsonl.\n",
+				},
+			],
+			["debt outside packages", () => reads("quality-baseline.jsonl"), lineDebt("src/new.ts", 3) + lineDebt("src/shrunk.ts", 2)],
+			["debt of beta", () => reads("packages/beta/quality-baseline.jsonl"), undefined],
 		]);
 	},
 	CLI_TIMEOUT,
 );
 
-baselineStory.it(
-	"baseline prune without a default branch drops a moved file's debt, passes and says it cannot find the default branch",
-	[debtRecorded(), branchedFromMain(), moveCommitted("src/longer.ts", "src/a-longer.ts")],
-	function* ({ outcome, recorded, runs, stderr }) {
-		yield* runs("baseline", "prune");
+const DROPPED = "quality: removed 1 entry and lowered 0 entries in quality-baseline.jsonl.\n";
+const CARRIED = "quality: removed 0 entries, lowered 0 entries and carried 1 entry to moved files in quality-baseline.jsonl.\n";
+
+repositoryStory.it(
+	"when Git cannot tell where a branch left the default branch, pruning follows no moves and names the command that repairs it",
+	[
+		qualityInstalled(),
+		repositoryHas(
+			statements("src/old.ts", 153),
+			{ content: "{}\n", path: "biome.json" },
+			{ content: "export default {};\n", path: "quality.config.ts" },
+			{ content: lineDebt("src/old.ts", 3), path: "quality-baseline.jsonl" },
+		),
+		committed(),
+	],
+	function* ({ commits, git, runs }) {
+		yield* git("switch", "--quiet", "--create", "work");
+		yield* git("mv", "src/old.ts", "src/new.ts");
+		yield* commits("Move");
+		yield* git("switch", "--quiet", "main");
+		yield* git("branch", "--move", "trunk");
+		yield* git("clone", "--quiet", "--no-local", "--depth=1", "--no-single-branch", "--branch=work", ".", "clone");
+		const pruneClone = ["baseline", "prune", "--config", "clone/quality.config.ts"];
 
 		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["recorded debt", () => recorded(), ["src/long.ts structure/max-lines 1"]],
-			["warning", () => stderr(), expect.stringContaining("quality: moved files are not followed: cannot find the default branch")],
+			[
+				"a shallow clone",
+				() => runs(...pruneClone),
+				{
+					outcome: "passed",
+					stderr: "quality: moved files are not followed: cannot find the merge base with the default branch. Run `git fetch --unshallow`.\n",
+					stdout: DROPPED,
+				},
+			],
 		]);
-	},
-	CLI_TIMEOUT,
-);
 
-baselineStory.it(
-	"baseline prune outside git removes fixed debt, passes and says that moves are not followed",
-	[debtRecorded(), shortened("src/long.ts", 1)],
-	function* ({ outcome, runs, stderr, stdout }) {
-		yield* runs("baseline", "prune");
+		yield* git("-C", "clone", "checkout", "--quiet", "--", "quality-baseline.jsonl");
+		yield* git("-C", "clone", "fetch", "--quiet", "--unshallow");
+		yield* outcomes([["the whole history", () => runs(...pruneClone), { outcome: "passed", stderr: "", stdout: CARRIED }]]);
 
+		yield* git("-C", "clone", "checkout", "--quiet", "--", "quality-baseline.jsonl");
+		yield* git("-C", "clone", "remote", "rename", "origin", "upstream");
 		yield* outcomes([
-			["exit", () => outcome(), "passed"],
-			["report", () => stdout(), "quality: removed 1 entry and lowered 0 entries in quality-baseline.jsonl.\n"],
-			["warning", () => stderr(), expect.stringContaining("quality: moved files are not followed:")],
+			[
+				"no default branch",
+				() => runs(...pruneClone),
+				{
+					outcome: "passed",
+					stderr: "quality: moved files are not followed: cannot find the default branch. Run `git remote set-head origin --auto`.\n",
+					stdout: DROPPED,
+				},
+			],
 		]);
 	},
 	CLI_TIMEOUT,

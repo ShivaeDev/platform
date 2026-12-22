@@ -9,10 +9,14 @@ const OWNER = { actor: "local-owner", role: "owner" };
 const READER = { actor: "local-owner", role: "reader" };
 
 ownerStory.it(
-	"the launching client acts as the owner over HTTP and the socket, and its commands are audited in the owner's name",
+	"the launching client acts as the owner over HTTP and the socket and is audited by that name, and anyone else on this machine is refused",
 	[],
-	function* ({ audit, manage, profile }) {
+	function* ({ audit, manage, profile, profileFrom, socketUpgradeFrom }) {
 		yield* outcomes([
+			["no credential", () => profile("missing"), UNAUTHORIZED],
+			["an invented credential", () => profile("invalid"), UNAUTHORIZED],
+			["a phone shell the owner did not name, over HTTP", () => profileFrom(SHELL), FORBIDDEN],
+			["the same shell over the socket", () => socketUpgradeFrom(SHELL), "refused with HTTP 403"],
 			["profile", () => profile("owner"), OWNER],
 			["command over HTTP", () => manage("owner"), "local-owner"],
 			["command over the socket", () => manage("owner", true), "local-owner"],
@@ -20,13 +24,6 @@ ownerStory.it(
 		]);
 	},
 );
-
-ownerStory.it("a caller on this machine without the owner's credential is refused", [], function* ({ profile }) {
-	yield* outcomes([
-		["no credential", () => profile("missing"), UNAUTHORIZED],
-		["an invented credential", () => profile("invalid"), UNAUTHORIZED],
-	]);
-});
 
 ownerStory.it(
 	"a machine with the reader's scope reads, and its owner commands are refused over HTTP and the socket before they run",
@@ -44,12 +41,12 @@ ownerStory.it(
 ownerStory.it(
 	"revoking a machine refuses its next request and closes its open live query, while the owner keeps access",
 	[],
-	function* ({ openLiveQuery, profile, revalidationIntervalPasses, revoke, subscriptionClosed, subscriptionUpdate }) {
+	function* ({ openLiveQuery, profile, recheckPasses, revoke, subscriptionClosed, subscriptionUpdate }) {
 		yield* openLiveQuery();
 		expect(yield* subscriptionUpdate()).toBe("Result");
 
 		yield* revoke();
-		yield* revalidationIntervalPasses();
+		yield* recheckPasses();
 
 		yield* outcomes([
 			["the machine's next request", () => profile("machine"), UNAUTHORIZED],
@@ -85,22 +82,15 @@ ownerStory.it(
 		yield* outcomes([
 			["the shell over HTTP", () => profileFrom(SHELL), "the owner's profile"],
 			["the shell over the socket", () => profileOverSocketFrom(SHELL), OWNER],
+			["another shell over HTTP", () => profileFrom("capacitor://other"), FORBIDDEN],
+			["another shell over the socket", () => socketUpgradeFrom("capacitor://other"), "refused with HTTP 403"],
+			["a foreign site over HTTP", () => profileFrom("https://attacker.example"), FORBIDDEN],
+			["a foreign site over the socket", () => socketUpgradeFrom("https://attacker.example"), "refused with HTTP 403"],
+			["an opaque origin over HTTP", () => profileFrom("null"), FORBIDDEN],
+			["an opaque origin over the socket", () => socketUpgradeFrom("null"), "refused with HTTP 403"],
 		]);
-		for (const origin of ["capacitor://other", "https://attacker.example", "null"]) {
-			yield* outcomes([
-				["another origin over HTTP", () => profileFrom(origin), FORBIDDEN],
-				["another origin over the socket", () => socketUpgradeFrom(origin), "refused with HTTP 403"],
-			]);
-		}
 	},
 );
-
-ownerStory.it("a local owner that names no phone shell refuses one over HTTP and the socket", [], function* ({ profileFrom, socketUpgradeFrom }) {
-	yield* outcomes([
-		["HTTP", () => profileFrom(SHELL), FORBIDDEN],
-		["socket", () => socketUpgradeFrom(SHELL), "refused with HTTP 403"],
-	]);
-});
 
 ownerStory.it("a local owner that names a pattern as its phone shell fails at start with a config error", [], function* ({ ownerStartsDeclaring }) {
 	expect(yield* ownerStartsDeclaring(["https://*.example"])).toBe("failed with config error");

@@ -1,5 +1,5 @@
 import { testUtils } from "better-auth/plugins";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Clock, ConfigProvider, Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
@@ -51,7 +51,6 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 				ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "session-admin-story-secret-with-at-least-32-characters" } })),
 			),
 		);
-	const sessions = { ...mounted.sessions, streamRevalidationInterval: "50 millis" as const };
 	const sql = yield* SqlClient.SqlClient;
 	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer));
 	const application = Layer.merge(moduleHandlers(Sessions), Profile.application.toLayer({ "profile.read": () => SessionUser }));
@@ -67,11 +66,13 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 	const app = HttpRouter.toWebHandler(
 		Layer.mergeAll(mounted.routes, rpc, hostRequestLimit).pipe(
 			Layer.provide(Reactivity.layer),
-			Layer.provide(Layer.succeed(SessionPolicy, sessions)),
+			Layer.provide(Layer.succeed(SessionPolicy, mounted.sessions)),
 		),
 		{ disableLogger: true },
 	);
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
+	// The web handler starts every request on a runtime of its own, so it takes the story's clock along.
+	const clock = Context.make(Clock.Clock, yield* Clock.Clock);
 	return {
 		auth: mounted.auth,
 		client: (headers: Headers) =>
@@ -82,7 +83,7 @@ export const sessionAdminHost = Effect.fnUntraced(function* () {
 						url: `${ORIGIN}/rpc`,
 					}).pipe(
 						Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]),
-						Layer.provide(Layer.succeed(FetchHttpClient.Fetch, (input, init) => app.handler(new Request(input, init)))),
+						Layer.provide(Layer.succeed(FetchHttpClient.Fetch, (input, init) => app.handler(new Request(input, init), clock))),
 					),
 				),
 			),

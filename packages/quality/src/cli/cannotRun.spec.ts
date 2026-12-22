@@ -1,4 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { lineDebt } from "#test/debt.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
@@ -18,6 +19,8 @@ repositoryStory.it(
 			{ content: THROWING_RULE, path: "throwing-rule/quality.config.ts" },
 			{ content: "export default {};\n", path: "baseline/quality.config.ts" },
 			{ content: "[]", path: "baseline/quality-baseline.jsonl" },
+			{ content: "export default {};\n", path: "shards/quality.config.ts" },
+			{ content: lineDebt("packages/alpha/src/a.ts", 3), path: "shards/quality-baseline.jsonl" },
 		),
 	],
 	function* ({ runs }) {
@@ -35,6 +38,16 @@ repositoryStory.it(
 				["an unknown rule", lint("unknown-rule"), refusal(/rules\.structure\/max-line: no built-in or local rule has this id/u)],
 				["a source that does not exist", lint("unknown-source"), refusal(/source "srcc" does not exist/u)],
 				["a baseline that is not JSON Lines", lint("baseline"), refusal(/quality-baseline\.jsonl is invalid/u)],
+				[
+					"a package's debt outside its own baseline",
+					lint("shards"),
+					refusal(/packages\/alpha\/src\/a\.ts belongs in packages\/alpha\/quality-baseline\.jsonl/u),
+				],
+				[
+					"debt of an unknown rule",
+					() => runs("baseline", "write", "--rule", "local/typo"),
+					refusal(/baseline write refused:\n {2}- local\/typo: no built-in or local rule has this id\./u),
+				],
 				[
 					"a local rule that throws",
 					lint("throwing-rule"),

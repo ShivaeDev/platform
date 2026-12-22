@@ -51,7 +51,6 @@ export const socketIdleStory = storyKit({
 						return state.status === "signed out" ? Option.none() : Option.some({ user: { id: "alice" } });
 					}),
 			},
-			streamRevalidationInterval: "5 seconds",
 		});
 		const services = yield* Layer.build(
 			appHost({
@@ -91,8 +90,8 @@ export const socketIdleStory = storyKit({
 	stages: [],
 	verbs: (engine, story) => ({
 		intervalPasses: () => {
-			story.tell("five seconds pass without a write or a hint");
-			return TestClock.adjust("5 seconds").pipe(Effect.andThen(Queue.take(engine.checked)));
+			story.tell("thirty seconds pass without a write or a hint");
+			return TestClock.adjust("30 seconds").pipe(Effect.andThen(Queue.take(engine.checked)));
 		},
 		lookupCount: () => ({ sessionLookups: engine.state.lookups - engine.state.baseline }),
 		providerOutage: () =>
