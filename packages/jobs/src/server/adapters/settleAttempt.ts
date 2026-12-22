@@ -8,17 +8,16 @@ import type { WorkerJob } from "#server/job.ts";
 import { PermanentFailure } from "#server/PermanentFailure.ts";
 
 export interface Settle {
-	readonly complete: NonNullable<PgBossClient["complete"]>;
-	readonly fail: NonNullable<PgBossClient["fail"]>;
-	readonly giveUp: ((job: WorkerJob<unknown>) => Promise<unknown>) | undefined;
+	readonly complete: PgBossClient["complete"];
+	readonly fail: PgBossClient["fail"];
+	readonly giveUp: (job: WorkerJob<unknown>) => Promise<unknown>;
 }
 
 // A permanent failure that cannot give up its retries still fails the attempt, so the job retries as before instead of staying active.
 function permanently(settle: Settle, name: string, job: WorkerJob<unknown>) {
-	const { giveUp } = settle;
-	return giveUp === undefined
-		? Effect.logError("This pg-boss client offers no getDb, so a PermanentFailure retries like any failure")
-		: Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => giveUp(job) }).pipe(Effect.catch(Effect.logError));
+	return Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => settle.giveUp(job) }).pipe(
+		Effect.catch(Effect.logError),
+	);
 }
 
 export function settleAttempt(settle: Settle, name: string, job: WorkerJob<unknown>, exit: Exit.Exit<unknown, unknown>) {
@@ -35,11 +34,6 @@ export function settleAttempt(settle: Settle, name: string, job: WorkerJob<unkno
 	);
 }
 
-export function settling(
-	client: PgBossClient,
-	schema: string,
-	complete: NonNullable<PgBossClient["complete"]>,
-	fail: NonNullable<PgBossClient["fail"]>,
-): Settle {
-	return { complete, fail, giveUp: client.getDb === undefined ? undefined : giveUpRetries(client.getDb(), schema) };
+export function settling(client: PgBossClient, schema: string): Settle {
+	return { complete: client.complete.bind(client), fail: client.fail.bind(client), giveUp: giveUpRetries(client.getDb(), schema) };
 }

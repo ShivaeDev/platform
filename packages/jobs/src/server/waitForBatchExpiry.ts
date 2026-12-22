@@ -4,6 +4,7 @@ import { findJob } from "#server/adapters/findJob.ts";
 import { type PgBossError, toPgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
 
+// pg-boss ends a handler only when its own timer runs, so a story that moves only the worker's clock needs this bound.
 export function settleBound(deadline: number): number {
 	return deadline + 1000;
 }

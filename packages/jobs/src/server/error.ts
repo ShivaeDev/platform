@@ -61,7 +61,7 @@ function originalKind(original: unknown): string {
 
 export class PgBossQueueOptionsError extends Data.TaggedError("PgBossQueueOptionsError")<{
 	readonly queue: string;
-	readonly options: readonly ("partition" | "policy")[];
+	readonly options: readonly "policy"[];
 }> {
 	override get message(): string {
 		return `Queue ${this.queue} cannot change options after creation: ${this.options.join(", ")}`;
