@@ -7,6 +7,11 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Keep PostgreSQL's port free
+      if: inputs.postgres == 'true'
+      shell: bash
+      # Linux gives outgoing connections any port from 32768 to 60999. One that got 55432 keeps Docker from publishing it for a minute.
+      run: sudo sysctl --write net.ipv4.ip_local_reserved_ports=55432
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version-file: .node-version
