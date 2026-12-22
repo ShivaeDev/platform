@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { type BetterAuthDBSchema, getAuthTables } from "better-auth/db";
 
-export type AuthTableOptions = Pick<BetterAuthOptions, "user" | "account" | "plugins">;
+export type AuthTableOptions = Pick<BetterAuthOptions, "user" | "account" | "session" | "plugins">;
 
 function optionalField(table: BetterAuthDBSchema[string] | undefined, name: string) {
 	return table?.fields[name] === undefined ? undefined : field(table, name);
@@ -19,6 +19,10 @@ export function tables(options: AuthTableOptions = {}) {
 			providerId: field(schema.account, "providerId"),
 			table: schema.account?.modelName ?? "account",
 			userId: field(schema.account, "userId"),
+		},
+		session: {
+			expiresAt: field(schema.session, "expiresAt"),
+			table: schema.session?.modelName ?? "session",
 		},
 		user: {
 			createdAt: field(schema.user, "createdAt"),
