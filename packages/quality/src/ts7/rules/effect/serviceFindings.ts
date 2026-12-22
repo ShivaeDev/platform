@@ -1,20 +1,15 @@
 import { relative } from "node:path";
 import {
-	type Declaration,
-	getCombinedModifierFlags,
-	isMethodDeclaration,
 	isObjectLiteralExpression,
 	isParameterDeclaration,
-	isPrivateIdentifier,
 	isPropertyAssignment,
-	isPropertyDeclaration,
-	ModifierFlags,
 	type ParameterDeclaration,
 	type SignatureDeclaration,
 	type SourceFile,
 } from "@typescript/native/ast";
 import { type Checker, type Signature, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { declarationsOf, isUnionOrIntersection, signatureDeclaration } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { propertyOf, typeOf } from "#compiler/symbols.ts";
 import type { Finding } from "#rule.ts";
 import { declarationTagParameter } from "#ts7/declarationTagParameter.ts";
@@ -26,14 +21,8 @@ import { plainFunction } from "#ts7/plainFunction.ts";
 import { reactComponent, reactPropParameters } from "#ts7/reactComponent.ts";
 import { layerConstructor } from "#ts7/rules/effect/layerConstructor.ts";
 import { publicFunctions } from "#ts7/rules/effect/publicFunctions.ts";
+import { publicProperties } from "#ts7/rules/effect/publicProperties.ts";
 import type { serviceTypes } from "#ts7/rules/effect/serviceTypes.ts";
-
-function publicDeclaration(declaration: Declaration, local: ReadonlySet<SourceFile>): boolean {
-	if (!local.has(declaration.getSourceFile()) || getCombinedModifierFlags(declaration) & (ModifierFlags.Private | ModifierFlags.Protected)) {
-		return false;
-	}
-	return !((isMethodDeclaration(declaration) || isPropertyDeclaration(declaration)) && isPrivateIdentifier(declaration.name));
-}
 
 function implementationParameter(checker: Checker, parameter: ParameterDeclaration, services: ReturnType<typeof serviceTypes>): boolean {
 	const fn = parameter.parent;
@@ -45,11 +34,12 @@ function implementationParameter(checker: Checker, parameter: ParameterDeclarati
 export function serviceFindings(
 	root: string,
 	sources: readonly SourceFile[],
-	checker: Checker,
+	compiled: PackageProgram,
 	services: ReturnType<typeof serviceTypes>,
 ): readonly Finding[] {
-	const resource = foreignResources(checker, sources);
-	const owned = ownedServiceParameters(checker, sources);
+	const { checker } = compiled;
+	const resource = foreignResources(compiled, sources);
+	const owned = ownedServiceParameters(compiled, sources);
 	const props = reactPropParameters(checker, sources);
 	const declarationTag = declarationTagParameter(checker, services.carries);
 	const findings = new Map<ParameterDeclaration, Finding>();
@@ -129,9 +119,7 @@ export function serviceFindings(
 		for (const signature of type.getConstructSignatures()) {
 			surface(signature.getReturnType());
 		}
-		for (const property of type
-			.getProperties()
-			.filter((candidate) => declarationsOf(candidate).some((declaration) => publicDeclaration(declaration, local)))) {
+		for (const property of publicProperties(type, local)) {
 			surface(typeOf(checker, property));
 		}
 	}

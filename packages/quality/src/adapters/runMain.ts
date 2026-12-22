@@ -49,8 +49,9 @@ export function quietOnClosedPipe(stream: EventEmitter): void {
 }
 
 export const services = NodeChildProcessSpawner.layer.pipe(
+	Layer.merge(Compiler.layer),
 	Layer.provideMerge(Layer.mergeAll(NodeCrypto.layerSecureRandom, NodeFileSystem.layer, NodePath.layer)),
-	Layer.merge(Layer.merge(Compiler.layer, DeclarationFiles.layer)),
+	Layer.merge(DeclarationFiles.layer),
 );
 
 export function explained<TValue, TError, TRequirements>(

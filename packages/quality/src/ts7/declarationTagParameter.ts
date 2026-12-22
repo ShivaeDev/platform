@@ -26,8 +26,8 @@ import {
 import { type Checker, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import { declarationsOf, signatureDeclaration } from "#compiler/nodes.ts";
 import { signatureAt, symbolAt } from "#compiler/symbols.ts";
+import { contextPick, middlewareCall } from "#ts7/declaringCall.ts";
 import { presenceCheck } from "#ts7/presenceCheck.ts";
-import { declarationOf, resolvedValue } from "#ts7/serviceModelSyntax.ts";
 
 const RPC_MIDDLEWARE = "~effect/rpc/RpcMiddleware";
 
@@ -47,33 +47,6 @@ function implementationParameter(checker: Checker, parameter: ParameterDeclarati
 function functionBody(parameter: ParameterDeclaration): Node | undefined {
 	const fn = parameter.parent;
 	return isFunctionDeclaration(fn) || isFunctionExpression(fn) || isArrowFunction(fn) || isMethodDeclaration(fn) ? fn.body : undefined;
-}
-
-function contextPick(checker: Checker, callee: Expression): boolean {
-	const declaration = declarationOf(checker, isPropertyAccessExpression(callee) ? callee.name : callee);
-	return (
-		declaration !== undefined
-		&& isVariableDeclaration(declaration)
-		&& declaration.name.getText() === "pick"
-		&& /\/effect\/(?:src|dist(?:\/dts)?)\/Context\.(?:d\.)?ts$/u.test(declaration.getSourceFile().fileName.replaceAll("\\", "/"))
-	);
-}
-
-function middlewareMember(expression: Expression): boolean {
-	return isPropertyAccessExpression(expression) && expression.name.text === "middleware";
-}
-
-function middlewareCall(checker: Checker, callee: Expression): boolean {
-	if (middlewareMember(callee)) {
-		return true;
-	}
-	const value = resolvedValue(checker, callee);
-	return (
-		isCallExpression(value)
-		&& isPropertyAccessExpression(value.expression)
-		&& value.expression.name.text === "bind"
-		&& middlewareMember(value.expression.expression)
-	);
 }
 
 function referredSymbol(checker: Checker, node: Identifier): TypeScriptSymbol | undefined {

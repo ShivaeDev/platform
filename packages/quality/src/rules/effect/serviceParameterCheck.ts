@@ -13,12 +13,12 @@ export const serviceParameterCheck = Effect.fn("Services.serviceParameterCheck")
 	const names = [...packages.map((owner) => owner.name), ...(root?.name === undefined ? [] : [root.name])];
 	return {
 		checks: (file: SourceFile) => !/(?:^|\/)test-support\//u.test(file.path),
-		nativeFindings: (files: readonly SourceFile[], { checker, program }: PackageProgram) =>
+		nativeFindings: (files: readonly SourceFile[], compiled: PackageProgram) =>
 			serviceFindings(
 				inputs.root,
-				files.flatMap((file) => program.getSourceFile(join(inputs.root, file.path)) ?? []),
-				checker,
-				serviceCatalog(program, checker, names),
+				files.flatMap((file) => compiled.program.getSourceFile(join(inputs.root, file.path)) ?? []),
+				compiled,
+				serviceCatalog(compiled, names),
 			),
 	};
 });

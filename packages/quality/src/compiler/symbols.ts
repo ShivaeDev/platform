@@ -1,8 +1,12 @@
 import type { CallLikeExpression, Node } from "@typescript/native/ast";
 import { type API, type Checker, type Signature, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 
-interface Answers {
+interface Asked {
 	readonly api: API;
+	readonly checker: Checker;
+}
+
+interface Answers {
 	readonly signatures: Map<CallLikeExpression, Signature | undefined>;
 	readonly symbols: Map<Node, TypeScriptSymbol | undefined>;
 	readonly targets: Map<TypeScriptSymbol, TypeScriptSymbol>;
@@ -11,16 +15,9 @@ interface Answers {
 
 const answered = new WeakMap<Checker, Answers>();
 
-export function remembers(api: API, checker: Checker): Checker {
-	answered.set(checker, { api, signatures: new Map(), symbols: new Map(), targets: new Map(), types: new Map() });
-	return checker;
-}
-
 function answers(checker: Checker): Answers {
-	const known = answered.get(checker);
-	if (known === undefined) {
-		throw new Error("The checker comes from Compiler.packageProgram, which remembers its answers.");
-	}
+	const known = answered.get(checker) ?? { signatures: new Map(), symbols: new Map(), targets: new Map(), types: new Map() };
+	answered.set(checker, known);
 	return known;
 }
 
@@ -39,8 +36,8 @@ function ask<TKey, TValue>(
 }
 
 // Every question waits for the compiler's process, so a rule that knows its questions asks them together before it walks.
-export function askSymbols(checker: Checker, nodes: readonly Node[]): void {
-	const { api, symbols, targets } = answers(checker);
+export function askSymbols({ api, checker }: Asked, nodes: readonly Node[]): void {
+	const { symbols, targets } = answers(checker);
 	ask(symbols, nodes, (missing) => checker.getSymbolAtLocation(missing));
 	const aliases = nodes.flatMap((node) => symbols.get(node) ?? []).filter((symbol) => symbol.flags & SymbolFlags.Alias);
 	ask(targets, aliases, (missing) => api.batch(...missing.map((symbol) => checker.getAliasedSymbol.gen(symbol))));
@@ -62,8 +59,8 @@ export function targetOf(checker: Checker, symbol: TypeScriptSymbol): TypeScript
 	return target;
 }
 
-export function askSignatures(checker: Checker, calls: readonly CallLikeExpression[]): void {
-	const { api, signatures } = answers(checker);
+export function askSignatures({ api, checker }: Asked, calls: readonly CallLikeExpression[]): void {
+	const { signatures } = answers(checker);
 	ask(signatures, calls, (missing) => api.batch(...missing.map((call) => checker.getResolvedSignature.gen(call))));
 }
 

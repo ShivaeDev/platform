@@ -11,6 +11,7 @@ import {
 } from "@typescript/native/ast";
 import type { Checker } from "@typescript/native/sync";
 import { signatureDeclaration } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSignatures, signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { resolvedValue } from "#ts7/serviceModelSyntax.ts";
 
@@ -26,14 +27,15 @@ function callsIn(source: SourceFile): readonly CallExpression[] {
 	return calls;
 }
 
-export function parameterOrigins(checker: Checker, sources: readonly SourceFile[]) {
+export function parameterOrigins(compiled: PackageProgram, sources: readonly SourceFile[]) {
+	const { checker } = compiled;
 	let calls: Map<ParameterDeclaration, (Expression | undefined)[]> | undefined;
 	function argumentsIn() {
 		if (calls !== undefined) {
 			return calls;
 		}
 		const arguments_ = new Map<ParameterDeclaration, (Expression | undefined)[]>();
-		askSignatures(checker, sources.flatMap(callsIn));
+		askSignatures(compiled, sources.flatMap(callsIn));
 		function visit(node: Node): void {
 			if (isCallExpression(node)) {
 				const declaration = signatureDeclaration(signatureAt(checker, node));

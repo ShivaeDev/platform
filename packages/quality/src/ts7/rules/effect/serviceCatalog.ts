@@ -11,9 +11,10 @@ import {
 	type SourceFile,
 	type TypeReferenceNode,
 } from "@typescript/native/ast";
-import { type Checker, type Program, SymbolFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { type Program, SymbolFlags, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
 import servicePackage from "@shivaedev/service/package.json" with { type: "json" };
 import { declarationsOf } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSymbols, symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
 import { serviceNames } from "#ts7/rules/effect/serviceNames.ts";
 import { serviceOrigin } from "#ts7/rules/effect/serviceOrigin.ts";
@@ -33,7 +34,8 @@ function catalogued(program: Program, prefixes: readonly string[], initializerSt
 		.flatMap((fileName) => program.getSourceFile(fileName) ?? []);
 }
 
-export function serviceCatalog(program: Program, checker: Checker, packages: readonly string[] = [], initializerState = false) {
+export function serviceCatalog(compiled: PackageProgram, packages: readonly string[] = [], initializerState = false) {
+	const { checker, program } = compiled;
 	const prefixes = [servicePackage.name, ...packages].map((name) => `${name.startsWith("@") ? name.split("/")[0] : name}/`);
 	const services = serviceTypes(checker, initializerState);
 	const known = new Set<TypeScriptSymbol>();
@@ -96,7 +98,7 @@ export function serviceCatalog(program: Program, checker: Checker, packages: rea
 		node.forEachChild(discover);
 	}
 	const sources = catalogued(program, prefixes, initializerState);
-	askSymbols(checker, sources.flatMap(serviceNames));
+	askSymbols(compiled, sources.flatMap(serviceNames));
 	for (const source of sources) {
 		discover(source);
 	}

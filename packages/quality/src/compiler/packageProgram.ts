@@ -1,12 +1,20 @@
-import { existsSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { type Checker, type CompilerOptions, JsxEmit, ModuleKind, ModuleResolutionKind, type Program, ScriptTarget } from "@typescript/native/sync";
-import { Effect } from "effect";
+import { join, relative, sep } from "node:path";
+import {
+	type API,
+	type Checker,
+	type CompilerOptions,
+	JsxEmit,
+	ModuleKind,
+	ModuleResolutionKind,
+	type Program,
+	ScriptTarget,
+} from "@typescript/native/sync";
+import { Effect, FileSystem, Option } from "effect";
 import type { initializeCompiler } from "#compiler/initialize.ts";
-import { remembers } from "#compiler/symbols.ts";
 import type { SourceFile } from "#rule.ts";
 
 export interface PackageProgram {
+	readonly api: API;
 	readonly checker: Checker;
 	readonly program: Program;
 }
@@ -22,13 +30,12 @@ const UNCONFIGURED = {
 	resolveJsonModule: true,
 };
 
-function nearestConfig(root: string, directory: string): string | undefined {
-	const config = join(directory, "tsconfig.json");
-	if (existsSync(config)) {
-		return config;
-	}
-	return relative(root, directory) === "" ? undefined : nearestConfig(root, dirname(directory));
-}
+const nearestConfig = Effect.fn("Compiler.nearestConfig")(function* (root: string, directory: string) {
+	const files = yield* FileSystem.FileSystem;
+	const folders = relative(root, directory).split(sep).filter(Boolean);
+	const candidates = Array.from({ length: folders.length + 1 }, (_, level) => join(directory, "../".repeat(level), "tsconfig.json"));
+	return yield* Effect.findFirst(candidates, (config) => files.exists(config));
+});
 
 function resolution({
 	allowArbitraryExtensions,
@@ -58,19 +65,17 @@ function resolution({
 }
 
 // A program has one set of options, so a package resolves its imports the way its own tsconfig does.
-export function packageProgram(state: State) {
-	return Effect.fn("Compiler.packageProgram")((root: string, directory: string, files: readonly SourceFile[]) =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const config = nearestConfig(root, join(root, directory));
-				const options = config === undefined ? UNCONFIGURED : resolution(state.api.parseConfigFile(config).options);
-				const program = state.api.createProgram(
-					files.map((file) => join(root, file.path)),
-					{ ...options, ...CHECKED },
-				);
-				return { checker: remembers(state.api, program.getProject().checker), program };
+export function packageProgram({ api }: State) {
+	return Effect.fn("Compiler.packageProgram")(function* (root: string, directory: string, files: readonly SourceFile[]) {
+		const config = yield* nearestConfig(root, join(root, directory));
+		const paths = files.map((file) => join(root, file.path));
+		return yield* Effect.acquireRelease(
+			Effect.sync((): PackageProgram => {
+				const options = Option.match(config, { onNone: () => UNCONFIGURED, onSome: (path) => resolution(api.parseConfigFile(path).options) });
+				const program = api.createProgram(paths, { ...options, ...CHECKED });
+				return { api, checker: program.getProject().checker, program };
 			}),
 			({ program }) => Effect.sync(() => program.dispose()),
-		),
-	);
+		);
+	});
 }

@@ -15,6 +15,7 @@ import {
 	type SourceFile,
 } from "@typescript/native/ast";
 import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { parameterOrigins } from "#ts7/parameterOrigins.ts";
 import { serviceAssemblyImports } from "#ts7/serviceAssemblyImports.ts";
@@ -64,7 +65,8 @@ function wrappedCallArguments(checker: Checker, parameter: ParameterDeclaration,
 	return arguments_;
 }
 
-export function ownedServiceParameters(checker: Checker, sources: readonly SourceFile[]) {
+export function ownedServiceParameters(compiled: PackageProgram, sources: readonly SourceFile[]) {
+	const { checker } = compiled;
 	const states = new Set<Node>();
 	for (const source of sources) {
 		for (const definition of directServiceDefinitions(source, serviceAssemblyImports(source).definitions)) {
@@ -76,7 +78,7 @@ export function ownedServiceParameters(checker: Checker, sources: readonly Sourc
 			}
 		}
 	}
-	const originates = parameterOrigins(checker, sources);
+	const originates = parameterOrigins(compiled, sources);
 	const results = new Map<ParameterDeclaration, boolean>();
 	const wrappedArguments = new Map<ParameterDeclaration, readonly Expression[] | undefined>();
 	function owned(parameter: ParameterDeclaration, active: ReadonlySet<ParameterDeclaration> = new Set()): boolean {

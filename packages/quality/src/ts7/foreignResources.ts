@@ -14,6 +14,7 @@ import {
 } from "@typescript/native/ast";
 import type { Checker } from "@typescript/native/sync";
 import { declarationsOf, isFunctionLike } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { propertyOf, signatureAt, symbolAt } from "#compiler/symbols.ts";
 import { foreignCallbackParameter, foreignDeclaration, suppliedSignature } from "#ts7/foreignCallback.ts";
 import { parameterOrigins } from "#ts7/parameterOrigins.ts";
@@ -60,8 +61,9 @@ function acquisition(checker: Checker, node: CallExpression | NewExpression, see
 	return callback !== undefined && constructed(checker, callback, seen);
 }
 
-export function foreignResources(checker: Checker, sources: readonly SourceFile[]) {
-	const originates = parameterOrigins(checker, sources);
+export function foreignResources(compiled: PackageProgram, sources: readonly SourceFile[]) {
+	const { checker } = compiled;
+	const originates = parameterOrigins(compiled, sources);
 	return (parameter: ParameterDeclaration): boolean => {
 		const type = checker.getTypeAtLocation(parameter);
 		if (!declarationsOf(type.getSymbol()).some(foreignDeclaration) || propertyOf(type, "~effect/Context/Service") !== undefined) {
