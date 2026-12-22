@@ -1,11 +1,11 @@
-import { Cause, Effect, Exit, Schema } from "effect";
+import { Effect, Exit } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { deferredAttempt } from "#server/deferral.ts";
 import { toPgBossError } from "#server/error.ts";
 import { failureOutput } from "#server/failureOutput.ts";
 import { giveUpRetries } from "#server/giveUpRetries.ts";
+import { isPermanent } from "#server/isPermanent.ts";
 import type { WorkerJob } from "#server/job.ts";
-import { PermanentFailure } from "#server/PermanentFailure.ts";
 
 export interface Settle {
 	readonly complete: PgBossClient["complete"];
@@ -26,8 +26,7 @@ export function settleAttempt(settle: Settle, name: string, job: WorkerJob<unkno
 			? Effect.void
 			: Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => settle.complete(name, job) });
 	}
-	const permanent = Schema.is(PermanentFailure)(Cause.squash(exit.cause));
-	return (permanent ? permanently(settle, name, job) : Effect.void).pipe(
+	return (isPermanent(exit.cause) ? permanently(settle, name, job) : Effect.void).pipe(
 		Effect.andThen(
 			Effect.tryPromise({ catch: (error) => toPgBossError("settle", error, name), try: () => settle.fail(name, job, failureOutput(exit.cause)) }),
 		),
