@@ -1,16 +1,12 @@
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useEffect, useMemo } from "react";
-import { warmQueries } from "@shivaedev/contract/warmQueries.ts";
 
 function warmMounts(registry: AtomRegistry.AtomRegistry) {
 	const mounted = new Map<Atom.Atom<unknown>, () => void>();
 	return {
 		follow(queries: readonly Atom.Atom<unknown>[]) {
 			const listed = new Set(queries);
-			if (listed.size !== mounted.size || queries.some((query) => !mounted.has(query))) {
-				registry.set(warmQueries, listed);
-			}
 			for (const query of listed) {
 				if (!mounted.has(query)) {
 					mounted.set(query, registry.mount(query));

@@ -15,8 +15,7 @@ import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts
 import { decodeSessionUser } from "#server/decodeSessionUser.ts";
 import { lookupSession, sessionRequest } from "#server/lookupSession.ts";
 import { providerAccountsUser } from "#server/providerAccountsUser.ts";
-import { recheckSession } from "#server/recheckSession.ts";
-import { revalidateStream } from "#server/revalidateStream.ts";
+import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 export interface SessionShape {
 	readonly user: {
@@ -47,7 +46,7 @@ export function authenticatedLayer() {
 						}
 						const id = yield* identified(session.value.user.id);
 						return yield* effect.pipe(
-							revalidateStream(rpc, id, recheckSession(headers, rpc._tag)),
+							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(Identity, { id }),
 							Effect.provideService(CurrentViewer, Option.some({ id })),
 							Effect.annotateLogs({ userId: id }),
@@ -71,7 +70,7 @@ export function maybeAuthenticatedLayer() {
 						}
 						const id = yield* identified(session.value.user.id);
 						return yield* effect.pipe(
-							revalidateStream(rpc, id, recheckSession(headers, rpc._tag)),
+							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(OptionalIdentity, Option.some({ id })),
 							Effect.provideService(CurrentViewer, Option.some({ id })),
 							Effect.annotateLogs({ userId: id }),
@@ -108,7 +107,7 @@ export function authenticatedUserLayer() {
 			(policy) =>
 				(effect, { headers, rpc }) =>
 					effect.pipe(
-						(invocation) => Effect.flatMap(Identity, ({ id }) => invocation.pipe(revalidateStream(rpc, id, recheckSession(headers, rpc._tag)))),
+						(invocation) => Effect.flatMap(Identity, ({ id }) => invocation.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)))),
 						withSessionUser(headers, rpc._tag),
 						Effect.provideService(SessionPolicy, policy),
 					),
@@ -135,7 +134,7 @@ export function authenticatedUserWithProviderAccountsLayer() {
 						const { id } = user;
 						yield* identified(id);
 						return yield* effect.pipe(
-							revalidateStream(rpc, id, recheckSession(headers, rpc._tag)),
+							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(Identity, { id }),
 							Effect.provideService(CurrentViewer, Option.some({ id })),
 							Effect.provideService(SessionUser, user),

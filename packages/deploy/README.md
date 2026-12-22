@@ -77,7 +77,7 @@ Both service functions take a service name and Railway's `ServiceConfigInput`. K
 
 `webService` defaults `deploy.preDeployCommand` to `["pnpm migrate"]`, `env.TRUSTED_PROXY` to `"100.64.0.0/10"` and `env.AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Additional `env` or `variables` entries coexist with those defaults. Explicit entries replace defaults; Railway's `env` takes precedence over `variables`.
 
-`workerService` defaults `deploy.drainingSeconds` to `75`. Other deploy settings coexist with that default. It adds no web migration or proxy variables. `webService` sets no draining time, so a web service that runs jobs in its own process sets `deploy.drainingSeconds` beyond its jobs `stop` timeout, as a worker does.
+Both default `deploy.drainingSeconds` to `75`, which is enough for the jobs of `@shivaedev/jobs` to finish or be interrupted. Railway waits no longer than the process needs to stop. Other deploy settings coexist with that default. `workerService` adds no web migration or proxy variables.
 
 ```ts
 import { Effect } from "effect";
@@ -109,7 +109,6 @@ export default defineRailway((ctx, project) =>
 		});
 		const worker = workerService("jobs", {
 			start: "pnpm jobs",
-			deploy: { drainingSeconds: 120 },
 			env: { DATABASE_URL: database.env.DATABASE_URL },
 		});
 		return project(ctx.projectName ?? "my-app", {
@@ -119,7 +118,7 @@ export default defineRailway((ctx, project) =>
 );
 ```
 
-Override the migration through native `preDeploy`, `preDeployCommand`, `run.preDeploy` or `deploy.preDeployCommand` options. Set `preDeploy: []` to disable it. Set `deploy.drainingSeconds: 0` to disable worker draining. Explicit empty strings for proxy variables are preserved, so choose their values according to the application's transport trust policy.
+Override the migration through native `preDeploy`, `preDeployCommand`, `run.preDeploy` or `deploy.preDeployCommand` options. Set `preDeploy: []` to disable it. Set `deploy.drainingSeconds: 0` to disable draining. Explicit empty strings for proxy variables are preserved, so choose their values according to the application's transport trust policy.
 
 Install the package alongside its Railway peer. Effect applications already provide the required `effect` peer.
 

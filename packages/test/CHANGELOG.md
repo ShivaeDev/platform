@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.22.0 - 2026-12-22
+
+### Fixed
+
+- The package declares `vitest`, which its runner modules import, as an optional peer.
+
+### Breaking
+
+- The type `VitestTest` is gone from `@shivaedev/test/adapters/runVitest.ts`. Write `VitestRunResult["tests"][number]`.
+- `runVitest` no longer takes `tests`. Give the stories that should run on their own a fixture file and name it in `include`.
+
 ## 0.21.1 - 2026-12-22
 
 ### Changed

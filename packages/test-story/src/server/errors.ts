@@ -1,11 +1,11 @@
 import { describeValue } from "#server/render.ts";
 import { explained } from "#server/wrap.ts";
 
-export function unrouted(hostname: string): Error {
+export function unrouted(origin: string, hostname: string): Error {
 	return new Error(
 		explained(
-			`test-story refused an outbound request to ${hostname}`,
-			"Add this hostname to the story kit's outbound map and point it at a fake server. Only loopback requests may run without a route.",
+			`This story fetched ${origin}.`,
+			`Give the story a fake for it: start a fakeHttpService in the kit's create and pass its url to routeOutbound for "${hostname}".`,
 		),
 	);
 }

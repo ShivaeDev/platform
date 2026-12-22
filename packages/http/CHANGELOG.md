@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.0 - 2026-12-22
+
+### Changed
+
+- a body reads as empty when the response has none, instead of by its status and method. A HEAD or HTTP 304 answer whose `Content-Length` is over the limit now fails with `ResponseBodyTooLarge`.
+
+### Breaking
+
+- `makeApiClient` no longer takes `privatePath`. Remove it. The request log of every client now shows a path segment that looks like an id as `:id`, and the application host masks the same segments in the spans it exports. An id that the outside API repeats in its own error text stays in `bodyExcerpt` and `errorBody`.
+- `ApiClientError` no longer has the reason `"circuit-store"`. A breaker that refuses a call gives `"circuit-open"`, whatever made it refuse.
+- `withinExchangeBudget` is gone. Write `Effect.timeoutOrElse({ duration, orElse: () => Effect.fail(...) })`. `DEFAULT_EXCHANGE_BUDGET` now comes from `@shivaedev/http/defaults.ts` and is the text `"30 seconds"`, which every Effect duration option takes.
+- `paginate.ts` is gone, because only `@shivaedev/github` used it. For another API, follow its `Link` header with Effect's `Headers.parseLink` and `Stream.unfold`, and check that the next address has the same origin.
+
 ## 0.20.0 - 2026-12-22
 
 ### Breaking

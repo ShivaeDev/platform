@@ -30,7 +30,6 @@ export const githubInstallations = storyKit({
 					reply: (request) => ({ body: { scope: scopeOf(request) ?? "no live token" } }),
 				},
 			}),
-			suspended: [8],
 			tokenLifetime: "10 minutes",
 		});
 		const app = { appId: provider.credentials.appId, privateKey: Redacted.make(provider.credentials.privateKey) };
@@ -106,12 +105,6 @@ export const githubInstallations = storyKit({
 					Effect.orDie,
 				);
 			},
-			repositoryReads: () =>
-				Effect.sync(() =>
-					provider.server.requests
-						.filter(({ path }) => path === "/installation/repositories")
-						.map(({ headers, status }) => `${tokenName(provider.credentials.tokenPrefix, headers.authorization)}: ${status}`),
-				),
 			revoke: (installationId: number) => {
 				story.tell(`GitHub revokes installation ${installationId}'s tokens`);
 				return provider.revoke(installationId);
@@ -139,10 +132,6 @@ export const githubInstallations = storyKit({
 		};
 	},
 });
-
-function tokenName(prefix: string, authorization: string | undefined) {
-	return String(authorization).replace(`Bearer ${prefix}-`, "installation token ");
-}
 
 function readInstalled<TSchema extends Schema.Constraint>(path: string, schema: TSchema) {
 	return Effect.flatMap(GitHub, (github) => github.read(path)).pipe(Effect.flatMap((response) => response.decode(schema)));

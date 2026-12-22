@@ -1,6 +1,6 @@
 # @shivaedev/jobs
 
-You are changing the jobs boundary between native Effect applications and pg-boss. Producers and workers must agree on durable payloads, workers must reach the application's services, and a running queue client needs an owner that closes it. Keep one object Schema for the payload boundary and one scoped Layer for the client and its registrations. Usage is in [README.md](./README.md).
+You are changing the jobs boundary between native Effect applications and pg-boss. Producers and workers must agree on durable payloads, workers must reach the application's services, and a running queue client needs an owner that closes it. Keep one object Schema for the payload boundary and one scoped Layer for the client and its registrations. Usage is in [README.md](./README.md) and the pages in [docs](./docs).
 
 ## Which way to lean
 
