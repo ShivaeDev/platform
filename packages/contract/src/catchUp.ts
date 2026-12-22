@@ -16,8 +16,8 @@ export function catchUp(
 	return Queue.take(reflection.catchUps).pipe(
 		Effect.andThen(connected),
 		Effect.andThen(activity.catchUp(Effect.suspend(() => liveSyncRequest(client, { client: reflection.client, id: reflection.token() })))),
-		// A host that cannot answer the sync will never confirm it, so the waits it covered end here.
-		Effect.catchCause(() => Effect.sync(reflection.abandon)),
+		// It fails with its connection, and each stream that opens on the next one asks for it again.
+		Effect.catchCause(() => Effect.void),
 		Effect.forever,
 		Effect.forkScoped,
 	);

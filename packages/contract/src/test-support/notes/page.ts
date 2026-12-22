@@ -18,7 +18,9 @@ import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import { openDevice } from "#test/notes/openDevice.ts";
-import { notesViews, type Question, questions, type View } from "#test/notes/questions.ts";
+import { pageViews, type Question, questions, type View } from "#test/notes/questions.ts";
+import { Cabin } from "#test/trips/Cabin.ts";
+import { Trips } from "#test/trips/client.ts";
 
 export type Door = "post" | "socket";
 
@@ -41,7 +43,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 	);
 	const device = yield* openDevice(url, person);
 	const made = makeClient(
-		{ board: Board, notes: Notes },
+		{ board: Board, cabin: Cabin, notes: Notes, trips: Trips },
 		{
 			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor: device.webSocketConstructor }),
 			registry,
@@ -49,8 +51,8 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 			url: `${url}/rpc`,
 		},
 	);
-	const { notes } = made.api;
-	const views = notesViews(notes);
+	const { cabin, notes, trips } = made.api;
+	const views = pageViews(made.api);
 	const { paused, status } = notes[LiveConnection];
 	const shown = new Map<View, string[]>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
@@ -84,6 +86,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 				}),
 			),
 		asksForBoard: () => run(Effect.flatMap(made.Client, (client) => client("board.read", undefined))),
+		cabin,
 		closes: Effect.sync(() => registry.dispose()),
 		device,
 		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
@@ -118,6 +121,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 		signsIn: Effect.sync(() => registry.set(socketIdentity, person)),
 		startsOpening,
 		sync: screenSync(made, registry),
+		trips,
 		untilHeldBack: (count: number) =>
 			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
 		untilShows: (view: View, words: string) =>

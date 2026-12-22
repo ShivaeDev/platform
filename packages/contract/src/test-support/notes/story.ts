@@ -3,6 +3,7 @@ import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import type { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
 import { openHost } from "#test/notes/host.ts";
@@ -12,6 +13,7 @@ import type { Page } from "#test/notes/page.ts";
 import { personVerbs } from "#test/notes/personVerbs.ts";
 import { Readings } from "#test/notes/Readings.ts";
 import { serverVerbs } from "#test/notes/serverVerbs.ts";
+import type { TroubleState } from "#test/trips/Trouble.ts";
 
 export type Person = "alice" | "bob" | "erin" | "olivia" | "the visitor";
 
@@ -23,7 +25,10 @@ export interface NotesApp {
 	readonly network: Map<string, Network>;
 	readonly pages: Map<string, Page>;
 	readonly readings: Readings["Service"];
+	readonly reports: string[];
 	readonly signedIn: Set<string>;
+	readonly spans: SpanRecorder;
+	readonly trouble: TroubleState;
 	url: string;
 }
 
@@ -34,7 +39,10 @@ const newApp = Effect.gen(function* () {
 		network: new Map(),
 		pages: new Map(),
 		readings: yield* Readings.make,
+		reports: [],
 		signedIn: new Set(["alice", "bob", "erin", "olivia"]),
+		spans: yield* spanRecorder,
+		trouble: { kind: "none" },
 		url: "",
 	};
 	return app;

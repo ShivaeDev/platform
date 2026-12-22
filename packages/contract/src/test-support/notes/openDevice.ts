@@ -13,6 +13,7 @@ export type WayBack = (typeof waysBack)[number] | "still hidden";
 // The computer or phone of one person. Its app lives on the story's clock, where each new try waits exactly as long as the last one doubled.
 export const openDevice = Effect.fnUntraced(function* (url: string, person: string) {
 	const sockets: NodeWs.WebSocket[] = [];
+	const received: string[] = [];
 	const deaf = new Set<NodeWs.WebSocket>();
 	const unanswered = new Set<NodeWs.WebSocket>();
 	const heartbeat = Latch.makeUnsafe(true);
@@ -43,7 +44,10 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 				offline.closeUnsafe();
 				online.openUnsafe();
 			})
-			.on("message", () => answered(socket))
+			.on("message", (data) => {
+				received.push(String(data));
+				answered(socket);
+			})
 			.on("close", () => {
 				online.closeUnsafe();
 				offline.openUnsafe();
@@ -91,6 +95,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 		heartbeat: heartbeat.await,
 		isOffline: offline.await,
 		isOnline: online.await,
+		received,
 		runtime,
 		webSocketConstructor: Layer.succeed(Socket.WebSocketConstructor, dial),
 	};
