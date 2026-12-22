@@ -47,7 +47,7 @@ Every attempt gets `NODE_ENV=test`, `TEST=true` and `VITEST=true`, as the Vitest
 vitest-rerun [--reruns <whole number>] [--output-dir <directory>] [--] [vitest run arguments]
 ```
 
-`--reruns` sets how many reruns may follow the first attempt; it defaults to `1`, and `0` turns reruns off. `--output-dir` sets where the reports go; it defaults to `test-results`. Every other argument, and everything after `--`, goes to `vitest run`, for example `--project`, `--shard`, `--coverage` or a filter such as `checkout.test.ts:12`.
+`--reruns` sets how many reruns may follow the first attempt; it defaults to `1`, and `0` turns reruns off. `--output-dir` sets where the reports go; it defaults to `test-results`. `--help` prints the line above and runs no test. Every other argument, and everything after `--`, goes to `vitest run`, for example `--project`, `--shard`, `--coverage` or a filter such as `checkout.test.ts:12`.
 
 Reporters are the exception. A reporter that Vitest ran in each attempt would describe only that attempt, so `vitest-rerun` prints Vitest's default reporter, writes the reports below and ignores `--reporter`. [`quality ci --coverage`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/README.md) adds a JUnit reporter for `coverage/junit.xml`; a test script that runs `vitest-rerun` writes `tests.junit.xml` instead of it.
 
