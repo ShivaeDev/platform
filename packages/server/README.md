@@ -142,7 +142,7 @@ With `spa`, an address that is no file opens the app, so a link to `/notes/42` w
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
-Open tabs [notice a new release](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme) by themselves when the server [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases).
+To tell people with an open tab that there is a new release, use `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts`. It works when the server [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases).
 
 If people also type `example.com` for `www.example.com`, list it, and they are led to the same page at `PUBLIC_URL`:
 
@@ -170,7 +170,33 @@ export const feed = HttpRouter.add(
 
 Return it from `web` as `routes`, and several with `Layer.mergeAll`.
 
-**A route is open to everybody until you close it.** Your operations' policies do not cover it. Wrap its handler in [`permissionRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme) to let in only people with a permission.
+**A route is open to everybody until you close it.** Your operations' policies do not cover it. If the data can go through an [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme), use one. For a download that needs an address of its own, let the route ask who is calling:
+
+```ts
+import { Effect } from "effect";
+import { HttpRouter, HttpServerRequest } from "effect/http";
+import * as ProblemDetails from "effect/http/ProblemDetails";
+import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
+import { withSessionUser } from "@shivaedev/identity/server/session.ts";
+
+export const download = HttpRouter.add(
+	"GET",
+	"/orders.csv",
+	Effect.gen(function* () {
+		const { headers } = yield* HttpServerRequest.HttpServerRequest;
+		return yield* requirePermission(ReadOrders).pipe(
+			Effect.andThen(ordersAsCsv),
+			withSessionUser(headers, "GET /orders.csv"),
+			Effect.catchTag(["AuthUnavailable", "Forbidden", "Unauthorized"], (refused) =>
+				Effect.succeed(ProblemDetails.toResponse(problemDetails(refused))),
+			),
+		);
+	}),
+);
+```
+
+Somebody who is not signed in gets 401, and somebody without the permission, or a page of another site, gets 403. `ordersAsCsv` is your handler. It finds the caller in `SessionUser`. Leave out `requirePermission` if everybody who is signed in may have the file.
 
 Mount a library that brings a Fetch handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), and read a body yourself with [`readBoundedBody`](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body).
 
@@ -230,7 +256,7 @@ modules: appModules([notes, tasks], {
 
 Wording belongs there and nowhere else. A `BoundaryWording` that you provide beside the handlers is not read.
 
-To hear of errors in people's browsers, mount [`useBrowserErrors`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme) in your client. The server logs each one, with the id of the person if they are signed in. [`browserTracing`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme) adds what the browser did to the trace. Both also work on pages that need no sign-in.
+To hear of errors in people's browsers, mount [`useBrowserErrors`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#errors) in your client. The server logs each one, with the id of the person if they are signed in. [`browserTracing`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md#traces) adds what the browser did to the trace. Both also work on pages that need no sign-in.
 
 ## Keep secrets out of the logs
 
