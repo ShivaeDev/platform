@@ -4,6 +4,7 @@ import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { LoadedRow } from "#client/adapters/queryRoute.ts";
 import { useEditor } from "#client/editor.ts";
+import { ClearText } from "#test/notes/ClearText.tsx";
 import type { Notes } from "#test/notes/Notes.ts";
 import { SaveStatus } from "#test/notes/SaveStatus.tsx";
 import { TextField } from "#test/notes/TextField.tsx";
@@ -39,6 +40,8 @@ export function NotePage({ draft, note, notes }: NotePageProps) {
 			<button onClick={editor.query.refresh} type="button">
 				Refresh
 			</button>
+			<ClearText note={editor.query.data} notes={notes} />
+			<Link to="/">All notes</Link>
 			<Link params={{ noteId: String(id + 1) }} to="/notes/$noteId">
 				Next note
 			</Link>

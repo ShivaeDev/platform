@@ -740,6 +740,7 @@ A bound command given to `useAction` or `usePendingCommand`, and the save of `us
 - A framework failure goes to the notice host's `failure` wording: `RpcClientError`, `ServiceUnavailable`, `AuthUnavailable`, `InternalServerError`, contract's `MissingReadPolicy`, `MissingReadPolicies`, `QueryReadDenied` and `WebSocketRequired`, a defect and any untagged failure.
 - A rejection the app declared for itself has no default. The call does not compile until `failures` says what it shows.
 - Interrupted work shows nothing.
+- A command or save goes on when the person leaves the screen that started it, and its notice appears on the screen they are on by then. A message for a field of the form they left becomes a notice too. The `onSuccess` and `onFailure` callbacks of `useAction` belong to the screen, so they do not run once it is gone.
 
 The framework words every shared rejection it raises for the person using the application, so its message shows as it arrives: a missing session says `Sign in to continue` and a missing permission `You do not have permission to do this.`, with no `failures` handler to undo developer wording. When the same hook's command or save later succeeds, the failure notices it published go without Dismiss; a notice nobody resolves stays until dismissed or expired.
 
