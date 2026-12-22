@@ -7,12 +7,12 @@ import { createElement, type ReactNode, useCallback, useContext, useState } from
 import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
+import { useDraftOwner } from "#client/adapters/useDraftOwner.ts";
 import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
 import { SessionHandoff } from "#client/SessionHandoff.ts";
 import { SessionSignOut } from "#client/SessionSignOut.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
-import { useDraftOwner } from "#client/useDraftOwner.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 export interface SessionBoundaryProps<TSession, TClient> {
 	readonly children: (client: TClient) => ReactNode;
@@ -61,10 +61,15 @@ export function SessionBoundary<TSession, TClient>({
 }: SessionBoundaryProps<TSession, TClient>): ReactNode {
 	const registry = useContext(RegistryContext);
 	const id = session === undefined ? undefined : identify(session);
-	const current = useDraftOwner(id);
+	const drafts = useDraftOwner(persist, id, pending);
 	const shared = useSharedRecheck(recheck);
 	useStoredQueryWipes(persist, id, pending);
-	const wipe = useDeviceWipe(persist);
+	const wipeDevice = useDeviceWipe(persist);
+	const { drop } = drafts;
+	const wipe = useCallback(() => {
+		drop();
+		wipeDevice();
+	}, [drop, wipeDevice]);
 	// The signed-out subtree keeps its place beside the session's, so a page kept on screen while the session's first screen loads is the same page.
 	const shownSignedOut = session === undefined || keepSignedOut ? (signedOut ?? null) : null;
 	if (session === undefined) {
@@ -84,7 +89,7 @@ export function SessionBoundary<TSession, TClient>({
 		{ value: registry },
 		createElement(
 			DraftSessionContext.Provider,
-			{ value: current },
+			{ value: drafts.current },
 			createElement(
 				SessionHandoff,
 				{ key: id, navigate, redirectTo },
