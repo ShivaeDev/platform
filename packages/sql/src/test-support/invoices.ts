@@ -2,12 +2,10 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
-import type { Body, Step } from "#test/body.ts";
 import { onPostgres } from "#test/engines.ts";
 import { InvoiceLine, Label, LabelPrefix } from "#test/invoiceModels.ts";
-import { attempt, endingOf } from "#test/outcome.ts";
+import { attempt } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
-import { transact } from "#transact.ts";
 
 const LABEL_PREFIX = "db:";
 
@@ -64,25 +62,13 @@ function invoiceVerbs(engine: InvoiceEngine, tell: (line: string) => void) {
 				tell(`the line ${line} is deleted`);
 				yield* lines.delete(yield* idOf(engine, line));
 			}),
-		inFailingTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
-			Effect.suspend(() => {
-				tell("a transaction begins, and fails once its body has run");
-				return endingOf(transact(Effect.andThen(Effect.gen(body), Effect.fail("cancelled"))));
-			}),
 		insertLabel: (label: string) =>
 			Effect.suspend(() => {
 				tell(`the label ${label} is inserted while the label codec reads the prefix ${LABEL_PREFIX} from the caller's environment`);
 				return withPrefix(labels.insert({ id: 1, name: label }));
 			}),
-		insertLine: (line: string, input: LineInput) =>
-			Effect.suspend(() => {
-				tell(`the line ${described(line, input)} is inserted`);
-				return insertLine(engine, line, input);
-			}),
 		labelsNamed: (label: string) => withPrefix(attempt(labels.findMany({ select: ["name"], where: { name: label } }))),
-		line: (line: string) => Effect.flatMap(idOf(engine, line), (id) => attempt(lines.findById(id))),
-		lineNames: () =>
-			Effect.map(lines.findMany({ orderBy: { direction: "asc", field: "id" }, select: ["name"] }), (rows) => rows.map(({ name }) => name)),
+		lines: () => Effect.map(lines.findMany({ orderBy: { direction: "asc", field: "id" } }), (rows) => rows.map((row) => ({ ...row }))),
 		storedAmounts: () =>
 			Effect.map(sql<{ readonly amount: unknown }>`select amount from ${sql(tables.lines)} order by id`, (rows) => rows.map(({ amount }) => amount)),
 		storedLabelNames: () =>
