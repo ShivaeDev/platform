@@ -11,7 +11,7 @@ export const start = () => mkdirSync("orders");
 import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import fs from "node:fs";
 import { appendFile } from "node:fs/promises";
-import { expect, vi } from "vitest";
+import { expect } from "vitest";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { copyFile } from "#disk.ts";
 
@@ -32,7 +32,6 @@ const ship = Effect.fn("ship")(function* (order: Order) { // reported
 const cancel = Effect.fnUntraced(function* (order: Order) { // reported
 	yield* order.cancel();
 });
-const refund = vi.fn(); // reported
 const client = (order: Order) => new Client(order.url); // reported
 const pack = (order: Order) => { // reported
 	order.packed = true;

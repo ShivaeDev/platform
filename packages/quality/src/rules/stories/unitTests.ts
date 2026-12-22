@@ -7,14 +7,13 @@ import { isTestCode, isTestSupport } from "#naming/testName.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
 import { engineOf } from "#rules/stories/engineOf.ts";
 import { pureImport } from "#rules/stories/pureImport.ts";
-import { type Stand, standIns } from "#rules/stories/unitSyntax.ts";
+import { type LibraryUse, libraryUses } from "#rules/stories/unitSyntax.ts";
 import { domUsers } from "#rules/test-names/domUsers.ts";
-import { runtime } from "#units/runtime.ts";
 
 const KIT = "Drive the engine through the package's story kit in a story, or, if the code under test is pure,";
 
 function runtimeEdges(graph: ImportGraph, trees: ReadonlyMap<string, Tree>): ReadonlyMap<string, readonly ImportEdge[]> {
-	return outgoing(graph.edges.filter((edge) => edge.kind === "import" && !edge.type && !pureImport(edge, trees.get(edge.from))));
+	return outgoing(graph.edges.filter((edge) => !(edge.type || pureImport(edge, trees.get(edge.from)))));
 }
 
 function repair(path: readonly string[]): string {
@@ -35,17 +34,30 @@ function reachFinding(file: string, reached: Reached<string>): Finding {
 	};
 }
 
-function standMessage(stand: Stand): string {
-	return stand.why === "mocks"
-		? `mocks with ${stand.what}. A unit test calls real code with real values and stands nothing in for a collaborator.`
-		: `provides services with ${stand.what}. A unit test uses plain Vitest it and pure APIs without an Effect runner or clock.`;
+const RUNTIME = /^(?:Effect\.run|(?:Test)?Clock\.|(?:it|test)\.(?:effect|live)$)/u;
+const PROVIDES = /^(?:Effect\.provide|Layer\.|ManagedRuntime\.|it\.layer$)/u;
+const MOCKS = /^vi\.(?:doMock|fn$|hoisted|mock|spyOn|stub|useFakeTimers)/u;
+
+function runtimeFinding(file: string, module: string, trail: Trail, use: LibraryUse): Finding {
+	const chain = [...trail.path.slice(1, -1), `${module}:${use.line}`].join(" -> ");
+	return {
+		file,
+		line: module === file ? use.line : trail.line,
+		message: `This \`.unit\` test reaches \`${use.what}\` through \`${chain}\`. Exercise the Effect behaviour through the package story kit, or test an existing pure API without the runner.`,
+	};
+}
+
+function standMessage({ what }: LibraryUse): string {
+	return MOCKS.test(what)
+		? `mocks with ${what}. A unit test calls real code with real values and stands nothing in for a collaborator.`
+		: `provides services with ${what}. A unit test uses plain Vitest it and pure APIs without an Effect runner or clock.`;
 }
 
 function where(file: string, module: string, trail: Trail): string {
 	return module === file ? "" : ` in ${module}, which it imports through ${trail.path.join(" -> ")},`;
 }
 
-function syntaxFindings(file: string, module: string, trail: Trail, found: readonly Stand[], usesDom: boolean): readonly Finding[] {
+function syntaxFindings(file: string, module: string, trail: Trail, found: readonly LibraryUse[], usesDom: boolean): readonly Finding[] {
 	function line(own: number): number {
 		return module === file ? own : trail.line;
 	}
@@ -71,20 +83,31 @@ export const unitTests = Effect.fn("Stories.unitTests")(function* (graph: Import
 	const trees = new Map([...(yield* compiler.sourceTrees(sources))].map(([{ path }, tree]) => [path, tree]));
 	const usingDom = yield* domUsers(sources.filter(({ path }) => isTestCode(path)));
 	const edgesFrom = runtimeEdges(graph, trees);
-	const reachedRuntime = runtime(trees);
 	return (file: string): readonly Finding[] => {
-		const first = reachedRuntime(file, edgesFrom);
-		if (first !== undefined) {
-			return [first];
-		}
 		const walked = walkFrom(file, edgesFrom, engineOf);
-		const checked = [...walked.visited].filter(([module]) => module === file || isTestSupport(module));
+		const modules = [...walked.visited].flatMap(([module, trail]) => {
+			const tree = trees.get(module);
+			return tree === undefined ? [] : [{ module, trail, uses: libraryUses(tree) }];
+		});
+		const running = modules.flatMap(({ module, trail, uses }) =>
+			uses.filter(({ what }) => RUNTIME.test(what)).map((use) => runtimeFinding(file, module, trail, use)),
+		);
+		if (running[0] !== undefined) {
+			return [running[0]];
+		}
 		return [
-			...[...walked.reached].sort((a, b) => a.line - b.line).map((reached) => reachFinding(file, reached)),
-			...checked.flatMap(([module, trail]) => {
-				const tree = trees.get(module);
-				return tree === undefined ? [] : syntaxFindings(file, module, trail, standIns(tree), usingDom.has(module));
-			}),
+			...walked.reached.map((reached) => reachFinding(file, reached)),
+			...modules
+				.filter(({ module }) => module === file || isTestSupport(module))
+				.flatMap(({ module, trail, uses }) =>
+					syntaxFindings(
+						file,
+						module,
+						trail,
+						uses.filter(({ what }) => MOCKS.test(what) || PROVIDES.test(what)),
+						usingDom.has(module),
+					),
+				),
 		];
 	};
 });
