@@ -1,4 +1,4 @@
-import { isCallExpression, isPropertyAccessExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
+import { isCallExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
 import type { ModuleLink } from "#compiler/linkedProgram.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
@@ -9,7 +9,7 @@ import { installedModules } from "#installedModules.ts";
 import { isTestCode } from "#naming/testName.ts";
 import type { RuleInputs } from "#rule.ts";
 import type { Origin } from "#rules/stories/collectionOrigins.ts";
-import { declaresRoot, storyOrigins } from "#rules/stories/origins.ts";
+import { storyOrigins } from "#rules/stories/origins.ts";
 import { rootName } from "#rules/stories/rootName.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
@@ -18,16 +18,12 @@ export interface StoryProgram extends Pick<PackageProgram, "api" | "checker"> {
 	readonly trees: ReadonlyMap<string, Tree>;
 }
 
-// Every story rule asks where the called names of the test code come from, so those answers come together, and then those of the members that a name declared in the sources leads to.
+// Every story rule asks where the called names of the test code come from, so those answers come together.
 function askCalls(compiled: PackageProgram, trees: readonly Tree[]): void {
-	const called = trees.flatMap((tree) => nodesWhere(tree, isCallExpression)).map(({ expression }) => expression);
+	const called = trees.flatMap((tree) => nodesWhere(tree, isCallExpression));
 	askSymbols(
 		compiled,
-		called.flatMap((callee) => rootName(callee) ?? []),
-	);
-	askSymbols(
-		compiled,
-		called.flatMap((callee) => (isPropertyAccessExpression(callee) && declaresRoot(compiled.checker, callee) ? [callee.name] : [])),
+		called.flatMap(({ expression }) => rootName(expression) ?? []),
 	);
 }
 
