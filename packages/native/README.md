@@ -362,7 +362,7 @@ A tap opens the message's `route` the way a link opens the app, also when the ap
 | 204 or 410        | Goes away                                                      |
 | Anything else     | Stays as it was, with its buttons, so the person can try again |
 
-A message with the `collapseId` of an earlier one takes its place. A phone that cannot open a message shows the placeholder of your host.
+A phone that cannot open a message shows the placeholder of your host.
 
 ##### Set push up once
 
