@@ -121,7 +121,19 @@ jobs:
         run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
       - name: Test workspace shard
         run: >-
-          pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
+          time pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
+      - name: Pack what Vitest and Node compiled
+        run: |
+          time tar --zstd -cf "transforms-${{ matrix.shard }}.tar.zst" node_modules/.vitest-cache
+          time tar --zstd -cf "compiled-${{ matrix.shard }}.tar.zst" -C /tmp node-compile-cache
+          ls -l *.tar.zst; find node_modules/.vitest-cache -type f | wc -l; find /tmp/node-compile-cache -type f | wc -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: compiled-${{ matrix.shard }}
+          path: "*.tar.zst"
+          compression-level: 0
+          retention-days: 3
       - name: Record the measured commits for Tally
         if: ${{ !cancelled() }}
         run: mkdir -p .ci/coverage && git rev-parse HEAD HEAD^1 > .ci/coverage/measured-commits.txt
