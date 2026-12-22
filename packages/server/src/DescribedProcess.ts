@@ -1,0 +1,49 @@
+import type { Effect, Layer, Scope } from "effect";
+import type { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
+import type { appDatabase } from "#appDatabase.ts";
+import type { HostModels } from "#HostModels.ts";
+import type { hostCrypto } from "#hostCrypto.ts";
+import type { MigrationOptions } from "#MigrationOptions.ts";
+
+type AnyEffect = Effect.Effect<unknown, unknown, unknown>;
+export type Part<T, TKey extends PropertyKey> = T extends unknown ? (TKey extends keyof T ? Exclude<T[TKey], undefined> : never) : never;
+export type LayerPart<T, TKey extends PropertyKey> = Extract<Part<T, TKey>, Layer.Any>;
+export type ModulesOf<TApp> = Effect.Success<Extract<Part<TApp, "modules">, AnyEffect>>;
+
+type Migrated<TApp> =
+	Part<ModulesOf<TApp>, "migrations"> extends Pick<MigrationOptions<infer R, infer E>, "components" | "loader">
+		? ReturnType<typeof appDatabase<R, E>>
+		: ReturnType<typeof appDatabase>;
+export type DescribedDatabaseLayer<TApp> = [ModulesOf<TApp>] extends [never] ? ReturnType<typeof appDatabase> : Migrated<TApp>;
+export type HostGiven = Layer.Success<typeof hostCrypto> | HostModels;
+
+// What each step of a process can use from the steps before it, in the order in which describedServices builds them.
+type Opened<TApp> =
+	HostGiven | Layer.Success<LayerPart<TApp, "preflight">> | Layer.Success<DescribedDatabaseLayer<TApp>> | Layer.Success<typeof memoryStore>;
+type Replaced<TApp> = Opened<TApp> | Layer.Success<LayerPart<TApp, "replacements">>;
+type Queued<TApp> = Replaced<TApp> | Layer.Success<LayerPart<Part<TApp, "jobs">, "client">>;
+export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp>, "services">>;
+
+type JobServices<TApp> = LayerPart<Part<TApp, "jobs">, "services">;
+type Workers<TApp> = LayerPart<ModulesOf<TApp>, "workers">;
+export type RunningServices<TApp> = Exclude<
+	Layer.Services<JobServices<TApp>> | Exclude<Layer.Services<Workers<TApp>>, Layer.Success<JobServices<TApp>>>,
+	Served<TApp>
+>;
+export type RunningErrors<TApp> = Layer.Error<JobServices<TApp> | Workers<TApp>>;
+
+export type ProcessServices<TApp> =
+	| Exclude<Layer.Services<LayerPart<TApp, "preflight">>, HostGiven>
+	| Exclude<Layer.Services<DescribedDatabaseLayer<TApp>>, HostGiven | Layer.Success<LayerPart<TApp, "preflight">>>
+	| Exclude<Layer.Services<LayerPart<TApp, "replacements">>, Opened<TApp>>
+	| Exclude<Layer.Services<LayerPart<Part<TApp, "jobs">, "client">>, Replaced<TApp>>
+	| Exclude<Layer.Services<LayerPart<ModulesOf<TApp>, "services">>, Queued<TApp>>;
+export type ProcessErrors<TApp> =
+	| Effect.Error<Extract<Part<TApp, "modules">, AnyEffect>>
+	| Layer.Error<
+			| DescribedDatabaseLayer<TApp>
+			| LayerPart<ModulesOf<TApp>, "services">
+			| LayerPart<Part<TApp, "jobs">, "client">
+			| LayerPart<TApp, "preflight" | "replacements">
+	  >;
+export type EffectServices<T> = Exclude<Effect.Services<Extract<T, AnyEffect>>, Scope.Scope>;

@@ -1,24 +1,21 @@
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { webHost } from "@shivaedev/server/webHost.ts";
+import { workerHost } from "@shivaedev/server/workerHost.ts";
 import { AUTH_TEST_SECRET } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { applicationHost } from "#server/applicationHost.ts";
-import { applicationWorker } from "#server/applicationWorker.ts";
-import type { PoolSizes } from "#server/PoolSizes.ts";
-
-const poolSizes = { jobs: 1, sql: 3 } satisfies PoolSizes;
+import { web } from "#server/web.ts";
+import { environment, testApp } from "#test-support/testApp.ts";
 
 export const startHost = Effect.fn("AppStory.startHost")(function* (options: { readonly replacements?: Layer.Layer<never> } = {}) {
 	const database = yield* PostgresTestDatabase;
-	const host = applicationHost({
-		databaseUrl: database.url,
-		poolSizes,
-		port: 0,
-		replacements: Layer.merge(Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory), options.replacements ?? Layer.empty),
-	}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))));
+	const jobs = Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory);
+	const host = webHost({ ...testApp, replacements: Layer.merge(jobs, options.replacements ?? Layer.empty) }, web).pipe(
+		Layer.provide(environment({ "BETTER_AUTH_SECRET": AUTH_TEST_SECRET, "DATABASE_URL": Redacted.value(database.url), "PORT": "0" })),
+	);
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(yield* Layer.build(host)));
 	if (!NetAddress.isInetAddress(address)) {
 		return yield* Effect.die("Expected a TCP server");
@@ -33,11 +30,9 @@ export const startWorker = Effect.fn("AppStory.startWorker")(function* (env: Rea
 	const database = yield* PostgresTestDatabase;
 	const jobs = makePgBossTesting();
 	yield* Layer.build(
-		applicationWorker({
-			databaseUrl: database.url,
-			poolSizes,
-			replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory),
-		}).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })))),
+		workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory) }).pipe(
+			Layer.provide(environment({ ...env, "DATABASE_URL": Redacted.value(database.url) })),
+		),
 	);
 	return { finishesJobs: () => jobs.runUntilIdle() };
 });

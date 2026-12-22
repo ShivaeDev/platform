@@ -2111,6 +2111,9 @@ importers:
       '@shivaedev/local-postgres':
         specifier: workspace:*
         version: link:../local-postgres
+      '@shivaedev/rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql
@@ -2136,9 +2139,6 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
-      '@shivaedev/rate-limit':
-        specifier: workspace:*
-        version: link:../rate-limit
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service

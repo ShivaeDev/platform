@@ -1,23 +1,31 @@
-import { Layer } from "effect";
-import { type AppDatabaseOptions, appDatabase, type DatabaseConfig } from "#appDatabase.ts";
+import { Effect, Layer } from "effect";
+import type { AppDescription, DescribedJobs } from "#AppDescription.ts";
+import { announcedRelease } from "#appRelease.ts";
+import type { ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#DescribedProcess.ts";
+import { describedDatabase } from "#describedDatabase.ts";
+import { describedModules, describedServices } from "#describedServices.ts";
 import { hostModels } from "#HostModels.ts";
 import { hostCrypto } from "#hostCrypto.ts";
+import { hostPreflight } from "#hostPreflight.ts";
+import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { redactedHost } from "#redactedHost.ts";
+import type { WrongSetting } from "#WrongSetting.ts";
 
-export interface WorkerHostConfig extends DatabaseConfig {
-	readonly sensitiveKeys?: readonly string[];
-}
+type WorkerDescription = AppDescription & { readonly jobs: DescribedJobs & { readonly runIn: "worker" } };
 
-export function workerHost<R, E, TRequirements, TServices, TServiceError, TServiceRequirements, TMigrations = never, TMigrationError = never>(
-	options: AppDatabaseOptions<TMigrations, TMigrationError> & {
-		readonly config?: WorkerHostConfig;
-		readonly workers: Layer.Layer<R, E, TRequirements>;
-		readonly services: Layer.Layer<TServices, TServiceError, TServiceRequirements>;
-	},
-) {
-	// A worker serves no RPC group, so its policy holds the built-in rules, config.sensitiveKeys and the models its repositories declare as they are built.
-	return redactedHost(options, () => options.workers.pipe(Layer.provideMerge(options.services), Layer.provideMerge(appDatabase(options)))).pipe(
-		Layer.provide(hostCrypto),
-		Layer.provide(hostModels()),
-	);
+// A worker serves no RPC group, so its policy holds the built-in rules, sensitiveKeys and the models its repositories declare as they are built.
+export function workerHost<const TApp extends WorkerDescription>(
+	app: TApp,
+): Layer.Layer<Served<TApp>, ProcessErrors<TApp> | RunningErrors<TApp> | WrongSetting, ProcessServices<TApp> | RunningServices<TApp>>;
+export function workerHost(app: WorkerDescription): Layer.Layer<never, unknown, unknown> {
+	const masked = { config: { sensitiveKeys: app.sensitiveKeys ?? [] } };
+	return redactedHost(masked, () =>
+		Layer.unwrap(
+			Effect.gen(function* () {
+				const release = yield* announcedRelease;
+				const modules = yield* describedModules(app);
+				return describedServices(app, modules, "worker").pipe(Layer.provideMerge(describedDatabase(app, modules, "worker", release)));
+			}),
+		),
+	).pipe(Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))), Layer.provide(Layer.merge(hostCrypto, hostModels())));
 }
