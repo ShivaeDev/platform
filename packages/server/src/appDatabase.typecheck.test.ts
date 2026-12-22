@@ -1,7 +1,7 @@
 import { Layer } from "effect";
 import { Migrator } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import type { AppHostOptions, AppLocalHostOptions } from "#AppHostInput.ts";
+import type { AppHostOptions } from "#AppHostInput.ts";
 import { type AppDatabaseOptions, appDatabase, appHost } from "#appDatabase.ts";
 import { workerHost } from "#workerHost.ts";
 
@@ -14,5 +14,4 @@ appHost({ ...omitted, policy: "loopback" });
 workerHost({ ...omitted, services: Layer.empty, workers: Layer.empty });
 expectTypeOf(omitted).not.toExtend<AppDatabaseOptions>();
 expectTypeOf<Pick<AppHostOptions, "postgresSettings">>().toEqualTypeOf<Pick<AppDatabaseOptions, "postgresSettings">>();
-expectTypeOf<Pick<AppLocalHostOptions, "postgresSettings">>().toEqualTypeOf<Pick<AppDatabaseOptions, "postgresSettings">>();
 expectTypeOf({ ...omitted, postgresSettings: {} }).toExtend<AppDatabaseOptions>();

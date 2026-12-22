@@ -15,7 +15,8 @@ export const removals = Effect.gen(function* () {
 	const host = layerLiveMemoryProtocol(Notes, Notes.application.toLayer({ "notes.remove": () => Effect.void }));
 	const network = yield* heldReplies(Layer.succeedContext(yield* Layer.build(host)));
 	const client = makeClient({ notes: Notes }, { protocol: network.protocol, url: "memory://notes" });
-	return { activity: network.activity(client), client, holdsAnswer: network.holds("notes.remove") };
+	return { holdsAnswer: network.holds("notes.remove"), watched: { activity: network.activity(client), app: client, sync: Effect.void } };
 });
 
 export type Removals = Effect.Success<typeof removals>;
+export type NotesClient = Removals["watched"]["app"];

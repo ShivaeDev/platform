@@ -20,7 +20,7 @@ export function phoneEvents(state: UpdaterState, nextPage: (name: string) => Upd
 			Effect.suspend(() => {
 				const { history } = state;
 				return history === undefined
-					? Effect.die(new Error("No page has restarted yet.\nhelp: Give these updates to fakePhone as one of its parts and start the app first."))
+					? Effect.die(new Error("No page has restarted yet.\nhelp: Give these updates to installedPhone and open the app first."))
 					: Effect.sync(history.opensStartedPage);
 			}),
 		phoneWaitsForPage: () =>
