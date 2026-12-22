@@ -10,7 +10,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { defineQueue } from "#server/definition.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { makePgBoss, type PgBossService, pgBossLayer } from "#server/service.ts";
-import { postgresLayer, testDatabase } from "#test/postgres/layer.ts";
+import { installedPostgres, testDatabase } from "#test/postgres/layer.ts";
 
 const Jobs = makePgBoss("@test/MailJobs");
 const Mail = defineQueue({ name: "mail", queue: { retryDelay: 60, retryLimit: 1 }, schema: Schema.Struct({ to: Schema.String }) });
@@ -51,7 +51,7 @@ export const mailApp = storyKit({
 		};
 	},
 	inspect: ({ failed, inbox, reports }) => ({ failed, inbox, reports }),
-	layer: postgresLayer,
+	layer: installedPostgres,
 	name: "an app whose worker sends mail and writes reports",
 	runIf: testDatabase,
 	stages: ["mailboxes", "app", "earlier"],

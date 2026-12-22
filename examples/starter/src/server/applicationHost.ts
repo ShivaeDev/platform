@@ -5,13 +5,13 @@ import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appHost } from "@shivaedev/server/appDatabase.ts";
 import { hostAssets } from "@shivaedev/server/hostAssets.ts";
 import { Owner } from "#roles/Owner.ts";
 import { AppAuth, AuthEmails } from "#server/AppAuth.ts";
 import { authEmailRoutes } from "#server/authEmailRoutes.ts";
 import { databaseOptions } from "#server/databaseOptions.ts";
-import { jobsLayer } from "#server/jobsLayer.ts";
 import { serverModules } from "#server/modules.ts";
 import type { PoolSizes } from "#server/PoolSizes.ts";
 
@@ -30,7 +30,7 @@ export function applicationHost<R = never, E = never, TRequirements = never>(con
 			const database = databaseOptions(config?.databaseUrl, modules.migrations, "check", config?.poolSizes?.sql);
 			const producers = modules.services;
 			const services = producers.pipe(
-				Layer.provide(jobsLayer(config?.databaseUrl, config?.poolSizes?.jobs)),
+				Layer.provide(pgBossLayer({ connectionString: config?.databaseUrl, max: config?.poolSizes?.jobs })),
 				Layer.provideMerge(replacements),
 				Layer.merge(replacements),
 			);

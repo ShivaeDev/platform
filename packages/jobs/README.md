@@ -122,13 +122,13 @@ const database = appDatabase({
 });
 ```
 
-The component is the only install and upgrade path. It is pending when the schema is missing, its stored version is below the installed pg-boss package's required schema version, or its dead-letter resolution trigger is missing. Version errors name the schema and both versions (`missing` for an absent version); a missing trigger is named in its error. Start every producer and worker with the same schema and `migrate: false`. Use host mode `"wait"` for services that must wait for a deployment's migration process; no additional jobs-layer wait is needed.
+The component is the only install and upgrade path. It is pending when the schema is missing, its stored version is below the installed pg-boss package's required schema version, or its dead-letter resolution trigger is missing. Version errors name the schema and both versions (`missing` for an absent version); a missing trigger is named in its error. Start every producer and worker with the same schema. Use host mode `"wait"` for services that must wait for a deployment's migration process; no additional jobs-layer wait is needed.
 
 With server's `appDatabase`, `appHost` or `workerHost` given `migrations.release`, in any migration mode, each jobs Layer automatically reads sql's optional `WorkerRelease` Context service. When the database belongs to another release, it calls pg-boss `offWork` for every registered worker queue, lets active jobs finish, logs `Workers paused for another database release` once, and idles. Producers and enqueueing continue. When its release owns the marker again and old workers have drained, it registers workers through the normal path and logs `Workers resumed for database release`. Equality permits rollbacks; no version ordering or payload compatibility policy is added. Without that service, the Layer registers its workers at startup and never pauses them. A Layer with only queue definitions and no retired names takes no part in the release, so a producer never holds back another release's workers.
 
-A paused worker keeps its process registered with sql's worker release while active jobs drain, so the owning release waits for it; [sql's worker release](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md) owns the heartbeat and how long a crashed worker can block. Closing the jobs Layer's scope waits for the native pg-boss `stop` before releasing the services the Layer captured. Choose the three bounds together: each queue's `expireInSeconds`, a `stop: { timeout }` in milliseconds that covers it, and a host termination grace beyond that timeout. For example, a queue with `expireInSeconds: 60` pairs with `stop: { timeout: 65_000 }` under a 75-second termination grace.
+A paused worker keeps its process registered with sql's worker release while active jobs drain, so the owning release waits for it; [sql's worker release](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md) owns the heartbeat and how long a crashed worker can block. Closing the jobs Layer's scope waits for the native pg-boss `stop` before releasing the services the Layer captured. Give the host a termination grace beyond the 65 seconds that a stop may take, such as the 75 seconds of `workerService` from `@shivaedev/deploy/railway/workerService.ts`. A queue whose `expireInSeconds` is 60 or less always finishes or expires within a stop.
 
-Worker registrations drain concurrently when their Layer closes. `stop.timeout` bounds each drain in milliseconds, defaulting to 30 seconds. Work that finishes within that budget completes normally. At the timeout, the adapter logs a warning naming the queue and interrupts its in-flight Effect fibers before releasing their services. Keep handlers interruptible, as described under [batch expiry](#size-batches-against-expiry). After the drain, shutdown waits for pg-boss's connections to close, for at most two seconds.
+Worker registrations drain concurrently when their Layer closes. Work that finishes within 65 seconds completes normally. After that, the adapter logs a warning naming the queue and interrupts its in-flight Effect fibers before releasing their services. Keep handlers interruptible, as described under [batch expiry](#size-batches-against-expiry). After the drain, shutdown waits for pg-boss's connections to close, for at most two seconds.
 
 The component installs or upgrades pg-boss through the provided Effect SQL client without starting workers or schedules. Put it in the `components` of `makePostgresTestLayer`'s migrations too, so stories inherit the schema from the migrated template:
 
@@ -143,7 +143,7 @@ const testLayer = makePostgresTestLayer({
 
 Installation fails with `PgBossError` whose `operation` is `"install"`. The schema defaults to `"pgboss"`. Repeating installation preserves existing jobs. Upgrades apply pg-boss's migration SQL and concurrent index builds, including partition indexes, before returning. Pending index commands are recorded in pg-boss's BAM table in the same transaction as the schema version. A retry resumes unfinished commands and repairs invalid indexes left by failed builds, even when the schema version has already committed.
 
-After installation, pass the same schema and `migrate: false` to `pgBossLayer` to start producers and workers without schema installation or migration. Startup fails if the schema is missing. Ordinary Layer startup retains pg-boss's default migration behavior when `migrate` is omitted.
+`pgBossLayer` never installs or upgrades the schema. Startup fails if the schema is missing.
 
 ### Once per application: the jobs service
 
@@ -284,7 +284,7 @@ const waitForQuota = Effect.fail(
 
 The same job returns to waiting with `startAfter` set to `at`; its ID, singleton key, payload and retry count stay unchanged. A past or current `at` is eligible on the next fetch. Deferral does not dead-letter the job or log a client error. Its job span ends OK with a `job.deferred` event whose `at` is an ISO UTC string and whose `reason` is the supplied string. A worker wakes when the deferral becomes due. Stately jobs sharing a singleton key can defer together and still run one at a time. While waiting, their native job metadata reports the adapter's `effect-stately-deferred` policy; a database trigger restores `stately` when pg-boss claims them, preserving its active-job exclusion.
 
-A job may defer ten times. After that, `RetryAt` follows the normal failure and retry path. The adapter stores the count in its own table in the pg-boss schema, preserving it across worker restarts, ordinary failures and expiry. Queue handlers read this table before every attempt, including handlers that never defer. Automatic migrations and the `pgBossSchema` migration component create this table and the stately claim trigger; apply the component before starting workers with `migrate: false`.
+A job may defer ten times. After that, `RetryAt` follows the normal failure and retry path. The adapter stores the count in its own table in the pg-boss schema, preserving it across worker restarts, ordinary failures and expiry. Queue handlers read this table before every attempt, including handlers that never defer. The `pgBossSchema` migration component creates this table and the stately claim trigger.
 
 A queue handler can use `job.deferralCount` to grow its `RetryAt` backoff without an application column. The count survives worker restarts and native retries; a deferral leaves `job.retryCount` unchanged.
 
@@ -414,7 +414,7 @@ export const jobsLayer = Jobs.layer({ jobs: [emailWorker, cleanupWorker] }).pipe
 );
 ```
 
-The redacted connection string is unwrapped only at the pg-boss adapter. Put connection, pool size, schema, migration and stop settings in `pgBossLayer`. Provide the same Layer to the merged registration, worker and producer services so native Layer memoization starts one client. `jobs` is the complete list of registrations for this Layer. The Layer captures `MailLive` for both the queue handler and the scheduled Effect. A client startup or queue registration failure fails Layer acquisition with `PgBossError` or `PgBossQueueOptionsError` and closes its registrations. A name declaration mismatch fails with `PgBossQueueNamesError`. The owning app Layer releases the client.
+The redacted connection string is unwrapped only at the pg-boss adapter. Put connection, pool size and schema in `pgBossLayer`. Provide the same Layer to the merged registration, worker and producer services so native Layer memoization starts one client. `jobs` is the complete list of registrations for this Layer. The Layer captures `MailLive` for both the queue handler and the scheduled Effect. A client startup or queue registration failure fails Layer acquisition with `PgBossError` or `PgBossQueueOptionsError` and closes its registrations. A name declaration mismatch fails with `PgBossQueueNamesError`. The owning app Layer releases the client.
 
 A pooled connection closes after ten minutes, or after one minute without use. Expired connections close when released, and subsequent jobs operations acquire a replacement. Beside the pool, each client holds one connection that listens for new jobs, also in a process that only enqueues.
 
@@ -496,7 +496,7 @@ export const readJobCounts = Effect.gen(function* () {
 
 `changes()` acquires a scoped PostgreSQL listener and returns `revision` and `waitForChange(after)`. Capture its revision before reading, then wait against that revision to avoid missing a change between the read and the wait. The signal wakes for committed job changes from any client. Local deferrals advance the revision before the worker continues its batch, without waiting for PostgreSQL notifications. It is a hint to read again, not a durable event log. The caller owns the listener's scope.
 
-Automatic migration and the `pgBossSchema` migration component install the queue-change trigger. Applications using `migrate: false` apply the component before using change signals.
+The `pgBossSchema` migration component installs the queue-change trigger.
 
 ### Administer queues and schedules
 
@@ -660,7 +660,7 @@ Jobs declares its public types independently of pg-boss. The option fields keep 
 
 The adapter settles each job itself and does not expose pg-boss's transaction client to handlers.
 
-`pgBossLayer(options)` accepts `PgBossOptions`: the redacted `connectionString` (default `DATABASE_URL`), `max` connections, `migrate`, `schema` and `stop: { timeout }`. `Jobs.layer(options)` accepts registrations and retired names.
+`pgBossLayer(options)` accepts `PgBossOptions`: the redacted `connectionString` (default `DATABASE_URL`), `max` connections and `schema`. `Jobs.layer(options)` accepts registrations and retired names.
 
 pg-boss client `error` events are logged as `{ event: "pg_boss_error", message }` with secrets redacted from the message, at error level, or at debug level for a terminated connection (SQLSTATE `57P01`). Events that arrive after the client stops are logged the same way.
 
