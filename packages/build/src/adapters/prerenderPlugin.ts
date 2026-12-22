@@ -4,13 +4,17 @@ import { Option } from "effect";
 import { build, type Plugin, type ResolvedConfig } from "vite";
 import { runNode } from "#adapters/runNode.ts";
 import { prerenderEntry, writePrerendered } from "#prerenderedSite.ts";
+import { virtualEntry } from "#virtualEntry.ts";
 
+const ENTRY = "virtual:shivaedev-prerender";
 const RENDER_FILE = "render.mjs";
 let renders = 0;
 
-function renderEntry(entry: string): string {
-	const code = `import { Effect } from "effect";\nimport { prerender } from ${JSON.stringify(entry)};\nexport const render = () => Effect.runPromise(prerender);`;
-	return `data:text/javascript,${encodeURIComponent(code)}`;
+function renderEntry(entry: string): Plugin {
+	return virtualEntry(
+		ENTRY,
+		`import { Effect } from "effect";\nimport { prerender } from ${JSON.stringify(entry)};\nexport const render = () => Effect.runPromise(prerender);\n`,
+	);
 }
 
 // The server bundle bundles the application and the @shivaedev packages and leaves every other package to Node, so the pages render
@@ -18,16 +22,11 @@ function renderEntry(entry: string): string {
 async function renderedPages(config: ResolvedConfig, entry: string): Promise<unknown> {
 	const outDir = join(config.root, "node_modules", ".shivaedev", "prerender");
 	await build({
-		build: {
-			copyPublicDir: false,
-			emptyOutDir: true,
-			outDir,
-			rollupOptions: { input: renderEntry(entry), output: { entryFileNames: RENDER_FILE } },
-			ssr: true,
-		},
+		build: { copyPublicDir: false, emptyOutDir: true, outDir, rollupOptions: { input: ENTRY, output: { entryFileNames: RENDER_FILE } }, ssr: true },
 		configFile: config.configFile ?? false,
 		logLevel: "warn",
 		mode: config.mode,
+		plugins: [renderEntry(entry)],
 		root: config.root,
 		ssr: {
 			noExternal: [/^@shivaedev\//u],
