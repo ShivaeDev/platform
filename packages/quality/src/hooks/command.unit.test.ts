@@ -32,7 +32,7 @@ describe("the hook's command", () => {
 describe("shell words", () => {
 	it("quote only the words the shell would split or expand", () => {
 		expect(shellWords(["node", "--conditions=@shivaedev/source", "my tools/it's.ts", "$HOME"])).toBe(
-			"node --conditions=@shivaedev/source 'my tools/it'\\''s.ts' '$HOME'",
+			"node '--conditions=@shivaedev/source' 'my tools/it'\\''s.ts' '$HOME'",
 		);
 	});
 });
