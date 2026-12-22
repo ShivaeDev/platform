@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 
@@ -35,40 +35,29 @@ export function appReadouts(target: () => string) {
 	function ownRepository() {
 		return existsSync(join(target(), ".git"));
 	}
+	const gitState = Effect.fnUntraced(function* (path: string) {
+		if ((yield* isolatedGit(target(), ["ls-files", "--error-unmatch", "--", path])).exitCode === 0) {
+			return "tracked";
+		}
+		return (yield* isolatedGit(target(), ["check-ignore", "--quiet", "--", path])).exitCode === 0 ? "ignored" : "neither tracked nor ignored";
+	});
 	return {
 		commits: () =>
 			Effect.gen(function* () {
 				return ownRepository() ? yield* commitsIn(target()) : "no repository of its own";
 			}),
-		conflictedFiles: () => Effect.suspend(() => gitLines(target(), ["diff", "--name-only", "--diff-filter=U"])),
 		dependsOn: (name: string) => Effect.sync(() => name in decodeManifest(read("package.json")).dependencies),
 		exists: (path: string) => Effect.sync(() => existsSync(join(target(), path))),
 		file: (path: string) => Effect.sync(() => read(path)),
 		fileLines: (path: string, count: number) => Effect.sync(() => read(path).split("\n").slice(0, count)),
-		fileMentions: (path: string, text: string) => Effect.sync(() => read(path).includes(text)),
-		filesPresent: (paths: readonly string[]) => Effect.sync(() => paths.filter((path) => existsSync(join(target(), path)))),
-		filesUnder: (folder: string) =>
-			Effect.sync(() =>
-				readdirSync(join(target(), folder), { recursive: true, withFileTypes: true })
-					.filter((entry) => entry.isFile())
-					.map((entry) => relative(join(target(), folder), join(entry.parentPath, entry.name)))
-					.sort(),
-			),
 		generationRecord: () => Effect.sync(() => decodeRecord(read(".create-app.json"))),
-		gitState: (path: string) =>
-			Effect.gen(function* () {
-				if ((yield* isolatedGit(target(), ["ls-files", "--error-unmatch", "--", path])).exitCode === 0) {
-					return "tracked";
-				}
-				if ((yield* isolatedGit(target(), ["check-ignore", "--quiet", "--", path])).exitCode === 0) {
-					return "ignored";
-				}
-				return existsSync(join(target(), path)) ? "untracked" : "missing";
-			}),
+		gitStates: (...paths: readonly string[]) =>
+			Effect.map(
+				Effect.forEach(paths, (path) => Effect.map(gitState(path), (state) => [path, state] as const)),
+				Object.fromEntries,
+			),
 		manifestFields: () => Effect.sync(() => Object.keys(decodeRecord(read("package.json")))),
 		packageName: () => Effect.sync(() => decodeManifest(read("package.json")).name),
 		uncommittedChanges: () => Effect.suspend(() => gitLines(target(), ["status", "--porcelain"])),
-		wordsIn: (path: string, words: readonly string[]) =>
-			Effect.sync(() => words.filter((word) => read(path).toLowerCase().includes(word.toLowerCase()))),
 	};
 }

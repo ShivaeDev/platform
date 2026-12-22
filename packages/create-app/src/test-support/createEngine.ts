@@ -27,18 +27,15 @@ export function* createEngine() {
 	];
 	const options: NonNullable<Parameters<typeof appFolder>[1]> = {};
 	const answers: string[] = [];
-	const scripts: string[] = [];
 	return {
 		answers,
 		app: "my-app",
 		cli: join(cliFolder, "src/cli.ts"),
-		diagnostics: "",
 		environment,
 		options,
 		packed: false,
 		printed: "",
 		root: join(folder, "workspace"),
-		scripts,
 		source: templateSource(cliFolder, { realStarter: true }),
 	};
 }
