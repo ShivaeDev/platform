@@ -84,7 +84,7 @@ export function servedHost<
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const transport = yield* hostTransport(options);
-			const { bodySize, client, host, trustedProxy } = transport;
+			const { bodySize, client, host, port, trustedProxy } = transport;
 			const aliased = options.aliasHosts === undefined ? undefined : yield* aliasRedirect(options.aliasHosts, trustedProxy);
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
 			const given = options.sessions === undefined ? [] : [options.sessions];
@@ -95,7 +95,7 @@ export function servedHost<
 				options.group === undefined
 					? Layer.empty
 					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
-			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
+			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize, port });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;
 			const admin = options.admin === undefined ? Layer.empty : options.admin.documents.pipe(Layer.provide(rpcSessions));

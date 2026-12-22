@@ -44,6 +44,7 @@ notesApp.it(
 			["list", () => alice.list(), []],
 			["screen", () => alice.failureScreen(), { heading: "Everybody's notes", says: "You may no longer see these notes." }],
 			["times the server read them", () => theServer.timesAsked("everything"), 1],
+			["total", () => alice.region("Total"), "Something went wrong. Try again. Your notes are safe. Retry"],
 		]);
 
 		yield* theServer.makesAdmin("alice", true);

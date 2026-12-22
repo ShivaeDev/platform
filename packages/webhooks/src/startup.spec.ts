@@ -22,5 +22,5 @@ inbox.it(
 );
 
 inbox.it("a missing signing key stops the application at startup, and the refusal names the key", [signingKeyMissing], function* ({ hostStarts }) {
-	expect(yield* hostStarts()).toMatch(/^refused to start with ConfigError:.*WEBHOOK_SECRET/su);
+	expect(yield* hostStarts()).toBe("refused to start with WrongSetting: WEBHOOK_SECRET is not set");
 });

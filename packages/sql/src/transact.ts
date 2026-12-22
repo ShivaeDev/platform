@@ -49,15 +49,22 @@ const committed = Effect.fnUntraced(function* (changes: readonly Invalidation[])
 	}
 });
 
+function announceShared(changes: readonly Invalidation[]) {
+	const shared = keysOf(changes.filter((change) => change.publication === "shared"));
+	return shared.length === 0 ? Effect.void : Effect.flatMap(BeforeCommit, (hook) => hook(shared));
+}
+
 const invalidations = makeChannel<Invalidation, Services, SqlError>({
-	beforeCommit: (changes) => {
-		const shared = keysOf(changes.filter((change) => change.publication === "shared"));
-		return shared.length === 0 ? Effect.void : Effect.flatMap(BeforeCommit, (hook) => hook(shared));
-	},
+	beforeCommit: announceShared,
 	key: (change) => (change.publication === "shared" ? change.key : change),
 	name: "@shivaedev/sql/transact",
 	owner: Effect.map(SqlClient.SqlClient, (sql) => sql.transactionService),
-	publish: (changes) => invalidate(keysOf(changes)),
+	// Without a transaction the write is already stored, so its readers here still hear of it when the other processes cannot.
+	publish: (changes) =>
+		announceShared(changes).pipe(
+			Effect.andThen(committed(changes)),
+			Effect.tapCause(() => invalidate(keysOf(changes))),
+		),
 	unowned: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		const native = yield* Effect.serviceOption(sql.transactionService);

@@ -1,7 +1,7 @@
 import { storySpecs } from "#rules/stories/specs.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { prerequisiteFiles, spec } from "#test/storySpecFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
-import { prerequisiteFiles, spec } from "#testing/storySpecFiles.ts";
 
 const PLAIN = 'import { it } from "vitest"; it("plain", () => {});';
 
