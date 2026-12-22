@@ -11,12 +11,7 @@ export function defineEmailQueue<const TSchema extends JobPayloadSchema, E, R, c
 	render: Render<TSchema, E, R>,
 	{ label, name }: { readonly label?: string; readonly name: TName },
 ) {
-	const queue = defineQueue({
-		...(label === undefined ? {} : { label }),
-		name,
-		queue: { retryBackoff: true, retryDelay: 30, retryLimit: 3 },
-		schema,
-	});
+	const queue = defineQueue({ ...(label === undefined ? {} : { label }), name, schema });
 	const Jobs = makePgBoss(`@shivaedev/email/${name}`);
 	const worker = queue.handle((message, job) =>
 		Effect.gen(function* () {

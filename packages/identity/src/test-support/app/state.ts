@@ -12,7 +12,7 @@ export interface State {
 	readonly holds: HoldPoints;
 	host?: Host;
 	readonly mail: { down: boolean; readonly messages: AuthEmail[] };
-	readonly resets: { readonly steps: string[]; readonly tokens: Map<string, string> };
+	readonly resetTokens: Map<string, string>;
 	secondHost?: Host;
 	readonly settings: AppSettings;
 }
@@ -29,7 +29,7 @@ export function newState(base: AppOptions): State {
 		accounts: new Map(),
 		holds: holdPoints(),
 		mail: { down: false, messages: [] },
-		resets: { steps: [], tokens: new Map() },
+		resetTokens: new Map(),
 		settings: appSettings(base),
 	};
 }

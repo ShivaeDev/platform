@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.24.0 - 2026-12-22
+
+### Added
+
+- A form on the screen says by itself that it holds unsaved changes. `unsavedWork` from `@shivaedev/form/unsavedWork.ts` is `true` while any form of the page does.
+
+### Changed
+
+- A rejection of a row that has its own `id` moves with the row without being told to.
+- A form calls the `storage` of its `persistedDraft` once. A custom `DraftStorage` reports the changes of other forms in the same window through `subscribe`, and leaves out the changes of the form that subscribed.
+
+### Fixed
+
+- After a reload, an input could show the server's value while the form said that it had unsaved changes. The input now shows the draft that came back, also when nothing around it renders again.
+- A draft whose storage answers late fills in the fields that the person has not typed in since.
+- A form that is opened again while its save is still running empties once the save has succeeded. It kept showing what had been saved, so a second press on the button could save it twice. The browser tells only its other windows about a stored change, and now `browserDraftStorage` tells the other forms of the same window too.
+
+### Breaking
+
+- `form` no longer takes `requiredMessages`. Give the field's schema the words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter a name" }))`.
+- `form` no longer takes `checks` and `debounce`. Put a check that asks the server into the field's schema with `SchemaGetter.transformEffect`, or let the save reject the field.
+- `form` no longer takes `arrayKeys`. Give each row a string or number `id` that no other row has; a rejection follows its row by it.
+- A form no longer has `choices`, and neither has what `useField` returns. List the choices from the literals of the field's schema, such as `Visibility.literals`.
+- A form no longer has `omit` and `omitAt`. To let someone clear a value, make the field `emptyAsNull` or save its empty text; `revert` still removes an optional key that was added.
+- `rejecting` and `RejectField` are gone from `@shivaedev/form/fieldRejection.ts`. Call `submitter.fail(field, message)` in `onSubmit` for the failure that belongs to a field; `useCreate` and `useEditor` place declared field rejections by themselves.
+- The types `Checks`, `ArrayKeys`, `OptionalKeys` and `OptionalPath` are gone from `@shivaedev/form`.
+
 ## 0.23.5 - 2026-12-22
 
 ### Changed
