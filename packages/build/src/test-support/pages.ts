@@ -66,4 +66,4 @@ export const MARKETING_PAGES: Readonly<Record<string, string>> = {
 `,
 };
 
-export const PRICING_PAGE: Readonly<Record<string, string>> = { "src/client/pages.ts": PRICING_WITH_A_LOADER };
+export const PRICING_PAGES: Readonly<Record<string, string>> = { "src/client/pages.ts": PRICING_WITH_A_LOADER };

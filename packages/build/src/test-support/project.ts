@@ -10,8 +10,8 @@ import { writePrerendered } from "#prerenderedSite.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, DEPENDENCY_ENTRIES } from "#test/browserPages.ts";
 import { emptyProject, vitestRun, writeFiles } from "#test/fixtureProject.ts";
-import { MARKETING_PAGES, PRICING_PAGE } from "#test/marketingPages.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
+import { MARKETING_PAGES, PRICING_PAGES } from "#test/pages.ts";
 import { serverCodeFiles } from "#test/serverCodeFiles.ts";
 import { type DevServer, viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
@@ -287,6 +287,6 @@ export function marketingPages(publicUrl: string) {
 
 export function pricingPageWithLoader() {
 	return project.trait("project", "the application has a marketing page at /pricing with a loader", (engine) =>
-		writeFiles(engine.root, { ...MARKETING_PAGES, ...PRICING_PAGE }),
+		writeFiles(engine.root, { ...MARKETING_PAGES, ...PRICING_PAGES }),
 	);
 }
