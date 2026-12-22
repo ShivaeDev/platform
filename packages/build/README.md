@@ -188,7 +188,7 @@ The browser reaches a defined module through its generated client in src/generat
 
 Look for the first import in the chain that should not be there. Here `src/screens/notes.ts` should import `Notes` from `#generated/modules/notes/Notes.ts`.
 
-The dev server does not check this, so a wrong import shows first in the build. Import a package that only the server may use, such as a job queue, only from files under `server/`.
+The dev server shows the same message over the page as soon as the browser asks for a module, an operation or a file under `server/`. A Node builtin or `effect/sql` that a browser file imports itself shows first in the build. Import a package that only the server may use, such as a job queue, only from files under `server/`.
 
 ## Prerendered marketing pages
 
