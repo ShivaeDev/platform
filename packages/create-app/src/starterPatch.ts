@@ -26,13 +26,17 @@ export const starterPatch = Effect.fn("CreateApp.starterPatch")(function* (
 	yield* renderTemplate(repository, base, name);
 	yield* commandOutput("git", ["add", "--all"], { cwd: repository });
 	const tree = (yield* commandOutput("git", ["write-tree"], { cwd: repository })).trim();
+	const hashes = (yield* commandOutput("git", ["hash-object", "-w", "--stdin-paths"], {
+		cwd: target,
+		input: base.map((entry) => `${join(repository, entry.path)}\n`).join(""),
+	})).split("\n");
 	const conflicts: { path: string; indexInfo: string }[] = [];
 	const retained: Template[number][] = [];
-	for (const entry of base) {
-		const hash = (yield* commandOutput("git", ["hash-object", "-w", "--", join(repository, entry.path)], { cwd: target })).trim();
+	for (const [index, entry] of base.entries()) {
 		if (incoming.some((file) => file.path === entry.path)) {
 			continue;
 		}
+		const hash = hashes[index];
 		const ours = yield* commandOutput("git", ["--literal-pathspecs", "ls-files", "--stage", "--full-name", "-z", "--", entry.path], { cwd: target });
 		if (ours.startsWith(`100644 ${hash} 0\t`)) {
 			continue;

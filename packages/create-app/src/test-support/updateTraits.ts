@@ -1,34 +1,22 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
-import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 import { cliAnswer } from "#test/answers.ts";
+import { commitAll } from "#test/commitAll.ts";
 import { updates } from "#test/updates.ts";
 
-export const AS_RELEASED = { from: "the starter as released today" } as const;
-export type Change = Readonly<Record<string, string | null | typeof AS_RELEASED | ((current: string) => string)>>;
-
-const RELEASED_STARTER = fileURLToPath(new URL("../../../../examples/starter", import.meta.url));
+type Change = Readonly<Record<string, string | null | ((current: string) => string)>>;
 
 function applyTo(folder: string, change: Change) {
 	for (const [path, content] of Object.entries(change)) {
 		const file = join(folder, path);
 		if (content === null) {
 			rmSync(file);
-		} else if (typeof content === "object") {
-			writeFileSync(file, readFileSync(join(RELEASED_STARTER, path)));
 		} else {
 			mkdirSync(dirname(file), { recursive: true });
 			writeFileSync(file, typeof content === "function" ? content(readFileSync(file, "utf8")) : content);
 		}
 	}
-}
-
-function checked(folder: string, args: readonly string[]) {
-	return Effect.flatMap(isolatedGit(folder, args), (result) =>
-		result.exitCode === 0 ? Effect.void : Effect.die(new Error(`git ${args.join(" ")} failed: ${result.stderr}`)),
-	);
 }
 
 export function starterAt010(described: string, change: Change) {
@@ -57,18 +45,19 @@ export const trustDowngrade = updates.trait("current", "the registry rejects a t
 );
 
 export function appCommits(described: string, change: Change) {
-	return updates.trait("customized", `my-app ${described} and commits it`, function* (engine) {
-		applyTo(engine.target, change);
-		yield* checked(engine.target, ["add", "--all"]);
-		yield* checked(engine.target, ["-c", "user.name=App", "-c", "user.email=app@example.com", "commit", "-qm", described]);
-	});
+	return updates.trait("customized", `my-app ${described} and commits it`, (engine) =>
+		Effect.suspend(() => {
+			applyTo(engine.target, change);
+			return commitAll(engine.target, described);
+		}),
+	);
 }
 
 export function appEditsWithoutCommitting(described: string, change: Change) {
 	return updates.trait("customized", `my-app ${described} without committing`, (engine) => Effect.sync(() => applyTo(engine.target, change)));
 }
 
-export function starterAt020(described: string, change: Change = {}) {
+export function starterAt020(described: string, change: Change) {
 	return updates.trait("current", `create-app 0.2.0's starter ${described}`, (engine) =>
 		Effect.sync(() => {
 			engine.generator("0.2.0");

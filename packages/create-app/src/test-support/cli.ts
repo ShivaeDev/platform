@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -15,16 +15,12 @@ export const appFolder = Effect.fn("CreateAppStory.appFolder")(function* (
 		installationExit = 0,
 		gitAvailable = true,
 		linkedPackageScripts = false,
-		installer,
 		stubbedQualityExit,
-		destination = "absent",
 	}: {
 		readonly installationExit?: number;
 		readonly gitAvailable?: boolean;
 		readonly linkedPackageScripts?: boolean;
-		readonly installer?: string;
 		readonly stubbedQualityExit?: number;
-		readonly destination?: "absent" | "empty" | "file" | "nonempty" | "environment";
 	} = {},
 ) {
 	mkdirSync(root);
@@ -47,24 +43,6 @@ export const appFolder = Effect.fn("CreateAppStory.appFolder")(function* (
 				mode: 0o755,
 			},
 		);
-	}
-	if (installer !== undefined) {
-		rmSync(join(bin, "pnpm"));
-		symlinkSync(installer, join(bin, "pnpm"));
-	}
-	const target = join(root, "my-app");
-	if (["empty", "nonempty", "environment"].includes(destination)) {
-		mkdirSync(target);
-	}
-	if (destination === "nonempty") {
-		writeFileSync(join(target, ".keep"), "user data");
-	} else if (destination === "environment") {
-		writeFileSync(join(target, ".env.local"), "user settings");
-	}
-	if (destination === "environment") {
-		writeFileSync(join(target, ".env.local"), "user settings");
-	} else if (destination === "file") {
-		writeFileSync(target, "user data");
 	}
 	if (!gitAvailable) {
 		symlinkSync(process.execPath, join(bin, "node"));
