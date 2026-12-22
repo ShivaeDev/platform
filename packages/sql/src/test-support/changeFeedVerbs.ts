@@ -9,7 +9,6 @@ import type { Body, Step } from "#test/body.ts";
 import type { ChangeFeedEngine } from "#test/changeFeedEngine.ts";
 import { endingOf, failureOf, outcomeOf } from "#test/outcome.ts";
 import { Rejected, Unavailable } from "#test/transactionEngine.ts";
-import { withChangeCoverage } from "#test/withChangeCoverage.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
 
 type Publication = "local" | "shared";
@@ -67,15 +66,6 @@ export function changeFeedVerbs(engine: ChangeFeedEngine, tell: (line: string) =
 			Effect.suspend(() => {
 				tell(`another host sends ${payload}`);
 				return Effect.asVoid(other`select pg_notify(${engine.channel}, ${payload})`);
-			}),
-		checkCoverage: (id: number, ...recorded: readonly Publication[]) =>
-			Effect.suspend(() => {
-				tell(`the coverage check runs a raw writer that saves row ${id} and records it ${recorded.length === 0 ? "nowhere" : recorded.join()}`);
-				const written = Effect.andThen(
-					insertRaw(id),
-					Effect.forEach(recorded, (publication) => declared(id).record({ publication }), { discard: true }),
-				);
-				return endingOf(inFeed(withChangeCoverage(written, declared(id)))).pipe(Effect.map((found) => found.split(":")[0]));
 			}),
 		heard: () => Effect.map(delivered, () => engine.heard.splice(0)),
 		inOtherTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>

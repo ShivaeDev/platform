@@ -213,16 +213,6 @@ changeFeed.it(
 	},
 );
 
-changeFeed.it("the coverage check holds a raw writer to the changes it declares", [feedListens()], function* ({ checkCoverage, sent, storedRows }) {
-	yield* outcomes([
-		["recorded nowhere", () => checkCoverage(1), "failed with unannounced writes"],
-		["sent", () => sent(), []],
-		["recorded for every process", () => checkCoverage(2, "shared"), "succeeded"],
-		["recorded for this process", () => checkCoverage(3, "local"), "succeeded"],
-		["stored rows", () => storedRows(), [2, 3]],
-	]);
-});
-
 changeFeed.it(
 	"a migration's writes are heard after its batch commits",
 	[feedListens()],

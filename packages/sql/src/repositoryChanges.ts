@@ -4,7 +4,6 @@ import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
 import { collectionInvalidationKeys, compositeId, invalidationKeys, type Key, recordKey } from "@shivaedev/changes/keys.ts";
-import { ChangeDeclarations } from "#ChangeDeclarations.ts";
 import { declaredOwner } from "#owner.ts";
 import { RepositoryModels } from "#RepositoryModels.ts";
 import { sqlNameTransforms } from "#sqlNameTransforms.ts";
@@ -67,21 +66,15 @@ export const repositoryChanges = Effect.fnUntraced(function* (model: Model.Any, 
 				keys.add(key);
 			}
 		}
-		const declarations = yield* ChangeDeclarations;
-		yield* declarations.declare(table, [...keys], rows.length);
 		yield* provide(invalidateOnCommit([...keys]));
 	});
 	function write<A, E, R>(effect: Effect.Effect<A, E, R>) {
 		return provide(transact(effect));
 	}
 	const recordTable = Effect.fnUntraced(function* (rows: number) {
-		if (rows === 0) {
-			return;
+		if (rows > 0) {
+			yield* provide(invalidateOnCommit(collectionInvalidationKeys(table)));
 		}
-		const declarations = yield* ChangeDeclarations;
-		const keys = collectionInvalidationKeys(table);
-		yield* declarations.declare(table, keys, rows);
-		yield* provide(invalidateOnCommit(keys));
 	});
 	return { record, recordTable, returning, write };
 });
