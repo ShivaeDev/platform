@@ -9,7 +9,6 @@ import type { Note } from "#test/notes/Store.ts";
 import { TextField } from "#test/notes/TextField.tsx";
 
 interface NewNoteProps {
-	readonly draft: string;
 	readonly notes: ContractClient<typeof Notes>;
 }
 
@@ -37,13 +36,12 @@ function NotebookPicker({ notebook, onPick }: NotebookPickerProps) {
 	);
 }
 
-export function NewNote({ draft, notes }: NewNoteProps) {
+export function NewNote({ notes }: NewNoteProps) {
 	const [notebook, setNotebook] = useState<Note["notebook"]>("Home");
 	const create = useCreate(notes.add, {
 		failures: { ItemRepeated: ({ index, message }) => ({ field: ["items", index, "text"], message }) },
 		fixed: { notebook },
 		initialValues: { items: [], title: "" },
-		persistedDraft: { key: draft },
 	});
 	return (
 		<form

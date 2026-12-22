@@ -72,11 +72,10 @@ export function PageUpdateBar() {
 
 `waitsFor` says [what holds the restart](../README.md#update-the-page-without-a-store-release), so you can tell the person:
 
-- `"typing"`: a form on the screen holds text that is not saved.
-- `"saving"`: a command has no answer yet. It wins over `"typing"`, because a form that saves still holds its text.
+- `"saving"`: a command has no answer yet.
 - `"nothing"`: the app can restart.
 
-In the first two cases `takePageUpdate` fails and the app does not restart. After the restart the person is on the screen where they were, still signed in.
+While it is `"saving"`, `takePageUpdate` fails and the app does not restart. After the restart the person is on the screen where they were, still signed in.
 
 `tooOld` means that the new page needs a newer store build than this one, and the action opens the store.
 

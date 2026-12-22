@@ -10,4 +10,9 @@ export interface BoundOperation<TInput, A, E, R, TRuntimeError> {
 	readonly runtime: Atom.AtomRuntime<R, TRuntimeError>;
 }
 
-export type LooseOperation = BoundOperation<object, unknown, unknown, unknown, unknown> & { readonly payload?: unknown };
+// A form keeps what somebody typed under the name of its operation, so one made by hand says which it is.
+export interface NamedOperation<TInput, A, E, R, TRuntimeError> extends BoundOperation<TInput, A, E, R, TRuntimeError> {
+	readonly name: string;
+}
+
+export type LooseOperation = NamedOperation<object, unknown, unknown, unknown, unknown> & { readonly payload?: unknown };

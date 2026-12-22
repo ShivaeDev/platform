@@ -7,8 +7,8 @@ const hasMilk = has("alice", note("Buy milk", "1 litre"));
 const bridged = appHas("drafts behind a slow bridge");
 
 notesApp.it(
-	"a closed tab gives back both the note she was changing and the one she had begun",
-	[hasMilk, opens("alice", "/")],
+	"a closed tab gives back both the note she was changing and the one she had begun, and leaves her other note alone",
+	[has("alice", note("Buy milk", "1 litre"), note("Water the plants", "Twice a week")), opens("alice", "/")],
 	function* ({ alice, alicesPhone }) {
 		yield* alice.types("New note", "Call mum");
 		yield* alice.follows("Buy milk");
@@ -18,6 +18,9 @@ notesApp.it(
 
 		yield* alice.opensTab("/notes/1");
 		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy oat milk" });
+
+		yield* alice.opensTab("/notes/2");
+		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "Twice a week", title: "Water the plants" });
 
 		yield* alice.opensTab("/");
 		expect(yield* alice.field("New note")).toBe("Call mum");

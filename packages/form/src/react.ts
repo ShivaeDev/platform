@@ -1,18 +1,11 @@
 import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useMemo } from "react";
 import type { DraftSession } from "#adapters/draftSession.ts";
-import type { PersistedDraftConfig } from "#persistence.ts";
 import { type InputValue, inputBinding } from "#redactedInput.ts";
 import type { Encoded, FieldFailure, Fields, Form, Invalid, Name } from "#shape.ts";
 import { useRefValue } from "#useRefValue.ts";
 export const DraftSessionContext = createContext<DraftSession | undefined>(undefined);
-export function usePersistedDraft(config: PersistedDraftConfig): PersistedDraftConfig;
-export function usePersistedDraft(config: PersistedDraftConfig | undefined): PersistedDraftConfig | undefined;
-export function usePersistedDraft(config: PersistedDraftConfig | undefined): PersistedDraftConfig | undefined {
-	const session = useContext(DraftSessionContext);
-	return config ? { ...config, session: session ?? config.session } : undefined;
-}
 export interface Field<TFields extends Fields, TKey extends Name<TFields>> {
 	readonly error: string | undefined;
 	readonly name: TKey;

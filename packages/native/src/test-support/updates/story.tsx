@@ -5,7 +5,7 @@ import { act, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { PAGE_HOST } from "#pageHost.ts";
-import { DraftScreen } from "#test/updates/DraftScreen.tsx";
+import { NoteScreen } from "#test/updates/NoteScreen.tsx";
 import { removals } from "#test/updates/removals.ts";
 import { reportReceiver } from "#test/updates/reportReceiver.ts";
 import {
@@ -158,11 +158,6 @@ export const pageUpdates = storyKit({
 					yield* waitsForUpdater(engine, openOf(engine).phone.closesAndReopens());
 				}
 			}),
-			typed: () => Effect.sync(() => document.querySelector("input")?.value),
-			types: (text: string) =>
-				driver(engine, story.tell)
-					.enter({ label: "Note" }, text)
-					.pipe(Effect.andThen(settles(engine))),
 		};
 	},
 });
@@ -188,7 +183,7 @@ export function installed({ broken, build = 3, system = "Android" }: InstalledOp
 
 export function onTheWeb() {
 	return pageUpdates.trait("screen", "a browser shows the same screen of the notes app", ({ removals: { watched } }) =>
-		Effect.asVoid(render(<DraftScreen client={watched.app} />)),
+		Effect.asVoid(render(<NoteScreen client={watched.app} />)),
 	);
 }
 

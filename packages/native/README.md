@@ -224,9 +224,9 @@ Google and Apple carry only sealed text that the phone alone can open. The app a
 
 An installed app takes a newer page from your host, checks its signature and uses it at the next start. Only the page changes this way; native code and plugins still need the store.
 
-No update restarts the page while a [form](https://github.com/ShivaeDev/platform/blob/main/packages/form/README.md) on the screen holds text that is not saved. The form says so by itself, also in a dialog that is closed but still in the page: discard its text or take it out of the page when the person closes it. Text that you keep without a form is lost in a restart, so use a form wherever a person types something to save.
+Text in a form of `useEditor` or `useCreate` is [there again after the restart](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). Text that you keep without such a form is lost, so use one wherever a person types something to save.
 
-An update also waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
+An update waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
 
 **When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, the offer on the screen, rolling back and what to do when the key is lost.
 

@@ -51,47 +51,22 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
-	"an update waits while a form holds text that the person did not save",
+	"an update waits while the host has not answered a removal",
 	[installed()],
-	function* ({ click, offer, problem, publishes, restarts, resumes, types }) {
-		yield* publishes("the second page");
-		yield* types("Buy milk");
-		yield* resumes();
-		expect(yield* offer()).toBe("The new version waits until you save");
-
-		yield* click("Restart");
-		yield* outcomes([
-			["problem", () => problem(), "That did not work"],
-			["restarts", () => restarts(), []],
-		]);
-
-		yield* click("Save note");
-		expect(yield* offer()).toBe("The new version is ready");
-		yield* click("Restart");
-		expect(yield* restarts()).toStrictEqual(["the second page"]);
-	},
-);
-
-pageUpdates.it(
-	"an update waits while the host has not answered a removal, also when the person types meanwhile",
-	[installed()],
-	function* ({ click, offer, problem, publishes, removesNote, restarts, resumes, types }) {
+	function* ({ click, offer, problem, publishes, removesNote, restarts, resumes }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		const { hostAnswers } = yield* removesNote();
 		expect(yield* offer()).toBe("The new version waits until your change is saved");
 
 		yield* click("Restart");
-		yield* types("Buy milk");
 		yield* outcomes([
-			["offer", () => offer(), "The new version waits until your change is saved"],
 			["problem", () => problem(), "That did not work"],
 			["restarts", () => restarts(), []],
 		]);
 
 		yield* hostAnswers();
-		expect(yield* offer()).toBe("The new version waits until you save");
-		yield* click("Save note");
+		expect(yield* offer()).toBe("The new version is ready");
 		yield* click("Restart");
 		expect(yield* restarts()).toStrictEqual(["the second page"]);
 	},

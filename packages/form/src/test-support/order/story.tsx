@@ -44,7 +44,7 @@ function newForm(engine: Engine, session: DraftSession, key = THIS_ORDER): Order
 		initialValues: engine.opensWith,
 		onSubmit: engine.save,
 		runtime: Atom.runtime(engine.names),
-		...(engine.keepsDrafts ? { persistedDraft: engine.nobodySignedIn ? { key } : { key, session } } : {}),
+		...(engine.keepsDrafts ? { persistedDraft: { key, session: engine.nobodySignedIn ? undefined : session } } : {}),
 		...(engine.takesServerSpelling ? { savedValues: (stored: TypedOrder) => stored } : {}),
 	});
 }
