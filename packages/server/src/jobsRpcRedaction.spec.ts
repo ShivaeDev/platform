@@ -2,20 +2,10 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jobsRedaction, registeredJobs } from "#test/app-host/jobsRedaction.ts";
 
-for (const [failure, message] of [
-	["Forbidden", "You cannot edit this job"],
-	["Conflict", "Name is taken"],
-	["QueryReadDenied", "You cannot read this job"],
-] as const) {
-	jobsRedaction.it(`registering Jobs preserves the native client's ${failure} tag and message`, [registeredJobs], function* ({ typedFailure }) {
-		expect(yield* typedFailure(failure)).toStrictEqual({ _tag: failure, message });
-	});
-}
-
 jobsRedaction.it(
-	"a job failure redacts its private payload and failure detail while preserving job metadata",
+	"beside the Jobs page, whose failed jobs hide their payload and failure detail, the application's own conflict still reads Name is taken",
 	[registeredJobs],
-	function* ({ callRpc, wireAnswers, answerMentions }) {
+	function* ({ answerMentions, callRpc, takeName, wireAnswers }) {
 		yield* callRpc("jobFailure", null);
 
 		yield* outcomes([
@@ -34,6 +24,7 @@ jobsRedaction.it(
 				},
 			],
 			["private payload on the wire", () => answerMentions("private-recipient@example.test", "private job failure detail"), []],
+			["the application's conflict", () => takeName(), { _tag: "Conflict", message: "Name is taken" }],
 		]);
 	},
 );

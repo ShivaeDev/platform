@@ -1,5 +1,5 @@
 import { inspect } from "node:util";
-import { Cause, Context, Effect, Exit, Option } from "effect";
+import { Cause, Context, Effect, Option } from "effect";
 import { OtlpExporter } from "effect/observability";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
@@ -50,13 +50,6 @@ function reportedError(reason: Cause.Reason<unknown>) {
 	return Cause.isDieReason(reason) ? reason.defect : "interrupted";
 }
 
-function reasonWords(reason: Cause.Reason<unknown>) {
-	if (Cause.isFailReason(reason)) {
-		return "failure";
-	}
-	return Cause.isDieReason(reason) ? "defect" : `interruption by fiber ${String(reason.fiberId)}`;
-}
-
 export function traceVerbs(state: HostState, tell: (line: string) => void) {
 	return {
 		blobStorageUrl: () =>
@@ -87,12 +80,6 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 					]),
 				),
 			})),
-		exceptionStack: (name: string) =>
-			Effect.sync(() => {
-				const exception = (state.receiver?.spans ?? []).find((span) => span.name === name)?.events.find((event) => event.name === "exception");
-				const stack = exception === undefined ? undefined : attributesOf(exception.attributes)["exception.stacktrace"];
-				return typeof stack === "string" ? stack : `no exception stack on a span named ${name}`;
-			}),
 		exportedResource: () =>
 			Effect.sync(() => {
 				const span = (state.receiver?.spans ?? []).find(({ name }) => name === "POST /rpc");
@@ -133,34 +120,7 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 				const logs = inspect(state.logs.logs, { depth: 20 });
 				return secrets.filter((secret) => logs.includes(secret));
 			}),
-		nativeSpanFailure: (name: string) =>
-			Effect.sync(() => {
-				const span = state.nativeSpans.find((candidate) => candidate.kind === "server" && candidate.name === name);
-				if (span === undefined || span.status._tag !== "Ended") {
-					return `no ended server span named ${name}`;
-				}
-				return Exit.isFailure(span.status.exit)
-					? Option.getOrElse(Cause.findErrorOption(span.status.exit.cause), () => "ended without a failure")
-					: "succeeded";
-			}),
-		reportedErrorField: (field: string) =>
-			Effect.sync(() =>
-				state.reported.map((cause) => {
-					const error: unknown = Cause.squash(cause);
-					const value: unknown = typeof error === "object" && error !== null ? Reflect.get(error, field) : undefined;
-					return `${error instanceof Error ? "an Error" : "a plain value"} whose ${field} is ${String(value)}`;
-				}),
-			),
 		reportedErrors: () => Effect.sync(() => state.reported.flatMap((cause) => cause.reasons.map(reportedError))),
-		reportedReasons: () =>
-			Effect.sync(() =>
-				state.reported.flatMap((cause) =>
-					cause.reasons.map((reason) => ({
-						annotations: Object.fromEntries(reason.annotations),
-						reason: reasonWords(reason),
-					})),
-				),
-			),
 		reportMentions: (...texts: readonly string[]) =>
 			Effect.sync(() => {
 				const reports = state.reported.map((cause) => `${Cause.pretty(cause)}\n${inspect(cause, { depth: 20 })}`).join("\n");
