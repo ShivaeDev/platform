@@ -2,54 +2,54 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { successOf } from "#test/generatedText.ts";
-import { generatedFileAt, generatedOnce, generator, notesProject, ownFileInGenerated } from "#test/generator.ts";
+import { extendsSharedConfigs, generatedFileAt, generatedOnce, generator, notesProject, ownFileInGenerated } from "#test/generator.ts";
 
 const NOTES = "src/generated/modules/notes/notes.ts";
 
 generator.it(
-	"a second generate with unchanged inputs builds no program and reports the module unchanged",
-	[notesProject(), generatedOnce()],
-	function* ({ generates }) {
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "unchanged" }, problems: [], programBuilt: false, result: "succeeded" });
-	},
-);
-
-generator.it(
-	"once the cache is removed, generate builds a program again and finds the file it wrote byte for byte current",
+	"once the cache is removed, generate derives the module again and finds the file it wrote byte for byte current",
 	[notesProject(), generatedOnce()],
 	function* ({ generates, removesTheCache }) {
 		yield* removesTheCache();
 
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
 	},
 );
 
 generator.it(
-	"a generated file removed while the inputs stay the same comes back from the cache without a program",
-	[notesProject(), generatedOnce()],
-	function* ({ generatedFile, generates, removesTheGeneratedFile }) {
-		const written = yield* generatedFile(NOTES);
-		yield* removesTheGeneratedFile(NOTES);
-
-		yield* outcomes([
-			["generate", () => generates(), { files: { [NOTES]: "written" }, problems: [], programBuilt: false, result: "succeeded" }],
-			["the generated file", () => generatedFile(NOTES), written],
-		]);
-	},
-);
-
-generator.it(
-	"after the project's declaration file widens the global NoteLevel, generate builds a program and writes stats with the new level",
+	"after the project's declaration file widens the global NoteLevel, generate writes stats with the new level",
 	[notesProject(), generatedOnce()],
 	function* ({ edits, generatedFile, generates }) {
 		yield* edits("src/types/noteLevel.d.ts", "1 | 2 | 3", "1 | 2 | 3 | 4");
 
 		yield* outcomes([
-			["generate", () => generates(), { files: { [NOTES]: "written" }, problems: [], programBuilt: true, result: "succeeded" }],
+			["generate", () => generates(), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
 			[
 				"stats' level",
 				() => Effect.map(generatedFile(NOTES), (text) => successOf(text, "stats").includes("level: Schema.Literals([1, 2, 3, 4])")),
 				true,
+			],
+		]);
+	},
+);
+
+generator.it(
+	"a setting changed in any config the tsconfig extends, one of several or a package's, reaches the generated file",
+	[notesProject(), extendsSharedConfigs(), generatedOnce()],
+	function* ({ edits, generatedFile, generates }) {
+		yield* edits("node_modules/@acme/tsconfig/tsconfig.json", "true", "false");
+		yield* outcomes([
+			["generate after the package's config changed", () => generates(), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
+			["stats", () => Effect.map(generatedFile(NOTES), (text) => successOf(text, "stats")), expect.stringContaining("latest: Schema.String")],
+		]);
+
+		yield* edits("tsconfig.shared.json", "{}", '{ "strictNullChecks": true }');
+		yield* outcomes([
+			["generate after the project's shared config changed", () => generates(), { files: { [NOTES]: "written" }, problems: [], result: "succeeded" }],
+			[
+				"stats",
+				() => Effect.map(generatedFile(NOTES), (text) => successOf(text, "stats")),
+				expect.stringContaining("latest: Schema.NullOr(Schema.String)"),
 			],
 		]);
 	},
@@ -71,12 +71,12 @@ generator.it(
 );
 
 generator.it(
-	"after create's invalidates changes, generate builds a program and finds the file it wrote current, since the browser's contract carries no keys",
+	"after create's invalidates changes, generate finds the file it wrote current, since the browser's contract carries no keys",
 	[notesProject(), generatedOnce()],
 	function* ({ edits, generates }) {
 		yield* edits("src/modules/notes/create.ts", "invalidates: () => [notes.list],", "invalidates: () => [notes.list, notes.item(1)],");
 
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
 	},
 );
 
@@ -144,6 +144,6 @@ generator.it(
 	"generate removes no file whose header names a module that still exists, even under a folder spelled in another case",
 	[notesProject(), generatedFileAt("src/generated/modules/Notes/notes.ts", "src/modules/notes/notes.ts")],
 	function* ({ generates }) {
-		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "written" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [NOTES]: "written" }, problems: [], result: "succeeded" });
 	},
 );

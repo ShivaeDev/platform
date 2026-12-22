@@ -218,6 +218,16 @@ vite.it(
 );
 
 vite.it(
+	"a dev server that stops, as when Vite restarts it after an edit to its config, ends the compiler it started",
+	[notesApplication()],
+	function* ({ startsTheDevServer, stopsTheDevServer }) {
+		yield* startsTheDevServer();
+
+		expect(yield* stopsTheDevServer()).toStrictEqual({ compilersEnded: 1 });
+	},
+);
+
+vite.it(
 	"the dev server does not start while the generator refuses a module, and says why",
 	[notesApplication(), refusedModule()],
 	function* ({ startsTheDevServer }) {

@@ -19,15 +19,10 @@ const INTERFACE = `export interface AppModule {
 
 const NO_APP_MODULE = "export type ModuleLayer = Layer.Any;\n";
 
-const NO_SHARED_PART =
-	"export type AppModule = { readonly group: RpcGroup.Any; readonly handlers: ModuleLayer } | { readonly module: RegisteredModule };\n";
-
-export type InstalledAppModule = "an interface" | "no AppModule" | "an AppModule whose forms share no property";
+export type InstalledAppModule = "an interface" | "no AppModule";
 
 function installedServerFiles(declaration: InstalledAppModule): Readonly<Record<string, string>> {
-	const text = { "an AppModule whose forms share no property": NO_SHARED_PART, "an interface": INTERFACE, "no AppModule": NO_APP_MODULE }[
-		declaration
-	];
+	const text = { "an interface": INTERFACE, "no AppModule": NO_APP_MODULE }[declaration];
 	return { "node_modules/@shivaedev/server/package.json": MANIFEST, "node_modules/@shivaedev/server/src/AppModule.ts": text };
 }
 

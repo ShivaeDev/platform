@@ -108,8 +108,13 @@ export const generatedOncePerFile = Effect.fn("BuildStory.generatedOncePerFile")
 	generatedFor.set(key, Object.fromEntries(written));
 });
 
-const runIn = Effect.fn("BuildStory.runIn")(function* (root: string, executable: string, args: readonly string[]) {
-	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root });
+const runIn = Effect.fn("BuildStory.runIn")(function* (
+	root: string,
+	executable: string,
+	args: readonly string[],
+	env: Readonly<Record<string, string>> = {},
+) {
+	const { exitCode, stderr, stdout } = yield* runCommand(executable, args, { cwd: root, env, extendEnv: true });
 	return { code: exitCode, stderr: stderr.trim(), stdout: stdout.trim() };
 });
 
@@ -119,9 +124,13 @@ export const typeCheck = Effect.fn("BuildStory.typeCheck")(function* (root: stri
 	return code === 0 && output === "" ? "compiles cleanly" : output;
 });
 
+// TypeScript writes one timing file for each compiler process it ran, when that process is closed.
 export const fromSource = Effect.fn("BuildStory.fromSource")(function* (root: string, args: readonly string[]) {
-	const { code, stderr, stdout } = yield* runIn(root, process.execPath, ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args]);
-	return { code, printed: stdout.split("\n"), problems: stderr.split("\n") };
+	const fs = yield* FileSystem.FileSystem;
+	const timings = yield* fs.makeTempDirectoryScoped({ prefix: "compiler-timings-" });
+	const command = ["--conditions=@shivaedev/source", `${PACKAGE}src/cli.ts`, ...args];
+	const { code, stderr, stdout } = yield* runIn(root, process.execPath, command, { "TS_API_TIMING_DIR": timings });
+	return { code, compilers: (yield* fs.readDirectory(timings)).length, printed: stdout.split("\n"), problems: stderr.split("\n") };
 });
 
 interface VitestReport {

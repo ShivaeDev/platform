@@ -4,7 +4,6 @@ import { schemaFieldKeys } from "@shivaedev/errors/schemaFieldScope.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
 import { CATALOG_PROJECT } from "#test/catalogProject.ts";
-import { type ClientModuleShape, clientModuleFile, clientModulePath } from "#test/clientModulesProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
 import { emptyProject, fromSource, generatedOncePerFile, projectIn, typeCheck, writeFiles } from "#test/fixtureProject.ts";
 import { importedFrom, successSchema } from "#test/generatedWire.ts";
@@ -14,7 +13,7 @@ import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
 import { PUBLIC_SHAPE_PROJECT } from "#test/publicShapeProject.ts";
 import { refusedFiles } from "#test/refusedFiles.ts";
-import { type PartsMark, partsOnlyOf, REGISTRATIONS_PROJECT, type RegistrationShape, registrationOf } from "#test/registrationsProject.ts";
+import { REGISTRATIONS_PROJECT } from "#test/registrationsProject.ts";
 import { SERVER_ONLY_PROJECT } from "#test/serverOnlyProject.ts";
 
 const NOTES_MODEL = "src/modules/notes/model.ts";
@@ -39,24 +38,6 @@ export const generator = storyKit({
 	name: "generator",
 	stages: ["project", "generated"],
 	verbs: (engine, story) => ({
-		addsClientModule: Effect.fn("BuildStory.addsClientModule")(function* (module: string, shape: ClientModuleShape = "built by clientModule") {
-			const file = clientModulePath(module, shape);
-			story.tell(`the developer writes ${file}, exporting the ${module} client module ${shape}`);
-			yield* writeFiles(engine.root, { [file]: clientModuleFile(module, shape) });
-		}),
-		addsPartsOnly: Effect.fn("BuildStory.addsPartsOnly")(function* (file: string, name: string, parts: readonly string[], mark: PartsMark) {
-			story.tell(`the developer writes ${file}, exporting ${name} with only ${parts.join(" and ")}, written with ${mark}`);
-			yield* writeFiles(engine.root, { [file]: partsOnlyOf(name, parts, mark) });
-		}),
-		addsRegistration: Effect.fn("BuildStory.addsRegistration")(function* (module: string, shape: RegistrationShape = "written satisfies AppModule") {
-			const file = `src/modules/${module.toLowerCase()}/server/registration.ts`;
-			story.tell(`the developer writes ${file}, exporting the ${module} registration ${shape}`);
-			yield* writeFiles(engine.root, { [file]: registrationOf(`${module.toLowerCase()}Registration`, module, shape) });
-		}),
-		addsRegistrationAt: Effect.fn("BuildStory.addsRegistrationAt")(function* (file: string, module: string, shape: RegistrationShape) {
-			story.tell(`the developer writes ${file}, exporting the ${module} registration ${shape}`);
-			yield* writeFiles(engine.root, { [file]: registrationOf(`${module.toLowerCase()}Registration`, module, shape) });
-		}),
 		compiles: () => {
 			story.tell("tsc type-checks the project");
 			return typeCheck(engine.root);
@@ -156,11 +137,30 @@ export const generator = storyKit({
 			story.tell(`${name} starts and is held before ${point.before} ${point.file}`);
 			engine.held.set(name, yield* startedHeld(name, engine.root, point, run(engine, false)));
 		}),
+		writes: Effect.fn("BuildStory.writes")(function* (files: Readonly<Record<string, string>>) {
+			story.tell(`the developer writes ${Object.keys(files).join(", ")}`);
+			yield* writeFiles(engine.root, files);
+		}),
 	}),
 });
 
 export function notesProject() {
 	return generator.trait("project", "the project has the notes module", (engine) => writeFiles(engine.root, NOTES_PROJECT));
+}
+
+export function extendsSharedConfigs() {
+	return generator.trait("project", "the project's tsconfig extends the configs of two packages and its own tsconfig.shared.json", (engine) =>
+		writeFiles(engine.root, {
+			"node_modules/@acme/tsconfig/package.json": '{ "name": "@acme/tsconfig" }\n',
+			"node_modules/@acme/tsconfig/tsconfig.json": '{ "compilerOptions": { "strictNullChecks": true } }\n',
+			"tsconfig.json": `${JSON.stringify({
+				compilerOptions: { customConditions: ["@shivaedev/source"], types: [] },
+				extends: ["@shivaedev/quality/tsconfig/base.json", "@acme/tsconfig", "./tsconfig.shared.json"],
+				include: ["src"],
+			})}\n`,
+			"tsconfig.shared.json": '{ "compilerOptions": {} }\n',
+		}),
+	);
 }
 
 export function catalogProject() {

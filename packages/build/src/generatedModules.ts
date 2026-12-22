@@ -79,7 +79,7 @@ const derivedModule = Effect.fn("Build.derivedModule")(function* (
 export const generatedModules = Effect.fn("Build.generatedModules")(function* (project: Project, files: readonly ModuleFile[], before: Before) {
 	const settled = before.sameFolders ? files.flatMap((file) => Option.toArray(writtenBefore(file, before, () => true))) : [];
 	if (settled.length === files.length) {
-		return { digests: before.digests, modules: settled, programBuilt: false };
+		return { digests: before.digests, modules: settled };
 	}
 	const compiler = yield* Compiler;
 	const opened = yield* compiler.moduleProgram(
@@ -102,5 +102,5 @@ export const generatedModules = Effect.fn("Build.generatedModules")(function* (p
 		),
 	);
 	// A file read before the program was built keeps the digest of what it held then, so a save in between leads to another run.
-	return { digests: new Map([...digests, ...before.digests]), modules, programBuilt: true };
+	return { digests: new Map([...digests, ...before.digests]), modules };
 });

@@ -1,5 +1,6 @@
-import { Effect, Queue } from "effect";
+import { Effect, FileSystem, Queue } from "effect";
 import { build, createServer, defaultClientConditions, type InlineConfig, type Logger, type ViteDevServer } from "vite";
+import { vi } from "vitest";
 import { buildPlugin } from "#adapters/vitePlugin.ts";
 import { type AppViteOptions, appViteConfig } from "#appViteConfig.ts";
 
@@ -88,6 +89,8 @@ function messageOf(data: unknown): BrowserMessage | undefined {
 
 export interface DevServer {
 	readonly browser: Queue.Queue<BrowserMessage>;
+	// TypeScript writes a file here for each compiler process the server started, when that process is closed.
+	readonly compilerTimings: string;
 	readonly server: ViteDevServer;
 	readonly terminal: readonly string[];
 	readonly url: string;
@@ -96,6 +99,12 @@ export interface DevServer {
 
 export const viteDevServer = Effect.fn("BuildStory.viteDevServer")(function* (root: string) {
 	const terminal: string[] = [];
+	const fs = yield* FileSystem.FileSystem;
+	const compilerTimings = yield* fs.makeTempDirectoryScoped({ prefix: "compiler-timings-" });
+	yield* Effect.acquireRelease(
+		Effect.sync(() => vi.stubEnv("TS_API_TIMING_DIR", compilerTimings)),
+		() => Effect.sync(() => vi.unstubAllEnvs()),
+	);
 	const server = yield* Effect.acquireRelease(
 		attempt(() => createServer(configFor(root, terminal))),
 		(started) => Effect.promise(() => started.close()),
@@ -127,6 +136,6 @@ export const viteDevServer = Effect.fn("BuildStory.viteDevServer")(function* (ro
 			Queue.offerUnsafe(written, file);
 		}
 	});
-	const devServer: DevServer = { browser, server, terminal, url, written };
+	const devServer: DevServer = { browser, compilerTimings, server, terminal, url, written };
 	return devServer;
 });

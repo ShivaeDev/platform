@@ -11,7 +11,6 @@ export interface DerivedRun extends Omit<Run, "lists" | "modules"> {
 	readonly lists: readonly ModuleList[];
 	readonly misplaced: readonly string[];
 	readonly modules: readonly GeneratedModule[];
-	readonly programBuilt: boolean;
 }
 
 // A run that asks the compiler. It derives a module only when something it reads changed since the last run.
@@ -65,7 +64,6 @@ export function repeatedRun({ digests, folders, lists, modules, shared, sources 
 		lists: lists.map(({ content, output }) => ({ content: Option.some(content), manifests: [], output, refusals: [] })),
 		misplaced: [],
 		modules: modules.map((module) => ({ ...module, content: Option.some(module.content), refusals: [], unchanged: true })),
-		programBuilt: false,
 		shared,
 		sources,
 	};

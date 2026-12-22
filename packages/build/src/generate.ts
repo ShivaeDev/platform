@@ -51,7 +51,6 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 		inputs: [...run.digests.keys()].sort(byText),
 		lists,
 		modules: [...modules, ...orphans],
-		programBuilt: run.programBuilt,
 	};
 	const refusals = [
 		...run.misplaced.map(

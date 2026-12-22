@@ -20,7 +20,7 @@ generator.it(
 			["the cache", () => everythingUnder("node_modules/.cache/@shivaedev/build"), ["run.json"]],
 		]);
 		yield* removesTheCache();
-		expect(yield* generatesWithCheck()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], programBuilt: true, result: "succeeded" });
+		expect(yield* generatesWithCheck()).toStrictEqual({ files: { [NOTES]: "current" }, problems: [], result: "succeeded" });
 	},
 );
 

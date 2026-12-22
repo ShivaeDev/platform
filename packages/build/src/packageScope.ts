@@ -46,6 +46,6 @@ export const packageScopeOf = Effect.fn("Build.packageScopeOf")(function* (file:
 export const manifestsOf = Effect.fn("Build.manifestsOf")(function* (files: readonly string[]) {
 	const path = yield* Path.Path;
 	const onePerFolder = new Map(files.map((file) => [path.dirname(file), file]));
-	const manifests = yield* Effect.forEach([...onePerFolder.values()], manifestsAbove);
+	const manifests = yield* Effect.forEach([...onePerFolder.values()], manifestsAbove, { concurrency: 16 });
 	return [...new Set(manifests.flat().map(({ file }) => file))];
 });

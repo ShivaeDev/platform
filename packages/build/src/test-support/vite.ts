@@ -147,6 +147,13 @@ export const vite = storyKit({
 				Effect.catch((failure) => Effect.succeed(failure)),
 			);
 		}),
+		stopsTheDevServer: Effect.fn("BuildStory.stopsTheDevServer")(function* () {
+			story.tell("the dev server stops");
+			const { compilerTimings, server } = yield* runningDevServer(engine);
+			const fs = yield* FileSystem.FileSystem;
+			yield* Effect.promise(() => server.close());
+			return { compilersEnded: (yield* fs.readDirectory(compilerTimings)).length };
+		}),
 		terminalErrors: Effect.fn("BuildStory.terminalErrors")(function* () {
 			return (yield* runningDevServer(engine)).terminal;
 		}),

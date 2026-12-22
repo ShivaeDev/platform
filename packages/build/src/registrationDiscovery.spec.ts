@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { generatedOnce, generator, importsTheServerList, notesProject, projectInsideModulesFolder, registrationsProject } from "#test/generator.ts";
+import { registrationOf } from "#test/registrationsProject.ts";
 
 const LIST = "src/generated/server/modules.ts";
 const HEADER =
@@ -11,7 +12,7 @@ generator.it(
 	[registrationsProject()],
 	function* ({ generatedFile, generates }) {
 		yield* outcomes([
-			["generate", () => generates(), { files: { [LIST]: "written" }, problems: [], programBuilt: false, result: "succeeded" }],
+			["generate", () => generates(), { files: { [LIST]: "written" }, problems: [], result: "succeeded" }],
 			[
 				"the list",
 				() => generatedFile(LIST),
@@ -37,7 +38,7 @@ generator.it(
 	"a checkout inside a folder named modules generates its list, and its foundation's registration function in src/server is no module's registration file",
 	[projectInsideModulesFolder(), registrationsProject()],
 	function* ({ generates }) {
-		expect(yield* generates()).toStrictEqual({ files: { [LIST]: "written" }, problems: [], programBuilt: false, result: "succeeded" });
+		expect(yield* generates()).toStrictEqual({ files: { [LIST]: "written" }, problems: [], result: "succeeded" });
 	},
 );
 
@@ -60,8 +61,8 @@ generator.it(
 generator.it(
 	"after a module folder gains its registration, generate --check names the stale list and generate adds the module",
 	[registrationsProject(), generatedOnce()],
-	function* ({ addsRegistration, generatedFile, generates, generatesWithCheck }) {
-		yield* addsRegistration("Labels");
+	function* ({ generatedFile, generates, generatesWithCheck, writes }) {
+		yield* writes({ "src/modules/labels/server/registration.ts": registrationOf("labelsRegistration", "Labels") });
 
 		yield* outcomes([
 			[
@@ -75,124 +76,88 @@ generator.it(
 	},
 );
 
-for (const shape of [
-	"through a separate export list",
-	"typed through a namespace import",
-	"serving only admin pages, written satisfies AppModule",
-] as const) {
-	generator.it(
-		`generate lists a registration ${shape} under its exported name`,
-		[registrationsProject(), generatedOnce()],
-		function* ({ addsRegistration, generatedFile, generates }) {
-			yield* addsRegistration("Labels", shape);
-
-			yield* outcomes([
-				["generate", () => generates(), { files: { [LIST]: "written" }, problems: [], result: "succeeded" }],
-				[
-					"the list",
-					() => generatedFile(LIST),
-					expect.stringContaining('import { labelsRegistration } from "#modules/labels/server/registration.ts";'),
-				],
-			]);
-		},
-	);
-}
-
-const NOT_SATISFIED =
-	"labelsRegistration names what it serves but is not written `satisfies AppModule`, so the server's module list leaves it out; write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts";
-
-const REFUSALS = [
-	[
-		"typed : AppModule",
-		"labelsRegistration is typed as AppModule, which leaves it out of the server's module list and loses its module's services; write `satisfies AppModule` after its object instead",
-	],
-	["with no annotation", NOT_SATISFIED],
-	["in the group and handlers form with no annotation", NOT_SATISFIED],
-	["naming its module and no services, with no annotation", NOT_SATISFIED],
-	["naming its module through a call, with services and no annotation", NOT_SATISFIED],
-	[
-		"built by a function call",
-		"exports no registration written `satisfies AppModule`, so the server's module list leaves its module out; export the registration as a const written `satisfies AppModule`, with AppModule imported from @shivaedev/server/AppModule.ts",
-	],
-] as const;
-
-for (const [shape, refusal] of REFUSALS) {
-	generator.it(
-		`a registration ${shape} stops generate with a message naming its file and satisfies AppModule, and the list stays as it was`,
-		[registrationsProject(), generatedOnce()],
-		function* ({ addsRegistration, generatedFile, generates }) {
-			const before = yield* generatedFile(LIST);
-
-			yield* addsRegistration("Labels", shape);
-
-			yield* outcomes([
-				[
-					"generate",
-					() => generates(),
-					{ files: { [LIST]: "refused" }, problems: [`src/modules/labels/server/registration.ts: ${refusal}`], result: "failed" },
-				],
-				["the list", () => generatedFile(LIST), before],
-			]);
-		},
-	);
-}
-
-const CARRIES =
-	"a part of a registration, but is not written `satisfies AppModule`, so the server's module list leaves it out; write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts, or, when it is no registration, rename its";
-
-for (const [file, name, parts] of [
-	["src/server/usage.ts", "usage", ["admin"]],
-	["src/modules/reminders/server/queues.ts", "reminders", ["queues", "workers"]],
-	["src/server/requests.ts", "requests", ["requestServices"]],
-] as const) {
-	generator.it(
-		`an exported object in ${file} with only ${parts.join(" and ")} and no satisfies AppModule stops generate with a message naming its file, its export and satisfies AppModule, and the list stays as it was`,
-		[registrationsProject(), generatedOnce()],
-		function* ({ addsPartsOnly, generatedFile, generates }) {
-			const before = yield* generatedFile(LIST);
-
-			yield* addsPartsOnly(file, name, parts, "no mark");
-
-			yield* outcomes([
-				[
-					"generate",
-					() => generates(),
-					{
-						files: { [LIST]: "refused" },
-						problems: [`${file}: ${name} carries ${parts[0]}, ${CARRIES} ${parts[0]} key or stop exporting it`],
-						result: "failed",
-					},
-				],
-				["the list", () => generatedFile(LIST), before],
-			]);
-		},
-	);
-}
+const APP_MODULE = 'import type { AppModule } from "@shivaedev/server/AppModule.ts";\n';
 
 generator.it(
-	"an exported object in a server folder that only happens to have a key named like a registration part is refused, naming the key to rename",
+	"generate lists a registration in every form its author may write it, under its exported name",
 	[registrationsProject(), generatedOnce()],
-	function* ({ addsPartsOnly, generates }) {
-		yield* addsPartsOnly("src/server/listening.ts", "listening", ["ports"], "no mark");
-
-		expect(yield* generates()).toStrictEqual({
-			files: { [LIST]: "refused" },
-			problems: [`src/server/listening.ts: listening carries ports, ${CARRIES} ports key or stop exporting it`],
-			programBuilt: false,
-			result: "failed",
+	function* ({ generatedFile, generates, writes }) {
+		yield* writes({
+			"src/modules/drafts/server/registration.ts": `${APP_MODULE}const registered = { module: Drafts } satisfies AppModule;\nexport { registered as draftsRegistration };\n`,
+			"src/modules/labels/server/registration.ts":
+				'import type * as Server from "@shivaedev/server/AppModule.ts";\nexport const labels = { module: Labels } satisfies Server.AppModule;\n',
+			"src/server/usage.ts":
+				'import type { AppModule as Registration } from "@shivaedev/server/AppModule.ts";\nexport const usage = { admin: Usage.admin } satisfies Registration;\n',
 		});
+
+		yield* outcomes([
+			["generate", () => generates(), { files: { [LIST]: "written" }, problems: [], result: "succeeded" }],
+			[
+				"the list",
+				() => generatedFile(LIST),
+				expect.stringContaining("\tarchiveRegistration,\n\tdraftsRegistration,\n\tlabels,\n\tnotesRegistration,\n\ttagsRegistration,\n\tusage,\n"),
+			],
+		]);
+	},
+);
+
+const MARK = "write `satisfies AppModule` after its object, with AppModule imported from @shivaedev/server/AppModule.ts";
+const UNMARKED = `names what it serves but is not written \`satisfies AppModule\`, so the server's module list leaves it out; ${MARK}`;
+const TYPED =
+	"is typed as AppModule, which leaves it out of the server's module list and loses its module's services; write `satisfies AppModule` after its object instead";
+
+// One mistake per file, with what generate says about it.
+const MISTAKES = [
+	[
+		"src/modules/billing/server/registration.ts",
+		'export const billing = { group: Billing, handlers: Billing.handlers, name: "billing" };',
+		`billing ${UNMARKED}`,
+	],
+	["src/modules/drafts/server/registration.ts", "export const drafts = { module: served(Drafts), services: Drafts.layer };", `drafts ${UNMARKED}`],
+	["src/modules/labels/server/registration.ts", `${APP_MODULE}export const labels: AppModule = { module: Labels };`, `labels ${TYPED}`],
+	["src/modules/members/server/registration.ts", `${APP_MODULE}export const members = { module: Members } as AppModule;`, `members ${TYPED}`],
+	[
+		"src/modules/reports/server/registration.ts",
+		"export const reports = registration(Reports);",
+		"exports no registration written `satisfies AppModule`, so the server's module list leaves its module out; export the registration as a const written `satisfies AppModule`, with AppModule imported from @shivaedev/server/AppModule.ts",
+	],
+	["src/server/search.ts", "export const search = { module: Search };", `search ${UNMARKED}`],
+	[
+		"src/server/usage.ts",
+		"export const usage = { admin: Usage.admin };",
+		`usage carries admin, a part of a registration, but is not written \`satisfies AppModule\`, so the server's module list leaves it out; ${MARK}, or, when it is no registration, rename its admin key or stop exporting it`,
+	],
+	["src/shared/exports.ts", "export const exports = { module: Exports, services: Exports.layer };", `exports ${UNMARKED}`],
+] as const;
+
+generator.it(
+	"generate names every registration that is not written satisfies AppModule, with its file and what to write, and the list stays as it was",
+	[registrationsProject(), generatedOnce()],
+	function* ({ generatedFile, generates, writes }) {
+		const before = yield* generatedFile(LIST);
+		yield* writes(Object.fromEntries(MISTAKES.map(([file, text]) => [file, `${text}\n`])));
+
+		yield* outcomes([
+			[
+				"generate",
+				() => generates(),
+				{ files: { [LIST]: "refused" }, problems: MISTAKES.map(([file, , refusal]) => `${file}: ${refusal}`), result: "failed" },
+			],
+			["the list", () => generatedFile(LIST), before],
+		]);
 	},
 );
 
 generator.it(
-	"an exported object in a server folder with only admin pages, written satisfies AppModule, is listed under its exported name",
+	"generate leaves an object alone that is not exported, that satisfies another type or that names a module in browser code",
 	[registrationsProject(), generatedOnce()],
-	function* ({ addsPartsOnly, generatedFile, generates }) {
-		yield* addsPartsOnly("src/server/usage.ts", "usage", ["admin"], "satisfies AppModule");
+	function* ({ generates, writes }) {
+		yield* writes({
+			"src/screens/notes.ts": "export const notesScreen = { module: Notes };\n",
+			"src/server/admin.ts": "export const admin = { module: Admin } satisfies AdminRegistration;\n",
+			"src/server/local.ts": "const local = { module: Local, services: Local.layer };\n",
+		});
 
-		yield* outcomes([
-			["generate", () => generates(), { files: { [LIST]: "written" }, problems: [], result: "succeeded" }],
-			["the list", () => generatedFile(LIST), expect.stringContaining('import { usage } from "#server/usage.ts";')],
-		]);
+		expect(yield* generates()).toStrictEqual({ files: { [LIST]: "current" }, problems: [], result: "succeeded" });
 	},
 );
