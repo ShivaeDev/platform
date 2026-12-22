@@ -1,66 +1,63 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { baselineStory } from "#test/baselineStory.ts";
-import { branchedFromMain, debtRecorded, deletedWithGit, shortened, staged } from "#test/debtRecorded.ts";
+import { lineDebt, statements } from "#test/debt.ts";
+import { committed, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
-const RECORDED = ["src/long.ts structure/max-lines 1", "src/longer.ts structure/max-lines 3"];
+const ALPHA = "packages/alpha/quality-baseline.jsonl";
+const HAND_WRITTEN = '{ "path": "src/kept.ts", "rule": "structure/max-lines", "count": 9 }\n';
 
-baselineStory.it(
-	"baseline tighten --staged removes the fixed entry of a staged file and leaves the entry of an unstaged file that shrank",
-	[debtRecorded(), branchedFromMain(), shortened("src/long.ts", 1), shortened("src/longer.ts", 5), staged("src/long.ts")],
-	function* ({ recorded, runs, stdout }) {
-		yield* assertThat(yield* recorded(), (actual) => actual.toEqual(RECORDED));
-
-		yield* runs("baseline", "tighten", "--staged");
-
-		yield* outcomes([
-			["recorded debt", () => recorded(), ["src/longer.ts structure/max-lines 3"]],
-			["report", () => stdout(), "quality: removed 1 entry and lowered 0 entries in quality-baseline.jsonl.\n"],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-baselineStory.it(
-	"baseline tighten without --staged removes and lowers the entries of every file changed since HEAD",
-	[debtRecorded(), branchedFromMain(), shortened("src/long.ts", 1), shortened("src/longer.ts", 5)],
-	function* ({ recorded, runs, stdout }) {
-		yield* assertThat(yield* recorded(), (actual) => actual.toEqual(RECORDED));
-
-		yield* runs("baseline", "tighten");
-
-		yield* outcomes([
-			["recorded debt", () => recorded(), ["src/longer.ts structure/max-lines 2"]],
-			["report", () => stdout(), "quality: removed 1 entry and lowered 1 entry in quality-baseline.jsonl.\n"],
-		]);
-	},
-	CLI_TIMEOUT,
-);
-
-baselineStory.it(
-	"baseline tighten --staged removes the entry of a file deleted with git rm",
-	[debtRecorded(), branchedFromMain(), deletedWithGit("src/longer.ts")],
-	function* ({ recorded, runs, stdout }) {
-		yield* assertThat(yield* recorded(), (actual) => actual.toEqual(RECORDED));
-
-		yield* runs("baseline", "tighten", "--staged");
+repositoryStory.it(
+	"tightening lowers the debt of staged files, then of every changed file, and leaves all other entries byte for byte",
+	[
+		qualityInstalled(),
+		repositoryHas(
+			statements("packages/alpha/src/deleted.ts", 151),
+			statements("packages/alpha/src/fixed.ts", 151),
+			statements("packages/alpha/src/shrunk.ts", 153),
+			statements("packages/beta/src/moved.ts", 152),
+			statements("src/kept.ts", 151),
+			{
+				content: ["deleted", "fixed", "shrunk"].map((name) => lineDebt(`packages/alpha/src/${name}.ts`, name === "shrunk" ? 3 : 1)).join(""),
+				path: ALPHA,
+			},
+			{ content: lineDebt("packages/beta/src/moved.ts", 2), path: "packages/beta/quality-baseline.jsonl" },
+			{ content: HAND_WRITTEN, path: "quality-baseline.jsonl" },
+		),
+		committed(),
+	],
+	function* ({ git, reads, runs, writes }) {
+		yield* writes(statements("packages/alpha/src/fixed.ts", 1), statements("packages/alpha/src/shrunk.ts", 152));
+		yield* git("add", "packages/alpha/src/fixed.ts");
+		yield* git("rm", "--quiet", "packages/alpha/src/deleted.ts");
+		yield* writes(statements("packages/gamma/src/index.ts", 1));
+		yield* git("mv", "packages/beta/src/moved.ts", "packages/gamma/src/moved.ts");
 
 		yield* outcomes([
-			["recorded debt", () => recorded(), ["src/long.ts structure/max-lines 1"]],
-			["report", () => stdout(), "quality: removed 1 entry and lowered 0 entries in quality-baseline.jsonl.\n"],
+			[
+				"tighten --staged",
+				() => runs("baseline", "tighten", "--staged"),
+				{
+					outcome: "passed",
+					stderr: "",
+					stdout: "quality: removed 2 entries, lowered 0 entries and carried 1 entry to moved files in quality-baseline.jsonl.\n",
+				},
+			],
+			["alpha after the staged files", () => reads(ALPHA), lineDebt("packages/alpha/src/shrunk.ts", 3)],
+			["beta, which the moved file left", () => reads("packages/beta/quality-baseline.jsonl"), undefined],
+			["gamma, which it joined", () => reads("packages/gamma/quality-baseline.jsonl"), lineDebt("packages/gamma/src/moved.ts", 2)],
+			[
+				"tighten",
+				() => runs("baseline", "tighten"),
+				{ outcome: "passed", stderr: "", stdout: "quality: removed 0 entries and lowered 1 entry in quality-baseline.jsonl.\n" },
+			],
+			["alpha after every changed file", () => reads(ALPHA), lineDebt("packages/alpha/src/shrunk.ts", 2)],
+			[
+				"tighten again",
+				() => runs("baseline", "tighten"),
+				{ outcome: "passed", stderr: "", stdout: "quality: quality-baseline.jsonl is current.\n" },
+			],
+			["the entry of an unchanged file", () => reads("quality-baseline.jsonl"), HAND_WRITTEN],
 		]);
-	},
-	CLI_TIMEOUT,
-);
-
-baselineStory.it(
-	"baseline tighten --staged with nothing staged reports the baseline as current",
-	[debtRecorded(), branchedFromMain()],
-	function* ({ runs, stdout }) {
-		yield* runs("baseline", "tighten", "--staged");
-
-		yield* assertThat(yield* stdout(), (actual) => actual.toBe("quality: quality-baseline.jsonl is current.\n"));
 	},
 	CLI_TIMEOUT,
 );

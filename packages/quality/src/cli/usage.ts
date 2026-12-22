@@ -6,7 +6,7 @@ export const USAGE = `Usage:
   quality baseline merge <ancestor> <current> <other>
   quality baseline install-driver
   quality baseline write [--config <file>] [--rule <id>]...
-  quality baseline prune [--config <file>] [--against <ref>]
+  quality baseline prune [--config <file>]
   quality baseline tighten [--config <file>] [--staged]
   quality hooks install [--config <file>] [--force]
   quality hooks uninstall
@@ -34,7 +34,6 @@ hooks status      Check that git's effective hooks path runs Quality's pre-commi
 hooks pre-commit  Run Biome's lint and format checks on the staged content of the staged files.
 
 --config <file>  Config file; its directory is the repository root. Without this option, uses ./quality.config.ts when present, otherwise defaults.
---against <ref>  The branch the work merges into, whose merge base prune follows moves from. Defaults to origin/HEAD, then origin/main, then origin/master.
 --fast           Run only the fast rules, even in CI.
 --full           Run every rule, deep rules included.
 --coverage      Collect V8 coverage and JUnit from ci's single test run into coverage/, including failed tests.

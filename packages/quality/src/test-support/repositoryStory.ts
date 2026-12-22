@@ -8,6 +8,7 @@ import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { closedReaderRun } from "#test/closedReaderRun.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
+import { linkBin } from "#testing/adapters/hookRepository.ts";
 import { formatTree } from "#testing/adapters/qualityTree.ts";
 import { DEFAULT_FILES, linkEffect, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
@@ -92,6 +93,7 @@ export function qualityInstalled() {
 	return repositoryStory.trait("repository", "Quality is installed with its Biome preset and a .gitignore for node_modules", (engine) => {
 		writeAll(engine.root, INSTALLED);
 		linkPackage(engine.root);
+		linkBin(engine.root);
 	});
 }
 

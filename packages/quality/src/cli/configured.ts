@@ -24,7 +24,7 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 		case "BaselineWrite":
 			return yield* writeBaseline(cwd, command.config, command.rules);
 		case "BaselinePrune":
-			return yield* pruneBaseline(cwd, command.config, command.against);
+			return yield* pruneBaseline(cwd, command.config);
 		case "BaselineTighten":
 			return yield* tightenBaseline(cwd, command.config, command.staged);
 		case "HooksInstall":
