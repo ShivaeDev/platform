@@ -98,8 +98,9 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 	const project = (yield* textOf(root, "ios/App/App.xcodeproj/project.pbxproj")) ?? "";
 	const swift = (yield* textOf(root, "ios/App/CapApp-SPM/Package.swift")) ?? "";
 	const window = (yield* textOf(root, "ios/App/App/SceneDelegate.swift")) ?? "";
+	const page = (yield* textOf(root, "ios/App/App/CapacitorView.swift")) ?? "";
 	const [controller = ""] = attributes(window, /rootViewController = (?<value>\w+)\(\)/gu);
-	const released = new RegExp(`class ${controller}: CAPBridgeViewController \\{[^}]*scrollView\\.backgroundColor = nil`, "u").test(window);
+	const released = new RegExp(`class ${controller}: CAPBridgeViewController \\{[^}]*scrollView\\.backgroundColor = nil`, "u").test(page);
 	return {
 		accessReasons: attributes(privacy, /<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
 		aroundPage: released ? "the page's color" : "a color of the app",
@@ -109,11 +110,11 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		entitlements: Object.entries(plistEntries(entitlements ?? "")),
 		minimum: [...new Set(attributes(project, /IPHONEOS_DEPLOYMENT_TARGET = (?<value>[^;]+);/gu))],
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
-		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu),
+		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu).filter((name) => name !== "capacitor-ios"),
 		purposes: Object.entries(plistEntries(info)).filter(([name]) => isPurposeName(name)),
-		saysSafeArea: safeAreaClaim(window, controller),
+		saysSafeArea: safeAreaClaim(page, controller),
 		schemes: attributes(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>(?<value>[^<]+)<\/string>/gu),
 		statusBarText: info.includes("<string>UIStatusBarStyleLightContent</string>") ? "light" : "dark",
-		themesTabBars: tabBarThemeClaim(window, controller),
+		themesTabBars: tabBarThemeClaim(page, controller),
 	};
 });
