@@ -1,155 +1,129 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import type { Platform } from "#projects/platform.ts";
 import { notes } from "#test/notes.ts";
 import { CERTIFICATES } from "#test/release/certificates.ts";
 import { breaks, builds, declares, releases, withoutAssociation } from "#test/release/story.ts";
 
-const OTHER_HOST = JSON.stringify({ appId: "app.acme.notes", server: { hostname: "localhost" } });
-const LIVE_RELOAD = JSON.stringify({ appId: "app.acme.notes", server: { hostname: "app.notes.acme.app", url: "http://192.168.1.20:5173" } });
+const HEADING = "refused: The signed file is not what src/nativeApp.ts and the command ask for:";
+const NOTHING_IN_PLAY =
+	"Google Play released nothing, so no tester gets build 8 (1.2.0) of app.acme.notes. Run the command again once the cause is gone.";
+const NOTHING_IN_APP_STORE = NOTHING_IN_PLAY.replace("Google Play", "App Store Connect");
 
 const OTHER_STATEMENTS = JSON.stringify([{ include: "https://other.acme.app/.well-known/assetlinks.json" }]);
 
-const EITHER: readonly (readonly [string, Parameters<typeof builds>[1], RegExp])[] = [
-	["has another id", { id: "app.acme.other" }, /its id is app\.acme\.other instead of app\.acme\.notes/u],
-	["has another version", { version: "1.0.0" }, /its version is 1\.0\.0 instead of 1\.2\.0/u],
-	["has another build number", { build: "1" }, /its build number is 1 instead of 8/u],
-	["serves its page on another origin", { config: OTHER_HOST }, /its page has the origin of localhost instead of app\.notes\.acme\.app/u],
-	["loads its page from a development host", { config: LIVE_RELOAD }, /The app loads its page from http:\/\/192\.168\.1\.20:5173/u],
+const OTHER_APP = {
+	build: "1",
+	config: JSON.stringify({ appId: "app.acme.other", server: { hostname: "localhost", url: "http://192.168.1.20:5173" } }),
+	id: "app.acme.other",
+	version: "1.0.0",
+};
+const OTHER_NUMBERS = [
+	"- its id is app.acme.other instead of app.acme.notes",
+	"- its version is 1.0.0 instead of 1.2.0",
+	"- its build number is 1 instead of 8",
 ];
-
-const ANDROID: typeof EITHER = [
-	[
-		"asks for a permission that no plugin of the app names",
-		{ permissions: ["android.permission.CAMERA"] },
-		/it asks for android\.permission\.CAMERA, which neither the declaration nor the manifest of a plugin in package\.json does/u,
-	],
-	["can be debugged", { debuggable: true }, /it can be debugged: a manifest sets android:debuggable/u],
-	["is signed with another key", { signer: CERTIFICATES.other }, /its signer is \S+ instead of \S+, the certificate of upload/u],
-	[
-		"opens every link of the site as verified",
-		{ links: [[{ host: "notes.acme.app", scheme: "https" }]] },
-		/its verified links are https:\/\/notes\.acme\.app\/\* instead of https:\/\/notes\.acme\.app\/join\/\*/u,
-	],
-	[
-		"shares the logins of another site",
-		{ statements: OTHER_STATEMENTS },
-		/its asset_statements entry is \[\{"include":"https:\/\/other\.acme\.app\/[^\n]* instead of \[\{"include":"https:\/\/notes\.acme\.app\/\.well-known\/assetlinks\.json"\}\]/u,
-	],
+const OTHER_PAGE = [
+	"- The app loads its page from http://192.168.1.20:5173.",
+	"- its page belongs to the app app.acme.other instead of app.acme.notes",
+	"- its page has the origin of localhost instead of app.notes.acme.app",
 ];
-
-const IOS: typeof EITHER = [
-	[
-		"asks for a permission that is not declared",
-		{ explanations: ["NSCameraUsageDescription"] },
-		/it asks for NSCameraUsageDescription, which the declaration does not/u,
-	],
-	[
-		"belongs to another team",
-		{ signature: { "com.apple.developer.team-identifier": "ZZZZZZ9999" } },
-		/its signing team is ZZZZZZ9999 instead of QWERTY6789/u,
-	],
-	["is signed for development", { signature: { "get-task-allow": true } }, /it is signed for development/u],
-	[
-		"lost the links of the association",
-		{ signature: { "com.apple.developer.associated-domains": [] } },
-		/its entitlement com\.apple\.developer\.associated-domains is \[\] instead of \["webcredentials:notes\.acme\.app","applinks:notes\.acme\.app"\]/u,
-	],
-];
-
-const CHECKED: readonly (readonly [Platform, (typeof EITHER)[number]])[] = [
-	...[...EITHER, ...ANDROID].map((each) => ["android", each] as const),
-	...[...EITHER, ...IOS].map((each) => ["ios", each] as const),
-];
-
-for (const [platform, [what, made, message]] of CHECKED) {
-	releases.it(
-		`a signed file for ${platform} that ${what} is not uploaded`,
-		[builds(what, made)],
-		function* ({ playTracks, releases: release, signedFiles, testFlight }) {
-			const printed = yield* release(platform);
-
-			expect(printed).toMatch(/^refused: The signed file is not what src\/nativeApp\.ts and the command ask for:/u);
-			expect(printed).toMatch(message);
-			yield* outcomes([
-				["tracks", () => playTracks(), { production: ["1.0.0 3 completed"] }],
-				["TestFlight", () => testFlight(), []],
-				["signed files", () => signedFiles(), []],
-			]);
-		},
-	);
-}
 
 releases.it(
-	"a signed file for android that claims the site although the declaration has no association is not uploaded",
+	"a signed Android file that is wrong in every way is not uploaded, and the refusal names each mismatch",
 	[
+		builds("is another app's, for debugging, with the claims of another site", {
+			...OTHER_APP,
+			debuggable: true,
+			links: [[{ host: "notes.acme.app", scheme: "https" }]],
+			permissions: ["android.permission.CAMERA"],
+			signer: CERTIFICATES.other,
+			statements: OTHER_STATEMENTS,
+		}),
+	],
+	function* ({ playTracks, releases: release, signedFiles }) {
+		const printed = yield* release("android");
+
+		expect(printed.split("\n")).toStrictEqual([
+			HEADING,
+			expect.stringMatching(/^- its signer is \S+ instead of \S+, the certificate of upload$/u),
+			"- it can be debugged: a manifest sets android:debuggable",
+			...OTHER_NUMBERS,
+			...OTHER_PAGE,
+			"- its verified links are https://notes.acme.app/* instead of https://notes.acme.app/join/*",
+			`- its asset_statements entry is ${OTHER_STATEMENTS} instead of ${OTHER_STATEMENTS.replace("other.", "notes.")}`,
+			expect.stringMatching(
+				/^- it asks for android\.permission\.CAMERA, which neither the declaration nor the manifest of a plugin in package\.json does/u,
+			),
+			NOTHING_IN_PLAY,
+		]);
+		yield* outcomes([
+			["tracks", () => playTracks(), { production: ["1.0.0 3 completed"] }],
+			["signed files", () => signedFiles(), []],
+		]);
+	},
+);
+
+releases.it(
+	"a signed iOS file that is wrong in every way is not uploaded, and the refusal names each mismatch",
+	[
+		declares("names what the app's own plugins need on iOS", { ios: notes.ios }),
+		builds("is another app's, for development, with other entitlements and one more question", {
+			...OTHER_APP,
+			explanations: ["NSLocationWhenInUseUsageDescription"],
+			signature: {
+				"com.apple.developer.associated-domains": [],
+				"com.apple.developer.healthkit.background-delivery": false,
+				"com.apple.developer.team-identifier": "ZZZZZZ9999",
+				"get-task-allow": true,
+			},
+		}),
+	],
+	function* ({ releases: release, signedFiles, testFlight }) {
+		const printed = yield* release("ios");
+
+		expect(printed.split("\n")).toStrictEqual([
+			HEADING,
+			"- its signing team is ZZZZZZ9999 instead of QWERTY6789",
+			'- its entitlement com.apple.developer.associated-domains is [] instead of ["webcredentials:notes.acme.app","applinks:notes.acme.app"]',
+			"- its entitlement com.apple.developer.healthkit.background-delivery is false instead of true",
+			"- it is signed for development",
+			...OTHER_NUMBERS,
+			...OTHER_PAGE,
+			"- it asks for NSLocationWhenInUseUsageDescription, which the declaration does not",
+			NOTHING_IN_APP_STORE,
+		]);
+		yield* outcomes([
+			["TestFlight", () => testFlight(), []],
+			["signed files", () => signedFiles(), []],
+		]);
+	},
+);
+
+releases.it(
+	"an unsigned Android file that claims a site for an app without an association is not uploaded, although jarsigner ends as if all went well",
+	[
+		breaks("jarsigner", { exitCode: 0, stdout: "jar is unsigned.\n" }),
 		withoutAssociation,
 		builds("claims the site", { links: [[{ host: "notes.acme.app", scheme: "https" }, { path: "/join" }]], statements: OTHER_STATEMENTS }),
 	],
 	function* ({ releases: release, signedFiles }) {
-		yield* outcomes([
-			[
-				"release",
-				() => release("android"),
-				expect.stringMatching(
-					/its verified links are https:\/\/notes\.acme\.app\/join instead of none\n- it has the asset_statements entry \[[^\n]*\], and the declaration has no association/u,
-				),
-			],
-			["signed files", () => signedFiles(), []],
+		const printed = yield* release("android");
+
+		expect(printed.split("\n")).toStrictEqual([
+			HEADING,
+			"- it is not signed",
+			"- its verified links are https://notes.acme.app/join instead of none",
+			`- it has the asset_statements entry ${OTHER_STATEMENTS}, and the declaration has no association`,
+			NOTHING_IN_PLAY,
 		]);
-	},
-);
-
-const OWN_PLUGINS = declares("names what the app's own plugins need on iOS", { ios: notes.ios });
-
-releases.it(
-	"a signed file for ios that asks for a purpose string besides those the declaration names is not uploaded, and that one alone is named",
-	[OWN_PLUGINS, builds("also asks for the location", { explanations: ["NSLocationWhenInUseUsageDescription"] })],
-	function* ({ releases: release, signedFiles, testFlight }) {
-		const printed = yield* release("ios");
-
-		expect(printed).toMatch(
-			/^refused: The signed file is not what src\/nativeApp\.ts and the command ask for:\n- it asks for NSLocationWhenInUseUsageDescription, which the declaration does not\nApp Store Connect released nothing/u,
-		);
-		yield* outcomes([
-			["TestFlight", () => testFlight(), []],
-			["signed files", () => signedFiles(), []],
-		]);
+		expect(yield* signedFiles()).toStrictEqual([]);
 	},
 );
 
 releases.it(
-	"a signed file for ios whose entitlement differs from the one that the declaration names is not uploaded",
-	[OWN_PLUGINS, builds("lost HealthKit's background delivery", { signature: { "com.apple.developer.healthkit.background-delivery": false } })],
-	function* ({ releases: release, testFlight }) {
-		yield* outcomes([
-			[
-				"release",
-				() => release("ios"),
-				expect.stringMatching(/its entitlement com\.apple\.developer\.healthkit\.background-delivery is false instead of true/u),
-			],
-			["TestFlight", () => testFlight(), []],
-		]);
+	"altool ends as if all went well and says otherwise, and the release believes what it says",
+	[breaks("altool", { exitCode: 0, stdout: "UPLOAD FAILED with 1 error\nThe bundle is invalid.\n" })],
+	function* ({ releases: release }) {
+		expect(yield* release("ios")).toMatch(/^refused: The upload failed:\nUPLOAD FAILED with 1 error\nThe bundle is invalid\./u);
 	},
 );
-
-for (const [platform, tool, answer, message] of [
-	["android", "jarsigner", { exitCode: 0, stdout: "jar is unsigned.\n" }, /it is not signed/u],
-	[
-		"ios",
-		"altool",
-		{ exitCode: 0, stdout: "UPLOAD FAILED with 1 error\nThe bundle is invalid.\n" },
-		/The upload failed:\nUPLOAD FAILED with 1 error\nThe bundle is invalid\./u,
-	],
-] as const) {
-	releases.it(
-		`${tool} ends as if all went well and says otherwise, and the release believes what it says`,
-		[breaks(tool, answer)],
-		function* ({ releases: release }) {
-			const printed = yield* release(platform);
-
-			expect(printed).toMatch(/^refused: /u);
-			expect(printed).toMatch(message);
-		},
-	);
-}
