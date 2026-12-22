@@ -1,21 +1,23 @@
-import { FileSystem, Path } from "effect";
-import { phoneProjects } from "#test/phoneProjects.ts";
+import { Effect, Path } from "effect";
+import { googleServicesFor } from "#test/googleServicesFor.ts";
+import { notes } from "#test/notes.ts";
+import { writeFiles } from "#test/notesApp.ts";
+import type { PhoneProjects } from "#test/projectApp.ts";
 
-// Where the variable GOOGLE_SERVICES_FILE points and what is there. A place without a folder is inside the application.
-export function googleServices(what: string, change: { readonly inside?: string; readonly text?: string; readonly unset?: true }) {
-	return phoneProjects.trait("application", `Firebase's settings ${what}`, function* (engine) {
-		const fs = yield* FileSystem.FileSystem;
-		const path = yield* Path.Path;
-		if (change.inside !== undefined) {
-			const inside = path.join(engine.root, change.inside);
-			yield* fs.copyFile(engine.services, inside);
-			engine.services = inside;
-		}
-		if (change.text !== undefined) {
-			yield* fs.writeFileString(engine.services, change.text);
-		}
-		if (change.unset === true) {
-			engine.services = "";
-		}
-	});
+// Where Firebase's settings lie and what they hold. A place inside is one in the application's own folder.
+export interface GoogleServices {
+	readonly inside?: string;
+	readonly text?: string;
+	readonly unset?: true;
 }
+
+export const placeGoogleServices = Effect.fn("NativeStory.placeGoogleServices")(function* (
+	engine: PhoneProjects,
+	{ inside, text = googleServicesFor(notes.app.id), unset }: GoogleServices,
+) {
+	const path = yield* Path.Path;
+	const folder = inside === undefined ? engine.keys : engine.root;
+	const file = inside ?? "google-services.json";
+	yield* writeFiles(folder, { [file]: text });
+	engine.services = unset === true ? "" : path.join(folder, file);
+});

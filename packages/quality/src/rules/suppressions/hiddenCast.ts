@@ -13,9 +13,9 @@ import {
 	SyntaxKind,
 	type TypeNode,
 } from "@typescript/native/ast";
-import type { ImportBindings } from "#ts7/rules/stories/importBindings.ts";
-import { singleReturn } from "#ts7/rules/stories/singleReturn.ts";
-import { unparenthesized } from "#ts7/rules/stories/syntax.ts";
+import type { ImportBindings } from "#rules/stories/importBindings.ts";
+import { singleReturn } from "#rules/stories/singleReturn.ts";
+import { unparenthesized } from "#rules/stories/syntax.ts";
 
 function concrete(type: TypeNode | undefined): boolean {
 	return type !== undefined && type.kind !== SyntaxKind.UnknownKeyword;

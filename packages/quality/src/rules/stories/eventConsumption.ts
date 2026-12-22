@@ -1,7 +1,7 @@
 import { type CallExpression, isCallExpression, isIdentifier, isPropertyAccessExpression, type Node } from "@typescript/native/ast";
 import { bindsModule } from "#rules/stories/bindsModule.ts";
-import type { ImportBinding } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import type { ImportBinding } from "#rules/stories/importBindings.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 export function eventConsumption(node: Node, bindings: ReadonlyMap<string, ImportBinding>): boolean {
 	if (isCallExpression(node)) {

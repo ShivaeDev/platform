@@ -15,11 +15,11 @@ import type { Checker } from "@typescript/native/sync";
 import { Effect } from "effect";
 import { findingAt } from "#compiler/programFiles.ts";
 import { defineRule } from "#rule.ts";
+import { importBindings } from "#rules/stories/importBindings.ts";
 import { internalValue, shapeModule } from "#rules/stories/outcomeShapes.ts";
 import { storySources } from "#rules/stories/sources.ts";
+import { memberName, nodesWhere, unwrapped } from "#rules/stories/syntax.ts";
 import { storyProgram } from "#storyProgram.ts";
-import { importBindings } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, nodesWhere, unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 const MESSAGE =
 	'Uses an Exit, Cause or Result value or reads an internal outcome tag in a story. Have the kit\'s verb or readout return the outcome in the domain\'s words, such as "unauthorized" or "rolled back", and expect that; build failing inputs in a kit trait.';

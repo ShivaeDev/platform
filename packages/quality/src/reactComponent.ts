@@ -13,7 +13,7 @@ import { type Checker, type Signature, type Type, TypeFlags } from "@typescript/
 import { declarationsOf, isFunctionLike, isUnionOrIntersection } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { typesOf } from "#compiler/symbols.ts";
-import { nodesWhere } from "#ts7/rules/stories/syntax.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { valueType } from "#valueType.ts";
 
 function reactResult(type: Type): boolean {

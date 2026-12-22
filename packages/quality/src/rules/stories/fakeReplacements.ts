@@ -10,7 +10,7 @@ import {
 } from "@typescript/native/ast";
 import { fakeApi, type fakeReferences } from "#imports/fakeReferences.ts";
 import { fakeImplementation } from "#rules/stories/fakeImplementation.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 const REPLACEMENTS = new Set([
 	"mockImplementation",

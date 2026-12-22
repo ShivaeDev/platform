@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { filesUnder } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
-import { PART_PLUGINS, writePackages } from "#test/notesApp.ts";
+import { writePackages } from "#test/notesApp.ts";
 import { partsNamed } from "#test/partsNamed.ts";
 import { writeStartedApp } from "#test/writeStartedApp.ts";
 
@@ -44,7 +44,7 @@ export const webBundle = storyKit({
 	layer: services,
 	name: "bundle of the notes app",
 	stages: ["application", "started"],
-	verbs: ({ root }, story) => ({
+	verbs: ({ app, root }, story) => ({
 		builds: Effect.fn("NativeStory.builds")(function* (mode: "native" | "production") {
 			story.tell(`the application runs vite build --mode ${mode}`);
 			const path = yield* Path.Path;
@@ -69,6 +69,11 @@ export const webBundle = storyKit({
 			const contents = yield* Effect.forEach(files, (file) => fs.readFileString(path.join(root, mode, file)));
 			return PHONE_CODE.filter((name) => contents.some((content) => content.includes(name)));
 		}),
+		startsNoPart: Effect.fn("NativeStory.startsNoPart")(function* () {
+			story.tell("the application no longer declares or starts a part, and still lists the plugins");
+			yield* writeStartedApp(root, notes.app);
+			yield* writePackages(root, { ...app, parts: notes.parts });
+		}),
 		unusedPackages: Effect.fn("NativeStory.unusedPackages")(function* () {
 			const engine: RuleEngine = { answer: undefined, failure: undefined, findings: undefined, root };
 			const findings = yield* ruleChecks(engine, story.tell).check(unusedCode);
@@ -81,10 +86,4 @@ export function withParts(...names: readonly PartName[]) {
 	return webBundle.trait("application", `the application declares and starts ${names.join(" and ")}`, (engine) => {
 		engine.app = { ...notes.app, parts: partsNamed(names) };
 	});
-}
-
-export function listsPluginOf(name: PartName) {
-	return webBundle.trait("started", `the application lists ${PART_PLUGINS[name]} and never uses its part`, ({ app, root }) =>
-		writePackages(root, { ...app, parts: { ...app.parts, ...partsNamed([name]) } }),
-	);
 }

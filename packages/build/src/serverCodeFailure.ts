@@ -14,16 +14,26 @@ const displayed = Effect.fn("Build.displayed")(function* (id: string, root: stri
 	});
 });
 
+export interface ReachedServerCode {
+	readonly chain: readonly string[];
+	readonly reason: string;
+}
+
 export const serverCodeFailure = Effect.fn("Build.serverCodeFailure")(function* (
-	chain: readonly string[],
-	reason: string,
+	reached: readonly ReachedServerCode[],
 	root: string,
 	owners: Map<string, Option.Option<Owner>>,
 ) {
-	const shown = yield* Effect.forEach(chain, (each) => displayed(each, root, owners));
-	return [
-		`Server code reached the browser bundle: ${shown.at(-1)} is ${reason}. The import chain from the client entry:`,
-		...shown.map((each, index) => (index === 0 ? `  ${each}` : `  → ${each}`)),
-		"The browser reaches a defined module through its generated client in src/generated and imports no server code.",
-	].join("\n");
+	const described = yield* Effect.forEach(reached, ({ chain, reason }) =>
+		Effect.map(
+			Effect.forEach(chain, (each) => displayed(each, root, owners)),
+			(shown) => [
+				`Server code reached the browser bundle: ${shown.at(-1)} is ${reason}. The import chain from the client entry:`,
+				...shown.map((each, index) => (index === 0 ? `  ${each}` : `  → ${each}`)),
+			],
+		),
+	);
+	return [...described.flat(), "The browser reaches a defined module through its generated client in src/generated and imports no server code."].join(
+		"\n",
+	);
 });

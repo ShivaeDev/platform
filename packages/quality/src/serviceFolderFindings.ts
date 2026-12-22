@@ -16,8 +16,8 @@ import { Effect } from "effect";
 import { isExported } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 import { DEFINE_SERVICE, directServiceDefinitions } from "#serviceAssemblySyntax.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 const SERVICE_FOLDER = /^(?<folder>(?:.*\/)?services\/[^/]+)\//u;
 

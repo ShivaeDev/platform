@@ -1,7 +1,6 @@
 import { createMemoryHistory, createRoute, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import type { Permission } from "@shivaedev/access/permission.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
@@ -10,86 +9,13 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminApp, adminScreen } from "#client/adminApp.ts";
-import { ReadJobs, ReadUsers } from "#permissions.ts";
+import { Access } from "#test/Access.ts";
 import { AdminHome } from "#test/AdminHome.tsx";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { NotFound } from "#test/NotFound.tsx";
-import { Jobs, Users } from "#test/pages.ts";
-
-const VIEWERS = {
-	"a signed-out visitor": null,
-	"alice, who may read jobs and users": [ReadJobs, ReadUsers],
-	"bob, who may read users": [ReadUsers],
-	"carol, who may read neither": [],
-	"dave, who may read jobs": [ReadJobs],
-} satisfies Record<string, readonly Permission[] | null>;
-
-export type AdminViewer = keyof typeof VIEWERS;
-
-interface State {
-	history?: RouterHistory;
-	shellBefore?: Element | null;
-	view?: Rendered;
-}
-
-function openApp(state: State) {
-	if (state.view === undefined || state.history === undefined) {
-		throw new Error("No app is open; give the story the opened trait");
-	}
-	return { container: state.view.container, history: state.history };
-}
-
-// The router resolves redirects, guards and lazy matches over several turns, so the screen settles before it is read.
-function settle(state: State, tell: (line: string) => void) {
-	return Effect.suspend(() =>
-		screenDriver({
-			act: async (action) => {
-				await reactAct(action);
-			},
-			pending: () => false,
-			root: openApp(state).container,
-			tell,
-		}).settle(),
-	);
-}
-
-function shellOf(state: State) {
-	return openApp(state).container.querySelector('[data-admin-shell="true"]');
-}
-
-const jobsModule = clientModule({}, () => ({}), {
-	admin: [adminScreen(Jobs, () => ({ component: () => <h1>Failed jobs</h1>, detail: { component: () => <h1>One job</h1> } }))],
-});
-
-const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(Users, () => ({ component: () => <h1>Every user</h1> }))] });
-
-export const adminAreas = storyKit({
-	create: (): State => ({}),
-	name: "an app's admin area",
-	stages: ["screen"],
-	verbs: (state, story) => ({
-		follow: (link: string) =>
-			Effect.gen(function* () {
-				story.tell(`the viewer follows ${link}`);
-				const { container } = openApp(state);
-				const anchor = [...container.querySelectorAll("nav a")].find((candidate) => candidate.textContent === link);
-				if (!(anchor instanceof HTMLElement)) {
-					throw new Error(`No admin link named ${link}`);
-				}
-				state.shellBefore = shellOf(state);
-				yield* Effect.promise(() => reactAct(async () => anchor.click()));
-				yield* settle(state, story.tell);
-			}),
-		heading: () => Effect.sync(() => openApp(state).container.querySelector("h1")?.textContent ?? "no heading"),
-		homeLinks: () =>
-			Effect.sync(() => [...openApp(state).container.querySelectorAll("ul[aria-label='Admin pages'] li")].map((item) => item.textContent)),
-		location: () => Effect.sync(() => openApp(state).history.location.pathname),
-		navigation: () => Effect.sync(() => [...openApp(state).container.querySelectorAll("nav a")].map((link) => link.textContent)),
-		returnTo: () => Effect.sync(() => new URLSearchParams(openApp(state).history.location.search).get("returnTo") ?? "none"),
-		shellReplaced: () => Effect.sync(() => state.shellBefore === undefined || shellOf(state) !== state.shellBefore),
-		title: () => Effect.sync(() => openApp(state).container.querySelector('output[aria-label="Admin title"]')?.textContent ?? "no shell"),
-	}),
-});
+import { TasksPage } from "#test/TasksPage.ts";
+import { type Person, TEAM } from "#test/team.ts";
+import { UsersPage } from "#users/Page.ts";
 
 const homeModule = clientModule({}, () => ({
 	routes: (root) => [
@@ -97,31 +23,95 @@ const homeModule = clientModule({}, () => ({
 		createRoute({ component: () => <h1>Sign in</h1>, getParentRoute: () => root, path: "/sign-in", staticData: { signedOut: true } }),
 	],
 }));
+const tasksModule = clientModule({}, () => ({}), {
+	admin: [adminScreen(TasksPage, () => ({ component: () => <h1>Open tasks</h1>, detail: { component: () => <h1>One task</h1> } }))],
+});
+const usersModule = clientModule({}, () => ({}), { admin: [adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }))] });
+const modules = [homeModule, tasksModule, usersModule];
 
-function opened(path: string, viewer: AdminViewer, area: boolean) {
-	const modules = [homeModule, jobsModule, usersModule];
-	const mounted = area ? [...modules, adminApp({ modules, shell: AdminShell })] : modules;
-	const where = area
-		? "an app whose jobs module lists the jobs page and whose users module, after it, lists the users page"
-		: "an app that mounts no admin area";
-	return adminAreas.trait("screen", `${viewer} opens ${path} in ${where}`, function* (state) {
-		const app = clientApp(mounted, { url: "memory://admin-area" });
-		const permissions = VIEWERS[viewer];
-		const session = permissions === null ? null : { user: { id: viewer, permissions } };
-		const history = createMemoryHistory({ initialEntries: [path] });
-		state.history = history;
-		const signOut = Atom.fn<void>()(() => Effect.void);
-		state.view = yield* render(
-			<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} recheck={() => undefined} session={session} />,
-		);
-		yield* settle(state, () => undefined);
-	});
+interface Visit {
+	readonly history: RouterHistory;
+	readonly shell: Element | null;
+	readonly view: Rendered;
 }
 
-export function openedAt(path: string, viewer: AdminViewer) {
-	return opened(path, viewer, true);
+// The router resolves redirects, guards and lazy matches over several turns, so the screen settles before it is read.
+function settle({ container }: Rendered) {
+	return screenDriver({
+		act: async (action) => {
+			await reactAct(action);
+		},
+		pending: () => false,
+		root: container,
+		tell: () => undefined,
+	}).settle();
 }
 
-export function openedWithoutArea(path: string, viewer: AdminViewer) {
-	return opened(path, viewer, false);
+function shellOf({ container }: Rendered) {
+	return container.querySelector('[data-admin-shell="true"]');
 }
+
+const visit = Effect.fnUntraced(function* (person: Person, path: string, area: boolean) {
+	const app = clientApp(area ? [...modules, adminApp({ modules, shell: AdminShell })] : modules, { url: "memory://admin-area" });
+	const session = person === "the visitor" ? null : { user: { id: person, permissions: Access.grants(TEAM[person]) } };
+	const history = createMemoryHistory({ initialEntries: [path] });
+	const signOut = Atom.fn<void>()(() => Effect.void);
+	const view = yield* render(
+		<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} recheck={() => undefined} session={session} />,
+	);
+	yield* settle(view);
+	return { history, shell: shellOf(view), view };
+});
+
+function headingOf({ container }: Rendered) {
+	return container.querySelector("h1")?.textContent ?? "no heading";
+}
+
+function textsOf({ container }: Rendered, selector: string) {
+	return [...container.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+function pageOf({ history, shell, view }: Visit) {
+	return {
+		heading: headingOf(view),
+		links: textsOf(view, "nav a"),
+		sameShell: shellOf(view) === shell,
+		title: textsOf(view, 'output[aria-label="Admin title"]').join(),
+		url: history.location.href,
+	};
+}
+
+export const adminArea = storyKit({
+	create: () => ({ visits: new Map<Person, Visit>() }),
+	name: "an app's admin area in the browser",
+	stages: [],
+	verbs: ({ visits }, story) => ({
+		follows: Effect.fnUntraced(function* (person: Person, link: string) {
+			story.tell(`${person} follows ${link}`);
+			const open = visits.get(person);
+			const anchor = [...(open?.view.container.querySelectorAll("nav a") ?? [])].find((candidate) => candidate.textContent === link);
+			if (open === undefined || !(anchor instanceof HTMLElement)) {
+				return yield* Effect.die(`${person} sees no admin link named ${link}`);
+			}
+			yield* Effect.promise(() => reactAct(async () => anchor.click()));
+			yield* settle(open.view);
+			return pageOf(open);
+		}),
+		landsOn: (person: Person, path: string) => {
+			story.tell(`${person} opens ${path}`);
+			return Effect.scoped(Effect.map(visit(person, path, true), (open) => `${headingOf(open.view)} at ${open.history.location.href}`));
+		},
+		menuOf: (person: Person, app: "an app with an admin area" | "an app without one" = "an app with an admin area") => {
+			story.tell(`${person} opens the home page of ${app}, whose own menu links to the admin pages`);
+			return Effect.scoped(
+				Effect.map(visit(person, "/", app === "an app with an admin area"), ({ view }) => textsOf(view, "ul[aria-label='Admin pages'] li")),
+			);
+		},
+		opens: Effect.fnUntraced(function* (person: Person, path: string) {
+			story.tell(`${person} opens ${path}`);
+			const open = yield* visit(person, path, true);
+			visits.set(person, open);
+			return pageOf(open);
+		}),
+	}),
+});

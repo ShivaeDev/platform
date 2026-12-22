@@ -28,7 +28,7 @@ import { type BodyReference, dataFactory, provided, serviceFactory } from "#body
 import { symbolAt } from "#compiler/symbols.ts";
 import { type Trace, trace } from "#compiler/trace.ts";
 import { importBinding, importedReference } from "#importedReference.ts";
-import { memberName } from "#ts7/rules/stories/syntax.ts";
+import { memberName } from "#rules/stories/syntax.ts";
 
 function wrapped(node: Node): node is ParenthesizedExpression | AsExpression | SatisfiesExpression | NonNullExpression {
 	return isParenthesizedExpression(node) || isAsExpression(node) || isSatisfiesExpression(node) || isNonNullExpression(node);

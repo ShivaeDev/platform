@@ -17,10 +17,6 @@ export function appInstanceReadouts(engine: AppInstanceEngine) {
 			return yield* fs.exists(path.join(engine.dataDirectory, "postmaster.pid"));
 		}),
 		outcome: () => Effect.succeed(engine.outcome),
-		socketDirectoryExists: Effect.fn("AppInstance.socketDirectoryExists")(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			return yield* fs.exists(appInstance(engine).socketDirectory);
-		}),
 		socketPermissions: Effect.fn("AppInstance.socketPermissions")(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			return ((yield* fs.stat(appInstance(engine).socketDirectory)).mode & 0o777).toString(8);

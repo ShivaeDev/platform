@@ -7,7 +7,7 @@ import {
 	type Node,
 } from "@typescript/native/ast";
 import type { fakeReferences } from "#imports/fakeReferences.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 export function fakeImplementation(expression: Expression, references: ReturnType<typeof fakeReferences>, seen = new Set<Node>()): boolean {
 	const node = unwrapped(expression);

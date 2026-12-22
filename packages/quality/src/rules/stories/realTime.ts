@@ -10,8 +10,8 @@ import {
 	type PropertyAccessExpression,
 } from "@typescript/native/ast";
 import { rejectingTimer } from "#rules/stories/failureDeadline.ts";
-import type { ImportBinding } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import type { ImportBinding } from "#rules/stories/importBindings.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 const TIMERS = new Set(["setTimeout", "setInterval", "requestAnimationFrame"]);
 const TIMER_MODULES = new Set(["node:timers", "timers", "node:timers/promises", "timers/promises"]);

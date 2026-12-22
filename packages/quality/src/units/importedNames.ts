@@ -12,8 +12,8 @@ import {
 	type Statement,
 	SyntaxKind,
 } from "@typescript/native/ast";
-import { type ImportBindings, NAMESPACE } from "#ts7/rules/stories/importBindings.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { type ImportBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 export interface ImportedName {
 	readonly module: string;

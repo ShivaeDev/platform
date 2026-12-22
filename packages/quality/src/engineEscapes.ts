@@ -20,9 +20,9 @@ import { bodyReferences } from "#bodyReferences.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { isTestSupport, testName } from "#naming/testName.ts";
 import { engineOf } from "#rules/stories/engineOf.ts";
+import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 import { serviceAccess } from "#serviceAccess.ts";
 import { storyBody } from "#storyBody.ts";
-import { memberName, unwrapped } from "#ts7/rules/stories/syntax.ts";
 
 export interface EngineEscape {
 	readonly node: Node;
