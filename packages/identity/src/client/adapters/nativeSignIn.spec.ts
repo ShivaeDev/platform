@@ -73,16 +73,16 @@ app.it(
 );
 
 app.it(
-	"a host that requires a session for error reports refuses the signed-out shell's and records the one Alice's stored credential signs",
+	"the host records an error of the signed-out shell without a name, and names Alice on the one her stored credential signs",
 	[alice],
 	function* ({ reportedErrors, shellReportsError, shellSignsIn }) {
-		expect(yield* shellReportsError()).toBe(HttpStatus.fromLiteral("Unauthorized"));
+		expect(yield* shellReportsError()).toBe(HttpStatus.fromLiteral("Accepted"));
 
 		yield* shellSignsIn("alice");
 
 		yield* outcomes([
 			["signed-in report", () => shellReportsError(), HttpStatus.fromLiteral("Accepted")],
-			["reported errors", () => reportedErrors(), ["alice"]],
+			["people named on the errors", () => reportedErrors(), ["nobody", "alice"]],
 		]);
 	},
 );

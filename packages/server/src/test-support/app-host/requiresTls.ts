@@ -1,6 +1,7 @@
 import { Redacted } from "effect";
 import { Migrator } from "effect/sql";
-import { appHost } from "#appDatabase.ts";
+import { appDatabase } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import { serverOffersTls } from "#test/app-host/connectionSecurity.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import { databaseOf } from "#test/app-host/state.ts";
@@ -14,12 +15,15 @@ export const requiresTls = postgresHost.trait("configured", "DATABASE_URL asks f
 	state.expectBootFailure = !(yield* serverOffersTls(state));
 	function build() {
 		return appHost({
-			config: { applicationName, databaseUrl: Redacted.make(url.toString()), host: "127.0.0.1", port: 0 },
+			config: { host: "127.0.0.1", port: 0 },
 			group: Ping,
 			handlers: pingHandlers,
-			migrations: { loader: Migrator.fromRecord({}) },
 			policy: "loopback",
-			postgresSettings: {},
+			services: appDatabase({
+				config: { applicationName, databaseUrl: Redacted.make(url.toString()) },
+				migrations: { loader: Migrator.fromRecord({}) },
+				postgresSettings: {},
+			}),
 		});
 	}
 	state.build = build;

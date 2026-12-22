@@ -9,6 +9,7 @@ import { sessionCredentialPlugin } from "@shivaedev/identity/client/adapters/ses
 import type { SessionCredential } from "@shivaedev/identity/client/SessionCredential.ts";
 import { authAction } from "@shivaedev/react/client/authAction.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
+import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
 
 export interface AuthActions {
 	readonly signIn: Atom.AtomResultFn<{ readonly email: string; readonly password: string }, unknown, AuthFailure>;
@@ -16,10 +17,10 @@ export interface AuthActions {
 }
 
 // The auth an application writes for its web page, which takes the installed app's credential when there is one.
-export function makeAuth(options: { readonly baseUrl: string; readonly credential?: Layer.Layer<SessionCredential> }) {
+export function makeAuth(credential?: Layer.Layer<SessionCredential>) {
 	const client = createAuthClient({
-		"baseURL": options.baseUrl,
-		plugins: options.credential === undefined ? [] : [sessionCredentialPlugin(options.credential)],
+		"baseURL": hostOrigin(),
+		plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)],
 	});
 	const session = authSession(
 		readSession((signal) => client.getSession({ fetchOptions: { signal } })),

@@ -125,7 +125,7 @@ The person need not be signed in: the message itself carries the right to answer
 
 ## Find out why a message did not arrive
 
-Sending is a job in the queue `push.deliveries`, so a failed one is on the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#built-in-jobs-page) with Apple's or Google's reason. When a provider is down or refuses your keys, the job tries again for about an hour.
+Sending is a job in the queue `push.deliveries`, so a failed one is on the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) with Apple's or Google's reason. When a provider is down or refuses your keys, the job tries again for about an hour.
 
 `BadDeviceToken` or `DeviceTokenNotForTopic` usually means that `APNS_TOPIC` is not the id of the app on that phone.
 

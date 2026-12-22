@@ -1,6 +1,6 @@
 # Migrations
 
-For someone who runs migrations without `appHost`, changes a table that is in use, or wonders why a start was refused. How to add one is in the [README](https://github.com/ShivaeDev/platform/tree/main/packages/sql#change-the-database).
+For someone who runs migrations without an app, changes a table that is in use, or wonders why a start was refused. How to add one is in the [README](https://github.com/ShivaeDev/platform/tree/main/packages/sql#change-the-database).
 
 ## Several statements, or a `.sql` file
 
@@ -20,7 +20,7 @@ export default Effect.gen(function* () {
 
 ## Two branches with the same number
 
-Numbers count over the whole app, and two that are equal stop it at its start, before anything has run. Give the one that was merged later the next number. The message names both files when they are in one folder; when they are in two modules it only says that there are duplicates. A number below one that has already run is refused as well, so use the next number and not the date.
+Numbers count over the whole app, and two that are equal stop `pnpm migrate` before anything has run. Give the one that was merged later the next number. The message names both files when they are in one folder; when they are in two modules it only says that there are duplicates. A number below one that has already run is refused as well, so use the next number and not the date.
 
 ## Build an index on a large table
 
@@ -44,7 +44,7 @@ const titleIndex = {
 export const migrations = { ...migrationsIn(import.meta.dirname), components: [titleIndex] };
 ```
 
-`apply` runs after the migrations, at every start, so it has to be harmless when the work is done. `pending` says what is missing, for a process that only checks. **An index whose building broke off stays behind, unusable, and `if not exists` takes it for a good one.** The `pending` above finds it, so a process that checks does not start; drop it and start again.
+`apply` runs after the migrations, at every `pnpm migrate`, so it has to be harmless when the work is done. `pending` says what is missing, for the web server and the worker, which only check. **An index whose building broke off stays behind, unusable, and `if not exists` takes it for a good one.** The `pending` above finds it, so the web server does not start; drop it and run `pnpm migrate` again.
 
 ## Change a table while the app runs
 
@@ -76,6 +76,6 @@ What has run is remembered in the table `effect_sql_migrations`. Another name go
 
 ## Start only when the database is ready
 
-When a separate step runs the migrations, the server should check and not run them. In an app that is [`migrations.mode`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme). Without one, call `assertPostgresMigrations({ loader })` from `@shivaedev/sql/assertPostgresMigrations.ts` before you serve; it fails and names what is missing. Migrations that are newer than the program are fine, so an old version keeps working during a deployment.
+In an app, [server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) checks this. Without one, call `assertPostgresMigrations({ loader })` from `@shivaedev/sql/assertPostgresMigrations.ts` before you serve; it fails and names what is missing. Migrations that are newer than the program are fine, so an old version keeps working during a deployment.
 
 It compares numbers and names. It does not look at the tables, so it does not notice a change made by hand.

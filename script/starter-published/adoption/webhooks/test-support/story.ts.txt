@@ -1,44 +1,36 @@
-import { ConfigProvider, Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpServer } from "effect/http";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { webHost } from "@shivaedev/server/webHost.ts";
+import { workerHost } from "@shivaedev/server/workerHost.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { deliverWebhook } from "@shivaedev/test-kits/webhooks/deliver.ts";
-import { applicationHost } from "#server/applicationHost.ts";
-import { applicationWorker } from "#server/applicationWorker.ts";
 import { sources } from "#adoption/webhooks/feature.ts";
+import { web } from "#server/web.ts";
+import { environment, testApp } from "#test-support/app.ts";
 import { postgres } from "#test-support/postgres.ts";
 
-const poolSizes = { jobs: 1, sql: 3 };
-
-const signing = ConfigProvider.layer(
-	ConfigProvider.fromEnv({
-		env: { "BETTER_AUTH_SECRET": "adoption-auth-secret-with-at-least-32-characters", "GITHUB_WEBHOOK_SECRET": "adoption-signing-secret" },
-	}),
-);
+const SIGNING_SECRET = "adoption-signing-secret";
+const signing = environment({ "GITHUB_WEBHOOK_SECRET": SIGNING_SECRET });
 
 export const webhooksStory = storyKit({
 	around: withIsolatedDatabase,
 	*create() {
 		const database = yield* PostgresTestDatabase;
-		const context = yield* Layer.build(
-			applicationHost({
-				databaseUrl: database.url,
-				poolSizes,
-				port: 0,
-			}).pipe(Layer.provide(signing)),
-		);
+		const settings = environment({
+			"BETTER_AUTH_SECRET": "adoption-auth-secret-with-at-least-32-characters",
+			"DATABASE_URL": Redacted.value(database.url),
+			"GITHUB_WEBHOOK_SECRET": SIGNING_SECRET,
+			"PORT": "0",
+		});
+		const context = yield* Layer.build(webHost(testApp, web).pipe(Layer.provide(settings)));
 		const baseUrl = HttpServer.formatAddress(Context.get(context, HttpServer.HttpServer).address);
 		const testing = makePgBossTesting();
-		yield* Layer.build(
-			applicationWorker({
-				databaseUrl: database.url,
-				poolSizes,
-				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
-			}),
-		);
+		const worker = workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, testing.clientFactory) });
+		yield* Layer.build(worker.pipe(Layer.provide(settings)));
 		return { answer: { body: "", status: 0 }, baseUrl, testing };
 	},
 	layer: postgres,

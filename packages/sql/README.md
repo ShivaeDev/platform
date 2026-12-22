@@ -42,7 +42,7 @@ const database = Layer.unwrap(Effect.map(Config.Redacted("DATABASE_URL"), (url) 
 NodeRuntime.runMain(program.pipe(Effect.provide(database)));
 ```
 
-In an app you write neither the connection nor the `create table`: [`appHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) connects, and the table comes from a [migration](#change-the-database).
+In an app you write neither the connection nor the `create table`: [server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) connects, and the table comes from a [migration](#change-the-database).
 
 ## Describe a table
 
@@ -243,7 +243,7 @@ export const overdue = Effect.fn("Library.overdue")(function* (since: Date) {
 });
 ```
 
-Take the fields from the models, as here, so the types stay right when a column changes. **`count(*)` and `sum` of whole numbers come back as a `bigint`, and `avg` and `numeric` as text.** Cast in the SQL, such as `count(*)::int`.
+Take the fields from the models, as here, so the types stay right when a column changes. **`count(*)` and `sum` of whole numbers come back as a `bigint`, and `avg` and `numeric` as text.** Cast in the SQL, such as `count(*)::int`. With a `left join`, wrap each field of the joined table in `Schema.NullOr(…)`, because the row may have no partner.
 
 A screen that shows this query does not know what it reads, so it does not refresh by itself. Write it with `readSql`, and put in the key of what you filter by instead of the plain value:
 
@@ -294,7 +294,9 @@ export default Effect.gen(function* () {
 });
 ```
 
-The registration says `migrations: migrationsIn(import.meta.dirname)`, from `@shivaedev/server/migrationsIn.ts`, and finds the files itself. At the next start the app runs the new ones, each once. If one fails, all the new ones are undone and the app does not start.
+The registration says `migrations: migrationsIn(import.meta.dirname)`, from `@shivaedev/server/migrationsIn.ts`, and finds the files itself.
+
+**Run `pnpm migrate` after you write one.** It runs the new ones, each once, and if one fails, all the new ones are undone. `pnpm dev` does it before it starts the app, and a deployment before the new version starts. No app migrates by itself: if you forget it, the web server refuses to start and names what is missing, such as `migration 4 (add_shelf)`, and the worker waits for it for up to five minutes.
 
 **Never edit a migration that has run.** The databases that have it do not run it again, and nothing tells you that yours now looks different. Add another one.
 
@@ -315,3 +317,5 @@ pnpm add @shivaedev/sql effect @effect/sql-pg
 ```
 
 `postgresLayer` from the first example connects. It opens up to 10 connections; `clientOptions({ maxConnections: 4 })` changes that. `clientOptions` also turns `addedAt` into `added_at`; for a database whose columns are named like the fields, pass `{ snakeCase: false }` as its second argument. Tables with [buckets](https://github.com/ShivaeDev/platform/tree/main/packages/changes#let-a-list-refresh-by-itself) need PostgreSQL 18.
+
+**A connection is not encrypted unless its URL says so.** Inside a private network that is fine. Over the internet, end `DATABASE_URL` with `?sslmode=verify-full`, for every process that connects.

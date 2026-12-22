@@ -5,7 +5,7 @@ import { compilerStory } from "#test/compilerStory.ts";
 const COMPILER_TIMEOUT = 120_000;
 
 compilerStory.it(
-	"a defined module that uses a service nobody provides does not compile, and one that lists the service for the host's deferred application compiles once the application provides it",
+	"a defined module that uses a service nobody provides does not compile, and one that lists the service for the web host compiles once the web options provide it",
 	[],
 	function* ({ compile, diagnostics }) {
 		yield* compile();
@@ -21,9 +21,9 @@ compilerStory.it(
 				() => diagnostics("unprovidedPolicyService"),
 				expect.stringContaining(`is not assignable to type 'OperationServicesNotProvided<"owned", "title", Owners>'`),
 			],
-			["listed service the application provides", () => diagnostics("applicationService"), ""],
+			["listed service the web options provide", () => diagnostics("applicationService"), ""],
 			[
-				"listed service the application leaves out",
+				"listed service the web options leave out",
 				() => diagnostics("applicationServiceMissing"),
 				expect.stringContaining("Type 'Grants' is not assignable to type 'never'"),
 			],
