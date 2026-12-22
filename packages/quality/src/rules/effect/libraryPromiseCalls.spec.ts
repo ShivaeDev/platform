@@ -191,6 +191,32 @@ ruleCases.it(
 	},
 );
 
+ruleCases.it(
+	"effect/boundary reports a callback parameter whose Promise type comes through a library's generic function",
+	[
+		repository.has(
+			{ content: '{"name":"wrap","types":"index.d.ts"}', path: "node_modules/wrap/package.json" },
+			{
+				content: "export declare function traced<TArgs extends unknown[], TResult>(body: (...args: TArgs) => TResult): (...args: TArgs) => TResult;",
+				path: "node_modules/wrap/index.d.ts",
+			},
+			{ content: "export type Act = (action: () => Promise<void>) => PromiseLike<void>;", path: "src/adapters/act.ts" },
+			{
+				content: [
+					'import { traced } from "wrap";',
+					'import type { Act } from "./adapters/act.ts";',
+					"export const wait = traced((options: { readonly act: Act }) => options);",
+				].join("\n"),
+				path: "src/wait.ts",
+			},
+			{ content: 'import { wait } from "./wait.ts";\nexport const start = () => wait({ act: (action) => action() });', path: "src/start.ts" },
+		),
+	],
+	function* ({ check }) {
+		yield* assertThat(yield* check(effectBoundary), (actual) => actual.toEqual([usesAt("src/start.ts", 2, "Promise-typed parameter (action)")]));
+	},
+);
+
 ruleStory.it(
 	"effect/boundary reports a Promise from a module that only the types named in the package's tsconfig.json declare",
 	[
