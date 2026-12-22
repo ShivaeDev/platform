@@ -7,7 +7,6 @@ import type { ProjectConfig } from "#compiler/projectConfig.ts";
 export interface ProgramFile {
 	readonly imports: readonly string[];
 	readonly text: string;
-	// The imports that resolve to no file and that no declaration file describes.
 	readonly unresolved: readonly string[];
 }
 

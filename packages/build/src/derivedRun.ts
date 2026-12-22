@@ -62,7 +62,7 @@ export function repeatedRun({ digests, folders, lists, modules, shared, sources 
 		folders,
 		lists: lists.map(({ content, output }) => ({ content: Option.some(content), manifests: [], output, refusals: [] })),
 		misplaced: [],
-		modules: modules.map((module) => ({ ...module, awaits: false, content: Option.some(module.content), refusals: [], unchanged: true })),
+		modules: modules.map((module) => ({ ...module, awaitsFile: false, content: Option.some(module.content), refusals: [], unchanged: true })),
 		shared,
 		sources,
 	};

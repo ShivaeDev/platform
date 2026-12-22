@@ -5,7 +5,7 @@ import { generatedFolder, mayDecide, projectFolder } from "#project.ts";
 import type { GenerateReport } from "#report.ts";
 
 export interface GenerateRound {
-	readonly awaits: boolean;
+	readonly awaitsFile: boolean;
 	readonly changed: readonly string[];
 	readonly inputs: readonly string[];
 	readonly outputs: readonly string[];
@@ -17,7 +17,7 @@ const roundOf = Effect.fn("Build.roundOf")(function* (root: string, report: Gene
 	const path = yield* Path.Path;
 	const files = [...report.modules, ...report.lists];
 	const round: GenerateRound = {
-		awaits: report.awaits,
+		awaitsFile: report.awaitsFile,
 		changed: files.filter(({ status }) => status === "written" || status === "removed").map(({ output }) => path.join(root, output)),
 		inputs: report.inputs,
 		outputs: files.map(({ output }) => path.join(root, output)),
@@ -44,16 +44,16 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 	const root = yield* projectFolder(directory);
 	const sources = `${path.join(root, "src")}${path.sep}`;
 	const generated = yield* generatedFolder(root);
-	const last = yield* Ref.make({ awaits: false, inputs: new Set<string>() });
+	const last = yield* Ref.make({ awaitsFile: false, inputs: new Set<string>() });
 	const serial = yield* Semaphore.make(1);
 	const run = serial.withPermits(1)(
-		Effect.tap(generateRound(root), (round) => Ref.set(last, { awaits: round.awaits, inputs: new Set(round.inputs) })),
+		Effect.tap(generateRound(root), (round) => Ref.set(last, { awaitsFile: round.awaitsFile, inputs: new Set(round.inputs) })),
 	);
 	const mayAdd = Effect.fn("Build.mayAdd")(function* (file: string) {
 		if (!file.startsWith(sources) || file.startsWith(generated)) {
 			return false;
 		}
-		if ((yield* Ref.get(last)).awaits) {
+		if ((yield* Ref.get(last)).awaitsFile) {
 			return true;
 		}
 		if (!(file.endsWith(".ts") || file.endsWith(".tsx"))) {

@@ -18,8 +18,7 @@ interface ModuleFile {
 }
 
 export interface GeneratedModule extends ModuleFile {
-	// Whether a file it reaches imports from one that is not there, whose arrival changes no input.
-	readonly awaits: boolean;
+	readonly awaitsFile: boolean;
 	readonly content: Option.Option<string>;
 	readonly inputs: readonly string[];
 	readonly refusals: readonly string[];
@@ -49,13 +48,12 @@ function writtenBefore(file: ModuleFile, { digests, last }: Before): Option.Opti
 			run.modules,
 			({ inputs, module }) => module === file.module && inputs.every((input) => digests.get(input) === run.digests.get(input)),
 		),
-	).pipe(Option.map(({ content, inputs }) => ({ ...file, awaits: false, content: Option.some(content), inputs, refusals: [], unchanged: true })));
+	).pipe(Option.map(({ content, inputs }) => ({ ...file, awaitsFile: false, content: Option.some(content), inputs, refusals: [], unchanged: true })));
 }
 
 const LISTS = ["generated/client/modules.ts", "generated/server/modules.ts"];
 
-// A first run finds none of the files it is about to write, and an import of one waits for no author.
-function withoutOwnFiles(files: ModuleProgram["files"], own: readonly string[]): ModuleProgram["files"] {
+function ignoringGeneratedFiles(files: ModuleProgram["files"], own: readonly string[]): ModuleProgram["files"] {
 	return new Map(
 		[...files].map(([file, held]) => [
 			file,
@@ -71,7 +69,7 @@ const derivedModule = Effect.fn("Build.derivedModule")(function* (project: Proje
 	const { planned, refusals } = yield* plan({ output: file.output, root: project.root }, facts);
 	const module: GeneratedModule = {
 		...file,
-		awaits: own.some((each) => (opened.files.get(each)?.unresolved.length ?? 0) > 0),
+		awaitsFile: own.some((each) => (opened.files.get(each)?.unresolved.length ?? 0) > 0),
 		content: refusals.length > 0 ? Option.none() : Option.some(emit(planned)),
 		inputs: [...own, ...(yield* manifestsOf(own))],
 		refusals,
@@ -96,7 +94,7 @@ export const generatedModules = Effect.fn("Build.generatedModules")(function* (p
 	);
 	const path = yield* Path.Path;
 	const own = files.map(({ output }) => path.relative(project.root, output).slice("src/".length));
-	const opened = { ...program, files: withoutOwnFiles(program.files, [...own, ...LISTS]) };
+	const opened = { ...program, files: ignoringGeneratedFiles(program.files, [...own, ...LISTS]) };
 	const modules = yield* Effect.forEach(files, (file) => {
 		const known = written.get(file.module);
 		return known === undefined ? derivedModule(project, opened, file) : Effect.succeed(known);
