@@ -7,7 +7,7 @@ import {
 	type SourceFile as Tree,
 } from "@typescript/native/ast";
 
-const EFFECT_FUNCTION = /^Effect\.fn(?:Untraced)?\(/u;
+const MADE_FUNCTION = /^(?:Effect\.fn(?:Untraced)?|vi\.fn)\(/u;
 
 // The functions that a file declares for itself, as the node that holds their body.
 export function topLevelHelpers(tree: Tree): readonly Node[] {
@@ -17,7 +17,7 @@ export function topLevelHelpers(tree: Tree): readonly Node[] {
 		}
 		const declarations = isVariableStatement(statement) ? statement.declarationList.declarations : [];
 		return declarations.flatMap(({ initializer }) =>
-			initializer !== undefined && (isArrowFunction(initializer) || isFunctionExpression(initializer) || EFFECT_FUNCTION.test(initializer.getText()))
+			initializer !== undefined && (isArrowFunction(initializer) || isFunctionExpression(initializer) || MADE_FUNCTION.test(initializer.getText()))
 				? [initializer]
 				: [],
 		);
