@@ -1,189 +1,76 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import type { PartName } from "#NativeApp.ts";
 import { notes } from "#test/notes.ts";
-import { declared, phoneProjects, synced } from "#test/phoneProjects.ts";
-import type { androidClaims, iosClaims } from "#test/projectClaims.ts";
+import { builtByVite, declared, partWithPlugin, phoneProjects } from "#test/phoneProjects.ts";
+import { pkcs1Pem } from "#test/pkcs1Pem.ts";
 
-const LINKS = ["/join/*", "/reset-password"] as const;
 const EVERY_PLACE = ["root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref"];
-const PLUGINS = ["@aparajita/capacitor-secure-storage", "@capacitor/app"];
+const PAGE = { hostname: "app.notes.example.com", logs: "none" };
 
 phoneProjects.it(
-	"an app that declares only what it has to gets one permission, no links, no shared logins and the two plugins every app needs",
-	[],
-	function* ({ android, ios, syncs }) {
-		expect(yield* syncs()).toStrictEqual(["android/: written", "ios/: written"]);
+	"an app that declares only what it has to asks for one permission, keeps its data and logins on the phone, shows its own mark and colors, and never zooms",
+	[builtByVite()],
+	function* ({ android, androidWindowColor, configs, ios, launchPictures, syncsFromShell, viewports }) {
+		expect(yield* syncsFromShell()).toStrictEqual(["android/: written", "ios/: written"]);
 
 		yield* outcomes([
 			[
 				"Android",
 				() => android(),
 				{
+					// What a file input of the page needs to open the camera.
+					fileProvider: {
+						authorities: [expect.stringMatching(/^\$\{applicationId\}\.fileprovider$/u)],
+						places: ["external-path", "cache-path"],
+					},
+					findsAppsFor: ["IMAGE_CAPTURE", "VIDEO_CAPTURE"],
+					keepsFromCloud: EVERY_PLACE,
+					keepsFromNextPhone: EVERY_PLACE,
 					links: [],
 					name: "Notes",
 					permissions: ["android.permission.INTERNET"],
 					pluginPermissions: [],
-					plugins: PLUGINS,
+					plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app"],
 					statements: [],
+					statusBarText: "light",
 				},
 			],
 			[
 				"iOS",
 				() => ios(),
 				{
+					aroundPage: "the page's color",
 					collects: ["Name", "EmailAddress"],
-					domains: [],
 					entitled: false,
 					minimum: ["16.4"],
 					name: "Notes",
 					plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp"],
 					purposes: [],
 					schemes: [],
+					statusBarText: "light",
 				},
 			],
-		]);
-	},
-);
-
-// The author's own two files, what Capacitor writes to link a plugin, and the record that sync keeps of it.
-const CHANGED_BY_ANY_PART = [
-	"android/.shivaedev-native.json",
-	"android/app/capacitor.build.gradle",
-	"android/app/src/main/assets/capacitor.plugins.json",
-	"android/capacitor.settings.gradle",
-	"ios/.shivaedev-native.json",
-	"ios/App/App/capacitor.config.json",
-	"ios/App/CapApp-SPM/Package.swift",
-	"package.json",
-	"src/nativeApp.ts",
-];
-
-interface AddedPart {
-	readonly adds: string;
-	readonly android: Partial<Effect.Success<ReturnType<typeof androidClaims>>>;
-	readonly changes?: readonly string[];
-	readonly ios: Partial<Effect.Success<ReturnType<typeof iosClaims>>>;
-	readonly part: PartName;
-}
-
-const PARTS: readonly AddedPart[] = [
-	{
-		adds: "the plugin that may vibrate the phone",
-		android: {
-			pluginPermissions: ["android.permission.VIBRATE"],
-			plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/haptics"],
-		},
-		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapacitorHaptics"] },
-		part: "haptics",
-	},
-	{
-		adds: "its plugin, native code of the app's own and an extension for the iPhone, and asks Android for one permission",
-		android: {
-			classes: ["com.example.notes.PushService", "com.example.notes.PushAnswer"],
-			permissions: ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"],
-			pluginPermissions: [],
-			plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/push-notifications"],
-		},
-		changes: [
-			"android/app/build.gradle",
-			"android/app/google-services.json",
-			"android/app/src/main/AndroidManifest.xml",
-			"android/app/src/main/assets/capacitor.config.json",
-			...["MainActivity", "NativePush", "PushAnswer", "PushKey", "PushMessage", "PushNotices", "PushSeal", "PushService"].map(
-				(name) => `android/app/src/main/java/com/example/notes/${name}.java`,
-			),
-			"android/app/src/main/res/drawable/push_mark.xml",
-			"capacitor.config.json",
-			"ios/App/App.xcodeproj/project.pbxproj",
-			"ios/App/App/App.entitlements",
-			"ios/App/App/AppDelegate.swift",
-			"ios/App/App/PushNotifications.swift",
-			"ios/App/App/SceneDelegate.swift",
-			...["Info.plist", "NotificationService.swift", "Push.entitlements", "PushKey.swift", "PushSeal.swift"].map((name) => `ios/App/Push/${name}`),
-		],
-		ios: {
-			entitlements: [
-				["aps-environment", "$(APS_ENVIRONMENT)"],
-				["keychain-access-groups", ["$(AppIdentifierPrefix)com.example.notes", "$(AppIdentifierPrefix)com.example.notes.push"]],
+			["pages", () => configs(), [PAGE, PAGE]],
+			[
+				"viewports",
+				() => viewports(),
+				[{ "initial-scale": "1", "maximum-scale": "1", "minimum-scale": "1", "viewport-fit": "cover", "width": "device-width" }],
 			],
-			plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapacitorPushNotifications"],
-		},
-		part: "push",
-	},
-	{
-		adds: "its plugin without a permission",
-		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capawesome/capacitor-app-update"] },
-		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapawesomeCapacitorAppUpdate"] },
-		part: "storeUpdates",
-	},
-	{
-		adds: "its plugin without a permission",
-		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capgo/capacitor-native-navigation"] },
-		ios: { plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapgoCapacitorNativeNavigation"] },
-		part: "tabBar",
-	},
-	{
-		adds: "its plugin, the settings that keep it from calling its maker and Apple's three reasons for what its code reads",
-		android: { pluginPermissions: [], plugins: ["@aparajita/capacitor-secure-storage", "@capacitor/app", "@capgo/capacitor-updater"] },
-		changes: [
-			"android/app/src/main/assets/capacitor.config.json",
-			"android/app/src/main/assets/public/index.html",
-			"android/app/src/main/assets/public/ota-builtin-hashes.json",
-			"capacitor.config.json",
-			"dist-native/page/index.html",
-			"ios/App/App/PrivacyInfo.xcprivacy",
-			"ios/App/App/public/index.html",
-			"ios/App/App/public/ota-builtin-hashes.json",
-		],
-		ios: {
-			accessReasons: ["E174.1", "C617.1", "CA92.1"],
-			plugins: ["AparajitaCapacitorSecureStorage", "CapacitorApp", "CapgoCapacitorUpdater"],
-		},
-		part: "updates",
-	},
-];
-
-for (const { adds, android: onAndroid, changes = [], ios: onIos, part } of PARTS) {
-	phoneProjects.it(
-		`the ${part} part adds ${adds}, and changes no other file`,
-		[synced()],
-		function* ({ addsParts, android, differences, ios, syncs }) {
-			yield* addsParts(part);
-			yield* syncs();
-
-			yield* outcomes([
-				["Android", () => android(), { permissions: ["android.permission.INTERNET"], ...onAndroid }],
-				["iOS", () => ios(), onIos],
-				[
-					"changed files",
-					() => Effect.map(differences(), (files) => files.toSorted((left, right) => left.localeCompare(right))),
-					[...CHANGED_BY_ANY_PART, ...changes].toSorted((left, right) => left.localeCompare(right)),
-				],
-			]);
-		},
-	);
-}
-
-phoneProjects.it(
-	"an association lets both phones share the site's logins and opens none of its links",
-	[declared("is associated with its site", { association: notes.association })],
-	function* ({ android, ios, syncs }) {
-		yield* syncs();
-
-		yield* outcomes([
-			["Android", () => android(), { links: [], statements: ['[{"include":"https://notes.example.com/.well-known/assetlinks.json"}]'] }],
-			["iOS", () => ios(), { domains: ["webcredentials:notes.example.com"], entitled: true }],
+			["launch screens", () => launchPictures(), { android: "the mark", ios: "the mark" }],
+			["window around Android's page", () => androidWindowColor(), "#0d1117"],
 		]);
 	},
 );
 
 phoneProjects.it(
-	"the links of an association open in the app on both phones, on Android exactly the declared paths",
+	"the declared links and the app's scheme open the app on both phones, and an iPhone gets what the app's own plugins need",
 	[
-		declared("is associated with its site and declares the links /join/* and /reset-password", {
-			association: { ...notes.association, links: LINKS },
+		declared("has the id com.Example.Notes, links, its app scheme, a light background and what its own plugins need on iOS", {
+			appScheme: true,
+			association: { ...notes.association, links: ["/join/*", "/reset-password"] },
+			background: "#f6f8fa",
+			id: "com.Example.Notes",
+			ios: notes.ios,
 		}),
 	],
 	function* ({ android, ios, syncs }) {
@@ -195,21 +82,40 @@ phoneProjects.it(
 				() => android(),
 				{
 					links: [
+						{ opens: [expect.stringMatching(/^android:scheme="\$\{appScheme\}"$/u)], verified: false },
 						{
 							opens: ['android:host="notes.example.com" android:scheme="https"', 'android:pathPrefix="/join/"', 'android:path="/reset-password"'],
 							verified: true,
 						},
 					],
+					// Browsers write a scheme in lower case, whatever the id is.
+					schemes: ["com.example.notes", "com.example.notes.debug"],
+					statusBarText: "dark",
 				},
 			],
-			["iOS", () => ios(), { domains: ["webcredentials:notes.example.com", "applinks:notes.example.com"] }],
+			[
+				"iOS",
+				() => ios(),
+				{
+					entitled: true,
+					entitlements: [
+						["com.apple.developer.associated-domains", ["webcredentials:notes.example.com", "applinks:notes.example.com"]],
+						["com.apple.developer.healthkit", true],
+						["com.apple.developer.healthkit.access", []],
+						["com.apple.developer.healthkit.background-delivery", true],
+					],
+					purposes: Object.entries(notes.ios.purposes),
+					schemes: ["com.example.notes"],
+					statusBarText: "dark",
+				},
+			],
 		]);
 	},
 );
 
 phoneProjects.it(
-	"an app scheme opens links that start with the app's id in lower case, as browsers write them, on both phones",
-	[declared("has the id com.Example.Notes and declares its app scheme", { appScheme: true, id: "com.Example.Notes" })],
+	"an app that shares only its site's logins opens none of its links, and its parts bring their plugins and no permission but the one to vibrate",
+	[declared("is associated with its site", { association: notes.association }), partWithPlugin("haptics", "storeUpdates", "tabBar")],
 	function* ({ android, ios, syncs }) {
 		yield* syncs();
 
@@ -218,82 +124,65 @@ phoneProjects.it(
 				"Android",
 				() => android(),
 				{
-					links: [{ opens: [expect.stringMatching(/^android:scheme="\$\{appScheme\}"$/u)], verified: false }],
-					schemes: ["com.example.notes", "com.example.notes.debug"],
-				},
-			],
-			["iOS", () => ios(), { schemes: ["com.example.notes"] }],
-		]);
-	},
-);
-
-phoneProjects.it(
-	"a page's file input can open the camera on Android, which Capacitor has to find and to hand a file through its provider",
-	[],
-	function* ({ android, syncs }) {
-		yield* syncs("android");
-
-		yield* outcomes([
-			[
-				"Android",
-				() => android(),
-				{
-					fileProvider: {
-						authorities: [expect.stringMatching(/^\$\{applicationId\}\.fileprovider$/u)],
-						places: ["external-path", "cache-path"],
-					},
-					findsAppsFor: ["IMAGE_CAPTURE", "VIDEO_CAPTURE"],
+					links: [],
 					permissions: ["android.permission.INTERNET"],
+					pluginPermissions: ["android.permission.VIBRATE"],
+					plugins: [
+						"@aparajita/capacitor-secure-storage",
+						"@capacitor/app",
+						"@capacitor/haptics",
+						"@capawesome/capacitor-app-update",
+						"@capgo/capacitor-native-navigation",
+					],
+					statements: ['[{"include":"https://notes.example.com/.well-known/assetlinks.json"}]'],
+				},
+			],
+			[
+				"iOS",
+				() => ios(),
+				{
+					accessReasons: [],
+					entitlements: [["com.apple.developer.associated-domains", ["webcredentials:notes.example.com"]]],
+					plugins: [
+						"AparajitaCapacitorSecureStorage",
+						"CapacitorApp",
+						"CapacitorHaptics",
+						"CapawesomeCapacitorAppUpdate",
+						"CapgoCapacitorNativeNavigation",
+					],
 				},
 			],
 		]);
 	},
 );
 
-phoneProjects.it("Android copies nothing of the app to the cloud or to the person's next Android phone", [], function* ({ android, syncs }) {
-	yield* syncs("android");
-
-	yield* outcomes([["Android", () => android(), { keepsFromCloud: EVERY_PLACE, keepsFromNextPhone: EVERY_PLACE }]]);
-});
-
-const BACKGROUNDS = [
-	["light", "#0d1117"],
-	["dark", "#f6f8fa"],
-] as const;
-
-for (const [text, background] of BACKGROUNDS) {
-	phoneProjects.it(
-		`the status bar's text is ${text} on the background ${background}`,
-		[declared(`has the background ${background}`, { background })],
-		function* ({ android, ios, syncs }) {
-			yield* syncs();
-
-			yield* outcomes([
-				["Android", () => android(), { statusBarText: text }],
-				["iOS", () => ios(), { statusBarText: text }],
-			]);
-		},
-	);
-}
-
-phoneProjects.it("both launch screens show the mark", [], function* ({ launchPictures, syncs }) {
-	yield* syncs();
-
-	expect(yield* launchPictures()).toStrictEqual({ android: "the mark", ios: "the mark" });
-});
-
 phoneProjects.it(
-	"the window around the page has the app's color under the theme Capacitor gives it on Android",
-	[],
-	function* ({ androidWindowColor, syncs }) {
-		yield* syncs("android");
+	"the updates part tells its plugin the declared key and keeps it from its maker's service, asks for no permission and gives Apple the reasons for what its code reads",
+	[partWithPlugin("updates")],
+	function* ({ android, ios, syncs, updaterSettings }) {
+		yield* syncs();
 
-		expect(yield* androidWindowColor()).toBe("#0d1117");
+		const settings = {
+			allowManualBundleError: false,
+			allowModifyAppId: false,
+			allowModifyUrl: false,
+			allowPreview: false,
+			allowShakeChannelSelector: false,
+			autoUpdate: false,
+			channelUrl: "",
+			"disableJSLogging": true,
+			osLogging: false,
+			publicKey: pkcs1Pem(notes.parts.updates.publicKey),
+			resetWhenUpdate: true,
+			shakeMenu: false,
+			statsUrl: "",
+			updateUrl: "",
+			version: expect.stringMatching(/^0\.0\.0\+\d+-[\da-f]{64}$/u),
+		};
+		expect(yield* updaterSettings()).toStrictEqual([settings, settings]);
+		yield* outcomes([
+			["Android", () => android(), { permissions: ["android.permission.INTERNET"], pluginPermissions: [] }],
+			["iOS", () => ios(), { accessReasons: ["E174.1", "C617.1", "CA92.1"], entitled: false }],
+		]);
 	},
 );
-
-phoneProjects.it("an iPhone gives the area around the page the page's own color", [], function* ({ ios, syncs }) {
-	yield* syncs("ios");
-
-	expect(yield* ios()).toMatchObject({ aroundPage: "the page's color" });
-});

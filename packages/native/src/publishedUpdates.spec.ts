@@ -2,12 +2,12 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { declaresUpdates, publishedUpdates } from "#test/published/story.ts";
+import { builtByVite, declaresUpdates, pageShowsSigningKey, publishedUpdates } from "#test/published/story.ts";
 
 publishedUpdates.it(
-	"a host serves the page that updates build made, signed for this app and whole",
-	[declaresUpdates()],
-	function* ({ archive, builds, changesPage, feed, hostStarts }) {
+	"a host serves the page that updates build made, signed for this app and whole, and nothing else from its folder",
+	[declaresUpdates(), builtByVite()],
+	function* ({ archive, builds, changesPage, feed, hostStarts, status }) {
 		yield* changesPage("The second page");
 		expect(yield* builds()).toStrictEqual(["dist-updates/ holds the signed update, for Android from build 4 and for iOS from build 2"]);
 		yield* hostStarts();
@@ -23,12 +23,18 @@ publishedUpdates.it(
 		expect(files.get("index.html")).toContain("maximum-scale=1");
 		expect(files.get("index.html")).toContain(`<meta name="shivaedev-native-page" content="0.0.0+${release?.iat}-${release?.page}" />`);
 		expect([...files.values()].join("\n")).toContain("The second page");
+
+		yield* outcomes([
+			["the record", () => status("/_platform/native-update/.shivaedev-native.json"), HttpStatus.fromLiteral("NotFound")],
+			["a path out of the folder", () => status("/_platform/native-update/..%2f..%2fpackage.json"), HttpStatus.fromLiteral("NotFound")],
+			["an archive that is not there", () => status(`/_platform/native-update/${"0".repeat(64)}.zip`), HttpStatus.fromLiteral("NotFound")],
+		]);
 	},
 );
 
 publishedUpdates.it(
-	"a host's build that holds the key leaves the site in dist/ and the signed update beside it, which the host started there serves",
-	[declaresUpdates()],
+	"a host's build without git that holds the key leaves the site in dist/ and the signed update beside it, whose page never saw the key",
+	[declaresUpdates(), builtByVite(), pageShowsSigningKey()],
 	function* ({ archive, builtSiteFiles, feed, hostBuilds, hostStarts }) {
 		expect(yield* hostBuilds()).toStrictEqual(["dist-updates/ holds the signed update, for Android from build 4 and for iOS from build 2"]);
 
@@ -37,31 +43,36 @@ publishedUpdates.it(
 		yield* outcomes([
 			["built site files", () => builtSiteFiles(), expect.arrayContaining(["index.html"])],
 			["update", release, { channel: "stable", minimumBuild: { android: 4, ios: 2 } }],
-			["downloaded archive", () => archive(), { sha256: release?.archive ?? "" }],
 		]);
+
+		const { files, sha256 } = yield* archive();
+		const page = [...files.values()].join("\n");
+		expect(sha256).toBe(release?.archive);
+		expect(page).toContain("key: none");
+		expect(page).not.toContain("PRIVATE KEY");
 	},
 );
 
 publishedUpdates.it(
-	"building the same page again makes the same release, and a changed page gets a later one even in the same second",
+	"building the same page again makes the same release, and a changed page gets a later one, also when this computer's clock says otherwise",
 	[declaresUpdates()],
-	function* ({ builds, changesPage, feed, hostStarts }) {
+	function* ({ builds, changesPage, feed, hostStarts, lastReleaseMovesAhead }) {
 		yield* builds();
 		yield* hostStarts();
 		const { release: first } = yield* feed();
 
 		yield* builds();
 		yield* hostStarts();
-		const { release: second } = yield* feed();
-		expect(second).toStrictEqual(first);
+		expect((yield* feed()).release).toStrictEqual(first);
 
+		const ahead = yield* lastReleaseMovesAhead(3600);
 		yield* changesPage("Another page");
 		yield* builds();
 		yield* hostStarts();
-		const { release: third } = yield* feed();
-		expect(third?.page).not.toBe(first?.page);
-		expect(third?.archive).not.toBe(first?.archive);
-		expect(third?.iat).toBeGreaterThan(first?.iat ?? 0);
+		const { release: changed } = yield* feed();
+		expect(changed?.page).not.toBe(first?.page);
+		expect(changed?.archive).not.toBe(first?.archive);
+		expect(changed?.iat).toBe(ahead + 1);
 	},
 );
 
@@ -106,19 +117,8 @@ publishedUpdates.it("an app without updates builds none, and its host has no suc
 	expect(yield* status("/_platform/native-update")).toBe(HttpStatus.fromLiteral("NotFound"));
 });
 
-publishedUpdates.it("the host serves archives and nothing else from its folder", [declaresUpdates()], function* ({ builds, hostStarts, status }) {
-	yield* builds();
-	yield* hostStarts();
-
-	yield* outcomes([
-		["the record", () => status("/_platform/native-update/.shivaedev-native.json"), HttpStatus.fromLiteral("NotFound")],
-		["a path out of the folder", () => status("/_platform/native-update/..%2f..%2fpackage.json"), HttpStatus.fromLiteral("NotFound")],
-		["an archive that is not there", () => status(`/_platform/native-update/${"0".repeat(64)}.zip`), HttpStatus.fromLiteral("NotFound")],
-	]);
-});
-
-publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeys }) {
-	const made = yield* makesKeys("../keys/update.pem");
+publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeysFromShell }) {
+	const made = yield* makesKeysFromShell("../keys/update.pem");
 
 	if (typeof made === "string") {
 		return yield* Effect.die(new Error(made));
@@ -131,12 +131,15 @@ publishedUpdates.it("updates keys writes the private key for its owner alone and
 	expect(made.printed.join("\n")).not.toContain(secret);
 });
 
-publishedUpdates.it("updates keys replaces no key that is there", [declaresUpdates()], function* ({ makesKeys }) {
-	expect(yield* makesKeys("../keys/update.pem")).toMatch(/^refused: .*update\.pem exists, and this command replaces no key/u);
-});
-
-publishedUpdates.it("updates keys keeps the private key out of the repository", [], function* ({ makesKeys }) {
-	expect(yield* makesKeys("update.pem")).toMatch(/^refused: Choose a file outside the repository/u);
+publishedUpdates.it("updates keys replaces no key that is there and writes none into the repository", [declaresUpdates()], function* ({ makesKeys }) {
+	yield* outcomes([
+		[
+			"the place of a key",
+			() => makesKeys("../keys/update.pem"),
+			expect.stringMatching(/^refused: .*update\.pem exists, and this command replaces no key/u),
+		],
+		["a place in the repository", () => makesKeys("update.pem"), expect.stringMatching(/^refused: Choose a file outside the repository/u)],
+	]);
 });
 
 publishedUpdates.it(
@@ -150,35 +153,5 @@ publishedUpdates.it(
 		const { release } = yield* feed();
 
 		expect(yield* embeddedPage()).toBe(release?.page);
-	},
-);
-
-publishedUpdates.it(
-	"the page's own build never sees the signing key",
-	[declaresUpdates()],
-	function* ({ archive, buildReadsSigningKey, builds, feed, hostStarts }) {
-		yield* buildReadsSigningKey();
-		yield* builds();
-		yield* hostStarts();
-		yield* feed();
-
-		const page = [...(yield* archive()).files.values()].join("\n");
-		expect(page).toContain("key: none");
-		expect(page).not.toContain("PRIVATE KEY");
-	},
-);
-
-publishedUpdates.it(
-	"a changed page is newer than the release before it, also when this computer's clock says otherwise",
-	[declaresUpdates()],
-	function* ({ builds, changesPage, feed, hostStarts, lastReleaseMovesAhead }) {
-		yield* builds();
-		const ahead = yield* lastReleaseMovesAhead(3600);
-
-		yield* changesPage("Another page");
-		yield* builds();
-		yield* hostStarts();
-
-		expect((yield* feed()).release?.iat).toBe(ahead + 1);
 	},
 );

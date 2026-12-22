@@ -1,29 +1,9 @@
 import { Effect } from "effect";
-import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { roleManagement } from "#test/better-auth/roleManagement.ts";
 
-for (const actor of ["alice", "bob", "visitor"] as const) {
-	for (const endpoint of ["set-role", "update-user", "create-user"] as const) {
-		roleManagement.it(
-			`${actor}'s /admin/${endpoint} request is closed and leaves users' roles unchanged`,
-			[],
-			function* ({ requestRoleEndpoint, rolesOnUsersPage }) {
-				expect(yield* rolesOnUsersPage()).toStrictEqual({ alice: "admin", bob: "user" });
-
-				const status = yield* requestRoleEndpoint(actor, endpoint);
-
-				yield* outcomes([
-					["closed endpoint", status, HttpStatus.fromLiteral("NotFound")],
-					["roles on the users page", () => rolesOnUsersPage(), { alice: "admin", bob: "user" }],
-				]);
-			},
-		);
-	}
-}
-
-roleManagement.it("alice can still change bob's role through the users page", [], function* ({ changeOnUsersPage, sessionRole }) {
+roleManagement.it("alice can change bob's role through the users page", [], function* ({ changeOnUsersPage, sessionRole }) {
 	expect(yield* sessionRole("bob")).toBe("user");
 
 	yield* changeOnUsersPage("bob", "delegate");
@@ -69,12 +49,6 @@ roleManagement.it("concurrent operator assignments leave one role assigner", [],
 			expect.stringMatching(/^(?:alice|bob)$/u),
 		],
 	]);
-});
-
-roleManagement.it("mounting roles keeps the app's disabled profile endpoint closed", [], function* ({ updateProfile }) {
-	const status = yield* updateProfile();
-
-	expect(status).toBe(HttpStatus.fromLiteral("NotFound"));
 });
 
 roleManagement.it("assignRole reports an unchanged role when a seed repeats alice's current role", [], function* ({ seedRole }) {

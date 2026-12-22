@@ -125,16 +125,6 @@ export const accountDeletion = storyKit({
 						(effect) => answered(effect, refusalWords),
 					);
 			},
-			deleteThroughBetterAuth: (name: Person) => {
-				story.tell(`${name} posts her password to Better Auth's own /delete-user route`);
-				return host()
-					.fetch("/api/auth/delete-user", {
-						body: JSON.stringify({ password: CURRENT_PASSWORD }),
-						headers: { "content-type": "application/json", cookie: person(name).headers.get("cookie") ?? "", origin: ORIGIN },
-						method: "POST",
-					})
-					.pipe(Effect.map(({ status }) => status));
-			},
 			diagnostics: () =>
 				Effect.sync(() => {
 					story.tell("read every span's name, attributes and events and every log line the host recorded");
@@ -145,16 +135,6 @@ export const accountDeletion = storyKit({
 						spans: JSON.stringify(spans.map(({ attributes, events, name }) => [name, [...attributes], events])),
 					};
 				}),
-			removeThroughAdmin: (administrator: Person, name: Person) => {
-				story.tell(`${administrator}, an administrator, posts ${name}'s id to Better Auth's /admin/remove-user route`);
-				return host()
-					.fetch("/api/auth/admin/remove-user", {
-						body: JSON.stringify({ userId: person(name).id }),
-						headers: { "content-type": "application/json", cookie: person(administrator).headers.get("cookie") ?? "", origin: ORIGIN },
-						method: "POST",
-					})
-					.pipe(Effect.map(({ status }) => status));
-			},
 			request: (name: Person, device: "laptop" | "phone" = "laptop") => {
 				story.tell(`${name} requests her protected profile on her ${device}`);
 				const headers = device === "laptop" ? person(name).headers : engine.phones.get(name);
