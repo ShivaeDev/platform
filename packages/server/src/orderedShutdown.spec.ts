@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { atMost } from "@shivaedev/test-story/server/outcomeMatchers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { orderedShutdownHost } from "#test/app-host/orderedShutdownHost.ts";
+import { orderedShutdownHost } from "#test/app-host/orderedShutdown.ts";
 import { DRAINING_MILLIS } from "#test/app-host/ShutdownApi.ts";
 
 orderedShutdownHost.it(
