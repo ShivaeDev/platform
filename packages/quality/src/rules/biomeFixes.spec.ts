@@ -11,6 +11,11 @@ const LATER_VISIT = {
 	path: "src/later.ts",
 };
 
+const INDEX_OF = {
+	content: "export function contains(value: number): boolean {\n\treturn [1, 2, 3].indexOf(value) !== -1;\n}\n",
+	path: "src/contains.ts",
+};
+
 const TWO_ROUNDS = { content: 'export function isA(text: string): boolean {\n\treturn text.indexOf("a") == 0;\n}\n', path: "src/is-a.ts" };
 
 repositoryStory.it(
@@ -71,12 +76,15 @@ repositoryStory.it(
 );
 
 repositoryStory.it(
-	"quality fix leaves a ternary that picks the later of two Date fields as written, since Math.max returns a number",
-	[qualityInstalled(), repositoryHas(LATER_VISIT)],
+	"quality fix leaves a ternary that picks the later of two Date fields and an indexOf comparison as written, since Math.max returns a number and includes compares differently",
+	[qualityInstalled(), repositoryHas(LATER_VISIT, INDEX_OF)],
 	function* ({ reads, runs }) {
 		yield* runs("fix");
 
-		yield* assertThat(yield* reads("src/later.ts"), (actual) => actual.toBe(LATER_VISIT.content));
+		yield* outcomes([
+			["later date", () => reads("src/later.ts"), LATER_VISIT.content],
+			["indexOf", () => reads("src/contains.ts"), INDEX_OF.content],
+		]);
 	},
 	CLI_TIMEOUT,
 );
