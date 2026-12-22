@@ -9,10 +9,6 @@ export function scheduleActions(engine: Effect.Success<typeof jobsEngine>, tell:
 			return refused(engine, engine.run(engine.api.runScheduleNow.run({ queue })).pipe(Effect.asVoid));
 		},
 		scheduledRuns: () => Effect.sync(() => [...engine.scheduledRuns]),
-		schedules: () =>
-			Effect.gen(function* () {
-				const inspection = yield* engine.jobs.inspection();
-				return yield* inspection.schedules();
-			}),
+		schedules: () => engine.inspection.schedules(),
 	};
 }
