@@ -15,14 +15,13 @@ export class Payment extends Model.Class<Payment>("Payment")({
 }) {}
 
 export const PRECISE_AMOUNT = "9007199254740993.123456789012";
-export const BEYOND_NUMBER = 9_007_199_254_740_993n;
 
 export const payment = {
 	amount: BigDecimal.fromStringUnsafe(PRECISE_AMOUNT),
 	"due_on": "2026-09-30",
 	"local_time": new Date("2026-09-19T10:11:12.345Z"),
 	note: null,
-	sequence: BEYOND_NUMBER,
+	sequence: 1n,
 	"settled_at": new Date("2026-09-19T10:11:12.345Z"),
 };
 

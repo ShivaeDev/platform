@@ -1,9 +1,6 @@
-import { writeFiles } from "#test/fixtureProject.ts";
-import { generator } from "#test/generator.ts";
-
 // Views that build their repositories as they read, the way an application reaches a repository without a service of its own;
 // the locks model has an encrypted field, so building its repository loads the column key.
-const SHELVES_PROJECT: Readonly<Record<string, string>> = {
+export const SHELVES_PROJECT: Readonly<Record<string, string>> = {
 	"src/modules/shelves/count.ts": `import { query } from "@shivaedev/contract/operation.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { Shelf } from "#modules/shelves/shelf.ts";
@@ -49,11 +46,3 @@ export const Shelves = defineModule({
 });
 `,
 };
-
-export function shelvesProject() {
-	return generator.trait(
-		"project",
-		"the project has the shelves module, whose count and locks queries build the shelves and the encrypted locks repositories as they read",
-		(engine) => writeFiles(engine.root, SHELVES_PROJECT),
-	);
-}

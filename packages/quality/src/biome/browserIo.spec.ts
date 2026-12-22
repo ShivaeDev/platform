@@ -8,7 +8,7 @@ const READS = GLOBALS.flatMap((name) => [name, `globalThis.${name}`, `window.${n
 const CONTENT = `${READS.map((read) => `void ${read};`).join("\n")}\n`;
 
 biomeStory.it(
-	"ambient-runtime reports each browser I/O global, bare or through globalThis, window or self, in shared, server and entry code and accepts it in adapters/, test-support/ and tests",
+	"browser-io reports each browser I/O global, bare or through globalThis, window or self, in shared, server and entry code and accepts it in adapters/, test-support/ and tests",
 	[
 		presetInstalled(),
 		repositoryHas(
@@ -27,7 +27,7 @@ biomeStory.it(
 );
 
 biomeStory.it(
-	"ambient-runtime reports a localStorage read in client code and accepts DOM access there, a parameter named fetch and a fetch property",
+	"browser-io reports a localStorage read in client code and accepts DOM access there, a parameter named fetch and a fetch property",
 	[
 		presetInstalled(),
 		repositoryHas(
@@ -75,7 +75,7 @@ const REACHES = [
 ] as const;
 
 biomeStory.it(
-	`ambient-runtime reports a browser I/O global reached through ${REACHES.map(([reach]) => reach).join(", ")}`,
+	`browser-io reports a browser I/O global reached through ${REACHES.map(([reach]) => reach).join(", ")}`,
 	[presetInstalled(), repositoryHas({ content: `${REACHES.map(([, line]) => line).join("\n")}\n`, path: "src/client/reach.tsx" })],
 	function* ({ checks, reported }) {
 		yield* checks();
@@ -94,7 +94,7 @@ const BOUND = [
 ] as const;
 
 biomeStory.it(
-	`ambient-runtime accepts a name the file binds itself in ${BOUND.map(([form]) => form).join(", ")}, and other keys of a global`,
+	`browser-io accepts a name the file binds itself in ${BOUND.map(([form]) => form).join(", ")}, and other keys of a global`,
 	[
 		presetInstalled(),
 		repositoryHas(...BOUND.map(([, content], index) => ({ content, path: `src/client/bound${index + 1}.ts` })), {

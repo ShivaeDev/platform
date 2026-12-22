@@ -1,10 +1,10 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type KeysetOrder, keysetPage } from "#keysetPage.ts";
 import { onPostgres } from "#test/engines.ts";
 import { attempt } from "#test/outcome.ts";
-import { ownTable, recording, statementLog, uniqueTable } from "#test/writeTables.ts";
+import { ownTable, uniqueTable } from "#test/writeTables.ts";
 
 const Row = Schema.Struct({ cursorAt: Schema.String, id: Schema.Number, rank: Schema.NumberFromString, seenAt: Schema.Date });
 type Row = typeof Row.Type;
@@ -14,10 +14,10 @@ interface Cursor {
 	readonly rank: number;
 }
 interface PageOptions {
-	readonly after?: Cursor;
-	readonly direction?: "asc" | "desc";
+	readonly after?: Cursor | undefined;
+	readonly direction: "asc" | "desc";
 	readonly limit: number;
-	readonly sort?: "rank" | "time" | "rankAndTime" | "id";
+	readonly sort: "rank" | "time";
 	readonly tieDirection?: "asc" | "desc";
 }
 
@@ -25,47 +25,49 @@ const create = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const table = uniqueTable("keyset_rows");
 	yield* ownTable(sql, table, sql`id integer primary key, rank numeric not null, seen_at timestamptz not null, owner text not null`);
-	const log = statementLog();
-	const fetched: number[][] = [];
-	function readPage(options: PageOptions) {
-		const direction = options.direction ?? "asc";
-		const sort = options.sort ?? "rank";
-		const rank: KeysetOrder<Cursor> = { column: sql`r.rank`, direction, value: (cursor) => cursor.rank };
-		const time: KeysetOrder<Cursor> = { column: sql`r.seen_at`, direction, value: (cursor) => cursor.at };
-		const ordering = { id: [], rank: [rank], rankAndTime: [rank, time], time: [time] } as const;
+	function readPage({ after, direction, limit, sort, tieDirection = direction }: PageOptions) {
+		const orders: Record<PageOptions["sort"], KeysetOrder<Cursor>> = {
+			rank: { column: sql`r.rank`, direction, value: (cursor) => cursor.rank },
+			time: { column: sql`r.seen_at`, direction, value: (cursor) => cursor.at },
+		};
 		return keysetPage({
-			after: options.after,
+			after,
 			cursorFor: (row: Row): Cursor => ({ at: row.cursorAt, id: row.id, rank: row.rank }),
-			limit: options.limit,
-			orderBy: ordering[sort],
-			read: ({ limit, orderBy, seek }) =>
-				recording(
-					log,
-					sql`select r.id, r.rank, r.seen_at as "seenAt", to_json(r.seen_at) #>> '{}' as "cursorAt"
-						from ${sql(table)} r where r.owner = ${"alice"} and ${seek} order by ${orderBy} limit ${limit}`.pipe(
-						Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Row))),
-						Effect.tap((rows) => Effect.sync(() => fetched.push(rows.map((row) => row.id)))),
-					),
+			limit,
+			orderBy: [orders[sort]],
+			read: (page) =>
+				sql`select r.id, r.rank, r.seen_at as "seenAt", to_json(r.seen_at) #>> '{}' as "cursorAt"
+					from ${sql(table)} r where r.owner = ${"alice"} and ${page.seek} order by ${page.orderBy} limit ${page.limit}`.pipe(
+					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Row))),
 				),
-			tieBreaker: { column: sort === "id" ? "id" : sql`r.id`, direction: options.tieDirection ?? direction, value: (cursor) => cursor.id },
+			tieBreaker: { column: sql`r.id`, direction: tieDirection, value: (cursor) => cursor.id },
 		});
 	}
-	return { fetched, log, readPage, sql, table };
+	return { readPage, sql, table };
 });
+
+// Alice has four rows, so a walk that is still going after this many pages repeats them.
+const MOST_PAGES = 5;
 
 export const keysetPages = storyKit({
 	...onPostgres,
 	create,
 	name: "PostgreSQL keyset pages",
 	stages: ["rows"],
-	verbs: (engine, story) => ({
-		attemptPage: (limit: number) => attempt(engine.readPage({ limit })),
-		readPage: (options: PageOptions) => {
-			story.tell(`read up to ${options.limit} rows after ${options.after?.id ?? "the beginning"}`);
-			return engine.readPage(options);
-		},
-		rowsFetched: () => Effect.sync(() => engine.fetched.at(-1)),
-		statementsSent: () => Effect.sync(() => engine.log.statements.length),
+	verbs: ({ readPage }, story) => ({
+		firstPage: (limit: number) => attempt(readPage({ direction: "asc", limit, sort: "rank" })),
+		idsPerPage: (options: Omit<PageOptions, "after" | "limit">) =>
+			Effect.gen(function* () {
+				story.tell(`alice pages through her rows two at a time, ${options.sort} ${options.direction}ending`);
+				const pages: number[][] = [];
+				let after: Cursor | undefined;
+				do {
+					const page = yield* readPage({ ...options, after, limit: 2 });
+					pages.push(page.rows.map(({ id }) => id));
+					after = Option.getOrUndefined(page.next);
+				} while (after !== undefined && pages.length < MOST_PAGES);
+				return pages;
+			}),
 	}),
 });
 

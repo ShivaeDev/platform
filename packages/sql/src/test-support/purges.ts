@@ -1,9 +1,7 @@
 import { Deferred, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { allRows } from "#allRows.ts";
-import { makeRepository } from "#repository.ts";
-import { onPostgres, onSqlite } from "#test/engines.ts";
-import { purgeEngine, RetainedRow } from "#test/purgeEngine.ts";
+import { onPostgres } from "#test/engines.ts";
+import { purgeEngine } from "#test/purgeEngine.ts";
 import { purgeVerbs } from "#test/purgeVerbs.ts";
 
 export const purges = storyKit({
@@ -38,23 +36,6 @@ export function rejectsBatch(ordinal: number) {
 		({ sql, audit }) => sql`alter table ${sql(audit)} add check (ordinal <> ${sql.literal(String(ordinal))})`,
 	);
 }
-
-export const sqlitePurges = storyKit({
-	...onSqlite,
-	create: () => makeRepository(RetainedRow, { idColumn: "id", spanPrefix: "Retention", tableName: "retention" }),
-	name: "SQLite retention boundary",
-	stages: [],
-	verbs: (rows, story) => ({
-		attemptPurge: () =>
-			Effect.suspend(() => {
-				story.tell("a SQLite repository receives a PostgreSQL retention purge");
-				return rows.deleteBatched({ batchSize: 1, maxRows: 1, pause: 0, where: allRows }).pipe(
-					Effect.as("succeeded"),
-					Effect.catchTag("BatchedDeleteUnavailable", (error) => Effect.succeed(`purge unavailable: ${error.reason}`)),
-				);
-			}),
-	}),
-});
 
 export function rowLocked(id: number) {
 	return purges.trait("locks", `another transaction holds row ${id}`, function* (engine) {

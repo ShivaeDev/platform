@@ -39,6 +39,7 @@ export const runBiome = Effect.fn("Biome.runBiome")(function* (
 	return yield* Effect.scoped(
 		withExceptionConfig(
 			root,
+			paths,
 			[...exceptions, ...toolOwned],
 			(configArgs) =>
 				Effect.gen(function* () {

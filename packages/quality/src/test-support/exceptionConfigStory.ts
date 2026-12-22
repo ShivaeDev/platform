@@ -5,6 +5,7 @@ import { Cause, Effect, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { withExceptionConfig } from "#biome/withExceptionConfig.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
+import { walk } from "#inventory/walk.ts";
 import { services } from "#services.ts";
 import { linkPackage } from "#testing/adapters/tree.ts";
 
@@ -69,7 +70,8 @@ export const exceptionConfigStory = storyKit({
 	verbs: (engine, story) => {
 		function runs(declarations: readonly ExceptionDeclaration[]) {
 			story.tell("quality runs a Biome command under the declared exceptions");
-			return Effect.scoped(withExceptionConfig(engine.root, declarations, recording(engine))).pipe(
+			return walk(engine.root).pipe(
+				Effect.flatMap((paths) => Effect.scoped(withExceptionConfig(engine.root, paths, declarations, recording(engine)))),
 				Effect.matchCause({ onFailure: failureOf, onSuccess: () => "ran" }),
 				Effect.flatMap((outcome) =>
 					Effect.sync(() => {
