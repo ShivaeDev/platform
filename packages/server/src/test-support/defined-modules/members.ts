@@ -31,18 +31,14 @@ const storedMember = Effect.fnUntraced(function* (id: number) {
 	return yield* Effect.orDie(members.findById(id));
 });
 
-function join(address: Schema.String) {
-	return command("join", {
-		invalidates: () => [],
-		payload: { address, name: Schema.String },
-		*run(member) {
-			const members = yield* MembersRepository;
-			return toMember(
-				yield* members.insert(Member.insert.make({ address: member.address, name: member.name, passcode: Redacted.make(`${member.name}-passcode`) })),
-			);
-		},
-	});
-}
+const Join = command("join", {
+	invalidates: () => [],
+	payload: { address: Schema.String, name: Schema.String },
+	*run({ address, name }) {
+		const members = yield* MembersRepository;
+		return toMember(yield* members.insert(Member.insert.make({ address, name, passcode: Redacted.make(`${name}-passcode`) })));
+	},
+});
 
 const Show = query("show", {
 	payload: { id: Schema.Number },
@@ -73,14 +69,7 @@ const membersWire = {
 export const Members = defineModule({
 	middleware: MaybeAuthenticated,
 	name: "members",
-	operations: [join(Schema.String), Show, Audit],
-	wire: membersWire,
-});
-
-const PrivateJoinMembers = defineModule({
-	middleware: MaybeAuthenticated,
-	name: "members",
-	operations: [join(Schema.String.annotate({ sensitive: true })), Show, Audit],
+	operations: [Join, Show, Audit],
 	wire: membersWire,
 });
 
@@ -93,9 +82,3 @@ const migrations = {
 };
 
 export const membersModule = { migrations, module: Members, services: MembersRepository.layer } satisfies AppModule;
-
-export const privateJoinMembersModule = {
-	migrations,
-	module: PrivateJoinMembers,
-	services: MembersRepository.layer,
-} satisfies AppModule;
