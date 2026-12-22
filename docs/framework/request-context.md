@@ -68,7 +68,7 @@ The native client signs in through the existing auth routes using `credentials: 
 
 For same-origin browser requests and callers without an Origin, the session cookie wins whenever it is present. A bearer header cannot upgrade that cookie's account, substitute for a revoked cookie or combine accounts. Without a session cookie, Better Auth verifies the bearer signature and stored session. Platform resolves the same `Identity`, profile and role context, and maps missing, invalid, unsigned, expired and revoked bearer sessions to the existing `Unauthorized` failure. Provider outages remain `AuthUnavailable`; credential-shaped logs and exported traces are redacted.
 
-Sign-out revokes the bearer session. A successful native sign-in that carries the previous bearer revokes that previous session as well. Existing streams revalidate their original headers every `streamRevalidationInterval` (30 seconds by default), ending with `Unauthorized` after revocation instead of adopting a replacement identity.
+Sign-out revokes the bearer session. A successful native sign-in that carries the previous bearer revokes that previous session as well. Existing streams revalidate their original headers every 30 seconds, ending with `Unauthorized` after revocation instead of adopting a replacement identity.
 
 The host reads the same list from `SessionPolicy`, so `appHost` takes no origin option of its own.
 

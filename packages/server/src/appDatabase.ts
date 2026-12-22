@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Clock, Config, Context, Effect, Layer, Option, Redacted } from "effect";
+import { Clock, Config, Effect, Layer, Redacted } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
@@ -33,7 +33,6 @@ export interface DatabaseConfig extends PostgresOptions {
 	readonly changes?: Partial<Omit<PostgresChangesOptions, "client" | "listenerClient" | "connectionSetting" | "resync" | "synced">>;
 	readonly clock?: Clock.Clock;
 	readonly databaseUrl?: Redacted.Redacted<string>;
-	readonly listenDatabaseUrl?: Redacted.Redacted<string>;
 }
 
 export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
@@ -66,24 +65,11 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 			const url = options.config?.databaseUrl ?? (yield* Config.Redacted("DATABASE_URL"));
 			const name = yield* Config.String("APP_NAME").pipe(Config.withDefault(new URL(Redacted.value(url)).pathname));
 			const channel = changes?.channel ?? (yield* defaultChangesChannel(name));
-			const listenUrl = options.config?.listenDatabaseUrl ?? Option.getOrUndefined(yield* Config.Redacted("LISTEN_DATABASE_URL").pipe(Config.option));
-			const listenerClient =
-				listenUrl === undefined
-					? client
-					: yield* Effect.map(
-							Layer.build(postgresLayer(listenUrl, { ...config, maxConnections: 1, minConnections: 0 }).pipe(Layer.provide(clock))),
-							(context) => Context.get(context, PgClient.PgClient),
-						);
-			let connectionSetting = options.config?.databaseUrl === undefined ? "DATABASE_URL" : "config.databaseUrl";
-			if (listenUrl !== undefined) {
-				connectionSetting = options.config?.listenDatabaseUrl === undefined ? "LISTEN_DATABASE_URL" : "config.listenDatabaseUrl";
-			}
 			return postgresChanges({
 				...changes,
 				channel,
 				client,
-				connectionSetting,
-				listenerClient,
+				connectionSetting: options.config?.databaseUrl === undefined ? "DATABASE_URL" : "config.databaseUrl",
 				resync: hints.resync(),
 				synced: hints.synced,
 			}).pipe(Layer.provide(clock));

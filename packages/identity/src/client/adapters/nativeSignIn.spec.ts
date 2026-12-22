@@ -1,43 +1,39 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { nativeSessions, passwordAccount } from "#test/native-sessions/story.ts";
+import { app, passwordMember } from "#test/app/story.ts";
 
-const shell = [passwordAccount("alice")];
-const UNAUTHORIZED = "failed with unauthorized";
+const alice = passwordMember("alice");
 
-nativeSessions.it(
-	"the shell's sign-in stores Alice's credential, and its session check sends it as a bearer with credentials omitted",
-	shell,
-	function* ({ shellChecksSession, shellCredentialsModes, shellSignsIn }) {
+app.it(
+	"the shell stores Alice's credential at sign-in, sends it with every request and on each new socket without cookies, and clears it at sign-out",
+	[alice],
+	function* ({ shellChecksSession, shellCredentialsModes, shellReadsProfileOverSocket, shellSignsIn, shellSignsOut, storedCredentialSession }) {
 		yield* shellSignsIn("alice");
-
 		yield* outcomes([
-			["session", () => shellChecksSession(), "alice"],
+			["stored credential", () => storedCredentialSession(), "alice"],
+			["session check", () => shellChecksSession(), "alice"],
+			["socket", () => shellReadsProfileOverSocket(), "alice's profile"],
 			["credentials modes", () => shellCredentialsModes(), ["omit"]],
 		]);
-	},
-);
-
-nativeSessions.it(
-	"signing out through the shell clears its stored credential",
-	shell,
-	function* ({ shellSignsIn, shellSignsOut, storedCredentialSession }) {
-		yield* shellSignsIn("alice");
-		expect(yield* storedCredentialSession()).toBe("alice");
 
 		yield* shellSignsOut();
+		yield* outcomes([
+			["stored credential after sign-out", () => storedCredentialSession(), "no credential"],
+			["socket after sign-out", () => shellReadsProfileOverSocket(), "failed with unauthorized"],
+		]);
 
-		expect(yield* storedCredentialSession()).toBe("no credential");
+		yield* shellSignsIn("alice");
+		expect(yield* shellReadsProfileOverSocket()).toBe("alice's profile");
 	},
 );
 
-nativeSessions.it(
+app.it(
 	"a session check sent with Alice's expired credential answers signed out and clears it",
-	shell,
-	function* ({ sessionExpires, shellChecksSession, shellSignsIn, storedCredentialSession }) {
+	[alice],
+	function* ({ expireStoredSessions, shellChecksSession, shellSignsIn, storedCredentialSession }) {
 		yield* shellSignsIn("alice");
-		yield* sessionExpires();
+		yield* expireStoredSessions();
 
 		yield* outcomes([
 			["session check", () => shellChecksSession(), "no session"],
@@ -46,10 +42,12 @@ nativeSessions.it(
 	},
 );
 
-nativeSessions.it(
-	"a session check sent before Alice signs in answers signed out after it and leaves her new credential in place",
-	shell,
-	function* ({ heldCheckAnswers, shellSendsHeldSessionCheck, shellSignsIn, storedCredentialSession }) {
+app.it(
+	"a session check sent with Alice's expired credential answers only after she signed in again, and leaves her new credential in place",
+	[alice],
+	function* ({ expireStoredSessions, heldCheckAnswers, shellSendsHeldSessionCheck, shellSignsIn, storedCredentialSession }) {
+		yield* shellSignsIn("alice");
+		yield* expireStoredSessions();
 		yield* shellSendsHeldSessionCheck();
 		yield* shellSignsIn("alice");
 
@@ -60,9 +58,9 @@ nativeSessions.it(
 	},
 );
 
-nativeSessions.it(
+app.it(
 	"a session check that a locked phone sends without Alice's credential leaves it in the storage",
-	shell,
+	[alice],
 	function* ({ shellChecksSession, shellLocks, shellSignsIn, storedCredentialSession }) {
 		yield* shellSignsIn("alice");
 		yield* shellLocks();
@@ -74,24 +72,9 @@ nativeSessions.it(
 	},
 );
 
-nativeSessions.it(
-	"the socket's first frame follows sign-in, sign-out and a second sign-in without the shell passing a token",
-	shell,
-	function* ({ shellReadsProfileOverSocket, shellSignsIn, shellSignsOut }) {
-		yield* shellSignsIn("alice");
-		expect(yield* shellReadsProfileOverSocket("alice")).toBe("alice's profile");
-
-		yield* shellSignsOut();
-		expect(yield* shellReadsProfileOverSocket("alice")).toBe(UNAUTHORIZED);
-
-		yield* shellSignsIn("alice");
-		expect(yield* shellReadsProfileOverSocket("alice")).toBe("alice's profile");
-	},
-);
-
-nativeSessions.it(
+app.it(
 	"a host that requires a session for error reports refuses the signed-out shell's and records the one Alice's stored credential signs",
-	shell,
+	[alice],
 	function* ({ reportedErrors, shellReportsError, shellSignsIn }) {
 		expect(yield* shellReportsError()).toBe(HttpStatus.fromLiteral("Unauthorized"));
 
