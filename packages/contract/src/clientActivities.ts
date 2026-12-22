@@ -3,13 +3,13 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { activityState } from "#adapters/activityState.ts";
 import { clientConnection } from "#adapters/clientConnection.ts";
-import { querySignals, querySubscription, shareQuerySignals } from "#querySignals.ts";
+import { querySubscription, shareQuerySignals } from "#querySignals.ts";
 import { wrapAtom } from "#wrapAtom.ts";
 
 export type ActivityTracker = ReturnType<typeof makeActivity>;
 
 export function makeActivity(factory: Atom.RuntimeFactory) {
-	const { activity, change, excuse, hold, rendered, setConnection } = activityState();
+	const { activity, change, hold, setConnection } = activityState();
 	const connection = clientConnection(factory, setConnection, activity);
 	function begin(key: "catchUps" | "rpcCalls" | "commands" | "unreflectedCommands") {
 		change(key, 1);
@@ -39,15 +39,12 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 		}
 		return { release: () => set(false), set };
 	}
-	function watch<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, warm: (get: Atom.AtomContext) => boolean) {
+	function watch<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>) {
 		const watched = wrapAtom(atom, (get) => {
 			get.mount(connection.status);
 			const refreshing = counter((delta) => change("refreshingAtoms", delta));
 			const resuming = counter((delta) => change("resumingQueries", delta));
 			const initial = counter((delta) => change("initialQueries", delta));
-			// A warm query no screen reads, or one that shows a stored or retained result, does not hold back the first reveal.
-			const excused = counter(excuse);
-			const signals = querySignals(atom);
 			let received = false;
 			let active = true;
 			let published = false;
@@ -63,20 +60,13 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 				}
 				received ||= !AsyncResult.isInitial(result);
 				initial.set(!received);
-				excused.set(!received && (warm(get) || get.once(signals).retained === true));
 				shown = result;
 				refreshing.set(busy(result));
 			}
-			get.subscribe(signals, ({ retained }) => {
-				if (active) {
-					excused.set(!received && (warm(get) || retained === true));
-				}
-			});
 			get.addFinalizer(() => {
 				active = false;
 				refreshing.release();
 				resuming.release();
-				excused.release();
 				initial.release();
 			});
 			function publish(result: AsyncResult.AsyncResult<A, E>) {
@@ -107,7 +97,7 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 		return watched;
 	}
 	return {
-		activity: Object.assign(activity, { connectionStatus: connection.status, firstSettled: connection.firstSettled, rendered }),
+		activity: Object.assign(activity, { connectionStatus: connection.status }),
 		catchUp: <A, E, R>(request: Effect.Effect<A, E, R>) =>
 			Effect.acquireUseRelease(
 				Effect.sync(() => begin("catchUps")),
