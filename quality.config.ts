@@ -85,7 +85,7 @@ export default defineConfig({
 			"rules": ["tests/story-specs"],
 		},
 		{
-			"files": ["packages/mcp/src/test-support/stdio/story.ts"],
+			"files": ["packages/mcp/src/test-support/stdio/spawnProgram.ts"],
 			"reason":
 				"The kit proves Effect's McpClient.stdio transport, which takes a ChildProcess.Command and spawns it through ChildProcessSpawner itself, so the kit builds that command but starts no process.",
 			"rules": ["biome/lint/style/noRestrictedImports"],
