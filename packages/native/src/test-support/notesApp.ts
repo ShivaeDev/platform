@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path } from "effect";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import { png } from "#test/png.ts";
@@ -83,7 +84,7 @@ export const writePackages = Effect.fn("NativeStory.writePackages")(function* (r
 export const putStandInVite = Effect.fn("NativeStory.putStandInVite")(function* (root: string) {
 	const path = yield* Path.Path;
 	const folder = path.join(root, "node_modules/vite");
-	const bin = path.relative(folder, yield* path.fromFileUrl(new URL("standInVite.ts", import.meta.url)));
+	const bin = path.relative(folder, fileURLToPath(import.meta.resolve("#test/standInVite.ts")));
 	yield* writeFiles(folder, { "package.json": JSON.stringify({ bin: { vite: bin }, name: "vite" }) });
 });
 
