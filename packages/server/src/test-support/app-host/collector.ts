@@ -24,7 +24,7 @@ function droppingCollector() {
 }
 
 interface CollectorOptions {
-	answer?: string | null;
+	answer?: string;
 	drops?: boolean;
 	endpoint?: "base" | "traces";
 	env?: Record<string, string>;

@@ -3,7 +3,6 @@ import { FetchHttpClient, HttpClient, HttpClientError, type HttpClientRequest, t
 import { redactText } from "@shivaedev/errors/sensitive.ts";
 import { checkStatus } from "@shivaedev/http/checkStatus.ts";
 import { withinExchangeBudget } from "@shivaedev/http/withinExchangeBudget.ts";
-import { boundedOtlpResponse } from "#boundedOtlpResponse.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
 
 function timeoutError(request: HttpClientRequest.HttpClientRequest) {
@@ -37,11 +36,10 @@ export function otlpHttpClient(timeout = 10_000) {
 			}
 			function recordStatus(response: HttpClientResponse.HttpClientResponse) {
 				const diagnostic = response.text.pipe(
-					Effect.orElseSucceed(() => "Unable to read collector response"),
+					Effect.orDie,
 					Effect.map((body) => ({ "otlp.response": redactText(body, sensitive), "otlp.status": response.status })),
 				);
-				const checked = checkStatus(response);
-				return Effect.matchEffect(checked, {
+				return Effect.matchEffect(checkStatus(response), {
 					onFailure: () => warnOnce(diagnostic),
 					onSuccess: () =>
 						Effect.sync(() => {
@@ -50,7 +48,7 @@ export function otlpHttpClient(timeout = 10_000) {
 				});
 			}
 			return client.pipe(
-				HttpClient.transformResponse(Effect.flatMap(boundedOtlpResponse)),
+				HttpClient.tap((response) => response.arrayBuffer),
 				HttpClient.transform((requestEffect, request) => requestEffect.pipe(withinExchangeBudget(timeout, () => timeoutError(request)))),
 				HttpClient.tap(recordStatus),
 				HttpClient.tapError((error) => warnOnce(Effect.succeed({ "otlp.failure": error.reason._tag }))),
