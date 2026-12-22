@@ -24,13 +24,33 @@ const passwordApp = new Set([
 	"/verify-email",
 ]);
 const providerApp = new Set(["/callback/:id", "/sign-in/social"]);
+const neededFromPlugin: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	["admin", new Set<string>()],
+	["jwt", new Set(["/jwks"])],
+	[
+		"oauth-provider",
+		new Set([
+			"/.well-known/oauth-authorization-server",
+			"/oauth2/authorize",
+			"/oauth2/consent",
+			"/oauth2/continue",
+			"/oauth2/introspect",
+			"/oauth2/public-client",
+			"/oauth2/register",
+			"/oauth2/revoke",
+			"/oauth2/token",
+		]),
+	],
+]);
 
 function needs({ options: { emailAndPassword, plugins = [] }, socialProviders }: AuthContext, path: string) {
 	return (
 		everyApp.has(path)
 		|| (emailAndPassword?.enabled === true && passwordApp.has(path))
 		|| (socialProviders.length > 0 && providerApp.has(path))
-		|| plugins.some(({ endpoints = {}, id }) => id !== "admin" && Object.values(endpoints).some((endpoint) => endpoint.path === path))
+		|| plugins.some(
+			({ endpoints = {}, id }) => neededFromPlugin.get(id)?.has(path) ?? Object.values(endpoints).some((endpoint) => endpoint.path === path),
+		)
 	);
 }
 
