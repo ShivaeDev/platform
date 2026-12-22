@@ -411,8 +411,6 @@ Each of these is in a file of its name in `@shivaedev/react/client/`:
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.
 - `useDelay("450 millis")` starts something later unless you cancel it, for a long press: `start(callback)` and `cancel()`.
 
-They use the app's clock. A story that moves its clock moves them too, so do not use `Date.now` or `setTimeout` in a screen.
-
 ## Test a screen
 
 A story opens the whole app at an address and does what a person does. The [guide of test-story](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme) shows how, and an app from create-app has the kit in `src/test-support/appScreen.tsx`.

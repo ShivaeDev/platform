@@ -72,7 +72,11 @@ A request that ends the session in another way, such as deleting the account, go
 const leaving = useLeaveSession();
 const recheck = useSessionRecheck();
 const remove = useCreate(
-	{ ...account.delete, run: (input) => leaving(account.delete.run(input), { notice: { message: "Your account was deleted." } }) },
+	{
+		...account.delete,
+		run: (input: { readonly password: Redacted.Redacted }) =>
+			leaving(account.delete.run(input), { notice: { message: "Your account was deleted." } }),
+	},
 	{ initialValues: { password: Redacted.make("") } },
 );
 ```
