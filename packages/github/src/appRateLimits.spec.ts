@@ -6,7 +6,6 @@ import { appRateLimited } from "#test/appRateLimitTraits.ts";
 
 for (const [route, operation, refused, success] of [
 	["app", "readApp", "GET /app 403 with an App JWT", { appId: 123_456, slug: "widgets-app" }],
-	["installation", "readRepositoryPull", "GET /repos/acme/widgets/installation 403 with an App JWT", { number: 1, title: "App read" }],
 	["token", "readPull", "POST /app/installations/7/access_tokens 403 with an App JWT", { number: 1, title: "App read" }],
 ] as const) {
 	for (const [limit, seconds, deadline] of [

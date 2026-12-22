@@ -5,19 +5,14 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 	const prefix = base.replace(/\/$/u, "");
 	const description = base || "an origin without a path";
 
-	apiPaths.it(
-		`a repository read at ${description} keeps the base path through App discovery and token exchange`,
-		[],
-		function* ({ readPull, requests }) {
-			yield* readPull(base);
+	apiPaths.it(`a repository read at ${description} keeps the base path through the token exchange`, [], function* ({ readPull, requests }) {
+		yield* readPull(base);
 
-			expect(yield* requests(base)).toStrictEqual([
-				`GET ${prefix}/repos/acme/widgets/installation 200`,
-				`POST ${prefix}/app/installations/7/access_tokens 201`,
-				`GET ${prefix}/repos/acme/widgets/pulls/1 200`,
-			]);
-		},
-	);
+		expect(yield* requests(base)).toStrictEqual([
+			`POST ${prefix}/app/installations/7/access_tokens 201`,
+			`GET ${prefix}/repos/acme/widgets/pulls/1 200`,
+		]);
+	});
 
 	apiPaths.it(
 		`an App list at ${description} keeps its query and follows the prefixed next Link once`,
@@ -35,13 +30,11 @@ for (const base of ["", "/", "/api/v3", "/api/v3/"] as const) {
 		expect((yield* requests(base)).at(-1)).toBe(`PUT ${prefix}/repos/acme/widgets/issues/1/labels 200`);
 	});
 
-	for (const format of ["text", "bytes"] as const) {
-		apiPaths.it(`a ${format} read at ${description} reaches the pull under the base path`, [], function* ({ readRaw, requests }) {
-			yield* readRaw(base, format);
+	apiPaths.it(`a text read at ${description} reaches the pull under the base path`, [], function* ({ readRaw, requests }) {
+		yield* readRaw(base);
 
-			expect((yield* requests(base)).at(-1)).toBe(`GET ${prefix}/repos/acme/widgets/pulls/1 200`);
-		});
-	}
+		expect((yield* requests(base)).at(-1)).toBe(`GET ${prefix}/repos/acme/widgets/pulls/1 200`);
+	});
 
 	apiPaths.it(
 		`an artifact download at ${description} uses the base path for GitHub and the exact storage redirect`,

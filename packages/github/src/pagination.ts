@@ -3,7 +3,9 @@ import { Headers, HttpClient, type HttpClientRequest, type HttpClientResponse } 
 import type { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { paginate } from "@shivaedev/http/paginate.ts";
 import type { CachedResponse } from "#cache.ts";
+import type { GitHubPage } from "#GitHubPage.ts";
 import { jsonResponse } from "#json.ts";
+import { representationRequest } from "#representationRequest.ts";
 import type { requests } from "#requests.ts";
 
 interface PaginationState {
@@ -12,8 +14,6 @@ interface PaginationState {
 	readonly resource: (path: string) => string;
 	readonly responseByteLimit: number;
 }
-
-import { representationRequest } from "#representationRequest.ts";
 
 export function pagination({ apiUrl, request, resource, responseByteLimit }: PaginationState) {
 	return function listRepresentations<E = ServiceUnavailable>(
@@ -38,10 +38,12 @@ export function pagination({ apiUrl, request, resource, responseByteLimit }: Pag
 		return Effect.map(Effect.context<Effect.Services<ReturnType<ReturnType<typeof requests>>>>(), (context) =>
 			paginate(client, representationRequest(apiUrl, path)).pipe(
 				Stream.mapEffect((response) => Effect.fromNullishOr(entries.get(response))),
-				Stream.map((entry) => ({
-					...jsonResponse(entry),
-					hasNext: Headers.parseLink(entry.headers.link ?? "").some(({ rel }) => rel.includes("next")),
-				})),
+				Stream.map(
+					(entry): GitHubPage => ({
+						...jsonResponse(entry),
+						hasNext: Headers.parseLink(entry.headers.link ?? "").some(({ rel }) => rel.includes("next")),
+					}),
+				),
 				Stream.provideContext(context),
 			),
 		);

@@ -1,6 +1,6 @@
 import { Effect, Option, Schema, Stream } from "effect";
 import type { jsonResponse } from "#json.ts";
-import type { ListOptions } from "#pagedLists.ts";
+import type { ListOptions } from "#ListOptions.ts";
 
 export function decodePages<TSchema extends Schema.Constraint, E, R>(
 	pages: Stream.Stream<ReturnType<typeof jsonResponse> & { readonly hasNext: boolean }, E, R>,

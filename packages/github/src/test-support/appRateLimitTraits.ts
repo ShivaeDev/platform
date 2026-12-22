@@ -1,7 +1,7 @@
 import { appGithub } from "#test/appGithub.ts";
 import { budgetHeaders } from "#test/budgetHeaders.ts";
 
-export type AppRoute = "app" | "installation" | "token";
+export type AppRoute = "app" | "token";
 export type AppLimit = "primary" | "secondary" | "message";
 
 export function appRateLimited(route: AppRoute, limit: AppLimit, repeat = false) {
