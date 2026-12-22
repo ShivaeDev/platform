@@ -186,13 +186,7 @@ declare module "@shivaedev/react/client/module.ts" {
 
 `AuthActions` and `AppSession` are the application's types: the auth actions need a `signOut` atom, and the session is a `PermissionSession` whose user has an `id`. Without the declaration, `auth` is `{ signOut }` and `session` that minimal session.
 
-The callback's second argument is the module's connection, whose `runtime` is the `AtomRuntime` the app's contract clients run on. A screen that reads only time, such as one that calls `useNow`, takes it from there, so it follows the clock the app's client runs on, a story's test clock included, without borrowing an operation it does not call:
-
-```tsx
-export const clockModule = clientModule({}, (_clients, { runtime }) => ({
-	routes: (root) => [createRoute({ component: () => <Countdown runtime={runtime} />, getParentRoute: () => root, path: "/countdown" })],
-}));
-```
+The callback's second argument is the module's connection, whose `runtime` is the `AtomRuntime` the app's contract clients run on, for a module that dispatches an Effect of its own with `{ run, runtime }`.
 
 A module may also carry parts that another package reads, given as the third argument, `clientModule(contracts, connect, extensions)`. That package adds each part to the `ModuleExtensions` interface of `@shivaedev/react/client/module.ts` with a `declare module` block, so the module's type keeps the literal value and an unknown part does not compile, while `@shivaedev/react` never imports the package. `@shivaedev/admin` adds the `admin` part this way.
 
@@ -871,7 +865,7 @@ const rename = useAction(api.rename, {
 
 `api` belongs to the application. Input, success, typed failure and runtime requirements are inferred from the command. Use `notices` for success notices and `failures` for the wording of a failure. The optional synchronous `onSuccess(value, input)` and `onFailure(error, input)` callbacks are also available for application completion work. They run inside each invocation using the latest committed callbacks and that invocation's input and outcome. Rerendering a result does not replay completion, and an abandoned render cannot replace the committed callback. A callback that throws becomes a native defect; it does not call `onFailure` as a domain rejection.
 
-The command's identity is the native action atom, or the operation's `run` function and `runtime`. A bound command such as `api.rename` keeps both; memoize a custom `run` in `{ run, runtime }` with `useCallback` or `useMemo`. A `run` written inline in the component is a new command on every render, and React stops the component with `Too many re-renders`. Changing the command on a mounted control keeps `pending` true until its outgoing request settles. Its result, data and cause stay with the outgoing command: a refusal or success from Launch never appears on a replacement Resume control. Resume dispatches its own function and input. Completion callbacks for the outgoing runtime command stop when it is replaced; callbacks for the same command still use the latest committed props.
+The operation's `run` may be written inline and close over changing props: a dispatch calls the `run` of the latest committed render, and its notices and `failures` stay those of that moment, so a refused Launch is worded as Launch although the control shows Resume by then. The control stays `pending` until the outgoing command answers. Its result, data and cause stay until the next dispatch, so give a control that stands for another record a `key`.
 
 The hook calls the supplied Effect once. Completion comes with the command's reply and does not wait for the live queries it changed to show the server's state; [`usePendingCommand`](#commands-with-a-pending-display-value) holds its value until they do. Undo payloads, expected versions and presentation text stay in the application.
 
@@ -901,30 +895,13 @@ function EnabledToggle({ row }: { readonly row: { readonly id: number; readonly 
 }
 ```
 
-The example assumes a bound `api.toggle` that takes `{ id, enabled }`. Its `run` and `runtime` are the command's identity and must stay the same between renders, as for `useAction`. Each use of the hook owns its action state, so one row can fail while another keeps its requested display.
+The example assumes a bound `api.toggle` that takes `{ id, enabled }`. Its `run` may be written inline, as for `useAction`. Each use of the hook owns its action state, so one row can fail while another keeps its requested display.
 
 `command.value` changes on dispatch and holds the requested value until the command is [reflected](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md#when-a-commands-change-is-on-the-screen): every live query open on the connection shows the server's state after it. A switch backed by a live query therefore does not fall back to the old server value between the command's reply and the server's update, and a command that changes nothing frees the switch without an update. `pending` covers that whole interval, and `result`, `data` and `cause` settle when it ends. After the hold ends, `value` follows the server again, even if it differs from the requested value. A command failure immediately returns to the server value and remains typed in `result` and `cause`, just as with `useAction`. This binding holds a display value; it applies no optimistic update and does not write to the query cache.
 
 #### Trace an action across RPCs
 
-Editor saves and create submissions automatically run their save Effect in a fresh `ui.submit` trace. For custom actions, wrap the Effect that performs the action with `actionTrace` before giving it to a native atom:
-
-```ts
-import { Effect } from "effect";
-import { actionTrace } from "@shivaedev/react/actionTrace.ts";
-
-const save = OrdersClient.runtime.fn((input: OrderInput) =>
-	actionTrace(
-		Effect.gen(function* () {
-			yield* api.validate.run(input);
-			return yield* api.save.run(input);
-		}),
-		"ui.saveOrder",
-	),
-);
-```
-
-`OrdersClient`, `OrderInput` and `api` belong to the application. Dispatch `save` with `useAction(save)`. `actionTrace(effect, name?)` preserves the Effect's result, typed error and service requirements; its default span name is `ui.action`. Each execution starts a fresh trace, and RPCs run inside that Effect share it, including across asynchronous boundaries. Native atoms continue to own execution and cancellation. `useAction` also accepts ordinary native action atoms; wrap composite action Effects to group their RPCs.
+Every save of `useEditor` and `useCreate` runs in a fresh trace named `ui.submit`, and every command dispatched through `useAction` or `usePendingCommand`, as well as the action of a notice, in one named `ui.action`. All RPCs of a composite `run` share its trace, including across asynchronous boundaries. A native action atom given to `useAction` keeps the trace its own Effect opens.
 
 With native `RpcClient.layerProtocolHttp` and `FetchHttpClient.layer` as the browser RPC protocol, Effect sends the trace in the W3C `traceparent` HTTP header on each request. On the `appHost` of `@shivaedev/server`, each RPC's server span joins that trace with a `request.id` attribute, and the SQL its handler runs joins it too. Wrap a handler's enqueue in an application-named producer span, such as `Effect.withSpan("Receipt.enqueue", { kind: "producer" })`, to show it in the action's trace. Each worker attempt runs in its own trace, linked back to that span; [jobs' tracing](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md#follow-a-job-in-traces) describes the job span.
 
@@ -1175,27 +1152,27 @@ const query = Atom.swr(atom, {
 
 #### Read the current time
 
-`useNow(interval, runtime?)` from `@shivaedev/react/client/useNow.ts` returns epoch milliseconds from Effect's `Clock` and re-renders at the given interval in milliseconds. Pass the component's atom runtime to use its clock:
+`useNow(interval)` from `@shivaedev/react/client/useNow.ts` returns epoch milliseconds and re-renders at the given interval in milliseconds:
 
 ```ts
 import { useNow } from "@shivaedev/react/client/useNow.ts";
 
-const now = useNow(60_000, client.runtime);
+const now = useNow(60_000);
 const minutesAgo = Math.floor((now - savedAt) / 60_000);
 ```
 
-Without a runtime it uses a native empty atom runtime. Stories supply a runtime with their TestClock service so advancing that clock updates the rendered time.
+`useNow`, `useDebouncedValue`, `useDelay` and `useClock` read the clock of the app's connection, as `useConnectionStatus` does: under `SessionApp` nothing is passed, and a screen without it renders under a `ConnectionProvider`. A story whose client runs on its TestClock therefore moves every screen when it advances that clock.
 
 #### Debounce and delay on the runtime clock
 
-`useDebouncedValue(value, duration, runtime?)` from `@shivaedev/react/client/useDebouncedValue.ts` returns the initial value immediately, then retains the previous value until input stops changing for the duration. A changed value or duration restarts the pending window. The timer runs on the atom runtime's Effect `Clock`, and its observed native `AsyncResult` stays waiting throughout that window, so `screenPending()` includes it when settling a story.
+`useDebouncedValue(value, duration)` from `@shivaedev/react/client/useDebouncedValue.ts` returns the initial value immediately, then retains the previous value until input stops changing for the duration. A changed value or duration restarts the pending window. Its observed native `AsyncResult` stays waiting throughout that window, so `screenPending()` includes it when settling a story.
 
 ```tsx
 import { useDebouncedValue } from "@shivaedev/react/client/useDebouncedValue.ts";
 import { useDelay } from "@shivaedev/react/client/useDelay.ts";
 
-const query = useDebouncedValue(search, "300 millis", client.runtime);
-const press = useDelay("450 millis", client.runtime);
+const query = useDebouncedValue(search, "300 millis");
+const press = useDelay("450 millis");
 
 <button
 	onPointerDown={() => press.start(() => selectRow(id))}
@@ -1207,24 +1184,24 @@ const press = useDelay("450 millis", client.runtime);
 </button>;
 ```
 
-`useDelay(duration, runtime?)` schedules one callback with `start(callback)` and exposes `pending` and `cancel()`. Starting again replaces the pending callback. Changing the duration cancels it. Unmounting cancels both hooks' timers. Without a runtime, each hook uses a native empty atom runtime with Effect's default Clock. Pass the application's runtime so stories can control the same clock, and cancel a long press on the pointer events appropriate for the application's interaction.
+`useDelay(duration)` schedules one callback with `start(callback)` and exposes `pending` and `cancel()`. Starting again replaces the pending callback. Changing the duration cancels it. Unmounting cancels both hooks' timers. Cancel a long press on the pointer events appropriate for the application's interaction.
 
 In a story kit, acquire `watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` and pass it both to the atom runtime's Clock Layer and the screen driver's `clock` option. With `pending: screenPending()` for that registry and `reactAct`, typing followed by `settle()` advances registered sleeps inside `act` until the debounce and resulting work finish. Kit verbs need no debounce duration. To check a long-press boundary explicitly, run that clock's `adjust(duration)` inside `act` in a verb that accepts the elapsed duration.
 
 #### Time in callbacks
 
-`useClock(runtime?)` from `@shivaedev/react/client/adapters/useClock.ts` returns a `now()` callback that reads epoch milliseconds from the supplied atom runtime's Clock when called, so it can be used in state initializers and event handlers:
+`useClock()` from `@shivaedev/react/client/adapters/useClock.ts` returns a `now()` callback that reads epoch milliseconds when called, so it can be used in state initializers and event handlers:
 
 ```tsx
 import { useState } from "react";
 import { useClock } from "@shivaedev/react/client/adapters/useClock.ts";
 
-const now = useClock(client.runtime);
+const now = useClock();
 const [createdAt] = useState(now);
 const stamp = () => ({ at: now() });
 ```
 
-These lines belong inside a component; `client` is the application's atom client. Stories pass a runtime containing their test Clock. The hook uses native atom suspense while the runtime builds. Without a runtime, it uses a shared native runtime with Effect's default Clock and `clientCrypto` from `@shivaedev/react/client/crypto.ts`, which merges Effect's Web Crypto `SecureRandom` and `Digest` Layers. Provide that Layer to an application's runtime when it needs browser crypto.
+These lines belong inside a component. An application whose runtime needs browser crypto provides `clientCrypto` from `@shivaedev/react/client/crypto.ts`, which merges Effect's Web Crypto `SecureRandom` and `Digest` Layers.
 
 #### Render tests in happy-dom
 
