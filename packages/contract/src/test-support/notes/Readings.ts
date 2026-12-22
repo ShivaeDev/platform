@@ -1,12 +1,17 @@
 import { Context, Effect, Latch, Queue } from "effect";
+import { NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+
+export type ListsFault = "are being moved" | "cannot be reached" | "break the server";
 
 const make = Effect.gen(function* () {
 	const answers = yield* Latch.make(true);
 	const saves = yield* Latch.make(true);
+	const replies = yield* Latch.make(true);
+	const catchUps = yield* Latch.make(true);
 	const waiting = yield* Queue.unbounded<string>();
 	const read: string[] = [];
-	const broken = new Set<string>();
-	return { answers, broken, read, saves, waiting };
+	const lists: { fault: ListsFault | undefined } = { fault: undefined };
+	return { answers, catchUps, lists, read, replies, saves, waiting };
 });
 
 // Whose notes a handler has read, in order. A refused person must leave no line here.
@@ -26,7 +31,32 @@ export const reading = Effect.fnUntraced(function* <A, E, R>(question: string, r
 	return found;
 });
 
-export const saving = Readings.use(({ saves, waiting }) => {
-	const waits = saves.isOpen() ? Effect.void : Queue.offer(waiting, "a change to save");
-	return Effect.andThen(waits, saves.await);
+function held(gate: "catchUps" | "replies" | "saves", what: string) {
+	return Readings.use((readings) => {
+		const waits = readings[gate].isOpen() ? Effect.void : Queue.offer(readings.waiting, what);
+		return Effect.andThen(waits, readings[gate].await);
+	});
+}
+
+export const saving = held("saves", "a change to save");
+export const replying = held("replies", "the answer to a saved change");
+export const catchingUp = held("catchUps", "the end of a catch-up");
+
+function listsFail(fault: ListsFault) {
+	switch (fault) {
+		case "are being moved":
+			return Effect.fail(new NotFound({ message: "Your lists are being moved" }));
+		case "cannot be reached":
+			return Effect.fail(new ServiceUnavailable({ message: "Your lists are out of reach" }));
+		case "break the server":
+			return Effect.die(new Error("disk /var/notes is full"));
+	}
+}
+
+export const listsReachable = Effect.fnUntraced(function* (person: string) {
+	const { lists, read } = yield* Readings;
+	if (lists.fault !== undefined) {
+		read.push(`${person}'s lists in vain`);
+		yield* listsFail(lists.fault);
+	}
 });

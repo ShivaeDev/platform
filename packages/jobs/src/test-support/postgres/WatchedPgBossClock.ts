@@ -14,7 +14,8 @@ export class WatchedPgBossClock extends TestClock {
 	override setTimeout(...[wake, millis]: Parameters<TestClock["setTimeout"]>): ReturnType<TestClock["setTimeout"]> {
 		const timer = super.setTimeout(wake, millis);
 		this.delays.push(millis);
-		notifyWork(this.#work);
+		// pg-boss can wake a worker only once this call has returned, and a wake before that is lost.
+		queueMicrotask(() => notifyWork(this.#work));
 		return timer;
 	}
 }

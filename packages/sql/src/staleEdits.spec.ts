@@ -20,6 +20,21 @@ versions.it(
 );
 
 versions.it(
+	"changing one column of a document counts as an edit: it has a new version and update time, and an old version is refused",
+	[documentSaved("Draft")],
+	function* ({ clockAt, document, documentUpdatedAt, renameDocumentOnly }) {
+		yield* clockAt("2026-04-02T12:30:00.000Z");
+
+		yield* outcomes([
+			["an edit from version 0", () => renameDocumentOnly(0, "Published"), "saved at version 1"],
+			["another from version 0", () => renameDocumentOnly(0, "Stale"), "failed with a stale version conflict for 1 at version 0"],
+			["document", () => document(), { lockVersion: 1, name: "Published" }],
+			["updated at", () => documentUpdatedAt(), "2026-04-02T12:30:00.000Z"],
+		]);
+	},
+);
+
+versions.it(
 	"of two people who edit the same version at once, one saves and the other is told",
 	[documentSaved("Draft")],
 	function* ({ raceEndings, storedDocumentWriter, writersRace }) {

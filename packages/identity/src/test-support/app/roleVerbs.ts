@@ -12,15 +12,6 @@ const ClientSession = Schema.fromJsonString(
 );
 
 export function roleVerbs(host: Host, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
-	const page = Effect.fnUntraced(function* (caller: Caller, path: string, method: "GET" | "POST") {
-		const response = yield* Effect.promise(() => fetch(`${host.baseUrl}${path}`, { headers: headersOf(caller), method }));
-		const body = yield* Effect.promise(() => response.text());
-		return { body, status: response.status };
-	});
-	const opensPage = Effect.fnUntraced(function* (caller: Caller, path: string) {
-		const { body, status } = yield* page(caller, path, "GET");
-		return status === HttpStatus.fromLiteral("OK") ? body : `HTTP ${status}`;
-	});
 	return {
 		clientSession: Effect.fnUntraced(function* (caller: Caller) {
 			tell(`the page of ${words(caller)} asks who is signed in`);
@@ -35,27 +26,17 @@ export function roleVerbs(host: Host, { account, headersOf, named, words }: Call
 					.filter(({ message }) => message === HANDLER_RAN)
 					.map(({ annotations }) => `${annotations.door}: ${named(String(annotations.userId))}`),
 			),
-		// The calls and pages behind a permission, each answered with whom it served or why it refused.
+		// The calls behind a permission, each answered with whom it served or why it refused.
 		opensEveryDoor: Effect.fnUntraced(function* (caller: Caller) {
 			tell(`${words(caller)} tries every door that asks for a permission`);
 			const rpc = yield* client(host, headersOf(caller));
 			return {
 				books: yield* answered(rpc("books.read", undefined)),
-				frontPage: yield* opensPage(caller, "/front"),
 				notes: yield* answered(rpc("notes.read", undefined)),
-				notesPage: yield* opensPage(caller, "/notes"),
 				sessions: yield* answered(Effect.as(rpc("identity.sessions.list", { limit: 1 }), "listed")),
 				shredder: yield* answered(rpc("notes.shred", undefined)),
 			};
 		}),
-		opensLockedNote: (caller: Caller) => {
-			tell(`${words(caller)} opens the page of a locked note`);
-			return page(caller, "/notes/locked", "GET");
-		},
-		postsNote: (caller: Caller) => {
-			tell(`${words(caller)} posts to the notes page`);
-			return page(caller, "/notes", "POST");
-		},
 		// The archive checks inside its handler and the desk before it, by the account that the call names.
 		readsNotesOf: Effect.fnUntraced(function* (caller: Caller, name: string) {
 			tell(`${words(caller)} reads ${name}'s archive and desk`);
