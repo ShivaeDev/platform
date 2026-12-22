@@ -30,10 +30,6 @@ export const permissiveUmask = application.trait("workspace", "the user's umask 
 	engine.environment.push("NODE_OPTIONS=--import=data:text/javascript,process.umask(0o022)");
 });
 
-export const realSetup = application.trait("installation", "pnpm run setup installs the workspace Quality engine and its hook", (engine) => {
-	engine.options = { ...engine.options, realSetup: true };
-});
-
 export const linkedPackageScripts = application.trait(
 	"installation",
 	"package scripts start with linked workspace dependencies and synced skills",
@@ -55,7 +51,7 @@ export function qualityGateExits(code: number) {
 		"installation",
 		`pnpm run setup installs the workspace Quality engine and its hook; Quality's format, baseline prune and pre-commit gate only record that they ran, and the gate exits with ${code}`,
 		(engine) => {
-			engine.options = { ...engine.options, realSetup: true, stubbedQualityExit: code };
+			engine.options = { ...engine.options, stubbedQualityExit: code };
 		},
 	);
 }
