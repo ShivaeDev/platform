@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.58.0 - 2026-12-22
+
+### Changed
+
+- Behind `TRUSTED_PROXY`, the host compares a page's Origin with `X-Forwarded-Proto` and `X-Forwarded-Host` as they are written, so the proxy must pass on the Host that the browser sent, without an added `:443`. A phone app, a listed frontend and a caller without an Origin are no longer refused when these headers are missing or hold more than one value.
+
+### Breaking
+
+- `betterAuthMount` serves only the Better Auth addresses that the declaration needs and answers every other one with HTTP 404. Without `emailAndPassword` the password, email-change and reset addresses are closed, and without a provider the social sign-in addresses are. Every other plugin that you declare keeps its own addresses. Delete the `disabledPaths` that closed password, account-linking or admin addresses by hand.
+- `preset: "provider-only"` is gone. Delete it: an application that declares only `socialProviders` gets the same closed addresses. The preset also removed provider tokens from new accounts and turned the account cookie off. An application that wants no stored tokens removes them in `databaseHooks.account`.
+- No application serves the Better Auth admin plugin's addresses, `/link-social`, `/unlink-account`, `/list-accounts`, `/account-info`, `/get-access-token`, `/refresh-token`, `/verify-password` or `/ok` any more. Call `auth.api` on the server instead.
+- `server/trustedProxyRanges.ts` is gone. Ask `trustedProxyPeer(trustedProxy)` from `server/adapters/local.ts` whether an address is a trusted proxy.
+
 ## 0.57.1 - 2026-12-22
 
 ### Changed

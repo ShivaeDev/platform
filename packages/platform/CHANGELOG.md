@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.76.0 - 2026-12-22
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.37.4 to 0.37.5.
+- Update `@shivaedev/agent-opencode` from 0.7.8 to 0.7.9.
+- Update `@shivaedev/discord` from 0.9.6 to 0.9.7.
+- Update `@shivaedev/email` from 0.12.3 to 0.12.4.
+- Update `@shivaedev/github` from 0.28.1 to 0.28.2.
+- Update `@shivaedev/http` from 0.18.1 to 0.19.0.
+- Update `@shivaedev/identity` from 0.57.1 to 0.58.0.
+- Update `@shivaedev/jobs` from 0.56.0 to 0.57.0.
+- Update `@shivaedev/mcp` from 0.16.1 to 0.16.2.
+- Update `@shivaedev/native` from 0.12.1 to 0.12.2.
+- Update `@shivaedev/push` from 0.1.2 to 0.1.3.
+- Update `@shivaedev/react` from 0.81.2 to 0.81.3.
+- Update `@shivaedev/server` from 0.61.1 to 0.62.0.
+- Update `@shivaedev/webhooks` from 0.15.11 to 0.15.12.
+
+### Breaking
+
+- `@shivaedev/jobs`: `PgBossInspection` moves from `server/inspection.ts` to `server/PgBossInspection.ts`. It loses `snapshot`, `queue` and `schemaVersion`, and the types `SnapshotQueue` and `UnfinishedJob`. Only the test controls read them. Use `jobs(queue)` for stored jobs and `health(queues)` for counts.
+- `@shivaedev/server`: `adapters/makePlatformRuntime.ts` is gone. It carried Effect services into hosts outside Platform. Make the runtime with Effect's `ManagedRuntime.make(layer)`, which has the same `runPromise`, `runPromiseExit`, `contextEffect` and `dispose`. A Promise callback that needs the services of its request takes them with `Effect.context()` and runs with `Effect.runPromiseWith(services)`.
+- `@shivaedev/server`: `subscriptionSignal.ts` is gone. It joined the abort signals of a request that a host outside Platform served. `appHost` interrupts a handler when its client disconnects; elsewhere join signals with `AbortSignal.any`.
+- `@shivaedev/server`: `MAX_BODY_SIZE` and `config.maxBodySize` take 1 to 2147483647 bytes, and any other value stops the start with a config error. Zero used to refuse every call, and a larger number was accepted. Set the size of the largest call you want to allow.
+- `@shivaedev/identity`: `betterAuthMount` serves only the Better Auth addresses that the declaration needs and answers every other one with HTTP 404. Without `emailAndPassword` the password, email-change and reset addresses are closed, and without a provider the social sign-in addresses are. Every other plugin that you declare keeps its own addresses. Delete the `disabledPaths` that closed password, account-linking or admin addresses by hand.
+- `@shivaedev/identity`: `preset: "provider-only"` is gone. Delete it: an application that declares only `socialProviders` gets the same closed addresses. The preset also removed provider tokens from new accounts and turned the account cookie off. An application that wants no stored tokens removes them in `databaseHooks.account`.
+- `@shivaedev/identity`: No application serves the Better Auth admin plugin's addresses, `/link-social`, `/unlink-account`, `/list-accounts`, `/account-info`, `/get-access-token`, `/refresh-token`, `/verify-password` or `/ok` any more. Call `auth.api` on the server instead.
+- `@shivaedev/http`: `server/adapters/proxyRanges.ts` is gone. `proxyAddresses` from `server/adapters/trustedProxy.ts` turns the same list into Node's `BlockList`, which matches IPv4-mapped addresses by itself.
+- `@shivaedev/identity`: `server/trustedProxyRanges.ts` is gone. Ask `trustedProxyPeer(trustedProxy)` from `server/adapters/local.ts` whether an address is a trusted proxy.
+- `@shivaedev/jobs`: `changes` of `PgBossInspection` takes no queue and signals a change in any queue. Read the queue that you watch again after each signal.
+- `@shivaedev/server`: `trustedOrigin.ts` is gone. Its `trustedOrigin(origin, trusted)` is `trusted.includes(origin)`.
+
 ## 0.75.0 - 2026-12-22
 
 ### Changed

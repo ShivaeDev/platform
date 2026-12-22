@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.62.0 - 2026-12-22
+
+### Changed
+
+- The warning for an oversized socket message no longer carries `rpc.messageSize`, which always read `unknown`. `rpc.maxBodySize` and `url.path` stay.
+- In a working directory without a `node_modules` folder, each development start now records its traces to a new temporary folder, and the log line at startup names the file. Before, the folder stayed the same across restarts. Set `PLATFORM_TRACE_STORE` to keep one file.
+
+### Fixed
+
+- A crash in an RPC middleware fails only its own call, and the client gets `InternalServerError`, as it does when a handler crashes. The client used to get the crash's name and message, and every other call on the same connection failed with it.
+
+### Breaking
+
+- `adapters/makePlatformRuntime.ts` is gone. It carried Effect services into hosts outside Platform. Make the runtime with Effect's `ManagedRuntime.make(layer)`, which has the same `runPromise`, `runPromiseExit`, `contextEffect` and `dispose`. A Promise callback that needs the services of its request takes them with `Effect.context()` and runs with `Effect.runPromiseWith(services)`.
+- `subscriptionSignal.ts` is gone. It joined the abort signals of a request that a host outside Platform served. `appHost` interrupts a handler when its client disconnects; elsewhere join signals with `AbortSignal.any`.
+- `MAX_BODY_SIZE` and `config.maxBodySize` take 1 to 2147483647 bytes, and any other value stops the start with a config error. Zero used to refuse every call, and a larger number was accepted. Set the size of the largest call you want to allow.
+- `trustedOrigin.ts` is gone. Its `trustedOrigin(origin, trusted)` is `trusted.includes(origin)`.
+
 ## 0.61.1 - 2026-12-22
 
 ### Changed

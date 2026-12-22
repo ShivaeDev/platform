@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.57.0 - 2026-12-22
+
+### Breaking
+
+- `PgBossInspection` moves from `server/inspection.ts` to `server/PgBossInspection.ts`. It loses `snapshot`, `queue` and `schemaVersion`, and the types `SnapshotQueue` and `UnfinishedJob`. Only the test controls read them. Use `jobs(queue)` for stored jobs and `health(queues)` for counts.
+- `changes` of `PgBossInspection` takes no queue and signals a change in any queue. Read the queue that you watch again after each signal.
+
 ## 0.56.0 - 2026-12-22
 
 ### Changed
