@@ -86,6 +86,7 @@ void Effect.runPromise(start);
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
 - **`Effect.never` keeps the app running.** When the scope closes, the app lets go of the phone.
 - **`showStartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button.
+- **Add [browser traces](https://github.com/ShivaeDev/platform/tree/main/packages/react#browser-traces) in `startApp`**, before the first render. At the top of a module the page may not know its host yet, and the traces do not reach it.
 
 `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 
