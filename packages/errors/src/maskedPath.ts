@@ -3,7 +3,7 @@
 const IDENTIFIER = /[\d@%]|^[^/]{33,}$/u;
 const PATH_CHARACTER = /[\w.~%@-]/u;
 
-export function isIdentifierSegment(segment: string): boolean {
+function isIdentifierSegment(segment: string): boolean {
 	return IDENTIFIER.test(segment);
 }
 
