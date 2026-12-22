@@ -1,27 +1,27 @@
-import ts from "typescript";
-import { returnValues } from "#rules/stories/returnValues.ts";
+import { getCombinedModifierFlags, isCallExpression, isTypeReferenceNode, ModifierFlags, type SignatureDeclaration } from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { signatureDeclaration } from "#compiler/nodes.ts";
+import { propertyOf, symbolAt, targetOf } from "#compiler/symbols.ts";
+import { returnValues } from "#ts7/rules/stories/returnValues.ts";
 
-function declaredLayer(checker: ts.TypeChecker, declaration: ts.Signature["declaration"]): boolean {
+function declaredLayer(checker: Checker, declaration: SignatureDeclaration | undefined): boolean {
 	const type = declaration?.type;
-	if (type === undefined || !ts.isTypeReferenceNode(type)) {
+	if (type === undefined || !isTypeReferenceNode(type)) {
 		return false;
 	}
-	const symbol = checker.getSymbolAtLocation(type.typeName);
+	const symbol = symbolAt(checker, type.typeName);
 	if (symbol === undefined) {
 		return false;
 	}
-	const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-	return checker.getDeclaredTypeOfSymbol(target).getProperty("~effect/Layer") !== undefined;
+	const target = targetOf(checker, symbol);
+	return propertyOf(checker.getDeclaredTypeOfSymbol(target), "~effect/Layer") !== undefined;
 }
 
-export function layerConstructor(checker: ts.TypeChecker, declaration: NonNullable<ts.Signature["declaration"]>): boolean {
+export function layerConstructor(checker: Checker, declaration: SignatureDeclaration): boolean {
 	if (declaredLayer(checker, declaration)) {
 		return true;
 	}
-	if (
-		ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Async
-		|| ("asteriskToken" in declaration && declaration.asteriskToken !== undefined)
-	) {
+	if (getCombinedModifierFlags(declaration) & ModifierFlags.Async || ("asteriskToken" in declaration && declaration.asteriskToken !== undefined)) {
 		return false;
 	}
 	const returns = returnValues(declaration);
@@ -30,11 +30,11 @@ export function layerConstructor(checker: ts.TypeChecker, declaration: NonNullab
 	return (
 		returns.length > 0
 		&& returns.every((value) => {
-			if (value === undefined || !ts.isCallExpression(value)) {
+			if (value === undefined || !isCallExpression(value)) {
 				return false;
 			}
 			const signatures = checker.getTypeAtLocation(value.expression).getCallSignatures();
-			return signatures.length > 0 && signatures.every((signature) => declaredLayer(checker, signature.declaration));
+			return signatures.length > 0 && signatures.every((signature) => declaredLayer(checker, signatureDeclaration(signature)));
 		})
 	);
 }

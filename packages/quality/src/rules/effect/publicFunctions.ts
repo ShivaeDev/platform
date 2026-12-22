@@ -1,11 +1,27 @@
-import ts from "typescript";
+import {
+	type CallExpression,
+	type Declaration,
+	isBindingElement,
+	isCallExpression,
+	isClassDeclaration,
+	isExportAssignment,
+	isFunctionDeclaration,
+	isInterfaceDeclaration,
+	isVariableDeclaration,
+	type Node,
+	type SourceFile,
+	type VariableDeclaration,
+} from "@typescript/native/ast";
+import type { Checker, Type, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
 import { ownsParameters } from "#rules/effect/ownsParameters.ts";
 
-export function publicFunctions(sources: readonly ts.SourceFile[], checker: ts.TypeChecker, surface: (type: ts.Type) => void): void {
+export function publicFunctions(sources: readonly SourceFile[], checker: Checker, surface: (type: Type) => void): void {
 	const local = new Set(sources);
 	const owned = ownsParameters(checker, local);
-	const visited = new Set<ts.Symbol>();
-	function wrapped(value: ts.CallExpression): void {
+	const visited = new Set<TypeScriptSymbol>();
+	function wrapped(value: CallExpression): void {
 		if (checker.getTypeAtLocation(value).getCallSignatures().length === 0) {
 			return;
 		}
@@ -14,55 +30,55 @@ export function publicFunctions(sources: readonly ts.SourceFile[], checker: ts.T
 		}
 	}
 
-	function variable(declaration: ts.VariableDeclaration, symbol: ts.Symbol): void {
-		surface(checker.getTypeOfSymbol(symbol));
-		if (declaration.initializer !== undefined && ts.isCallExpression(declaration.initializer)) {
+	function variable(declaration: VariableDeclaration, symbol: TypeScriptSymbol): void {
+		surface(typeOf(checker, symbol));
+		if (declaration.initializer !== undefined && isCallExpression(declaration.initializer)) {
 			wrapped(declaration.initializer);
 		}
 	}
 
-	function declarationSurface(declaration: ts.Declaration, target: ts.Symbol): void {
+	function declarationSurface(declaration: Declaration, target: TypeScriptSymbol): void {
 		if (!(local.has(declaration.getSourceFile()) && owned(declaration))) {
 			return;
 		}
-		if (ts.isBindingElement(declaration)) {
-			surface(checker.getTypeOfSymbol(target));
+		if (isBindingElement(declaration)) {
+			surface(typeOf(checker, target));
 		}
-		if (ts.isExportAssignment(declaration)) {
+		if (isExportAssignment(declaration)) {
 			surface(checker.getTypeAtLocation(declaration.expression));
 		}
-		if (ts.isInterfaceDeclaration(declaration)) {
+		if (isInterfaceDeclaration(declaration)) {
 			surface(checker.getDeclaredTypeOfSymbol(target));
 		}
-		if (ts.isFunctionDeclaration(declaration) || ts.isClassDeclaration(declaration)) {
-			surface(checker.getTypeOfSymbol(target));
+		if (isFunctionDeclaration(declaration) || isClassDeclaration(declaration)) {
+			surface(typeOf(checker, target));
 		}
-		if (ts.isVariableDeclaration(declaration)) {
+		if (isVariableDeclaration(declaration)) {
 			variable(declaration, target);
 		}
 	}
-	function exported(symbol: ts.Symbol | undefined): void {
+	function exported(symbol: TypeScriptSymbol | undefined): void {
 		if (symbol === undefined) {
 			return;
 		}
-		const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+		const target = targetOf(checker, symbol);
 		if (visited.has(target)) {
 			return;
 		}
 		visited.add(target);
-		for (const declaration of target.declarations ?? []) {
+		for (const declaration of declarationsOf(target)) {
 			declarationSurface(declaration, target);
 		}
 	}
-	function publicClasses(node: ts.Node): void {
-		if (ts.isClassDeclaration(node) && node.name !== undefined && owned(node)) {
+	function publicClasses(node: Node): void {
+		if (isClassDeclaration(node) && node.name !== undefined && owned(node)) {
 			surface(checker.getTypeAtLocation(node.name));
 		}
-		ts.forEachChild(node, publicClasses);
+		node.forEachChild(publicClasses);
 	}
 	for (const source of sources) {
 		publicClasses(source);
-		const module = checker.getSymbolAtLocation(source);
+		const module = symbolAt(checker, source);
 		for (const symbol of module === undefined ? [] : checker.getExportsOfModule(module)) {
 			exported(symbol);
 		}

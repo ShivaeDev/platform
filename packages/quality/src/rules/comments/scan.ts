@@ -1,6 +1,14 @@
-import ts from "typescript";
+import {
+	type CommentRange,
+	getLeadingCommentRanges,
+	getTrailingCommentRanges,
+	type Node,
+	SyntaxKind,
+	type SourceFile as TypeScriptSourceFile,
+} from "@typescript/native/ast";
+import { Effect } from "effect";
+import { readTrees } from "#compiler/readTrees.ts";
 import type { SourceFile } from "#rule.ts";
-import { parseAlone } from "#rules/parse.ts";
 
 export interface SourceComment {
 	readonly body: readonly string[];
@@ -13,20 +21,20 @@ export interface SourceComment {
 
 const DECLARATION = /\.d\.[cm]?ts$/u;
 
-function commentRanges(source: ts.SourceFile): readonly ts.CommentRange[] {
-	const ranges = new Map<number, ts.CommentRange>();
-	const jsxText: ts.Node[] = [];
-	function add(found: readonly ts.CommentRange[] | undefined) {
+function commentRanges(source: TypeScriptSourceFile): readonly CommentRange[] {
+	const ranges = new Map<number, CommentRange>();
+	const jsxText: Node[] = [];
+	function add(found: readonly CommentRange[] | undefined) {
 		for (const range of found ?? []) {
 			ranges.set(range.pos, range);
 		}
 	}
-	function visit(node: ts.Node) {
-		if (node.kind === ts.SyntaxKind.JsxText) {
+	function visit(node: Node) {
+		if (node.kind === SyntaxKind.JsxText) {
 			jsxText.push(node);
 		}
-		add(ts.getLeadingCommentRanges(source.text, node.pos));
-		add(ts.getTrailingCommentRanges(source.text, node.end));
+		add(getLeadingCommentRanges(source.text, node.pos));
+		add(getTrailingCommentRanges(source.text, node.end));
 		for (const child of node.getChildren(source)) {
 			visit(child);
 		}
@@ -46,8 +54,8 @@ export function bodyOf(kind: SourceComment["kind"], text: string): readonly stri
 				.map((line) => line.trim().replace(/^\*(?=\s|$)\s*/u, ""));
 }
 
-function toComment(source: ts.SourceFile, range: ts.CommentRange): SourceComment {
-	const kind = range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block";
+function toComment(source: TypeScriptSourceFile, range: CommentRange): SourceComment {
+	const kind = range.kind === SyntaxKind.SingleLineCommentTrivia ? "line" : "block";
 	const text = source.text.slice(range.pos, range.end);
 	const start = source.getLineAndCharacterOfPosition(range.pos);
 	const lineStart = source.getPositionOfLineAndCharacter(start.line, 0);
@@ -61,24 +69,21 @@ function toComment(source: ts.SourceFile, range: ts.CommentRange): SourceComment
 	};
 }
 
+const MARKER = /\/[/*]/u;
+
 const scanned = new WeakMap<SourceFile, readonly SourceComment[]>();
 
-// Reading every token through getChildren caches the tokens on the tree, so the scan reads its own tree rather than the run's shared one.
-function scan(file: SourceFile): readonly SourceComment[] {
-	const source = parseAlone(file);
-	return source === undefined ? [] : commentRanges(source).map((range) => toComment(source, range));
-}
+export const commentsIn = Effect.fn("Comments.commentsIn")(function* (files: readonly SourceFile[]) {
+	const unread = files.filter((file) => !scanned.has(file) && MARKER.test(file.text));
+	yield* readTrees(unread, (file, tree) =>
+		scanned.set(
+			file,
+			commentRanges(tree).map((range) => toComment(tree, range)),
+		),
+	);
+	return files.map((file) => [file, scanned.get(file) ?? []] as const);
+});
 
-export function scanComments(file: SourceFile): readonly SourceComment[] {
-	const cached = scanned.get(file);
-	if (cached !== undefined) {
-		return cached;
-	}
-	const comments = scan(file);
-	scanned.set(file, comments);
-	return comments;
-}
-
-export function commentsOf(file: SourceFile): readonly SourceComment[] {
-	return DECLARATION.test(file.path) ? [] : scanComments(file);
+export function authoredCommentsIn(files: readonly SourceFile[]) {
+	return commentsIn(files.filter((file) => !DECLARATION.test(file.path)));
 }

@@ -1,34 +1,53 @@
-import ts from "typescript";
+import {
+	type Declaration,
+	isArrowFunction,
+	isCallExpression,
+	isFunctionExpression,
+	isMethodDeclaration,
+	isObjectLiteralExpression,
+	type MethodDeclaration,
+	type Node,
+	type ParameterDeclaration,
+	SyntaxKind,
+} from "@typescript/native/ast";
+import type { Checker, Signature, Type } from "@typescript/native/sync";
+import { isClassLike, isUnionOrIntersection, signatureDeclaration } from "#compiler/nodes.ts";
+import { propertyOf, signatureAt, typeOf } from "#compiler/symbols.ts";
 
-export function foreignDeclaration(node: ts.Declaration): boolean {
+export function foreignDeclaration(node: Declaration): boolean {
 	const file = node.getSourceFile().fileName.replaceAll("\\", "/");
 	return file.includes("/node_modules/") && !/\/(?:effect|@effect|@shivaedev)\//u.test(file);
 }
 
-function methodTypes(checker: ts.TypeChecker, type: ts.Type | undefined, name: string): readonly ts.Type[] {
+export function suppliedSignature(signature: Signature | undefined): boolean {
+	const declaration = signatureDeclaration(signature);
+	return declaration !== undefined && foreignDeclaration(declaration);
+}
+
+function methodTypes(checker: Checker, type: Type | undefined, name: string): readonly Type[] {
 	if (type === undefined) {
 		return [];
 	}
-	return (type.isUnionOrIntersection() ? type.types : [type]).flatMap((part) => {
-		const property = part.getProperty(name);
-		return property === undefined ? [] : [checker.getTypeOfSymbol(property)];
+	return (isUnionOrIntersection(type) ? type.getTypes() : [type]).flatMap((part) => {
+		const property = propertyOf(part, name);
+		return property === undefined ? [] : [typeOf(checker, property)];
 	});
 }
 
-function methodType(checker: ts.TypeChecker, type: ts.Type | undefined, name: string): ts.Type | undefined {
+function methodType(checker: Checker, type: Type | undefined, name: string): Type | undefined {
 	return methodTypes(checker, type, name)[0];
 }
 
-function methodName(node: ts.MethodDeclaration): string {
+function methodName(node: MethodDeclaration): string {
 	return node.name.getText().replace(/^['"]|['"]$/gu, "");
 }
 
-function implementedMethodType(checker: ts.TypeChecker, node: ts.MethodDeclaration): ts.Type | undefined {
-	if (!ts.isClassLike(node.parent) || node.name === undefined) {
+function implementedMethodType(checker: Checker, node: MethodDeclaration): Type | undefined {
+	if (!isClassLike(node.parent) || node.name === undefined) {
 		return undefined;
 	}
 	for (const typeNode of (node.parent.heritageClauses ?? [])
-		.filter((clause) => clause.token === ts.SyntaxKind.ImplementsKeyword)
+		.filter((clause) => clause.token === SyntaxKind.ImplementsKeyword)
 		.flatMap((clause) => clause.types)) {
 		const type = methodType(checker, checker.getTypeAtLocation(typeNode), methodName(node));
 		if (type !== undefined) {
@@ -38,63 +57,59 @@ function implementedMethodType(checker: ts.TypeChecker, node: ts.MethodDeclarati
 	return undefined;
 }
 
-export function contextualCallbackType(checker: ts.TypeChecker, node: ts.Node): ts.Type | undefined {
-	if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+export function contextualCallbackType(checker: Checker, node: Node): Type | undefined {
+	if (isArrowFunction(node) || isFunctionExpression(node)) {
 		return checker.getContextualType(node);
 	}
-	if (!ts.isMethodDeclaration(node)) {
+	if (!isMethodDeclaration(node)) {
 		return undefined;
 	}
-	if (ts.isObjectLiteralExpression(node.parent)) {
+	if (isObjectLiteralExpression(node.parent)) {
 		return methodType(checker, checker.getContextualType(node.parent), methodName(node));
 	}
 	return implementedMethodType(checker, node);
 }
 
-function callbackSignatures(checker: ts.TypeChecker, type: ts.Type): readonly ts.Signature[] {
-	const members = type.isUnionOrIntersection() ? type.types : [type];
+function callbackSignatures(checker: Checker, type: Type): readonly Signature[] {
+	const members = isUnionOrIntersection(type) ? type.getTypes() : [type];
 	return members.flatMap((member) => {
 		const callable = checker.getNonNullableType(member).getCallSignatures();
 		if (callable.length > 0) {
 			return callable;
 		}
-		const handler = member.getProperty("handler");
-		return handler === undefined ? [] : callbackSignatures(checker, checker.getTypeOfSymbol(handler));
+		const handler = propertyOf(member, "handler");
+		return handler === undefined ? [] : callbackSignatures(checker, typeOf(checker, handler));
 	});
 }
 
-function contextualCallbackTypes(checker: ts.TypeChecker, node: ts.Node): readonly ts.Type[] {
-	if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+function contextualCallbackTypes(checker: Checker, node: Node): readonly Type[] {
+	if (isArrowFunction(node) || isFunctionExpression(node)) {
 		const contextual = checker.getContextualType(node);
 		return contextual === undefined ? [] : [contextual];
 	}
-	if (!ts.isMethodDeclaration(node)) {
+	if (!isMethodDeclaration(node)) {
 		return [];
 	}
-	if (ts.isObjectLiteralExpression(node.parent)) {
+	if (isObjectLiteralExpression(node.parent)) {
 		return methodTypes(checker, checker.getContextualType(node.parent), methodName(node));
 	}
-	if (!ts.isClassLike(node.parent) || node.name === undefined) {
+	if (!isClassLike(node.parent) || node.name === undefined) {
 		return [];
 	}
 	return (node.parent.heritageClauses ?? [])
-		.filter((clause) => clause.token === ts.SyntaxKind.ImplementsKeyword)
+		.filter((clause) => clause.token === SyntaxKind.ImplementsKeyword)
 		.flatMap((clause) => clause.types)
 		.flatMap((typeNode) => methodTypes(checker, checker.getTypeAtLocation(typeNode), methodName(node)));
 }
 
-export function foreignCallbackParameter(checker: ts.TypeChecker, parameter: ts.ParameterDeclaration): boolean {
+export function foreignCallbackParameter(checker: Checker, parameter: ParameterDeclaration): boolean {
 	const fn = parameter.parent;
-	if (
-		contextualCallbackTypes(checker, fn).some((type) =>
-			callbackSignatures(checker, type).some((signature) => signature.declaration !== undefined && foreignDeclaration(signature.declaration)),
-		)
-	) {
+	if (contextualCallbackTypes(checker, fn).some((type) => callbackSignatures(checker, type).some((signature) => suppliedSignature(signature)))) {
 		return true;
 	}
-	if (!((ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && ts.isCallExpression(fn.parent) && fn.parent.arguments.includes(fn))) {
+	if (!((isArrowFunction(fn) || isFunctionExpression(fn)) && isCallExpression(fn.parent) && fn.parent.arguments.includes(fn))) {
 		return false;
 	}
-	const owner = checker.getResolvedSignature(fn.parent);
-	return owner?.declaration !== undefined && foreignDeclaration(owner.declaration);
+	const owner = signatureAt(checker, fn.parent);
+	return suppliedSignature(owner);
 }

@@ -1,19 +1,47 @@
-import ts from "typescript";
-import { resolvedValue } from "#serviceModelSyntax.ts";
+import {
+	type CallExpression,
+	type Expression,
+	isCallExpression,
+	isExpression,
+	isIdentifier,
+	isParameterDeclaration,
+	type Node,
+	type ParameterDeclaration,
+	type SourceFile,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { signatureDeclaration } from "#compiler/nodes.ts";
+import type { PackageProgram } from "#compiler/packageProgram.ts";
+import { askSignatures, signatureAt, symbolAt } from "#compiler/symbols.ts";
+import { resolvedValue } from "#ts7/serviceModelSyntax.ts";
 
-export function parameterOrigins(checker: ts.TypeChecker, sources: readonly ts.SourceFile[]) {
-	let calls: Map<ts.ParameterDeclaration, (ts.Expression | undefined)[]> | undefined;
+function callsIn(source: SourceFile): readonly CallExpression[] {
+	const calls: CallExpression[] = [];
+	function visit(node: Node): void {
+		if (isCallExpression(node)) {
+			calls.push(node);
+		}
+		node.forEachChild(visit);
+	}
+	visit(source);
+	return calls;
+}
+
+export function parameterOrigins(compiled: PackageProgram, sources: readonly SourceFile[]) {
+	const { checker } = compiled;
+	let calls: Map<ParameterDeclaration, (Expression | undefined)[]> | undefined;
 	function argumentsIn() {
 		if (calls !== undefined) {
 			return calls;
 		}
-		const arguments_ = new Map<ts.ParameterDeclaration, (ts.Expression | undefined)[]>();
-		function visit(node: ts.Node): void {
-			if (ts.isCallExpression(node)) {
-				const declaration = checker.getResolvedSignature(node)?.declaration;
+		const arguments_ = new Map<ParameterDeclaration, (Expression | undefined)[]>();
+		askSignatures(compiled, sources.flatMap(callsIn));
+		function visit(node: Node): void {
+			if (isCallExpression(node)) {
+				const declaration = signatureDeclaration(signatureAt(checker, node));
 				for (const [index, parameter] of (declaration?.parameters ?? []).entries()) {
 					const argument = node.arguments[index];
-					if (!ts.isParameter(parameter)) {
+					if (!isParameterDeclaration(parameter)) {
 						continue;
 					}
 					const values = arguments_.get(parameter) ?? [];
@@ -21,7 +49,7 @@ export function parameterOrigins(checker: ts.TypeChecker, sources: readonly ts.S
 					arguments_.set(parameter, values);
 				}
 			}
-			ts.forEachChild(node, visit);
+			node.forEachChild(visit);
 		}
 		for (const source of sources) {
 			visit(source);
@@ -29,15 +57,15 @@ export function parameterOrigins(checker: ts.TypeChecker, sources: readonly ts.S
 		calls = arguments_;
 		return arguments_;
 	}
-	return (parameter: ts.ParameterDeclaration, accepts: (value: ts.Node) => boolean): boolean => originates(checker, parameter, accepts, argumentsIn);
+	return (parameter: ParameterDeclaration, accepts: (value: Node) => boolean): boolean => originates(checker, parameter, accepts, argumentsIn);
 }
 
 function originates(
-	checker: ts.TypeChecker,
-	node: ts.Node,
-	accepts: (value: ts.Node) => boolean,
-	argumentsIn: () => ReadonlyMap<ts.ParameterDeclaration, readonly (ts.Expression | undefined)[]>,
-	seen: ReadonlySet<ts.Node> = new Set(),
+	checker: Checker,
+	node: Node,
+	accepts: (value: Node) => boolean,
+	argumentsIn: () => ReadonlyMap<ParameterDeclaration, readonly (Expression | undefined)[]>,
+	seen: ReadonlySet<Node> = new Set(),
 ): boolean {
 	if (seen.has(node)) {
 		return false;
@@ -46,14 +74,14 @@ function originates(
 		return true;
 	}
 	const visited = new Set([...seen, node]);
-	if (ts.isExpression(node)) {
+	if (isExpression(node)) {
 		const value = resolvedValue(checker, node);
 		if (value !== node) {
 			return originates(checker, value, accepts, argumentsIn, visited);
 		}
 	}
-	const declared = ts.isIdentifier(node) ? checker.getSymbolAtLocation(node)?.valueDeclaration : node;
-	if (declared === undefined || !ts.isParameter(declared)) {
+	const declared = isIdentifier(node) ? symbolAt(checker, node)?.valueDeclaration?.resolve() : node;
+	if (declared === undefined || !isParameterDeclaration(declared)) {
 		return false;
 	}
 	const values = argumentsIn().get(declared) ?? [];
