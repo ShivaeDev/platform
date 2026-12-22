@@ -1,6 +1,7 @@
 import { Cause, Effect, Queue } from "effect";
 import { SqlClient } from "effect/sql";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { LIVE_SYNC } from "#liveSyncRpc.ts";
 import type { signedIn } from "#readPolicy.ts";
 import { board } from "#test/notes/Board.ts";
 import { startWithoutPolicies } from "#test/notes/host.ts";
@@ -13,6 +14,7 @@ import type { TroubleState } from "#test/trips/Trouble.ts";
 export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
 		// Somebody with a database console tells the app nothing.
+		catchUpsAsked: () => Effect.map(app.spans.names(), (names) => names.filter((name) => name === LIVE_SYNC).length),
 		changesByHand: (id: number, text: string) => {
 			tell(`somebody changes note ${id} to "${text}" by hand in the database`);
 			return SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`);
