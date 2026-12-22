@@ -226,7 +226,7 @@ Google and Apple carry only sealed text that the phone alone can open. The app a
 
 An installed app takes a newer page from your host, checks its signature and uses it at the next start. Only the page changes this way; native code and plugins still need the store.
 
-No update restarts the page while a [form](https://github.com/ShivaeDev/platform/blob/main/packages/form/README.md) on the screen holds text that is not saved. The form says so by itself, also in a dialog that is closed but still in the page: discard its text or take it out of the page when the person closes it. Text that you keep without a form is lost in a restart, so use a form wherever a person types something to save.
+No update restarts the page while a [form](https://github.com/ShivaeDev/platform/blob/main/packages/form/README.md) on the screen holds something that is not saved: a text, a picked photo or a chosen day. The form says so by itself, also in a dialog that is closed but still in the page: discard its changes or take it out of the page when the person closes it. What you keep in `useState` is lost in a restart, so use a form for everything that a person types or chooses to save.
 
 An update also waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A request that you send without your client, such as a sign-in, does not hold the update.
 

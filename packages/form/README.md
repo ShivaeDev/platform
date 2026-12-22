@@ -91,9 +91,21 @@ An untouched field shows no message until she leaves it, edits it or saves. A me
 
 `useFieldAt(order, ["address", "city"])` from `@shivaedev/form/useFieldAt.ts` binds a nested value in the same way. A path stops at an optional or nullable parent: bind the parent and replace the whole of it. A message about the form as a whole, such as two passwords that differ, is at `order.errorAt([])`; read it with `useAtomValue`.
 
+A field holds any value, not only text. A choice that she has to save, such as a picked photo or a chosen day, is a field as well, so do not keep it in `useState`:
+
+```tsx
+const NewPhoto = Schema.Struct({ day: Schema.String, photo: Schema.NullOr(Schema.File) });
+
+export function PhotoInput({ day }: { readonly day: string }) {
+	const [newPhoto] = useState(() => form(NewPhoto, { initialValues: { day, photo: null }, onSubmit: Effect.succeed }));
+	const photo = useField(newPhoto, "photo");
+	return <input accept="image/*" onChange={(event) => photo.onChange(event.target.files?.item(0) ?? null)} type="file" />;
+}
+```
+
 The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
 
-While a screen uses a form with unsaved changes, an installed app does not [restart into a new version of its page](https://github.com/ShivaeDev/platform/blob/main/packages/native/README.md#update-the-page-without-a-store-release). So do not use a form for a search or filter box, whose text nobody saves.
+While a screen uses a form with unsaved changes, an installed app does not [restart into a new version of its page](https://github.com/ShivaeDev/platform/blob/main/packages/native/README.md#update-the-page-without-a-store-release). So use one for everything that she has to save, and none for a search or filter box, which nobody saves.
 
 ### Save it
 
