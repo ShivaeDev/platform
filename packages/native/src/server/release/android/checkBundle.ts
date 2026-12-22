@@ -2,7 +2,7 @@ import { Effect, FileSystem, Option, Path } from "effect";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import { supplied } from "#projects/supplied.ts";
-import { readCertificate } from "#server/release/adapters/readCertificate.ts";
+import { certificateIn } from "#server/release/adapters/certificateIn.ts";
 import { associationProblems } from "#server/release/android/associationProblems.ts";
 import { bundleManifest } from "#server/release/android/bundleManifest.ts";
 import { bundleStrings } from "#server/release/android/bundleStrings.ts";
@@ -27,10 +27,7 @@ const signatureProblems = Effect.fn("Native.signatureProblems")(function* (file:
 		return ["it is not signed"];
 	}
 	const signer = yield* buildTool("Reading the bundle's signer", yield* javaTool("keytool"), [english, "-printcert", "-rfc", "-jarfile", file]);
-	const found = yield* readCertificate(signer.stdout);
-	return difference("its signer", Option.getOrUndefined(Option.map(found, ({ fingerprint }) => fingerprint)), certificate.fingerprint).map(
-		(problem) => `${problem}, the certificate of ${alias}`,
-	);
+	return difference("its signer", yield* certificateIn(signer.stdout), certificate).map((problem) => `${problem}, the certificate of ${alias}`);
 });
 
 // Compares the signed bundle with the declaration and the command, and answers with what a person should know of it.

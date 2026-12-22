@@ -196,12 +196,6 @@ export function keychainPassword(password: string) {
 	});
 }
 
-export function uploadCertificate(what: string, certificate: string) {
-	return given(`the upload key's certificate ${what}`, ({ keystore }) => {
-		keystore.certificate = certificate;
-	});
-}
-
 export function toolVersion(tool: "java" | "xcode", version: string) {
 	return given(`${tool} is version ${version}`, ({ versions }) => {
 		versions[tool] = version;

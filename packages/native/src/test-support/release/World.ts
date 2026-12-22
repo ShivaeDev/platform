@@ -57,7 +57,7 @@ export interface World {
 	feed: { readonly release: string | null } | number;
 	readonly folder: string;
 	readonly keychain: { identities: string[]; password: string | undefined };
-	readonly keystore: { certificate: string; readonly password: string };
+	readonly keystore: { readonly certificate: string; readonly password: string };
 	made: {
 		readonly addsClass?: string;
 		readonly build?: string;
