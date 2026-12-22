@@ -12,8 +12,7 @@ import type { AssetOptions } from "#AssetOptions.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
 import { PRERENDERED, prerenderedPages, servesMarketingHome } from "#prerenderedPages.ts";
 
-export function hostAssets(input: string | AssetOptions) {
-	const options = typeof input === "string" ? { root: input } : input;
+export function hostAssets(options: AssetOptions) {
 	return Layer.effectDiscard(
 		Effect.gen(function* () {
 			const router = yield* HttpRouter.HttpRouter;

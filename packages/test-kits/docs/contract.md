@@ -49,7 +49,7 @@ yield* reply.delivers;
 
 ## Watch the changes themselves
 
-`watchHints(stream)` from `@shivaedev/test-kits/contract/testing.ts` listens to one `$changes` stream, waits for its first result and keeps every delivery. [`settledQueries`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) counts the runs of a query that a screen has mounted.
+`watchHints(stream)` from `@shivaedev/test-kits/contract/testing.ts` listens to one `$changes` stream, waits for its first result and keeps every delivery.
 
 ## What the device keeps
 
