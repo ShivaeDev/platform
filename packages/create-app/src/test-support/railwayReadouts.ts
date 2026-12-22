@@ -13,7 +13,13 @@ const AppManifest = Schema.fromJsonString(Schema.Struct({ imports: Schema.Struct
 const Variable = Schema.Struct({ name: Schema.String, type: Schema.String });
 const Configured = Schema.Struct({
 	resources: Schema.Array(
-		Schema.Struct({ name: Schema.String, type: Schema.String, variables: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)) }),
+		Schema.Struct({
+			name: Schema.String,
+			source: Schema.optionalKey(Schema.Struct({ autoUpdates: Schema.optionalKey(Schema.Unknown) })),
+			type: Schema.String,
+			variables: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+			volume: Schema.optionalKey(Schema.Struct({ backupSchedules: Schema.optionalKey(Schema.Unknown) })),
+		}),
 	),
 });
 
@@ -41,27 +47,25 @@ const railwayModules = Effect.fnUntraced(function* (app: string) {
 	return modules;
 });
 
-function sharedReferences(variables: Readonly<Record<string, unknown>> = {}) {
-	return Object.values(variables)
-		.flatMap((value) => (Schema.is(Variable)(value) && value.type === "sharedReference" ? [value.name] : []))
-		.toSorted();
-}
-
-const sharedVariables = Effect.fnUntraced(function* (app: string) {
+const railwayResources = Effect.fnUntraced(function* (app: string) {
 	if (!existsSync(join(app, "node_modules"))) {
 		linkStarterModules(app);
 	}
 	const { createRailwayContext, railwayProject } = yield* railwayModules(app);
 	const registry = yield* imageRegistry(app);
-	const configured = yield* railwayProject(createRailwayContext()).pipe(
+	const { resources } = yield* railwayProject(createRailwayContext()).pipe(
 		Effect.provide(registry),
 		Effect.flatMap(Schema.decodeUnknownEffect(Configured)),
 		Effect.orDie,
 	);
-	return Object.fromEntries(
-		configured.resources.filter((resource) => resource.type === "service").map((service) => [service.name, sharedReferences(service.variables)]),
-	);
-});
+	return resources;
+}, Effect.scoped);
+
+function sharedReferences(variables: Readonly<Record<string, unknown>> = {}) {
+	return Object.values(variables)
+		.flatMap((value) => (Schema.is(Variable)(value) && value.type === "sharedReference" ? [value.name] : []))
+		.toSorted();
+}
 
 export function railwayReadouts(target: () => string) {
 	return {
@@ -77,6 +81,14 @@ export function railwayReadouts(target: () => string) {
 				}
 				return Object.fromEntries(Object.entries(byService).map(([service, variables]) => [service, variables.sort()]));
 			}),
-		railwaySharedVariables: () => Effect.scoped(sharedVariables(target())),
+		railwayDatabase: () =>
+			Effect.map(railwayResources(target()), (resources) => {
+				const database = resources.find(({ type }) => type === "database");
+				return { autoUpdates: database?.source?.autoUpdates, backups: database?.volume?.backupSchedules };
+			}),
+		railwaySharedVariables: () =>
+			Effect.map(railwayResources(target()), (resources) =>
+				Object.fromEntries(resources.filter(({ type }) => type === "service").map(({ name, variables }) => [name, sharedReferences(variables)])),
+			),
 	};
 }

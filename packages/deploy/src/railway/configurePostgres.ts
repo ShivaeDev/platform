@@ -1,7 +1,7 @@
-import { type DatabaseConfig, postgres } from "railway/iac";
+import { type DatabaseConfig, image, postgres } from "railway/iac";
 import { postgresStartCommand } from "#railway/postgresStartCommand.ts";
 
-export type PostgresConfig = DatabaseConfig & {
+export type PostgresConfig = Omit<DatabaseConfig, "volume"> & {
 	limits: { cpu: number; memoryBytes: number };
 };
 
@@ -12,6 +12,6 @@ export function configurePostgres(name: string, { limits, ...config }: PostgresC
 		limitOverride: { containers: limits },
 		startCommand: postgresStartCommand(),
 	};
-	database.source = { ...database.source, type: "image" };
+	database.source = image(database.image, { autoUpdates: { type: "minor" } });
 	return database;
 }

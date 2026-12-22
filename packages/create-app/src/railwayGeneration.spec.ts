@@ -18,8 +18,12 @@ for (const flags of [[], ["--minimal"]] as const) {
 	);
 }
 
-application.it("a generated app no longer carries a separate Railway proxy file", [], function* ({ createApp, exists }) {
-	yield* createApp("demo", "--no-git");
+application.it(
+	"a generated app's Railway project declares daily, weekly and monthly backups of its database and minor Postgres updates at any time",
+	[],
+	function* ({ createApp, railwayDatabase }) {
+		yield* createApp("demo", "--no-git");
 
-	expect(yield* exists(".railway/proxy.json")).toBe(false);
-});
+		expect(yield* railwayDatabase()).toStrictEqual({ autoUpdates: { type: "minor" }, backups: ["DAILY", "WEEKLY", "MONTHLY"] });
+	},
+);

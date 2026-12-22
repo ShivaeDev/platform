@@ -8,7 +8,10 @@ export type DatabaseServiceConfig = PostgresConfig & {
 };
 
 export const databaseService = Effect.fn("RailwayPostgres.databaseService")(function* (name: string, { volume, ...config }: DatabaseServiceConfig) {
+	// Railway reads a database's backup schedules from the database and refuses a plan that names them on a separate volume.
+	const { backupSchedules = ["DAILY", "WEEKLY", "MONTHLY"], ...disk } = volume;
 	const database = configurePostgres(name, config);
+	database.volume = { backupSchedules };
 	yield* checkPostgresImage(database.image);
-	return { database, resources: [database, volume] };
+	return { database, resources: [database, disk] };
 });
