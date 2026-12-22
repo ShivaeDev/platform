@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { qualityTree } from "#testing/adapters/qualityTree.ts";
 import { config, removeSeededTrees } from "#testing/adapters/tree.ts";

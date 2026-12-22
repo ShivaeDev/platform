@@ -2,8 +2,8 @@ import process from "node:process";
 import { ConfigProvider, Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
 import { heapLimit } from "#cli/heapLimit.ts";
+import { services } from "#services.ts";
 
 const LIMIT_MB = 16;
 

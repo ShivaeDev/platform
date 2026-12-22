@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-import process from "node:process";
-import { runWithHeapLimit } from "#adapters/runWithHeapLimit.ts";
-import { heapLimit, heapLimitReached } from "#cli/heapLimit.ts";
+import { cachedStart } from "#adapters/cachedStart.ts";
 
-runWithHeapLimit(heapLimit(process.argv.slice(2)), heapLimitReached, () => import("#cli/main.ts"));
+cachedStart(() => import("#cli/start.ts"));

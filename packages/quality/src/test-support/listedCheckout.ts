@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { configureRegistered } from "#adapters/rule.ts";
-import { services } from "#adapters/runMain.ts";
 import type { Findings, Rule } from "#rule.ts";
+import { services } from "#services.ts";
 import { inputsOf } from "#test/inputs.ts";
 import { locationOf } from "#testing/ruleStory.ts";
 

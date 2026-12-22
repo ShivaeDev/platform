@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { ciApplication } from "#test/ciApplication.ts";
 import { signalVerbs, startedQuality } from "#test/startedQuality.ts";
 import { removeSeededTrees, seedTree } from "#testing/adapters/tree.ts";

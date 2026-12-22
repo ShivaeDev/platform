@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { signalVerbs, startedQuality } from "#test/startedQuality.ts";
 import { defaultTree, linkEffect, removeSeededTrees } from "#testing/adapters/tree.ts";
 

@@ -17,15 +17,15 @@ export function withoutHeapLimit(options: readonly string[]): readonly string[] 
 
 // Node fixes its heap limit at startup, so the process starts itself again under the limit and stays to forward signals and explain an abort. A limit the caller set through Node is kept as it is. The program loads only in the process that runs it.
 export function runWithHeapLimit<TError>(
-	limit: Effect.Effect<number, TError>,
+	limit: Effect.Effect<number | undefined, TError>,
 	reached: (megabytes: number) => string,
 	load: () => Promise<{ readonly main: () => void }>,
 ): void {
-	if (callerLimited()) {
+	const megabytes = Effect.runSync(limit);
+	if (megabytes === undefined || callerLimited()) {
 		void load().then(({ main }) => main());
 		return;
 	}
-	const megabytes = Effect.runSync(limit);
 	const child = spawn(process.execPath, [...process.execArgv, `--max-old-space-size=${megabytes}`, ...process.argv.slice(1)], { stdio: "inherit" });
 	function forward(signal: NodeJS.Signals): void {
 		child.kill(signal);

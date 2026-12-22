@@ -4,7 +4,7 @@ import { Deferred, Effect } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type BiomeRun, runBiome } from "#adapters/biome/run.ts";
-import { services } from "#adapters/runMain.ts";
+import { services } from "#services.ts";
 import { crashBiome } from "#test/crashBiome.ts";
 import { git } from "#testing/adapters/git.ts";
 import { defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
