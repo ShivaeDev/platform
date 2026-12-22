@@ -9,7 +9,7 @@ import { SyncFailed } from "#SyncFailed.ts";
 
 interface TemplateShape {
 	readonly archive: string;
-	readonly edited: string;
+	readonly edited?: string;
 	// What the project takes as it is, whatever it says.
 	readonly kept: readonly string[];
 }
@@ -17,7 +17,6 @@ interface TemplateShape {
 const SHAPES: Readonly<Record<Platform, TemplateShape>> = {
 	android: {
 		archive: "android-template.tar.gz",
-		edited: "variables.gradle",
 		kept: [
 			".gitignore",
 			"app/.gitignore",
@@ -30,6 +29,7 @@ const SHAPES: Readonly<Record<Platform, TemplateShape>> = {
 			"gradlew",
 			"gradlew.bat",
 			"settings.gradle",
+			"variables.gradle",
 		],
 	},
 	ios: {
@@ -41,11 +41,9 @@ const SHAPES: Readonly<Record<Platform, TemplateShape>> = {
 			"App/App/AppDelegate.swift",
 			"App/App/Assets.xcassets/AppIcon.appiconset/Contents.json",
 			"App/App/Assets.xcassets/Contents.json",
-			"App/App/Base.lproj/Main.storyboard",
 			"App/CapApp-SPM/.gitignore",
 			"App/CapApp-SPM/README.md",
 			"App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift",
-			"debug.xcconfig",
 		],
 	},
 };

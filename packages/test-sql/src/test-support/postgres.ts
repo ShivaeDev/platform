@@ -18,7 +18,6 @@ export const itemsDatabase = {
 				yield* sql`create table items (id integer primary key, value text not null)`;
 			}),
 		}),
-		lockTimeout: "5 seconds" as const,
 	},
 	url: adminUrl,
 };

@@ -68,7 +68,8 @@ const openTab = Effect.fnUntraced(function* (
 	const update = parts.own.has("word of a new version")
 		? deployUpdate({ ...socket, loadedVersion: host.build(), reload: () => globalThis.location.reload(), runtime: factory })
 		: undefined;
-	const routes = routing({ auth, parts, runtime, update });
+	const noticeCorner = `notices-${crypto.randomUUID()}`;
+	const routes = routing({ auth, noticeCorner, parts, runtime, update });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const bridged = parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage) : undefined;
 	const persist = parts.own.has("stored notes") ? kept.layer : bridged;
@@ -113,7 +114,16 @@ const openTab = Effect.fnUntraced(function* (
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
-	return { becomes, driver, firstPaint, forgetsLeftPages: work.forgetsLeftPages, history, sent, view };
+	return {
+		becomes,
+		driver,
+		firstPaint,
+		forgetsLeftPages: work.forgetsLeftPages,
+		history,
+		noticesIn: () => document.querySelector(`.${noticeCorner}`),
+		sent,
+		view,
+	};
 });
 
 type Tab = Effect.Success<ReturnType<typeof openTab>>;
