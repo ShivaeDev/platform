@@ -2,7 +2,8 @@ import { resolve } from "node:path";
 import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Layer } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { parsedArguments } from "#adapters/parsedArguments.ts";
 import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
 import { checkConsumers } from "#package-check/consumers.ts";
@@ -23,4 +24,4 @@ const program = Effect.gen(function* () {
 		yield* checkConsumers(root, packages, temporary);
 	}
 });
-NodeRuntime.runMain(program.pipe(Effect.scoped, Effect.provide(NodeServices.layer)));
+NodeRuntime.runMain(program.pipe(Effect.scoped, Effect.provide(Layer.provideMerge(Compiler.layer, NodeServices.layer))));

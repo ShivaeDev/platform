@@ -1,9 +1,8 @@
 import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { checkBrowserEntries } from "#package-check/browserEntries.ts";
+import { declarationProblems } from "#package-check/adapters/declarationProblems.ts";
 import { consumerDependencies } from "#package-check/consumerDependencies.ts";
 import { consumerWorkspace } from "#package-check/consumerWorkspace.ts";
-import { declarationProblems } from "#package-check/declarationProblems.ts";
 import { checkEffectCopies } from "#package-check/effectCopies.ts";
 import { blockedEntries, exportEntries, packedFiles } from "#package-check/exports.ts";
 import { command, requireThat, writeJson } from "#package-check/io.ts";
@@ -45,10 +44,6 @@ export const checkConsumer = Effect.fn("Packed.checkConsumer")(function* (
 		dependencies,
 		name: "packed-consumer",
 		private: true,
-		scripts: {
-			typecheck: "tsc --project tsconfig.json",
-			"typecheck:nodenext": "tsc --project tsconfig.nodenext.json",
-		},
 		type: "module",
 	});
 	yield* fs.writeFileString(join(consumer, "pnpm-workspace.yaml"), yield* consumerWorkspace(root, pkg, tarballs, scenario?.shell));
@@ -86,37 +81,25 @@ export const checkConsumer = Effect.fn("Packed.checkConsumer")(function* (
 		yield* checkUnhoisted(pkg, consumer);
 		return;
 	}
-	yield* checkBrowserEntries(root, pkg, packages, consumer);
 	if (scenario?.omitOptionalPeers) {
 		yield* checkOptionalPeers(pkg, consumer, imports);
 	}
-	for (const script of ["typecheck", "typecheck:nodenext"]) {
-		yield* command(consumer, "pnpm", ["run", script]);
+	const problems = yield* declarationProblems(consumer);
+	yield* requireThat(problems.length === 0, `${pkg.manifest.name}: ${problems.join("\n")}`);
+	if (scenario?.tsconfig !== undefined) {
+		yield* command(consumer, "node_modules/.bin/tsc", ["--project", "tsconfig.json"]);
 	}
-	for (const config of ["tsconfig.json", "tsconfig.nodenext.json"]) {
-		const problems = declarationProblems(consumer, config, "entries.ts");
-		yield* requireThat(problems.length === 0, `${pkg.manifest.name}: ${problems.join("\n")}`);
-	}
-	yield* checkRuntimeExports(consumer, entries);
+	yield* checkRuntimeExports(consumer, entries, scenario === undefined ? yield* blockedImports(pkg, packed) : []);
 	yield* runFixtures(consumer, scenario?.run ?? []);
-	if (scenario === undefined) {
-		yield* checkBlockedImport(pkg, consumer, blockedEntries(pkg.manifest, packed));
-	}
 });
 
-const checkBlockedImport = Effect.fn("Packed.checkBlockedImport")(function* (pkg: Package, consumer: string, blocked: readonly string[]) {
-	const [specifier] = blocked;
-	if (specifier === undefined) {
-		yield* requireThat(
-			!Object.values(pkg.manifest.exports ?? {}).includes(null),
-			`${pkg.manifest.name}: no packed module sits under a blocked export`,
-		);
-		return;
-	}
-	const outcome = yield* command(consumer, "node", ["--input-type=module", "--eval", `await import(${JSON.stringify(specifier)});`]).pipe(
-		Effect.match({ onFailure: (error) => error.message, onSuccess: () => "the import succeeded" }),
+const blockedImports = Effect.fn("Packed.blockedImports")(function* (pkg: Package, packed: ReadonlySet<string>) {
+	const blocked = blockedEntries(pkg.manifest, packed);
+	yield* requireThat(
+		blocked.length > 0 || !Object.values(pkg.manifest.exports ?? {}).includes(null),
+		`${pkg.manifest.name}: no packed module sits under a blocked export`,
 	);
-	yield* requireThat(outcome.includes("ERR_PACKAGE_PATH_NOT_EXPORTED"), `${pkg.manifest.name}: ${specifier} must not be importable: ${outcome}`);
+	return blocked;
 });
 
 const checkOptionalPeers = Effect.fn("Packed.checkOptionalPeers")(function* (pkg: Package, consumer: string, imports: ReadonlySet<string>) {

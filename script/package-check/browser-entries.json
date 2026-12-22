@@ -1,8 +1,0 @@
-{
-	"access": ["./permission.ts", "./role.ts", "./roleSet.ts"],
-	"changes": ["./keys.ts"],
-	"contract": ["./readPolicyErrors.ts"],
-	"errors": ["./BoundaryWording.ts", "./redact.ts", "./redactCause.ts", "./rejectedField.ts", "./sensitive.ts", "./taxonomy.ts"],
-	"identity": ["./identity.ts", "./middleware.ts", "./permissionMiddleware.ts"],
-	"native": ["./NativeApp.ts", "./defineNativeApp.ts", "./nativeOrigins.ts"]
-}

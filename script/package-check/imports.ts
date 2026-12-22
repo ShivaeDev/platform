@@ -1,5 +1,7 @@
 import { posix } from "node:path";
-import ts from "typescript";
+import { isStringLiteralLikeNode, type SourceFile } from "@typescript/native/ast";
+import { Effect } from "effect";
+import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { targets } from "#package-check/model.ts";
 
 type ImportMap = Readonly<Record<string, unknown>>;
@@ -47,21 +49,6 @@ export function importEntry(imports: ImportMap, specifier: string): unknown {
 	return star === undefined ? imports[key] : substitute(imports[key], star);
 }
 
-export function conditionalTarget(value: unknown, conditions: readonly string[]): string | undefined {
-	if (typeof value === "string") {
-		return value;
-	}
-	if (typeof value !== "object" || value === null) {
-		return undefined;
-	}
-	for (const [condition, target] of Object.entries(value)) {
-		if (condition === "default" || conditions.includes(condition)) {
-			return conditionalTarget(target, conditions);
-		}
-	}
-	return undefined;
-}
-
 function aliasProblems(imports: ImportMap, packed: ReadonlySet<string>, path: string, specifier: string): string[] {
 	const entry = importEntry(imports, specifier);
 	if (entry === undefined) {
@@ -72,46 +59,21 @@ function aliasProblems(imports: ImportMap, packed: ReadonlySet<string>, path: st
 		.map((target) => `${path} imports ${specifier}, whose target ${target} is not packed`);
 }
 
-function literalText(node: ts.Node | undefined): string | undefined {
-	return node !== undefined && ts.isStringLiteralLike(node) ? node.text : undefined;
-}
-
-function moduleName(node: ts.Node, file: ts.SourceFile): string | undefined {
-	if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-		return literalText(node.moduleSpecifier);
-	}
-	if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
-		return literalText(node.moduleReference.expression);
-	}
-	if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-		return literalText(node.arguments[0]);
-	}
-	if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-		return literalText(node.argument.literal);
-	}
-	return ts.isModuleDeclaration(node) && ts.isExternalModule(file) ? literalText(node.name) : undefined;
-}
-
-function moduleNames(path: string, source: string): string[] {
-	const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
-	const names: string[] = [];
-	function visit(node: ts.Node): void {
-		const name = moduleName(node, file);
-		if (name !== undefined) {
-			names.push(name);
-		}
-		ts.forEachChild(node, visit);
-	}
-	visit(file);
-	return names;
+export function importedModules(tree: SourceFile): string[] {
+	return [...tree.imports, ...tree.moduleAugmentations].filter(isStringLiteralLikeNode).map(({ text }) => text);
 }
 
 // Every packed module's "#" import must name an imports entry whose every target, for any condition a consumer may set, is packed.
-// A real parse, because a token scan reads a quote inside a regex as a string opener and then reports text in the template literal after it.
-export function missingImportTargets(imports: ImportMap, packed: ReadonlySet<string>, sources: ReadonlyMap<string, string>): string[] {
-	return [...sources].flatMap(([path, source]) =>
-		moduleNames(path, source)
+export const missingImportTargets = Effect.fn("Packed.missingImportTargets")(function* (
+	imports: ImportMap,
+	packed: ReadonlySet<string>,
+	sources: ReadonlyMap<string, string>,
+) {
+	const compiler = yield* Compiler;
+	const trees = yield* compiler.sourceTrees([...sources].map(([path, text]) => ({ lines: [], path, text })));
+	return [...trees].flatMap(([{ path }, tree]) =>
+		importedModules(tree)
 			.filter((name) => name.startsWith("#"))
 			.flatMap((name) => aliasProblems(imports, packed, path, name)),
 	);
-}
+});

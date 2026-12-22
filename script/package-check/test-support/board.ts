@@ -57,7 +57,8 @@ export const faultyBoard = {
 
 export const faultyFiles: Files = {
 	"dist/board.test.js": "export {};\n",
-	"dist/cli.js": 'import "#error";\n',
+	"dist/cli.d.ts": 'export type Failure = import("#error").Failure;\n',
+	"dist/cli.js": 'import "#error";\nawait import("#gone");\n',
 	"dist/cli.js.map": JSON.stringify({ sources: ["../src/cli.ts"], version: 3 }),
 	"src/drafts/idea.ts": "export {};\n",
 	"src/generated/old.ts": "export {};\n",

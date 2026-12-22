@@ -9,7 +9,9 @@ archives.it(
 		expect(yield* checksArchive()).toStrictEqual([
 			"@example/board: dependencies.effect is not exact: ^4.0.0",
 			"@example/board: executable needs @effect/platform-node-shared as an exact peer at 4.0.0",
+			"@example/board: dist/cli.d.ts imports #error, whose target ./dist/error.js is not packed",
 			"@example/board: dist/cli.js imports #error, whose target ./dist/error.js is not packed",
+			"@example/board: dist/cli.js imports #gone, which no imports entry declares",
 			"@example/board: missing manifest target ./dist/library.js",
 			"@example/board: packs files that !src/drafts excludes",
 			"@example/board: empty files entry CHANGELOG.md",

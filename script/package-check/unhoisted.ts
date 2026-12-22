@@ -3,7 +3,7 @@ import { command, requireThat } from "#package-check/io.ts";
 import type { Package } from "#package-check/model.ts";
 
 export const checkUnhoisted = Effect.fn("Packed.checkUnhoisted")(function* (pkg: Package, consumer: string) {
-	const outcome = yield* command(consumer, "pnpm", ["run", "typecheck:nodenext"]).pipe(
+	const outcome = yield* command(consumer, "node_modules/.bin/tsc", ["--project", "tsconfig.nodenext.json"]).pipe(
 		Effect.match({ onFailure: (error) => error.message, onSuccess: () => "the typecheck passed" }),
 	);
 	yield* requireThat(

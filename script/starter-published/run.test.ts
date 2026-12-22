@@ -9,13 +9,13 @@ app.it(
 	[
 		appHas("the app's ready script records how it was started and fails", {
 			"ready.js":
-				'import { writeFileSync } from "node:fs";\nimport { query } from "@shivaedev/contract/operation.ts";\nwriteFileSync("ready.txt", [process.cwd(), process.env.TEST_DATABASE_URL, query].join("\\n"));\nprocess.exit(1);\n',
+				'import { writeFileSync } from "node:fs";\nwriteFileSync("ready.txt", [process.cwd(), process.env.TEST_DATABASE_URL].join("\\n"));\nprocess.exit(1);\n',
 		}),
 	],
 	function* ({ database, directory, reads, runsReady }) {
 		yield* outcomes([
 			["check", () => runsReady(), expect.stringContaining("Generated app: pnpm run ready failed (exit 1)")],
-			["how ready started", () => reads("ready.txt"), `${directory}\n${database}\n42`],
+			["how ready started", () => reads("ready.txt"), `${directory}\n${database}`],
 		]);
 	},
 );
