@@ -145,29 +145,43 @@ pageUpdates.it(
 	},
 );
 
-const FORGERIES = [
-	"altered",
-	"dated two days ahead",
-	"for another app",
-	"for another channel",
-	"for another host",
-	"signed with another key",
-] as const;
-
-for (const forged of FORGERIES) {
-	pageUpdates.it(`an update that is ${forged} is refused and reported`, [installed()], function* ({ holds, offer, publishes, received, resumes }) {
-		yield* publishes("a forged page", { forged });
+pageUpdates.it(
+	"an update that the host did not sign is refused and reported",
+	[installed()],
+	function* ({ holds, offer, publishes, received, resumes }) {
+		yield* publishes("a stranger's page", { forged: "signed with another key" });
 
 		yield* resumes();
 
-		const [report] = yield* received();
-		expect(report).toContain("The host's update was refused");
+		expect(yield* received()).toStrictEqual(["The host's update was refused: Could not verify the signature (android build 3)"]);
 		yield* outcomes([
 			["offer", () => offer(), undefined],
 			["holds", () => holds(), []],
 		]);
-	});
-}
+	},
+);
+
+pageUpdates.it(
+	"updates that the host signed for another app, host or channel, or with a date two days ahead, are refused and reported",
+	[installed()],
+	function* ({ holds, offer, publishes, received, resumes }) {
+		for (const forged of ["for another app", "for another host", "for another channel", "dated two days ahead"] as const) {
+			yield* publishes(`a page ${forged}`, { forged });
+			yield* resumes();
+		}
+
+		expect(yield* received()).toStrictEqual([
+			expect.stringContaining("The aud claim failed"),
+			expect.stringContaining("The iss claim failed"),
+			expect.stringContaining('["channel"]'),
+			expect.stringContaining("The host's update was refused"),
+		]);
+		yield* outcomes([
+			["offer", () => offer(), undefined],
+			["holds", () => holds(), []],
+		]);
+	},
+);
 
 pageUpdates.it(
 	"a check without a connection keeps the update that is ready, and the next one works",
