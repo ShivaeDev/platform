@@ -14,13 +14,13 @@ database.it(
 	"a deploy lets the running handler finish before the runtime stops",
 	[
 		enqueuedEarlier(First, {}, { as: "held job" }),
-		running("app", [worker(First, { waitsFor: "held" })], { finalizesInParallel: true, stop: { timeout: 1000 } }),
+		running("app", [worker(First, { waitsFor: "held" })], { finalizesInParallel: true }),
 		waiting("held", "the held job's handler is running"),
 	],
 	function* ({ drainTimePasses, interruptions, job, open, shutdown, stopInBackground, untilPgBossStopsWorking, untilStopped }) {
 		yield* stopInBackground("app");
 		yield* untilPgBossStopsWorking();
-		yield* drainTimePasses(999);
+		yield* drainTimePasses(64_999);
 
 		yield* outcomes([
 			["held job", () => job("held job"), expect.objectContaining({ state: "active" })],
@@ -38,7 +38,7 @@ database.it(
 );
 
 database.it(
-	"handlers still running at the default 30 second stop timeout are interrupted together, and their jobs run again on the next runtime",
+	"handlers still running at the 65 second stop timeout are interrupted together, and their jobs run again on the next runtime",
 	[
 		enqueuedEarlier(First, {}, { as: "first job" }),
 		enqueuedEarlier(Second, {}, { as: "second job" }),
@@ -49,7 +49,7 @@ database.it(
 	function* ({ drainTimePasses, interruptions, logged, shutdown, start, stopInBackground, timePasses, untilJob, untilStopped, untilWorkersDrain }) {
 		yield* stopInBackground("app");
 		yield* untilWorkersDrain(2);
-		yield* drainTimePasses(29_999);
+		yield* drainTimePasses(64_999);
 		expect(yield* shutdown("app")).toBe("still stopping");
 
 		yield* drainTimePasses(1);
@@ -64,7 +64,7 @@ database.it(
 				expect.arrayContaining(
 					["first", "second"].map((queue) => ({
 						level: "Warn",
-						message: `pg-boss worker drain timed out for queue ${queue} after 30000ms; interrupting in-flight work`,
+						message: `pg-boss worker drain timed out for queue ${queue} after 65000ms; interrupting in-flight work`,
 					})),
 				),
 			],

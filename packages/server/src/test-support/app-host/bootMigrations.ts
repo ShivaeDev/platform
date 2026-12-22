@@ -34,7 +34,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 			? Layer.empty
 			: makePgBoss("@test/MigrationJobs")
 					.layer({ jobs: [] })
-					.pipe(Layer.provide(pgBossLayer({ connectionString: state.url, migrate: false, schema: `${state.table}_jobs` })));
+					.pipe(Layer.provide(pgBossLayer({ connectionString: state.url, schema: `${state.table}_jobs` })));
 	const host = appHost({
 		application: Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;

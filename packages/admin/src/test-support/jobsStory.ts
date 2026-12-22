@@ -11,7 +11,7 @@ import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private } from "#test/jobsPages.ts";
 import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
 import { openAdminPage } from "#test/openAdminPage.tsx";
-import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
+import { jobsPostgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 import { Scheduled } from "#test/scheduled.ts";
 import { type Member, TEAM } from "#test/team.ts";
@@ -63,7 +63,7 @@ export const jobsStory = storyKit({
 	clock: "test",
 	create: () => jobsEngine,
 	inspect: ({ deliveries, names, open }) => ({ deliveries, names: Object.fromEntries(names), page: open.page?.container.textContent }),
-	layer: postgresLayer,
+	layer: jobsPostgresLayer,
 	name: "an app's jobs page",
 	runIf: testDatabase,
 	stages: ["jobs", "page"],
