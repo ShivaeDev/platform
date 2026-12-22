@@ -20,7 +20,7 @@ export const openHost = Effect.gen(function* () {
 	const reactivity = yield* Reactivity.make;
 	const store = yield* Effect.provideService(memoryStore, Reactivity.Reactivity, reactivity);
 	const faults = yield* storeFaults;
-	const sessions = people();
+	const sessions = yield* people(faults);
 	const recorder = yield* logRecorder;
 	// One live server for the handlers and the host, because memoized Layers differ between the two.
 	const live = yield* Layer.build(liveServerLayer).pipe(Effect.provideService(Reactivity.Reactivity, reactivity));

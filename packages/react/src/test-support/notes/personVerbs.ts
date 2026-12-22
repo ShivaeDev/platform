@@ -1,6 +1,7 @@
 import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { remembered } from "#test/notes/browserAuth.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
 
@@ -21,7 +22,14 @@ export function personVerbs(world: World, person: Person) {
 	}
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
+		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
 		closesTheTab: () => Effect.flatMap(browser, (open) => open.close),
+		comesBack: () =>
+			acts(() =>
+				Effect.forEach(["visibilitychange", "pageshow", "online"], (event) =>
+					Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event(event)))),
+				),
+			),
 		dismisses: (message: string) =>
 			Effect.flatMap(tab, ({ driver, view }) => {
 				const cards = [...view.container.querySelectorAll<HTMLElement>("[data-notice]")];
@@ -45,11 +53,15 @@ export function personVerbs(world: World, person: Person) {
 			}),
 		field: (label: string) => sees((driver) => driver.value({ label })),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
+		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
+		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
-		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
+		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
+		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
+		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),
@@ -64,6 +76,7 @@ export function personVerbs(world: World, person: Person) {
 				),
 			),
 		opensTab: (path: string) => Effect.flatMap(browser, (open) => open.open(path)),
+		page: () => sees((_, container) => container.querySelector("h1")?.textContent ?? container.textContent),
 		pageFails: (message: string) =>
 			acts(() => Effect.sync(() => window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })))),
 		pageRejects: (message: string) =>
@@ -72,6 +85,7 @@ export function personVerbs(world: World, person: Person) {
 		presses: (name: string) => acts((driver) => driver.click({ name, role: "button" })),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
+		remembered: () => Effect.sync(remembered),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
@@ -87,6 +101,17 @@ export function personVerbs(world: World, person: Person) {
 		storageStalls: () => Effect.flatMap(browser, ({ storage }) => storage.close),
 		storedInTheBrowser: () => Effect.sync(() => Object.keys(globalThis.localStorage)),
 		switchesTab: () => Effect.flatMap(browser, (open) => open.showOtherTab),
+		takesOverTheBrowserOf: Effect.fnUntraced(function* (owner: Person) {
+			const shared = yield* world.browserOf(owner);
+			yield* shared.signIn(person);
+			world.browsers.delete(owner);
+			world.browsers.set(person, shared);
+		}),
+		text: () => sees((_, container) => container.textContent),
+		tries: Effect.fnUntraced(function* (name: string) {
+			yield* acts((driver) => driver.enter({ label: "Name" }, name));
+			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
+		}),
 		types: (label: string, value: string) => acts((driver) => driver.enter({ label }, value)),
 		uses: (name: string, within: string) => acts((driver) => driver.within({ name: within, role: "region" }).click({ name, role: "button" })),
 		waits: (duration: Duration.Input) => acts(() => TestClock.adjust(duration)),

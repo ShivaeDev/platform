@@ -1,5 +1,6 @@
 import { Effect, type Scope } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppParts, appParts } from "#test/notes/appParts.ts";
 import { appVerbs } from "#test/notes/appVerbs.ts";
 import { browserDevice, installedDevice } from "#test/notes/devices.ts";
@@ -22,11 +23,12 @@ export interface World {
 export const notesApp = storyKit({
 	clock: "test",
 	*create() {
+		const clock = yield* watchedClock;
 		const host = yield* openHost;
 		const parts = appParts();
 		const browsers = new Map<Person, Browser>();
 		function settingOf(person: Person) {
-			return { host, parts, tell: (line: string) => world.tell(`${person}: ${line}`) };
+			return { clock, host, parts, tell: (line: string) => world.tell(`${person}: ${line}`) };
 		}
 		const world: World = {
 			browserOf: Effect.fnUntraced(function* (person) {
