@@ -89,10 +89,11 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			tell("the app announces a change to everyone who follows it");
 			return host.announce;
 		},
-		// An operator's script has no Reactivity service, so the kit's own is taken away from it.
 		becomes: (name: string, role: AppRole) => {
 			tell(`an operator's script makes ${name} ${role}`);
-			return assignRole({ roles: Roles }, account(name).user.id, role).pipe(
+			return assignRole({ options: host.base, roles: Roles }, account(name).user.id, role).pipe(
+				Effect.map((changed) => (changed ? "assigned" : "unchanged")),
+				answered,
 				Effect.updateContext((services: Context.Context<SqlClient.SqlClient>) => Context.omit(Reactivity.Reactivity)(services)),
 			);
 		},

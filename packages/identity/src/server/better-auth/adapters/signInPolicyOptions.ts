@@ -1,7 +1,7 @@
 import type { BetterAuthOptions, ValidateUserInfoResult, ValidateUserInfoSource } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Effect, Exit } from "effect";
-import { redact } from "@shivaedev/errors/redact.ts";
+import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { authRefusals } from "#authRefusal.ts";
 import type { PolicyRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { fromStorage, type PolicyStorage, type SignInGate } from "#server/better-auth/adapters/signInGate.ts";
@@ -15,7 +15,7 @@ const refused: ValidateUserInfoResult = { error: authRefusals.signInRefused.wire
 const unavailable: ValidateUserInfoResult = { error: authRefusals.signInUnavailable.wire, errorDescription: UNAVAILABLE_MESSAGE };
 
 function logged<A, E>(effect: Effect.Effect<A, E>) {
-	return Effect.tapCause(effect, (cause) => Effect.logError("Sign-in policy check failed", redact(cause)));
+	return Effect.tapCause(effect, (cause) => Effect.logError("Sign-in policy check failed", redactDiagnosticCause(cause)));
 }
 
 async function signingInAccount(

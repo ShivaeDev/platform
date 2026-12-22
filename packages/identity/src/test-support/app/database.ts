@@ -26,7 +26,6 @@ export const appOptions = {
 
 export type AppOptions = DeclaredOptions & { readonly plugins: BetterAuthPlugin[] };
 
-// An application that brings its own table names, column names, ids and usernames.
 export const mappedOptions = {
 	...appOptions,
 	account: { fields: { accountId: "externalId", providerId: "providerName", userId: "ownerId" }, modelName: "authAccount" },

@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Effect, Exit } from "effect";
-import { redact } from "@shivaedev/errors/redact.ts";
+import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { authRefusals } from "#authRefusal.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import type { PolicyRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
@@ -26,7 +26,7 @@ export function roleSeedOptions<E>(options: BetterAuthOptions, seed: AccountRole
 						}
 						const userId = typeof result === "object" && typeof result.data.userId === "string" ? result.data.userId : session.userId;
 						const exit = await runtime.exitOf(
-							seed.onSignIn(userId).pipe(Effect.tapCause((cause) => Effect.logError("Account role seed failed", redact(cause)))),
+							seed.onSignIn(userId).pipe(Effect.tapCause((cause) => Effect.logError("Account role seed failed", redactDiagnosticCause(cause)))),
 							endpoint?.request?.signal,
 						);
 						if (Exit.isFailure(exit)) {

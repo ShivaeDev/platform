@@ -5,13 +5,16 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authClientVerbs } from "#test/app/authClientVerbs.ts";
 import { callers } from "#test/app/callers.ts";
 import { type AppOptions, appOptions, mappedDatabase, mappedOptions, migratedApp, testDatabase } from "#test/app/database.ts";
+import { directoryVerbs } from "#test/app/directoryVerbs.ts";
 import { doorVerbs } from "#test/app/doorVerbs.ts";
 import { startHost } from "#test/app/host.ts";
 import { mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
+import { provisioningVerbs } from "#test/app/provisioningVerbs.ts";
 import { recordVerbs } from "#test/app/recordVerbs.ts";
+import { roleVerbs } from "#test/app/roleVerbs.ts";
+import { sessionVerbs } from "#test/app/sessionVerbs.ts";
 import type { AppSettings } from "#test/app/settings.ts";
 import { nativeShell } from "#test/app/shell.ts";
-import { shellSocketVerbs } from "#test/app/shellSocketVerbs.ts";
 import { shellVerbs } from "#test/app/shellVerbs.ts";
 import { signInVerbs } from "#test/app/signInVerbs.ts";
 import { newState, started } from "#test/app/state.ts";
@@ -39,10 +42,13 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 			const shell = nativeShell(host);
 			return {
 				...authClientVerbs(host, story.tell),
+				...directoryVerbs(host, known, story.tell),
 				...doorVerbs(host, known, story.tell),
 				...recordVerbs(host, known, story.tell),
-				...shellSocketVerbs(host, shell, known, story.tell),
+				...roleVerbs(host, known, story.tell),
+				...sessionVerbs(state, known, story.tell),
 				...shellVerbs(host, shell, known, story.tell),
+				...provisioningVerbs(state, known, story.tell),
 				...signInVerbs(state, known, story.tell),
 				...streamVerbs(host, known, story.tell),
 			};

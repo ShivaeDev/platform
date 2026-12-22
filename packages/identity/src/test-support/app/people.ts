@@ -35,7 +35,7 @@ export function accountOf(session: Effect.Success<ReturnType<typeof signInAgain>
 	};
 }
 
-function gitHubAccount(name: string) {
+export function gitHubAccount(name: string) {
 	return { accessToken: `${name}-github-token`, accountId: gitHubId(name), providerId: "github" };
 }
 

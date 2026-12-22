@@ -10,13 +10,12 @@ import type { SessionShape } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import { type AppOptions, DEFAULT_ROLE } from "#test/app/database.ts";
 import type { Membership } from "#test/app/membership.ts";
-import type { AppRole } from "#test/app/roles.ts";
 
 type SeedFailure = Effect.Error<ReturnType<typeof accountRoleSeed>>;
 
 export interface AppSettings {
 	readonly base: AppOptions;
-	defaultRole: AppRole;
+	defaultRole: string;
 	// The mount and the host read this one environment at request time too, so a story changes it while the app runs.
 	readonly env: Record<string, string | undefined>;
 	maxBodySize: number | undefined;
@@ -24,7 +23,10 @@ export interface AppSettings {
 	missingOrigin: "allow" | "reject";
 	mount: BetterAuthMountOptions<string | SeedFailure, Membership | SqlClient.SqlClient>;
 	nativeOrigins: readonly string[] | undefined;
-	options: Pick<BetterAuthOptions, "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit">;
+	options: Pick<
+		BetterAuthOptions,
+		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit"
+	>;
 	siblingOrigins: readonly string[] | undefined;
 	store: Layer.Layer<Store, never, Reactivity | SqlClient.SqlClient>;
 	user: (user: SessionShape["user"]) => SessionShape["user"];
