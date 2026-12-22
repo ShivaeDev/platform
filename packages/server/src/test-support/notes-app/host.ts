@@ -36,7 +36,7 @@ function deviceOf(headers: Headers.Headers) {
 	return token === undefined ? "nobody" : decodeURIComponent(token);
 }
 
-function sessions(members: Members): SessionPolicy["Service"] {
+export function sessions(members: Members): SessionPolicy["Service"] {
 	return {
 		nativeOrigins: Schema.decodeSync(NativeOrigins)([PHONE_ORIGIN]),
 		origin: ({ origin }) => !Option.exists(origin, (from) => new URL(from).hostname === UNLISTED_HOSTNAME),

@@ -17,6 +17,7 @@ import { personOf } from "#test/notes-app/personOf.ts";
 import { phoneVerbs } from "#test/notes-app/phoneVerbs.ts";
 import { publishedModule } from "#test/notes-app/published.ts";
 import { type Asked, ask, live, type Question } from "#test/notes-app/questions.ts";
+import { stagedVerbs } from "#test/notes-app/stagedVerbs.ts";
 import { statisticsModule } from "#test/notes-app/statistics.ts";
 import { untilPublicationGivesUp } from "#test/notes-app/untilPublicationGivesUp.ts";
 import { upgradeVerbs } from "#test/notes-app/upgradeVerbs.ts";
@@ -110,6 +111,7 @@ export const notesApp = storyKit({
 			...doorVerbs(app, story.tell),
 			...hostVerbs(app, story.tell),
 			...phoneVerbs(app.first, story.tell),
+			...stagedVerbs(app, story.tell),
 			...upgradeVerbs(app.first, story.tell),
 			claims: (device: string, account: string, question: Question) => {
 				story.tell(`${device} asks for the ${question} with a message that names ${account}'s account`);
