@@ -3,7 +3,7 @@ language js(typescript, jsx)
 
 JsCallExpression(callee=$callee) as $match where {
 	$callee <: r"(?s)(?:Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect|contract|(?:.*\.)?TaggedError(?:Class)?(?:(?:<.*>)?\(\))?)",
-	! $filename <: r".*[/\\]packages[/\\](?:environment|mcp|server)[/\\]src[/\\].*",
+	or { $callee <: r"(?s)(?:contract|expect|.*TaggedError.*)", ! $filename <: r".*[/\\]packages[/\\](?:environment|mcp|server)[/\\]src[/\\].*" },
 	$match <: or {
 		or {
 			`Config.schema($_, $name)`,
