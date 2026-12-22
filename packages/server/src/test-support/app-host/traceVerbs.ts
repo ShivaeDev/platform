@@ -59,14 +59,6 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 		collectorAnswers: () => Effect.sync(() => state.receiver?.answers ?? []),
 		diagnosticLog: (message: string) =>
 			Effect.sync(() => state.logs.logs.find((entry) => logWords(entry).message.includes(message))?.annotations ?? `no log mentioning ${message}`),
-		diagnosticLogMentions: (message: string, ...texts: readonly string[]) =>
-			Effect.sync(() => {
-				const logs = inspect(
-					state.logs.logs.filter((entry) => logWords(entry).message.includes(message)),
-					{ depth: 20 },
-				);
-				return texts.filter((text) => logs.includes(text));
-			}),
 		diagnosticLogs: (message: string) =>
 			Effect.sync(() => state.logs.logs.filter((entry) => logWords(entry).message.includes(message)).map(({ annotations }) => annotations)),
 		diagnosticSinks: (name: string) =>
@@ -108,7 +100,7 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 			return finishExports(
 				io(async () => {
 					const runtime = runtimeOf(state);
-					const answer = await ping(`${state.url}${state.rpcPath}`);
+					const answer = await ping(`${state.url}/rpc`);
 					const context = await runtime.runPromise(Effect.context());
 					await runtime.runPromise(Option.getOrThrow(Context.getOption(context, OtlpExporter.Flusher)).flush);
 					return answer;
