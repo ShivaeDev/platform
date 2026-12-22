@@ -97,8 +97,10 @@ application.it(
 	"a minimal app is the full app without the notes module, its registrations and its dependency, records that it is minimal, has its own secret, and has no repository after --no-git",
 	[fullAppToCompare],
 	function* ({ createApp, dependsOn, exists, file, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord }) {
-		expect(yield* file("src/admin/foundation.ts")).toMatch(NOTES_REFERENCE);
-		expect(yield* dependsOn("@tanstack/react-table")).toBe(true);
+		yield* outcomes([
+			["notes registration", () => file("src/admin/foundation.ts"), expect.stringMatching(NOTES_REFERENCE)],
+			["notes dependency", () => dependsOn("@tanstack/react-table"), true],
+		]);
 
 		yield* createApp("my-app", "--minimal", "--no-git");
 
