@@ -356,6 +356,9 @@ importers:
       '@shivaedev/create-app':
         specifier: workspace:*
         version: link:packages/create-app
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:packages/errors
       '@shivaedev/github':
         specifier: workspace:*
         version: link:packages/github
@@ -2312,9 +2315,6 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
-      '@shivaedev/command':
-        specifier: workspace:*
-        version: link:../command
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract

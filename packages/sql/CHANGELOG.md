@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.66.0 - 2026-12-22
+
+### Changed
+
+- A conditional upsert's trace span ends in `.upsert` or `.upsertMany`, as an unconditional one's does.
+
+### Fixed
+
+- `invalidateOnCommit` and a declaration's `record()` reach every process outside a transaction too. Before, they refreshed only the process that wrote, so a browser on another process kept showing the old data. Keys recorded with `{ publication: "local" }` still stay in their process.
+
+### Breaking
+
+- `postgresChanges` no longer takes `listenerClient`. It listens through `client`, so give that pool at least two connections and point it at PostgreSQL directly or through a session-mode pooler.
+- `updateColumns` of `upsert` and `upsertMany` takes column names only. The modes `add` and `keepOnNull` are gone. Write a counter that adds on conflict as a native `insert … on conflict do update` statement and announce the rows with `changes` from `@shivaedev/sql/changes.ts`.
+- A repository's `upsert` with `updateWhere` returns an `Option` of `{ row, inserted }` in place of the tagged `Inserted`, `Updated` or `Unchanged` result, as `insertOrIgnore` does. Replace `result._tag === "Updated"` with `Option.isSome(result) && !result.value.inserted`, and `result._tag === "Unchanged"` with `Option.isNone(result)`.
+- `upsertMany` with `updateWhere` returns only the rows it wrote and no result for an unchanged row. It sends one statement for up to 1,000 rows, so a batch that would write the same row twice fails with `SqlError`; remove duplicates before the call.
+- `UpsertResult` is gone. Import `UpsertFilter` from `@shivaedev/sql/UpsertFilter.ts` in place of `@shivaedev/sql/conditionalUpsert.ts`.
+- `int4Array` from `@shivaedev/sql/int4Array.ts` is gone. Use the array schema itself for an `int4[]` column, in every variant: `values: Schema.Array(Schema.Int)`. Empty lists work too.
+- The type `RepositoryFilter` from `@shivaedev/sql/repositoryFilter.ts` is gone. Use `FindManyFilter` from the same module.
+
 ## 0.65.0 - 2026-12-22
 
 ### Breaking

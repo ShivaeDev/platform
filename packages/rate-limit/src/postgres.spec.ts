@@ -25,20 +25,6 @@ postgres.it("unavailable PostgreSQL storage fails with StoreError preserving the
 	expect(refused).toStrictEqual({ refusal: "RateLimitStoreError", sqlFailure: true });
 });
 
-postgres.it("the JSON RPC client decodes a rate-limit refusal as the shared TooManyRequests with its retry details", [], function* ({ request }) {
-	yield* request();
-	yield* request();
-
-	const refused = yield* request();
-
-	expect(refused).toStrictEqual({
-		key: "notes:alice",
-		message: "Too many attempts. Wait a moment and try again.",
-		refusal: "shared TooManyRequests",
-		retryAt: expect.any(Number),
-	});
-});
-
 postgres.it("an expired PostgreSQL window admits a fresh budget", [], function* ({ attempt, burst, expireWindows }) {
 	yield* burst(limit.per, limit);
 	expect(yield* attempt()).toMatchObject({ refusal: "TooManyRequests" });

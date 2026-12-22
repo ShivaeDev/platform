@@ -47,20 +47,6 @@ type Engine = Effect.Success<typeof adminEngine>;
 
 const nobody = { origin: () => true, provider: { get: () => Effect.succeedNone } };
 
-const REFUSALS = new Map([
-	[401, "unauthorized"],
-	[403, "forbidden"],
-	[404, "not found"],
-]);
-
-const open = Effect.fnUntraced(function* (engine: Engine, person: Person, path: string, method: "GET" | "HEAD") {
-	const browser = yield* engine.visitor(person);
-	const response = yield* browser.request(path, { method });
-	const body = yield* Effect.promise(() => response.text());
-	const refusal = REFUSALS.get(response.status);
-	return { answer: refusal === undefined ? body : `${refusal}${body}`, cached: response.headers.get("cache-control") ?? "as the app says" };
-}, Effect.scoped);
-
 const as = Effect.fnUntraced(function* <A, E, R>(engine: Engine, person: Person, ask: (rpc: Pages) => Effect.Effect<A, E, R>) {
 	const browser = yield* engine.visitor(person);
 	return yield* answered(ask(yield* browser.rpc(pages)));
@@ -88,14 +74,6 @@ export const adminStory = storyKit({
 			followsTasks: (person: Person) => {
 				story.tell(`${person} follows the open tasks live`);
 				return as(engine, person, (rpc) => firstChange(rpc["admin.tasks.$changes"]({ queries: [{ payload: undefined, query: "open" }] })));
-			},
-			opens: (person: Person, path: string, method: "GET" | "HEAD" = "GET") => {
-				story.tell(`${person} opens ${path}${method === "HEAD" ? " with a HEAD request" : ""}`);
-				return open(engine, person, path, method).pipe(Effect.map(({ answer }) => answer));
-			},
-			opensAndKeeps: (person: Person, path: string, method: "GET" | "HEAD" = "GET") => {
-				story.tell(`${person} opens ${path} with ${method}, and the browser reads how long to keep the answer`);
-				return open(engine, person, path, method);
 			},
 			readsHandover: (person: Person) => {
 				story.tell(`${person} reads the handover note`);

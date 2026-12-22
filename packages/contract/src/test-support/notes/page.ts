@@ -1,4 +1,3 @@
-import * as NodeWs from "@effect/platform-node/NodeWS";
 import { type Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -6,19 +5,20 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import * as Socket from "effect/socket/Socket";
 import { watchHints } from "@shivaedev/test-kits/contract/testing.ts";
 import { causeWords, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { LiveConnection } from "#automaticLive.ts";
-import { clientActivity } from "#clientActivity.ts";
+import { clientActivity, isClientIdle, isClientSettled } from "#clientActivity.ts";
 import { makeClient } from "#makeClient.ts";
 import { querySignals } from "#querySignals.ts";
 import { socketIdentity } from "#rpcClient.ts";
+import { runningCommands } from "#runningCommands.ts";
 import { screenSync } from "#screenSync.ts";
 import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
+import { openDevice } from "#test/notes/openDevice.ts";
 import { notesViews, type Question, questions, type View } from "#test/notes/questions.ts";
 
 export type Door = "post" | "socket";
@@ -40,16 +40,13 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 		Effect.sync(() => AtomRegistry.make()),
 		(current) => Effect.sync(() => current.dispose()),
 	);
-	const webSocketConstructor = Layer.succeed(
-		Socket.WebSocketConstructor,
-		(address) => new NodeWs.WebSocket(address, { headers: { cookie: `person=${person}`, origin: url } }),
-	);
+	const device = yield* openDevice(url, person);
 	const made = makeClient(
 		{ board: Board, notes: Notes },
 		{
-			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor }),
+			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor: device.webSocketConstructor }),
 			registry,
-			runtime: Atom.context(),
+			runtime: device.runtime,
 			url: `${url}/rpc`,
 		},
 	);
@@ -88,6 +85,9 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 				}),
 			),
 		asksForBoard: () => run(Effect.flatMap(made.Client, (client) => client("board.read", undefined))),
+		closes: Effect.sync(() => registry.dispose()),
+		commandRuns: Effect.sync(() => registry.get(runningCommands)),
+		device,
 		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
 		listens: (asked: readonly Question[]) =>
 			Effect.flatMap(run(made.Client), (client) =>
@@ -116,12 +116,12 @@ export const openPage = Effect.fnUntraced(function* (url: string, person: string
 					client("notes.write", { texts: [text] }, { headers: commandSyncHeaders({ client: `${person}-listens`, id }) }),
 				),
 			),
+		settles: until(clientActivity(made), (state) => isClientSettled(state) && isClientIdle(state), { name: "a page that has nothing left to do" }),
 		signsIn: Effect.sync(() => registry.set(socketIdentity, person)),
 		startsOpening,
 		sync: screenSync(made, registry),
 		untilHeldBack: (count: number) =>
 			until(AtomRegistry.toStream(registry, status), ({ pending }) => pending >= count, { name: `${count} updates held back` }),
-		untilOffline: until(AtomRegistry.toStream(registry, status), ({ connection }) => connection !== "live", { name: "the lost connection" }),
 		untilShows: (view: View, words: string) =>
 			until(AtomRegistry.toStream(registry, views[view]), (result) => wordsOf(result) === words, { name: `${view} shows ${words}` }),
 	};

@@ -84,7 +84,7 @@ export function browserDiagnostic(diagnostic: Diagnostic, file: string): Diagnos
 	const targets = browserTargets(file);
 	const compat = feature(diagnostic.message);
 	if (targets === undefined) {
-		return diagnostic;
+		return { ...diagnostic, message: `${diagnostic.message} An app that supports known browsers lists them under browserslist in its package.json.` };
 	}
 	const supported =
 		targets.length > 0

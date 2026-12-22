@@ -1,10 +1,10 @@
 import { type Cause, type Deferred, Effect, Layer, type LogLevel, type ManagedRuntime, type Tracer } from "effect";
 import type { HttpRouter, HttpServer } from "effect/http";
 import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
-import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
+import type { disconnectProxy } from "#test/disconnectProxy.ts";
 import { otlpHost } from "#test/otlpHost.ts";
 import type { otlpReceiver } from "#test/otlpReceiver.ts";
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13.0 - 2026-12-22
+
+### Added
+
+- A page update waits while a command runs, so a restart no longer hides whether a change was saved.
+
+### Changed
+
+- an Android app always replaces a notification by its message id and no longer reads a collapse id from the sealed message.
+
+### Breaking
+
+- The `@capgo/capacitor-updater` peer moves from 8.54.3 to 8.54.4. Install `@capgo/capacitor-updater@8.54.4`. A page update that was cut off when the app closed no longer stays on the phone. The fix reaches phones with your next store build.
+- `useUnsavedWork` is gone. A page update waits by itself while a form on the screen holds unsaved changes. Delete `useUnsavedWork(form.dirty)`, and move text that you keep in `useState` into a form. A form in a closed dialog that stays in the page counts too, so discard its text when the dialog closes. An app that called the hook while a command runs deletes that call too, because a running command holds the update by itself.
+- When `pageUpdate` is `ready`, it says `waitsFor: "nothing" | "typing" | "saving"`. Show the restart button when `waitsFor` is `"nothing"`. `"typing"` means that a form holds unsaved text, and `"saving"` that a command has no answer yet.
+
 ## 0.12.5 - 2026-12-22
 
 ### Changed

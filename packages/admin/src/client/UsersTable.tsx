@@ -7,22 +7,22 @@ import { UserCell } from "#client/UserCell.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
 
-interface RoleControls<TRole extends string> {
-	readonly dispatch: (input: ChangeRoleInput<TRole>) => void;
+interface RoleControls {
+	readonly dispatch: (input: ChangeRoleInput) => void;
 	readonly pending: boolean;
-	readonly roles: readonly TRole[];
 	readonly select: (user: typeof DirectoryUser.Type) => void;
 }
 
-function UserRole<TRole extends string>({
+function UserRole({
 	user,
 	canChangeRoles,
 	roles,
 	pending,
 	dispatch,
-}: Omit<RoleControls<TRole>, "select"> & {
+}: Omit<RoleControls, "select"> & {
 	readonly user: typeof DirectoryUser.Type;
 	readonly canChangeRoles: boolean;
+	readonly roles: readonly string[];
 }) {
 	const names = useContext(RoleNamesContext);
 	function nameOf(role: string) {
@@ -36,12 +36,7 @@ function UserRole<TRole extends string>({
 			aria-label={`Role for ${user.email}`}
 			className="bg-background max-w-full min-w-0 rounded-md border p-2 sm:max-w-none"
 			disabled={pending}
-			onChange={(event) => {
-				const role = roles.find((candidate) => candidate === event.target.value);
-				if (role !== undefined) {
-					dispatch({ role, userId: user.id });
-				}
-			}}
+			onChange={(event) => dispatch({ role: event.target.value, userId: user.id })}
 			value={user.role}
 		>
 			{roles.map((role) => (
@@ -65,11 +60,7 @@ function Username({ username }: { readonly username: string | undefined }) {
 	);
 }
 
-function UserRow<TRole extends string>({
-	user,
-	data,
-	...controls
-}: RoleControls<TRole> & { readonly user: typeof DirectoryUser.Type; readonly data: UsersList }) {
+function UserRow({ user, data, ...controls }: RoleControls & { readonly user: typeof DirectoryUser.Type; readonly data: UsersList }) {
 	return (
 		<tr className="block min-w-0 rounded-md border sm:table-row sm:rounded-none sm:border-0 sm:border-b">
 			<UserCell label="Name">
@@ -78,7 +69,7 @@ function UserRow<TRole extends string>({
 			</UserCell>
 			<UserCell label="Email">{user.email}</UserCell>
 			<UserCell label="Role">
-				<UserRole {...controls} canChangeRoles={data.canChangeRoles} user={user} />
+				<UserRole {...controls} canChangeRoles={data.canChangeRoles} roles={data.roles} user={user} />
 			</UserCell>
 			<UserCell label="Signed up">
 				<Timestamp className="sm:whitespace-nowrap" time={user.createdAt} />
@@ -88,7 +79,7 @@ function UserRow<TRole extends string>({
 	);
 }
 
-export function UsersTable<TRole extends string>({ data, ...controls }: RoleControls<TRole> & { readonly data: UsersList }) {
+export function UsersTable({ data, ...controls }: RoleControls & { readonly data: UsersList }) {
 	if (data.users.length === 0) {
 		return <p>No users.</p>;
 	}

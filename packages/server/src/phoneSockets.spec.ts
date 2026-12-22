@@ -20,7 +20,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a phone's socket is closed before the app hears from it when it says nothing, sends something unreadable or far too long, or names nobody's session",
+	"a phone's socket is closed before the app hears from it when it says nothing, or sends something unreadable or far too long",
 	[signedIn("alice's phone")],
 	function* ({ noticed, phoneSaysNothing, phoneSends }) {
 		yield* outcomes([
@@ -31,8 +31,21 @@ notesApp.it(
 				() => phoneSends("alice's credential and nine thousand spaces", `{ "_tag": "Authenticate", "token": "alice's%20phone" ${" ".repeat(9000)}}`),
 				REFUSED,
 			],
-			["nobody's session", () => phoneSends("a credential of nobody", '{ "_tag": "Authenticate", "token": "mallory" }'), REFUSED],
 			["what the app noticed", () => noticed(), []],
+		]);
+	},
+);
+
+notesApp.it(
+	"a phone with an invented credential opens its socket like a visitor, and each call and live view on it is refused",
+	[wrote("alice", "Buy milk")],
+	function* ({ ended, notesRead, reads, watches }) {
+		yield* watches("mallory's phone", "notes");
+
+		yield* outcomes([
+			["a call", () => reads("mallory's phone", "notes"), "failed with unauthorized"],
+			["a live view", () => ended("mallory's phone", "notes"), ["failed with unauthorized"]],
+			["notes that were read", () => notesRead(), []],
 		]);
 	},
 );

@@ -112,22 +112,18 @@ const createdAt = Model.Field({
 
 This field is absent from insert and update. A PostgreSQL `timestamptz` default supplies a `Date` on the database boundary, while the JSON codec encodes a string. Choose each field's schema for the values its driver or transport actually returns.
 
-For PostgreSQL `int8` and one-dimensional `int4[]` columns, wrap the field's value schema with a storage codec:
+For a PostgreSQL `int8` column, wrap the field's value schema with a storage codec. An `int4[]` column takes a plain array schema:
 
 ```ts
 import { int8 } from "@shivaedev/sql/int8.ts";
-import { int4Array } from "@shivaedev/sql/int4Array.ts";
-
-const Integers = Schema.Array(Schema.Int);
-const StoredIntegers = int4Array(Integers);
 
 class Sample extends Model.Class<Sample>("Sample")({
 	id: int8(Schema.BigInt),
-	values: Model.Field({ insert: StoredIntegers, select: StoredIntegers, update: StoredIntegers, json: Integers }),
+	values: Schema.Array(Schema.Int),
 }) {}
 ```
 
-`int8(field)` keeps bigint values exact beyond `Number.MAX_SAFE_INTEGER` and encodes native `PgTypes.int8` parameters. The native driver returns `bigint`; no conversion through a JS number occurs. `int4Array(field)` encodes a native array parameter with the `int4` element OID. Both take the field schema, preserve its validation, and unwrap their native parameters when repository writes decode returned rows. PostgreSQL still enforces its integer ranges.
+`int8(field)` keeps bigint values exact beyond `Number.MAX_SAFE_INTEGER` and encodes native `PgTypes.int8` parameters. The native driver returns `bigint`; no conversion through a JS number occurs. It takes the field schema, preserves its validation, and unwraps the native parameter when repository writes decode returned rows. PostgreSQL still enforces its integer ranges.
 
 Use the array storage codec on select, insert and update so equality filters encode their arrays too. Keep an ordinary array schema for JSON. A bigint field transported as JSON likewise needs an explicit transport codec in its JSON variant; these helpers describe database storage.
 
@@ -366,11 +362,11 @@ yield* lines.updateVoid({ id: 1, note: null }, { columns: ["note"] });
 yield* lines.update({ id: 2, name: "Travel" }, { columns: ["name"], onMissing: "fail" });
 ```
 
-Each call executes one `UPDATE … RETURNING` without a preliminary read, encodes only the selected fields and every primary-key component through the model's update schemas, and publishes its table, record and old/new bucket keys after commit. Other columns retain their stored values, including omitted update timestamps. The column list is nonempty and contains writable fields other than the primary key; invalid selections fail with `SchemaError`. Composite-key inputs include every key component. `updateVoid` discards the returned row; `update` returns the decoded model and keeps the same missing-row behavior as a complete update. Versioned repositories also accept column selection when the input includes the expected version.
+Each call executes one `UPDATE … RETURNING` without a preliminary read, encodes only the selected fields and every primary-key component through the model's update schemas, and publishes its table, record and old/new bucket keys after commit. Other columns keep their stored values, except a field that the update variant generates, such as `updatedAt` from `Model.DateTimeUpdateFromDate`: it is written as in a complete update unless `columns` names it. The column list is nonempty and contains writable fields other than the primary key; invalid selections fail with `SchemaError`. Composite-key inputs include every key component. `updateVoid` discards the returned row; `update` returns the decoded model and keeps the same missing-row behavior as a complete update. Versioned repositories also accept column selection when the input includes the expected version.
 
 A selected row can be passed unchanged to `update` or `updateVoid`, including a model with native `Model.DateTimeUpdateFromDate`. Repository update inputs accept its ordinary read-back date-time value without requiring `Model.Override`; a supplied value is preserved.
 
-Inserts and complete updates may also leave out the fields that the model variant generates. The repository runs the variant's native constructor before encoding, so `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take `DateTime.now` from the fiber's `Clock` on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` does the same on `update`. `upsert` fills both from the insert variant, so an upsert that inserts stores them at the clock's time. An upsert that hits the conflict writes only its `updateColumns`: it sets `updatedAt` from the clock when `updateColumns` lists `updatedAt`, keeps the stored `updatedAt` when it does not, and always keeps the stored `createdAt`, which `updateColumns` cannot name. A `TestClock` therefore pins the stored values. A value the caller passes is kept. Column-limited updates write only the columns they name and leave `updatedAt` as stored; use a complete `update` to set it from the clock.
+Inserts and complete updates may also leave out the fields that the model variant generates. The repository runs the variant's native constructor before encoding, so `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take `DateTime.now` from the fiber's `Clock` on `insert`, `insertVoid` and `insertMany`, and `Model.DateTimeUpdateFromDate` does the same on `update`. `upsert` fills both from the insert variant, so an upsert that inserts stores them at the clock's time. An upsert that hits the conflict writes only its `updateColumns`: it sets `updatedAt` from the clock when `updateColumns` lists `updatedAt`, keeps the stored `updatedAt` when it does not, and always keeps the stored `createdAt`, which `updateColumns` cannot name. A `TestClock` therefore pins the stored values. A value the caller passes is kept.
 
 For lists, choose the fields the caller needs:
 
@@ -711,7 +707,7 @@ yield* documents.update({ ...key, lockVersion: 0, name: "Published" }, { columns
 yield* documents.updateVoid({ ...key, lockVersion: 1, name: "Final" }, { columns: ["name"] });
 ```
 
-Only the chosen columns are assigned, and the version increments once. Other values need not be read or sent back. The version is required and cannot appear in `columns`. Stale partial writes fail with the same `OptimisticConcurrencyError` and leave the row unchanged.
+Only the chosen columns and generated update fields are assigned, and the version increments once. Other values need not be read or sent back. The version is required and cannot appear in `columns`. Stale partial writes fail with the same `OptimisticConcurrencyError` and leave the row unchanged.
 
 ### Transactions and invalidation
 
@@ -958,7 +954,6 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/readSql.ts`: `` readSql`...` ``, `MultiColumnKeyParameter` — Raw SQL read that binds each interpolated bucket or row key's value and records the key for a live query before sending; refuses tuple bucket and composite row keys, failing with `MultiColumnKeyParameter` only when an interpolated key's type may hide one; requires `SqlClient`.
 - `@shivaedev/sql/keysetPage.ts`: `keysetPage(options)`, `KeysetOrder`, `KeysetPageQuery`, `KeysetPage` — Native seek and order fragments with a required unique tie-breaker, validated page size and one-row lookahead; predicates, result schemas and cursor formats stay with the caller.
 - `@shivaedev/sql/int8.ts`: `int8(field)` — PostgreSQL bigint storage codec using the supplied field schema.
-- `@shivaedev/sql/int4Array.ts`: `int4Array(field)` — PostgreSQL integer-array storage codec, including typed empty arrays.
 - `@shivaedev/sql/jsonb.ts`: `jsonb(schema)` — PostgreSQL `jsonb` storage codec using the supplied value schema.
 - `@shivaedev/sql/json.ts`: `json(schema)` — PostgreSQL `json` storage codec using the supplied value schema; keeps object key order as written.
 - `@shivaedev/sql/defineRepository.ts`: `defineRepository({ id, initialize })` — Native Context service and `.layer` for a shared repository shape; the initializer's dependencies, errors and scoped resources belong to its Layer.
@@ -991,7 +986,7 @@ Import the module that defines the name; there is no root entry.
 - `@shivaedev/sql/encrypted.ts`: `encrypted(schema)` — PostgreSQL `bytea` model field sealed with XChaCha20-Poly1305 before it is written, read as `Redacted`, absent from JSON variants, refused by every encode of the select variant and by every filter.
 - `@shivaedev/sql/ColumnKey.ts`: `ColumnKey`, `ColumnKey.fromConfig`, `ColumnKeyError`, `COLUMN_KEY_CONFIG` — The service holding the loading of the key that seals encrypted fields; `fromConfig` reads `COLUMN_ENCRYPTION_KEY` once, when a repository of a model with an encrypted field is built, and dies with `ColumnKeyError` naming it when it is missing or malformed.
 - `@shivaedev/sql/changes.ts`: `changes(covers)`, `ChangeDeclaration` — Declares a raw writer's table, record and bucket keys once, with a `record(options?)` action.
-- `@shivaedev/test-kits/sql/testing.ts`: `withChangeCoverage(body, { covers })`, `expectPublished(keys)`, `UnannouncedWrites`, `PublishedKeysMismatch` — Test assertions that every write announced its keys and that the expected keys were published.
+- `@shivaedev/test-kits/sql/testing.ts`: `expectPublished(keys)`, `PublishedKeysMismatch` — Test assertion that the expected keys were published.
 
 ### Install and database setup
 
@@ -1054,25 +1049,7 @@ A `json` or `jsonb` column takes the `json` or `jsonb` storage codec around its 
 
 The package's PostgreSQL tests use a disposable database through `PLATFORM_SQL_TEST_DATABASE_URL`. Without the URL they use `platform_test_sql` on the local PostgreSQL server; under `CI`, collection fails at the shared gate.
 
-The sql story kit exposes `withChangeCoverage` and `expectPublished`, also exported from `@shivaedev/test-kits/sql/testing.ts`. `withChangeCoverage(body, { covers })` checks PostgreSQL transaction write counters before commit and requires every declared record and bucket key to be recorded. Repository writes supply these declarations automatically. Raw writers can pass the declaration returned by `changes` directly to `withChangeCoverage` and record it through `record()`; a table key alone covers nothing. Local recordings satisfy coverage too. Missing announcements fail with `UnannouncedWrites` and roll back the transaction.
-
-```ts
-const changed = changes({
-  notes: [notes.item(id), notes.bucket.listId(oldList), notes.bucket.listId(newList), notes.bucket.owner(owner)],
-});
-
-yield* withChangeCoverage(
-  Effect.gen(function* () {
-    yield* sql`update notes set "listId" = ${newList} where id = ${id}`;
-    yield* changed.record();
-  }),
-  changed,
-);
-```
-
-The coverage check verifies the declarations, not the contents of arbitrary SQL. Raw writers must declare every affected record and bucket, including unchanged buckets. Transaction statistics retain writes from rolled-back savepoints, so those writes still need declarations during a coverage check.
-
-`body.pipe(expectPublished(keys))` accepts an array or a function of the successful body result and compares the distinct published keys, regardless of order, and preserves the body's result. Put it outside the committing transaction. It observes the existing change channel and leaves delivery intact; recorded keys from rolled-back writes do not count. A mismatch fails with `PublishedKeysMismatch`, whose `expected`, `actual` and message show both key sets. The assertion happens after the body, so a mismatch does not roll back a committed write. For generated ids, derive keys after the write:
+`body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` accepts an array or a function of the successful body result and compares the distinct published keys, regardless of order, and preserves the body's result. Put it outside the committing transaction. It observes the existing change channel and leaves delivery intact; recorded keys from rolled-back writes do not count. A mismatch fails with `PublishedKeysMismatch`, whose `expected`, `actual` and message show both key sets. The assertion happens after the body, so a mismatch does not roll back a committed write. For generated ids, derive keys after the write:
 
 ```ts
 const note = yield* repository.insert(draft).pipe(
@@ -1080,4 +1057,4 @@ const note = yield* repository.insert(draft).pipe(
 );
 ```
 
-See [automatic change delivery](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) for host defaults and coverage limits.
+See [automatic change delivery](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) for host defaults.

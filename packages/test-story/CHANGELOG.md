@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.72.0 - 2026-12-22
+
+### Added
+
+- `phoneTheme` from `client/phoneTheme.ts` turns the phone light or dark in a story.
+
+### Changed
+
+- The kit guide shows how a kit shares one host between the stories of a spec file.
+
+### Fixed
+
+- A story no longer fails now and then with React's `not wrapped in act(...)` warning after an earlier story in which a page threw.
+- `httpVisitor` keeps the `fetch` it had when it started, so a story can give its page the visitor's requests as the global `fetch`.
+- `outcomes` no longer lets an expected `{}`, or another object without fields such as a `URL` or a regular expression, match any value, and an expected object no longer matches a list. A row that turns red was proving nothing: expect the value that is really there.
+- A story no longer fails now and then with React's `not wrapped in act(...)` warning because of a story in an earlier file.
+
+### Breaking
+
+- `storyKit` no longer takes `outboundPassthrough`, and `routeOutbound` no longer takes `{ passthrough: true }`. A story with outbound routes never reaches a real outside host. Give each host that the story calls a route to a fake server.
+
 ## 0.71.0 - 2026-12-22
 
 ### Changed

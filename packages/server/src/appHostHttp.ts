@@ -3,15 +3,16 @@ import { HttpRouter, HttpServer } from "effect/http";
 import type { Rpc } from "effect/rpc";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import type { AssetOptions } from "#AssetOptions.ts";
 import { aliasRedirect } from "#aliasRedirect.ts";
+import { assetHandler } from "#assetHandler.ts";
 import { browserErrorRoute } from "#browserErrorRoute.ts";
 import { browserTraceRoute } from "#browserTraceRoute.ts";
 import { healthRoute } from "#healthRoute.ts";
 import { hostApplicationRoutes } from "#hostApplicationRoutes.ts";
-import { hostAssets } from "#hostAssets.ts";
 import { hostCors } from "#hostCors.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
-import type { HostOptions, HostPolicy, HostRouteRequirements } from "#hostOptions.ts";
+import type { HostOptions, HostRouteRequirements, HostSessions } from "#hostOptions.ts";
 import { hostRpcRoutes } from "#hostRpcRoutes.ts";
 import { hostTransport } from "#hostTransport.ts";
 import { nodeHttpServer } from "#nodeHttpServer.ts";
@@ -44,7 +45,7 @@ export function appHostHttp<
 		TRequestServices,
 		TRequestRequirements
 	> &
-		HostPolicy<TSessions>,
+		HostSessions<TSessions>,
 ) {
 	return redactedHost(options, (sensitive) => servedHost(options, sensitive));
 }
@@ -77,14 +78,14 @@ export function servedHost<
 		TRequestServices,
 		TRequestRequirements
 	> &
-		HostPolicy<TSessions>,
+		HostSessions<TSessions>,
 	sensitive: HostSensitivePolicy,
 ) {
-	const assets = options.assets === undefined ? Layer.empty : hostAssets(options.assets);
+	const assets = options.assets === undefined ? Layer.empty : assetRoutes(options.assets);
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const transport = yield* hostTransport(options);
-			const { bodySize, client, host, trustedProxy } = transport;
+			const { bodySize, client, host, port, trustedProxy } = transport;
 			const aliased = options.aliasHosts === undefined ? undefined : yield* aliasRedirect(options.aliasHosts, trustedProxy);
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
 			const given = options.sessions === undefined ? [] : [options.sessions];
@@ -95,19 +96,10 @@ export function servedHost<
 				options.group === undefined
 					? Layer.empty
 					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
-			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize });
+			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize, port });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize);
 			const browserTraces = options.browserTraces === true ? browserTraceRoute() : Layer.empty;
-			const admin = options.admin === undefined ? Layer.empty : options.admin.documents.pipe(Layer.provide(rpcSessions));
-			const httpRoutes = Layer.mergeAll(
-				routes,
-				healthRoute,
-				browserErrorRoute(options.browserErrors),
-				browserTraces,
-				assets,
-				applicationRoutes,
-				admin,
-			).pipe(
+			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.browserErrors), browserTraces, assets, applicationRoutes).pipe(
 				Layer.provide(hostCors(trustedProxy)),
 				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),
@@ -122,5 +114,13 @@ export function servedHost<
 				),
 			).pipe(Layer.provideMerge(application), Layer.provide(Layer.mergeAll(Layer.empty, ...sessions)), Layer.provideMerge(hostHttpServices));
 		}),
+	);
+}
+
+function assetRoutes(options: AssetOptions) {
+	return HttpRouter.use((router) =>
+		Effect.flatMap(assetHandler(options), (handler) =>
+			(options.prefix === undefined ? router : router.prefixed(options.prefix)).add("GET", "/*", handler),
+		),
 	);
 }

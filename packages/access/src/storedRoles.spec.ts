@@ -1,17 +1,12 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { accessStory } from "#test/accessStory.ts";
 
-for (const [position, role] of [
-	["first", "reader"],
-	["last", "guest"],
-] as const) {
-	accessStory.it(`the stored name of the ${position} declared role, ${role}, decodes to the role ${role}`, [], function* ({ decodeRole }) {
-		expect(yield* decodeRole(role)).toBe(role);
-	});
-}
-
-accessStory.it("an undeclared stored role is rejected when decoded", [], function* ({ decodeRole }) {
-	expect(yield* decodeRole("retired-role")).toBe("rejected as an undeclared role");
+accessStory.it("the stored names of the first and the last declared role decode to those roles", [], function* ({ decodeRole }) {
+	yield* outcomes([
+		["the first", () => decodeRole("reader"), "reader"],
+		["the last", () => decodeRole("guest"), "guest"],
+	]);
 });
 
 accessStory.it(

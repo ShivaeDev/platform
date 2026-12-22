@@ -18,7 +18,7 @@ The next test still sees the original name. Tests that must observe a committed 
 
 ## Choose how a test keeps its writes apart
 
-`makePostgresTestLayer` prepares the database once per test file worker: it runs the application's migrations and the fixtures in a template and copies that. From then on a test has two ways:
+`makePostgresTestLayer` prepares the database once per test file: it runs the application's migrations and the fixtures in a template and copies that. From then on a test has two ways:
 
 | The test                                                                                                      | Use                                                          | What happens to its writes                           |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
@@ -137,7 +137,6 @@ const firstDeployment = app.trait("database", "the app starts before its first d
 | Has an app with its own initializer, snake case names or many connections            | [Setup](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md)                         |
 | Lets several calls compete for one row, or waits for something PostgreSQL only shows | [Races and waiting](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md) |
 | Moves existing rows to a new schema                                                  | [Backfills](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/backfills.md)                 |
-| Loses its database, or finds it slow                                                 | [Database faults](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/faults.md)              |
 
 To compare a table with what the code expects, `tableColumns("items")` from `@shivaedev/test-sql/server/tableColumns.ts` reads its columns and their types from the live database.
 

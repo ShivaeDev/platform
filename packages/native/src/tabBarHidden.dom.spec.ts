@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, phoneTabs } from "#test/tabbed/story.ts";
+import { installed, phoneTabs } from "#test/tabbed/story.tsx";
 
 const ROOM = "98px";
 const NO_ROOM = "0px";

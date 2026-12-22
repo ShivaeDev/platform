@@ -57,8 +57,22 @@ notesApp.it(
 		yield* alice.types("Find", "rent");
 		yield* outcomes([
 			["found", () => alice.list(), ["Call mum"]],
-			["screen", () => alice.failureScreen(), { heading: "Find a note", says: `${OUTAGE} Retry` }],
+			["notices", () => alice.noticesInFull(), [[OUTAGE, "Retry"]]],
 		]);
+	},
+);
+
+notesApp.it(
+	"a signed link stays as it was written, and a search she picks on its page changes only that",
+	[has("alice", note("Taxes 2012"), note("Buy milk")), opens("alice", "/find?text=2012&from=bob%20b&sig=a%2Fb")],
+	function* ({ alice }) {
+		yield* outcomes([
+			["found", () => alice.list(), ["Taxes 2012"]],
+			["address", () => alice.addressInFull(), "/find?text=2012&from=bob%20b&sig=a%2Fb"],
+		]);
+
+		yield* alice.follows("Milk");
+		expect(yield* alice.addressInFull()).toBe("/find?text=milk&from=bob+b&sig=a%2Fb");
 	},
 );
 
@@ -66,7 +80,9 @@ notesApp.it(
 	"deleting the note she has open brings her back to the list, also when the note is gone already, unless she has walked on",
 	[has("alice", note("Buy milk"), note("Call mum"), note("Plan the party")), opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone, theServer }) {
+		yield* theServer.holdsNext("remove", "after it is stored");
 		yield* alice.presses("Delete Buy milk");
+		yield* theServer.letsGo("remove");
 		yield* outcomes([
 			["list", () => alice.list(), ["Call mum in Home", "Plan the party in Home"]],
 			["notices", () => alice.notices(), ["Deleted Buy milk"]],
@@ -76,11 +92,11 @@ notesApp.it(
 		yield* theServer.holdsNext("remove");
 		yield* alice.presses("Delete Call mum");
 		yield* alicesPhone.deletes(2);
+		expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk", "This note is no longer here."]);
 		yield* theServer.letsGo("remove");
-
 		yield* outcomes([
 			["page", () => alice.page(), "Your notes"],
-			["notices", () => alice.notices(), ["Deleted Buy milk", "This note is no longer here."]],
+			["notices", () => alice.notices(), ["Deleted Buy milk"]],
 		]);
 
 		yield* alice.follows("Plan the party");

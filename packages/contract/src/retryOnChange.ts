@@ -3,6 +3,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { LiveStatus } from "#live.ts";
+import { retriesLive } from "#liveRetry.ts";
 
 export const retryOnChange = Effect.fnUntraced(function* <E>(status: Atom.Atom<LiveStatus<E>>, keys: readonly string[], restart: () => void) {
 	const reactivity = yield* Reactivity.Reactivity;
@@ -15,9 +16,13 @@ export const retryOnChange = Effect.fnUntraced(function* <E>(status: Atom.Atom<L
 			return false;
 		}
 		const current = registry.get(status);
+		// An outage is asked again on its own backoff, and a command does not end it.
 		return (
 			current.connection === "failed"
-			&& !Option.exists(current.failure, (cause) => Option.exists(Cause.findErrorOption(cause), Predicate.isTagged("QueryReadDenied")))
+			&& !Option.exists(
+				current.failure,
+				(cause) => retriesLive(cause) || Option.exists(Cause.findErrorOption(cause), Predicate.isTagged("QueryReadDenied")),
+			)
 		);
 	}
 	function retry() {
