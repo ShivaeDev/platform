@@ -75,55 +75,8 @@ jobs:
         run: pnpm test:focused-config
       - run: pnpm typecheck
 
-  shard-plan:
-    if: github.event_name != 'push'
-    name: Select measured shard counts
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
-    permissions:
-      contents: read
-      actions: read
-    timeout-minutes: 2
-    outputs:
-      tests-run-id: ${{ steps.timings.outputs.tests-run-id }}
-      tests-artifact-id: ${{ steps.timings.outputs.tests-artifact-id }}
-      tests-shards: ${{ steps.timings.outputs.tests-shards }}
-      tests-count: ${{ steps.timings.outputs.tests-count }}
-      consumers-run-id: ${{ steps.timings.outputs.consumers-run-id }}
-      consumers-artifact-id: ${{ steps.timings.outputs.consumers-artifact-id }}
-      consumers-shards: ${{ steps.timings.outputs.consumers-shards }}
-      consumers-count: ${{ steps.timings.outputs.consumers-count }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Pin merge-queue snapshots and independent shard counts
-        id: timings
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          node --conditions=@shivaedev/source --input-type=module <<'JS'
-          import { execFileSync } from 'node:child_process';
-          import { appendFileSync } from 'node:fs';
-          import { Effect } from 'effect';
-          import { githubLayer } from './script/lib/githubLayer.ts';
-          import { mainShardPlan } from './script/ci/mainShardPlan.ts';
-          const deadline = performance.now() + 15000;
-          const plan = await Effect.runPromise(mainShardPlan(process.env.GITHUB_REPOSITORY, args => {
-            const remaining = deadline - performance.now();
-            if (remaining <= 0) throw new Error('Merge-queue snapshot lookup timed out');
-            return execFileSync('gh', args, { encoding: 'utf8', timeout: Math.min(10000, Math.ceil(remaining)), stdio: ['ignore', 'pipe', 'pipe'] });
-          }).pipe(Effect.scoped, Effect.provide(githubLayer)));
-          for (const [kind, value] of Object.entries(plan)) {
-            console.log(`${kind}: ${value.count} shards; merge-queue timing run ${value.runId || 'none'}`);
-            const shards = Array.from({ length: value.count }, (_, index) => index + 1);
-            appendFileSync(process.env.GITHUB_OUTPUT, `${kind}-run-id=${value.runId}\n${kind}-artifact-id=${value.artifactId}\n${kind}-count=${value.count}\n${kind}-shards=${JSON.stringify(shards)}\n`);
-          }
-          JS
-
   tests:
     if: github.event_name != 'push'
-    needs: shard-plan
     permissions:
       contents: read
       actions: read
@@ -134,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.shard-plan.outputs.tests-shards) }}
+        shard: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -144,12 +97,23 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           postgres: "true"
+      # A shard that splits the tests by other timings than the rest leaves files that no shard runs. The last run that was over before
+      # this commit existed is the same for all of them, also for one that runs again tomorrow, and a failed lookup has to fail the shard.
+      - name: Find the last merge-queue run that finished before this commit
+        id: measured
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          before=$(date --utc --date="@$(git show --no-patch --format=%ct)" +%FT%TZ)
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f event=merge_group -f status=success -f "created=<$before" -f per_page=20 \
+            --jq "first(.workflow_runs[] | select(.updated_at < \"$before\")).id")
+          echo "run-id=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: needs.shard-plan.outputs.tests-run-id != ''
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ needs.shard-plan.outputs.tests-run-id }}
-          artifact-ids: ${{ needs.shard-plan.outputs.tests-artifact-id }}
+          run-id: ${{ steps.measured.outputs.run-id }}
+          name: test-balancing
           path: .ci/test-balancing
       - run: pnpm db:setup
       - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
@@ -157,21 +121,6 @@ jobs:
       - name: Test workspace shard
         run: >-
           pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage
-      - name: Record test timings
-        if: always()
-        run: node --conditions=@shivaedev/source script/ci/summary.ts .ci/tests.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
-          overwrite: true
-          name: test-timings-${{ matrix.shard }}
-          path: |
-            .ci/tests.json
-            .ci/tests.*.json
-            .ci/tests*.junit.xml
-            .ci/vite/vitest/**/results.json
-          include-hidden-files: true
-          retention-days: 14
       - name: Record the measured commits for Tally
         if: ${{ !cancelled() }}
         run: mkdir -p .ci/coverage && git rev-parse HEAD HEAD^1 > .ci/coverage/measured-commits.txt
@@ -215,17 +164,13 @@ jobs:
 
   consumers:
     if: github.event_name != 'push'
-    needs: [ build, shard-plan ]
-    name: packed consumers (${{ matrix.shard }})
+    needs: build
+    name: packed consumers
     permissions:
       contents: read
       actions: read
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.shard-plan.outputs.consumers-shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -237,34 +182,7 @@ jobs:
           github-token: ${{ github.token }}
           artifact-ids: ${{ needs.build.outputs.packages-artifact-id }}
           path: .ci/packages
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: needs.shard-plan.outputs.consumers-run-id != ''
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.shard-plan.outputs.consumers-run-id }}
-          artifact-ids: ${{ needs.shard-plan.outputs.consumers-artifact-id }}
-          path: .ci/consumer-balancing
-      - name: Prepare consumer timing fallback
-        if: needs.shard-plan.outputs.consumers-run-id == ''
-        run: |
-          mkdir -p .ci/consumer-balancing
-          echo '{"runId":"","sha":"","timings":[]}' > .ci/consumer-balancing/consumer-durations.json
-      - name: Check packed consumer shard
-        run: >-
-          pnpm test:package --archives .ci/packages
-          --shard=${{ matrix.shard }}/${{ strategy.job-total }} --report .ci/consumers.json
-          --timings .ci/consumer-balancing/consumer-durations.json
-      - name: Record consumer timings
-        if: always()
-        run: node --conditions=@shivaedev/source script/ci/summary.ts .ci/consumers.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
-          overwrite: true
-          name: consumer-timings-${{ matrix.shard }}
-          path: .ci/consumers.json
-          include-hidden-files: true
-          retention-days: 14
+      - run: pnpm test:package --archives .ci/packages
 
   published-starter:
     if: github.event_name != 'push'
@@ -302,7 +220,7 @@ jobs:
 
   verify:
     if: always()
-    needs: [ shard-plan, lint, build, typecheck, tests, consumers, published-starter ]
+    needs: [ lint, build, typecheck, tests, consumers, published-starter ]
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
@@ -316,56 +234,26 @@ jobs:
             console.log(`${name}: ${job.result}`);
           }
           const mainPush = process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
-          const checkedByMergeQueue = new Set(['shard-plan', 'build', 'tests', 'consumers', 'published-starter']);
+          const checkedByMergeQueue = new Set(['build', 'tests', 'consumers', 'published-starter']);
           if (Object.entries(jobs).some(([name, job]) => job.result !== 'success' && !(mainPush && checkedByMergeQueue.has(name) && job.result === 'skipped'))) process.exit(1);
           JS
 
-  # The next run's shard plan reads these timings; verify leaves this job out so that a merge does not wait for it.
+  # The next runs split their tests by these reports. verify leaves this job out so that a merge does not wait for it.
   timings:
     if: github.event_name == 'merge_group'
-    needs: [ shard-plan, build, tests, consumers ]
-    name: Save shard timings
-    permissions:
-      contents: read
-      actions: read
+    needs: tests
+    name: Save test timings
     runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: "*-timings-*"
-          path: .ci/queue-timings
-      - name: Read merge-queue job wall times
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node --conditions=@shivaedev/source script/ci/mainJobs.ts > .ci/queue-jobs.json
-      - name: Merge successful merge-queue consumer timings
-        run: >-
-          node --conditions=@shivaedev/source script/ci/mergeConsumerTimings.ts --directory .ci/queue-timings --jobs .ci/queue-jobs.json
-          --target-seconds ${{ vars.PLATFORM_CI_SHARD_SECONDS || 240 }}
-          --output .ci/consumer-durations.json --count ${{ needs.shard-plan.outputs.consumers-count }} --run-id=${{ github.run_id }} --sha=${{ github.sha }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          overwrite: true
-          name: consumer-balancing
-          path: .ci/consumer-durations.json
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Merge successful merge-queue test timings
-        run: >-
-          node --conditions=@shivaedev/source script/ci/mergeTestTimings.ts --directory .ci/queue-timings --jobs .ci/queue-jobs.json
-          --target-seconds ${{ vars.PLATFORM_CI_SHARD_SECONDS || 240 }}
-          --output .ci/test-durations.json --count ${{ needs.shard-plan.outputs.tests-count }} --run-id=${{ github.run_id }} --sha=${{ github.sha }}
+          pattern: coverage-tests-*
+          path: reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
           name: test-balancing
-          path: .ci/test-durations.json
-          include-hidden-files: true
+          path: reports/*/tests.junit.xml
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
