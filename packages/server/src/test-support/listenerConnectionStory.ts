@@ -3,11 +3,11 @@ import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { PostgresListenerError } from "@shivaedev/sql/PostgresListenerError.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appDatabase.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
+import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
 const engine = Effect.gen(function* () {
