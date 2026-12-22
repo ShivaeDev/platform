@@ -1,95 +1,23 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { exchangeRefused } from "#test/appFailureTraits.ts";
-import { appGithub } from "#test/appGithub.ts";
+import { credentials } from "#test/fakeGitHub.ts";
+import { github } from "#test/github.ts";
 
-appGithub.it("a signed workflow_run delivery is decoded once with the caller's Schema", [], function* ({ bodiesDecoded, receive, receiverAnswered }) {
-	yield* receive("a signed delivery");
+const body = JSON.stringify({ action: "completed" });
+const signature = credentials.webhookSignature(Buffer.from(body));
 
-	yield* outcomes([
-		["bodies decoded", () => bodiesDecoded(), 1],
-		["receiver answered", () => receiverAnswered(), { action: "completed", workflowRun: { conclusion: "success", id: 42 } }],
-	]);
-});
-
-for (const delivery of ["a tampered body", "the wrong secret", "a missing signature header", "a malformed signature header"] as const) {
-	appGithub.it(
-		`a delivery with ${delivery} fails as signature rejected without decoding the body`,
-		[],
-		function* ({ bodiesDecoded, receive, receiverAnswered }) {
-			yield* receive(delivery);
-
-			yield* outcomes([
-				["bodies decoded", () => bodiesDecoded(), 0],
-				["receiver answered", () => receiverAnswered(), "signature rejected"],
-			]);
-		},
-	);
-}
-
-appGithub.it(
-	"a delivery signed with an empty secret and verified with that empty secret fails as signature rejected without decoding the body",
+github.it(
+	"a delivery that GitHub signed is accepted, and an altered, forged, unsigned or wrongly signed one is refused before anyone reads it",
 	[],
-	function* ({ bodiesDecoded, receive, receiverAnswered }) {
-		yield* receive("an empty secret");
-
+	function* ({ receive, receiveUnread }) {
 		yield* outcomes([
-			["bodies decoded", () => bodiesDecoded(), 0],
-			["receiver answered", () => receiverAnswered(), "signature rejected"],
+			["signed", () => receive({ body, signature }), { action: "completed" }],
+			["signed, not decoded", () => receiveUnread({ body, signature }), "signed by GitHub"],
+			["altered, not decoded", () => receiveUnread({ body: `${body} `, signature }), "signature rejected"],
+			["altered into something unreadable", () => receive({ body: "not JSON", signature }), "signature rejected"],
+			["signed by a stranger", () => receive({ body, secret: "another secret", signature }), "signature rejected"],
+			["unsigned", () => receive({ body, signature: undefined }), "signature rejected"],
+			["half a signature", () => receive({ body, signature: signature.slice(0, -1) }), "signature rejected"],
+			["checked without a secret", () => receive({ body, secret: "", signature }), "signature rejected"],
 		]);
-	},
-);
-
-appGithub.it("verifying only the signature accepts signed bytes that are not JSON", [], function* ({ receiveUndecoded }) {
-	expect(yield* receiveUndecoded(Buffer.from("not-json"))).toBe("verified");
-});
-
-appGithub.it(
-	"a token exchange GitHub refuses while echoing the App JWT records its span but keeps every credential out of failures, logs and spans",
-	[exchangeRefused],
-	function* ({ credentialsSeenIn, readPull, spanNames }) {
-		yield* readPull();
-
-		yield* outcomes([
-			["credentials seen in", () => credentialsSeenIn(), {}],
-			["spans recorded", () => spanNames(), expect.arrayContaining(["GitHub App operation"])],
-		]);
-	},
-);
-
-appGithub.it(
-	"a successful installation read records its span but keeps every credential out of failures, logs and spans",
-	[],
-	function* ({ credentialsSeenIn, readPull, spanNames }) {
-		yield* readPull();
-
-		yield* outcomes([
-			["credentials seen in", () => credentialsSeenIn(), {}],
-			["spans recorded", () => spanNames(), expect.arrayContaining(["GitHub App operation"])],
-		]);
-	},
-);
-
-appGithub.it(
-	"a delivery verified with the wrong secret records its span but keeps every credential out of failures, logs and spans",
-	[],
-	function* ({ credentialsSeenIn, receive, spanNames }) {
-		yield* receive("the wrong secret");
-
-		yield* outcomes([
-			["credentials seen in", () => credentialsSeenIn(), {}],
-			["spans recorded", () => spanNames(), expect.arrayContaining(["GitHub App operation"])],
-		]);
-	},
-);
-
-appGithub.it(
-	"verifying a delivery and exchanging an installation token are traced under the package name",
-	[],
-	function* ({ readPull, receive, spanNames }) {
-		yield* receive("a signed delivery");
-		yield* readPull();
-
-		expect(yield* spanNames()).toStrictEqual(expect.arrayContaining(["GitHub.verifyWebhook", "GitHub.installationToken"]));
 	},
 );

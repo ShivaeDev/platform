@@ -70,5 +70,4 @@ function networkKit(passthrough: boolean) {
 }
 
 export const containedNode = networkKit(false);
-export const networkEnabled = networkKit(true);
-export const composedNetwork = storyKit({ extends: [networkEnabled], name: "composed network" });
+export const composedNetwork = storyKit({ extends: [networkKit(true)], name: "composed network" });

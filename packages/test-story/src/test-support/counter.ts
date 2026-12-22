@@ -4,9 +4,9 @@ import { noteLifetime } from "#test/lifetimeLog.ts";
 
 class InitialCount extends Context.Service<InitialCount, number>()("@shivaedev/test-story/effectHooks/InitialCount") {}
 
-export const INITIAL_COUNT = 2;
-export const INCREMENT = 1;
-export const MULTIPLIER = 2;
+const INITIAL_COUNT = 2;
+const INCREMENT = 1;
+const MULTIPLIER = 2;
 
 function opened<A>(event: string, open: Effect.Effect<A, never, InitialCount>) {
 	return Effect.acquireRelease(

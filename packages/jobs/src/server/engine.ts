@@ -18,7 +18,6 @@ export class JobEngine extends Context.Service<
 			job: JobAttempt,
 			at: string,
 			reason: string,
-			maxDeferrals: number,
 		) => Effect.Effect<{ readonly claimed: boolean; readonly deferred: boolean }, PgBossError>;
 	}
 >()("@shivaedev/jobs/JobEngine") {}

@@ -29,7 +29,6 @@ export const fixtureClock = storyKit({
 			story.tell("one second passes on the fixture clock");
 			return Effect.andThen(TestClock.adjust("1 second"), Deferred.await(engine.finished));
 		},
-		clock: () => Clock.currentTimeMillis,
 		startsSleeping: () => {
 			story.tell("a child sleeps for one second");
 			return Effect.forkChild(

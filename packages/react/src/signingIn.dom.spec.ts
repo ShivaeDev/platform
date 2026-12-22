@@ -1,0 +1,60 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { notesApp } from "#test/notes/story.ts";
+import { has, isAdmin, note, opens, visits } from "#test/notes/traits.ts";
+
+const hasMilk = has("alice", note("Buy milk", "1 litre"));
+
+for (const [asked, landing] of [
+	["/notes/1?from=mail#text", "/notes/1?from=mail#text"],
+	["/sign-in", "/"],
+	["/sign-in?returnTo=https://elsewhere.example/notes/1", "/"],
+] as const) {
+	notesApp.it(`alice, who opened ${asked} signed out, is at ${landing} once she signed in`, [hasMilk, visits("alice", asked)], function* ({ alice }) {
+		expect(yield* alice.page()).toBe("Sign in");
+
+		yield* alice.signsInOn("alice");
+
+		yield* outcomes([
+			["address", () => alice.addressInFull(), landing],
+			["page", () => alice.page(), landing === "/" ? "Your notes" : "Buy milk"],
+		]);
+	});
+}
+
+notesApp.it("a sign-in that is refused says why, and the next one works", [hasMilk, visits("alice", "/notes/1")], function* ({ alice }) {
+	yield* alice.tries("carol");
+	yield* outcomes([
+		["page", () => alice.page(), "Sign in"],
+		["why", () => alice.region("Sign-in"), "We do not know carol."],
+	]);
+
+	yield* alice.tries("alice");
+
+	expect(yield* alice.page()).toBe("Buy milk");
+});
+
+notesApp.it(
+	"the sign-in page sends alice, who is signed in already, to the page it was to return to",
+	[hasMilk, opens("alice", "/sign-in?returnTo=/notes/1")],
+	function* ({ alice }) {
+		yield* outcomes([
+			["address", () => alice.address(), "/notes/1"],
+			["page", () => alice.page(), "Buy milk"],
+		]);
+	},
+);
+
+notesApp.it(
+	"a page for admins opens from the menu of bob, who is one, and is not there for alice, whose menu does not offer it",
+	[isAdmin("bob"), opens("bob", "/"), opens("alice", "/everything")],
+	function* ({ alice, bob }) {
+		yield* bob.follows("Everybody's notes");
+		yield* outcomes([
+			["alice's address", () => alice.address(), "/everything"],
+			["alice's menu", () => alice.links(), ["All notes", "Notebooks", "Your account"]],
+			["alice's page", () => alice.page(), "There is no page here"],
+			["bob's page", () => bob.page(), "Everybody's notes"],
+		]);
+	},
+);
