@@ -36,7 +36,7 @@ export function QueryView<A, E>(props: QueryViewProps<A, E>): ReactNode {
 	);
 	// A defect carries no typed error, so the application's `failure` cannot render it.
 	const failure = Option.isSome(defect) ? Option.some(failed(defect.value.cause, defect.value.retry)) : refused;
-	if (Option.isSome(query.data)) {
+	if (Option.isSome(query.data) && !query.denied) {
 		return createElement("div", { "aria-busy": query.pending, style: { display: "contents" } }, content(query.data.value, query));
 	}
 	return Option.getOrElse(failure, () => (props.loading === undefined ? createElement(look.loading) : props.loading(query)));

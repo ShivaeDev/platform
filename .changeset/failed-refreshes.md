@@ -14,7 +14,11 @@
 - `@shivaedev/admin`: the jobs page reads again by itself while pg-boss is away, because `JobsUnavailable` is a transient failure.
 - `@shivaedev/create-app`: the screen of a generated resource says why its list could not be read and offers Retry, where it showed "Loading…" for ever.
 
+### Fixed
+
+- `@shivaedev/react`: `QueryView` takes its content away when the person has lost the right to read it. It kept showing it above the failure.
+
 ### Breaking
 
-- `@shivaedev/react`: the `cause` and `refusal` of `useQuery` say why there is nothing to show, and are empty while `data` is there. Search your client code for `.cause` and `.refusal` of a query, and delete each place that shows an error beside data: the notice says it now. A screen that asks for the `cause` first and returns an error page can keep doing so, and a failed refresh no longer replaces its content. `result` still holds every failure. The state of a route's `useQuery()` and of `useLoaderQuery` has no `cause` and no `refusal`, because it always has data.
+- `@shivaedev/react`: the `cause` and `refusal` of `useQuery` say why there is nothing to show, and are empty while `data` is there, except for a read the server now refuses the person (`denied`). Search your client code for `.cause` and `.refusal` of a query, and delete each place that shows an error beside data: the notice says it now. A screen that asks for the `cause` first and returns an error page can keep doing so, and a failed refresh no longer replaces its content. `result` still holds every failure. The state of a route's `useQuery()` and of `useLoaderQuery` has no `cause` and no `refusal`, because it always has data.
 - `@shivaedev/react`: `QueryView` shows the content alone once there is data, without "Refreshing…" and without the failure of a refresh below it, inside a `<div aria-busy style="display: contents">`. Its `loading` and `failure` are called only while there is no data. A selector that expects the content as a direct child, such as `section > ul`, or a layout that styles the direct children, such as `space-y-4`, needs a look.

@@ -80,10 +80,11 @@ export function useQueryState<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E
 	usePermissionFailure(failed);
 	const shown = Option.isSome(data) || options.loaded === true;
 	useRefreshFailures(failed, refresh, options.failures, shown);
-	const cause = shown ? Option.none() : failed;
+	const denied = Option.exists(failed, (each) => Option.exists(Cause.findErrorOption(each), Predicate.isTagged("QueryReadDenied")));
+	const cause = shown && !denied ? Option.none() : failed;
 	return {
 		...state(result, data, cause),
-		denied: Option.exists(failed, (each) => Option.exists(Cause.findErrorOption(each), Predicate.isTagged("QueryReadDenied"))),
+		denied,
 		refresh,
 		refusal: Option.flatMap(cause, (reason) =>
 			Option.filter(
