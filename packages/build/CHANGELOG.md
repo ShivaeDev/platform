@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.25.0 - 2026-12-22
+
+### Added
+
+- `appTestConfig()` reads `.env.local`, so `pnpm vitest` and an editor test with the same settings as the test script. A variable that is already set wins.
+- the dev server shows over the page when the browser asks for a module, an operation or a file under a `server/` folder, with the import chain that leads there. Until now only `vite build` said so.
+- `data-theme="system"`, `"light"` or `"dark"` on the `<html>` of `index.html` names the theme of a person who has not chosen one, and the build turns every page light or dark before its first paint. An app with a theme picker of its own then deletes the inline script and the `theme-color` tags of `index.html`, the code that reads and writes the `theme` storage key, listens to `prefers-color-scheme` and sets the `dark` and `light` classes, and its call where the app starts. In its stylesheet `:root` says `color-scheme: light`, `:root.dark` says `color-scheme: dark`, and `:root.light` goes.
+
+### Changed
+
+- `generate` derives only the modules that changed after a new file appears, instead of reading every module's imports again.
+
+### Fixed
+
+- `generate` refuses a module when one of its files imports something that resolves to nothing, and names the file and the import; it used to write a client that silently lacked the fields that came from there. The dev server generates by itself once the file exists.
+
 ## 0.24.0 - 2026-12-22
 
 ### Changed

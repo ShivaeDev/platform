@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.48.0 - 2026-12-22
+
+### Added
+
+- `heldReplies(protocol)` from `contract/heldReplies.ts` holds the reply to a named command, query or live stream until the story delivers it, while the host commits and everything else passes. `connectionActivity(app, network.activity)` lets a screen settle meanwhile, so an app needs no own `holding` flag or socket gate.
+- `installedPhone` holds an app on a fake phone for a story. It opens the app, ends its page, starts it again after the phone or an update has loaded another page, and gives the screen driver that waits for the phone, the client and the updates. It replaces the container, the scope and the `act` calls that a kit kept around `fakePhone`.
+
+### Changed
+
+- `unreadableColors` checks what shadcn's components draw today: `destructive` text on its own tint, on every surface and on a hovered dark button, and a hovered primary button at 80%. White text on solid `destructive` and the tab label at 60% are no longer checked, so remove a filter for them. If a danger button is listed now, take the starter's `--destructive: light-dark(#991b1b, #fca5a5)`.
+- The testing controller reads jobs through the new read service.
+
+### Breaking
+
+- The `@capgo/capacitor-updater` peer moves from 8.54.3 to 8.54.4. Install `@capgo/capacitor-updater@8.54.4`.
+- `mcpBearerToken` is gone with `@shivaedev/test-kits/mcp/adapters/bearerToken.ts`. Let the story sign the MCP client in through the application's own consent and token endpoints.
+- `linkedWorkerSpans` is gone from `@shivaedev/test-kits/jobs/testing.ts`. Filter the recorded spans by `kind === "consumer"` and by a link with the sender's `spanId` and `traceId`.
+- The type `ReleaseKey` is gone from `@shivaedev/test-kits/native/signedRelease.ts`. Write `Effect.Success<typeof releaseKey>`.
+- `contract/settledQueries.ts` is gone. A story reads a mounted query with `AtomRegistry.getResult(registry, query, { suspendOnWaiting: true })`, or waits for its next answer on the `completed` count of `querySignals(query)` from `@shivaedev/contract/querySignals.ts`.
+- `fakeUpdates` no longer has `pageScriptInstalls`. Delete the story that called it: the updates part promises nothing about a script that already runs in the page.
+- The kit for a host in a process of its own is gone: `hostProcess`, `processChild`, `processReadouts` and `HostProcessError`. A story that needs one starts it with `startCommand` from `@shivaedev/command/runCommand.ts`. `hostTime` stays.
+- `withChangeCoverage`, `ChangeCoverage` and `UnannouncedWrites` are gone from `@shivaedev/test-kits/sql/testing.ts`. Use `expectPublished(keys)` from the same module to check which keys a write announced.
+
 ## 0.47.1 - 2026-12-22
 
 ### Changed

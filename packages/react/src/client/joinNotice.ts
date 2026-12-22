@@ -8,13 +8,13 @@ interface SharedNotice {
 
 export interface Reader {
 	readonly failedAgain: () => void;
-	readonly leave: (notice: "goes" | "stays") => void;
+	readonly leave: () => void;
 }
 
 const shownIn = new WeakMap<object, Map<string, SharedNotice>>();
 
 // An outage fails every query of a page at once, so the queries that say the same share one notice, which reads them all again and goes with
-// the last of them. Nobody can retry a notice without a Retry, so that one is news, which stays when its page is left.
+// the last of them.
 export function joinNotice(told: RefreshNotice, retry: () => void, hosts: Hosts & { readonly store: NonNullable<Hosts["store"]> }): Reader {
 	const shown = shownIn.get(hosts.store) ?? new Map<string, SharedNotice>();
 	shownIn.set(hosts.store, shown);
@@ -41,9 +41,9 @@ export function joinNotice(told: RefreshNotice, retry: () => void, hosts: Hosts 
 				show();
 			}
 		},
-		leave: (last) => {
+		leave: () => {
 			notice.readers.delete(retry);
-			if (notice.readers.size === 0 && last === "goes") {
+			if (notice.readers.size === 0) {
 				shown.delete(told.key);
 				notice.dismiss?.();
 			}
