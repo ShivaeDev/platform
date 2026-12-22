@@ -11,6 +11,7 @@ import { serveAdminPage } from "@shivaedev/admin/server/serveAdminPage.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -18,7 +19,7 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appDatabase.ts";
+import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 import { Names, nameHandlers, takeName } from "#test/app-host/takenNames.ts";
@@ -33,8 +34,7 @@ export const jobsRedaction = storyKit({
 	...hostOptions(),
 	around: withIsolatedDatabase,
 	layer: makePostgresTestLayer({
-		migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
-		prepare: false,
+		migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 		url: testDatabase.url,
 	}),
 	name: "Jobs beside application RPCs",

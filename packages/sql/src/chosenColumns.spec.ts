@@ -8,7 +8,6 @@ const stored = {
 	name: "Draft",
 	note: null,
 	owner: "alice",
-	updatedAt: "2026-10-02T00:00:00.000Z",
 };
 const REFUSED = "failed with a schema error";
 

@@ -16,10 +16,9 @@ export function pureImport({ line, specifier }: ImportEdge, tree: Tree | undefin
 		pure === undefined
 			? undefined
 			: tree?.statements.filter(isImportDeclaration).find((node) => lineOf(node.getSourceFile(), node.moduleSpecifier) === line);
-	const { name, namedBindings } = statement?.importClause ?? {};
+	const { namedBindings } = statement?.importClause ?? {};
 	return (
 		pure !== undefined
-		&& name === undefined
 		&& namedBindings !== undefined
 		&& isNamedImports(namedBindings)
 		&& namedBindings.elements.every((element) => element.isTypeOnly || pure((element.propertyName ?? element.name).text))

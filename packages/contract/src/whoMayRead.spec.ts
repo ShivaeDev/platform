@@ -107,7 +107,7 @@ notesApp.it(
 		yield* theServer.letsRead("bob", "alice");
 
 		yield* bob.writes("Ask alice");
-		yield* bob.waitsMinute();
+		yield* bob.waits("1 minute");
 		yield* outcomes([
 			["bob's page", () => bob.shown("alice's notes"), [`${DENIED} of`]],
 			["questions to the roster", () => theServer.rosterAsked(), ["may bob read alice's notes?", "may bob read alice's notes?"]],
@@ -126,7 +126,7 @@ notesApp.it(
 
 		yield* bob.signsIn();
 		yield* bob.untilShows("alice's notes", "Buy milk");
-		yield* bob.waitsMinute();
+		yield* bob.waits("1 minute");
 
 		yield* outcomes([
 			["bob's page", () => bob.shown("alice's notes"), [`${DENIED} of`, "Buy milk"]],
@@ -165,7 +165,7 @@ notesApp.it(
 		yield* bob.untilShows("alice's notes", RESTING);
 
 		yield* theServer.rosterIsBack();
-		yield* bob.waitsMinute();
+		yield* bob.waits("1 minute");
 		yield* bob.untilShows("alice's notes", "Buy milk");
 
 		yield* outcomes([["bob's page", () => bob.shown("alice's notes"), [RESTING, "Buy milk"]]]);

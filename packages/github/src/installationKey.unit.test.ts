@@ -9,11 +9,8 @@ it("gives the same scope written in another order the same key", () => {
 				["issues", "write"],
 			] as const),
 			repositories: ["widgets", "api"],
-			repositoryIds: [20, 10],
 		}),
-	).toStrictEqual(
-		installationKey(7, { permissions: { issues: "write", metadata: "read" }, repositories: ["api", "widgets"], repositoryIds: [10, 20] }),
-	);
+	).toStrictEqual(installationKey(7, { permissions: { issues: "write", metadata: "read" }, repositories: ["api", "widgets"] }));
 });
 
 it("treats empty permissions as no scope, and an empty list of repositories as a scope of its own", () => {

@@ -11,7 +11,7 @@ import { fakeGitHubApp } from "#github/fake.ts";
 const Installed = Schema.Struct({ installation: Schema.Number });
 const Scoped = Schema.Struct({ scope: Schema.Unknown });
 const SCOPES = {
-	"issue writer on repository 42": { permissions: { issues: "write", metadata: "read" }, repositoryIds: [42] },
+	"issue writer": { permissions: { issues: "write", metadata: "read" } },
 	"widgets reader": { permissions: { contents: "read" }, repositories: ["widgets"] },
 } satisfies Record<string, InstallationScope>;
 
@@ -30,16 +30,15 @@ export const githubInstallations = storyKit({
 					reply: (request) => ({ body: { scope: scopeOf(request) ?? "no live token" } }),
 				},
 			}),
-			suspended: [8],
 			tokenLifetime: "10 minutes",
 		});
 		const app = { appId: provider.credentials.appId, privateKey: Redacted.make(provider.credentials.privateKey) };
 		const transport = Layer.mergeAll(FetchHttpClient.layer, Layer.succeed(GitHubConfig)({ apiUrl: provider.server.url }));
 		const installations = yield* Layer.build(githubApp(Config.succeed(app)).pipe(Layer.provide(transport)));
 		const scoped = {
-			"issue writer on repository 42": yield* Layer.build(
+			"issue writer": yield* Layer.build(
 				GitHub.layer.pipe(
-					Layer.provide(githubApp(Config.succeed({ ...app, installationId: 7, scope: SCOPES["issue writer on repository 42"] }))),
+					Layer.provide(githubApp(Config.succeed({ ...app, installationId: 7, scope: SCOPES["issue writer"] }))),
 					Layer.provide(transport),
 				),
 			),
@@ -106,12 +105,6 @@ export const githubInstallations = storyKit({
 					Effect.orDie,
 				);
 			},
-			repositoryReads: () =>
-				Effect.sync(() =>
-					provider.server.requests
-						.filter(({ path }) => path === "/installation/repositories")
-						.map(({ headers, status }) => `${tokenName(provider.credentials.tokenPrefix, headers.authorization)}: ${status}`),
-				),
 			revoke: (installationId: number) => {
 				story.tell(`GitHub revokes installation ${installationId}'s tokens`);
 				return provider.revoke(installationId);
@@ -139,10 +132,6 @@ export const githubInstallations = storyKit({
 		};
 	},
 });
-
-function tokenName(prefix: string, authorization: string | undefined) {
-	return String(authorization).replace(`Bearer ${prefix}-`, "installation token ");
-}
 
 function readInstalled<TSchema extends Schema.Constraint>(path: string, schema: TSchema) {
 	return Effect.flatMap(GitHub, (github) => github.read(path)).pipe(Effect.flatMap((response) => response.decode(schema)));

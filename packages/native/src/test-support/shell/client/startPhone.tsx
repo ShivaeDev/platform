@@ -6,5 +6,5 @@ import type { ShellApp } from "#test/shell/nativeApp.ts";
 
 // The notes app's phone entry.
 export function startPhone(container: Element, nativeApp: ShellApp, app?: ClientApp) {
-	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth({ baseUrl: nativeApp.origin, credential }), app));
+	return startNative(nativeApp, ({ credential }) => startApp(container, makeAuth(credential), app));
 }

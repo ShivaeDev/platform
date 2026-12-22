@@ -48,7 +48,7 @@ import { githubApp } from "@shivaedev/github/githubApp.ts";
 const appClient = GitHub.layer.pipe(Layer.provideMerge(githubApp()), Layer.provide(FetchHttpClient.layer), Layer.provide(NodeCrypto.layerSignature));
 ```
 
-`appHost` provides `NodeCrypto.layerSignature` itself. A missing variable or an unusable key fails at the start and names the variable. Tokens are fetched and renewed for you.
+`webHost` provides `NodeCrypto.layerSignature` itself. A missing variable or an unusable key fails at the start and names the variable. Tokens are fetched and renewed for you.
 
 An App that many accounts install leaves `GITHUB_APP_INSTALLATION_ID` unset and asks for a client per installation:
 
@@ -126,10 +126,11 @@ An answer over 1 MiB fails with `ResponseBodyTooLarge`. Each method takes a high
 
 ## Keep one comment on a pull request
 
-The first run writes the comment, and later runs with the same `marker` edit it:
+This needs a [GitHub App](#act-as-a-github-app). Its first run writes the comment, and later runs with the same `marker` edit it. A comment that somebody else wrote is never edited, even when it holds your marker.
 
 ```ts
 import { Effect } from "effect";
+import { GitHubApp } from "@shivaedev/github/app/service.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { tableCell } from "@shivaedev/github/markdown.ts";
 
@@ -137,6 +138,7 @@ const report = Effect.fn("report")(function* (failed: readonly { readonly name: 
 	const github = yield* GitHub;
 	const rows = failed.map(({ error, name }) => `| ${tableCell(name)} | ${tableCell(error)} |`);
 	return yield* github.upsertStickyComment({
+		appId: yield* (yield* GitHubApp).appId(),
 		owner: "acme",
 		repo: "widgets",
 		number: 12,
@@ -146,11 +148,9 @@ const report = Effect.fn("report")(function* (failed: readonly { readonly name: 
 });
 ```
 
-Anyone who can comment can write your marker, and their comment is then the one that is edited. A GitHub App prevents that with `appId: yield* (yield* GitHubApp).appId()`.
-
 A test's name or error can come from a stranger's pull request. `tableCell` and `codeSpan` show it as plain code, so it can mention nobody and break no table.
 
-A token that may not comment fails with `GitHubPermissionDenied`, which is usual for pull requests from a fork, and a locked conversation with `GitHubConversationLocked`.
+An App that may not comment fails with `GitHubPermissionDenied`, and a locked conversation with `GitHubConversationLocked`.
 
 ## Download a workflow's artifact
 
@@ -183,7 +183,7 @@ const received = (rawBody: Uint8Array, signature: string | undefined, secret: Re
 	verifyWebhook(rawBody, signature, secret, WorkflowRun);
 ```
 
-`signature` is the header `X-Hub-Signature-256`. Pass the bytes as they came: JSON that was parsed and written again has another signature. Outside `appHost`, provide `NodeCrypto.layerMac` from `@effect/platform-node`.
+`signature` is the header `X-Hub-Signature-256`. Pass the bytes as they came: JSON that was parsed and written again has another signature. Outside `webHost`, provide `NodeCrypto.layerMac` from `@effect/platform-node`.
 
 ## When GitHub says to wait
 

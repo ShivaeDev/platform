@@ -43,7 +43,11 @@ export function mintGitHubMember(host: Host, name: string, fields: { readonly ro
 	return Effect.map(signedInUser(host.fixtures, { ...fields, email: emailOf(name), name, providerAccounts: [gitHubAccount(name)] }), accountOf);
 }
 
-export const mintPasswordMember = Effect.fnUntraced(function* (host: Host, name: string, fields: { readonly emailVerified?: boolean } = {}) {
+export const mintPasswordMember = Effect.fnUntraced(function* (
+	host: Host,
+	name: string,
+	fields: { readonly emailVerified?: boolean; readonly role?: string } = {},
+) {
 	const person = { ...fields, email: emailOf(name), name };
 	const quick = host.base.emailAndPassword?.password !== undefined;
 	const { id } = yield* passwordUser(host.fixtures, quick ? { ...person, password: CURRENT_PASSWORD } : { ...person, passwordHash: PASSWORD_HASH });

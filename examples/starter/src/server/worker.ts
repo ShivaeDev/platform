@@ -1,6 +1,5 @@
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Layer } from "effect";
-import { applicationWorker } from "#server/applicationWorker.ts";
-import { workerTeardown } from "#server/workerTeardown.ts";
+import { start } from "@shivaedev/server/adapters/start.ts";
+import { workerHost } from "@shivaedev/server/workerHost.ts";
+import { app } from "#server/app.ts";
 
-NodeRuntime.runMain(Layer.launch(applicationWorker()), { teardown: workerTeardown });
+start(workerHost(app));

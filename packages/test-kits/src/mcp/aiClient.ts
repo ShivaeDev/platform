@@ -1,0 +1,83 @@
+import { Cause, Effect, ErrorReporter, Layer, Logger, LogLevel, Predicate, type Scope } from "effect";
+import { McpProtocol, type McpSchema, McpServer, McpTest } from "effect/ai";
+import { Identity, SessionUser, type SessionUserValue } from "@shivaedev/identity/identity.ts";
+import { audienceTools } from "@shivaedev/mcp/audienceTools.ts";
+import type { Audience } from "@shivaedev/mcp/routes.ts";
+
+export type ToolAnswer = { readonly answer: unknown } | { readonly cause?: string; readonly refused: string };
+
+export interface AiClient {
+	readonly calls: (tool: string, parameters?: Readonly<Record<string, unknown>>) => Effect.Effect<ToolAnswer, McpSchema.InputRequired>;
+	readonly tools: () => Effect.Effect<readonly string[], McpSchema.McpError>;
+}
+
+type AppServices<R> = Exclude<McpServer.McpRequest.Only<"Requires", R> | McpServer.McpRequest.Without<R>, McpServer.McpServer | Scope.Scope>;
+
+const CALL = "@shivaedev/test-kits/call";
+
+function textOf({ content }: McpSchema.CallToolResult) {
+	return content.map((part) => (part.type === "text" ? part.text : `[${part.type}]`)).join("\n");
+}
+
+// A client is never told why a tool broke. The app reports or logs the cause, and the answer carries it for the author of the story.
+function hearsCauses(heard: (cause: string) => void) {
+	const logger = Logger.make(({ cause, logLevel }) => {
+		if (cause.reasons.length > 0 && LogLevel.isGreaterThanOrEqualTo(logLevel, "Warn")) {
+			heard(Cause.pretty(cause));
+		}
+	});
+	const reporter = ErrorReporter.make(({ error, severity }) => {
+		if (LogLevel.isGreaterThanOrEqualTo(severity, "Error")) {
+			heard(Cause.pretty(Cause.die(error)));
+		}
+	});
+	return Layer.merge(Logger.layer([logger], { mergeWithExisting: true }), ErrorReporter.layer([reporter], { mergeWithExisting: true }));
+}
+
+const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, unknown>, person: SessionUserValue | undefined) {
+	const causes = new Map<unknown, string>();
+	const signedIn = McpServer.middleware(
+		(call, { requestContext }) => {
+			const id = requestContext.requestMetadata?.[CALL];
+			const reported = call.pipe(Effect.provide(hearsCauses((cause) => causes.set(id, cause))));
+			return person === undefined
+				? reported
+				: reported.pipe(Effect.provideService(Identity, { id: person.id }), Effect.provideService(SessionUser, person));
+		},
+		{ global: true },
+	);
+	const client = yield* McpTest.makeClient(Layer.merge(tools, signedIn), { protocols: [McpProtocol.v2026_07_28] });
+	let calls = 0;
+	return {
+		calls: (tool: string, parameters: Readonly<Record<string, unknown>> = {}) =>
+			Effect.suspend(() => {
+				calls += 1;
+				const id = calls;
+				function refused(reason: string) {
+					const cause = causes.get(id);
+					return cause === undefined ? { refused: reason } : { cause, refused: reason };
+				}
+				return client.callTool({ _meta: { [CALL]: id }, arguments: parameters, name: tool }).pipe(
+					Effect.map((result) => (result.isError === true ? refused(textOf(result)) : { answer: result.structuredContent ?? textOf(result) })),
+					Effect.catchIf(
+						(error): error is McpSchema.McpError => !Predicate.isTagged(error, "InputRequired"),
+						(error) => Effect.succeed(refused(error.message)),
+					),
+				);
+			}),
+		tools: () => Effect.map(client.listTools(), (listed) => listed.tools.map(({ name }) => name)),
+	};
+});
+
+export function aiClient<E, R>(
+	audiences: readonly Audience<E, R>[],
+	person: SessionUserValue,
+): Effect.Effect<AiClient, E, Exclude<AppServices<R>, Identity | SessionUser> | Scope.Scope>;
+export function aiClient(audiences: readonly Audience<unknown, unknown>[], person: SessionUserValue) {
+	return connect(audienceTools(audiences), person);
+}
+
+export function localAiClient<E, R>(tools: Layer.Layer<never, E, R>): Effect.Effect<AiClient, E, AppServices<R> | Scope.Scope>;
+export function localAiClient(tools: Layer.Layer<never, unknown, unknown>) {
+	return connect(tools, undefined);
+}

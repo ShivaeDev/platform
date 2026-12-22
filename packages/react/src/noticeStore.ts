@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type NoticeAction, type NoticeClock, type NoticeEntry, type NoticeKind, noticeEntry } from "#noticeEntry.ts";
@@ -61,6 +62,8 @@ export function publishNotice<R, E, TMessage = unknown>(
 	return store.publish(
 		descriptor,
 		kind,
-		action === undefined ? undefined : { atom: runtime.fn(() => action.run).pipe(Atom.setIdleTTL(0)), label: action.label },
+		action === undefined
+			? undefined
+			: { atom: runtime.fn(() => Effect.withSpan(action.run, "ui.action", { root: true })).pipe(Atom.setIdleTTL(0)), label: action.label },
 	);
 }

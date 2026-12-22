@@ -7,6 +7,7 @@ export class Document extends Model.Class<Document>("VersionedDocument")({
 	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
 	lockVersion: Version,
 	name: Schema.String,
+	updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
 export class OwnedRow extends Model.Class<OwnedRow>("OwnedRow")({
