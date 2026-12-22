@@ -27,7 +27,7 @@ class StoreEvents extends WebPlugin {
 	}
 }
 
-// Google Play or the App Store as @capawesome/capacitor-app-update shows it. Give it to fakePhone as one of its parts.
+// Google Play or the App Store as @capawesome/capacitor-app-update shows it. Give it to installedPhone as one of its parts.
 export function fakeStore({ app, broken, inApp = true, installedFrom = "store", newerVersion = false }: FakeStoreOptions) {
 	const events = new StoreEvents();
 	const store: StoreState = {

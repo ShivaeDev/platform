@@ -21,7 +21,7 @@ function statusOf(permission: Permission): PermissionStatus {
 	return { receive: permission === "unasked" ? "prompt" : permission };
 }
 
-// The phone's notifications as far as the page sees them: what the person allows, the phone's address and the key. Give it to fakePhone as
+// The phone's notifications as far as the page sees them: what the person allows, the phone's address and the key. Give it to installedPhone as
 // one of its parts. A permission that is granted or denied from the start is one that the person gave the app at an earlier start.
 export function fakePush({ asksPerson = true, permission = "unasked" }: FakePushOptions = {}) {
 	const listeners = new Map<string, Set<(event: never) => void>>();
