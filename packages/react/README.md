@@ -360,6 +360,38 @@ In the browser, hydrate the page the server sent instead of rendering over it, w
 
 Every router `SessionApp` mounts keeps the document in step with its routes: after each navigation, and when a session's routes take over, `document.title` and the `<meta name="description">` become those of the deepest route whose `head` names them. A route that names neither gets the app's own back, which the first change records in a `data-default` attribute on the element and which a prerendered page carries from the build.
 
+#### Light and dark
+
+Name the theme of a person who has not chosen one on the `<html>` of `index.html`, as `dark`, `light` or `system`, which follows the phone or computer:
+
+```html
+<html data-theme="system" lang="en">
+```
+
+[`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark) then puts a small script into the head of every page. Before the first paint and on every change it gives `<html>` the class `dark` or takes it away, and it colors the browser's bar like the page through `<meta name="theme-color">`. The app starts nothing, and `main.css` says what the class means:
+
+```css
+:root {
+	color-scheme: light;
+}
+
+:root.dark {
+	color-scheme: dark;
+}
+```
+
+A page that lets a person choose reads and changes the choice with `useTheme` from `@shivaedev/react/client/useTheme.ts`:
+
+```tsx
+const { choose, theme } = useTheme();
+
+<button aria-pressed={theme === "dark"} onClick={() => choose("dark")} type="button">
+	Dark
+</button>;
+```
+
+`theme` is what they chose, `"system"` included, and the choice reaches every open tab. The browser keeps it under the `theme` key of its local storage. In a browser that blocks storage it holds until the page reloads. A prerendered page shows its picker at `"system"` until it hydrates.
+
 #### Resume from a native shell
 
 For a native shell, provide its resume source once, to every atom runtime, before it creates its session check and clients:

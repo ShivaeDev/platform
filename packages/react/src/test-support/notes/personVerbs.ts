@@ -1,7 +1,9 @@
 import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
+import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { remembered } from "#test/notes/browserAuth.ts";
+import { pageLook } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
 
@@ -65,6 +67,7 @@ export function personVerbs(world: World, person: Person) {
 				return { heading: container.querySelector("h1")?.textContent, says: alert?.textContent };
 			}),
 		field: (label: string) => sees((driver) => driver.value({ label })),
+		firstPaint: () => Effect.map(tab, ({ firstPaint }) => firstPaint),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
 		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
@@ -76,6 +79,7 @@ export function personVerbs(world: World, person: Person) {
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
+		look: () => Effect.sync(pageLook),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
 		newNote: () =>
 			sees((driver, container) => ({
@@ -98,6 +102,8 @@ export function personVerbs(world: World, person: Person) {
 			acts(() => Effect.sync(() => window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })))),
 		pageRejects: (message: string) =>
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
+		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
+		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
 		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
 		presses: (name: string) => acts((driver) => driver.click({ name, role: "button" })),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),

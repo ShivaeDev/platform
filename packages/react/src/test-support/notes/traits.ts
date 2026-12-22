@@ -1,6 +1,7 @@
 import { isNotFound } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
+import type { Theme } from "#client/adapters/themeStorage.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { Note, StoreCall } from "#test/notes/Store.ts";
@@ -83,6 +84,14 @@ export function isDownFor(call: StoreCall) {
 
 export function appHas(part: Parameters<AppParts["own"]["add"]>[0]) {
 	return notesApp.trait("server", `the app has ${part} of its own`, ({ parts }) => Effect.sync(() => parts.own.add(part)));
+}
+
+export function appNamesTheTheme(theme: Theme) {
+	return notesApp.trait("server", `the app's index.html says data-theme="${theme}"`, ({ parts }) =>
+		Effect.sync(() => {
+			parts.theme = theme;
+		}),
+	);
 }
 
 export function appHasBroken(part: Parameters<AppParts["broken"]["add"]>[0]) {

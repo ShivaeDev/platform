@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Effect, type Layer, Schema, Stream } from "effect";
+import { Effect, type Layer, Option, Schema, Stream } from "effect";
 import { identity } from "effect/Function";
 import { camelToSnake, snakeToCamel } from "effect/String";
 import { Model } from "effect/schema";
@@ -63,8 +63,12 @@ function datedVerbs({ rows, sql, tableName }: DatedEngine, tell: (line: string) 
 		syncWhenNewer: (createdAt: Date) =>
 			Effect.suspend(() => {
 				tell(`a conditional upsert offers row 1 created at ${printed(createdAt)}, applied only when it is newer`);
-				return Effect.map(rows.upsert({ createdAt, id: 1 }, WHEN_NEWER), (result) =>
-					"row" in result ? `${result.inserted ? "inserted" : "updated"} ${printed(result.row.createdAt)}` : "unchanged",
+				return Effect.map(
+					rows.upsert({ createdAt, id: 1 }, WHEN_NEWER),
+					Option.match({
+						onNone: () => "unchanged",
+						onSome: ({ inserted, row }) => `${inserted ? "inserted" : "updated"} ${printed(row.createdAt)}`,
+					}),
 				);
 			}),
 	};

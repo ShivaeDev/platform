@@ -1,10 +1,8 @@
 import { type Cause, type Deferred, Effect, Layer, type LogLevel, type ManagedRuntime, type Tracer } from "effect";
 import type { HttpRouter, HttpServer } from "effect/http";
-import type { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
 import type { disconnectProxy } from "@shivaedev/test-sql/server/disconnectProxy.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import type { AssetOptions } from "#AssetOptions.ts";
 import type { BrowserErrorOptions } from "#browserErrorRoute.ts";
 import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
 import { otlpHost } from "#test/otlpHost.ts";
@@ -14,7 +12,6 @@ export interface HostState {
 	address: unknown;
 	applicationClockWakeups: number;
 	applicationName?: string;
-	assets?: string | AssetOptions;
 	bindAddress: string;
 	blobStorageUrl?: string;
 	bootFailure?: import("effect").Cause.Cause<unknown> | undefined;
@@ -30,10 +27,7 @@ export interface HostState {
 	expectBootFailure: boolean;
 	lifecycle: string[];
 	readonly logs: LogRecorder;
-	lookups: string[];
-	loopback: boolean;
 	minimumLogLevel: LogLevel.LogLevel;
-	nativeOrigins?: NativeOrigins;
 	nativeSpans: Tracer.NativeSpan[];
 	process: Layer.Layer<never>;
 	proxy?: Effect.Success<ReturnType<typeof disconnectProxy>>;
@@ -46,7 +40,6 @@ export interface HostState {
 		readonly status: number;
 	};
 	routes: Layer.Layer<never, never, HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>>;
-	rpcPath: HttpRouter.PathInput;
 	runtime?: ManagedRuntime.ManagedRuntime<HttpServer.HttpServer, unknown>;
 	url: string;
 }
@@ -64,14 +57,11 @@ export const emptyHost = Effect.gen(function* () {
 		expectBootFailure: false,
 		lifecycle: [],
 		logs: yield* logRecorder,
-		lookups: [],
-		loopback: true,
 		minimumLogLevel: "Info",
 		nativeSpans: [],
 		process: Layer.empty,
 		reported: [],
 		routes: Layer.empty,
-		rpcPath: "/rpc",
 		url: "",
 	};
 	return host;
