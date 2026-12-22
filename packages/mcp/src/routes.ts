@@ -15,7 +15,6 @@ export interface Audience<E = never, R = never> {
 }
 
 export interface McpOptions<E, R> {
-	readonly allowedOrigins?: readonly string[];
 	readonly audiences: readonly Audience<E, R>[];
 	readonly name: string;
 	readonly path: HttpRouter.PathInput;

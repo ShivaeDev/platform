@@ -34,7 +34,7 @@ export const adapterBridges = defineRule({
 	check: bridgeFindings,
 	depth: "deep",
 	description:
-		"Each production module in an adapters/ folder uses something that a rule forbids outside adapters/: a finding of effect/boundary (both halves), effect/adapter-imports, effect/context-capture, effect/unsafe-calls, the hidden-cast checks of suppressions/no-double-cast, or the ambient-runtime Biome plugin's runtime and browser I/O bans. A service folder, a service.ts with its operations beside it, is one unit. Tests and test-support/ are not checked. The rule runs in CI and with `quality lint --full`, after every other rule. No config exceptions or inline suppressions; baseline existing debt.",
+		"Each production module in an adapters/ folder uses something that a rule forbids outside adapters/: a finding of effect/boundary (both halves), effect/adapter-imports, effect/context-capture, effect/unsafe-calls, the hidden-cast checks of suppressions/no-double-cast, or the runtime and browser I/O bans of the ambient-runtime and browser-io Biome plugins. A service folder, a service.ts with its operations beside it, is one unit. Tests and test-support/ are not checked. The rule runs in CI and with `quality lint --full`, after every other rule. No config exceptions or inline suppressions; baseline existing debt.",
 	id: "effect/adapter-bridges",
 	needs: "evidence",
 	registrable: false,

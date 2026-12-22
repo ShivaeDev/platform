@@ -10,6 +10,7 @@ import {
 	type Symbol as TypeScriptSymbol,
 } from "@typescript/native/async";
 import { Effect } from "effect";
+import { undeclaredNames } from "#package-check/adapters/undeclaredNames.ts";
 
 const CONFIGS = ["tsconfig.json", "tsconfig.nodenext.json"];
 
@@ -62,7 +63,9 @@ async function problemsUnder(api: API, consumer: string, config: string): Promis
 	]);
 	const found = [...errors, ...diagnostics.flat()];
 	const problems = found.length === 0 ? [] : [`${config}:\n${formatDiagnostics(found, program)}`];
-	return [...problems, ...(await anyExports(program, join(consumer, "entries.ts"))).map((problem) => `${config}: ${problem}`)];
+	const declarations = files.filter((file) => OWN_PACKAGE.test(file) && file.endsWith(".d.ts"));
+	const unreported = [...(await undeclaredNames(program, declarations)), ...(await anyExports(program, join(consumer, "entries.ts")))];
+	return [...problems, ...unreported.map((problem) => `${config}: ${problem}`)];
 }
 
 async function problemsOf(api: API, consumer: string): Promise<string[]> {
