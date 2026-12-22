@@ -24,7 +24,7 @@ export const authSql = defineRule({
 					file: query.file,
 					line: query.line,
 					message:
-						"SQL accesses a table owned by Better Auth or matching its schema. Use platform's auth API (@shivaedev/identity) for account data; app migrations may only reference user(id) with ON DELETE CASCADE or ON DELETE SET NULL. Only the auth migrations Identity generates manage auth storage.",
+						"SQL accesses a table owned by Better Auth or matching its schema. Use platform's auth API (@shivaedev/identity) for account data; app migrations may only reference user(id), through userReference from @shivaedev/identity/server/better-auth/userReference.ts, with ON DELETE CASCADE or ON DELETE SET NULL. Only the auth migrations Identity generates manage auth storage.",
 				}));
 		}),
 	description: "Apps reference user IDs by foreign key and use identity for account data.",
