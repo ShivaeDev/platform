@@ -14,7 +14,6 @@ function fails(message: string, exitCode = 1): ToolAnswer {
 
 const SILENT_SUCCESS = prints("");
 
-// Every program of the phones' systems the release runs, by the name the stories call it.
 export function nameOf({ args, tool }: ToolCall): string {
 	if (tool === "java") {
 		return args.includes("-version") ? "java" : "gradle";

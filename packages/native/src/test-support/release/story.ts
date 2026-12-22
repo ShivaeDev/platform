@@ -201,7 +201,7 @@ export function toolVersion(tool: "java" | "xcode", version: string) {
 }
 
 export function withoutTool(name: string) {
-	return given(`${name} is not installed`, ({ missing }) => missing.add(name));
+	return given(`${name} is not installed`, ({ notInstalled }) => notInstalled.add(name));
 }
 
 export const withoutAppleKeyFile = releases.trait(

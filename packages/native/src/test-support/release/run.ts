@@ -1,7 +1,7 @@
 import { Console, Deferred, Effect, Fiber } from "effect";
 import * as TestConsole from "effect/testing/TestConsole";
 import type { Platform } from "#projects/platform.ts";
-import { startRelease } from "#test/release/startRelease.ts";
+import { startRelease } from "#test/release/start.ts";
 import { storyComputer } from "#test/release/storyComputer.ts";
 import type { World } from "#test/release/World.ts";
 import { commandInStory, runInStory } from "#test/runInStory.ts";

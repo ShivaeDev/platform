@@ -125,7 +125,9 @@ releases.it(
 	"an unsigned Android file is not uploaded, although jarsigner ends as if all went well",
 	[breaks("jarsigner", { exitCode: 0, stdout: "jar is unsigned.\n" })],
 	function* ({ releases: release, signedFiles }) {
-		expect((yield* release("android")).split("\n")).toStrictEqual([HEADING, "- it is not signed", NOTHING_IN_PLAY]);
-		expect(yield* signedFiles()).toStrictEqual([]);
+		yield* outcomes([
+			["release", () => release("android"), [HEADING, "- it is not signed", NOTHING_IN_PLAY].join("\n")],
+			["signed files", () => signedFiles(), []],
+		]);
 	},
 );

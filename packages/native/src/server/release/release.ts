@@ -40,7 +40,6 @@ function whatArrived(arrival: Arrival, store: string, request: ReleaseRequest): 
 		: `${store} may have received ${what}. Wait half an hour and run the same command again: it stops at once if ${store} has the build, and releases it if not.`;
 }
 
-// Keeps the signed file beside the project it came from, which git ignores, under a name that says what it is.
 const keep = Effect.fn("Native.keep")(function* (platform: Platform, { app, build, root, version }: ReleaseRequest, file: string, extension: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;

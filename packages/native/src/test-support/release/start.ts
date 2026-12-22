@@ -32,7 +32,6 @@ const writeTools = Effect.fn("ReleaseStory.writeTools")(function* (folder: strin
 	}
 });
 
-// Starts the program as a shell does, with a real process for each program that it runs and real requests to the stores.
 export const startRelease = Effect.fn("ReleaseStory.startRelease")(function* (world: World, args: readonly string[]) {
 	const { environment, folder, root } = world;
 	const path = yield* Path.Path;

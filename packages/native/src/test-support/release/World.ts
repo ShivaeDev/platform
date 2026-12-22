@@ -74,8 +74,7 @@ export interface World {
 		readonly updater?: Readonly<Record<string, unknown>>;
 		readonly version?: string;
 	};
-	// The programs that are not installed.
-	readonly missing: Set<string>;
+	readonly notInstalled: Set<string>;
 	readonly play: { readonly apps: Map<string, PlayApp>; readonly edits: Map<string, OpenEdit>; invited: boolean; opened: number };
 	produced: { readonly build: number; readonly content: Buffer } | undefined;
 	readonly reached: Deferred.Deferred<string>;

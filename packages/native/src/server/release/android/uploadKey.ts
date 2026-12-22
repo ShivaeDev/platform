@@ -10,15 +10,13 @@ import { requiredSetting } from "#server/release/setting.ts";
 
 export interface UploadKey {
 	readonly alias: string;
-	// Its fingerprint.
-	readonly certificate: string;
+	readonly fingerprint: string;
 	readonly password: Redacted.Redacted;
 	readonly store: string;
 }
 
 const PASSWORD = "ANDROID_UPLOAD_PASSWORD";
 
-// The name of the key and the password that opens the keystore and the key.
 const keychainEntry = Effect.fn("Native.keychainEntry")(function* (app: NativeApp) {
 	const alias = yield* requiredSetting("ANDROID_SIGNING_KEY_ALIAS", "the alias of the upload key in its keystore");
 	const service = `${app.id}-android-upload`;
@@ -55,5 +53,5 @@ export const uploadKey = Effect.fn("Native.uploadKey")(function* (root: string, 
 	yield* refuseProblems(checks);
 	const { file: store, key } = yield* Effect.fromResult(Result.all(checks));
 	const { alias, password } = key;
-	return { alias, certificate: yield* openKeystore(store, alias, password), password, store } satisfies UploadKey;
+	return { alias, fingerprint: yield* openKeystore(store, alias, password), password, store } satisfies UploadKey;
 });

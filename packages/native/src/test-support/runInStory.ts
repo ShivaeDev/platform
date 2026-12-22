@@ -42,7 +42,6 @@ export function commandInStory(root: string, args: readonly string[], env: Reado
 	);
 }
 
-// Runs the command and gives what it printed or why it refused.
 export const runInStory = Effect.fn("NativeStory.runInStory")((...run: Parameters<typeof commandInStory>) =>
 	commandInStory(...run).pipe(
 		Effect.andThen(Effect.map(TestConsole.logLines, (lines) => lines.map(String))),

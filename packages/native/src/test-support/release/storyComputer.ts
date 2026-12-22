@@ -31,7 +31,7 @@ function finished({ exitCode, stderr, stdout }: ToolAnswer) {
 const started = Effect.fn("ReleaseStory.started")(function* (world: World, { args, command, options }: Started) {
 	const path = yield* Path.Path;
 	const tool = path.basename(command);
-	if (world.missing.has(tool)) {
+	if (world.notInstalled.has(tool)) {
 		return yield* Effect.fail(PlatformError.systemError({ _tag: "NotFound", method: "spawn", module: "ChildProcess", pathOrDescriptor: command }));
 	}
 	const { ANDROID_UPLOAD_PASSWORD: password = "", TMPDIR: temporary = `${world.folder}/temporary` } = options.env ?? {};

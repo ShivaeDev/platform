@@ -68,7 +68,7 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		keychain: { identities: [`Apple Distribution: Notes (${TEAM})`], password: KEYSTORE_PASSWORD },
 		keystore: { certificate: CERTIFICATES.upload, password: KEYSTORE_PASSWORD },
 		made: {},
-		missing: new Set(),
+		notInstalled: new Set(),
 		play: {
 			apps: new Map([[NOTES.id, { builds: [3, 7], draft: false, inReview: false, tracks: released }]]),
 			edits: new Map(),

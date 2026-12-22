@@ -63,8 +63,14 @@ releases.it(
 	"before its first build is in Google Play, an app gets a signed file for the upload by hand from a dry run, and a release stops before the build",
 	[unknownToPlay],
 	function* ({ addsAppToPlay, builds: built, playTracks, releases: release, signedFiles }) {
-		expect(yield* release("android")).toMatch(/^refused: [\s\S]*Upload the first build by hand in Play Console[\s\S]*with --dry-run makes the file/u);
-		expect(yield* built()).toStrictEqual([]);
+		yield* outcomes([
+			[
+				"release",
+				() => release("android"),
+				expect.stringMatching(/^refused: [\s\S]*Upload the first build by hand in Play Console[\s\S]*with --dry-run makes the file/u),
+			],
+			["builds", () => built(), []],
+		]);
 
 		yield* addsAppToPlay();
 

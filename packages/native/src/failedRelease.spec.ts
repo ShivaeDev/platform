@@ -90,8 +90,9 @@ releases.it(
 	"a release interrupted before Google Play answers its last request says that Google Play may have the build, and stops at once when run again",
 	[neverAnswers("POST commit")],
 	function* ({ interruptsRelease, releases: release }) {
-		expect(yield* interruptsRelease("android")).toBe(`refused: Interrupted. ${UNKNOWN}`);
-
-		expect(yield* release("android")).toContain("Choose --build 9 or higher; Google Play already has build 8");
+		yield* outcomes([
+			["interrupted", () => interruptsRelease("android"), `refused: Interrupted. ${UNKNOWN}`],
+			["run again", () => release("android"), expect.stringContaining("Choose --build 9 or higher; Google Play already has build 8")],
+		]);
 	},
 );

@@ -20,14 +20,14 @@ const MANIFEST = "base/manifest/AndroidManifest.xml";
 const CONFIG = "base/assets/capacitor.config.json";
 const RESOURCES = "base/resources.pb";
 
-const signatureProblems = Effect.fn("Native.signatureProblems")(function* (file: string, { alias, certificate }: UploadKey) {
+const signatureProblems = Effect.fn("Native.signatureProblems")(function* (file: string, { alias, fingerprint }: UploadKey) {
 	const english = "-J-Duser.language=en";
 	const { stdout } = yield* buildTool("Checking the bundle's signature", yield* javaTool("jarsigner"), [english, "-verify", file]);
 	if (!stdout.includes("jar verified.")) {
 		return ["it is not signed"];
 	}
 	const signer = yield* buildTool("Reading the bundle's signer", yield* javaTool("keytool"), [english, "-printcert", "-rfc", "-jarfile", file]);
-	return difference("its signer", yield* certificateIn(signer.stdout), certificate).map((problem) => `${problem}, the certificate of ${alias}`);
+	return difference("its signer", yield* certificateIn(signer.stdout), fingerprint).map((problem) => `${problem}, the certificate of ${alias}`);
 });
 
 // Compares the signed bundle with the declaration and the command, and answers with what a person should know of it.
