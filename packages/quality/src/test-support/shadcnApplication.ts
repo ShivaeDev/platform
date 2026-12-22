@@ -1,7 +1,6 @@
 import { config, type SeedFile } from "#testing/adapters/tree.ts";
 
-const BROKEN = `import "./missing.ts";
-// @ts-ignore
+const BROKEN = `// @ts-ignore
 debugger;
 export const actual = 1;
 ${"\n".repeat(150)}`;

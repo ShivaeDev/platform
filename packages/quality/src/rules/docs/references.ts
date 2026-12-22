@@ -12,10 +12,6 @@ import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";
 
-function field(value: unknown, key: string): unknown {
-	return typeof value === "object" && value !== null && key in value ? Reflect.get(value, key) : undefined;
-}
-
 // A linked document, such as CLAUDE.md beside AGENTS.md, is checked once through its target.
 function isLink(root: string, file: string): boolean {
 	const real = ts.sys.realpath ?? ((path: string) => path);
@@ -43,7 +39,7 @@ const references = Effect.fn("Docs.references")(function* (inputs: RuleInputs) {
 	);
 	const shared = {
 		anchors: anchorsReader(inputs.readText),
-		exports: new Map([...manifests].map(([name, manifest]) => [name, field(manifest, "exports")])),
+		exports: new Map([...manifests].map(([name, manifest]) => [name, manifest?.exports])),
 		packages: new Map(packages.map((owner) => [owner.name, owner])),
 		readText: inputs.readText,
 		repository: repositoryOf(yield* readPackageManifest(inputs.readText, "package.json")),
@@ -56,7 +52,7 @@ const references = Effect.fn("Docs.references")(function* (inputs: RuleInputs) {
 				return Effect.succeed([]);
 			}
 			const readme = packages.find((owner) => file === posix.join(owner.directory, "README.md"));
-			const published = readme !== undefined && field(manifests.get(readme.name), "private") !== true ? readme.directory : undefined;
+			const published = readme !== undefined && manifests.get(readme.name)?.private !== true ? readme.directory : undefined;
 			const context = { ...shared, owner: readme?.name, published };
 			return Effect.map(Effect.all([linkFindings(context, file, markdownLines(text)), importFindings(context, file, text)]), (found) =>
 				found.flat().toSorted((left, right) => (left.line ?? 0) - (right.line ?? 0)),

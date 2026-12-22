@@ -65,12 +65,12 @@
 	},
 	{
 		"includes": ["**"],
-		"reason": "react/nested-components owns nested component definitions and judges a component by the JSX it returns or where it is rendered; this rule judges by a capitalised name alone and reports failure handlers keyed by an error tag.",
+		"reason": "noComponentHookFactories reports a component defined inside another function; this rule judges by a capitalised name alone and also reports failure handlers keyed by an error tag.",
 		"rule": "lint/correctness/noNestedComponentDefinitions"
 	},
 	{
-		"includes": ["**"],
-		"reason": "react/nested-components owns components and hooks defined inside other functions and judges a component by the JSX it returns or where it is rendered; this rule judges by a capitalised name alone and reports failure handlers keyed by an error tag.",
-		"rule": "lint/correctness/noComponentHookFactories"
+		"includes": ["**/*.config.*", "**/*.test.*", "**/*.spec.*"],
+		"reason": "A tool loads its config outside an Effect runtime, and a test may inspect the command a kit built.",
+		"rule": "lint/style/noRestrictedImports"
 	}
 ]

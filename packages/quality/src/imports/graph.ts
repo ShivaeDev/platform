@@ -9,7 +9,7 @@ import { type WorkspacePackage, workspacePackages } from "#imports/workspace.ts"
 import { ignoredAmong } from "#inventory/ignoredAmong.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { linesOf } from "#inventory/linesOf.ts";
-import type { Findings, RuleInputs, SourceFile } from "#rule.ts";
+import type { RuleInputs, SourceFile } from "#rule.ts";
 
 export interface ImportEdge {
 	readonly from: string;
@@ -23,7 +23,6 @@ export interface ImportEdge {
 export type UnresolvedImport = Omit<ImportEdge, "to"> & { readonly missing: string | undefined };
 
 export interface ImportGraph {
-	readonly configFindings: Findings;
 	readonly edges: readonly ImportEdge[];
 	// Imports of the modules git ignores that the sources reach, such as generated output: rules follow them but never report them.
 	readonly ignoredEdges: readonly ImportEdge[];

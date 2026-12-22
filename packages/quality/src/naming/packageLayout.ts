@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
+import type { PackageManifest } from "#PackageManifest.ts";
 import type { RuleInputs } from "#rule.ts";
 
 export interface PackageLayout {
@@ -17,15 +18,8 @@ const RUNNABLE = /\.[cm]?[jt]sx?$/u;
 
 const BUILT = /^dist\/(?<entry>.+)\.[cm]?js$/u;
 
-function field(value: unknown, key: string): unknown {
-	return typeof value === "object" && value !== null && key in value ? Reflect.get(value, key) : undefined;
-}
-
-function texts(value: unknown): readonly string[] {
-	if (typeof value === "string") {
-		return [value];
-	}
-	return typeof value === "object" && value !== null ? Object.values(value).filter((entry): entry is string => typeof entry === "string") : [];
+function texts(value: PackageManifest["bin"] = {}): readonly string[] {
+	return typeof value === "string" ? [value] : Object.values(value);
 }
 
 function sourcesOf(target: string): readonly string[] {
@@ -37,9 +31,9 @@ function packageOf(path: string, roots: readonly string[]): string {
 	return roots.find((root) => root === "" || path.startsWith(`${root}/`)) ?? "";
 }
 
-function runBy(directory: string, manifest: unknown): readonly string[] {
-	const commands = texts(field(manifest, "scripts")).flatMap((command) => command.split(/\s+/u).filter((token) => RUNNABLE.test(token)));
-	const bins = texts(field(manifest, "bin")).flatMap(sourcesOf);
+function runBy(directory: string, manifest: PackageManifest | undefined): readonly string[] {
+	const commands = texts(manifest?.scripts).flatMap((command) => command.split(/\s+/u).filter((token) => RUNNABLE.test(token)));
+	const bins = texts(manifest?.bin).flatMap(sourcesOf);
 	return [...commands, ...bins].map((target) => posix.join(directory, target));
 }
 
@@ -59,7 +53,7 @@ export const packageLayout = Effect.fn("Naming.packageLayout")(function* ({
 	);
 	const present = manifests.filter((entry) => entry.manifest !== undefined);
 	const roots = present.map((entry) => entry.directory).toSorted((left, right) => right.length - left.length);
-	const names = new Map(present.flatMap(({ directory, manifest }) => texts(field(manifest, "name")).map((name) => [directory, name] as const)));
+	const names = new Map(present.flatMap(({ directory, manifest }) => texts(manifest?.name).map((name) => [directory, name] as const)));
 	return {
 		foldersOf: (path) => {
 			const root = packageOf(path, roots);

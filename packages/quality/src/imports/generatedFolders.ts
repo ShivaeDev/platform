@@ -13,7 +13,7 @@ function generatedFolderOf(folders: readonly string[], path: string): string | u
 	return folders.find((folder) => path.startsWith(`${folder}/`));
 }
 
-export function generatedFrom(folders: readonly string[], path: string): string | undefined {
+function generatedFrom(folders: readonly string[], path: string): string | undefined {
 	const folder = generatedFolderOf(folders, path);
 	return folder === undefined ? undefined : posix.join(posix.dirname(folder), path.slice(folder.length + 1));
 }

@@ -40,7 +40,7 @@ const confirmLink = Effect.gen(function* () {
 });
 ```
 
-Quality's `boundaries/node-env` rule reports any other module that reads `NODE_ENV` through `Config` or `process.env`, so this module stays the only reading, and `boundaries/public-url` does the same for `PUBLIC_URL`.
+Quality reports any other module that reads `NODE_ENV` or `PUBLIC_URL` through `Config` or `process.env`, so this package stays the only reading of both.
 
 Install it with `effect`:
 

@@ -239,32 +239,6 @@
 			"path": "packages/game/src/client.ts"
 		}
 	],
-	"references": [
-		{
-			"content": "/// <reference types=\"present\" />\n/// <reference types=\"absent\" />\n/// <reference path=\"./thing.ts\" />\n/// <reference path=\"./absent.d.ts\" />\n",
-			"path": "src/env.d.ts"
-		},
-		{
-			"content": "/** @import { Thing } from \"./thing.ts\" */\n/** @import { Gone } from \"./gone-type.ts\" */\n\nexport const tool = 1;\n",
-			"path": "src/tool.js"
-		},
-		{
-			"content": "export type Thing = number;\n",
-			"path": "src/thing.ts"
-		},
-		{
-			"content": "export const found = require.resolve(\"./tool.js\");\nexport const lost = require.resolve(\"./nowhere.cjs\");\nexport const metaFound = import.meta.resolve(\"./tool.js\");\nexport const metaLost = import.meta.resolve(\"./nowhere.mjs\");\nexport const metaPackage = import.meta.resolve(\"absent-package\");\n",
-			"path": "src/where.ts"
-		},
-		{
-			"content": "{\"name\": \"@types/present\", \"types\": \"index.d.ts\"}\n",
-			"path": "node_modules/@types/present/package.json"
-		},
-		{
-			"content": "declare const present: number;\n",
-			"path": "node_modules/@types/present/index.d.ts"
-		}
-	],
 	"resolution": [
 		{
 			"content": "{\"compilerOptions\": {\"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"customConditions\": [\"@shivaedev/source\"], \"resolveJsonModule\": true, \"paths\": {\"~/*\": [\"./src/*\"]}}}\n",
@@ -315,80 +289,6 @@
 		{
 			"content": "import type { Line } from \"./line.ts\";\n\nexport const total = (lines: readonly Line[]): number => lines.length;\n",
 			"path": "src/total.ts"
-		}
-	],
-	"unresolvable": [
-		{
-			"content": "src/generated/\ndist/\nnode_modules/\n",
-			"path": ".gitignore"
-		},
-		{
-			"content": "{\"include\": [\"src\"]}\n",
-			"path": "tsconfig.json"
-		},
-		{
-			"content": "import { gone } from \"./gone.ts\";\nimport pad from \"left-pad\";\nimport icons from \"virtual:icons\";\nimport \"./style.css\";\nimport logo from \"./logo.svg?url\";\nimport { client } from \"./generated/client.ts\";\nimport { readFileSync } from \"node:fs\";\nimport { join } from \"path\";\nimport \"../dist/does-not-exist.ts\";\nimport \"./node_modules/ghost/index.ts\";\nimport \"./missing.css\";\nimport other from \"other:thing\";\nimport augmented from \"augmented\";\nimport { ghost } from \"./ghost.ts\";\nimport type { Ghost } from \"./ghost.ts\";\nimport { visit } from \"hast\";\nimport type { Root } from \"hast\";\nimport { only } from \"dts-only\";\nimport type { Only } from \"dts-only\";\nimport styles from \"./ghost.css\";\n\nexport const main = [gone, pad, icons, logo, client, readFileSync, join, other, augmented, ghost, visit, only, styles];\nexport type Main = [Ghost, Root, Only];\n",
-			"path": "src/main.ts"
-		},
-		{
-			"content": "p {\n\tmargin: 0;\n}\n",
-			"path": "src/style.css"
-		},
-		{
-			"content": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n",
-			"path": "src/logo.svg"
-		},
-		{
-			"content": "declare module \"virtual:*\" {\n\tconst value: string;\n\texport default value;\n}\n",
-			"path": "src/virtual.d.ts"
-		},
-		{
-			"content": "declare module \"*.css\";\n",
-			"path": "src/css.d.ts"
-		},
-		{
-			"content": "declare module \"*\";\n",
-			"path": "src/catchall.d.ts"
-		},
-		{
-			"content": "export const augment = 1;\n\ndeclare module \"augmented\" {\n\tconst value: number;\n\texport default value;\n}\n",
-			"path": "src/augment.ts"
-		},
-		{
-			"content": "export declare const ghost: number;\nexport type Ghost = number;\n",
-			"path": "src/ghost.d.ts"
-		},
-		{
-			"content": "declare const styles: Record<string, string>;\nexport default styles;\n",
-			"path": "src/ghost.d.css.ts"
-		},
-		{
-			"content": "declare module \"**\";\ndeclare module \"*-*\";\n",
-			"path": "src/globs.d.ts"
-		},
-		{
-			"content": "{\"name\": \"dts-only\", \"exports\": {\".\": {\"@shivaedev/source\": \"./index.d.ts\", \"import\": \"./index.d.ts\", \"default\": \"./index.d.ts\"}}}\n",
-			"path": "node_modules/dts-only/package.json"
-		},
-		{
-			"content": "export declare const only: number;\nexport type Only = number;\n",
-			"path": "node_modules/dts-only/index.d.ts"
-		},
-		{
-			"content": "{\"include\": [\".\"]}\n",
-			"path": "other/tsconfig.json"
-		},
-		{
-			"content": "declare module \"other:*\" {\n\tconst value: string;\n\texport default value;\n}\n",
-			"path": "other/declare.d.ts"
-		},
-		{
-			"content": "{\"name\": \"@types/hast\", \"types\": \"index.d.ts\"}\n",
-			"path": "node_modules/@types/hast/package.json"
-		},
-		{
-			"content": "export interface Root {}\nexport declare function visit(): void;\n",
-			"path": "node_modules/@types/hast/index.d.ts"
 		}
 	]
 }

@@ -5,7 +5,7 @@ import { workspace } from "#ci/test-support/workspace.ts";
 
 export const planning = storyKit({
 	create: workspace,
-	inspect: (engine) => ({ jobs: engine.jobs, root: engine.workspace.root }),
+	inspect: (engine) => ({ root: engine.workspace.root }),
 	layer: NodeServices.layer,
 	name: "CI planning",
 	stages: ["workspace"],

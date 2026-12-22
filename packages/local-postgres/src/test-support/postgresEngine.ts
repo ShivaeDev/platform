@@ -1,5 +1,6 @@
 import { Effect, PlatformError, Predicate } from "effect";
-import { type ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ChildProcessSpawner, type CommandLine } from "effect/process";
+import { type CommandChange, rewriteCommand } from "@shivaedev/test-kits/process/commands.ts";
 import { LOCAL_SERVER, localPostgres } from "#server/localPostgres.ts";
 import { dockerScript } from "#test/dockerScript.ts";
 import { scriptedProcess } from "#test/scriptedProcess.ts";
@@ -15,7 +16,7 @@ export interface PostgresEngine {
 	calls: (readonly string[])[];
 	environment: { "DOCKER_CONTEXT"?: string | undefined; "DOCKER_HOST"?: string | undefined };
 	failure: unknown;
-	hostClient?: (command: ChildProcess.StandardCommand) => ChildProcess.StandardCommand;
+	hostClient?: (args: readonly CommandLine.Word[]) => CommandChange;
 	hostPsql: boolean;
 	manager: ReturnType<typeof localPostgres>;
 	mode: "scripted" | "real";
@@ -71,7 +72,9 @@ export function connectCli(engine: PostgresEngine) {
 				});
 			}
 			if (engine.mode === "real") {
-				return yield* engine.realSpawner.spawn(file === "psql" && engine.hostClient ? engine.hostClient(command) : command);
+				return yield* engine.realSpawner.spawn(
+					file === "psql" && engine.hostClient ? rewriteCommand(command, engine.hostClient(command.args)) : command,
+				);
 			}
 			engine.tell?.(`Docker ${args.join(" ")}`);
 			const result = yield* Effect.sync(() => {
