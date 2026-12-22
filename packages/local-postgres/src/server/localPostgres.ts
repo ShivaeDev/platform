@@ -1,5 +1,6 @@
 import { Effect, Schedule } from "effect";
 import { assertLocalDatabase } from "#server/assertLocalDatabase.ts";
+import { databaseToPrepare } from "#server/databaseToPrepare.ts";
 import { docker } from "#server/docker.ts";
 import type { DockerEnvironment } from "#server/dockerEnvironment.ts";
 import { ensureConnections } from "#server/ensureConnections.ts";
@@ -45,22 +46,9 @@ export function localPostgres(environment: DockerEnvironment) {
 		);
 	});
 	const prepareDatabases = Effect.fn("LocalPostgres.prepareDatabases")(function* (values: readonly string[]) {
-		const urls: URL[] = [];
-		for (const value of values) {
-			const parsed = yield* Effect.try({
-				catch: () => new LocalPostgresError({ message: "Invalid local database URL." }),
-				try: () => new URL(value),
-			});
-			const name = parsed.pathname.slice(1);
-			const url = yield* Effect.fromResult(assertLocalDatabase(value, [name]));
-			if (!/^[a-z][a-z0-9_]{0,62}$/u.test(name)) {
-				return yield* new LocalPostgresError({ message: "Invalid local database name." });
-			}
-			urls.push(url);
-		}
+		const databases = yield* Effect.forEach(values, (value) => Effect.fromResult(databaseToPrepare(value)));
 		yield* startPostgres(values[0]);
-		for (const url of urls) {
-			const name = url.pathname.slice(1);
+		for (const { name, url } of databases) {
 			const server = new URL(url);
 			server.pathname = "/postgres";
 			if (!(yield* sql(server, `SELECT 1 FROM pg_database WHERE datname = '${name}'`))) {

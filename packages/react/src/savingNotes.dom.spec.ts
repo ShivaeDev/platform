@@ -175,3 +175,47 @@ notesApp.it(
 		]);
 	},
 );
+
+notesApp.it("a save she walks away from is stored", [milkIsOpen], function* ({ alice, theServer }) {
+	yield* theServer.holdsNext("save");
+	yield* alice.types("Title", "Buy oat milk");
+	yield* alice.presses("Save");
+	yield* alice.follows("Next note");
+	yield* alice.lingers();
+
+	yield* theServer.letsGo("save");
+
+	yield* alice.opensTab("/notes/1");
+	expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy oat milk" });
+});
+
+notesApp.it(
+	"a save refused after she walked away says why on the page she is on, and keeps what she typed",
+	[milkIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("save");
+		yield* alice.types("Title", "Call mum");
+		yield* alice.presses("Save");
+		yield* alice.follows("All notes");
+		yield* alice.lingers();
+
+		yield* theServer.letsGo("save");
+		expect(yield* alice.notices()).toStrictEqual(["You already have a note called Call mum."]);
+
+		yield* alice.follows("Buy milk");
+		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Call mum" });
+	},
+);
+
+notesApp.it("a button she pressed before she walked away does its work and says so", [milkIsOpen], function* ({ alice, theServer }) {
+	yield* theServer.holdsNext("save");
+	yield* alice.presses("Clear text");
+	yield* alice.follows("All notes");
+	yield* alice.lingers();
+
+	yield* theServer.letsGo("save");
+	expect(yield* alice.notices()).toStrictEqual(["Cleared the text of Buy milk"]);
+
+	yield* alice.follows("Buy milk");
+	expect(yield* alice.field("Text")).toBe("");
+});

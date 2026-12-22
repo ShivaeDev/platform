@@ -14,7 +14,7 @@ import type { Checker, Type, Symbol as TypeScriptSymbol } from "@typescript/nati
 import { declarationsOf } from "#compiler/nodes.ts";
 import { propertyOf, symbolAt, targetOf, typeOf } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
-import { unwrapped } from "#ts7/rules/stories/syntax.ts";
+import { unwrapped } from "#rules/stories/syntax.ts";
 
 const EFFECT = /\/effect\/(?:src|dist(?:\/dts)?)\/Effect\.(?:d\.)?ts$/iu;
 

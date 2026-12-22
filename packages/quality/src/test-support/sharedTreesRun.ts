@@ -1,5 +1,4 @@
 import { rmSync } from "node:fs";
-import { join } from "node:path";
 import { Effect } from "effect";
 import type ts from "typescript";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -7,11 +6,9 @@ import { loadConfig } from "#config/load.ts";
 import { resolveRules } from "#config/resolve.ts";
 import { validOrFail } from "#decoded.ts";
 import { scan } from "#engine/session.ts";
-import { importGraph } from "#imports/graph.ts";
 import { defineRule, type Need, type RuleInputs } from "#rule.ts";
 import { parse } from "#rules/parse.ts";
 import { services } from "#services.ts";
-import { storyProgram } from "#storyProgram.ts";
 import { seedTree } from "#testing/adapters/tree.ts";
 
 const FILE = "src/total.ts";
@@ -40,19 +37,6 @@ function treeReader(state: SharedTreesState, id: string, needs?: Need) {
 	});
 }
 
-function storyReader(state: SharedTreesState) {
-	return defineRule({
-		check: (inputs) =>
-			Effect.map(importGraph(inputs), (graph) => {
-				state.trees.set("story", storyProgram(inputs, graph).getSourceFile(join(inputs.root, FILE)));
-				return [];
-			}),
-		description: "Reads the story program's tree of one source.",
-		id: "local/story-reader",
-		needs: "story-program",
-	});
-}
-
 function sameTree(state: SharedTreesState, reader: string): string {
 	const shared = state.trees.get("syntax");
 	return shared !== undefined && state.trees.get(reader) === shared ? "the syntax rules' tree" : "a tree of its own";
@@ -69,7 +53,7 @@ export const sharedTreesRun = storyKit({
 		const state: SharedTreesState = { inputs: undefined, trees: new Map() };
 		const local = yield* validOrFail(
 			"local rules",
-			yield* resolveRules({ local: [treeReader(state, "syntax"), treeReader(state, "typed", "type-checker"), storyReader(state)] }),
+			yield* resolveRules({ local: [treeReader(state, "syntax"), treeReader(state, "typed", "type-checker")] }),
 		);
 		return { check: scan({ ...config, active: local.active }), state };
 	},
@@ -79,10 +63,9 @@ export const sharedTreesRun = storyKit({
 	stages: [],
 	verbs: ({ check, state }, story) => ({
 		runs: () => {
-			story.tell("quality runs a syntax rule, a rule that declares it needs a type checker and a rule that reads the story program");
+			story.tell("quality runs a syntax rule and a rule that declares it needs a type checker");
 			return Effect.asVoid(check);
 		},
-		storyTree: () => Effect.sync(() => sameTree(state, "story")),
 		treeAfterRun: () =>
 			Effect.sync(() => {
 				const file = state.inputs === undefined ? undefined : sourceOf(state.inputs);

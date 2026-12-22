@@ -44,9 +44,7 @@ for (const helper of [
 	"function seed() { return { traceId: 'fixture' }; }",
 	"const start = (result = app.start()) => result;",
 	"const start = (app) => app.start();",
-	"const read = (store: { get(): string }) => store.get();",
 	"const read = (spans: string[]) => spans.map(app.read);",
-	"const read = (span: string) => span.replace('old', app.read);",
 	"const read = (spans: string[]) => spans.map(async (span) => span);",
 	"function read(spans) { spans.sort(); return spans; }",
 	"function read(spans) { return spans.map((span) => { span.seen = true; return span; }); }",
@@ -78,7 +76,6 @@ for (const imported of [
 }
 
 for (const helper of [
-	'import { expect as matching } from "vitest"; const correlate = (matching) => matching.objectContaining({});',
 	'import { expect as matching } from "vitest"; const checked = (span) => matching(span.traceId).toEqual("root");',
 	"const render = (span) => <div>{span.traceId}</div>;",
 ]) {

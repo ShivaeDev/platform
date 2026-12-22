@@ -22,7 +22,7 @@ export const cancellation = storyKit({
 					return yield* Effect.die(new Error("Setup started a command pipeline instead of psql."));
 				}
 				const handle = yield* spawner.spawn(
-					rewriteCommand(command, { args: ["-e", "process.stdin.resume(); process.stdout.write('ready')"], command: process.execPath }),
+					rewriteCommand(command, { args: ["-e", "setInterval(() => undefined, 1000); process.stdout.write('ready')"], command: process.execPath }),
 				);
 				yield* Deferred.succeed(child, handle);
 				return { ...handle, stdout: handle.stdout.pipe(Stream.tap(() => Deferred.succeed(started, undefined))) };

@@ -1,5 +1,12 @@
 import { basename } from "node:path";
-import ts from "typescript";
+import {
+	isAsExpression,
+	isCallExpression,
+	isNonNullExpression,
+	isParenthesizedExpression,
+	isYieldExpression,
+	type Node,
+} from "@typescript/native/ast";
 import type { BodyReference } from "#bodyReference.ts";
 
 function nativeService({ module, path }: BodyReference): boolean {
@@ -11,9 +18,9 @@ function member(value: BodyReference): boolean {
 	return value.kind === "service" ? value.path.length > 0 : nativeService(value) && value.path.length > (value.path[0] === value.path[1] ? 2 : 1);
 }
 
-function outerExpression(node: ts.Node): ts.Node {
+function outerExpression(node: Node): Node {
 	let use = node;
-	while (ts.isParenthesizedExpression(use.parent) || ts.isAsExpression(use.parent) || ts.isNonNullExpression(use.parent)) {
+	while (isParenthesizedExpression(use.parent) || isAsExpression(use.parent) || isNonNullExpression(use.parent)) {
 		use = use.parent;
 	}
 	return use;
@@ -23,7 +30,7 @@ function readsService(called: BodyReference | undefined): boolean {
 	return called !== undefined && !called.path.at(-1)?.startsWith("provide") && ["effect", "effect/Effect", "effect/Context"].includes(called.module);
 }
 
-export function serviceAccess(node: ts.Node, value: BodyReference, reference: (node: ts.Node) => BodyReference | undefined): boolean {
+export function serviceAccess(node: Node, value: BodyReference, reference: (node: Node) => BodyReference | undefined): boolean {
 	if (!(value.kind === "service" || (value.kind === "import" && nativeService(value)))) {
 		return false;
 	}
@@ -34,5 +41,5 @@ export function serviceAccess(node: ts.Node, value: BodyReference, reference: (n
 		return true;
 	}
 	const use = outerExpression(node);
-	return ts.isYieldExpression(use.parent) || (ts.isCallExpression(use.parent) && readsService(reference(use.parent.expression)));
+	return isYieldExpression(use.parent) || (isCallExpression(use.parent) && readsService(reference(use.parent.expression)));
 }

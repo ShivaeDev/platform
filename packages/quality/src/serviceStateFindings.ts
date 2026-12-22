@@ -21,9 +21,9 @@ import type { Finding } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { serviceCatalog } from "#rules/effect/serviceCatalog.ts";
 import type { serviceTypes } from "#rules/effect/serviceTypes.ts";
+import { returnValues } from "#rules/stories/returnValues.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
 import { effectApi, effectSuccess, resolvedValue } from "#serviceModelSyntax.ts";
-import { returnValues } from "#ts7/rules/stories/returnValues.ts";
 
 export interface ServiceDefinition {
 	readonly config: ObjectLiteralExpression;

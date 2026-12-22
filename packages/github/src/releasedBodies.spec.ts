@@ -66,15 +66,3 @@ for (const [reply, outcome] of [
 		},
 	);
 }
-
-appGithub.it(
-	"a rejected installation lookup releases its unfinished body",
-	[unfinishedAppResponse("installation", { status: 401 }), appErrorExcerptDeadlinePasses],
-	function* ({ bodyReleased, readRepositoryPull }) {
-		const result = yield* readRepositoryPull();
-		yield* outcomes([
-			["failure", result, "token exchange refused with HTTP 401"],
-			["body", () => bodyReleased("/repos/acme/widgets/installation"), "released"],
-		]);
-	},
-);

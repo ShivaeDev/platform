@@ -1,6 +1,21 @@
-import { join, relative } from "node:path";
-import ts from "typescript";
+import {
+	type Expression,
+	type Identifier,
+	isCallExpression,
+	isElementAccessExpression,
+	isIdentifier,
+	isImportClause,
+	isImportSpecifier,
+	isNamespaceImport,
+	isPropertyAccessExpression,
+	isVariableDeclaration,
+	type Node,
+} from "@typescript/native/ast";
+import type { Checker } from "@typescript/native/sync";
+import { declarationsOf } from "#compiler/nodes.ts";
+import { symbolAt, targetAt } from "#compiler/symbols.ts";
 import { isTestCode } from "#naming/testName.ts";
+import { importFrom } from "#rules/stories/importOrigin.ts";
 import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 
 export interface FakeReference {
@@ -8,98 +23,80 @@ export interface FakeReference {
 	readonly names: readonly string[];
 }
 
-function imported(node: ts.Node): FakeReference | undefined {
-	if (ts.isImportSpecifier(node)) {
-		const declaration = node.parent.parent.parent;
-		return ts.isStringLiteral(declaration.moduleSpecifier)
-			? { module: declaration.moduleSpecifier.text, names: [(node.propertyName ?? node.name).text] }
-			: undefined;
+function imported(node: Node): FakeReference | undefined {
+	if (!(isImportSpecifier(node) || isNamespaceImport(node) || isImportClause(node))) {
+		return undefined;
 	}
-	if (ts.isNamespaceImport(node) || ts.isImportClause(node)) {
-		const declaration = ts.isNamespaceImport(node) ? node.parent.parent : node.parent;
-		return ts.isStringLiteral(declaration.moduleSpecifier)
-			? { module: declaration.moduleSpecifier.text, names: ts.isImportClause(node) ? ["default"] : [] }
-			: undefined;
-	}
-	return undefined;
+	const module = importFrom(node);
+	const name = isImportSpecifier(node) ? (node.propertyName ?? node.name).text : "default";
+	return module === undefined ? undefined : { module, names: isNamespaceImport(node) ? [] : [name] };
 }
 
-export function fakeReferences(program: ts.Program, root: string) {
-	const checker = program.getTypeChecker();
-	function declarationOf(node: ts.Node): ts.Declaration | undefined {
-		const symbol = checker.getSymbolAtLocation(node);
-		return (symbol !== undefined && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)?.declarations?.[0];
+export function fakeReferences(checker: Checker, owned: ReadonlySet<string>) {
+	function initializer(node: Node): Expression | undefined {
+		const [declared] = declarationsOf(targetAt(checker, node));
+		return declared !== undefined && isVariableDeclaration(declared) ? declared.initializer : undefined;
 	}
-	function initializer(node: ts.Node): ts.Expression | undefined {
-		const declared = declarationOf(node);
-		return declared !== undefined && ts.isVariableDeclaration(declared) ? declared.initializer : undefined;
-	}
-	function concreteService(node: ts.Expression): boolean {
+	function concreteService(node: Expression): boolean {
 		const value = initializer(node);
 		return (
 			value !== undefined
-			&& ts.isCallExpression(value)
+			&& isCallExpression(value)
 			&& memberName(value.expression) === undefined
 			&& reference(value.expression)?.names.includes("defineService") === true
 		);
 	}
-	function reference(expression: ts.Expression, seen = new Set<ts.Node>()): FakeReference | undefined {
+	function reference(expression: Expression, seen = new Set<Node>()): FakeReference | undefined {
 		const node = unwrapped(expression);
 		if (seen.has(node)) {
 			return undefined;
 		}
 		seen.add(node);
-		if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+		if (isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
 			const base = reference(node.expression, seen);
 			const name = memberName(node);
 			return base === undefined || name === undefined ? undefined : { ...base, names: [...base.names, name] };
 		}
-		return binding(node, seen);
+		return isIdentifier(node) ? binding(node, seen) : undefined;
 	}
 
-	function binding(node: ts.Node, seen: Set<ts.Node>): FakeReference | undefined {
-		const symbol = checker.getSymbolAtLocation(node);
-		for (const declared of symbol?.declarations ?? []) {
+	function binding(node: Identifier, seen: Set<Node>): FakeReference | undefined {
+		const symbol = symbolAt(checker, node);
+		for (const declared of declarationsOf(symbol)) {
 			const importedName = imported(declared);
 			if (importedName !== undefined) {
 				return importedName;
 			}
-			if (ts.isVariableDeclaration(declared) && declared.initializer !== undefined) {
+			if (isVariableDeclaration(declared) && declared.initializer !== undefined) {
 				return reference(declared.initializer, seen);
 			}
 		}
-		return symbol === undefined && ts.isIdentifier(node) && node.text === "vi" ? { module: "vitest", names: ["vi"] } : undefined;
+		return symbol === undefined && node.text === "vi" ? { module: "vitest", names: ["vi"] } : undefined;
 	}
 
 	function ownedPath(file: string | undefined, includeTests: boolean): string | undefined {
-		const local = file === undefined ? undefined : relative(root, file);
-		if (local === undefined || local.startsWith("../") || local.includes("/node_modules/")) {
-			return undefined;
-		}
-		return !isTestCode(local) || includeTests ? local : undefined;
+		const local = file?.slice(1);
+		return local !== undefined && owned.has(local) && (!isTestCode(local) || includeTests) ? local : undefined;
 	}
 
-	function owner(expression: ts.Expression, importedTests = false): string | undefined {
+	function owner(expression: Expression, importedTests = false): string | undefined {
 		const node = unwrapped(expression);
-		let symbol = checker.getSymbolAtLocation(node);
-		const aliased = symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0;
-		if (symbol !== undefined && aliased) {
-			symbol = checker.getAliasedSymbol(symbol);
-		}
-		const path = symbol?.declarations?.[0]?.getSourceFile().fileName;
+		const symbol = targetAt(checker, node);
+		const aliased = symbol !== symbolAt(checker, node);
+		const path = declarationsOf(symbol)[0]?.getSourceFile().fileName;
 		const local = ownedPath(path, importedTests && aliased);
 		if (local !== undefined) {
 			return local;
 		}
-		if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+		if (isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
 			return owner(node.expression, importedTests);
 		}
-		const declaration = symbol?.valueDeclaration;
-		return declaration !== undefined && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined
+		const declaration = symbol?.valueDeclaration?.resolve();
+		return declaration !== undefined && isVariableDeclaration(declaration) && declaration.initializer !== undefined
 			? owner(declaration.initializer, importedTests)
 			: undefined;
 	}
-	return { concreteService, initializer, owner, reference, source: (path: string) => program.getSourceFile(join(root, path)) };
+	return { concreteService, initializer, owner, reference };
 }
 
 export function fakeApi(reference: FakeReference | undefined): string | undefined {

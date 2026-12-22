@@ -98,21 +98,12 @@ function schemaVerbs(state: SchemaState, tell: Tell) {
 			tell("the open snapshot ends");
 			return Effect.suspend(() => state.snapshot ?? Effect.die(new Error("No snapshot is held")));
 		},
-		schemaVersion: (schema: string) =>
-			sql<{ version: number }>`SELECT version FROM ${sql(schema)}.version`.withoutTransform.pipe(
-				Effect.map(([row]) => row?.version ?? "missing"),
-				Effect.orElseSucceed(() => "missing"),
-			),
 		startInstallingSchema: (schema: string) => {
 			tell(`the jobs schema starts installing into ${schema}`);
 			return Effect.gen(function* () {
 				state.installation = yield* answer(state.engine, provided(pgBossSchema({ schema }).apply)).pipe(Effect.forkScoped);
 			});
 		},
-		storedRows: (schema: string, table: "instance" | "queue" | "schedule") =>
-			sql<{ count: number }>`SELECT count(*)::int AS count FROM ${sql(schema)}.${sql(table)}`.withoutTransform.pipe(
-				Effect.map(([row]) => row?.count ?? 0),
-			),
 	};
 }
 

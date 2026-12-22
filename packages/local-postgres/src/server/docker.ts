@@ -10,9 +10,6 @@ export const docker = Effect.fn("LocalPostgres.docker")(function* (
 ) {
 	const context = environment.DOCKER_CONTEXT;
 	const host = environment.DOCKER_HOST;
-	if ((["DOCKER_CONTEXT", "DOCKER_HOST"] as const).some((key) => options.env?.[key] && options.env[key] !== environment[key])) {
-		return yield* new LocalPostgresError({ message: "Docker command environment conflicts with the Docker endpoint settings." });
-	}
 	const settings = {
 		...options,
 		env: { ...environment, ...options.env, "DOCKER_CONTEXT": context ?? "", "DOCKER_HOST": host ?? "" },

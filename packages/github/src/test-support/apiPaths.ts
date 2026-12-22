@@ -23,7 +23,7 @@ export const apiPaths = storyKit({
 			function client(repository: boolean) {
 				return Layer.build(
 					GitHub.layer.pipe(
-						Layer.provide(githubApp(Config.succeed(repository ? { ...credentials, owner: "acme", repository: "widgets" } : credentials))),
+						Layer.provide(githubApp(Config.succeed(repository ? { ...credentials, installationId: 7 } : credentials))),
 						Layer.provide(environment),
 					),
 				).pipe(Effect.map((context) => Context.get(context, GitHub)));
@@ -69,9 +69,9 @@ export const apiPaths = storyKit({
 					.repository.read(endpoints[path])
 					.pipe(Effect.flatMap((response) => response.decode(PullRequest)));
 			},
-			readRaw: (base: ApiBase, format: "text" | "bytes") => {
-				story.tell(`the repository client at ${base || "the origin"} reads pull request 1 as ${format}`);
-				return client(base).repository[format](PULL, "application/vnd.github.raw+json", 1024);
+			readRaw: (base: ApiBase) => {
+				story.tell(`the repository client at ${base || "the origin"} reads pull request 1 as text`);
+				return client(base).repository.text(PULL, "application/vnd.github.raw+json", 1024);
 			},
 			requests: (base: ApiBase) => Effect.sync(() => server(base).requests.map(({ method, path, status }) => `${method} ${path} ${status}`)),
 			writeLabels: (base: ApiBase) => {

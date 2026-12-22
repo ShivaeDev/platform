@@ -17,9 +17,10 @@ function responseVerbs(name: string, context: Context.Context<Context.Service.Id
 	const operations = {
 		list: (limit?: number) =>
 			Effect.flatMap(GitHub, (service) =>
-				Effect.flatMap(service.listPages("/pages", Result, { responseByteLimit: limit }), (pages) =>
+				Effect.flatMap(service.list("/pages", undefined, limit), (pages) =>
 					pages.pipe(
-						Stream.flatMap((page) => Stream.fromIterable(page.items)),
+						Stream.mapEffect((page) => page.decode(Schema.Array(Result))),
+						Stream.flattenIterable,
 						Stream.runCollect,
 					),
 				),
