@@ -12,9 +12,9 @@ import { tabBar } from "#client/parts/tabBar.ts";
 import { startNative } from "#client/startNative.ts";
 import { notes } from "#test/notes.ts";
 import { closeRun, openRun, type ScreenRun } from "#test/screenRun.ts";
+import { tabbedApp } from "#test/tabbed/app.ts";
 import { ICONS_LOADED } from "#test/tabbed/iconsLoaded.ts";
 import { lengthOf } from "#test/tabbed/lengthOf.ts";
-import { plainApp, tabbedApp } from "#test/tabbed/nativeApp.ts";
 import { fade, safeAreas, standing } from "#test/tabbed/pageStyles.ts";
 import { showNotes } from "#test/tabbed/showNotes.tsx";
 
@@ -23,30 +23,21 @@ interface TabsStory {
 	phone?: FakePhone;
 	running?: ScreenRun | undefined;
 	tabs: ReturnType<typeof fakeTabBar>;
-	withPart: boolean;
 }
 
 function unknown() {
 	return Promise.reject(new Error("The generated project does not implement the call"));
 }
 
-type Project = "older" | "late safe area";
-
 // The project of an app that has not run sync since the page began to ask for the safe area, to give the tab bar its theme and to have its
-// tabs watched, which knows none of these calls, or one that does not say its safe area at first.
-function refusing(project: Project) {
-	let left = project === "older" ? Number.POSITIVE_INFINITY : 1;
-	return Layer.effect(
-		PhonePlugins,
-		Effect.map(PhonePlugins, (plugins) => {
-			function safeArea() {
-				left -= 1;
-				return left < 0 ? plugins.page.safeArea() : unknown();
-			}
-			return { ...plugins, page: { ...plugins.page, safeArea, ...(project === "older" ? { tabBarTheme: unknown, watchTabs: unknown } : {}) } };
-		}),
-	);
-}
+// tabs watched, which knows none of these calls.
+const olderProject = Layer.effect(
+	PhonePlugins,
+	Effect.map(PhonePlugins, (plugins) => ({
+		...plugins,
+		page: { ...plugins.page, safeArea: unknown, tabBarTheme: unknown, watchTabs: unknown },
+	})),
+);
 
 function phoneOf({ phone }: TabsStory) {
 	if (phone === undefined) {
@@ -67,7 +58,7 @@ const open = Effect.fnUntraced(function* (story: TabsStory) {
 		function render() {
 			return showNotes(container);
 		}
-		return story.withPart ? startNative(tabbedApp, render, { tabBar }) : startNative(plainApp, render);
+		return startNative(tabbedApp, render, { tabBar });
 	}, phoneOf(story).layer);
 });
 
@@ -93,7 +84,7 @@ function driver(story: TabsStory, tell: (line: string) => void) {
 }
 
 export const phoneTabs = storyKit({
-	create: (): TabsStory => ({ tabs: fakeTabBar(), withPart: true }),
+	create: (): TabsStory => ({ tabs: fakeTabBar() }),
 	inspect: ({ running, tabs }) => ({ bar: tabs.bar(), html: running?.container.innerHTML, seen: tabs.seen() }),
 	name: "tabs of the notes app",
 	stages: ["app"],
@@ -114,14 +105,7 @@ export const phoneTabs = storyKit({
 			bar: () => Effect.sync(() => engine.tabs.bar()),
 			barAnswersLate: happens("the phone's bar takes the call it held", () => engine.tabs.answersLate()),
 			barHoldsNextCall: happens("the phone's bar takes its time over the next call", () => engine.tabs.holdsNextCall()),
-			barRecovers: happens("the phone's bar works again", () => engine.tabs.breaks(undefined)),
-			barStops: (how: "refuses" | "silent") =>
-				happens(`the phone's bar ${how === "silent" ? "answers no call" : "refuses every call"} from now on`, () => engine.tabs.breaks(how))(),
 			click: (name: string) => driver(engine, story.tell).click({ name, role: "button" }).pipe(Effect.andThen(settles)),
-			closes: () => {
-				story.tell("the app ends");
-				return close(engine);
-			},
 			closesKeyboard: happens("the person closes the keyboard and stays in the field", () => phoneOf(engine).closesKeyboard()),
 			enter: (label: string, text: string) => driver(engine, story.tell).enter({ label }, text).pipe(Effect.andThen(settles)),
 			fadeEnds: happens("the dialog has faded out", () => Effect.sync(() => engine.fade?.ends())),
@@ -134,11 +118,6 @@ export const phoneTabs = storyKit({
 				return Effect.asVoid(phoneOf(engine).silences("page"));
 			},
 			iconsLoad: happens("the icons have loaded", () => Effect.sync(() => void window.dispatchEvent(new Event(ICONS_LOADED)))),
-			leftInPage: () =>
-				Effect.sync(() => ({
-					elements: [...document.body.children].map(({ tagName }) => tagName),
-					style: document.documentElement.getAttribute("style") ?? "",
-				})),
 			lowersWindow: happens("the person makes the app's window lower", () =>
 				Effect.sync(() => {
 					window.innerHeight -= 300;
@@ -172,28 +151,24 @@ export const phoneTabs = storyKit({
 
 interface Given extends FakeTabBarOptions {
 	readonly link?: string;
-	readonly part?: "tabBar" | "none";
-	readonly project?: Project;
+	readonly project?: "older";
 }
 
-export function installed(system: PhoneSystem, { link, part = "tabBar", project, ...bar }: Given = {}) {
+export function installed(system: PhoneSystem, { link, project, ...bar }: Given = {}) {
 	const version = bar.iosVersion === undefined ? "" : ` ${bar.iosVersion}`;
-	const what = part === "none" ? " without the tabBar part" : "";
 	const how = link === undefined ? "" : `, opened by the link ${link}`;
 	const fault = { refuses: ", whose plugin for the bar refuses every call", silent: ", whose plugin for the bar never answers" };
-	const projects = { "late safe area": ", which does not say its safe area at first", older: ", from a project generated by an older version" };
-	const generated = project === undefined ? "" : projects[project];
+	const generated = project === undefined ? "" : ", from a project generated by an older version";
 	const order = bar.reportsTurn === undefined ? "" : `, whose bar reports a turn ${bar.reportsTurn} the page`;
 	const left = bar.left === undefined ? "" : `, where the bar of a page that loaded again still shows ${bar.left}`;
 	return phoneTabs.trait(
 		"app",
-		`${system}${version} runs the notes app${what}${how}${bar.broken === undefined ? "" : fault[bar.broken]}${left}${generated}${order}`,
+		`${system}${version} runs the notes app${how}${bar.broken === undefined ? "" : fault[bar.broken]}${left}${generated}${order}`,
 		function* (engine) {
-			engine.withPart = part === "tabBar";
 			engine.tabs = fakeTabBar(bar);
 			yield* standing;
 			const phone = yield* fakePhone({ app: notes.app, host: notes.app.origin, link, parts: [engine.tabs], system });
-			engine.phone = project === undefined ? phone : { ...phone, layer: Layer.provideMerge(refusing(project), phone.layer) };
+			engine.phone = project === undefined ? phone : { ...phone, layer: Layer.provideMerge(olderProject, phone.layer) };
 			engine.fade = yield* fade;
 			yield* safeAreas;
 			yield* Effect.addFinalizer(() => close(engine));

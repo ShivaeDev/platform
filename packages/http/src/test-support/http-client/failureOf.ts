@@ -1,6 +1,5 @@
 import { DateTime, Schema } from "effect";
 import {
-	PaginationLinkError,
 	RemoteForbidden,
 	RemoteGone,
 	RemoteHttpError,
@@ -20,7 +19,7 @@ function on<T>(type: abstract new (...args: never[]) => T, phrase: (error: T) =>
 	return (error: unknown) => (error instanceof type ? phrase(error) : undefined);
 }
 
-export function failureOf(error: unknown, pathOf: (url: string) => string) {
+export function failureOf(error: unknown) {
 	const phrases = [
 		on(RemoteUnauthorized, () => "unauthorized"),
 		on(RemoteForbidden, () => "forbidden"),
@@ -29,7 +28,6 @@ export function failureOf(error: unknown, pathOf: (url: string) => string) {
 		on(RemoteRateLimited, ({ retryAfter }) => (retryAfter === undefined ? "rate limited" : `rate limited until ${instant(retryAfter)}`)),
 		on(RemoteHttpError, ({ status }) => `HTTP ${status}`),
 		on(ResponseBodyTooLarge, ({ limit }) => `body over ${limit} bytes`),
-		on(PaginationLinkError, ({ reason, url }) => `${reason} next link on ${pathOf(url)}`),
 		on(Schema.SchemaError, () => "Schema mismatch"),
 	];
 	for (const phrase of phrases) {

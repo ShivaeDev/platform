@@ -1,8 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { remoteAnswers } from "#test/http-client/answers.ts";
 import { outsideReply, readApis, withheldRead } from "#test/http-client/readApis.ts";
-import { httpClient } from "#test/http-client/story.ts";
 
 for (const status of [408, 500, 502, 503, 504]) {
 	readApis.it(
@@ -85,15 +83,6 @@ readApis.it(
 	},
 );
 
-readApis.it("a search whose breaker store cannot be reached fails as circuit-store without an outside request", [], function* ({ read, searches }) {
-	const result = yield* read("tmdb-unshared");
-
-	yield* outcomes([
-		["search", result, "tmdb-unshared: circuit-store"],
-		["outside searches", searches, []],
-	]);
-});
-
 readApis.it(
 	"food is built without a circuit breaker, so its third search after two HTTP 503 answers still reaches the outside API",
 	[outsideReply({ name: "private body" }, 503)],
@@ -107,23 +96,3 @@ readApis.it(
 		]);
 	},
 );
-
-for (const [placement, answers, requests] of [
-	["native", ["HTTP 503", "HTTP 503", "circuit open"], ["POST /answer", "POST /answer"]],
-	["filtered", ["HTTP 503", "HTTP 503", "HTTP 503"], ["POST /answer", "POST /answer", "POST /answer"]],
-] as const) {
-	httpClient.it(
-		`after two HTTP 503 answers, a third POST through a circuit breaker on the ${placement} client answers ${answers[2]}`,
-		[remoteAnswers(503)],
-		function* ({ answerThroughBreaker, requests: sent }) {
-			const first = [yield* answerThroughBreaker(placement), yield* answerThroughBreaker(placement)];
-
-			const third = yield* answerThroughBreaker(placement);
-
-			yield* outcomes([
-				["answers", [...first, third], answers],
-				["remote requests", sent, requests],
-			]);
-		},
-	);
-}

@@ -1,5 +1,8 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
+import { markedLines } from "#test/markedLines.ts";
+import { secondErrors } from "#test/secondErrors.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const RUN = "Run the process with runCommand or commandOutput from @shivaedev/command/runCommand.ts";
@@ -61,13 +64,18 @@ const OWNERS: ReadonlySet<string> = new Set(["lint/correctness/noComponentHookFa
 
 biomeStory.it(
 	"Quality's preset refuses a second path for a job the framework owns, and names what to write instead",
-	[presetInstalled(), repositoryHas(...[...REFUSED, ...ACCEPTED].map(({ line, path }) => ({ content: `${line}\n`, path })))],
-	function* ({ checks, messages }) {
+	[presetInstalled(), repositoryHas(secondErrors, ...[...REFUSED, ...ACCEPTED].map(({ line, path }) => ({ content: `${line}\n`, path })))],
+	function* ({ checks, messages, reported }) {
 		yield* checks();
 
 		yield* withMatchers((expect) =>
 			outcomes([
 				...REFUSED.map(({ line, message, path }) => [line, () => messages(path, OWNERS), [expect.stringContaining(message)]] as const),
+				[
+					"the tags that @shivaedev/errors owns",
+					() => Effect.map(reported("plugin"), (all) => all.filter((line) => line.startsWith(secondErrors.path))),
+					markedLines(secondErrors),
+				],
 				...ACCEPTED.map(({ line, path }) => [line, () => messages(path, OWNERS), []] as const),
 			]),
 		);

@@ -16,7 +16,7 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 			answersAt: attributes(answer, /new URL\("(?<value>[^"]+)"\)/gu),
 			buttons: attributes(notices, /addButton\(context, notice, message, (?<value>.+)\);/gu),
 			channel: attributes(notices, /NotificationChannel\(CHANNEL, (?<value>.+), NotificationManager/gu),
-			replaces: attributes(message, /tag = message\.optString\((?<value>[^)]+)\)/gu),
+			replaces: attributes(message, /tag = (?<value>[^;]+);/gu),
 			settings: yield* textOf(root, "android/app/google-services.json"),
 		},
 		ios: {

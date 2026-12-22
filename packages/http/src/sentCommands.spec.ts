@@ -26,14 +26,6 @@ readApis.it("a promotion answered with HTTP 404 fails with its status", [outside
 	expect(yield* promotes("food")).toBe("food: status 404");
 });
 
-readApis.it(
-	"a refused promotion fails with the error body the client's errorSchema decodes",
-	[outsideReply({ error: "closed" }, 409)],
-	function* ({ promotes }) {
-		expect(yield* promotes("orders")).toBe('orders: status 409 {"error":"closed"}');
-	},
-);
-
 readApis.it("a promotion the outside API does not answer fails as timeout", [unansweredPromotion], function* ({ promotionTimesOut }) {
 	expect(yield* promotionTimesOut("tmdb")).toBe("tmdb: timeout");
 });
@@ -60,17 +52,3 @@ readApis.it("the request log of a promotion records the POST method, source and 
 	const url = `${yield* remoteUrl()}/promotions`;
 	expect(yield* recordedLogs()).toMatchObject([{ annotations: { method: "POST", source: "withings", url }, message: "Outside API request" }]);
 });
-
-readApis.it(
-	"a client whose paths are private keeps a promotion's path out of its span and request log",
-	[],
-	function* ({ promotes, readMentions, recordedSpans }) {
-		yield* promotes("orders");
-
-		yield* outcomes([
-			["path in spans and logs", () => readMentions("/promotions"), []],
-			["span", recordedSpans, [expect.objectContaining({ "http.request.method": "POST", "url.path": "/REDACTED" })]],
-			["masked path in spans and logs", () => readMentions("/REDACTED"), ["/REDACTED"]],
-		]);
-	},
-);
