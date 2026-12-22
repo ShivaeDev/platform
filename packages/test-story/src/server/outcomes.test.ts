@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import { expect } from "vitest";
 import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
@@ -34,7 +34,7 @@ outcomeTable.it(
 );
 
 outcomeTable.it(
-	"finds a difference inside a Set, a Map or a value that refers to itself, and a list for an object",
+	"finds a difference inside a Set, a Map, an error or a value that refers to itself, and a list for an object",
 	[],
 	function* ({ collections, loop }) {
 		const looped = yield* loop();
@@ -56,6 +56,14 @@ outcomeTable.it(
 			],
 			["loop", () => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])), expect.stringMatching(MISMATCH)],
 			["list", () => refusal(outcomes([["list", list, { length: 1 }]])), expect.stringMatching(MISMATCH)],
+			[
+				"the message of an error in a partial object",
+				() =>
+					refusal(
+						outcomes([["order", { error: new Cause.NoSuchElementError("sold out"), id: 1 }, { error: new Cause.NoSuchElementError("closed") }]]),
+					),
+				expect.stringMatching(MISMATCH),
+			],
 		]);
 	},
 );

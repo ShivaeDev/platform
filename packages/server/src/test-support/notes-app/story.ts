@@ -180,14 +180,6 @@ export const notesApp = storyKit({
 					Effect.forEach(devices, (device) => Effect.flatMap(page(device), ({ reopened }) => reopened), { concurrency: "unbounded" }),
 					(moments) => Math.max(...moments) - Math.min(...moments),
 				),
-			renames: (device: string, title: string, of?: string) => {
-				story.tell(`${device} renames ${of ?? "their own account"} to ${title}`);
-				return answered(
-					Effect.flatMap(page(device), ({ api, run }) =>
-						run(api.accounts.rename.run({ title }, of === undefined ? {} : { subject: of })).pipe(Effect.as("renamed")),
-					),
-				);
-			},
 			revalidationPasses: () => {
 				story.tell("thirty seconds pass and the host checks its sessions again");
 				return untilTimer("30 seconds").pipe(

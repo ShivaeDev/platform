@@ -1,11 +1,12 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
 import { useContext, useEffect } from "react";
-import { type ActiveClient, clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { useConnection } from "#client/useConnection.ts";
 import { firstRoutesPending } from "#firstRoutesPending.ts";
 
-export function useFirstSettled(client: ActiveClient): boolean {
-	const activity = clientActivity(client);
+export function useFirstSettled(): boolean {
+	const activity = clientActivity(useConnection("useFirstSettled"));
 	const registry = useContext(RegistryContext);
 	useEffect(() => {
 		let routed = registry.get(firstRoutesPending) === 0;

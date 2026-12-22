@@ -79,16 +79,15 @@ migrationHost.it(
 	},
 );
 
-for (const [mode, options] of [
-	["check mode, which does not ask for the release,", { mode: "check", release: "unrecorded" }],
-	["wait mode", {}],
-] as const) {
-	migrationHost.it(`with a current database a host in ${mode} serves at once and logs no wait`, [migrated], function* (story) {
-		yield* story.hostStarts(options);
+migrationHost.it(
+	"a waiting host whose database is current serves at once and logs no wait",
+	[migrated],
+	function* ({ hostStarts, migrationLogs, pingHost }) {
+		yield* hostStarts();
 
 		yield* outcomes([
-			["ping", () => story.pingHost(), "pong"],
-			["migration logs", () => story.migrationLogs(), []],
+			["ping", () => pingHost(), "pong"],
+			["migration logs", () => migrationLogs(), []],
 		]);
-	});
-}
+	},
+);

@@ -1,4 +1,4 @@
-import { Cause, Effect, Option, Redacted, Schema } from "effect";
+import { Cause, Effect, Redacted, Schema } from "effect";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { collection } from "@shivaedev/changes/keys.ts";
@@ -87,17 +87,13 @@ export const serverOnlyCredentials = storyKit({
 				Effect.flatMap(idOf(engine, owner), (id) =>
 					attempt(Effect.map(credentials.findById(id), (row) => ({ digest: shown(row.digest), owner: row.owner }))),
 				),
-			issue: (owner: string, digest: string) =>
+			encodedRead: (owner: string) =>
 				Effect.suspend(() => {
-					story.tell(`${owner} is issued a credential whose digest is ${digest}`);
-					return attempt(issue(engine, owner, digest));
+					story.tell(`${owner}'s credential as read is encoded with the model's select schema, as a response would be`);
+					return Effect.flatMap(idOf(engine, owner), (id) =>
+						buildOutcome(Effect.flatMap(credentials.findById(id), Schema.encodeEffect(Credential)), "encoded"),
+					);
 				}),
-			latestPerOwner: () =>
-				attempt(
-					Effect.map(credentials.latestPerGroup({ limit: 1, orderBy: [{ direction: "desc", field: "id" }], partitionBy: ["owner"] }), (rows) =>
-						rows.map((row) => ({ digest: shown(row.digest), owner: row.owner })),
-					),
-				),
 			loggedCredential: (owner: string) =>
 				Effect.gen(function* () {
 					story.tell(`${owner}'s credential row is logged, and a defect carries it`);
@@ -109,24 +105,10 @@ export const serverOnlyCredentials = storyKit({
 			ownersWithDigest: (digest: string) => attempt(Effect.map(credentials.findMany({ where: { digest: Redacted.make(digest) } }), owners)),
 			ownersWithDigestIn: (digests: readonly string[]) =>
 				attempt(Effect.map(credentials.findMany({ where: { digest: { in: digests.map((digest) => Redacted.make(digest)) } } }), owners)),
-			projected: (owner: string) =>
-				attempt(Effect.map(credentials.findMany({ select: ["digest"], where: { owner } }), (rows) => rows.map((row) => shown(row.digest)))),
 			register: (role: ServerOnlyRole) =>
 				Effect.suspend(() => {
 					story.tell(`a repository is built with the server-only digest as ${role}`);
 					return buildOutcome(refusals[role](), "built");
-				}),
-			reissueIgnoringTaken: (owner: string, digest: string) =>
-				Effect.suspend(() => {
-					story.tell(`${owner} is issued the digest ${digest} unless another credential already holds it`);
-					return attempt(
-						Effect.map(credentials.insertOrIgnore({ digest: Redacted.make(digest), owner }), (row) => (Option.isSome(row) ? "inserted" : "ignored")),
-					);
-				}),
-			revokeBatched: (digest: string) =>
-				Effect.suspend(() => {
-					story.tell(`credentials with the digest ${digest} are revoked in batches`);
-					return attempt(credentials.deleteBatched({ batchSize: 10, maxRows: 10, pause: 0, where: { digest: Redacted.make(digest) } }));
 				}),
 			rotate: (owner: string, digest: string) =>
 				Effect.suspend(() => {
@@ -148,7 +130,6 @@ export const serverOnlyCredentials = storyKit({
 					story.tell(`the credential with the digest ${digest} is upserted for ${owner}`);
 					return attempt(
 						Effect.map(credentials.upsert({ digest: Redacted.make(digest), owner }, { updateColumns: ["owner"] }), ({ inserted, row }) => ({
-							digest: shown(row.digest),
 							inserted,
 							owner: row.owner,
 						})),

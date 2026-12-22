@@ -6,48 +6,39 @@ import { postgres } from "#test/postgres.ts";
 import { settingsEngine } from "#test/postgres-settings/engine.ts";
 import { settingWarnings } from "#test/postgres-settings/warnings.ts";
 
+const DEVELOPMENT_PORT = "55432";
+
 export const postgresSettings = storyKit({
 	around: withIsolatedDatabase,
 	create: settingsEngine,
-	inspect: (engine) => ({ env: engine.state.env, settings: engine.state.settings, warnings: settingWarnings(engine.recorder.logs) }),
+	inspect: (engine) => ({ env: engine.state.env, warnings: settingWarnings(engine.recorder.logs) }),
 	layer: postgres,
 	name: "PostgreSQL settings on app start",
-	stages: ["configured", "connected"],
+	stages: ["configured"],
 	verbs: (engine, story) => ({
-		liveSetting: (name: string) => Effect.map(engine.read(name), (rows) => rows[0]),
-		recordedSettingWarnings: () => Effect.sync(() => settingWarnings(engine.recorder.logs)),
-		start: () => {
-			story.tell("the app builds its database and runs its startup migrations");
-			return engine.start();
+		liveSetting: (name: string) => Effect.map(engine.read(name), (rows) => rows[0]?.setting),
+		refusals: () => Effect.sync(() => settingWarnings(engine.recorder.logs)),
+		starts: (place: "on Railway" | "elsewhere", server: "the development server" | "another server") => {
+			story.tell(`the app starts ${place} against ${server}`);
+			return Effect.gen(function* () {
+				engine.state.env = place === "on Railway" ? { "RAILWAY_REPLICA_ID": "replica-1" } : {};
+				const { url } = engine.state;
+				if (new URL(Redacted.value(url)).port !== DEVELOPMENT_PORT) {
+					return yield* Effect.die(`The test database must listen on port ${DEVELOPMENT_PORT}, the port the app takes for the development server.`);
+				}
+				const reached = server === "another server" ? Redacted.make((yield* disconnectProxy(Redacted.value(url))).url) : url;
+				yield* engine.start(reached);
+				return "started";
+			});
 		},
 	}),
 });
 
-// PostgreSQL rejects the value inside ALTER SYSTEM, so a story that reaches the applier changes no cluster setting.
+// PostgreSQL rejects the value inside ALTER SYSTEM, so a story that reaches it changes nothing in the cluster.
 export const refusedSetting = postgresSettings.trait(
 	"configured",
-	"the app declares log_min_duration_sample = -5, below the minimum PostgreSQL accepts",
+	"the app declares log_min_duration_sample = -5, which PostgreSQL refuses",
 	(engine) => {
 		engine.state.settings = { "log_min_duration_sample": "-5" };
 	},
 );
-
-export const railwayReplica = postgresSettings.trait("configured", "Railway supplies RAILWAY_REPLICA_ID to the deployed replica", (engine) => {
-	engine.state.env = { ...engine.state.env, "RAILWAY_REPLICA_ID": "replica-1" };
-});
-
-export const forwardedPort = postgresSettings.trait(
-	"connected",
-	"the app reaches PostgreSQL through a forwarded loopback port other than 55432",
-	function* (engine) {
-		const proxy = yield* disconnectProxy(Redacted.value(engine.state.databaseUrl));
-		engine.state.databaseUrl = Redacted.make(proxy.url);
-	},
-);
-
-export const developmentPort = postgresSettings.trait("connected", "the app reaches PostgreSQL directly on port 55432", (engine) => {
-	const port = new URL(Redacted.value(engine.state.databaseUrl)).port;
-	return port === "55432"
-		? Effect.void
-		: Effect.die(`The test database listens on port ${port}.\nhelp: Point PLATFORM_SQL_TEST_DATABASE_URL at the development server on port 55432.`);
-});

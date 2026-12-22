@@ -566,7 +566,7 @@ Each page holds at most `limit` jobs, newest first by creation time; a dead-lett
 
 An entry carries the job's `id`, `queue`, native `state`, `retryCount`, `retryLimit` and `attempt`, the one-based number of its last started attempt (zero for a job that never started). `createdOn` is a UTC `DateTime`; `startedOn` and `completedOn` are `Option`s of UTC `DateTime`s. `output` is `JobFailure | null`, decoded through `JobFailure` from `@shivaedev/jobs/JobFailure.ts`. Handler failures store only `{ _tag: string, message: string }`, with the message redacted through `@shivaedev/errors`; stack traces, cause chains and other error fields are omitted. `null` means pg-boss stored no output. Direct failures and native pg-boss failures wrapped in `{ value: failure }` share the same sanitized readout in details and listings. Failures without a tag decode with `_tag: "Error"`; decoding also redacts messages from older stored failures. Stored output that does not match the Schema fails the listing with `PgBossPayloadError`. `decodeJobs(queue)` decodes and masks `data` as `decodeJob` does, including traced payloads, and invalid stored data fails the page with `PgBossPayloadError`. A dead-letter entry adds `sourceQueue`, the source queue name without the dead-letter suffix, `sourceId`, the original job's ID as an `Option`, and `sourceOutput`, the original's decoded `JobFailure | null`. The copy has not run, so its own `output` stays `null` and its `attempt` is zero.
 
-`readJobFailure(queue, output)` from `@shivaedev/jobs/server/readJobFailure.ts` exposes this readout for adapters. It returns an Effect with `JobFailure | null` and fails with `PgBossPayloadError` when stored output cannot be decoded.
+`readJobFailure(output)` from `@shivaedev/jobs/server/readJobFailure.ts` exposes this readout for adapters as `JobFailure | null`. A stored failure that cannot be read becomes a `JobFailure` with the tag `UnreadableFailure`, which shows nothing of what is stored, so one such job does not hide the others of its list.
 
 Pass a failed entry's `id` to `retry(queue, id)` to run that job again under its original ID; once it completes it leaves the failed listing and its copies leave the dead-letter listing. Dead-letter IDs belong to the `-dlq` queue, so `retry(queue, id)` does not find them and leaves them unchanged.
 
@@ -626,7 +626,7 @@ Include every target queue in `jobs`, as either a worker or a producer-only defi
 
 ### Test through the queue contract
 
-Use the controller from [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#jobs) in your application story kit.
+Use the controller from [test-kits](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) in your application story kit.
 
 ### API
 
@@ -656,7 +656,7 @@ Import the module that defines the name; the package has no root entry.
 | `@shivaedev/jobs/server/decodeJobs.ts`         | `decodeJob(queue)`, `decodeJobs(queue)`                                                                                                                                                                                                  |
 | `@shivaedev/jobs/server/defineSchedule.ts`     | `defineSchedule`; `DefineScheduleOptions`                                                                                                                                                                                                |
 | `@shivaedev/jobs/server/jobModule.ts`          | `jobModule`                                                                                                                                                                                                                              |
-| `@shivaedev/jobs/server/readJobFailure.ts`     | `readJobFailure(queue, output)`                                                                                                                                                                                                          |
+| `@shivaedev/jobs/server/readJobFailure.ts`     | `readJobFailure(output)`                                                                                                                                                                                                                 |
 
 Jobs declares its public types independently of pg-boss. The option fields keep their familiar names: `queue` uses `QueueOptions`; `worker` uses `WorkerOptions`; a schedule's `schedule` uses `ScheduleOptions`; enqueueing uses `EnqueueOptions`. A queue also requires `name` and `schema`; a schedule requires `name` and `cron`.
 

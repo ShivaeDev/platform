@@ -1,7 +1,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Duration, Effect, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { useCallback, useContext, useEffect, useMemo } from "react";
+import { useCallback, useContext, useMemo } from "react";
 
 const defaultRuntime = Atom.runtime(Layer.empty);
 type TimerRuntime = Pick<Atom.AtomRuntime<never, unknown>, "fn">;
@@ -16,6 +16,5 @@ export function useDelay(duration: Duration.Input, runtime: TimerRuntime = defau
 	const start = useCallback((complete: () => void) => registry.set(timer, complete), [registry, timer]);
 	const result = useAtomValue(timer);
 	const cancel = useCallback(() => registry.set(timer, Atom.Interrupt), [registry, timer]);
-	useEffect(() => cancel, [cancel]);
 	return { cancel, pending: result.waiting, start };
 }

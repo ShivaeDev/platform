@@ -13,13 +13,14 @@ function refusalOf(failure: { readonly cause: unknown; readonly code: string }) 
 	return { code: failure.code, known: failure instanceof AuthFailure, wire };
 }
 
+export function clientAnswer<A, R>(call: Effect.Effect<A, { readonly cause: unknown; readonly code: string }, R>) {
+	return Effect.match(call, { onFailure: refusalOf, onSuccess: () => "accepted" });
+}
+
 export function authClientVerbs(host: Host, tell: (line: string) => void) {
 	const client = createAuthClient({ "baseURL": host.baseUrl, fetchOptions: { headers: { origin: host.baseUrl } } });
 	function call<A, E extends object>(run: (signal: AbortSignal) => Promise<AuthActionResult<A, E>>, codes: readonly string[]) {
-		return authCall(
-			(_: undefined, signal) => run(signal),
-			codes,
-		)(undefined).pipe(Effect.match({ onFailure: refusalOf, onSuccess: () => "accepted" }));
+		return clientAnswer(authCall((_: undefined, signal) => run(signal), codes)(undefined));
 	}
 	return {
 		clientSignIn: (name: string, { codes = APP_CODES, password = CURRENT_PASSWORD }: { codes?: readonly string[]; password?: string } = {}) => {

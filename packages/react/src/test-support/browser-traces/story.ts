@@ -6,6 +6,7 @@ import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { browserTracing } from "#client/adapters/browserTracing.ts";
+import { hidesPage } from "#test/notes/hidesPage.ts";
 
 interface ExportedSpans {
 	readonly resourceSpans: readonly {
@@ -48,7 +49,6 @@ export const browserTracesStory = storyKit({
 		};
 		yield* Effect.addFinalizer(() =>
 			Effect.sync(() => {
-				Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
 				window.location.href = previousUrl;
 			}),
 		);
@@ -80,15 +80,10 @@ export const browserTracesStory = storyKit({
 				context,
 			);
 		},
-		hide: (event: "pagehide" | "visibilitychange") =>
+		hides: () =>
 			Effect.sync(() => {
-				story.tell(event === "pagehide" ? "the page is hidden as the tab closes" : "the page becomes hidden");
-				if (event === "pagehide") {
-					window.dispatchEvent(new Event("pagehide"));
-					return;
-				}
-				Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-				document.dispatchEvent(new Event("visibilitychange"));
+				story.tell("the page becomes hidden");
+				hidesPage();
 			}),
 		minutesPass: (minutes: number) => {
 			story.tell(`${minutes} minutes pass`);

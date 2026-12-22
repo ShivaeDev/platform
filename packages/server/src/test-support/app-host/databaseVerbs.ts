@@ -27,10 +27,7 @@ function identitySpan(state: HostState) {
 
 export function databaseVerbs(state: HostState, tell: (line: string) => void) {
 	return {
-		databasePort: () => {
-			const url = destination(state);
-			return Effect.succeed(Number(url.searchParams.get("port") ?? url.port));
-		},
+		databasePort: () => Effect.succeed(Number(destination(state).searchParams.get("port"))),
 		queryThroughHost: () => {
 			tell("an RPC handler asks PostgreSQL which server and database it reached");
 			return io(() => ping(`${state.url}/rpc`)).pipe(Effect.flatMap(decodeIdentity));

@@ -6,7 +6,7 @@ import { Subject } from "@shivaedev/identity/subject.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
-import { Accounts, Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
+import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
 import { readOwn } from "#test/notes-app/readOwn.ts";
 import { List, lists, Note, notes } from "#test/notes-app/tables.ts";
@@ -87,24 +87,6 @@ export const visits = Layer.unwrap(
 	}),
 );
 
-const accounts = Accounts.application.toLayer({
-	"accounts.rename": ({ title }) =>
-		Effect.gen(function* () {
-			const { id } = yield* Subject;
-			const sql = yield* SqlClient.SqlClient;
-			yield* sql`insert into titles (account, title) values (${id}, ${title}) on conflict (account) do update set title = excluded.title`.pipe(
-				transact(),
-			);
-		}).pipe(Effect.orDie),
-	"accounts.title": () =>
-		Effect.gen(function* () {
-			const { id } = yield* Subject;
-			const sql = yield* SqlClient.SqlClient;
-			const [row] = yield* sql<{ title: string }>`select title from titles where account = ${id}`;
-			return `${id}'s title is ${row?.title ?? "not chosen"}`;
-		}).pipe(Effect.orDie),
-});
-
 const unguarded = Unguarded.application.toLayer({
 	"unguarded.everything": () =>
 		Effect.gen(function* () {
@@ -113,4 +95,4 @@ const unguarded = Unguarded.application.toLayer({
 		}),
 });
 
-export const handlers = Layer.mergeAll(theme, written, visits, accounts, unguarded);
+export const handlers = Layer.mergeAll(theme, written, visits, unguarded);

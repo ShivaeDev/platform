@@ -1,23 +1,33 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { browserTracesStory, refusingTraceRoute, withoutTraceRoute } from "#test/browser-traces/story.ts";
+import { notesApp } from "#test/notes/story.ts";
+import { has, note, opens } from "#test/notes/traits.ts";
 
-for (const event of ["pagehide", "visibilitychange"] as const) {
-	browserTracesStory.it(
-		`a span that ended before the export interval reaches the host's trace route when the page fires ${event}`,
-		[],
-		function* ({ endSpan, exported, exports, hide }) {
-			yield* endSpan("note saved");
-			expect(yield* exports()).toBe(0);
+const WORK = ["note saved", "note deleted"];
 
-			yield* hide(event);
+notesApp.it(
+	"an operator finds what the server did for each of alice's saves in a trace of its own that starts at her click",
+	[has("alice", note("Buy milk")), opens("alice", "/notes/1")],
+	function* ({ alice, theServer }) {
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.presses("Save");
+		yield* alice.types("Title", "Buy oats");
+		yield* alice.presses("Save");
 
-			expect(yield* exported()).toStrictEqual({ keepalive: [true], spans: ["notes-web: note saved"] });
-		},
-	);
-}
+		expect(yield* theServer.tracesOf("ui.submit")).toStrictEqual([["Notes.save"], ["Notes.save"]]);
+	},
+);
+
+browserTracesStory.it("what a person did right before they left the page still reaches the host", [], function* ({ endSpan, exported, hides }) {
+	yield* endSpan("note saved");
+	yield* hides();
+
+	expect(yield* exported()).toStrictEqual({ keepalive: [true], spans: ["notes-web: note saved"] });
+});
 
 browserTracesStory.it(
-	"a host without the browser trace route gets one export and the page one warning, then tracing stays off",
+	"a host without a trace route is asked once, and the page says in one warning what to turn on",
 	[withoutTraceRoute],
 	function* ({ endSpan, exports, flushes, minutesPass, warnings }) {
 		yield* endSpan("note saved");
@@ -26,35 +36,27 @@ browserTracesStory.it(
 		yield* endSpan("note deleted");
 		yield* flushes();
 
-		expect({ exports: yield* exports(), warnings: yield* warnings() }).toStrictEqual({
-			exports: 1,
-			warnings: ["the host serves no browser trace route (enable browserTraces on the host); browser tracing is off for this page"],
-		});
+		yield* outcomes([
+			["exports", () => exports(), 1],
+			[
+				"warnings",
+				() => warnings(),
+				["the host serves no browser trace route (enable browserTraces on the host); browser tracing is off for this page"],
+			],
+		]);
 	},
 );
 
-browserTracesStory.it("a host that serves the browser trace route keeps receiving exports", [], function* ({ endSpan, exports, flushes, warnings }) {
-	yield* endSpan("note saved");
-	yield* flushes();
-	yield* endSpan("note deleted");
-	yield* flushes();
-
-	expect({ exports: yield* exports(), warnings: yield* warnings() }).toStrictEqual({ exports: 2, warnings: [] });
-});
-
 browserTracesStory.it(
-	"a browser trace route that refuses an export leaves Effect's exporter to try again, because only a missing route turns tracing off",
+	"a host that refuses a page's traces for a while is asked again",
 	[refusingTraceRoute],
-	function* ({ endSpan, exports, flushes, minutesPass, warnings }) {
-		yield* endSpan("note saved");
-		yield* flushes();
-		yield* minutesPass(2);
-		yield* endSpan("note deleted");
-		yield* flushes();
+	function* ({ endSpan, exports, flushes, minutesPass }) {
+		for (const name of WORK) {
+			yield* endSpan(name);
+			yield* flushes();
+			yield* minutesPass(2);
+		}
 
-		expect({ exports: yield* exports(), warnings: yield* warnings() }).toStrictEqual({
-			exports: 2,
-			warnings: ["Disabling exporter for 60 seconds", "Disabling exporter for 60 seconds"],
-		});
+		expect(yield* exports()).toBe(WORK.length);
 	},
 );

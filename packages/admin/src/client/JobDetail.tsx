@@ -1,39 +1,37 @@
 import { type DateTime, Option } from "effect";
+import type { ReactNode } from "react";
+import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { JobButton } from "#client/JobButton.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
-import type { AdminJob, JobsViewClient, RetryJob } from "#client/jobsTypes.ts";
+import { UnfitPayload } from "#client/JobTable.tsx";
+import type { AdminJob, JobsViewClient } from "#client/jobsTypes.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
+import { RetryJobs } from "#permissions.ts";
 
-export function JobDetail({
-	api,
-	queue,
-	id,
-	retry,
-}: {
-	readonly api: JobsViewClient;
-	readonly queue: string;
-	readonly id: string;
-	readonly retry: RetryJob | undefined;
-}) {
+export function JobDetail({ api, queue, id }: { readonly api: JobsViewClient; readonly queue: string; readonly id: string }) {
 	const state = useQuery(api.job.query({ id, queue }));
 	return (
 		<section aria-label="Job detail">
 			<h2 className="mb-4 text-xl font-semibold">Job detail</h2>
-			<JobsQueryPanel state={state}>{(job) => <JobResult job={job} retry={retry} />}</JobsQueryPanel>
+			<JobsQueryPanel state={state}>{(job) => <JobResult api={api} job={job} />}</JobsQueryPanel>
 		</section>
 	);
 }
 
-function JobResult({ job, retry }: { readonly job: Option.Option<AdminJob>; readonly retry: RetryJob | undefined }) {
+function JobResult({ api, job }: { readonly api: JobsViewClient; readonly job: Option.Option<AdminJob> }) {
 	if (Option.isNone(job)) {
 		return <p>Job not found.</p>;
 	}
-	return <JobRecord job={job.value} retry={retry} />;
+	return (
+		<JobRecord job={job.value}>
+			<RetryControl api={api} job={job.value} />
+		</JobRecord>
+	);
 }
 
-export function JobRecord({ job, retry }: { readonly job: AdminJob; readonly retry?: RetryJob | undefined }) {
+export function JobRecord({ children, job }: { readonly children?: ReactNode; readonly job: AdminJob }) {
 	function shown(time: DateTime.DateTime) {
 		return <Timestamp time={time} />;
 	}
@@ -59,13 +57,15 @@ export function JobRecord({ job, retry }: { readonly job: AdminJob; readonly ret
 					))}
 				</dl>
 				<h3 className="font-medium">Payload</h3>
-				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.data, null, 2)}</pre>
+				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">
+					{Option.match(job.data, { onNone: () => <UnfitPayload />, onSome: (data) => JSON.stringify(data, null, 2) })}
+				</pre>
 				<h3 className="font-medium">Failure</h3>
 				<p className="wrap-anywhere">{failure}</p>
 				<h3 className="font-medium">Output</h3>
 				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.output, null, 2)}</pre>
 				<DeadLetterSource job={job} />
-				<RetryControl job={job} retry={retry} />
+				{children}
 			</div>
 		</div>
 	);
@@ -84,15 +84,16 @@ function DeadLetterSource({ job }: { readonly job: AdminJob }) {
 	);
 }
 
-function RetryControl({ job, retry }: { readonly job: AdminJob; readonly retry: RetryJob | undefined }) {
-	if (retry === undefined || job.state !== "failed" || "sourceId" in job) {
+function RetryControl(props: { readonly api: JobsViewClient; readonly job: AdminJob }) {
+	const allowed = useCan();
+	if (props.job.state !== "failed" || !allowed(RetryJobs)) {
 		return null;
 	}
-	return <RetryButton job={job} retry={retry} />;
+	return <RetryButton {...props} />;
 }
 
-function RetryButton({ job, retry }: { readonly job: AdminJob; readonly retry: RetryJob }) {
-	const action = useAction(retry);
+function RetryButton({ api, job }: { readonly api: JobsViewClient; readonly job: AdminJob }) {
+	const action = useAction(api.retry, { silent: true });
 	return (
 		<div className="space-y-2">
 			<JobButton disabled={action.pending} onClick={() => action.dispatch({ id: job.id, queue: job.queue })}>

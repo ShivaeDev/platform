@@ -1,5 +1,6 @@
 import { Deferred, Effect, Fiber } from "effect";
 import type { SqlClient } from "effect/sql";
+import * as TestClock from "effect/testing/TestClock";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { advisoryXactLock } from "#advisoryXactLock.ts";
 import { described, type Migration } from "#test/migrationCatalog.ts";
@@ -67,6 +68,8 @@ export function migrationConcurrency(
 					return yield* Effect.die(new Error("Start a paused runner before resuming it"));
 				}
 				tell("the paused runner resumes and finishes its batch");
+				// PostgreSQL reads the story's clock here, and time passes while a runner is paused.
+				yield* TestClock.adjust("1 millis");
 				yield* Deferred.succeed(engine.pause.resume, undefined);
 				engine.runs.push(yield* Fiber.join(paused));
 			}),
@@ -103,10 +106,10 @@ export function migrationConcurrency(
 				tell("a second runner starts against the same ledger");
 				engine.competing = yield* Effect.forkScoped(run(migrations, options));
 			}),
-		startPausedRunner: (migrations: readonly Migration[]) =>
+		startPausedRunner: (migrations: readonly Migration[], options: RunOptions = {}) =>
 			Effect.suspend(() => {
 				tell(`a runner migrates ${described(migrations)} and pauses inside the batch while it holds the ledger lock`);
-				return startPaused(migrations, {});
+				return startPaused(migrations, options);
 			}),
 		startRunnerPausedInComponent: (migrations: readonly Migration[], options: RunOptions = {}) =>
 			Effect.suspend(() => {

@@ -12,7 +12,7 @@ import { adminApp, adminScreen } from "#client/adminApp.ts";
 import { JobsView, type JobsViewProps } from "#client/JobsView.ts";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
 import { UsersView } from "#client/UsersView.ts";
-import { JobsPageWithRetry } from "#jobs/PageWithRetry.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { Access } from "#test/Access.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
@@ -49,13 +49,9 @@ function adminScreens({ queues, roleNames, sessionId }: Browser, signOut: Atom.A
 			adminScreen(SessionsPage, (sessions) => ({
 				component: () => <SessionsScreen currentSessionId={sessionId} list={sessions.list.query} revoke={sessions.revoke} signOut={signOut} />,
 			})),
-			adminScreen(JobsPageWithRetry, (jobs) => {
-				const retry = jobs.retry.runtime.fn(jobs.retry.run);
-				const runNow = jobs.runScheduleNow.runtime.fn(jobs.runScheduleNow.run);
-				return {
-					component: () => <JobsView api={jobs} queues={queues ?? []} retry={retry} runScheduleNow={runNow} schedules={[ScheduledWorker]} />,
-				};
-			}),
+			adminScreen(JobsPage, (jobs) => ({
+				component: () => <JobsView api={jobs} queues={queues ?? []} schedules={[ScheduledWorker]} />,
+			})),
 		],
 	});
 }
