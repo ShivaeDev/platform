@@ -1,6 +1,6 @@
 import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Clock, Config, Deferred, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
+import { Clock, Deferred, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { acknowledgeHostSignal, reportHostReady } from "@shivaedev/test-kits/host/processChild.ts";
@@ -15,7 +15,6 @@ import { HTTP_GRACE_MILLIS, ShutdownApi } from "#test/app-host/ShutdownApi.ts";
 NodeRuntime.runMain(
 	Effect.gen(function* () {
 		const readouts = yield* hostProcessReadouts;
-		const stalled = (yield* Config.String("COLLECTOR_STALLED")) === "1";
 		const scope = yield* Scope.make();
 		const exported = yield* Deferred.make<void>();
 		function exportReceived() {
@@ -32,11 +31,9 @@ NodeRuntime.runMain(
 						const closing = yield* Scope.close(scope, Exit.void).pipe(Effect.forkChild);
 						yield* untilTimer(HTTP_GRACE_MILLIS);
 						yield* TestClock.adjust(HTTP_GRACE_MILLIS);
-						if (stalled) {
-							yield* Deferred.await(exported);
-							yield* untilTimer(1000);
-							yield* TestClock.adjust(1000);
-						}
+						yield* Deferred.await(exported);
+						yield* untilTimer(1000);
+						yield* TestClock.adjust(1000);
 						yield* Fiber.join(closing);
 					}),
 				)

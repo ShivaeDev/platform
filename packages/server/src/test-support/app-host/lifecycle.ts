@@ -1,4 +1,4 @@
-import { Clock, ConfigProvider, Context, Effect, Exit, Layer, ManagedRuntime, Option, References } from "effect";
+import { Clock, ConfigProvider, Effect, Exit, Layer, ManagedRuntime, References } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { finishExports } from "#test/app-host/finishExports.ts";
@@ -54,7 +54,4 @@ export function teardown(state: HostState) {
 }
 export function context(state: HostState) {
 	return io(() => runtimeOf(state).runPromise(Effect.context()));
-}
-export function hasService<TIdentifier, TService>(state: HostState, service: Context.Key<TIdentifier, TService>) {
-	return context(state).pipe(Effect.map((services) => Option.isSome(Context.getOption(services, service))));
 }
