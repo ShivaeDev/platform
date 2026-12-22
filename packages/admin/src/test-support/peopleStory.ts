@@ -1,0 +1,225 @@
+import type { BetterAuthOptions } from "better-auth";
+import { Effect, Schema } from "effect";
+import { type RpcClient, RpcGroup } from "effect/rpc";
+import type { RpcClientError } from "effect/rpc/RpcClientError";
+import { SqlClient, SqlSchema } from "effect/sql";
+import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { SessionsPage } from "#sessions/Page.ts";
+import { Access } from "#test/Access.ts";
+import { type AppAuth, startHost } from "#test/AdminHost.ts";
+import { answered } from "#test/answers.ts";
+import { appAuth, renamedAuth } from "#test/appAuth.ts";
+import { browserZone } from "#test/browserZone.ts";
+import { postgresLayer, testDatabase } from "#test/jobsEngine.ts";
+import { type OpenPage, openPeoplePage } from "#test/openPeoplePage.tsx";
+import { alertOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
+import { isMember, type Member } from "#test/team.ts";
+import { UsersPage } from "#users/Page.ts";
+
+type Role = typeof Access.Role.Type;
+
+const pages = RpcGroup.make().merge(UsersPage.contract, SessionsPage.contract);
+type Pages = RpcClient.FromGroup<typeof pages, RpcClientError>;
+const Account = Schema.Struct({ role: Access.Role });
+const NoteOwner = Schema.Struct({ userId: Schema.String });
+
+const peopleEngine = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
+	auth: AppAuth<TOptions>,
+	roleNames: Readonly<Partial<Record<Role, string>>>,
+) {
+	const host = yield* startHost(auth);
+	const sql = yield* SqlClient.SqlClient;
+	yield* browserZone("Europe/Berlin");
+	const visit = Effect.fnUntraced(function* (person: Member) {
+		const browser = yield* httpVisitor(host.url);
+		yield* browser.seedCookies(host.team[person].cookies);
+		return browser;
+	});
+	const browsers = new Map<string, Effect.Success<ReturnType<typeof visit>>>();
+	// Someone outside the team keeps one browser, whose cookies follow what they do; a team member arrives signed in.
+	const browserOf = Effect.fnUntraced(function* (name: string) {
+		const browser = browsers.get(name) ?? (isMember(name) ? yield* visit(name) : yield* httpVisitor(host.url));
+		browsers.set(name, browser);
+		return browser;
+	});
+	return { ...host, browserOf, open: new Map<Member, OpenPage>(), roleNames, sql, visit };
+});
+type Engine = Effect.Success<ReturnType<typeof peopleEngine>>;
+
+function pageOf(engine: Engine, person: Member) {
+	const page = engine.open.get(person);
+	if (page === undefined) {
+		throw new Error(`${person} has no page open`);
+	}
+	return page;
+}
+
+const asks = Effect.fnUntraced(function* <A, E, R>(engine: Engine, person: Member, ask: (rpc: Pages) => Effect.Effect<A, E, R>) {
+	return yield* answered(ask(yield* (yield* engine.visit(person)).rpc(pages)));
+}, Effect.scoped);
+
+const opensPage = Effect.fnUntraced(function* (engine: Engine, person: Member, page: "sessions" | "users", tell: (line: string) => void) {
+	const browser = yield* engine.visit(person);
+	const { session, user } = engine.team[person];
+	const { role } = yield* Effect.promise(() => engine.accounts.findUserById(user.id)).pipe(
+		Effect.flatMap(Schema.decodeUnknownEffect(Account)),
+		Effect.orDie,
+	);
+	engine.open.set(
+		person,
+		yield* openPeoplePage(
+			{
+				protocol: browser.protocol,
+				roleNames: engine.roleNames,
+				sessionId: session.id,
+				signOut: browser.request("/api/auth/sign-out", { method: "POST" }).pipe(Effect.orDie, Effect.asVoid),
+				tell: (line) => tell(`${person}: ${line}`),
+				user: { id: user.id, role },
+			},
+			`/admin/${page}`,
+		),
+	);
+});
+
+const posts = Effect.fnUntraced(function* (browser: Effect.Success<ReturnType<Engine["visit"]>>, path: string, body: object) {
+	const response = yield* browser.request(`/api/auth/${path}`, {
+		body: JSON.stringify(body),
+		headers: { "content-type": "application/json" },
+		method: "POST",
+	});
+	if (!response.ok) {
+		return yield* Effect.die(`${path} answered HTTP ${response.status}`);
+	}
+});
+
+function credentials(name: string) {
+	return { email: `${name.toLowerCase()}@app.test`, password: `${name}-sign-in-password` };
+}
+
+function loggedAs({ logs }: Engine, message: string) {
+	return logs.filter((log) => log.message === message).map(({ annotations }) => annotations);
+}
+
+function peopleKit<TOptions extends BetterAuthOptions>(auth: AppAuth<TOptions>, roleNames: Readonly<Partial<Record<Role, string>>>) {
+	return storyKit({
+		around: withIsolatedDatabase,
+		create: () => peopleEngine(auth, roleNames),
+		inspect: ({ open }) => Object.fromEntries([...open].map(([person, { container }]) => [person, container.textContent])),
+		layer: postgresLayer,
+		name: "an app's users and sessions pages",
+		runIf: testDatabase,
+		stages: ["people", "page"],
+		verbs: (engine, story) => {
+			function clicks(person: Member, name: string, inside?: string) {
+				const page = pageOf(engine, person);
+				const driver = inside === undefined ? page.driver : page.driver.within(rowOf(page, inside));
+				return Effect.andThen(driver.click({ name, role: "button" }), page.driver.settle());
+			}
+			function reads<A>(readout: (page: OpenPage) => A) {
+				return (person: Member) => Effect.sync(() => readout(pageOf(engine, person)));
+			}
+			return {
+				alert: reads(alertOn),
+				asksToDelete: (person: Member, name: string) => clicks(person, `Delete ${name.toLowerCase()}@app.test`, name),
+				asksToEnd: (person: Member, name: string) => clicks(person, `Revoke session for ${name.toLowerCase()}@app.test`, name),
+				cancels: (person: Member) => clicks(person, "Cancel"),
+				changesRoleDirectly: (person: Member, name: string, role: string) => {
+					story.tell(`${person} sends the request that makes ${name} ${role}`);
+					return asks(engine, person, (rpc) => rpc["admin.users.changeRole"]({ role, userId: name.toLowerCase() }).pipe(Effect.as("changed")));
+				},
+				clicks: (person: Member, name: string) => clicks(person, name),
+				confirms: (person: Member, what: "delete" | "revoke") => clicks(person, `Confirm ${what}`),
+				databaseMakes: (person: Member, role: Role) => {
+					story.tell(`${person} becomes ${role} in the database, which announces nothing`);
+					return Effect.promise(() => engine.accounts.updateUser(person.toLowerCase(), { role }));
+				},
+				databaseRemoves: (person: Member) => {
+					story.tell(`${person} is removed in the database, which announces nothing`);
+					return Effect.promise(() => engine.accounts.deleteUser(person.toLowerCase()));
+				},
+				deletesDirectly: (person: Member, name: string) => {
+					story.tell(`${person} sends the request that deletes ${name}`);
+					return asks(engine, person, (rpc) => rpc["admin.users.delete"]({ userId: name.toLowerCase() }).pipe(Effect.as("deleted")));
+				},
+				heading: reads(({ container }) => container.querySelector("h1")?.textContent ?? "an admin page"),
+				logged: (message: "User deleted" | "User role changed") =>
+					Effect.sync(() => loggedAs(engine, message).map(({ actorId, role, targetId }) => ({ actor: actorId, person: targetId, role }))),
+				names: reads(shownNames),
+				noteOwners: () =>
+					SqlSchema.findAll({
+						execute: () => engine.sql`select "userId" from notes order by "userId"`,
+						Request: Schema.Void,
+						Result: NoteOwner,
+					})(undefined).pipe(Effect.map((rows) => rows.map(({ userId }) => userId))),
+				opens: (person: Member, page: "sessions" | "users") => {
+					story.tell(`${person} opens the ${page} page`);
+					return opensPage(engine, person, page, story.tell);
+				},
+				picksRole: (person: Member, name: string, role: Role) => {
+					const page = pageOf(engine, person);
+					return Effect.andThen(page.driver.within(rowOf(page, name)).select("select", role), page.driver.settle());
+				},
+				question: reads(questionOn),
+				readsUsers: (person: Member) => {
+					story.tell(`${person} reads the users`);
+					return asks(engine, person, (rpc) => Effect.map(rpc["admin.users.list"]({ limit: 20 }), ({ users }) => users.map(({ name }) => name)));
+				},
+				roles: reads(shownRoles),
+				seesPerson: (person: Member, name: string) => Effect.sync(() => shownPerson(pageOf(engine, person), name)),
+				seesSession: (person: Member, name: string) => Effect.sync(() => shownSession(pageOf(engine, person), name)),
+				signsIn: Effect.fnUntraced(function* (name: string) {
+					story.tell(`${name} signs in`);
+					yield* posts(yield* engine.browserOf(name), "sign-in/email", credentials(name));
+				}),
+				signsOut: Effect.fnUntraced(function* (name: string) {
+					story.tell(`${name} signs out`);
+					yield* posts(yield* engine.browserOf(name), "sign-out", {});
+				}),
+				signsUp: Effect.fnUntraced(function* (name: string) {
+					story.tell(`${name} signs up`);
+					yield* posts(yield* engine.browserOf(name), "sign-up/email", { ...credentials(name), name });
+				}),
+				text: reads(({ container }) => container.textContent),
+				untilUpToDate: (person: Member) => pageOf(engine, person).driver.sync(),
+			};
+		},
+	});
+}
+
+export const peopleStory = peopleKit(appAuth, {});
+export const renamedStory = peopleKit(renamedAuth, { auditor: "Read-only reviewer", owner: "Account owner" });
+
+export function pageOpen(person: Member, page: "sessions" | "users") {
+	return peopleStory.trait("page", `${person} has the ${page} page open`, (engine) => opensPage(engine, person, page, () => undefined));
+}
+
+export function hasRole(person: Member, role: Role) {
+	return peopleStory.trait("people", `${person} is ${role}`, ({ accounts, team }) =>
+		Effect.promise(() => accounts.updateUser(team[person].user.id, { role })),
+	);
+}
+
+export const everyoneKeepsNotes = peopleStory.trait("people", "everyone in the team keeps a note", ({ sql, team }) =>
+	Effect.forEach(Object.values(team), ({ user }) => sql`insert into notes (title, "userId") values ('a note', ${user.id})`, { discard: true }),
+);
+
+export const bobSignedInLongAgo = peopleStory.trait("people", "Bob signed in on 1 January and was last here on 2 January", ({ accounts, team }) =>
+	Effect.promise(() =>
+		accounts.updateSession(team.Bob.token, {
+			createdAt: new Date("2026-01-01T12:00:00Z"),
+			updatedAt: new Date("2026-01-02T12:00:00Z"),
+		}),
+	),
+);
+
+export function signedInToo(names: readonly string[]) {
+	return peopleStory.trait("people", `${names.length} more people have joined and signed in`, ({ join }) =>
+		Effect.forEach(names, (name) => join(name, "user"), { concurrency: 4, discard: true }),
+	);
+}
+
+export const adaChoseUsername = renamedStory.trait("people", "Ada chose the username AdaW; Bob has none", ({ accounts, team }) =>
+	Effect.promise(() => accounts.updateUser(team.Ada.user.id, { displayUsername: "AdaW", username: "adaw" })),
+);
