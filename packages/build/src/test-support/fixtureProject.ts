@@ -27,7 +27,7 @@ const LINKED = {
 
 const MANIFEST = { imports: { "#*": "./src/*" }, name: "fixture-app", private: true, type: "module" };
 
-const TSCONFIG = {
+export const TSCONFIG = {
 	compilerOptions: { customConditions: ["@shivaedev/source"], types: [] },
 	extends: "@shivaedev/quality/tsconfig/base.json",
 	include: ["src"],

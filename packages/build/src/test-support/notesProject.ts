@@ -159,7 +159,7 @@ export const Rename = command("rename", {
 `,
 	"src/modules/notes/stats.ts": `import { DateTime } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
-import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { notes } from "#modules/notes/model.ts";
 import { NotesStore } from "#modules/notes/store.ts";
 
@@ -198,6 +198,9 @@ export const Stats = query("stats", {
 		const rows = yield* (yield* NotesStore).rows;
 		if (rows.length > 999) {
 			return yield* new ServiceUnavailable({ message: "Too many notes to count" });
+		}
+		if (rows.some((row) => row.title === "")) {
+			return yield* new InternalServerError({ message: "A stored note has no title" });
 		}
 		const stats: NoteStats = {
 			archived: false,

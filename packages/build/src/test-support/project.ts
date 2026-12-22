@@ -4,71 +4,41 @@ import { vi } from "vitest";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
-import { writeAtomically } from "#files.ts";
-import { generate } from "#generate.ts";
 import { writePrerendered } from "#prerenderedSite.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, DEPENDENCY_ENTRIES } from "#test/browserPages.ts";
-import { emptyProject, vitestRun, writeFiles } from "#test/fixtureProject.ts";
+import { emptyProject, generatedOncePerFile, vitestRun, writeFiles } from "#test/fixtureProject.ts";
+import { generateIn } from "#test/generateRun.ts";
+import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
 import { MARKETING_PAGES, PRICING_PAGES } from "#test/pages.ts";
+import { fileText, type ProjectEngine, removeFile, replaceInFile, saveFile } from "#test/projectFile.ts";
 import { serverCodeFiles } from "#test/serverCodeFiles.ts";
-import { type DevServer, viteBuild, viteDevServer } from "#test/viteRuns.ts";
+import { viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
 const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
 const PathList = Schema.fromJsonString(Schema.Struct({ paths: Schema.Array(Schema.String) }));
-
-interface ProjectEngine {
-	devServer: Option.Option<DevServer>;
-	lastEdited: string;
-	readonly lists: Map<string, string>;
-	readonly root: string;
-	viteRoot: string;
-}
 
 const runningDevServer = Effect.fn("BuildStory.runningDevServer")(function* (engine: ProjectEngine) {
 	return Option.isSome(engine.devServer) ? engine.devServer.value : yield* Effect.die(new Error("no dev server is running"));
 });
 
-const textOf = Effect.fn("BuildStory.textOf")(function* (engine: ProjectEngine, file: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	const full = path.join(engine.root, file);
-	return (yield* fs.exists(full)) ? yield* fs.readFileString(full) : "missing";
-});
-
-const saves = Effect.fn("BuildStory.saves")(function* (engine: ProjectEngine, file: string, text: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	const full = path.join(engine.root, file);
-	engine.lastEdited = full;
-	yield* fs.makeDirectory(path.dirname(full), { recursive: true });
-	yield* writeAtomically(full, text);
-});
-
-const replaced = Effect.fn("BuildStory.replaced")(function* (engine: ProjectEngine, file: string, from: string, to: string) {
-	const text = yield* textOf(engine, file);
-	if (!text.includes(from)) {
-		return yield* Effect.die(new Error(`${file} does not contain ${from}`));
-	}
-	yield* saves(engine, file, text.replace(from, to));
-});
-
 export const project = storyKit({
 	*create() {
 		const root = yield* emptyProject();
-		const engine: ProjectEngine = { devServer: Option.none(), lastEdited: "", lists: new Map(), root, viteRoot: root };
+		const engine: ProjectEngine = { devServer: Option.none(), held: new Map(), lastEdited: "", lists: new Map(), root, viteRoot: root };
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
 	layer: Layer.merge(NodeServices.layer, Compiler.layer),
 	name: "project",
-	stages: ["project", "page"],
+	stages: ["project", "page", "generated"],
 	verbs: (engine, story) => ({
+		...generateVerbs(engine, story.tell),
 		browserLoadsThePage: Effect.fn("BuildStory.browserLoadsThePage")(function* () {
 			story.tell("the browser loads the page's script and the generated client it imports");
 			const { url } = yield* runningDevServer(engine);
-			const answers = yield* Effect.forEach(["/main.ts", `/@fs${engine.root}/src/generated/modules/notes/notes.ts`], (file) =>
+			const answers = yield* Effect.forEach(["/main.ts", `/@fs${engine.root}/${NOTES_CLIENT}`], (file) =>
 				Effect.promise(() => fetch(`${url}${file}`).then((response) => response.text().then(() => response.ok))),
 			);
 			return answers.every(Boolean) ? "loaded" : "failed";
@@ -116,9 +86,9 @@ export const project = storyKit({
 		}),
 		edits: (file: string, from: string, to: string) => {
 			story.tell(`the author changes ${from} to ${to} in ${file}`);
-			return replaced(engine, file, from, to);
+			return replaceInFile(engine, file, from, to);
 		},
-		generatedFile: (file: string) => textOf(engine, file),
+		generatedFile: (file: string) => fileText(engine, file),
 		listRewritten: Effect.fn("BuildStory.listRewritten")(function* (side: keyof typeof LISTS) {
 			const { written } = yield* runningDevServer(engine);
 			const path = yield* Path.Path;
@@ -126,7 +96,7 @@ export const project = storyKit({
 				if ((yield* Queue.take(written)) !== path.join(engine.root, LISTS[side])) {
 					continue;
 				}
-				const text = yield* textOf(engine, LISTS[side]);
+				const text = yield* fileText(engine, LISTS[side]);
 				if (text !== engine.lists.get(side)) {
 					engine.lists.set(side, text);
 					return text;
@@ -151,15 +121,13 @@ export const project = storyKit({
 			return Object.fromEntries(texts);
 		}),
 		prerenderedPaths: Effect.fn("BuildStory.prerenderedPaths")(function* () {
-			const text = yield* textOf(engine, "dist/prerendered.json");
+			const text = yield* fileText(engine, "dist/prerendered.json");
 			return text === "missing" ? "no list" : yield* Schema.decodeEffect(PathList)(text);
 		}),
-		removes: Effect.fn("BuildStory.removes")(function* (file: string) {
+		removes: (file: string) => {
 			story.tell(`the author removes ${file}`);
-			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			yield* fs.remove(path.join(engine.root, file));
-		}),
+			return removeFile(engine, file);
+		},
 		runsVitestAtOnce: (...configs: readonly string[]) => {
 			story.tell(`vitest runs start at once with ${configs.join(" and ")}`);
 			return Effect.forEach(configs, (config) => vitestRun(engine.root, config), { concurrency: "unbounded" });
@@ -174,7 +142,7 @@ export const project = storyKit({
 				Effect.catch((failure) => Effect.succeed(failure)),
 			);
 			for (const side of ["client", "server"] as const) {
-				engine.lists.set(side, yield* textOf(engine, LISTS[side]));
+				engine.lists.set(side, yield* fileText(engine, LISTS[side]));
 			}
 			return started;
 		}),
@@ -185,15 +153,10 @@ export const project = storyKit({
 			return { compilersEnded: yield* compilersEnded };
 		}),
 		terminalErrors: () => Effect.map(runningDevServer(engine), ({ terminal }) => terminal),
-		upToDate: () =>
-			generate(engine.root, { check: true }).pipe(
-				Effect.as("every generated file is up to date"),
-				Effect.catchTag("GenerateFailed", (failed) => Effect.succeed(failed.problems.join("\n"))),
-			),
 		writes: Effect.fn("BuildStory.writes")(function* (files: Readonly<Record<string, string>>) {
 			for (const [file, text] of Object.entries(files)) {
 				story.tell(`the author writes ${file}`);
-				yield* saves(engine, file, text);
+				yield* saveFile(engine, file, text);
 			}
 		}),
 	}),
@@ -258,14 +221,14 @@ export const RETURNS_A_MAP = "return new Map(listed(yield* store.rows).map((note
 
 export function listReturnsMap() {
 	return project.trait("page", "the notes module's list returns a Map, which the wire cannot carry", (engine) =>
-		replaced(engine, "src/modules/notes/list.ts", RETURNS_NOTES, RETURNS_A_MAP),
+		replaceInFile(engine, "src/modules/notes/list.ts", RETURNS_NOTES, RETURNS_A_MAP),
 	);
 }
 
 export function solutionTsconfig() {
 	return project.trait("page", "the project's tsconfig.json holds no files, only a reference to tsconfig.app.json", function* (engine) {
 		yield* writeFiles(engine.root, {
-			"tsconfig.app.json": yield* textOf(engine, "tsconfig.json"),
+			"tsconfig.app.json": yield* fileText(engine, "tsconfig.json"),
 			"tsconfig.json": `${JSON.stringify({ files: [], references: [{ path: "./tsconfig.app.json" }] }, undefined, "\t")}\n`,
 		});
 	});
@@ -288,5 +251,11 @@ export function marketingPages(publicUrl: string) {
 export function pricingPageWithLoader() {
 	return project.trait("project", "the application has a marketing page at /pricing with a loader", (engine) =>
 		writeFiles(engine.root, { ...MARKETING_PAGES, ...PRICING_PAGES }),
+	);
+}
+
+export function generatedOnce() {
+	return project.trait("generated", "generate has written the application's files", ({ root }) =>
+		generatedOncePerFile(root, generateIn(root, false)),
 	);
 }

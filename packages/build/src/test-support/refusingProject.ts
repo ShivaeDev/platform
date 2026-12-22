@@ -1,9 +1,22 @@
 // A module whose every operation needs something the wire cannot carry exactly, each written the way an application might.
 export const REFUSING_PROJECT: Readonly<Record<string, string>> = {
+	"node_modules/@acme/stock/index.ts": `import { Effect } from "effect";
+import { SoldOut } from "./internal.ts";
+
+export const stock: Effect.Effect<number, SoldOut> = Effect.fail(new SoldOut({ message: "sold out" }));
+`,
+	"node_modules/@acme/stock/internal.ts": `import { Schema } from "effect";
+
+export class SoldOut extends Schema.TaggedError<SoldOut>()("SoldOut", { message: Schema.String }) {}
+`,
+	"node_modules/@acme/stock/package.json": `{ "exports": { ".": "./index.ts" }, "name": "@acme/stock", "type": "module" }
+`,
 	"src/modules/refused/operations.ts": `import { Effect, Schema } from "effect";
+import { stock } from "@acme/stock";
 import { query } from "@shivaedev/contract/operation.ts";
+import { Worn as WornDraft } from "#modules/refused/payloads.ts";
 import { RefusedDraft } from "./payloads.ts";
-import { Busy, Counter, Level, shared, type Tree } from "#modules/refused/shared.ts";
+import { Busy, Counter, Level, shared, type Tree, Worn } from "#modules/refused/shared.ts";
 
 class Hidden extends Schema.TaggedError<Hidden>()("Hidden", { message: Schema.String }) {}
 
@@ -137,6 +150,27 @@ export const FailsDataTagged = query("failsDataTagged", {
 	},
 });
 
+export const FailsFromPackage = query("failsFromPackage", {
+	reads: () => [shared.list],
+	*run() {
+		return yield* stock;
+	},
+});
+
+export const FailsTwice = query("failsTwice", {
+	reads: () => [shared.list],
+	*run() {
+		const count = yield* Effect.succeed(1);
+		if (count > 1) {
+			yield* new Worn({ size: count });
+		}
+		if (count > 2) {
+			yield* new WornDraft({ page: count });
+		}
+		return count;
+	},
+});
+
 export const FailsUntagged = query("failsUntagged", {
 	reads: () => [shared.list],
 	*run() {
@@ -190,6 +224,8 @@ export const RelativePayload = query("relativePayload", {
 export const RefusedDraft = Schema.Struct({ body: Schema.String });
 
 export const SkuCode = Schema.String.pipe(Schema.brand("Sku"));
+
+export class Worn extends Schema.TaggedError<Worn>()("Worn", { page: Schema.Number }) {}
 `,
 	"src/modules/refused/shared.ts": `import { Data, Schema } from "effect";
 import { collection } from "@shivaedev/changes/keys.ts";
@@ -207,6 +243,8 @@ export type Sku = typeof Sku.Type;
 export interface Tree {
 	readonly children: readonly Tree[];
 }
+
+export class Worn extends Schema.TaggedError<Worn>()("Worn", { size: Schema.Number }) {}
 
 export class Busy extends Data.TaggedError("Busy")<{ readonly message: string }> {}
 
